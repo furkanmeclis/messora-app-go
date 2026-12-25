@@ -12,12 +12,14 @@ test('filters survive the way to the address and back', () => {
         priority: 'urgent',
         department: '01a2a4b1-0000-7000-8000-000000000001',
         assignee: 'unassigned',
+        overdue: '1',
     });
     const sp = Object.fromEntries(
         new URL(ticketsHref(f), 'http://x').searchParams,
     );
     assert.deepEqual(parseTicketFilters(sp), f);
     assert.equal(ticketQuery(f).get('department_id'), f.department);
+    assert.equal(ticketQuery(f).get('overdue'), 'true');
 });
 
 test('unknown values are dropped and old "mine" links work', () => {
@@ -31,6 +33,7 @@ test('unknown values are dropped and old "mine" links work', () => {
         priority: '',
         department: '',
         assignee: 'me',
+        overdue: '',
     });
     assert.equal(ticketsHref(parseTicketFilters({})), '/tickets');
 });

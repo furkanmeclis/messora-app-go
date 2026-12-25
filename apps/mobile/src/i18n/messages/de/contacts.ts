@@ -71,7 +71,7 @@ const contacts: Messages['contacts'] = {
     deleteConfirm: '{name} löschen?',
     addressBook: 'Im Adressbuch des Telefons: {name}',
     deleteBody:
-        'Der Kontakt, seine Notizen und benutzerdefinierten Felder werden entfernt. Unterhaltungen bleiben erhalten.',
+        'Der Kontakt kommt mit seinen Unterhaltungen, Nachrichten und Notizen in den Papierkorb. Sie können ihn 30 Tage lang im Web-Panel wiederherstellen.',
     deleted: '{name} gelöscht',
     created_toast: '{name} hinzugefügt',
     saved: 'Kontakt gespeichert',

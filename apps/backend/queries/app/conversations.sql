@@ -30,8 +30,15 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     -- The first unanswered customer message starts the wait, ours ends it.
     waiting_since   = CASE WHEN excluded.last_inbound_at IS NOT NULL
                                 THEN coalesce(conversations.waiting_since, excluded.last_inbound_at)
-                           WHEN excluded.last_message_at >= conversations.last_message_at THEN NULL
+                           WHEN NOT @inbound::bool AND excluded.last_message_at >= conversations.last_message_at THEN NULL
                            ELSE conversations.waiting_since END,
+    -- "No reply needed" was about what they had written until then.
+    no_reply_at     = CASE WHEN excluded.last_inbound_at IS NOT NULL
+                                OR (NOT @inbound::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
+                           ELSE conversations.no_reply_at END,
+    no_reply_from   = CASE WHEN excluded.last_inbound_at IS NOT NULL
+                                OR (NOT @inbound::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
+                           ELSE conversations.no_reply_from END,
     status          = CASE WHEN @inbound::bool THEN 'open' ELSE conversations.status END,
     closed_at       = CASE WHEN @inbound::bool THEN NULL ELSE conversations.closed_at END,
     updated_at      = now()
@@ -39,10 +46,11 @@ RETURNING *;
 
 -- name: RestoreWaiting :execrows
 -- An answer that did not reach the customer is none: they wait again, since
--- their last message, unless another message of ours after it went through.
+-- their last message, unless another message of ours after it went through
+-- or a member said that they need no answer.
 UPDATE conversations c SET waiting_since = c.last_inbound_at, updated_at = now()
 WHERE c.contact_id = @contact_id AND c.phone_number_id = @phone_number_id
-  AND c.waiting_since IS NULL AND c.last_inbound_at IS NOT NULL
+  AND c.waiting_since IS NULL AND c.last_inbound_at IS NOT NULL AND c.no_reply_at IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM messages m
       WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id
@@ -68,7 +76,8 @@ SELECT * FROM conversations WHERE id = @id;
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
-       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
+       (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
@@ -84,7 +93,8 @@ WHERE c.id = @id;
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
-       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
+       (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
@@ -110,6 +120,8 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
+       AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
   AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
        OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
        -- username_q is the search without "@" ('' matches nobody).
@@ -137,7 +149,8 @@ LIMIT @lim;
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
-       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
+       (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
@@ -163,6 +176,8 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
+       AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
   AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
        OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
        -- username_q is the search without "@" ('' matches nobody).
@@ -189,6 +204,67 @@ LIMIT @lim;
 UPDATE conversations SET assignee_id = sqlc.narg(assignee_id), updated_at = now()
 WHERE id = @id
 RETURNING *;
+
+-- name: AssignUnowned :one
+-- Whoever answers a conversation nobody is responsible for becomes
+-- responsible, the first of two who answer at once: no row when somebody is
+-- already, or the conversation belongs to the AI (TakeOver).
+UPDATE conversations SET assignee_id = @assignee_id::uuid,
+    owner_type = CASE WHEN owner_type = 'none' THEN 'human' ELSE owner_type END, updated_at = now()
+WHERE id = @id AND assignee_id IS NULL
+RETURNING *;
+
+-- name: SetNoReplyNeeded :one
+-- The customer's last message needs no answer: they wait no longer. Since
+-- when they had waited is kept, to take it back.
+UPDATE conversations SET no_reply_at = now(), no_reply_from = waiting_since, waiting_since = NULL, updated_at = now()
+WHERE id = @id AND waiting_since IS NOT NULL
+RETURNING *;
+
+-- name: ClearNoReplyNeeded :one
+-- Taking it back: they wait again, since when they did.
+UPDATE conversations SET waiting_since = coalesce(no_reply_from, last_inbound_at), no_reply_at = NULL, no_reply_from = NULL, updated_at = now()
+WHERE id = @id AND no_reply_at IS NOT NULL
+RETURNING *;
+
+-- name: LockOpenConversationsOf :many
+-- Open conversations of a team member, for handing them over: a batch,
+-- oldest wait first, without the numbers that have no inbox.
+SELECT c.* FROM conversations c
+WHERE c.assignee_id = @assignee_id::uuid AND c.status = 'open' AND c.id <> ALL (@done::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+ORDER BY c.waiting_since NULLS LAST, c.id
+LIMIT @lim FOR UPDATE OF c;
+
+-- name: OpenConversationIDsOf :many
+SELECT c.id FROM conversations c
+WHERE c.assignee_id = @assignee_id::uuid AND c.status = 'open'
+  AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+ORDER BY c.waiting_since NULLS LAST, c.id
+LIMIT @lim;
+
+-- name: ConversationsToAnnounce :many
+-- Customers who wait too long and whom nobody was told about for this wait:
+-- those with a responsible person (late_before) and those nobody has taken
+-- (pool_before). One a department's response target covers is announced by
+-- that target (sla: departments-sla is active). An old wait (floor) is not
+-- news.
+SELECT c.*, (c.assignee_id IS NULL)::bool AS untaken
+FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
+WHERE c.status = 'open' AND c.waiting_since IS NOT NULL AND c.waiting_since > @floor::timestamptz
+  AND c.waiting_since <= greatest(sqlc.narg(late_before)::timestamptz, sqlc.narg(pool_before)::timestamptz)
+  AND NOT pn.notification_only AND c.owner_type <> 'ai' AND c.routing_state <> 'pending'
+  AND ((c.assignee_id IS NULL AND c.waiting_since <= sqlc.narg(pool_before)::timestamptz AND c.pool_alerted_for IS DISTINCT FROM c.waiting_since)
+    OR (c.assignee_id IS NOT NULL AND c.waiting_since <= sqlc.narg(late_before)::timestamptz AND c.wait_alerted_for IS DISTINCT FROM c.waiting_since
+        AND NOT (@sla::bool AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'conversation' AND k.subject_id = c.id
+            AND k.kind IN ('first_response', 'next_response') AND k.met_at IS NULL AND k.state IN ('running', 'breached')))))
+ORDER BY c.waiting_since, c.id
+LIMIT @lim FOR UPDATE OF c SKIP LOCKED;
+
+-- name: SetWaitAnnounced :exec
+UPDATE conversations SET wait_alerted_for = CASE WHEN assignee_id IS NOT NULL THEN waiting_since ELSE wait_alerted_for END,
+    pool_alerted_for = CASE WHEN assignee_id IS NULL THEN waiting_since ELSE pool_alerted_for END
+WHERE id = ANY (@ids::uuid[]);
 
 -- name: SetConversationStatus :one
 UPDATE conversations SET status = @status,
@@ -252,19 +328,39 @@ WHERE u.id = @id AND u.status = 'active' AND EXISTS (
 
 -- name: ListAssignees :many
 -- Who a conversation can be given to: active members who can read
--- conversations, their status and their open conversations (and how many of
--- those wait for an answer).
+-- conversations, their status, their open conversations (how many of those
+-- wait for an answer, and wait too long) and their open tickets (and those
+-- past their target; sla: departments-sla is active). With include_inactive
+-- also those who can no longer, but still have open conversations.
+WITH conv AS (
+    SELECT c.assignee_id, count(*) AS open_count, count(*) FILTER (WHERE c.waiting_since IS NOT NULL) AS waiting_count,
+        count(*) FILTER (WHERE c.waiting_since IS NOT NULL
+            AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)) AS overdue_count
+    FROM conversations c
+    WHERE c.assignee_id IS NOT NULL AND c.status = 'open'
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+    GROUP BY c.assignee_id
+), tick AS (
+    SELECT t.assignee_id, count(*) AS open_count, count(*) FILTER (WHERE @sla::bool AND EXISTS (
+            SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id
+              AND k.state = 'breached' AND k.met_at IS NULL)) AS overdue_count
+    FROM tickets t
+    WHERE t.assignee_id IS NOT NULL AND t.status NOT IN ('resolved', 'closed')
+    GROUP BY t.assignee_id
+)
 SELECT u.id, u.name, coalesce(ms.status, 'offline')::text AS status,
-    count(c.id)::bigint AS open_count,
-    count(c.id) FILTER (WHERE c.waiting_since IS NOT NULL)::bigint AS waiting_count
+    coalesce(conv.open_count, 0)::bigint AS open_count, coalesce(conv.waiting_count, 0)::bigint AS waiting_count,
+    coalesce(conv.overdue_count, 0)::bigint AS overdue_count,
+    coalesce(tick.open_count, 0)::bigint AS ticket_count, coalesce(tick.overdue_count, 0)::bigint AS overdue_ticket_count,
+    can.assignable::bool AS active
 FROM users u
-LEFT JOIN member_status ms ON ms.user_id = u.id
-LEFT JOIN conversations c ON c.assignee_id = u.id AND c.status = 'open'
-    AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-WHERE u.status = 'active' AND EXISTS (
+CROSS JOIN LATERAL (SELECT u.status = 'active' AND EXISTS (
     SELECT 1 FROM tenant_memberships m JOIN role_permissions rp ON rp.role_id = m.role_id
-    WHERE m.user_id = u.id AND m.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all'))
-GROUP BY u.id, u.name, ms.status
+    WHERE m.user_id = u.id AND m.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all')) AS assignable) can
+LEFT JOIN member_status ms ON ms.user_id = u.id
+LEFT JOIN conv ON conv.assignee_id = u.id
+LEFT JOIN tick ON tick.assignee_id = u.id
+WHERE can.assignable OR (@include_inactive::bool AND conv.open_count > 0)
 ORDER BY lower(u.name), u.id;
 
 -- name: ListConversationsChangedSince :many

@@ -72,7 +72,7 @@ func userRef(id *uuid.UUID, name *string) *api.UserRef {
 func toAPI(r db.GetTicketRowRow) api.Ticket {
 	return api.Ticket{Id: r.ID, Number: r.Number, Subject: r.Subject, Status: api.TicketStatus(r.Status), Priority: api.TicketPriority(r.Priority),
 		Department: ref(r.DepartmentID, r.DepartmentCode, r.DepartmentName), Assignee: userRef(r.AssigneeID, r.AssigneeName),
-		Contact: api.TicketContact{Id: r.ContactID, Name: r.ContactName, Phone: r.ContactPhone}, ConversationId: r.ConversationID,
+		Overdue: &r.Overdue, Contact: api.TicketContact{Id: r.ContactID, Name: r.ContactName, Phone: r.ContactPhone}, ConversationId: r.ConversationID,
 		CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, ResolvedAt: r.ResolvedAt, ClosedAt: r.ClosedAt}
 }
 
@@ -105,7 +105,7 @@ func (h *Handler) ListTickets(w http.ResponseWriter, r *http.Request, params api
 	}
 	p := principal.From(r.Context())
 	f := Filter{Status: (*string)(params.Status), Priority: (*string)(params.Priority), DepartmentID: params.DepartmentId,
-		ContactID: params.ContactId, ConversationID: params.ConversationId, Q: params.Q}
+		ContactID: params.ContactId, ConversationID: params.ConversationId, Q: params.Q, Overdue: params.Overdue != nil && *params.Overdue}
 	if a := params.Assignee; a != nil {
 		switch *a {
 		case "me":

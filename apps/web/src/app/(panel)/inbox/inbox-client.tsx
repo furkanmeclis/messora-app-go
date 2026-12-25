@@ -132,6 +132,7 @@ import { useBackCloses } from '@/hooks/use-back-closes';
 import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
 import { useInboxDepartments } from './departments-context';
 import { canTake, RoutingBadge, TakeButton } from './routing-badge';
+import { ListNoReplyButton, waitsForUs } from './no-reply-button';
 import { ConsentBadge } from '../contacts/consent-badges';
 import { ContactTags } from './contact-tags';
 import { ContactAvatar } from './contact-avatar';
@@ -190,20 +191,31 @@ function inboxHref(query: string, extra: Record<string, string>): string {
 }
 
 /** "Waiting 2 h", stronger after a day. */
-function WaitingFor({ since, now }: { since: string; now: number }) {
+function WaitingFor({
+    since,
+    now,
+    overdue,
+}: {
+    since: string;
+    now: number;
+    overdue: boolean;
+}) {
     const t = useT();
     const w = waited(since, now);
     return (
         <span
             className={cn(
                 'ml-auto flex shrink-0 items-center gap-1 tabular-nums',
-                w.unit === 'minutes'
-                    ? ''
-                    : 'font-medium text-amber-700 dark:text-amber-400',
+                overdue
+                    ? 'font-medium text-destructive'
+                    : w.unit !== 'minutes' &&
+                          'font-medium text-amber-700 dark:text-amber-400',
             )}
             data-testid="list-waiting-since"
+            data-overdue={overdue || undefined}
         >
             <Clock aria-hidden className="size-3" />
+            {overdue && `${t('inbox.list.overdue')} · `}
             {t(`inbox.list.waiting.${w.unit}`, { count: w.count })}
         </span>
     );
@@ -220,6 +232,8 @@ export function ConversationList({
     narrowed,
     selected,
     waiting,
+    overdue,
+    canReply,
     me,
     now,
 }: {
@@ -235,6 +249,9 @@ export function ConversationList({
     selected?: string;
     /** The list shows who waits for an answer, longest first. */
     waiting: boolean;
+    /** The list shows who has waited too long. */
+    overdue: boolean;
+    canReply: boolean;
     me: string;
     /** When the page was rendered. */
     now: number;
@@ -309,9 +326,11 @@ export function ConversationList({
                                       ? 'inbox.list.noMatch'
                                       : waiting
                                         ? 'inbox.list.nobodyWaits'
-                                        : filtered
-                                          ? 'inbox.list.noMatch'
-                                          : 'inbox.list.empty',
+                                        : overdue
+                                          ? 'inbox.list.nothingOverdue'
+                                          : filtered
+                                            ? 'inbox.list.noMatch'
+                                            : 'inbox.list.empty',
                               )}
                     </EmptyTitle>
                     {!filtered && (
@@ -522,7 +541,16 @@ export function ConversationList({
                                     {(c.assignee ||
                                         c.waiting_since ||
                                         canTake(departments, c)) && (
-                                        <span className="flex h-6 items-center gap-2 text-[11px] text-muted-foreground">
+                                        <span
+                                            className={cn(
+                                                'flex h-6 items-center gap-2 text-[11px] text-muted-foreground',
+                                                // Room for the button beside.
+                                                canReply &&
+                                                    waitsForUs(c) &&
+                                                    !canTake(departments, c) &&
+                                                    'pr-7 pointer-coarse:h-9 pointer-coarse:pr-10',
+                                            )}
+                                        >
                                             <span className="truncate">
                                                 {c.assignee
                                                     ? t(
@@ -549,6 +577,7 @@ export function ConversationList({
                                                     <WaitingFor
                                                         since={c.waiting_since}
                                                         now={now}
+                                                        overdue={!!c.overdue}
                                                     />
                                                 )}
                                         </span>
@@ -557,6 +586,11 @@ export function ConversationList({
                             </Link>
                             <span className="absolute right-3 bottom-2.5">
                                 <TakeButton c={c} />
+                                {canReply &&
+                                    waitsForUs(c) &&
+                                    !canTake(departments, c) && (
+                                        <ListNoReplyButton c={c} name={name} />
+                                    )}
                             </span>
                         </li>
                     );

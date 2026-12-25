@@ -15,6 +15,8 @@ howto:
     - "Optionally tag the imported contacts or add them to a group."
     - "Click Start import and, at the end, download and check any failed rows."
 faq:
+  - q: "Can I restore a deleted contact?"
+    a: "Yes, for 30 days: open Contacts → Trash and click Restore. The contact comes back with its conversations, messages and notes. After 30 days it is deleted for good."
   - q: "Does deleting a contact free up my quota?"
     a: "No. The quota counts the unique contacts of the billing period: the contacts that existed when the period began and every contact added during it, even if deleted later. A new period starts from the contacts that exist then."
   - q: "If my contact quota is full, are customers who write to me lost?"
@@ -27,13 +29,23 @@ faq:
 
 ## The Contacts page
 
-Open **Contacts** in the sidebar. At the top there are five sections: **Contacts**, **Groups**, **Tags**, **Segments** and **Imports**.
+Open **Contacts** in the sidebar. At the top there are six sections: **Contacts**, **Groups**, **Tags**, **Segments**, **Imports** and **Trash**.
 
 {{shot:contacts|The contacts list with search, filters and each contact's tags and consent.}}
 
 Search by name, phone or e-mail; results appear while you type, ignoring case and accents. The **Filters** button holds filters such as tag, group, segment, marketing and service consent; the ones you choose show above the list and can be removed there. Selecting contacts opens the bulk actions: **Add tag**, **Add to group** and, under **More**, **Remove tag**, **Remove from group**, **Record marketing consent**, **Opt out of all messages** and **Delete**. **Export** downloads the filtered list as a file, with consent, groups and custom fields.
 
 If a customer is saved twice, select both and choose **More → Merge**, or use **Merge with another contact** on the contact's page, and choose which one stays. Messages, tags, groups and notes end up on the contact that stays, and the stricter consent applies. From then on messages go only to the number of the contact that stays. Merging cannot be undone.
+
+### Deleting and restoring
+
+**Delete** moves contacts to the **Trash**, with their conversations, messages and notes. Until they are restored they appear nowhere else: not in lists, search, segments, campaigns, exports or the API. Under **Trash** you see who deleted a contact, when, and when it goes for good.
+
+- **Restore** brings contacts back as they were, for 30 days.
+- **Delete for good** removes them at once. After 30 days this happens by itself.
+- If the person writes to you again meanwhile, the contact comes back with its history. Adding the same number again does the same.
+
+If somebody asks you to erase their data, tick **Delete for good right away** when you delete: see [Data deletion and KVKK requests](/en/help/data-deletion-kvkk).
 
 ### Contact details
 

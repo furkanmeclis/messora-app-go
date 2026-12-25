@@ -100,6 +100,10 @@ const notifications: Messages['notifications'] = {
         ai_access_lost: 'L’azienda perde l’accesso all’IA',
         classifier_unavailable:
             'Il classificatore esterno smette di rispondere',
+        conversation_waiting: 'Un mio cliente attende da troppo tempo',
+        conversation_unassigned: 'Nessuno ha preso una conversazione',
+        conversation_bulk_handover:
+            'Mi vengono passate le conversazioni di un collega',
         conversation_transferred_in:
             'Una conversazione viene trasferita al mio reparto o a me',
         ticket_assigned: 'Mi viene assegnato un ticket',

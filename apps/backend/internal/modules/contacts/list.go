@@ -50,7 +50,8 @@ const contactColumns = `c.id, c.phone_e164, c.wa_id, c.name, c.profile_name, c.l
 	c.marketing_consent, c.marketing_consent_at, c.marketing_consent_source, c.marketing_consent_reason,
 	c.service_consent, c.service_consent_at, c.service_consent_source, c.service_consent_reason,
 	c.meta_marketing_stopped_at, c.undeliverable_at, c.undeliverable_code, c.ai_disabled, c.contact_type, c.created_by_inbound_at,
-	c.profile_status, c.profile_progress, c.tenant_id, c.address_book_name, c.address_book_at, c.counted, c.import_id`
+	c.profile_status, c.profile_progress, c.tenant_id, c.address_book_name, c.address_book_at, c.counted, c.import_id,
+	c.deleted_at, c.deleted_by`
 
 // where builds the WHERE clause and arguments.
 func (f Filter) where() (string, []any, error) {

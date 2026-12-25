@@ -476,7 +476,12 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 			}
 		}
 		for i := range v.Statuses {
-			ok, err := s.status(ctx, tx, q, portfolio, &v.Statuses[i])
+			// Also of messages to somebody who is in the trash by now.
+			var ok bool
+			err := contacts.ShowTrash(ctx, q, func() (err error) {
+				ok, err = s.status(ctx, tx, q, portfolio, &v.Statuses[i])
+				return err
+			})
 			if err != nil {
 				return 0, nil, err
 			}
@@ -545,12 +550,12 @@ func (s *Service) portfolioOf(ctx context.Context, q *db.Queries, pn db.PhoneNum
 // returns the media row to download. The sender is matched by phone, BSUID
 // or username (resolveContact); a customer without a phone gets a contact
 // without one.
-func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, portfolio string, m *whatsapp.InboundMessage, contacts []whatsapp.Contact) (uuid.UUID, error) {
+func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, portfolio string, m *whatsapp.InboundMessage, senders []whatsapp.Contact) (uuid.UUID, error) {
 	if m.ID == "" {
 		s.log.WarnContext(ctx, "inbound message without an id dropped")
 		return uuid.Nil, nil
 	}
-	sender := senderOf(m, contacts)
+	sender := senderOf(m, senders)
 	phone := m.From
 	if phone == "" {
 		phone = sender.WaID
@@ -559,15 +564,24 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if bsuid == "" {
 		bsuid = sender.UserID
 	}
-	moved, err := s.systemIdentityChange(ctx, tx, portfolio, m)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	if moved != "" {
-		phone = moved
-	}
-	cid, err := s.resolveContact(ctx, tx, portfolio, phone, bsuid, sender.ParentUserID, sender.Profile.Username, sender.Profile.Name)
-	if err != nil {
+	var cid uuid.UUID
+	gone := false // the notice is about somebody in the trash
+	err := contacts.ShowTrash(ctx, q, func() error {
+		moved, err := s.systemIdentityChange(ctx, tx, portfolio, m)
+		if err != nil {
+			return err
+		}
+		if moved != "" {
+			phone = moved
+		}
+		cid, err = s.resolveContact(ctx, tx, portfolio, phone, bsuid, sender.ParentUserID, sender.Profile.Username, sender.Profile.Name)
+		if err != nil || cid == uuid.Nil {
+			return err
+		}
+		gone, err = s.wroteAgain(ctx, q, cid, m)
+		return err
+	})
+	if err != nil || gone {
 		return uuid.Nil, err
 	}
 	if cid == uuid.Nil {
@@ -699,6 +713,28 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		}
 	}
 	return media, nil
+}
+
+// wroteAgain takes the sender of a message out of the trash, with their
+// earlier conversations: a customer who writes is never left unseen, and
+// nobody is refused for the plan. gone: they stay there, since the message is
+// only a notice of WhatsApp's or was stored before they were deleted.
+func (s *Service) wroteAgain(ctx context.Context, q *db.Queries, id uuid.UUID, m *whatsapp.InboundMessage) (gone bool, err error) {
+	c, err := q.GetContact(ctx, id)
+	if err != nil || !c.InTrash() {
+		return false, err
+	}
+	if m.Type == "system" {
+		return true, nil
+	}
+	known, err := q.GetMessageByWAMID(ctx, &m.ID)
+	if err == nil && known.Source != SourceHistory {
+		return true, nil
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	return false, contacts.RestoreWriter(ctx, q, id)
 }
 
 // inboundTriggers emits the automation triggers of a customer message:

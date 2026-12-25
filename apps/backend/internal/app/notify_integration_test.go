@@ -256,7 +256,7 @@ func TestNotifications(t *testing.T) {
 	// ── Preferences ──
 	r = h.do(call{method: "GET", path: "/api/v1/me/notification-preferences", token: agent})
 	h.expect(r, 200, "")
-	if r.data()["email_digest"] != "immediate" || len(r.data()["events"].([]any)) != 34 {
+	if r.data()["email_digest"] != "immediate" || len(r.data()["events"].([]any)) != 37 {
 		t.Fatalf("prefs %s", r.raw)
 	}
 	r = h.do(call{method: "PUT", path: "/api/v1/me/notification-preferences", token: agent, body: map[string]any{

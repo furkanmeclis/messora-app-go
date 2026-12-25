@@ -1,6 +1,32 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    trash: {
+        title: 'Contacts supprimés',
+        description:
+            'Les contacts supprimés peuvent être restaurés avec leurs conversations et leurs notes pendant 30 jours. Ensuite, ils sont définitivement effacés.',
+        name: 'Contact',
+        phone: 'Téléphone',
+        deleted: 'Supprimé',
+        by: 'Supprimé par',
+        erased: 'Effacé définitivement le',
+        search: 'Nom ou numéro',
+        empty: 'La corbeille est vide',
+        emptyHint:
+            'Les contacts que vous supprimez restent ici pendant 30 jours.',
+        restore: 'Restaurer',
+        restored: '{count} contact restauré.|{count} contacts restaurés.',
+        erase: 'Effacer définitivement',
+        eraseTitle:
+            'Effacer définitivement {count} contact ?|Effacer définitivement {count} contacts ?',
+        eraseBody:
+            'Ils sont effacés immédiatement avec leurs conversations, messages et notes. Cette action est irréversible.',
+        erasedDone:
+            '{count} contact effacé définitivement.|{count} contacts effacés définitivement.',
+        eraseNow: 'Effacer définitivement tout de suite',
+        eraseNowHint:
+            'À choisir si la personne a demandé l’effacement de ses données. La corbeille est ignorée et la restauration impossible.',
+    },
     title: 'Contacts',
     description:
         'Toutes les personnes à qui vous pouvez écrire, avec leurs étiquettes, groupes et consentement.',
@@ -10,6 +36,7 @@ const contacts: Messages['contacts'] = {
     unnamed: 'Sans nom',
     whatsappUser: 'Utilisateur WhatsApp',
     nav: {
+        trash: 'Corbeille',
         label: 'Sections des contacts',
         contacts: 'Contacts',
         groups: 'Groupes',
@@ -89,7 +116,7 @@ const contacts: Messages['contacts'] = {
         apply: 'Appliquer',
         deleteTitle: 'Supprimer {count} contact ?|Supprimer {count} contacts ?',
         deleteBody:
-            'Leurs conversations, messages et notes sont également supprimés. Cette action est irréversible.',
+            'Ils vont dans la corbeille avec leurs conversations, messages et notes. Vous pouvez les restaurer pendant 30 jours.',
         optOutTitle:
             'Désinscrire {formatted} contact de tous les messages ?|Désinscrire {formatted} contacts de tous les messages ?',
         optOutBody:
@@ -229,7 +256,7 @@ const contacts: Messages['contacts'] = {
         deleteNote: 'Supprimer la note',
         deleteTitle: 'Supprimer {name} ?',
         deleteBody:
-            'Le contact, ses notes et tout son historique de messages sont définitivement supprimés. Cette action est irréversible.',
+            'Le contact va dans la corbeille avec ses notes et son historique de messages. Vous pouvez le restaurer pendant 30 jours.',
         deleteConfirm: 'Supprimer le contact',
         phoneTaken:
             'Un autre contact a ce numéro. S’il s’agit de la même personne, utilisez « Fusionner avec un autre contact ».',
@@ -607,9 +634,10 @@ const contacts: Messages['contacts'] = {
         dismissed: 'Les contacts restent séparés.',
     },
     toast: {
+        contactErased: 'Contact effacé définitivement.',
         contactAdded: 'Contact ajouté.',
         contactSaved: 'Contact enregistré.',
-        contactDeleted: 'Contact supprimé.',
+        contactDeleted: 'Contact déplacé dans la corbeille.',
         optIn: 'Abonnement enregistré.',
         optOut: 'Désinscription enregistrée.',
         noteAdded: 'Note ajoutée.',

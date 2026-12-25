@@ -4,19 +4,19 @@ seoTitle: "Veri silme ve KVKK başvuruları | Messora"
 description: "Messora'da bir kişinin verilerini silme, KVKK başvurusu yapma, WhatsApp veri silme talepleri, sözleşme sonunda veriler ve verilerin barındırıldığı yer."
 category: "account"
 order: 3
-updated: 2026-12-04
+updated: 2026-12-25
 howto:
   name: "Messora panelinde bir kişinin verilerini kalıcı olarak silme"
   steps:
     - "Kenar çubuğunda Kişiler sayfasını açın ve kişiyi bulun."
     - "Kişinin ayrıntılarını açın."
-    - "Kişiyi sil'i seçin."
-    - "Onay penceresinde kişinin, notlarının ve bütün mesaj geçmişinin silineceğini kontrol edip onaylayın."
+    - "Sil'e tıklayın."
+    - "Hemen kalıcı olarak sil'i işaretleyip onaylayın: kişi, notları ve bütün mesaj geçmişi hemen silinir."
 faq:
   - q: "KVKK başvuruma ne kadar sürede yanıt verilir?"
     a: "Başvurular talebin niteliğine göre en kısa sürede ve en geç 30 gün içinde ücretsiz olarak yanıtlanır. İşlem ayrıca bir maliyet gerektirirse Kişisel Verileri Koruma Kurulu'nun belirlediği tarife uygulanabilir."
   - q: "Silinen bir kişiyi geri getirebilir miyim?"
-    a: "Hayır. Kişiyi silmek kişi kaydını, notlarını, konuşmalarını ve mesaj geçmişini kalıcı olarak kaldırır; bu işlem geri alınamaz."
+    a: "Evet, 30 gün boyunca Kişiler → Çöp kutusu sayfasından. Bu süreden sonra ya da kişi hemen kalıcı olarak silindiyse kişi kaydı, notları, konuşmaları ve mesaj geçmişi geri getirilemez."
   - q: "Verilerimiz nerede barındırılıyor?"
     a: "Messora, Amazon Web Services'in Avrupa'daki altyapısında, Avrupa Birliği içinde barındırılır. Alt işleyenlerin listesi Alt İşleyenler sayfasındadır."
 ---
@@ -33,10 +33,12 @@ Kişisel verilerle ilgili iki tür talep vardır: müşterilerinizin sizden veri
 Bir müşteriniz verilerinin silinmesini isterse bunu panelden kendiniz yapabilirsiniz:
 
 1. **Kişiler** sayfasında kişiyi bulun ve ayrıntılarını açın.
-2. **Kişiyi sil**'i seçin.
-3. Onay penceresinde işlemi onaylayın.
+2. **Sil**'e tıklayın.
+3. Onay penceresinde **Hemen kalıcı olarak sil**'i işaretleyip onaylayın.
 
-Kişi, notları ve bütün mesaj geçmişi kalıcı olarak silinir; bu işlem geri alınamaz. Birden çok kişiyi silmek için listede kişileri seçip **Sil**'i kullanabilirsiniz; konuşmaları, mesajları ve notları da silinir.
+Kişi, notları ve bütün mesaj geçmişi hemen silinir; bu işlem geri alınamaz. Birden çok kişi için listede kişileri seçip **Sil**'i kullanın ve aynı kutuyu işaretleyin.
+
+> **Önemli:** Kutuyu işaretlemezseniz kişi **Çöp kutusu**'na gider ve 30 gün boyunca geri yüklenebilir. Veri silme taleplerinde her zaman kalıcı olarak silin. Kişi zaten çöp kutusundaysa oradaki **Kalıcı olarak sil**'i kullanın.
 
 Kişi silme yetkisi varsayılan olarak **Sahip**, **Yönetici** ve **Müdür** rollerindedir. Ayrıntılar: [Roller ve yetkiler](/help/roles-and-permissions).
 

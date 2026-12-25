@@ -4,19 +4,19 @@ seoTitle: "Data deletion and KVKK requests | Messora"
 description: "Deleting a contact's data in Messora, making a KVKK request, WhatsApp data deletion requests, data at the end of the contract and where data is hosted."
 category: "account"
 order: 3
-updated: 2026-12-04
+updated: 2026-12-25
 howto:
   name: "How to delete a contact's data permanently in the Messora panel"
   steps:
     - "Open Contacts in the sidebar and find the contact."
     - "Open the contact's details."
-    - "Choose Delete contact."
-    - "In the confirmation dialog, check that the contact, its notes and its whole message history will be removed, then confirm."
+    - "Click Delete."
+    - "Tick Delete for good right away and confirm: the contact, its notes and its whole message history are removed at once."
 faq:
   - q: "How quickly is a KVKK request answered?"
     a: "Requests are answered free of charge as soon as possible depending on what is asked, and within 30 days at the latest. If handling it involves an extra cost, the fee set by the Personal Data Protection Board may apply."
   - q: "Can I restore a deleted contact?"
-    a: "No. Deleting a contact removes the contact record, its notes, conversations and message history for good; it cannot be undone."
+    a: "Yes, for 30 days, from Contacts → Trash. After that, or when it was deleted for good right away, the contact record, its notes, conversations and message history are gone and cannot be brought back."
   - q: "Where is our data hosted?"
     a: "Messora is hosted on Amazon Web Services in Europe, inside the European Union. The list of sub-processors is on the Sub-processors page."
 ---
@@ -33,10 +33,12 @@ There are two kinds of personal data requests: your customers asking you to dele
 If a customer asks you to delete their data, you can do it yourself in the panel:
 
 1. On **Contacts**, find the contact and open their details.
-2. Choose **Delete contact**.
-3. Confirm in the dialog.
+2. Click **Delete**.
+3. In the dialog, tick **Delete for good right away** and confirm.
 
-The contact, its notes and its whole message history are removed for good; this cannot be undone. To delete several contacts, select them in the list and use **Delete**; their conversations, messages and notes are deleted too.
+The contact, its notes and its whole message history are removed at once; this cannot be undone. For several contacts, select them in the list, use **Delete** and tick the same box.
+
+> **Important:** Without the tick the contact goes to the **Trash**, where it can be restored for 30 days. For an erasure request, always delete for good. If the contact is in the trash already, use **Delete for good** there.
 
 By default the **Owner**, **Admin** and **Manager** roles can delete contacts. Details: [Roles and permissions](/en/help/roles-and-permissions).
 

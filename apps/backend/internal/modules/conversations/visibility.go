@@ -220,11 +220,7 @@ func (s *Service) Route(ctx context.Context, id uuid.UUID, department, assignee,
 	if err := s.routeAnswer(ctx, id, department, assignee, note); err != nil {
 		return db.ListConversationsRow{}, err
 	}
-	r, err := s.q.GetConversationRow(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return db.ListConversationsRow{}, errNotFound
-	}
-	return db.ListConversationsRow(r), err
+	return s.row(ctx, id)
 }
 
 // AccessOf is p's access to c inside a transaction (the departments
@@ -266,8 +262,8 @@ func (s *Service) Transfer(ctx context.Context, p *principal.Principal, id, depa
 	if a == AccessNone {
 		a = AccessReadOnly
 	}
-	r, err := s.q.GetConversationRow(ctx, id)
-	return t, db.ListConversationsRow(r), a, err
+	r, err := s.row(ctx, id)
+	return t, r, a, err
 }
 
 // TakeFunc gives a pooled conversation to the caller (departments).
@@ -284,8 +280,8 @@ func (s *Service) Take(ctx context.Context, p *principal.Principal, id uuid.UUID
 	if err := s.take(ctx, p, id); err != nil {
 		return db.ListConversationsRow{}, AccessNone, err
 	}
-	r, err := s.q.GetConversationRow(ctx, id)
-	return db.ListConversationsRow(r), AccessFull, err
+	r, err := s.row(ctx, id)
+	return r, AccessFull, err
 }
 
 // AutomationDepartments is what automation steps need from Departments

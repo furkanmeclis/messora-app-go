@@ -24,6 +24,76 @@ RETURNING *;
 -- name: DeleteContact :execrows
 DELETE FROM contacts WHERE id = @id;
 
+-- ── Trash ───────────────────────────────────────────────────────────────────
+-- Contacts in the trash are hidden from every query (policy trash, migration
+-- 00265) but those of a transaction that called ShowTrash.
+
+-- name: ShowTrash :exec
+SELECT set_config('app.trash', CASE WHEN @visible::bool THEN 'on' ELSE 'off' END, true);
+
+-- name: TrashContacts :many
+UPDATE contacts SET deleted_at = now(), deleted_by = sqlc.narg(deleted_by), updated_at = now()
+WHERE id = ANY (@ids::uuid[]) AND deleted_at IS NULL
+RETURNING id;
+
+-- name: TrashConversationsOf :many
+UPDATE conversations SET trashed_at = now() WHERE contact_id = ANY (@contact_ids::uuid[]) AND trashed_at IS NULL
+RETURNING id;
+
+-- name: TrashTicketsOf :many
+UPDATE tickets SET trashed_at = now() WHERE contact_id = ANY (@contact_ids::uuid[]) AND trashed_at IS NULL
+RETURNING id;
+
+-- name: StopSLAClocksOf :exec
+-- Nobody is late for what is in the trash.
+UPDATE sla_clocks SET state = 'stopped', running_since = NULL, due_at = NULL
+WHERE state IN ('running', 'paused') AND subject_id = ANY (@subject_ids::uuid[]) AND subject_kind IN ('conversation', 'ticket');
+
+-- name: CancelRunsOfContacts :execrows
+UPDATE automation_runs SET status = 'cancelled', finished_at = now(), updated_at = now(), resume_at = NULL
+WHERE contact_id = ANY (@contact_ids::uuid[]) AND status IN ('queued', 'running', 'waiting');
+
+-- name: RestoreContacts :many
+UPDATE contacts SET deleted_at = NULL, deleted_by = NULL, updated_at = now()
+WHERE id = ANY (@ids::uuid[]) AND deleted_at IS NOT NULL
+RETURNING id;
+
+-- name: RestoreConversationsOf :exec
+UPDATE conversations SET trashed_at = NULL, updated_at = now() WHERE contact_id = ANY (@contact_ids::uuid[]) AND trashed_at IS NOT NULL;
+
+-- name: RestoreTicketsOf :exec
+UPDATE tickets SET trashed_at = NULL, updated_at = now() WHERE contact_id = ANY (@contact_ids::uuid[]) AND trashed_at IS NOT NULL;
+
+-- name: LockTrashedContacts :many
+SELECT * FROM contacts WHERE id = ANY (@ids::uuid[]) AND deleted_at IS NOT NULL ORDER BY id FOR UPDATE;
+
+-- name: TrashedContactIDsByPhone :many
+SELECT id FROM contacts WHERE phone_e164 = ANY (@phones::text[]) AND deleted_at IS NOT NULL ORDER BY id FOR UPDATE;
+
+-- name: ListTrashedContacts :many
+SELECT c.id, coalesce(c.phone_e164, '')::text AS phone_e164, contact_wa_username(c.id)::text AS wa_username, c.name, c.profile_name,
+    c.deleted_at::timestamptz AS deleted_at, c.deleted_by, u.name AS deleted_by_name
+FROM contacts c LEFT JOIN users u ON u.id = c.deleted_by
+WHERE c.deleted_at IS NOT NULL
+  AND (sqlc.narg(q)::text IS NULL OR fold_text(c.name) LIKE fold_text(sqlc.narg(q)::text) OR fold_text(c.profile_name) LIKE fold_text(sqlc.narg(q)::text)
+       OR c.phone_e164 LIKE sqlc.narg(phone_q)::text)
+ORDER BY c.deleted_at DESC, c.id DESC
+LIMIT @lim OFFSET @off;
+
+-- name: CountTrashedContacts :one
+SELECT count(*) FROM contacts c
+WHERE c.deleted_at IS NOT NULL
+  AND (sqlc.narg(q)::text IS NULL OR fold_text(c.name) LIKE fold_text(sqlc.narg(q)::text) OR fold_text(c.profile_name) LIKE fold_text(sqlc.narg(q)::text)
+       OR c.phone_e164 LIKE sqlc.narg(phone_q)::text);
+
+-- name: ExpiredTrash :many
+-- Contacts whose time in the trash is over, oldest first.
+SELECT id FROM contacts WHERE deleted_at IS NOT NULL AND deleted_at < @before::timestamptz
+ORDER BY deleted_at, id LIMIT @lim FOR UPDATE SKIP LOCKED;
+
+-- name: DeleteContacts :execrows
+DELETE FROM contacts WHERE id = ANY (@ids::uuid[]);
+
 -- name: GetContactByPhone :one
 SELECT * FROM contacts WHERE phone_e164 = @phone_e164::text;
 
@@ -83,7 +153,9 @@ WHERE e.contact_id = @contact_id ORDER BY e.id DESC LIMIT 100;
 -- ── Tags ────────────────────────────────────────────────────────────────────
 
 -- name: ListTags :many
-SELECT t.*, (SELECT count(*) FROM contact_tags ct WHERE ct.tag_id = t.id) AS contact_count
+-- Without those in the trash.
+SELECT t.*, (SELECT count(*) FROM contact_tags ct WHERE ct.tag_id = t.id
+    AND ct.contact_id NOT IN (SELECT trashed_contacts())) AS contact_count
 FROM tags t ORDER BY lower(t.name);
 
 -- name: UpsertTag :one
@@ -164,7 +236,9 @@ DELETE FROM contact_tags WHERE contact_id = @contact_id;
 -- ── Groups ──────────────────────────────────────────────────────────────────
 
 -- name: ListContactGroups :many
-SELECT g.*, (SELECT count(*) FROM contact_group_members m WHERE m.group_id = g.id) AS member_count
+-- Without those in the trash.
+SELECT g.*, (SELECT count(*) FROM contact_group_members m WHERE m.group_id = g.id
+    AND m.contact_id NOT IN (SELECT trashed_contacts())) AS member_count
 FROM contact_groups g ORDER BY lower(g.name);
 
 -- name: GetContactGroup :one

@@ -25,6 +25,8 @@ import {
 } from './contact-changes';
 import { contactLabel } from '@/lib/contact-label';
 import { contactParams, parseContactFilters } from '@/lib/contact-filters';
+import type { CursorPage } from '@/lib/paging';
+import { loadTrash } from './trash/data';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -179,12 +181,22 @@ export async function mergeContactsAction(
     return res;
 }
 
-export async function deleteContactAction(id: string): Promise<ActionResult> {
+/** Moves the contact to the trash; erase deletes it for good at once. */
+export async function deleteContactAction(
+    id: string,
+    erase = false,
+): Promise<ActionResult> {
     check(id);
     const res = await runAction(
         () =>
-            api(`/contacts/${id}`, { method: 'DELETE' }).then(() => undefined),
-        (await getT())('contacts.toast.contactDeleted'),
+            api(`/contacts/${id}${erase ? '?erase=true' : ''}`, {
+                method: 'DELETE',
+            }).then(() => undefined),
+        (await getT())(
+            erase
+                ? 'contacts.toast.contactErased'
+                : 'contacts.toast.contactDeleted',
+        ),
     );
     if (res.ok) revalidatePath('/contacts');
     return res;
@@ -251,6 +263,38 @@ export async function deleteContactNoteAction(
         (await getT())('contacts.toast.noteDeleted'),
     );
     if (res.ok) revalidatePath(`/contacts/${id}`);
+    return res;
+}
+
+// ── Trash ──────────────────────────────────────────────────────────────────
+
+/** More of the trash; the cursor is the page's number. */
+export async function trashPageAction(
+    cursor: string,
+): Promise<ActionResult<CursorPage<Schemas['TrashedContact']>>> {
+    const page = Number.parseInt(cursor, 10);
+    if (!(page > 0)) throw new Error('invalid page');
+    return runAction(() => loadTrash(page));
+}
+
+/** Brings contacts back, or deletes them for good; returns how many. */
+export async function trashAction(
+    action: 'restore' | 'erase',
+    ids: string[],
+): Promise<ActionResult<number>> {
+    check(...ids);
+    if (action !== 'restore' && action !== 'erase')
+        throw new Error('invalid action');
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ContactTrashResult']>(
+                    `/contacts/trash/${action}`,
+                    { method: 'POST', body: { ids } },
+                )
+            ).data.affected,
+    );
+    if (res.ok) revalidatePath('/contacts', 'layout');
     return res;
 }
 

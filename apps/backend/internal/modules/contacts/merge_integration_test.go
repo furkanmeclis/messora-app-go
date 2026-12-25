@@ -901,7 +901,7 @@ func TestDeleteContactRemovesMergeSnapshots(t *testing.T) {
 		t.Fatalf("snapshots: %d, want 2", n)
 	}
 
-	if err := f.svc.Delete(f.ctx, p); err != nil {
+	if _, err := f.svc.Erase(f.ctx, []uuid.UUID{p}); err != nil {
 		t.Fatal(err)
 	}
 	if n := f.count(`SELECT count(*) FROM contact_merge_snapshots`); n != 0 {

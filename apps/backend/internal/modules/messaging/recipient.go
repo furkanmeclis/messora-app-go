@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -31,6 +32,10 @@ const (
 	CodeTemplateNeedsPhone  = "TEMPLATE_NEEDS_PHONE"
 	CodeContactNotReachable = "CONTACT_NOT_REACHABLE"
 )
+
+// ReasonContactDeleted means that the contact went to the trash while the message
+// waited to be sent.
+const ReasonContactDeleted = "contact_deleted"
 
 // NeedsPhone reports whether a template of category (Meta's) can only go
 // to a phone number: authentication templates are one-tap, zero-tap or
@@ -110,6 +115,10 @@ func (s *Service) recipient(ctx context.Context, tx pgx.Tx, q *db.Queries, in Se
 		if err := s.contactGate.AllowNewContact(ctx, tx, to); err != nil {
 			return db.Contact{}, err
 		}
+	}
+	// Somebody in the trash is written to again: they are back.
+	if _, err := contacts.RestoreByPhone(ctx, q, to); err != nil {
+		return db.Contact{}, err
 	}
 	return q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: to})
 }

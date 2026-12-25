@@ -1,6 +1,31 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    trash: {
+        title: 'Contactos eliminados',
+        description:
+            'Los contactos eliminados se pueden restaurar con sus conversaciones y notas durante 30 días. Después se borran definitivamente.',
+        name: 'Contacto',
+        phone: 'Teléfono',
+        deleted: 'Eliminado',
+        by: 'Eliminado por',
+        erased: 'Se borra definitivamente el',
+        search: 'Nombre o teléfono',
+        empty: 'La papelera está vacía',
+        emptyHint: 'Los contactos que elimine se quedan aquí durante 30 días.',
+        restore: 'Restaurar',
+        restored: '{count} contacto restaurado.|{count} contactos restaurados.',
+        erase: 'Borrar definitivamente',
+        eraseTitle:
+            '¿Borrar definitivamente {count} contacto?|¿Borrar definitivamente {count} contactos?',
+        eraseBody:
+            'Se borran al momento con sus conversaciones, mensajes y notas. Esta acción no se puede deshacer.',
+        erasedDone:
+            '{count} contacto borrado definitivamente.|{count} contactos borrados definitivamente.',
+        eraseNow: 'Borrar definitivamente ahora mismo',
+        eraseNowHint:
+            'Elíjalo si la persona ha pedido que se borren sus datos. No pasa por la papelera y no se puede restaurar.',
+    },
     title: 'Contactos',
     description:
         'Todas las personas a las que puede escribir, con sus etiquetas, grupos y consentimiento.',
@@ -10,6 +35,7 @@ const contacts: Messages['contacts'] = {
     unnamed: 'Sin nombre',
     whatsappUser: 'Usuario de WhatsApp',
     nav: {
+        trash: 'Papelera',
         label: 'Secciones de contactos',
         contacts: 'Contactos',
         groups: 'Grupos',
@@ -89,7 +115,7 @@ const contacts: Messages['contacts'] = {
         apply: 'Aplicar',
         deleteTitle: '¿Eliminar {count} contacto?|¿Eliminar {count} contactos?',
         deleteBody:
-            'También se eliminan sus conversaciones, mensajes y notas. Esta acción no se puede deshacer.',
+            'Pasan a la papelera con sus conversaciones, mensajes y notas. Puede restaurarlos durante 30 días.',
         optOutTitle:
             '¿Dar de baja a {formatted} contacto de todos los mensajes?|¿Dar de baja a {formatted} contactos de todos los mensajes?',
         optOutBody:
@@ -229,7 +255,7 @@ const contacts: Messages['contacts'] = {
         deleteNote: 'Eliminar nota',
         deleteTitle: '¿Eliminar a {name}?',
         deleteBody:
-            'El contacto, sus notas y todo su historial de mensajes se eliminan definitivamente. Esta acción no se puede deshacer.',
+            'El contacto pasa a la papelera con sus notas y su historial de mensajes. Puede restaurarlo durante 30 días.',
         deleteConfirm: 'Eliminar contacto',
         phoneTaken:
             'Otro contacto tiene este número. Si es la misma persona, use «Fusionar con otro contacto».',
@@ -607,9 +633,10 @@ const contacts: Messages['contacts'] = {
         dismissed: 'Los contactos siguen separados.',
     },
     toast: {
+        contactErased: 'Contacto borrado definitivamente.',
         contactAdded: 'Contacto añadido.',
         contactSaved: 'Contacto guardado.',
-        contactDeleted: 'Contacto eliminado.',
+        contactDeleted: 'Contacto movido a la papelera.',
         optIn: 'Suscripción registrada.',
         optOut: 'Baja registrada.',
         noteAdded: 'Nota añadida.',

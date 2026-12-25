@@ -88,7 +88,7 @@ func (q *Queries) ClearContactPhone(ctx context.Context, id uuid.UUID) error {
 }
 
 const contactConversationsForUpdate = `-- name: ContactConversationsForUpdate :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error) {
@@ -132,6 +132,11 @@ func (q *Queries) ContactConversationsForUpdate(ctx context.Context, contactID u
 			&i.RoutingResumedAt,
 			&i.WindowWarnedAt,
 			&i.WaitingSince,
+			&i.TrashedAt,
+			&i.NoReplyAt,
+			&i.NoReplyFrom,
+			&i.WaitAlertedFor,
+			&i.PoolAlertedFor,
 		); err != nil {
 			return nil, err
 		}
@@ -308,6 +313,8 @@ UPDATE conversations k SET
     last_message_at = greatest(k.last_message_at, d.last_message_at),
     last_inbound_at = greatest(k.last_inbound_at, d.last_inbound_at),
     waiting_since = CASE WHEN d.last_message_at > k.last_message_at THEN d.waiting_since ELSE k.waiting_since END,
+    no_reply_at = CASE WHEN d.last_message_at > k.last_message_at THEN d.no_reply_at ELSE k.no_reply_at END,
+    no_reply_from = CASE WHEN d.last_message_at > k.last_message_at THEN d.no_reply_from ELSE k.no_reply_from END,
     unread_count = k.unread_count + d.unread_count,
     pending_handoff_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.pending_handoff_id ELSE k.pending_handoff_id END,
     created_at = least(k.created_at, d.created_at),
@@ -422,7 +429,7 @@ func (q *Queries) ListOpenContactIdentityConflicts(ctx context.Context, lim int3
 
 const lockContactsForMerge = `-- name: LockContactsForMerge :many
 
-SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id FROM contacts WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
 `
 
 // Merging two contacts that are one person, number changes, and the
@@ -479,6 +486,8 @@ func (q *Queries) LockContactsForMerge(ctx context.Context, ids []uuid.UUID) ([]
 			&i.AddressBookAt,
 			&i.Counted,
 			&i.ImportID,
+			&i.DeletedAt,
+			&i.DeletedBy,
 		); err != nil {
 			return nil, err
 		}

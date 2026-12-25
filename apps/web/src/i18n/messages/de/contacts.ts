@@ -1,6 +1,32 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    trash: {
+        title: 'Gelöschte Kontakte',
+        description:
+            'Gelöschte Kontakte lassen sich 30 Tage lang mit Unterhaltungen und Notizen wiederherstellen. Danach sind sie endgültig weg.',
+        name: 'Kontakt',
+        phone: 'Telefonnummer',
+        deleted: 'Gelöscht',
+        by: 'Gelöscht von',
+        erased: 'Endgültig weg am',
+        search: 'Name oder Telefonnummer',
+        empty: 'Der Papierkorb ist leer',
+        emptyHint: 'Kontakte, die Sie löschen, bleiben 30 Tage hier.',
+        restore: 'Wiederherstellen',
+        restored:
+            '{count} Kontakt wiederhergestellt.|{count} Kontakte wiederhergestellt.',
+        erase: 'Endgültig löschen',
+        eraseTitle:
+            '{count} Kontakt endgültig löschen?|{count} Kontakte endgültig löschen?',
+        eraseBody:
+            'Sie werden sofort mit Unterhaltungen, Nachrichten und Notizen entfernt. Dies kann nicht rückgängig gemacht werden.',
+        erasedDone:
+            '{count} Kontakt endgültig gelöscht.|{count} Kontakte endgültig gelöscht.',
+        eraseNow: 'Sofort endgültig löschen',
+        eraseNowHint:
+            'Wählen Sie dies, wenn die Person die Löschung ihrer Daten verlangt hat. Der Papierkorb wird übersprungen, eine Wiederherstellung ist nicht möglich.',
+    },
     title: 'Kontakte',
     description:
         'Alle, denen Sie Nachrichten senden können, mit ihren Tags, Gruppen und Einwilligungen.',
@@ -10,6 +36,7 @@ const contacts: Messages['contacts'] = {
     unnamed: 'Ohne Namen',
     whatsappUser: 'WhatsApp-Nutzer',
     nav: {
+        trash: 'Papierkorb',
         label: 'Bereiche für Kontakte',
         contacts: 'Kontakte',
         groups: 'Gruppen',
@@ -89,7 +116,7 @@ const contacts: Messages['contacts'] = {
         apply: 'Anwenden',
         deleteTitle: '{count} Kontakt löschen?|{count} Kontakte löschen?',
         deleteBody:
-            'Ihre Unterhaltungen, Nachrichten und Notizen werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.',
+            'Sie kommen mit Unterhaltungen, Nachrichten und Notizen in den Papierkorb. Sie können sie 30 Tage lang wiederherstellen.',
         optOutTitle:
             '{formatted} Kontakt von allen Nachrichten abmelden?|{formatted} Kontakte von allen Nachrichten abmelden?',
         optOutBody:
@@ -232,7 +259,7 @@ const contacts: Messages['contacts'] = {
         deleteNote: 'Notiz löschen',
         deleteTitle: '{name} löschen?',
         deleteBody:
-            'Der Kontakt, seine Notizen und sein gesamter Nachrichtenverlauf werden endgültig entfernt. Dies kann nicht rückgängig gemacht werden.',
+            'Der Kontakt kommt mit Notizen und Nachrichtenverlauf in den Papierkorb. Sie können ihn 30 Tage lang wiederherstellen.',
         deleteConfirm: 'Kontakt löschen',
         phoneTaken:
             'Diese Nummer gehört einem anderen Kontakt. Ist es dieselbe Person, nutzen Sie „Mit anderem Kontakt zusammenführen“.',
@@ -611,9 +638,10 @@ const contacts: Messages['contacts'] = {
         dismissed: 'Die Kontakte bleiben getrennt.',
     },
     toast: {
+        contactErased: 'Kontakt endgültig gelöscht.',
         contactAdded: 'Kontakt hinzugefügt.',
         contactSaved: 'Kontakt gespeichert.',
-        contactDeleted: 'Kontakt gelöscht.',
+        contactDeleted: 'Kontakt in den Papierkorb verschoben.',
         optIn: 'Anmeldung erfasst.',
         optOut: 'Abmeldung erfasst.',
         noteAdded: 'Notiz hinzugefügt.',

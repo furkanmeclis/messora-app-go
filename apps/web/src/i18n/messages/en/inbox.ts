@@ -1,4 +1,39 @@
 const inbox = {
+    noReply: {
+        set: 'No reply needed',
+        setHint: 'Leaves the waiting list until the customer writes again',
+        setFor: '{name}: no reply needed',
+        undo: 'Reply needed after all',
+        done: 'The conversation has left the waiting list.',
+        undone: 'The conversation waits for a reply again.',
+    },
+    team: {
+        button: 'Team workload',
+        title: 'Team workload',
+        hint: 'See how many open items each person has. During a holiday or an illness, hand over all open conversations of a person at once.',
+        open: '{count} open conversation|{count} open conversations',
+        overdue: '{count} overdue',
+        tickets: '{count} open ticket|{count} open tickets',
+        inactive: 'No longer active',
+        empty: 'There is nobody to list.',
+        show: '{name}: show conversations',
+        handOver: 'Hand over',
+        handOverOf: '{name}: hand over open conversations',
+        dialogTitle: 'Hand over the open conversations of {name}',
+        dialogBody:
+            '{count} open conversation is handed over. Closed ones and tickets stay as they are. This is recorded in the audit log.|{count} open conversations are handed over. Closed ones and tickets stay as they are. This is recorded in the audit log.',
+        to: 'Hand over to',
+        toUser: 'A person',
+        toDepartment: 'A department',
+        toPool: 'Back to the pool',
+        toPoolHint: 'Nobody is responsible; anyone on the team can take them.',
+        person: 'Person',
+        department: 'Department',
+        choose: 'Choose',
+        confirm:
+            'Hand over {count} conversation|Hand over {count} conversations',
+        done: '{count} conversation handed over.|{count} conversations handed over.',
+    },
     title: 'Inbox',
     descriptionAll: 'Every conversation with your customers.',
     descriptionOwn: 'Conversations assigned to you or to nobody.',
@@ -25,6 +60,9 @@ const inbox = {
             'One-time code templates can only be sent to a phone number, and this person hides theirs. Use another type of template.',
     },
     filters: {
+        overdue: 'Overdue',
+        overdueHint:
+            'Open conversations where the customer has waited longer than your limit',
         searchLabel: 'Search conversations',
         searchPlaceholder: 'Name or phone',
         status: 'Status',
@@ -53,6 +91,8 @@ const inbox = {
         anyDepartment: 'Every department',
     },
     list: {
+        nothingOverdue: 'Nothing is overdue',
+        overdue: 'Overdue',
         empty: 'No conversations',
         emptyHint: 'Messages from your customers appear here.',
         unread: '{count} unread',
@@ -343,6 +383,8 @@ const inbox = {
                 'When off, the AI never answers or drafts for this contact.',
         },
         activity: {
+            no_reply_needed: 'Marked as needing no reply.',
+            reply_needed: 'Marked as waiting for a reply again.',
             handed_to_ai: 'The conversation was handed to the AI assistant.',
             handed_to_ai_profile:
                 'The conversation was handed to the AI assistant ({name} profile).',

@@ -991,7 +991,7 @@ func (q *Queries) ListUserDepartmentRoles(ctx context.Context, userID uuid.UUID)
 }
 
 const lockConversationNoWait = `-- name: LockConversationNoWait :one
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations WHERE id = $1 FOR UPDATE NOWAIT
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations WHERE id = $1 FOR UPDATE NOWAIT
 `
 
 // The conversation for a transfer; another change holding it is a 409.
@@ -1030,6 +1030,11 @@ func (q *Queries) LockConversationNoWait(ctx context.Context, id uuid.UUID) (Con
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
@@ -1037,7 +1042,7 @@ func (q *Queries) LockConversationNoWait(ctx context.Context, id uuid.UUID) (Con
 const markRoutingResumed = `-- name: MarkRoutingResumed :one
 UPDATE conversations SET routing_resumed_at = now()
 WHERE id = $1 AND routing_state = 'pending' AND routing_resumed_at IS NULL
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 // The reply cap let the held messages go on (still pending).
@@ -1076,6 +1081,11 @@ func (q *Queries) MarkRoutingResumed(ctx context.Context, id uuid.UUID) (Convers
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
@@ -1083,7 +1093,7 @@ func (q *Queries) MarkRoutingResumed(ctx context.Context, id uuid.UUID) (Convers
 const moveConversationToDepartment = `-- name: MoveConversationToDepartment :one
 UPDATE conversations SET department_id = $1, routing_state = 'placed', routing_reason = $2
 WHERE id = $3
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 type MoveConversationToDepartmentParams struct {
@@ -1127,6 +1137,11 @@ func (q *Queries) MoveConversationToDepartment(ctx context.Context, arg MoveConv
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
@@ -1164,7 +1179,7 @@ func (q *Queries) MoveTicketToDepartment(ctx context.Context, arg MoveTicketToDe
 }
 
 const openConversationsOfDepartment = `-- name: OpenConversationsOfDepartment :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations WHERE department_id = $1 AND status = 'open' ORDER BY id FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations WHERE department_id = $1 AND status = 'open' ORDER BY id FOR UPDATE
 `
 
 // The open conversations of a department being archived, locked.
@@ -1209,6 +1224,11 @@ func (q *Queries) OpenConversationsOfDepartment(ctx context.Context, departmentI
 			&i.RoutingResumedAt,
 			&i.WindowWarnedAt,
 			&i.WaitingSince,
+			&i.TrashedAt,
+			&i.NoReplyAt,
+			&i.NoReplyFrom,
+			&i.WaitAlertedFor,
+			&i.PoolAlertedFor,
 		); err != nil {
 			return nil, err
 		}
@@ -1221,7 +1241,7 @@ func (q *Queries) OpenConversationsOfDepartment(ctx context.Context, departmentI
 }
 
 const openTicketsOfDepartment = `-- name: OpenTicketsOfDepartment :many
-SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at FROM tickets WHERE department_id = $1 AND status <> 'closed' ORDER BY id FOR UPDATE
+SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at FROM tickets WHERE department_id = $1 AND status <> 'closed' ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) OpenTicketsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Ticket, error) {
@@ -1249,6 +1269,7 @@ func (q *Queries) OpenTicketsOfDepartment(ctx context.Context, departmentID *uui
 			&i.UpdatedAt,
 			&i.ResolvedAt,
 			&i.ClosedAt,
+			&i.TrashedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1387,7 +1408,7 @@ func (q *Queries) RevokeAccessGrants(ctx context.Context, conversationID uuid.UU
 const setConversationAIProfile = `-- name: SetConversationAIProfile :one
 UPDATE conversations SET ai_profile_id = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 type SetConversationAIProfileParams struct {
@@ -1430,6 +1451,11 @@ func (q *Queries) SetConversationAIProfile(ctx context.Context, arg SetConversat
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
@@ -1442,7 +1468,7 @@ UPDATE conversations SET
     routed_at      = CASE WHEN $2 = 'placed' THEN now() ELSE routed_at END,
     updated_at     = now()
 WHERE id = $4
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 type SetConversationDepartmentParams struct {
@@ -1493,6 +1519,11 @@ func (q *Queries) SetConversationDepartment(ctx context.Context, arg SetConversa
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
@@ -1545,7 +1576,7 @@ func (q *Queries) SetDepartmentRRCursor(ctx context.Context, arg SetDepartmentRR
 const startConversationRouting = `-- name: StartConversationRouting :one
 UPDATE conversations SET routing_state = 'pending', routing_started_at = now(), routing_resumed_at = NULL, updated_at = now()
 WHERE id = $1
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 func (q *Queries) StartConversationRouting(ctx context.Context, id uuid.UUID) (Conversation, error) {
@@ -1583,6 +1614,11 @@ func (q *Queries) StartConversationRouting(ctx context.Context, id uuid.UUID) (C
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }

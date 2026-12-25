@@ -13,7 +13,7 @@ import (
 )
 
 const getTicket = `-- name: GetTicket :one
-SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at FROM tickets WHERE id = $1
+SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at FROM tickets WHERE id = $1
 `
 
 func (q *Queries) GetTicket(ctx context.Context, id uuid.UUID) (Ticket, error) {
@@ -35,12 +35,13 @@ func (q *Queries) GetTicket(ctx context.Context, id uuid.UUID) (Ticket, error) {
 		&i.UpdatedAt,
 		&i.ResolvedAt,
 		&i.ClosedAt,
+		&i.TrashedAt,
 	)
 	return i, err
 }
 
 const getTicketForUpdate = `-- name: GetTicketForUpdate :one
-SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at FROM tickets WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at FROM tickets WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetTicketForUpdate(ctx context.Context, id uuid.UUID) (Ticket, error) {
@@ -62,13 +63,16 @@ func (q *Queries) GetTicketForUpdate(ctx context.Context, id uuid.UUID) (Ticket,
 		&i.UpdatedAt,
 		&i.ResolvedAt,
 		&i.ClosedAt,
+		&i.TrashedAt,
 	)
 	return i, err
 }
 
 const getTicketRow = `-- name: GetTicketRow :one
-SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
-    u.name AS assignee_name
+SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, t.trashed_at, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
+    u.name AS assignee_name,
+    (t.status NOT IN ('resolved', 'closed') AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id
+        AND k.state = 'breached' AND k.met_at IS NULL))::bool AS overdue
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
 LEFT JOIN departments d ON d.id = t.department_id
@@ -92,11 +96,13 @@ type GetTicketRowRow struct {
 	UpdatedAt      time.Time
 	ResolvedAt     *time.Time
 	ClosedAt       *time.Time
+	TrashedAt      *time.Time
 	ContactName    string
 	ContactPhone   *string
 	DepartmentCode *string
 	DepartmentName *string
 	AssigneeName   *string
+	Overdue        bool
 }
 
 func (q *Queries) GetTicketRow(ctx context.Context, id uuid.UUID) (GetTicketRowRow, error) {
@@ -118,11 +124,13 @@ func (q *Queries) GetTicketRow(ctx context.Context, id uuid.UUID) (GetTicketRowR
 		&i.UpdatedAt,
 		&i.ResolvedAt,
 		&i.ClosedAt,
+		&i.TrashedAt,
 		&i.ContactName,
 		&i.ContactPhone,
 		&i.DepartmentCode,
 		&i.DepartmentName,
 		&i.AssigneeName,
+		&i.Overdue,
 	)
 	return i, err
 }
@@ -131,7 +139,7 @@ const insertTicket = `-- name: InsertTicket :one
 INSERT INTO tickets (number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
     $8, $9)
-RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at
+RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at
 `
 
 type InsertTicketParams struct {
@@ -175,6 +183,7 @@ func (q *Queries) InsertTicket(ctx context.Context, arg InsertTicketParams) (Tic
 		&i.UpdatedAt,
 		&i.ResolvedAt,
 		&i.ClosedAt,
+		&i.TrashedAt,
 	)
 	return i, err
 }
@@ -395,8 +404,10 @@ func (q *Queries) ListTicketNotes(ctx context.Context, arg ListTicketNotesParams
 }
 
 const listTickets = `-- name: ListTickets :many
-SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
-    u.name AS assignee_name
+SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, t.trashed_at, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
+    u.name AS assignee_name,
+    (t.status NOT IN ('resolved', 'closed') AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id
+        AND k.state = 'breached' AND k.met_at IS NULL))::bool AS overdue
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
 LEFT JOIN departments d ON d.id = t.department_id
@@ -410,13 +421,15 @@ WHERE ($1::uuid IS NULL OR t.id < $1)
   AND ($7::uuid IS NULL OR t.department_id = $7)
   AND ($8::uuid IS NULL OR t.assignee_id = $8)
   AND (NOT $9::boolean OR t.assignee_id IS NULL)
-  AND ($10::uuid IS NULL OR t.contact_id = $10)
-  AND ($11::uuid IS NULL OR t.conversation_id = $11)
-  AND ($12::text IS NULL OR t.subject ILIKE '%' || $12 || '%' OR t.number::text = $12
-       OR c.name ILIKE '%' || $12 || '%' OR c.profile_name ILIKE '%' || $12 || '%'
-       OR c.phone_e164 LIKE '%' || $13::text || '%')
+  AND (NOT $10::boolean OR (t.status NOT IN ('resolved', 'closed') AND EXISTS (SELECT 1 FROM sla_clocks k
+       WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id AND k.state = 'breached' AND k.met_at IS NULL)))
+  AND ($11::uuid IS NULL OR t.contact_id = $11)
+  AND ($12::uuid IS NULL OR t.conversation_id = $12)
+  AND ($13::text IS NULL OR t.subject ILIKE '%' || $13 || '%' OR t.number::text = $13
+       OR c.name ILIKE '%' || $13 || '%' OR c.profile_name ILIKE '%' || $13 || '%'
+       OR c.phone_e164 LIKE '%' || $14::text || '%')
 ORDER BY t.id DESC
-LIMIT $14
+LIMIT $15
 `
 
 type ListTicketsParams struct {
@@ -429,6 +442,7 @@ type ListTicketsParams struct {
 	DepartmentID   *uuid.UUID
 	AssigneeID     *uuid.UUID
 	Unassigned     bool
+	OnlyOverdue    bool
 	ContactID      *uuid.UUID
 	ConversationID *uuid.UUID
 	Q              *string
@@ -452,11 +466,13 @@ type ListTicketsRow struct {
 	UpdatedAt      time.Time
 	ResolvedAt     *time.Time
 	ClosedAt       *time.Time
+	TrashedAt      *time.Time
 	ContactName    string
 	ContactPhone   *string
 	DepartmentCode *string
 	DepartmentName *string
 	AssigneeName   *string
+	Overdue        bool
 }
 
 // A page of tickets, newest first, that the viewer may read: everything
@@ -473,6 +489,7 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 		arg.DepartmentID,
 		arg.AssigneeID,
 		arg.Unassigned,
+		arg.OnlyOverdue,
 		arg.ContactID,
 		arg.ConversationID,
 		arg.Q,
@@ -502,11 +519,13 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 			&i.UpdatedAt,
 			&i.ResolvedAt,
 			&i.ClosedAt,
+			&i.TrashedAt,
 			&i.ContactName,
 			&i.ContactPhone,
 			&i.DepartmentCode,
 			&i.DepartmentName,
 			&i.AssigneeName,
+			&i.Overdue,
 		); err != nil {
 			return nil, err
 		}
@@ -564,7 +583,7 @@ func (q *Queries) NextTicketNumber(ctx context.Context) (int64, error) {
 }
 
 const openTicketsOfConversation = `-- name: OpenTicketsOfConversation :many
-SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at FROM tickets WHERE conversation_id = $1 AND status NOT IN ('resolved', 'closed') ORDER BY id
+SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at FROM tickets WHERE conversation_id = $1 AND status NOT IN ('resolved', 'closed') ORDER BY id
 `
 
 // The conversation's tickets that are not resolved or closed.
@@ -593,6 +612,7 @@ func (q *Queries) OpenTicketsOfConversation(ctx context.Context, conversationID 
 			&i.UpdatedAt,
 			&i.ResolvedAt,
 			&i.ClosedAt,
+			&i.TrashedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -605,7 +625,7 @@ func (q *Queries) OpenTicketsOfConversation(ctx context.Context, conversationID 
 }
 
 const setTicketConversation = `-- name: SetTicketConversation :one
-UPDATE tickets SET conversation_id = $1, updated_at = now() WHERE id = $2 RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at
+UPDATE tickets SET conversation_id = $1, updated_at = now() WHERE id = $2 RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at
 `
 
 type SetTicketConversationParams struct {
@@ -632,6 +652,7 @@ func (q *Queries) SetTicketConversation(ctx context.Context, arg SetTicketConver
 		&i.UpdatedAt,
 		&i.ResolvedAt,
 		&i.ClosedAt,
+		&i.TrashedAt,
 	)
 	return i, err
 }
@@ -666,7 +687,7 @@ UPDATE tickets SET subject = $1, status = $2, priority = $3, department_id = $4,
     resolved_at = CASE WHEN $2 = 'resolved' THEN coalesce(resolved_at, now()) WHEN $2 IN ('open', 'waiting_customer', 'waiting_internal') THEN NULL ELSE resolved_at END,
     closed_at = CASE WHEN $2 = 'closed' THEN coalesce(closed_at, now()) ELSE NULL END
 WHERE id = $7
-RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at
+RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at, trashed_at
 `
 
 type UpdateTicketParams struct {
@@ -706,6 +727,7 @@ func (q *Queries) UpdateTicket(ctx context.Context, arg UpdateTicketParams) (Tic
 		&i.UpdatedAt,
 		&i.ResolvedAt,
 		&i.ClosedAt,
+		&i.TrashedAt,
 	)
 	return i, err
 }

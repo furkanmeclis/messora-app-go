@@ -20,9 +20,10 @@ import (
 func TestSentMediaShowsInTheThread(t *testing.T) {
 	h := newHarness(t)
 	owner, _ := h.connect()
-	agent, _ := h.invite(owner, "agent@example.com", "agent")
+	agent, agentID := h.invite(owner, "agent@example.com", "agent")
 	h.inbound(testCustomer, "wamid.m1", "Merhaba", time.Now().Add(-time.Minute))
 	conv := h.conversationOf(testCustomer)
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + conv + "/assignment", token: owner, body: map[string]any{"assignee_id": agentID}}), 200, "")
 	path := "/api/v1/conversations/" + conv + "/messages"
 
 	png := testPNG(t, 300, 200, 7)

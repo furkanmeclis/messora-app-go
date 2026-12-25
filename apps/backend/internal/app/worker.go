@@ -192,6 +192,17 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(contacts.TypeTrashPurge, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := svc.contacts.PurgeTrash(ctx, contacts.TrashRetention)
+		if n > 0 {
+			log.InfoContext(ctx, "contacts left the trash for good", "count", n)
+		}
+		return err
+	})
+	mux.HandleFunc(conversations.TypeWaitingTick, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := svc.inbox.AnnounceWaiting(ctx)
+		return err
+	})
 	mux.HandleFunc(billing.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.billing.Tick(ctx)
 		if len(res.Transitions)+len(res.Issued)+len(res.Reminders) > 0 {

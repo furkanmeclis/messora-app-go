@@ -29,6 +29,7 @@ mcp.spec.ts 11
 meta-connection.spec.ts 4
 notifications.spec.ts 24
 ops.spec.ts 19
+ownership.spec.ts 26
 partner-panel.spec.ts 17
 partners.spec.ts 8
 passkeys.spec.ts 70

@@ -69,7 +69,8 @@ const contacts: Messages['contacts'] = {
     delete: 'Kişiyi sil',
     deleteConfirm: '{name} silinsin mi?',
     addressBook: 'Telefon rehberinde: {name}',
-    deleteBody: 'Kişi, notları ve özel alanları silinir. Konuşmalar kalır.',
+    deleteBody:
+        'Kişi; konuşmaları, mesajları ve notlarıyla çöp kutusuna taşınır. 30 gün içinde web panelinden geri yükleyebilirsiniz.',
     deleted: '{name} silindi',
     created_toast: '{name} eklendi',
     saved: 'Kişi kaydedildi',

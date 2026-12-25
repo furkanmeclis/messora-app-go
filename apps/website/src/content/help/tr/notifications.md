@@ -4,7 +4,7 @@ seoTitle: "Bildirim merkezi ve bildirim ayarları | Messora"
 description: "Messora bildirim merkezini kullanın; panel, anlık bildirim ve e-posta kanallarını, özet e-postayı, sessiz saatleri ve çalışma alanı varsayılanlarını ayarlayın."
 category: "workspace"
 order: 3
-updated: 2026-11-29
+updated: 2026-12-25
 howto:
   name: "Messora'da bildirim tercihleri nasıl ayarlanır"
   steps:
@@ -58,6 +58,9 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 |---|---|
 | **Bana bir konuşma atandığında** | açık / açık / açık |
 | **Konuşmalarıma yeni mesaj geldiğinde** | açık / açık / kapalı |
+| **Müşterim uzun süredir yanıt beklediğinde** | açık / açık / kapalı |
+| **Bir konuşmayı kimse üstlenmediğinde** | açık / açık / kapalı |
+| **Bir ekip arkadaşımın konuşmaları bana devredildiğinde** | açık / açık / açık |
 | **Bir notta benden bahsedildiğinde** | açık / açık / açık |
 | **Bir konuşma bana devredildiğinde** | açık / açık / açık |
 | **Bir kampanya tamamlandığında** | açık / kapalı / açık |
@@ -72,6 +75,15 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 | **Hesabıma yeni bir giriş yapıldığında** | her zaman açık / kapalı / kapalı |
 
 Bazı bildirimler yalnızca ilgili yetkisi olan kişilere gider; örneğin hata veren otomasyon bildirimi otomasyonları yönetebilen üyelere gönderilir.
+
+### Bekleyen müşteriler
+
+Yanıt geciktiğinde Messora ekibinize haber verir, her bekleyiş için bir kez:
+
+- **Müşteri uzun süredir bekliyor** (başlangıçta 30 dakika) bildirimi konuşmanın sorumlusuna gider.
+- **Konuşmayı kimse üstlenmedi** (başlangıçta 10 dakika) bildirimi departmanın üyelerine, departman yoksa yanıt yazabilen herkese gider.
+
+Aynı anda gelen birkaç bildirim tek satırda birleşir. Yapay zekânın yürüttüğü konuşmalar sayılmaz; yanıt hedefi (SLA) olan departmanlarda bunların yerine departmanın kendi uyarıları gelir. Yöneticiler süreleri **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümünde değiştirir ya da bildirimleri kapatır; herkes **Olaylar** tablosunda kendisi için kapatabilir.
 
 ### Bahsetmeler
 

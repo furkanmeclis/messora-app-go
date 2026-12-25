@@ -4,10 +4,12 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-12-24
+updated: 2026-12-25
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
+  - q: "Kimsenin üstlenmediği konuşmadan kim sorumlu olur?"
+    a: "İlk yanıtı yazan kişi. Konuşma ona otomatik olarak atanır; sorumlusu olan bir konuşma o kişide kalır. Yapay zekânın, otomasyonların ve API anahtarlarının yanıtları kimseyi atamaz."
   - q: "Kapattığım konuşmaya müşteri yeniden yazarsa ne olur?"
     a: "Müşterinin yeni mesajı konuşmayı otomatik olarak yeniden açar ve bu değişiklik konuşmanın geçmişine yazılır. Sizin gönderdiğiniz mesajlar kapalı bir konuşmayı açmaz."
   - q: "24 saat geçtikten sonra müşteriye nasıl yazarım?"
@@ -27,6 +29,7 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 | **Durum** | **Açık**, **Kapalı**, **Tümü** |
 | **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış**; bütün konuşmaları görüyorsanız tek bir ekip arkadaşınız da |
 | **Yanıt bekleyen** | Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte |
+| **Geciken** | Müşterinin, çalışma alanınızda belirlenen süreden uzun beklediği açık konuşmalar |
 | **Okunmamış** | Yalnızca okunmamış mesajı olan konuşmalar |
 | **AI** | **AI'da** ya da **İnsan bekleyen** konuşmalar (yapay zekâ ajanları kullanıyorsanız) |
 
@@ -36,13 +39,33 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 
 ## Atama ve durum
 
-Kimseye atanmamış bir konuşmayı **Üstlen** ile kendinize alın. Konuşmanın üst kısmındaki listeden bir ekip arkadaşınıza devredebilirsiniz; adların yanında kaç açık konuşması olduğu yazar. **Atanmamış** seçeneği atamayı kaldırır. Atanan kişiye bildirim gider.
+Kimsenin üstlenmediği bir konuşmaya yanıt yazan kişi o konuşmanın sorumlusu olur. Sorumlusu olan bir konuşma, bir ekip arkadaşı yardımcı olup yanıt yazsa da aynı kişide kalır. Yanıt yazmadan önce de **Üstlen** ile konuşmayı kendinize alabilirsiniz. Konuşmanın üst kısmındaki listeden bir ekip arkadaşınıza devredebilirsiniz; adların yanında kaç açık konuşması olduğu yazar. **Atanmamış** seçeneği atamayı kaldırır. Atanan kişiye bildirim gider.
 
 - **Kapat:** Konuşma tamamlandığında kapatın. Kapalı konuşmalar **Kapalı** filtresinde görünür.
 - **Yeniden aç:** Kapalı bir konuşmayı elle yeniden açar.
 - Müşteri kapalı bir konuşmaya yeniden yazarsa konuşma kendiliğinden açılır.
 
 Her atama, kapatma ve yeniden açma konuşmanın **Geçmiş** bölümüne ve denetim kaydına yazılır. Bir temsilci konuşmayı başkasına devrederse o konuşma kendi listesinden çıkar.
+
+### Yanıt gerekmiyor
+
+Her mesaj yanıt gerektirmez, örneğin bir "teşekkürler". **Yanıt gerekmiyor**, konuşmayı müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkarır; konuşma açık kalır. Düğme konuşmanın üst kısmında ve listede bekleyen konuşmaların yanındadır; klavye kısayolu `W` tuşudur. **Yanıt gerekiyor** ile geri alabilirsiniz.
+
+### Geciken konuşmalar
+
+Müşteri, **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümündeki süreden (başlangıçta 30 dakika) uzun beklediğinde konuşma **Gecikti** olarak işaretlenir. Yanıt hedefi (SLA) olan departmanlarda bunun yerine departmanın hedefi geçerlidir. Ekibinize bildirim de gidebilir: [Bildirimler](/help/notifications).
+
+### Ekibin iş yükü ve toplu devir
+
+Listenin üstündeki kişiler düğmesi **Ekibin iş yükü** panelini açar: kimde kaç açık konuşma ve talep olduğunu, kaçının geciktiğini gösterir. Bir ada tıklayınca o kişinin konuşmalarını görürsünüz.
+
+Bir ekip arkadaşınız izinli ya da hastaysa bütün açık konuşmalarını tek seferde devredin:
+
+1. Kişinin yanındaki **Devret**'e tıklayın.
+2. Konuşmaların nereye gideceğini seçin: bir kişiye, bir departmana (departman kullanıyorsanız) ya da kimsenin sorumlu olmadığı havuza.
+3. Sayıyı kontrol edip onaylayın.
+
+Kapalı konuşmalar ve talepler olduğu gibi kalır. Yeni sorumluya tek bir bildirim gider, işlem denetim kaydına yazılır. Kendi konuşmalarınızı her zaman devredebilirsiniz; başkasınınkiler için bütün konuşmaları görme yetkisi gerekir.
 
 ## Yanıt verme
 

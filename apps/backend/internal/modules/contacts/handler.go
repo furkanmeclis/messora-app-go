@@ -1,6 +1,7 @@
 package contacts
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -310,12 +311,83 @@ func (h *Handler) UpdateContact(w http.ResponseWriter, r *http.Request, id api.C
 }
 
 // DeleteContact implements api.ServerInterface.
-func (h *Handler) DeleteContact(w http.ResponseWriter, r *http.Request, id api.ContactId) {
-	if err := h.svc.Delete(r.Context(), id); err != nil {
+func (h *Handler) DeleteContact(w http.ResponseWriter, r *http.Request, id api.ContactId, params api.DeleteContactParams) {
+	var err error
+	if params.Erase != nil && *params.Erase {
+		_, err = h.svc.Erase(r.Context(), []uuid.UUID{id})
+	} else {
+		err = h.svc.Delete(r.Context(), id, memberOf(r))
+	}
+	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	httpx.NoContent(w)
+}
+
+// memberOf is the member who asks; nil for an API key.
+func memberOf(r *http.Request) *uuid.UUID {
+	if p := principal.From(r.Context()); p != nil && p.Kind == principal.KindUser {
+		return &p.ID
+	}
+	return nil
+}
+
+// ListTrashedContacts implements api.ServerInterface.
+func (h *Handler) ListTrashedContacts(w http.ResponseWriter, r *http.Request, params api.ListTrashedContactsParams) {
+	limit, page, q := 50, 1, ""
+	if params.Limit != nil {
+		limit = min(max(*params.Limit, 1), 100)
+	}
+	if params.Page != nil {
+		page = *params.Page
+	}
+	if params.Q != nil {
+		q = *params.Q
+	}
+	rows, total, err := h.svc.Trash(r.Context(), q, (page-1)*limit, limit)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.TrashedContact, len(rows))
+	for i, c := range rows {
+		out[i] = api.TrashedContact{Id: c.ID, Name: c.Name, ProfileName: c.ProfileName, DeletedAt: c.DeletedAt,
+			ErasedAt: c.DeletedAt.Add(TrashRetention)}
+		if c.PhoneE164 != "" {
+			out[i].Phone = &c.PhoneE164
+		} else if c.Name == "" && c.ProfileName == "" && c.WaUsername != "" {
+			out[i].Name = "@" + c.WaUsername
+		}
+		if c.DeletedBy != nil && c.DeletedByName != nil {
+			out[i].DeletedBy = &api.UserRef{Id: *c.DeletedBy, Name: *c.DeletedByName}
+		}
+	}
+	httpx.JSONTotal(w, r, http.StatusOK, out, total)
+}
+
+// RestoreContacts implements api.ServerInterface.
+func (h *Handler) RestoreContacts(w http.ResponseWriter, r *http.Request) {
+	h.trashAction(w, r, h.svc.RestoreFromTrash)
+}
+
+// EraseContacts implements api.ServerInterface.
+func (h *Handler) EraseContacts(w http.ResponseWriter, r *http.Request) {
+	h.trashAction(w, r, h.svc.EraseTrashed)
+}
+
+func (h *Handler) trashAction(w http.ResponseWriter, r *http.Request, do func(ctx context.Context, ids []uuid.UUID) (int64, error)) {
+	var req api.ContactTrashSelection
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	n, err := do(r.Context(), req.Ids)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.ContactTrashResult{Affected: n})
 }
 
 // RecordConsent implements api.ServerInterface.
@@ -386,7 +458,7 @@ func (h *Handler) ListConsentEvents(w http.ResponseWriter, r *http.Request, id a
 
 // ListContactNotes implements api.ServerInterface.
 func (h *Handler) ListContactNotes(w http.ResponseWriter, r *http.Request, id api.ContactId) {
-	rows, err := h.svc.q.ListContactNotes(r.Context(), id)
+	rows, err := h.svc.Notes(r.Context(), id)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -435,7 +507,11 @@ func (h *Handler) AddContactNote(w http.ResponseWriter, r *http.Request, id api.
 
 // DeleteContactNote implements api.ServerInterface.
 func (h *Handler) DeleteContactNote(w http.ResponseWriter, r *http.Request, id api.ContactId, noteID api.NoteId) {
-	n, err := h.svc.q.DeleteContactNote(r.Context(), db.DeleteContactNoteParams{ID: noteID, ContactID: id})
+	var n int64
+	err := h.svc.exists(r.Context(), id)
+	if err == nil {
+		n, err = h.svc.q.DeleteContactNote(r.Context(), db.DeleteContactNoteParams{ID: noteID, ContactID: id})
+	}
 	if err == nil && n == 0 {
 		err = apperr.NotFound("Note not found.")
 	}
@@ -842,6 +918,7 @@ func (h *Handler) BulkContacts(w http.ResponseWriter, r *http.Request) {
 	if req.Ids != nil {
 		br.IDs = *req.Ids
 	}
+	br.Erase = req.Erase != nil && *req.Erase
 	if req.ExcludeIds != nil {
 		br.Exclude = *req.ExcludeIds
 	}

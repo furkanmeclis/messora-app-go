@@ -223,6 +223,12 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 	if k.ID != keep {
 		k, d = d, k
 	}
+	// One of them in the trash (WhatsApp named both): the person is here.
+	if k.InTrash() != d.InTrash() {
+		if _, err := Restore(ctx, q, []uuid.UUID{keep, drop}); err != nil {
+			return err
+		}
+	}
 	keptBefore, err := q.ContactSnapshot(ctx, keep)
 	if err != nil {
 		return err
@@ -475,6 +481,11 @@ func (s *Service) correctPhone(ctx context.Context, tx pgx.Tx, q *db.Queries, id
 		return errContactExists
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if hidden, err := phoneInTrash(ctx, q, phone); err != nil {
+		return err
+	} else if hidden {
+		return errInTrash
 	}
 	written, err := q.ContactHasMessages(ctx, db.ContactHasMessagesParams{ContactID: id})
 	if err != nil {

@@ -315,8 +315,9 @@ UPDATE messages SET status = 'deferred', status_rank = 0, error_code = sqlc.narg
 WHERE id = @id AND status = 'sending';
 
 -- name: MarkMessageSkipped :exec
--- Consent blocked the message right before it was sent.
-UPDATE messages SET status = 'skipped', status_rank = 6, failure_class = 'blocked_by_consent',
+-- Right before it was sent, consent blocked the message (or its contact was
+-- deleted: failure_class says which).
+UPDATE messages SET status = 'skipped', status_rank = 6, failure_class = @failure_class,
     error_code = @error_code, error_title = sqlc.narg(error_title), next_attempt_at = NULL, updated_at = now()
 WHERE id = @id AND status IN ('pending', 'sending', 'deferred');
 

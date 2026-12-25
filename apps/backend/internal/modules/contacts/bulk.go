@@ -94,6 +94,8 @@ type BulkRequest struct {
 	Category string
 	// Note is why (consent actions), kept in each contact's history.
 	Note string
+	// Erase deletes for good instead of into the trash (BulkDelete).
+	Erase bool
 }
 
 // BulkResult reports how many contacts were selected and changed.
@@ -317,14 +319,16 @@ func (s *Service) Bulk(ctx context.Context, req BulkRequest) (BulkResult, error)
 			if err != nil {
 				return err
 			}
-			if err := s.erasePeople(ctx, q, ids); err != nil {
-				return err
+			// Into the trash, or for good (an erasure request).
+			if req.Erase {
+				res.Affected, err = s.eraseIn(ctx, q, ids)
+			} else {
+				res.Affected, err = trash(ctx, q, ids, req.Actor)
 			}
-			tag, err := tx.Exec(ctx, `DELETE FROM contacts WHERE id IN (SELECT id FROM bulk_target)`)
 			if err != nil {
 				return err
 			}
-			res.Affected = tag.RowsAffected()
+			changes["erased"] = req.Erase
 		default:
 			return apperr.Validation("action", "Unknown action.")
 		}

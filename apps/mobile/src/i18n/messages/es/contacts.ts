@@ -70,7 +70,7 @@ const contacts: Messages['contacts'] = {
     deleteConfirm: '¿Eliminar a {name}?',
     addressBook: 'En la agenda del teléfono: {name}',
     deleteBody:
-        'Se eliminan el contacto, sus notas y sus campos personalizados. Las conversaciones se mantienen.',
+        'El contacto pasa a la papelera con sus conversaciones, mensajes y notas. Puede restaurarlo en el panel web durante 30 días.',
     deleted: '{name} eliminado',
     created_toast: '{name} añadido',
     saved: 'Contacto guardado',
