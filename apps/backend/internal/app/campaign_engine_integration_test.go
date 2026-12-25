@@ -141,7 +141,10 @@ func TestCampaignSchedulerSharesByPriority(t *testing.T) {
 		}
 	}
 	t.Logf("4 s window: high %d, low %d (want ≈64 and ≈16)", n[hi], n[lo])
-	if total := n[hi] + n[lo]; total > 4*20+20 || total < 4*20/2 {
+	// The limiter lets through four seconds at 20 and one second of burst.
+	// Sends are counted when they arrive, not when they are let through: half
+	// a second more covers those that were on their way as the window opened.
+	if total := n[hi] + n[lo]; total > 4*20+20+20/2 || total < 4*20/2 {
 		t.Fatalf("campaign lane: %d sends in 4 s at 20 mps", total)
 	}
 	if ratio := float64(n[hi]) / float64(max(n[lo], 1)); ratio < 2.5 || ratio > 6 {
