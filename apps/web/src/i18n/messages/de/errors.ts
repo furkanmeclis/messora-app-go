@@ -104,7 +104,9 @@ const errors: Messages['errors'] = {
     OPT_OUT_REQUESTED:
         'Der Kunde möchte keine Nachrichten mehr erhalten. Bestätigen oder verwerfen Sie die Anfrage zuerst.',
     CONSENT_UNKNOWN:
-        'Ihre Einwilligungseinstellungen erlauben kein Marketing an Personen ohne bekannte Einwilligung.',
+        'Die Marketing-Einwilligung dieses Kontakts ist unbekannt. Marketing geht nur an Personen mit erfasster Einwilligung, es sei denn, unbekannte Einwilligungen werden bewusst eingeschlossen und die Einstellungen erlauben es.',
+    CAMPAIGN_TEST_LIMIT:
+        'Sie können höchstens 20 Testnachrichten pro Stunde senden. Versuchen Sie es später erneut.',
     BLOCKED_BY_CONSENT:
         'Die Einwilligung der Person lässt diese Nachricht nicht zu.',
     RATE_LIMITED:

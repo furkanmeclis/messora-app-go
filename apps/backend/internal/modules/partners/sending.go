@@ -242,7 +242,8 @@ func (s *Service) Send(ctx context.Context, in api.PartnerMessageCreate, key str
 			reservation, settlement = &r.ID, SettleReserved
 		}
 		p := principal.From(ctx)
-		send := messaging.SendInput{ID: &id, PhoneNumberID: &pn.ID, To: to, Type: "template", Template: &tpl, Source: messaging.SourcePartner}
+		send := messaging.SendInput{ID: &id, PhoneNumberID: &pn.ID, To: to, Type: "template", Template: &tpl, Source: messaging.SourcePartner,
+			IncludeUnknownConsent: in.IncludeUnknownConsent != nil && *in.IncludeUnknownConsent}
 		if p != nil {
 			send.CreatedBy = &p.ID
 			send.SentBy = "user"

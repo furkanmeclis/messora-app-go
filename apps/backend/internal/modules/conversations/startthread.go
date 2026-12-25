@@ -51,6 +51,7 @@ func (s *Service) SendToContact(ctx context.Context, p *principal.Principal, con
 	}
 	in.ContactID, in.PhoneNumberID, in.CreatedBy = &ct.ID, &phoneNumberID, &p.ID
 	in.Source, in.SentBy = "api", string(p.Kind)
+	in.IncludeUnknownConsent = in.IncludeUnknownConsent || p.InPerson()
 	if p.Kind == principal.KindUser {
 		in.Source = "panel"
 	}

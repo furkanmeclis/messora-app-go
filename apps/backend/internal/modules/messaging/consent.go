@@ -15,16 +15,19 @@ import (
 )
 
 // checkConsent applies the consent rules to a message about to be queued.
-func (s *Service) checkConsent(ctx context.Context, q *db.Queries, c db.Contact, category string, lastInbound *time.Time) error {
+func (s *Service) checkConsent(ctx context.Context, q *db.Queries, c db.Contact, category string, lastInbound *time.Time, in SendInput) error {
 	set, err := consent.CachedSettings(ctx, q)
 	if err != nil {
 		return err
 	}
 	st := consent.StateOf(c)
 	st.LastInboundAt = lastInbound
-	d := consent.Decide(st, category, set.Policy())
+	d := consent.Decide(st, category, set.Policy().ForSending(in.IncludeUnknownConsent))
 	if !d.Allowed() {
 		return d.Err()
+	}
+	if in.DryRun {
+		return dryTurkeyDecision(ctx, q, c, category, st)
 	}
 	td, err := turkeyDecision(ctx, q, consent.Guard(), c, category, st, false)
 	if err != nil {
@@ -70,6 +73,34 @@ func turkeyDecision(ctx context.Context, q *db.Queries, g consent.MarketingGuard
 		status = m[*c.PhoneE164]
 	}
 	return consent.DecideTurkey(st, status, r), nil
+}
+
+// dryTurkeyDecision is the Turkish rule without asking İYS: a number İYS was
+// never asked about passes (a real send asks first).
+func dryTurkeyDecision(ctx context.Context, q *db.Queries, c db.Contact, category string, st consent.State) error {
+	if !consent.InTurkeyScope(c, category) {
+		return nil
+	}
+	g := consent.Guard()
+	r, err := g.Rule(ctx, q)
+	if err != nil {
+		return err
+	}
+	if !r.ExtensionActive {
+		return consent.DecideTurkey(st, "", r).Err()
+	}
+	cs, ok := g.(consent.CachedStatuses)
+	if !ok {
+		return nil
+	}
+	m, err := cs.CachedStatuses(ctx, q, []string{*c.PhoneE164})
+	if err != nil {
+		return err
+	}
+	if status, known := m[*c.PhoneE164]; known {
+		return consent.DecideTurkey(st, status, r).Err()
+	}
+	return nil
 }
 
 // categoryOf returns the consent category a message was queued with. Rows

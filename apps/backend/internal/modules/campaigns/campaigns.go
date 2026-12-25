@@ -80,6 +80,8 @@ type Service struct {
 	TickInterval time.Duration
 	// sendGate is billing's say on sending (nil: always allowed).
 	sendGate SendGate
+	// messages sends campaign tests (nil: refused).
+	messages *messaging.Service
 	// lib is the media library (nil: asset_id refused).
 	lib Library
 	// quiet reports the workspace's quiet hours (nil: none).
@@ -188,6 +190,10 @@ type Audience struct {
 	// ConsentedOnly sends only to people with recorded marketing consent
 	// where the İYS rule applies (+90 numbers); not a source.
 	ConsentedOnly bool `json:"consented_only,omitempty"`
+	// IncludeUnknownConsent also sends marketing to people whose consent is
+	// unknown; without it a marketing campaign goes only to recorded
+	// consent. Not a source.
+	IncludeUnknownConsent bool `json:"include_unknown_consent,omitempty"`
 }
 
 // MaxAudienceContacts caps an explicit contact list audience.
@@ -756,39 +762,45 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor
 // ended, its template is approved and the parameters (with the offer's
 // values) fill it. It returns the template's shape.
 func (s *Service) checkTemplate(ctx context.Context, q *db.Queries, c db.Campaign) (Shape, error) {
+	sh, _, err := s.resolveTemplate(ctx, q, c)
+	return sh, err
+}
+
+// resolveTemplate is checkTemplate with the parameters it checked.
+func (s *Service) resolveTemplate(ctx context.Context, q *db.Queries, c db.Campaign) (Shape, Params, error) {
 	offer, err := campaignOffer(ctx, q, c)
 	if err != nil {
-		return Shape{}, err
+		return Shape{}, Params{}, err
 	}
 	if offer != nil && offerEnded(*offer, time.Now()) {
-		return Shape{}, apperr.Conflict("OFFER_EXPIRED", fmt.Sprintf("The offer %q ended on %s; link a running offer or remove it before sending.",
+		return Shape{}, Params{}, apperr.Conflict("OFFER_EXPIRED", fmt.Sprintf("The offer %q ended on %s; link a running offer or remove it before sending.",
 			offer.Title, offer.EndsAt.UTC().Format("2006-01-02 15:04 MST")))
 	}
 	pn, err := q.GetPhoneNumber(ctx, c.PhoneNumberID)
 	if err != nil {
-		return Shape{}, apperr.Validation("phone_number_id", "The campaign's phone number no longer exists.")
+		return Shape{}, Params{}, apperr.Validation("phone_number_id", "The campaign's phone number no longer exists.")
 	}
 	t, err := q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: c.TemplateName, Language: c.TemplateLanguage})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Shape{}, apperr.Validation("template_name", "The template does not exist on the sender's account; sync templates first.")
+		return Shape{}, Params{}, apperr.Validation("template_name", "The template does not exist on the sender's account; sync templates first.")
 	}
 	if err != nil {
-		return Shape{}, err
+		return Shape{}, Params{}, err
 	}
 	if t.Status != "APPROVED" {
-		return Shape{}, apperr.Validation("template_name", fmt.Sprintf("The template is %s; only approved templates can be sent.", t.Status))
+		return Shape{}, Params{}, apperr.Validation("template_name", fmt.Sprintf("The template is %s; only approved templates can be sent.", t.Status))
 	}
 	var params Params
 	if len(c.TemplateParams) > 0 {
 		if err := json.Unmarshal(c.TemplateParams, &params); err != nil {
-			return Shape{}, apperr.Validation("template_params", "The template parameters are malformed.")
+			return Shape{}, Params{}, apperr.Validation("template_params", "The template parameters are malformed.")
 		}
 	}
 	sh := ShapeOf(t.Components, t.ParameterFormat, t.Category)
 	if offer != nil {
 		params = ApplyOffer(params, sh, *offer)
 	}
-	return sh, CheckParams(sh, params)
+	return sh, params, CheckParams(sh, params)
 }
 
 // templateShape is the shape of the campaign's template, or the zero shape

@@ -1561,6 +1561,22 @@ function TemplateFields({ step, edit, errors, options, readOnly }: Props) {
                         </fieldset>
                     ) : null,
                 )}
+            {(known?.category.toUpperCase() === 'MARKETING' ||
+                step.include_unknown_consent) && (
+                <SwitchField
+                    id={id('unknown-consent')}
+                    label={t('automations.fields.includeUnknown')}
+                    hint={t('automations.fields.includeUnknownHint')}
+                    checked={step.include_unknown_consent ?? false}
+                    disabled={readOnly}
+                    onChange={(v) =>
+                        edit((s) => ({
+                            ...s,
+                            include_unknown_consent: v || undefined,
+                        }))
+                    }
+                />
+            )}
             <p className="text-xs text-muted-foreground">
                 {t('automations.fields.templateHint')}
             </p>

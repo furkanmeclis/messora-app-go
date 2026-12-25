@@ -156,7 +156,7 @@ const consent: Messages['consent'] = {
         hard: 'Sempre bloccati',
         category: {
             marketing:
-                'Questo è un modello di marketing: chi ha rifiutato il marketing non lo riceve.',
+                'È un modello di marketing: va a chi ha dato il consenso al marketing, mai a chi ha rifiutato.',
             utility:
                 'Questo è un modello di utilità: chi ha rifiutato i messaggi di servizio non lo riceve; il consenso al marketing non conta.',
             authentication:
@@ -164,9 +164,18 @@ const consent: Messages['consent'] = {
         },
         hardNote:
             'Ai contatti disiscritti, ai clienti che hanno interrotto il Suo marketing in WhatsApp e ai numeri non recapitabili non si può mai inviare: nessuna impostazione, chiamata API o automazione può cambiarlo.',
-        unknownPolicy: {
-            allow: 'Lo riceve anche chi non ha un consenso registrato: non ha rifiutato.',
-            block: 'Le Sue impostazioni del consenso escludono chi non ha un consenso registrato.',
+        unknownChoice: {
+            title: 'Chi riceve questo messaggio di marketing?',
+            only: 'Solo chi ha dato il consenso',
+            onlyHint: 'Consigliato. Il resto del pubblico viene escluso.',
+            include:
+                'Anche {n} persona con consenso sconosciuto|Anche {n} persone con consenso sconosciuto',
+            includeHint:
+                'Nulla indica che abbiano accettato il marketing. Scriva loro solo se ha ottenuto il consenso altrove.',
+            blocked:
+                'Le Sue impostazioni del consenso non consentono mai il marketing a persone con consenso sconosciuto.',
+            confirm:
+                'È inclusa {n} persona con consenso al marketing sconosciuto.|Sono incluse {n} persone con consenso al marketing sconosciuto.',
         },
         changePolicy: 'Modifica nelle impostazioni del consenso',
         newContacts:
@@ -184,10 +193,10 @@ const consent: Messages['consent'] = {
         unknownDescription:
             'I contatti aggiunti manualmente, importati o che hanno scritto per primi spesso non hanno un consenso al marketing registrato.',
         unknown: {
-            allow: 'Invia con un avviso',
+            allow: 'Solo per scelta consapevole',
             allowHint:
-                'Consigliato per iniziare. La revisione della campagna mostra quanti non hanno un consenso registrato.',
-            block: 'Non inviare',
+                'Campagne e automazioni li escludono, a meno che qualcuno non li includa di proposito; la campagna mostra quanti sono.',
+            block: 'Mai',
             blockHint:
                 'Ricevono marketing solo i contatti iscritti o iscritti di nuovo.',
         },

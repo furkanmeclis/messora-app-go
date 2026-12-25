@@ -3763,7 +3763,11 @@ paths:
         when the platform requires İYS, the extension is not set up and the
         contact has no recorded marketing consent; 422 IYS_REFUSED when İYS
         records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be
-        asked (try again later).
+        asked (try again later). Marketing goes only to people with recorded
+        marketing consent: a marketing template to a contact whose consent is
+        unknown is refused with 422 CONSENT_UNKNOWN unless
+        include_unknown_consent is true (a member writing by hand in the panel
+        or the app is only warned).
       security: [{ session: [messages.send] }, { apiKey: [messages.send] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -3781,6 +3785,40 @@ paths:
               schema: { $ref: "#/components/schemas/MessageResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /templates/fee:
+    get:
+      operationId: estimateTemplateFee
+      x-messora-read-only: allow
+      tags: [templates]
+      summary: What Meta would charge for one template message
+      description: >-
+        The estimated Meta fee of one template message now, by the same rules and
+        rate card as a campaign's forecast: the recipient's country, the template's
+        category and, for utility templates, whether the customer service window is
+        open. Name the recipient with `contact_id` or `to` (exactly one). `status` is
+        `unknown`, with the reason, when the rate card has no price; nothing is guessed.
+        Meta bills the company directly, not through Messora.
+      security: [{ session: [templates.read] }, { apiKey: [templates.read] }]
+      parameters:
+        - { name: template_name, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 512 } }
+        - { name: template_language, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 15 } }
+        - { name: phone_number_id, in: query, schema: { type: string, format: uuid }, description: The sending number; the default one when omitted. }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid } }
+        - { name: to, in: query, schema: { type: string, minLength: 7, maxLength: 24 }, description: "A phone number, as dialled in the workspace's country or in international format." }
+      responses:
+        "200":
+          description: Estimated fee
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateFeeResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -6114,6 +6152,69 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/test-messages:
+    get:
+      operationId: listCampaignTests
+      tags: [campaigns]
+      summary: Test messages of a campaign, and the number tests went to last
+      description: >-
+        The test messages sent for a stored campaign, newest first (at most 20), with
+        how each stands now. `last_to` is the number the caller sent their own last
+        test to, in any campaign, so it can be offered again; null without one.
+        Without `campaign_id` the list holds the caller's own tests.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - name: campaign_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Tests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignTestListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: sendCampaignTest
+      tags: [campaigns]
+      summary: Send a campaign's message to one number as a test
+      description: >-
+        Sends the real template to one number before the campaign starts: variables
+        filled from a sample recipient, with header media and buttons. Name a stored
+        campaign (`campaign_id`), or give the template fields of one that is not
+        stored yet. The sample is `sample_contact_id`, else the first person of the
+        audience who would get the campaign and has every value (422 when nobody has).
+        It is a real message: Meta may charge for it (GET /templates/fee) and every
+        sending rule applies to the recipient (consent, İYS, the plan's contacts,
+        the account's connection). It is no recipient of the campaign and never
+        counts in its results. A member sends at most 20 tests an hour (429
+        CAMPAIGN_TEST_LIMIT).
+      security: [{ session: [campaigns.start] }, { apiKey: [campaigns.start] }]
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignTestRequest" }
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignTestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/{campaignId}:
     get:
       operationId: getCampaign
@@ -8340,6 +8441,40 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AutomationRunListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /automations/try:
+    post:
+      operationId: tryAutomation
+      tags: [automations]
+      summary: Run an automation step by step without doing anything
+      description: >-
+        Runs a flow, saved or not, against a contact or sample data and tells what
+        each step would do: which conditions held, the path taken and the messages it
+        would send. Nothing is sent, stored or changed, no outside address, e-mail
+        server, AI or İYS is asked and no credit is spent. Steps that need the outside
+        world answer `not_run`; what only they know makes later steps `uncertain`.
+        `perform_step_id` really carries out that one step (HTTP request, e-mail, AI,
+        reply or template) and nothing else; send the `vars` it answers back in
+        `results` to keep them in the next try. Waiting steps and quiet hours are
+        named and passed over.
+      security: [{ session: [automations.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AutomationTryRequest" }
+      responses:
+        "200":
+          description: What the flow would do
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutomationTryResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
   /automation-runs/{runId}:
@@ -19130,6 +19265,13 @@ components:
           properties:
             link: { type: string, format: uri, maxLength: 2048, description: An https address Meta downloads the file from. }
             filename: { type: string, maxLength: 240, description: A document header's file name. }
+        include_unknown_consent:
+          type: boolean
+          description: >-
+            Send a marketing template although the contact's marketing consent is
+            unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the
+            company's consent settings block unknown consent, and never lets a
+            message through to somebody who refused.
         phone_number_id:
           type: string
           format: uuid
@@ -23466,6 +23608,13 @@ components:
           properties:
             message_id: { type: string, maxLength: 200 }
             emoji: { type: string, maxLength: 16 }
+        include_unknown_consent:
+          type: boolean
+          description: >-
+            Send a marketing template although the contact's marketing consent is
+            unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the
+            company's consent settings block unknown consent, and never lets a
+            message through to somebody who refused.
         interactive:
           type: object
           additionalProperties: true
@@ -24639,7 +24788,7 @@ components:
         unknown_marketing:
           type: string
           enum: [allow, block]
-          description: Marketing to contacts whose consent is unknown is sent with a warning (allow) or refused (block).
+          description: "Marketing to contacts whose consent is unknown: only when a sender deliberately includes them (allow; see include_unknown_consent) or never (block)."
         keywords: { $ref: "#/components/schemas/ConsentKeywords" }
         confirm: { type: boolean, description: Reply with a confirmation after a stop or resume word. }
         stop_message: { $ref: "#/components/schemas/ConsentMessages" }
@@ -25597,6 +25746,13 @@ components:
       properties:
         type: { type: string, enum: [text, template, image, video, audio, document, reaction] }
         reply_to: { type: string, maxLength: 200, description: WhatsApp message ID to quote. }
+        include_unknown_consent:
+          type: boolean
+          description: >-
+            Send a marketing template although the contact's marketing consent is
+            unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the
+            company's consent settings block unknown consent, and never lets a
+            message through to somebody who refused.
         reaction:
           type: object
           additionalProperties: false
@@ -26389,16 +26545,28 @@ components:
     CampaignAudience:
       type: object
       additionalProperties: false
-      description: Exactly one of the sources (every property but consented_only).
+      description: >-
+        Exactly one of the sources (every property but consented_only and
+        include_unknown_consent). A marketing campaign goes only to people whose
+        marketing consent is recorded, unless include_unknown_consent is true;
+        people who refused are never written to.
       minProperties: 1
-      maxProperties: 2
+      maxProperties: 3
       properties:
+        include_unknown_consent:
+          type: boolean
+          description: >-
+            Also send marketing to people whose marketing consent is unknown (the
+            preflight's unknown_consent says how many). Default false: they are
+            skipped with the reason consent_unknown. Has no effect where the
+            company's consent settings block unknown consent.
         consented_only:
           type: boolean
           description: >-
-            Send only to people who have marketing consent recorded in Messora
-            (Turkish +90 numbers; others are unaffected). The others are
-            skipped with the reason iys_no_consent.
+            Together with include_unknown_consent: Turkish (+90) numbers still
+            need marketing consent recorded in Messora; the others among them are
+            skipped with the reason iys_no_consent. Without
+            include_unknown_consent recorded consent is needed anyway.
         segment_id: { type: string, format: uuid }
         group_id: { type: string, format: uuid }
         tag_id: { type: string, format: uuid }
@@ -26722,6 +26890,95 @@ components:
         template_name: { type: string }
         template_language: { type: string }
 
+    CampaignTestRequest:
+      type: object
+      additionalProperties: false
+      required: [to]
+      description: A stored campaign (campaign_id), or the template fields of one that is not stored; given fields win over the stored ones.
+      properties:
+        to: { type: string, minLength: 7, maxLength: 24, description: "Where the test goes, as dialled in the workspace's country or in international format." }
+        campaign_id: { type: string, format: uuid }
+        phone_number_id: { type: string, format: uuid, description: The sending number; the default one when omitted. }
+        template_name: { type: string, minLength: 1, maxLength: 512 }
+        template_language: { type: string, minLength: 1, maxLength: 15 }
+        template_params: { $ref: "#/components/schemas/CampaignParams" }
+        offer_id: { type: string, format: uuid }
+        audience: { $ref: "#/components/schemas/CampaignAudience", description: Where the sample recipient is taken from. }
+        sample_contact_id: { type: string, format: uuid, description: The contact whose values fill the variables. }
+        include_unknown_consent:
+          type: boolean
+          description: As in POST /messages, for API keys; a member's own test is only warned.
+      example: { to: "+905551112233", campaign_id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003 }
+
+    CampaignTest:
+      type: object
+      description: A test message of a campaign; never one of its recipients.
+      required: [message_id, campaign_id, to, sample_name, status, error_code, error_title, created_at]
+      properties:
+        message_id: { type: string, format: uuid }
+        campaign_id: { type: [string, "null"], format: uuid }
+        to: { type: string }
+        sample_name: { type: [string, "null"], description: Whose values filled the variables; null when none were needed or the contact is gone. }
+        status: { type: string, description: As Message.status. }
+        error_code: { type: [string, "null"] }
+        error_title: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+      example:
+        message_id: 019a8c2e-4f1b-7a12-9c3d-5e7a10000012
+        campaign_id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+        to: "+905551112233"
+        sample_name: Ayşe Yılmaz
+        status: pending
+        error_code: null
+        error_title: null
+        created_at: "2026-11-25T09:30:00Z"
+
+    CampaignTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CampaignTest" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    CampaignTestList:
+      type: object
+      required: [last_to, tests]
+      properties:
+        last_to: { type: [string, "null"], description: The number of the caller's own last test. }
+        tests: { type: array, items: { $ref: "#/components/schemas/CampaignTest" } }
+      example:
+        last_to: "+905551112233"
+        tests: [{ message_id: 019a8c2e-4f1b-7a12-9c3d-5e7a10000012, campaign_id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003,
+            to: "+905551112233", sample_name: Ayşe Yılmaz, status: read, error_code: null, error_title: null,
+            created_at: "2026-11-25T09:30:00Z" }]
+
+    CampaignTestListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CampaignTestList" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    TemplateFee:
+      type: object
+      required: [status, category, currency, amount, country, window_open, unknown_reason]
+      properties:
+        status:
+          type: string
+          enum: [charged, free, unknown]
+          description: "charged: Meta charges amount; free: Meta charges nothing for it now; unknown: there is no price for it."
+        category: { type: string, enum: [marketing, utility, authentication] }
+        currency: { type: [string, "null"], description: The WhatsApp account's billing currency. }
+        amount: { type: [string, "null"], description: "Decimal string; \"0\" when free, null when unknown." }
+        country: { type: [string, "null"], description: "The recipient's country (ISO 3166-1 alpha-2); null when it cannot be told." }
+        window_open: { type: boolean, description: Whether the recipient wrote to the sending number in the last 24 hours. }
+        unknown_reason:
+          type: [string, "null"]
+          enum: [no_country, no_currency, no_rate, null]
+          description: "no_country: the contact has no phone number; no_currency: Meta has not told the account's currency; no_rate: the rate card has no price for the country and category."
+      example: { status: charged, category: marketing, currency: TRY, amount: "0.45", country: TR, window_open: false, unknown_reason: null }
+
+    TemplateFeeResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TemplateFee" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     PreflightReason:
       type: object
       required: [reason, count, hard]
@@ -26738,18 +26995,19 @@ components:
         category: marketing
         unknown_marketing: allow
         total: 4200
-        eligible: 4165
-        warned: 610
-        blocked: 35
+        eligible: 3555
+        warned: 0
+        blocked: 645
         hard_blocked: 35
-        blocked_reasons: [{reason: opted_out, count: 30, hard: true}, {reason: undeliverable,
-            count: 5, hard: true}]
-        warned_reasons: [{reason: consent_unknown, count: 610, hard: false}]
+        blocked_reasons: [{reason: consent_unknown, count: 610, hard: false}, {reason: opted_out, count: 30,
+            hard: true}, {reason: undeliverable, count: 5, hard: true}]
+        warned_reasons: []
+        unknown_consent: 610
       type: object
       required: [category, unknown_marketing, total, eligible, warned, blocked, hard_blocked, blocked_reasons, warned_reasons]
       properties:
         category: { type: string, enum: [marketing, utility, authentication], description: From the template. }
-        unknown_marketing: { type: string, enum: [allow, block], description: The company's current policy for unknown consent. }
+        unknown_marketing: { type: string, enum: [allow, block], description: "The company's setting for unknown consent: allow (an audience may deliberately include it) or block (never)." }
         total: { type: integer, format: int64 }
         eligible: { type: integer, format: int64, description: Will be sent (including warned). }
         warned: { type: integer, format: int64 }
@@ -26757,6 +27015,13 @@ components:
         hard_blocked: { type: integer, format: int64 }
         blocked_reasons: { type: array, items: { $ref: "#/components/schemas/PreflightReason" } }
         warned_reasons: { type: array, items: { $ref: "#/components/schemas/PreflightReason" } }
+        unknown_consent:
+          type: integer
+          format: int64
+          description: >-
+            People whose marketing consent is unknown and whom nothing else keeps
+            out. They get the campaign only with audience.include_unknown_consent
+            (and unknown_marketing allow); 0 for other categories.
         throughput_cap_mps:
           type: [integer, "null"]
           description: The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one.
@@ -27745,7 +28010,9 @@ components:
         HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept
         placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run
         variables AI steps produce) and {{event:<key>}} (the values of an extension event). See
-        docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the
+        docs/AUTOMATIONS.md. send_template skips a marketing template for a contact whose marketing
+        consent is unknown (CONSENT_UNKNOWN) unless the step has include_unknown_consent: true.
+        In Departments mode an assign step naming somebody outside the
         conversation's department fails with assignee_not_in_department and changes nothing; conditions
         can test conversation.department (equals / not_equals a department code) and
         message.outside_hours (is_true / is_false): whether the customer's message came outside the
@@ -27957,6 +28224,96 @@ components:
         message:
           $ref: "#/components/schemas/AutomationRunMessage"
         created_at: { type: string, format: date-time }
+
+    AutomationTryRequest:
+      type: object
+      additionalProperties: false
+      required: [trigger_type, steps]
+      description: Against `contact_id`, or `sample` (empty without either).
+      properties:
+        automation_id: { type: string, format: uuid, description: "The saved automation the flow belongs to, to tell whether its waiting time per contact holds it back." }
+        trigger_type: { $ref: "#/components/schemas/AutomationTriggerType" }
+        trigger: { $ref: "#/components/schemas/AutomationTrigger" }
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: "#/components/schemas/AutomationStep" }
+        contact_id: { type: string, format: uuid }
+        sample:
+          type: object
+          additionalProperties: false
+          description: A made-up contact, never stored.
+          properties:
+            name: { type: string, maxLength: 200 }
+            phone: { type: string, minLength: 7, maxLength: 24 }
+            email: { type: string, maxLength: 254 }
+            var1: { type: string, maxLength: 500 }
+            var2: { type: string, maxLength: 500 }
+            var3: { type: string, maxLength: 500 }
+            var4: { type: string, maxLength: 500 }
+            var5: { type: string, maxLength: 500 }
+            tags: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 50 } }
+            marketing_consent: { type: string, enum: [opted_in, unknown, opted_out], default: opted_in }
+        phone_number_id: { type: string, format: uuid, description: "The company's number the event came to; the trigger's, else the default one." }
+        message: { type: string, maxLength: 4096, description: What the customer wrote (or the emoji of a reaction). }
+        reaction: { type: string, enum: [positive, negative] }
+        reason: { type: string, maxLength: 100, description: The handoff reason of an ai_escalation. }
+        data:
+          type: object
+          maxProperties: 50
+          additionalProperties: { type: string, maxLength: 1000 }
+          description: "The values of an extension event ({{event:<key>}})."
+        results:
+          type: object
+          maxProperties: 50
+          description: What steps carried out in earlier tries answered (vars by step id); they are not carried out again.
+          additionalProperties: { type: object, maxProperties: 20, additionalProperties: { type: string, maxLength: 5000 } }
+        perform_step_id: { type: string, maxLength: 64, description: The one step to really carry out. }
+      example:
+        trigger_type: message_received
+        trigger: { match: contains, keywords: [kargo] }
+        message: kargom nerede
+        sample: { name: Ayşe Yılmaz }
+        steps: [{ id: s1, type: reply, text: "Merhaba {{first_name}}" }]
+
+    AutomationTry:
+      type: object
+      required: [matched, notices, steps, visited, ended]
+      properties:
+        matched: { type: boolean, description: Whether the trigger would start the flow; without a match no step is looked at. }
+        notices:
+          type: array
+          description: >-
+            Why the flow would not start or go on right now although it is shown: muted (the contact's
+            automations are off for a while), cooldown (it ran for the contact recently), read_only (the
+            subscription), quiet_hours (messages wait until they end).
+          items: { type: string, enum: [muted, cooldown, read_only, quiet_hours] }
+        steps: { type: array, items: { $ref: "#/components/schemas/AutomationTryStep" } }
+        visited: { type: array, items: { type: string }, description: "Ids of the steps on the path, in order." }
+        ended: { type: string, enum: [completed, failed, not_started], description: "failed: a step fails and the flow stops there." }
+
+    AutomationTryStep:
+      type: object
+      required: [step_id, action, outcome, detail, uncertain, performed, can_perform]
+      properties:
+        step_id: { type: string }
+        action: { type: string, description: The step's type. }
+        outcome:
+          type: string
+          enum: [ok, skipped, failed, waiting, not_run]
+          description: "ok: it would do this; skipped and failed: why, in detail; waiting: a pause, passed over here; not_run: it needs the outside world."
+        detail: { type: object, additionalProperties: true, description: "As in run logs; for a condition, result." }
+        message_text: { type: string, description: The text the customer would get. }
+        uncertain: { type: boolean, description: It depends on the answer of a step that was not carried out. }
+        performed: { type: boolean, description: This step was really carried out just now. }
+        can_perform: { type: boolean, description: Whether perform_step_id accepts it. }
+        vars: { type: object, additionalProperties: { type: string }, description: Values the step gave the flow. }
+
+    AutomationTryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AutomationTry" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     AutomationRunMessage:
       type: object

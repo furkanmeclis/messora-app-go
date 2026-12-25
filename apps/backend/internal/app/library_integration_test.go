@@ -461,7 +461,7 @@ func TestMediaLibrary(t *testing.T) {
 	})
 
 	t.Run("campaigns use library files and block deleting them", func(t *testing.T) {
-		tag := h.seedContacts(3, "+90532")
+		tag := h.seedConsenting(3, "+90532")
 		params := map[string]any{"body": []string{"{{first_name}}", "Kış"}, "buttons": []string{"", "kis"},
 			"header_media": map[string]any{"type": "image", "asset_id": bannerID}}
 		r := h.do(call{method: "POST", path: "/api/v1/campaigns", token: owner, body: map[string]any{"name": "Kış görseli", "template_name": "photo_offer",

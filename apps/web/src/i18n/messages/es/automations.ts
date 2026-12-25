@@ -561,6 +561,9 @@ const automations: Messages['automations'] = {
             'No puede ver la lista de plantillas; introduzca el nombre y el idioma exactos.',
         headerVariables: 'Variables del encabezado',
         bodyVariables: 'Variables del cuerpo',
+        includeUnknown: 'Enviar también si el consentimiento es desconocido',
+        includeUnknownHint:
+            'Sin esta opción, una plantilla de marketing solo va a quienes dieron su consentimiento; para el resto se omite el paso. Quien la rechazó no la recibe nunca.',
         templateHint:
             'Se omite la plantilla si una variable resulta en un valor vacío o si el contacto se ha dado de baja.',
         aiMode: 'La IA',
@@ -779,6 +782,7 @@ const automations: Messages['automations'] = {
             cancelled: 'Cancelada',
         },
         outcome: {
+            not_run: 'No realizado',
             ok: 'OK',
             skipped: 'Omitido',
             failed: 'Fallido',
@@ -906,6 +910,80 @@ const automations: Messages['automations'] = {
             skipped: 'No alcanzado',
             waiting: 'En espera',
             failed: 'Fallido',
+        },
+    },
+    try: {
+        button: 'Probar',
+        title: 'Probar esta automatización',
+        close: 'Cerrar la prueba',
+        intro: 'Vea paso a paso lo que haría la automatización, guardada o no. No se envía nada, no cambia ningún contacto y no se gasta crédito de IA.',
+        with: 'Probar con',
+        sample: 'Datos de ejemplo',
+        contact: 'Un contacto',
+        chooseContact: 'Elija primero un contacto.',
+        searchContact: 'Buscar un contacto',
+        otherContact: 'Cambiar',
+        tags: 'Etiquetas',
+        more: 'Más datos',
+        customerMessage: 'Lo que escribe el cliente',
+        customerMessageHint:
+            'Si se deja vacío, se supone un mensaje que inicia la automatización.',
+        reaction: 'La reacción del cliente',
+        reactions: {
+            positive: 'Positiva',
+            negative: 'Negativa',
+        },
+        run: 'Iniciar la prueba',
+        stale: 'La automatización o los datos han cambiado. Pruebe de nuevo para ver el nuevo recorrido.',
+        result: 'Qué ocurriría',
+        notMatched:
+            'La automatización no se iniciaría: el activador no coincide.',
+        noSteps: 'Aún no hay pasos.',
+        message: 'Mensaje',
+        performed: 'Realizado de verdad',
+        notRun: 'No se realiza aquí, porque necesita un servicio ajeno a la prueba.',
+        uncertain:
+            'No es seguro: depende de la respuesta de un paso no realizado.',
+        sampleNote:
+            'Los mensajes solo pueden enviarse de verdad a un contacto, no a datos de ejemplo.',
+        ended: {
+            completed: 'La automatización llegaría hasta el final.',
+            failed: 'La automatización se detendría en el paso fallido.',
+        },
+        notices: {
+            muted: 'Las automatizaciones están desactivadas por un tiempo para este contacto, así que ahora no se iniciaría.',
+            cooldown:
+                'Se ejecutó hace poco para este contacto, así que aún no volvería a iniciarse.',
+            read_only:
+                'El espacio de trabajo es de solo lectura hasta que se pague la suscripción; las automatizaciones no se ejecutan.',
+            quiet_hours:
+                'Ahora son horas de silencio: los mensajes esperarían a que terminen.',
+        },
+        perform: {
+            ai: {
+                button: 'Preguntar de verdad a la IA',
+                title: '¿Preguntar una vez a la IA?',
+                body: 'Solo se realiza este paso y gasta crédito de IA. La respuesta solo se muestra aquí: no se envía nada y no cambia ningún contacto.',
+                confirm: 'Preguntar a la IA',
+            },
+            http: {
+                button: 'Enviar de verdad la solicitud',
+                title: '¿Enviar esta solicitud?',
+                body: 'El otro sistema recibe una solicitud real con los datos mostrados y puede actuar en consecuencia.',
+                confirm: 'Enviar la solicitud',
+            },
+            email: {
+                button: 'Enviar de verdad el correo',
+                title: '¿Enviar este correo?',
+                body: 'La dirección mostrada recibe un correo real.',
+                confirm: 'Enviar el correo',
+            },
+            message: {
+                button: 'Enviar de verdad este mensaje',
+                title: '¿Enviar este mensaje?',
+                body: '{name} lo recibe de verdad en WhatsApp. Meta puede cobrarlo.',
+                confirm: 'Enviar el mensaje',
+            },
         },
     },
 };

@@ -85,7 +85,8 @@ func TestConsentOptOutBlocksCampaignAPIAndAutomation(t *testing.T) {
 	h.expect(h.send(token, tpl("+9056100000001", "order_update")), 202, "")
 
 	// Campaign: the marketing opt-out is skipped at materialisation.
-	body := map[string]any{"name": "Spring", "template_name": "spring_sale", "template_language": "en", "audience": map[string]any{"tag_id": tag}}
+	body := map[string]any{"name": "Spring", "template_name": "spring_sale", "template_language": "en",
+		"audience": map[string]any{"tag_id": tag, "include_unknown_consent": true}}
 	r = h.do(call{method: "POST", path: "/api/v1/campaigns", token: token, body: body})
 	h.expect(r, 201, "")
 	camp := r.data()["id"].(string)
@@ -427,9 +428,9 @@ func TestCampaignPreflightCounts(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	preflight := func(template string) map[string]any {
+	preflight := func(template string, includeUnknown bool) map[string]any {
 		r := h.do(call{method: "POST", path: "/api/v1/campaigns/preflight", token: token, body: map[string]any{
-			"audience": map[string]any{"tag_id": tag}, "template_name": template, "template_language": "en"}})
+			"audience": map[string]any{"tag_id": tag, "include_unknown_consent": includeUnknown}, "template_name": template, "template_language": "en"}})
 		h.expect(r, 200, "")
 		return r.data()
 	}
@@ -441,8 +442,15 @@ func TestCampaignPreflightCounts(t *testing.T) {
 		}
 		return out
 	}
-	p := preflight("spring_sale")
-	if p["category"] != "marketing" || p["unknown_marketing"] != "allow" || p["total"] != float64(7) || p["eligible"] != float64(3) ||
+	// By default marketing goes to recorded consent only; the preflight says
+	// how many people that leaves out.
+	p := preflight("spring_sale", false)
+	if p["eligible"] != float64(1) || p["warned"] != float64(0) || p["blocked"] != float64(6) || p["hard_blocked"] != float64(3) ||
+		p["unknown_consent"] != float64(2) || reasons(p["blocked_reasons"])["consent_unknown"] != 2 {
+		t.Fatalf("default preflight: %v", p)
+	}
+	p = preflight("spring_sale", true)
+	if p["unknown_consent"] != float64(2) || p["category"] != "marketing" || p["unknown_marketing"] != "allow" || p["total"] != float64(7) || p["eligible"] != float64(3) ||
 		p["warned"] != float64(2) || p["blocked"] != float64(4) || p["hard_blocked"] != float64(3) {
 		t.Fatalf("marketing preflight: %v", p)
 	}
@@ -454,8 +462,8 @@ func TestCampaignPreflightCounts(t *testing.T) {
 		t.Fatalf("warned reasons: %v", w)
 	}
 	// Utility needs service consent only.
-	p = preflight("order_update")
-	if p["category"] != "utility" || p["eligible"] != float64(5) || p["blocked"] != float64(2) {
+	p = preflight("order_update", true)
+	if p["unknown_consent"] != float64(0) || p["category"] != "utility" || p["eligible"] != float64(5) || p["blocked"] != float64(2) {
 		t.Fatalf("utility preflight: %v", p)
 	}
 	// The company blocks unknown consent for marketing.
@@ -466,12 +474,15 @@ func TestCampaignPreflightCounts(t *testing.T) {
 	if h.count("SELECT count(*) FROM audit_logs WHERE action = 'settings.consent_update'") != 1 {
 		t.Fatal("settings change not audited")
 	}
-	p = preflight("spring_sale")
+	p = preflight("spring_sale", true)
 	if p["unknown_marketing"] != "block" || p["eligible"] != float64(1) || p["blocked"] != float64(6) || p["hard_blocked"] != float64(3) {
 		t.Fatalf("blocking preflight: %v", p)
 	}
-	// The policy applies to sends too.
+	// The policy applies to sends too, by hand or on purpose.
 	h.expect(h.send(token, tpl("+9056400000006", "spring_sale")), 422, "CONSENT_UNKNOWN")
+	insist := tpl("+9056400000006", "spring_sale")
+	insist["include_unknown_consent"] = true
+	h.expect(h.send(h.apiKey(token, "messages.send"), insist), 422, "CONSENT_UNKNOWN")
 	h.expect(h.send(token, tpl("+9056400000005", "spring_sale")), 202, "")
 	// Bad settings and requests are refused.
 	set["keywords"] = map[string]any{"stop": []string{"STOP"}, "request": []string{}, "resume": []string{"stop"}}
@@ -487,5 +498,71 @@ func TestCampaignPreflightCounts(t *testing.T) {
 	r = h.do(call{method: "GET", path: "/api/v1/contacts?marketing_consent=unknown&page=1", token: token})
 	if len(r.list()) != 4 { // 2, 3, 6, 7
 		t.Fatalf("unknown filter: %s", r.raw)
+	}
+}
+
+// Marketing goes to recorded consent only, on every path: a campaign, an API
+// key and an automation leave unknown consent out unless they include it on
+// purpose. A member writing to one person by hand is only warned.
+func TestMarketingNeedsRecordedConsentByDefault(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.addMarketingTemplate()
+	h.svc.campaigns.TickInterval = 0
+	tag := h.seedContacts(3, "+90565") // 1 agreed, 2 refused, 3 unknown
+	h.ownerExec(`UPDATE contacts SET marketing_consent = 'opted_in' WHERE phone_e164 = '+9056500000001'`)
+	h.ownerExec(`UPDATE contacts SET marketing_consent = 'opted_out' WHERE phone_e164 = '+9056500000002'`)
+
+	run := func(include bool) map[string]int {
+		aud := map[string]any{"tag_id": tag}
+		if include {
+			aud["include_unknown_consent"] = true
+		}
+		r := h.do(call{method: "POST", path: "/api/v1/campaigns", token: token, body: map[string]any{
+			"name": "Default", "template_name": "spring_sale", "template_language": "en", "audience": aud}})
+		h.expect(r, 201, "")
+		id := r.data()["id"].(string)
+		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token}), 200, "")
+		h.pump(h.ctx(), 1)
+		return h.recipientsBy(id)
+	}
+	if got := run(false); got["skipped:consent_unknown"] != 1 || got["skipped:opted_out"] != 1 || got["pending:"]+got["queued:"]+got["sent:"] != 1 {
+		t.Fatalf("default campaign: %v", got)
+	}
+	if got := run(true); got["skipped:consent_unknown"] != 0 || got["skipped:opted_out"] != 1 || got["pending:"]+got["queued:"]+got["sent:"] != 2 {
+		t.Fatalf("including campaign: %v", got)
+	}
+
+	key := h.apiKey(token, "messages.send")
+	h.expect(h.send(key, tpl("+9056500000001", "spring_sale")), 202, "")
+	h.expect(h.send(key, tpl("+9056500000003", "spring_sale")), 422, "CONSENT_UNKNOWN")
+	h.expect(h.send(key, tpl("+9056500000003", "order_update")), 202, "")
+	for to, want := range map[string]int{"+9056500000003": 202, "+9056500000002": 422} {
+		b := tpl(to, "spring_sale")
+		b["include_unknown_consent"] = true
+		h.expect(h.send(key, b), want, "")
+	}
+	h.expect(h.send(token, tpl("+9056500000003", "spring_sale")), 202, "")
+
+	step := func(include bool) []any {
+		s := map[string]any{"type": "send_template", "template": map[string]any{"name": "spring_sale", "language": "en"}}
+		if include {
+			s["include_unknown_consent"] = true
+		}
+		return []any{s}
+	}
+	auto := h.automation(token, map[string]any{"name": "Default", "active": true, "trigger_type": "message_received", "steps": step(false)})
+	purpose := h.automation(token, map[string]any{"name": "On purpose", "active": true, "trigger_type": "message_received", "steps": step(true)})
+	h.webhook(whatsapptest.InboundText(testPNID, "9056500000003", "wamid.default-consent", "merhaba", "", time.Now()))
+	h.drain()
+	outcomes := func(id string) (skipped, ok int) {
+		const q = `SELECT count(*) FROM automation_run_steps s JOIN automation_runs r ON r.id = s.run_id WHERE r.automation_id = $1 AND s.action = 'send_template' AND s.outcome = $2`
+		return h.count(q+` AND s.detail->>'reason' = 'CONSENT_UNKNOWN'`, id, "skipped"), h.count(q, id, "ok")
+	}
+	if skipped, ok := outcomes(auto); skipped != 1 || ok != 0 {
+		t.Fatalf("default automation: %d skipped, %d ok", skipped, ok)
+	}
+	if skipped, ok := outcomes(purpose); skipped != 0 || ok != 1 {
+		t.Fatalf("including automation: %d skipped, %d ok", skipped, ok)
 	}
 }

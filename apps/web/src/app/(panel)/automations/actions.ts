@@ -121,3 +121,24 @@ export async function getRunAction(
             (await api<AutomationRun>(`/automation-runs/${runId}`)).data,
     );
 }
+
+export type TryInput = Schemas['AutomationTryRequest'];
+export type TryResult = Schemas['AutomationTry'];
+
+/** Goes through a flow without doing anything, except the one step asked
+ * for (perform_step_id). */
+export async function tryAutomationAction(
+    input: TryInput,
+): Promise<ActionResult<TryResult>> {
+    if (input.automation_id) check(input.automation_id);
+    if (input.contact_id) check(input.contact_id);
+    return runAction(
+        async () =>
+            (
+                await api<TryResult>('/automations/try', {
+                    method: 'POST',
+                    body: input,
+                })
+            ).data,
+    );
+}

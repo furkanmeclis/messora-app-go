@@ -72,7 +72,7 @@ Durumlar: **İzin verdi**, **Bilinmiyor** (her kişi böyle başlar), **Çıkmak
 - Müşteri WhatsApp'ta sizin için "Durdur"u seçerse kişide **WhatsApp'ta durdurdu** işareti görünür ve pazarlama mesajı gönderilmez.
 - İzni kişi sayfasında **İzni değiştir** ile elle değiştirebilirsiniz. Her değişiklik bir izin kaydı olarak saklanır.
 
-Durdurma kelimeleri, onay mesajları ve izni bilinmeyen kişilere pazarlama gönderilip gönderilmeyeceği **Ayarlar → Mesajlaşma → İzin ve abonelikten çıkma** sayfasından ayarlanır. Varsayılan seçenek **Uyarıyla gönder**'dir: kampanya özetinde kaç kişinin kayıtlı izni olmadığı gösterilir.
+Durdurma kelimeleri, onay mesajları ve izni bilinmeyen kişilere pazarlama gönderilip gönderilmeyeceği **Ayarlar → Mesajlaşma → İzin ve abonelikten çıkma** sayfasından ayarlanır. Kampanya ve otomasyonlar pazarlama mesajını yalnızca izin verenlere gönderir. Varsayılan seçenek olan **Yalnızca bilinçli bir seçimle**'de izni bilinmeyen kişiler ancak bilerek dahil edilebilir ve kampanya kaç kişi olduklarını gösterir. **Hiçbir zaman** seçilirse kimse dahil edemez.
 
 > **Önemli:** Abonelikten çıkmış kişilere hiçbir ayar ya da otomasyonla pazarlama mesajı gönderilemez. Pazarlama mesajı göndereceğiniz kişileri yalnızca izin aldığınız kanallardan ekleyin.
 

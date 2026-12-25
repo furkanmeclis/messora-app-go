@@ -472,7 +472,7 @@ func (h *Handler) PreflightCampaign(w http.ResponseWriter, r *http.Request) {
 		UnknownMarketing: api.CampaignPreflightUnknownMarketing(p.UnknownMarketing), Total: p.Total, Eligible: p.Eligible,
 		Warned: p.Warned, Blocked: p.Blocked, HardBlocked: p.HardBlocked,
 		BlockedReasons: reasons(p.BlockedReasons), WarnedReasons: reasons(p.WarnedReasons), ByFailureClass: byClass(p.ByFailureClass),
-		ThroughputCapMps: p.ThroughputCapMPS, NewContacts: &p.NewContacts}
+		ThroughputCapMps: p.ThroughputCapMPS, NewContacts: &p.NewContacts, UnknownConsent: &p.UnknownConsent}
 	if p.Room.Limited {
 		out.ContactsUsed, out.ContactLimit = &p.Room.Used, &p.Room.Limit
 	}

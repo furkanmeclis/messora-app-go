@@ -77,7 +77,7 @@ marketing); a non-template message is `service`.
 | Message | Block (hard, never overridable) | Block (company / pending) | Warn | Allow |
 |---|---|---|---|---|
 | any | number undeliverable | | | |
-| marketing | marketing `opted_out`; stopped in WhatsApp | `opt_out_requested`; `unknown` when the company blocks unknown consent | `unknown` (default policy) | `opted_in`, `resubscribed` |
+| marketing | marketing `opted_out`; stopped in WhatsApp | `opt_out_requested`; `unknown`, unless it was deliberately included and the company allows that (see below) | `unknown`, when included | `opted_in`, `resubscribed` |
 | utility, authentication | service `opted_out` | | service `opt_out_requested` | otherwise |
 | service (reply in the window) | service `opted_out`, unless the customer wrote again after opting out | | service `opt_out_requested`; replying after an opt-out | otherwise |
 
@@ -89,9 +89,22 @@ marketing); a non-template message is `service`.
   business-initiated. A customer who writes again after a full opt-out may
   be answered in that conversation (the message opened a new window); the
   decision is a warning, not a block.
-- **Company policy** (Settings → Subscription & consent): marketing to
-  contacts with unknown consent is *allowed with a warning* (default) or
-  *blocked*. Every existing contact starts as unknown.
+- **Marketing goes to people with recorded consent by default**, for every
+  company. Contacts whose consent is unknown (every contact starts so) are
+  skipped unless the sender deliberately includes them:
+
+  | Path | How unknown consent is included |
+  |---|---|
+  | campaign | `audience.include_unknown_consent`; the wizard's review step asks and names the number |
+  | automation, `send_template` | the step's `include_unknown_consent` |
+  | API key, partner API | `include_unknown_consent` in the request, otherwise 422 `CONSENT_UNKNOWN` |
+  | a member writing one message by hand | nothing to set: one person, chosen on purpose; the panel warns |
+
+  An older draft with `audience.consented_only: true` keeps its meaning. İYS
+  ONAY is not recorded consent (IYS.md).
+- **Company policy** (Settings → Subscription & consent,
+  `unknown_marketing`): `allow` (default) lets a sender include them as
+  above; `block` never does, whatever a request says.
 
 Blocked sends answer `422` with a code per reason: `CONTACT_OPTED_OUT`,
 `MARKETING_STOPPED`, `CONTACT_UNDELIVERABLE`, `OPT_OUT_REQUESTED`,
@@ -122,7 +135,8 @@ numbers and non-marketing messages are never affected. See
    templates go to phone numbers only) or `no_whatsapp_id` (the sending
    number has no WhatsApp user id of them); see WHATSAPP.md.
 3. **Right before Meta is called** (`messaging.Send`, after the claim): a
-   contact who opted out after the message was queued is not sent to. The
+   contact who opted out after the message was queued is not sent to, nor is
+   one with unknown consent when the company policy is `block` by then. The
    message becomes `skipped` with `failure_class = blocked_by_consent` and
    the reason in `error_code`.
 
@@ -130,8 +144,10 @@ numbers and non-marketing messages are never affected. See
 
 `POST /campaigns/preflight` (`campaigns.create`) counts an audience for a
 template without storing anything: `total`, `eligible` (including warned),
-`warned`, `blocked`, `hard_blocked`, and the reasons. The campaign wizard
-shows it on the review step, with the current unknown-consent policy.
+`warned`, `blocked`, `hard_blocked`, the reasons, and `unknown_consent`: the
+people whom only their unknown consent keeps out, or who are in because they
+were included. The campaign wizard shows the number with the choice on the
+review step and once more in the confirmation before the start.
 
 ## Keywords on inbound messages
 

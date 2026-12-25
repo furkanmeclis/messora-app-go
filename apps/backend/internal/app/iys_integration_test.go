@@ -195,7 +195,9 @@ func TestEverySendPathApplies(t *testing.T) {
 	// Session and API key.
 	h.expect(h.send(owner, tpl("+905320000001", "spring_sale")), 409, "IYS_EXTENSION_REQUIRED")
 	api := h.apiKey(owner, "messages.send")
-	h.expect(h.send(api, tpl("+905320000001", "spring_sale")), 409, "IYS_EXTENSION_REQUIRED")
+	unknown := tpl("+905320000001", "spring_sale")
+	unknown["include_unknown_consent"] = true
+	h.expect(h.send(api, unknown), 409, "IYS_EXTENSION_REQUIRED")
 	h.expect(h.send(owner, tpl("+905320000001", "order_update")), 202, "")
 	h.expect(h.send(owner, tpl("+4915112345678", "spring_sale")), 202, "")
 
@@ -209,11 +211,11 @@ func TestEverySendPathApplies(t *testing.T) {
 	h.ownerExec(`UPDATE message_templates SET category = 'MARKETING' WHERE name = 'invoice_ready'`)
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/partner/templates/invoice_ready/cost", token: key, body: map[string]any{"credits": 1}}), 200, "")
 	h.partnerCustomer("acc-iys", partnerGrant{10, time.Now().Add(24 * time.Hour)})
-	h.expect(h.partnerSend(key, "iys-send-000001", invoice(map[string]any{"external_id": "acc-iys"}, "+905320000002")), 409, "IYS_EXTENSION_REQUIRED")
+	h.expect(h.partnerSend(key, "iys-send-000001", invoice(map[string]any{"external_id": "acc-iys", "include_unknown_consent": true}, "+905320000002")), 409, "IYS_EXTENSION_REQUIRED")
 
 	// Automations: the step is skipped with the code.
 	h.automation(owner, map[string]any{"name": "Sale", "active": true, "trigger_type": "message_received",
-		"steps": []any{map[string]any{"type": "send_template", "template": map[string]any{"name": "spring_sale", "language": "en"}}}})
+		"steps": []any{map[string]any{"type": "send_template", "include_unknown_consent": true, "template": map[string]any{"name": "spring_sale", "language": "en"}}}})
 	h.webhook(whatsapptest.InboundText(testPNID, "905320000003", "wamid.iys-auto", "merhaba", "", time.Now()))
 	h.drain()
 	if h.count("SELECT count(*) FROM automation_run_steps WHERE outcome = 'skipped' AND detail->>'reason' = 'IYS_EXTENSION_REQUIRED'") != 1 {
@@ -268,7 +270,7 @@ func (h *harness) iysAudience() string {
 
 func (h *harness) marketingCampaign(token, tag string, consentedOnly bool) string {
 	h.t.Helper()
-	aud := map[string]any{"tag_id": tag}
+	aud := map[string]any{"tag_id": tag, "include_unknown_consent": !consentedOnly}
 	if consentedOnly {
 		aud["consented_only"] = true
 	}
@@ -281,7 +283,7 @@ func (h *harness) marketingCampaign(token, tag string, consentedOnly bool) strin
 func (h *harness) preflightIYS(token, tag string) map[string]any {
 	h.t.Helper()
 	r := h.do(call{method: "POST", path: "/api/v1/campaigns/preflight", token: token, body: map[string]any{
-		"template_name": "spring_sale", "template_language": "en", "audience": map[string]any{"tag_id": tag}}})
+		"template_name": "spring_sale", "template_language": "en", "audience": map[string]any{"tag_id": tag, "include_unknown_consent": true}}})
 	h.expect(r, 200, "")
 	return r.data()["iys"].(map[string]any)
 }
@@ -325,12 +327,21 @@ func TestCampaignStartNeedsIYS(t *testing.T) {
 		t.Fatalf("details: %s", r.raw)
 	}
 
-	only := h.marketingCampaign(owner, tag, true)
-	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + only + "/start", token: owner}), 200, "")
-	h.pump(h.ctx(), 1) // materialise
-	got := h.recipientsBy(only)
-	if got["skipped:iys_no_consent"] != 3 || got["pending:"]+got["queued:"]+got["sent:"] != 3 {
+	// Recorded consent only: everywhere, or (with unknown consent included)
+	// where the İYS rule applies.
+	start := func(id string) map[string]int {
+		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: owner}), 200, "")
+		h.pump(h.ctx(), 1) // materialise
+		return h.recipientsBy(id)
+	}
+	got := start(h.marketingCampaign(owner, tag, true))
+	if got["skipped:consent_unknown"] != 4 || got["pending:"]+got["queued:"]+got["sent:"] != 2 {
 		t.Fatalf("recipients: %v", got)
+	}
+	got = start(h.newCampaign(owner, map[string]any{"template_name": "spring_sale",
+		"audience": map[string]any{"tag_id": tag, "consented_only": true, "include_unknown_consent": true}}))
+	if got["skipped:iys_no_consent"] != 3 || got["pending:"]+got["queued:"]+got["sent:"] != 3 {
+		t.Fatalf("recipients with unknown consent outside Türkiye: %v", got)
 	}
 }
 

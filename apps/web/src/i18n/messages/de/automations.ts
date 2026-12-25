@@ -562,6 +562,9 @@ const automations: Messages['automations'] = {
             'Sie können keine Vorlagen auflisten; geben Sie den genauen Namen und die Sprache ein.',
         headerVariables: 'Header-Variablen',
         bodyVariables: 'Textvariablen',
+        includeUnknown: 'Auch bei unbekannter Einwilligung senden',
+        includeUnknownHint:
+            'Ohne diese Option geht eine Marketing-Vorlage nur an Personen mit Einwilligung; für alle anderen wird der Schritt übersprungen. Wer abgelehnt hat, erhält sie nie.',
         templateHint:
             'Eine Vorlage wird übersprungen, wenn eine Variable einen leeren Wert ergibt oder der Kontakt sich abgemeldet hat.',
         aiMode: 'Die KI',
@@ -784,6 +787,7 @@ const automations: Messages['automations'] = {
             cancelled: 'Abgebrochen',
         },
         outcome: {
+            not_run: 'Nicht ausgeführt',
             ok: 'OK',
             skipped: 'Übersprungen',
             failed: 'Fehlgeschlagen',
@@ -904,6 +908,80 @@ const automations: Messages['automations'] = {
             skipped: 'Nicht erreicht',
             waiting: 'Wartet',
             failed: 'Fehlgeschlagen',
+        },
+    },
+    try: {
+        button: 'Testen',
+        title: 'Diese Automatisierung testen',
+        close: 'Test schließen',
+        intro: 'Sehen Sie Schritt für Schritt, was die Automatisierung tun würde, gespeichert oder nicht. Es wird nichts gesendet, kein Kontakt geändert und kein KI-Guthaben verbraucht.',
+        with: 'Testen mit',
+        sample: 'Beispieldaten',
+        contact: 'Einem Kontakt',
+        chooseContact: 'Wählen Sie zuerst einen Kontakt.',
+        searchContact: 'Kontakt suchen',
+        otherContact: 'Ändern',
+        tags: 'Tags',
+        more: 'Weitere Angaben',
+        customerMessage: 'Was der Kunde schreibt',
+        customerMessageHint:
+            'Bleibt das Feld leer, wird eine Nachricht angenommen, die die Automatisierung startet.',
+        reaction: 'Die Reaktion des Kunden',
+        reactions: {
+            positive: 'Positiv',
+            negative: 'Negativ',
+        },
+        run: 'Test starten',
+        stale: 'Die Automatisierung oder die Daten haben sich geändert. Testen Sie erneut, um den neuen Weg zu sehen.',
+        result: 'Was passieren würde',
+        notMatched:
+            'Die Automatisierung würde nicht starten: Der Auslöser passt nicht.',
+        noSteps: 'Es gibt noch keine Schritte.',
+        message: 'Nachricht',
+        performed: 'Wirklich ausgeführt',
+        notRun: 'Hier nicht ausgeführt, weil dafür ein Dienst außerhalb des Tests nötig ist.',
+        uncertain:
+            'Nicht sicher: Es hängt von der Antwort eines Schritts ab, der nicht ausgeführt wurde.',
+        sampleNote:
+            'Nachrichten lassen sich nur an einen Kontakt wirklich senden, nicht an Beispieldaten.',
+        ended: {
+            completed: 'Die Automatisierung würde bis zum Ende laufen.',
+            failed: 'Die Automatisierung würde beim fehlgeschlagenen Schritt anhalten.',
+        },
+        notices: {
+            muted: 'Automatisierungen sind für diesen Kontakt vorübergehend ausgeschaltet; sie würde jetzt nicht starten.',
+            cooldown:
+                'Sie lief für diesen Kontakt vor Kurzem und würde noch nicht erneut starten.',
+            read_only:
+                'Der Arbeitsbereich ist schreibgeschützt, bis das Abonnement bezahlt ist; Automatisierungen laufen nicht.',
+            quiet_hours:
+                'Gerade ist Ruhezeit: Nachrichten würden bis zu ihrem Ende warten.',
+        },
+        perform: {
+            ai: {
+                button: 'KI wirklich fragen',
+                title: 'Die KI einmal fragen?',
+                body: 'Nur dieser Schritt wird ausgeführt und verbraucht KI-Guthaben. Die Antwort wird nur hier gezeigt: Es wird nichts gesendet und kein Kontakt geändert.',
+                confirm: 'KI fragen',
+            },
+            http: {
+                button: 'Anfrage wirklich senden',
+                title: 'Diese Anfrage senden?',
+                body: 'Das andere System erhält eine echte Anfrage mit den gezeigten Daten und kann darauf reagieren.',
+                confirm: 'Anfrage senden',
+            },
+            email: {
+                button: 'E-Mail wirklich senden',
+                title: 'Diese E-Mail senden?',
+                body: 'Die gezeigte Adresse erhält eine echte E-Mail.',
+                confirm: 'E-Mail senden',
+            },
+            message: {
+                button: 'Diese Nachricht wirklich senden',
+                title: 'Diese Nachricht senden?',
+                body: '{name} erhält sie wirklich über WhatsApp. Meta kann eine Gebühr berechnen.',
+                confirm: 'Nachricht senden',
+            },
         },
     },
 };

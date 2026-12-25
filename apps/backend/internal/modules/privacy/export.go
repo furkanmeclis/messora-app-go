@@ -116,6 +116,7 @@ var entities = []entity{
 	tableEntity("campaigns", "campaigns"),
 	tableEntity("campaign_recipients", "campaign_recipients"),
 	tableEntity("campaign_events", "campaign_events"),
+	tableEntity("campaign_tests", "campaign_tests"),
 	tableEntity("templates", "message_templates"),
 	tableEntity("template_drafts", "template_drafts"),
 	tableEntity("quick_replies", "quick_replies"),

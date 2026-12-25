@@ -120,8 +120,17 @@ func StateOf(c db.Contact) State {
 // Policy is the company's configurable part of the rules.
 type Policy struct {
 	// BlockUnknownMarketing refuses marketing to contacts whose marketing
-	// consent is unknown (default: allow with a warning).
+	// consent is unknown.
 	BlockUnknownMarketing bool
+}
+
+// ForSending is the policy of a marketing send nobody looks at one by one
+// (a campaign, an automation, the API): only people with recorded consent,
+// unless unknown consent was deliberately included, which a company that
+// blocks it (p) still refuses.
+func (p Policy) ForSending(includeUnknown bool) Policy {
+	p.BlockUnknownMarketing = p.BlockUnknownMarketing || !includeUnknown
+	return p
 }
 
 // Verdict is the outcome of a decision.
@@ -167,8 +176,8 @@ func softBlock(reason string) Decision { return Decision{Verdict: Block, Reason:
 //
 //   - Undeliverable numbers get nothing (hard) until they write again.
 //   - Marketing: opted out or stopped in WhatsApp → hard block; opt-out
-//     requested → block (pending confirmation); unknown → warn, or block when
-//     the company chose so; opted in / resubscribed → allow.
+//     requested → block (pending confirmation); unknown → block, or warn where
+//     the policy lets it through (Policy.ForSending); opted in / resubscribed → allow.
 //   - Utility and authentication need service consent: opted out → hard
 //     block; opt-out requested → warn.
 //   - Service (a reply inside the customer's window): opted out → hard block,
@@ -256,7 +265,7 @@ func Explain(reason string) string {
 	case ReasonOptOutRequested:
 		return "The customer asked to stop receiving messages; an agent must confirm or clear the request first."
 	case ReasonConsentUnknown:
-		return "The consent settings block marketing to contacts whose consent is unknown."
+		return "This contact's marketing consent is unknown. Marketing goes only to people with recorded consent, unless unknown consent is deliberately included and the consent settings allow it."
 	case ReasonIYSRequired:
 		return "Marketing templates to Turkish (+90) numbers need the İYS extension, or the contact's marketing consent recorded in Messora."
 	case ReasonIYSRet:

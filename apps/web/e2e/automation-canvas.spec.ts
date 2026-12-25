@@ -244,6 +244,40 @@ test('a manager builds a branched flow on the canvas', async () => {
     await expect(canvas().locator('[data-invalid="true"]')).toHaveCount(0);
 });
 
+test('trying the flow shows its path and does nothing', async () => {
+    const footprint = () =>
+        sql(`SELECT (SELECT count(*) FROM messages) || '|' || (SELECT count(*) FROM contacts)
+                    || '|' || (SELECT count(*) FROM automation_runs)`);
+    const before = footprint();
+    await page.getByTestId('try-automation').click();
+    const panel = page.getByTestId('try-panel');
+    await expect(
+        panel.getByRole('heading', { name: 'Try this automation' }),
+    ).toBeFocused();
+
+    // The customer writes "vip": the yes branch, by keyboard alone.
+    await panel.getByLabel('Full name', { exact: true }).fill('Ada Sample');
+    await panel.getByLabel('What the customer writes').fill('I am a vip');
+    await panel.getByLabel('Full name', { exact: true }).press('Enter');
+    const result = panel.getByTestId('try-result');
+    await expect(result).toHaveAttribute('data-matched', 'true');
+    await expect(result).toContainText('Hello VIP Ada');
+    await expect(result).not.toContainText('regular');
+    await expect(node('reply')).toContainText('2');
+
+    // Other words take the other branch; the earlier answer stops counting
+    // as soon as something changes.
+    await panel.getByLabel('What the customer writes').fill('hello');
+    await expect(result).toHaveCount(0);
+    await panel.getByTestId('try-run').click();
+    await expect(result).toContainText('regular');
+    await expect(result).not.toContainText('Hello VIP');
+
+    expect(footprint()).toBe(before);
+    await panel.getByRole('button', { name: 'Close the trial' }).click();
+    await expect(page.getByTestId('try-automation')).toBeFocused();
+});
+
 test('moving a node is saved without a new version', async () => {
     await page.goto(automationUrl);
     await expect(node('delay')).toBeVisible();

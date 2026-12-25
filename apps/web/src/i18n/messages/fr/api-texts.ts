@@ -3,6 +3,18 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in French (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
+            'Cette étape ne peut pas être exécutée ici : le flux ne l’atteint pas, ou elle ne peut pas fonctionner avec ce contact et ces données.',
+        'This number belongs to one of your contacts: choose the contact instead.':
+            'Ce numéro appartient à l’un de vos contacts : choisissez plutôt ce contact.',
+        'Enter a phone number for the sample contact.':
+            'Saisissez un numéro de téléphone pour le contact d’exemple.',
+        'Choose a contact or sample data, not both.':
+            'Choisissez un contact ou des données d’exemple, pas les deux.',
+        'Name a campaign, or a template and its language.':
+            'Indiquez une campagne, ou un modèle et sa langue.',
+        'Nobody to take the sample from has a value for {{%s}}: choose another sample or add a fallback.':
+            'Aucune personne pouvant servir d’exemple n’a de valeur pour {{{1}}} : choisissez un autre exemple ou ajoutez une valeur de remplacement.',
         'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
             'Le texte contient un champ inconnu. Choisissez-en un dans le menu « Insérer », par exemple {{first_name}}.',
         'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
@@ -1083,6 +1095,8 @@ const apiTexts: ApiTexts = {
         'assistant.tool_denied': 'Action de l’assistant IA refusée',
         'automation.create': 'Automatisation créée',
         'automation.delete': 'Automatisation supprimée',
+        'automation.try_step':
+            'Étape d’automatisation réellement exécutée lors d’un essai',
         'automation.update': 'Automatisation modifiée',
         'billing.admin_adjust_account_credit':
             'Messora a modifié le solde créditeur du compte',
@@ -1138,6 +1152,7 @@ const apiTexts: ApiTexts = {
         'campaign.scheduled': 'Campagne planifiée',
         'campaign.settings_update': 'Paramètres de la campagne modifiés',
         'campaign.started': 'Campagne démarrée',
+        'campaign.test': 'Message de test de campagne envoyé',
         'channel.attention': 'Le canal nécessite votre attention',
         'channel.connect': 'Canal connecté',
         'channel.default_number': 'Numéro par défaut modifié',

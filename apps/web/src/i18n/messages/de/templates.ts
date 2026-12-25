@@ -396,5 +396,19 @@ const templates: Messages['templates'] = {
         namedChars:
             'Benannte Variablen verwenden Kleinbuchstaben, Ziffern und Unterstriche: {variable} ist nicht erlaubt.',
     },
+    fee: {
+        label: 'Geschätzte Meta-Gebühr:',
+        free: 'derzeit keine',
+        unknown: 'unbekannt',
+        hint: 'Meta berechnet sie Ihrem WhatsApp-Konto; sie gehört nicht zu Ihrem Messora-Tarif.',
+        reasons: {
+            no_country:
+                'Ohne Telefonnummer lassen sich das Land und damit der Preis nicht bestimmen.',
+            no_currency:
+                'Meta hat die Währung Ihres WhatsApp-Kontos noch nicht mitgeteilt.',
+            no_rate:
+                'Für dieses Land und diese Nachrichtenkategorie liegt noch kein Preis vor. Meta kann trotzdem eine Gebühr berechnen.',
+        },
+    },
 };
 export default templates;

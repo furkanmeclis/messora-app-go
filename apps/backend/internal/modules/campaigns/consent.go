@@ -23,7 +23,8 @@ import (
 // category of its template and the company policy.
 type sendRules struct {
 	category string
-	policy   consent.Policy
+	policy   consent.Policy // with the audience's choice about unknown consent
+	company  consent.Policy
 	// account is the sending account; needsPhone: the template goes to
 	// phone numbers only.
 	account    uuid.UUID
@@ -55,7 +56,8 @@ func rulesFor(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name,
 	if err != nil {
 		return r, err
 	}
-	r.policy = st.Policy()
+	r.company = st.Policy()
+	r.policy = r.company
 	if r.category == consent.Marketing {
 		if r.turkey, err = consent.Guard().Rule(ctx, q); err != nil {
 			return r, err
@@ -64,10 +66,12 @@ func rulesFor(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name,
 	return r, nil
 }
 
-// rulesOf is rulesFor with the audience's consented-only choice.
+// rulesOf is rulesFor with the audience's choices: marketing goes only to
+// recorded consent unless it deliberately includes unknown consent.
 func rulesOf(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name, language string, a Audience) (sendRules, error) {
 	r, err := rulesFor(ctx, q, phoneNumberID, name, language)
 	r.consentedOnly = a.ConsentedOnly
+	r.policy = r.company.ForSending(a.IncludeUnknownConsent)
 	return r, err
 }
 
@@ -133,6 +137,13 @@ func (r sendRules) decideGroup(st consent.State, noPhone, noUserID, turkey bool)
 	return d
 }
 
+// unknownConsent reports whether only the unknown marketing consent of a
+// group stands between it and the campaign.
+func (r sendRules) unknownConsent(g contacts.ConsentGroup) bool {
+	d := consent.Decide(g.State, r.category, consent.Policy{})
+	return d.Allowed() && d.Reason == consent.ReasonConsentUnknown && messaging.Unaddressable(!g.NoPhone, !g.NoUserID, r.needsPhone) == ""
+}
+
 func unaddressable(reason string) consent.Decision {
 	return consent.Decision{Verdict: consent.Block, Reason: reason, Hard: true}
 }
@@ -155,6 +166,10 @@ type Preflight struct {
 	HardBlocked      int64
 	BlockedReasons   []PreflightReason
 	WarnedReasons    []PreflightReason
+	// UnknownConsent are the people whose marketing consent is unknown and
+	// whom nothing else keeps out: they get a marketing campaign only when
+	// its audience includes them (0 for other categories).
+	UnknownConsent int64
 	// ByFailureClass: for a previous-campaign audience, the source
 	// campaign's customers by why they were not reached.
 	ByFailureClass map[string]int64
@@ -208,7 +223,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 		return Preflight{}, err
 	}
 	out := Preflight{Category: rules.category, UnknownMarketing: consent.UnknownAllow, ThroughputCapMPS: capOf(pn)}
-	if rules.policy.BlockUnknownMarketing {
+	if rules.company.BlockUnknownMarketing {
 		out.UnknownMarketing = consent.UnknownBlock
 	}
 	blocked := map[string]*PreflightReason{}
@@ -219,6 +234,9 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	}
 	for _, g := range groups {
 		out.Total += g.N
+		if rules.unknownConsent(g) {
+			out.UnknownConsent += g.N
+		}
 		d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID, g.TurkeyPhone)
 		switch d.Verdict {
 		case consent.Block:

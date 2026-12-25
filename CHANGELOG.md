@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Send me a test** for campaigns: before the start, the campaign's real
+  message goes to a number of your choice, with the values of a person from
+  the audience, header media and buttons. Tests are marked, listed apart and
+  never counted (docs/CAMPAIGN_ANALYTICS.md, `POST /campaigns/test-messages`).
+- **Try** for automations: the editor goes through a flow, saved or not, with
+  a contact or sample data and shows the path, the conditions and the messages.
+  Nothing is sent, changed, called or charged, except one step at a time on
+  request (docs/AUTOMATIONS.md, `POST /automations/try`).
+- **Meta fee before a single template message** in the inbox, on the contact
+  page and in tickets, or plainly that it is unknown (`GET /templates/fee`).
 - **AI knowledge base** (docs/KNOWLEDGE.md), a free Market extension for
   workspaces with AI agents: add websites (one page or a whole site, with a
   preview), PDF, DOCX, TXT and MD files, and questions with answers, typed or
@@ -329,6 +339,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Marketing goes only to people with recorded consent by default**
+  (docs/CONSENT.md), in campaigns, automations and the API. Contacts whose
+  consent is unknown are included only on purpose
+  (`include_unknown_consent`), and a campaign names their number before it
+  starts. An API request without it answers 422 `CONSENT_UNKNOWN` for them.
+  People who refused are never written to, as before.
 - **Modules became built-in extensions** (docs/EXTENSIONS.md §15). Public
   API, Webhook, AI agents, the MCP server, the AI assistant and the nine MCP
   tool packs are extensions in the Market, published by `messora migrate`.

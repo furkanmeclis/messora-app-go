@@ -88,7 +88,7 @@ settings). Its key is `campaign_reply:<recipient>`.
 | Step | Fields |
 |---|---|
 | `reply` | `text` — free-form message; only inside the 24-hour window |
-| `send_template` | `template`: `name`, `language`, `body`/`header` variables (as in campaigns) |
+| `send_template` | `template`: `name`, `language`, `body`/`header` variables (as in campaigns); optional `include_unknown_consent`: a marketing template also goes to contacts whose consent is unknown (otherwise skipped with `consent_unknown`; docs/CONSENT.md) |
 | `add_tag`, `remove_tag` | `tag` |
 | `add_to_group` | `group_id` |
 | `set_field` | `field` (`name`, `email`, `var1`…`var5`), `value` |
@@ -306,6 +306,31 @@ return `visited`. The run history links each traced run to
 in execution order, animates the path taken, dims the nodes the run did not
 reach and marks the node where it failed or waits. Runs started before the
 trace existed have an empty `visited` list.
+
+## Trying a flow
+
+`POST /api/v1/automations/try` (`automations.manage`) goes through a flow,
+saved or not, for a contact (`contact_id`) or made-up data (`sample`) and
+returns every step with its outcome, the texts that would be sent, and
+`visited` as a run does. The editor's **Try** button shows the answer beside
+the canvas and numbers the path on it.
+
+- The real engine runs in a transaction that is always rolled back: no
+  message, contact change, run, event or audit entry stays, and the
+  automation's counters do not move.
+- HTTP, e-mail and AI steps are not called; their outcome is `not_run`, and
+  a condition that reads what they would have answered is `uncertain`.
+- Waits are passed over, and the service window ages with them.
+- `matched` says whether the trigger would start the flow; `notices` name
+  what would keep it from starting or sending now (`muted`, `cooldown`,
+  `read_only`, `quiet_hours`).
+- `perform_step_id` really carries out one step the flow reaches: an AI
+  step (spends credit; its answer comes back in `vars`, its changes are not
+  stored), an HTTP request, an e-mail, or a message to a real contact under
+  the usual sending rules. It is written to the audit log
+  (`automation.try_step`). Send the answers back in `results` to try the
+  rest of the flow with them. `ai_auto_reply` and `ai_route_to_agent` cannot
+  be carried out here.
 
 ## Guarantees
 

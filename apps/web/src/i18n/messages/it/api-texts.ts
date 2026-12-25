@@ -3,6 +3,18 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Italian (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
+            'Questo passaggio non può essere eseguito qui: il flusso non lo raggiunge oppure non può funzionare con questo contatto e questi dati.',
+        'This number belongs to one of your contacts: choose the contact instead.':
+            'Questo numero appartiene a uno dei Suoi contatti: scelga invece il contatto.',
+        'Enter a phone number for the sample contact.':
+            'Inserisca un numero di telefono per il contatto di esempio.',
+        'Choose a contact or sample data, not both.':
+            'Scelga un contatto o dati di esempio, non entrambi.',
+        'Name a campaign, or a template and its language.':
+            'Indichi una campagna oppure un modello e la sua lingua.',
+        'Nobody to take the sample from has a value for {{%s}}: choose another sample or add a fallback.':
+            'Nessuna delle persone da cui prendere l’esempio ha un valore per {{{1}}}: scelga un altro esempio o aggiunga un valore di riserva.',
         'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
             'Il testo contiene un segnaposto sconosciuto. Ne scelga uno dal menu “Inserisci”, ad esempio {{first_name}}.',
         'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
@@ -1067,6 +1079,8 @@ const apiTexts: ApiTexts = {
         'assistant.tool_denied': 'Azione dell’assistente IA rifiutata',
         'automation.create': 'Automazione creata',
         'automation.delete': 'Automazione eliminata',
+        'automation.try_step':
+            'Passaggio di automazione eseguito davvero in una prova',
         'automation.update': 'Automazione modificata',
         'billing.admin_adjust_account_credit':
             'Messora ha modificato il credito dell’account',
@@ -1122,6 +1136,7 @@ const apiTexts: ApiTexts = {
         'campaign.scheduled': 'Campagna pianificata',
         'campaign.settings_update': 'Impostazioni della campagna modificate',
         'campaign.started': 'Campagna avviata',
+        'campaign.test': 'Messaggio di prova della campagna inviato',
         'channel.attention': 'Il canale richiede attenzione',
         'channel.connect': 'Canale collegato',
         'channel.default_number': 'Numero predefinito modificato',

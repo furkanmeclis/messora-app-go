@@ -65,6 +65,9 @@ type Step struct {
 	Text string `json:"text,omitempty"`
 	// send_template
 	Template *TemplateRef `json:"template,omitempty"`
+	// IncludeUnknownConsent also sends a marketing template to contacts
+	// whose marketing consent is unknown (otherwise the step is skipped).
+	IncludeUnknownConsent bool `json:"include_unknown_consent,omitempty"`
 	// add_tag, remove_tag
 	Tag string `json:"tag,omitempty"`
 	// add_to_group

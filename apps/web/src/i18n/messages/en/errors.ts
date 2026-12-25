@@ -87,7 +87,9 @@ const errors = {
     OPT_OUT_REQUESTED:
         'The customer asked to stop receiving messages. Confirm or clear the request first.',
     CONSENT_UNKNOWN:
-        'Your consent settings block marketing to contacts whose consent is unknown.',
+        'This contact’s marketing consent is unknown. Marketing goes only to people with recorded consent, unless unknown consent is deliberately included and the consent settings allow it.',
+    CAMPAIGN_TEST_LIMIT:
+        'You can send at most 20 test messages an hour. Try again later.',
     BLOCKED_BY_CONSENT: 'Blocked by the contact’s consent.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
     RECIPIENT_OPTED_OUT: 'The recipient opted out of this customer’s messages.',

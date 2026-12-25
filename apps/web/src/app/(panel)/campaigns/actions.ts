@@ -287,3 +287,40 @@ export async function recordIysGateChoiceAction(
         return null;
     });
 }
+
+export type CampaignTests = Schemas['CampaignTestList'];
+
+/** The tests of a campaign (null: the member's own) and the number the
+ * member's last test went to. */
+export async function campaignTestsAction(
+    campaignId: string | null,
+): Promise<ActionResult<CampaignTests>> {
+    if (campaignId) check(campaignId);
+    return runAction(
+        async () =>
+            (
+                await api<CampaignTests>(
+                    `/campaigns/test-messages${campaignId ? `?campaign_id=${campaignId}` : ''}`,
+                )
+            ).data,
+    );
+}
+
+/** Sends the campaign's message to one number, as a test. */
+export async function sendCampaignTestAction(
+    input: Schemas['CampaignTestRequest'],
+    idempotencyKey: string,
+): Promise<ActionResult<Schemas['CampaignTest']>> {
+    const t = await getT();
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['CampaignTest']>('/campaigns/test-messages', {
+                    method: 'POST',
+                    body: input,
+                    idempotencyKey,
+                })
+            ).data,
+        t('campaigns.test.sent'),
+    );
+}

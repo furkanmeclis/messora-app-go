@@ -23,6 +23,7 @@ import {
     AlertTriangle,
     ArrowLeft,
     Copy,
+    FlaskConical,
     History,
     LayoutTemplate,
     Maximize2,
@@ -127,8 +128,14 @@ import {
     triggerTitle,
     triggerToApi,
 } from './model';
-import { CanvasContext, type CanvasContextValue, StepIcon } from './nodes';
+import {
+    CanvasContext,
+    type CanvasContextValue,
+    StepIcon,
+    type TraceState,
+} from './nodes';
 import { DND_TYPE, Palette } from './palette';
+import { TryPanel } from './try';
 
 type Doc = {
     nodes: FlowNode[];
@@ -245,6 +252,10 @@ function Editor({
     const [server, setServer] = useState<ServerErrors>(NO_ERRORS);
     const [pending, startTransition] = useTransition();
     const [fullscreen, setFullscreen] = useState(false);
+    // Trying the flow: the panel is open, and the path of the last try.
+    const [trying, setTrying] = useState(false);
+    const [trace, setTrace] = useState<TraceState | null>(null);
+    const tryButton = useRef<HTMLButtonElement>(null);
     // The step just added, while it stays open: what is still empty in it is
     // no mistake yet. `left` are the fields the person has been in.
     const [fresh, setFresh] = useState<{ id: string; left: string[] } | null>(
@@ -728,6 +739,12 @@ function Editor({
         }
     };
 
+    const closeTry = () => {
+        setTrying(false);
+        setTrace(null);
+        tryButton.current?.focus();
+    };
+
     /** From a step's settings back to the step in the flow. */
     const back = (id: string) => {
         select(null);
@@ -738,8 +755,23 @@ function Editor({
             ?.focus({ preventScroll: true });
     };
 
-    const save = () => {
+    /** Shows what is wrong with the trigger; false without anything. */
+    const badTrigger = (): boolean => {
         setFresh(null);
+        const bad = triggerProblems(
+            triggerType,
+            trigger,
+            t,
+            options.extensions,
+        )[0];
+        if (!bad) return false;
+        toast.error(bad.message);
+        select(TRIGGER_ID);
+        return true;
+    };
+
+    /** Shows the first thing that is wrong in the steps. */
+    const badSteps = (): boolean => {
         const local = validateGraph(
             nodes,
             edges,
@@ -747,18 +779,15 @@ function Editor({
             openFields,
             options.extensions,
         );
-        const firstBad = Object.keys(local.nodes)[0];
-        const badTrigger = triggerProblems(
-            triggerType,
-            trigger,
-            t,
-            options.extensions,
-        )[0];
-        if (badTrigger) {
-            toast.error(badTrigger.message);
-            select(TRIGGER_ID);
-            return;
-        }
+        const first = Object.keys(local.nodes)[0];
+        if (!first && !local.global.length) return false;
+        toast.error(local.global[0] ?? t('automations.editor.fixProblems'));
+        if (first) focusNode(first);
+        return true;
+    };
+
+    const save = () => {
+        if (badTrigger()) return;
         if (active && setupBlocks) {
             toast.error(t('automations.setup.blocksActive'));
             select(null);
@@ -776,11 +805,7 @@ function Editor({
             toast.error(t('automations.editor.nameRequired'));
             return;
         }
-        if (firstBad || local.global.length) {
-            toast.error(local.global[0] ?? t('automations.editor.fixProblems'));
-            if (firstBad) focusNode(firstBad);
-            return;
-        }
+        if (badSteps()) return;
         const steps = tree.steps;
         const apiTrigger = triggerToApi(triggerType, trigger);
         const layout = layoutOf(nodes);
@@ -922,6 +947,7 @@ function Editor({
             onDeleteEdge: (id) => remove([], [id]),
             aiEnabled: options.aiEnabled,
             setup: setupMap,
+            trace: trace ?? undefined,
         }),
         // apiTrigger is derived from trigger and triggerType.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -934,6 +960,7 @@ function Editor({
             readOnly,
             remove,
             setupMap,
+            trace,
         ],
     );
 
@@ -1144,6 +1171,24 @@ function Editor({
                                 </Link>
                             </Button>
                         )}
+                        {!readOnly && (
+                            <Button
+                                ref={tryButton}
+                                type="button"
+                                variant={trying ? 'secondary' : 'ghost'}
+                                size="sm"
+                                aria-pressed={trying}
+                                data-testid="try-automation"
+                                onClick={() => {
+                                    if (trying && !selected) return closeTry();
+                                    select(null);
+                                    setTrying(true);
+                                }}
+                            >
+                                <FlaskConical />
+                                {t('automations.try.button')}
+                            </Button>
+                        )}
                         {automation && canManage && (
                             <DeleteButton
                                 automation={automation}
@@ -1202,7 +1247,7 @@ function Editor({
                     )}
                     <div
                         ref={wrapper}
-                        className="relative min-h-[360px] min-w-0 flex-1"
+                        className="relative min-h-0 min-w-0 flex-1"
                         onKeyDown={(e) => {
                             // Opened by keyboard: on to its settings. React
                             // Flow selects the step on the same key.
@@ -1280,10 +1325,39 @@ function Editor({
                     </div>
                     <aside
                         aria-label={t('automations.inspector.title')}
-                        className="max-h-[50vh] w-full shrink-0 overflow-y-auto border-t bg-background/40 lg:max-h-none lg:w-[22rem] lg:border-t-0 lg:border-l"
+                        className={cn(
+                            // On a phone it shares the height with the canvas.
+                            'w-full shrink-0 overflow-y-auto border-t bg-background/40 lg:max-h-none lg:w-[22rem] lg:border-t-0 lg:border-l',
+                            trying && !selected ? 'max-h-[65%]' : 'max-h-1/2',
+                        )}
                         data-testid="inspector"
                     >
-                        {selected?.type === 'trigger' ? (
+                        {trying && (
+                            // Kept while a step's settings are open: what was
+                            // typed and the last answer stay.
+                            <div hidden={!!selected}>
+                                <TryPanel
+                                    flow={() =>
+                                        badTrigger() || badSteps()
+                                            ? null
+                                            : {
+                                                  automation_id: automation?.id,
+                                                  trigger_type: triggerType,
+                                                  trigger: apiTrigger,
+                                                  steps: tree.steps,
+                                              }
+                                    }
+                                    flowKey={definition}
+                                    eventVariables={eventVariables}
+                                    tags={options.tags}
+                                    onResult={setTrace}
+                                    onStep={focusNode}
+                                    onClose={closeTry}
+                                />
+                            </div>
+                        )}
+                        {trying && !selected ? null : selected?.type ===
+                          'trigger' ? (
                             <Panel
                                 title={t('automations.inspector.trigger')}
                                 icon={<Zap className="size-4" />}

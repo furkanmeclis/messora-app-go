@@ -551,6 +551,9 @@ const automations: Messages['automations'] = {
             'Şablonları listeleyemezsiniz; tam adı ve dili girin.',
         headerVariables: 'Başlık değişkenleri',
         bodyVariables: 'Gövde değişkenleri',
+        includeUnknown: 'İzni bilinmeyenlere de gönder',
+        includeUnknownHint:
+            'Kapalıyken pazarlama şablonu yalnızca izin verenlere gider; diğerlerinde adım atlanır. Ret bildirenlere hiçbir zaman gönderilmez.',
         templateHint:
             'Bir değişken boş çıkarsa ya da kişi abonelikten çıktıysa şablon atlanır.',
         aiMode: 'AI',
@@ -768,6 +771,7 @@ const automations: Messages['automations'] = {
             cancelled: 'İptal edildi',
         },
         outcome: {
+            not_run: 'Yapılmadı',
             ok: 'Tamam',
             skipped: 'Atlandı',
             failed: 'Başarısız',
@@ -887,6 +891,78 @@ const automations: Messages['automations'] = {
             skipped: 'Ulaşılmadı',
             waiting: 'Bekliyor',
             failed: 'Başarısız',
+        },
+    },
+    try: {
+        button: 'Dene',
+        title: 'Bu otomasyonu deneyin',
+        close: 'Denemeyi kapat',
+        intro: 'Otomasyonun ne yapacağını, kaydetmeden de adım adım görün. Hiçbir mesaj gönderilmez, kişilerde değişiklik yapılmaz ve yapay zekâ kredisi harcanmaz.',
+        with: 'Kiminle denensin?',
+        sample: 'Örnek veri',
+        contact: 'Bir kişi',
+        chooseContact: 'Önce bir kişi seçin.',
+        searchContact: 'Kişi bulun',
+        otherContact: 'Değiştir',
+        tags: 'Etiketler',
+        more: 'Diğer bilgiler',
+        customerMessage: 'Müşterinin yazdığı mesaj',
+        customerMessageHint:
+            'Boş bırakırsanız otomasyonu başlatan bir mesaj varsayılır.',
+        reaction: 'Müşterinin tepkisi',
+        reactions: {
+            positive: 'Olumlu',
+            negative: 'Olumsuz',
+        },
+        run: 'Dene',
+        stale: 'Otomasyon ya da veriler değişti. Yeni yolu görmek için tekrar deneyin.',
+        result: 'Ne olurdu?',
+        notMatched: 'Otomasyon başlamazdı: tetikleyici eşleşmiyor.',
+        noSteps: 'Henüz adım yok.',
+        message: 'Mesaj',
+        performed: 'Gerçekten yapıldı',
+        notRun: 'Denemenin dışındaki bir hizmeti gerektirdiği için burada yapılmadı.',
+        uncertain: 'Kesin değil: yapılmayan bir adımın yanıtına bağlı.',
+        sampleNote:
+            'Mesajlar örnek veriye değil, yalnızca bir kişiye gerçekten gönderilebilir.',
+        ended: {
+            completed: 'Otomasyon sonuna kadar çalışırdı.',
+            failed: 'Otomasyon başarısız adımda dururdu.',
+        },
+        notices: {
+            muted: 'Bu kişi için otomasyonlar bir süreliğine kapalı; bu yüzden şu an başlamazdı.',
+            cooldown:
+                'Bu kişi için yakın zamanda çalıştı; bu yüzden henüz yeniden başlamazdı.',
+            read_only:
+                'Abonelik ödenene kadar çalışma alanı salt okunurdur; otomasyonlar çalışmaz.',
+            quiet_hours:
+                'Şu an sessiz saatler: mesajlar bitene kadar beklerdi.',
+        },
+        perform: {
+            ai: {
+                button: 'Yapay zekâya gerçekten sor',
+                title: 'Yapay zekâya bir kez sorulsun mu?',
+                body: 'Yalnızca bu adım yapılır ve yapay zekâ kredisi harcar. Yanıt yalnızca burada gösterilir: mesaj gönderilmez, kişi değişmez.',
+                confirm: 'Yapay zekâya sor',
+            },
+            http: {
+                button: 'İsteği gerçekten gönder',
+                title: 'Bu istek gönderilsin mi?',
+                body: 'Karşı sistem, gösterilen verilerle gerçek bir istek alır ve buna göre işlem yapabilir.',
+                confirm: 'İsteği gönder',
+            },
+            email: {
+                button: 'E-postayı gerçekten gönder',
+                title: 'Bu e-posta gönderilsin mi?',
+                body: 'Gösterilen adrese gerçek bir e-posta gider.',
+                confirm: 'E-postayı gönder',
+            },
+            message: {
+                button: 'Bu mesajı gerçekten gönder',
+                title: 'Bu mesaj gönderilsin mi?',
+                body: '{name} bu mesajı WhatsApp’ta gerçekten alır. Meta ücret alabilir.',
+                confirm: 'Mesajı gönder',
+            },
         },
     },
 };

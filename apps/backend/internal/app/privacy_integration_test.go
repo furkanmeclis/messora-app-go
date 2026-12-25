@@ -610,6 +610,7 @@ func TestEveryContactTableIsAnonymized(t *testing.T) {
 	h := newHarness(t)
 	nothingPersonal := map[string]string{
 		"ai_usage":                   "tokens and cost",
+		"campaign_tests":             "a message, a campaign and who sent the test",
 		"contact_group_members":      "a group of the company",
 		"contact_identity_conflicts": "two contacts, a reason and what became of it",
 		"contact_tags":               "a tag of the company",

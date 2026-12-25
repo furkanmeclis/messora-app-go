@@ -397,5 +397,19 @@ const templates: Messages['templates'] = {
         namedChars:
             'Le variabili con nome usano lettere minuscole, cifre e trattini bassi: {variable} non è consentito.',
     },
+    fee: {
+        label: 'Costo Meta stimato:',
+        free: 'nessuno al momento',
+        unknown: 'sconosciuto',
+        hint: 'Meta lo addebita al Suo account WhatsApp; non fa parte del Suo piano Messora.',
+        reasons: {
+            no_country:
+                'Senza numero di telefono non si possono stabilire il Paese e quindi il prezzo.',
+            no_currency:
+                'Meta non ha ancora comunicato la valuta del Suo account WhatsApp.',
+            no_rate:
+                'Non c’è ancora un prezzo per questo Paese e questa categoria di messaggio. Meta può comunque addebitare un costo.',
+        },
+    },
 };
 export default templates;

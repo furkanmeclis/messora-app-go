@@ -69,6 +69,7 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"ai_usage", `UPDATE ai_usage SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"automation_runs", `UPDATE automation_runs SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"campaign_recipients", `UPDATE campaign_recipients SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	{"campaign_tests", `UPDATE campaign_tests SET sample_contact_id = $1 WHERE sample_contact_id = $2 RETURNING message_id`},
 	{"campaign_reply_classifications", `UPDATE campaign_reply_classifications d SET contact_id = $1 WHERE d.contact_id = $2
 		AND NOT EXISTS (SELECT 1 FROM campaign_reply_classifications k WHERE k.contact_id = $1 AND k.campaign_id = d.campaign_id) RETURNING d.id`},
 	{"portfolio_reach", `INSERT INTO portfolio_reach (tenant_id, account_id, contact_id, last_at)
@@ -370,7 +371,7 @@ func conflictingFields(conflicts map[string]any) []string {
 // contact.phone_changed names no number: the old and new one are in
 // contact_merge_snapshots.
 func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactID uuid.UUID, newPhone string) error {
-	e, err := s.localPhone(ctx, newPhone)
+	e, err := s.LocalPhone(ctx, newPhone)
 	if err != nil {
 		return err
 	}

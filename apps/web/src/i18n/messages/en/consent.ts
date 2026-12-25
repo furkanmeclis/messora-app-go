@@ -150,7 +150,7 @@ const consent = {
         hard: 'Always blocked',
         category: {
             marketing:
-                'This is a marketing template: people who refused marketing do not get it.',
+                'This is a marketing template: it goes to people who gave marketing consent, never to those who refused.',
             utility:
                 'This is a utility template: people who refused service messages do not get it; marketing consent does not matter.',
             authentication:
@@ -158,9 +158,18 @@ const consent = {
         },
         hardNote:
             'Opted-out contacts, customers who stopped your marketing in WhatsApp and undeliverable numbers can never be sent to: no setting, API call or automation overrides this.',
-        unknownPolicy: {
-            allow: 'People without recorded consent get it too; they have not refused.',
-            block: 'Your consent settings leave out people without recorded consent.',
+        unknownChoice: {
+            title: 'Who gets this marketing message?',
+            only: 'Only people who gave consent',
+            onlyHint: 'Recommended. Everyone else in the audience is left out.',
+            include:
+                'Also {n} person whose consent is unknown|Also {n} people whose consent is unknown',
+            includeHint:
+                'Nothing shows that they agreed to marketing. Write to them only if you have their consent elsewhere.',
+            blocked:
+                'Your consent settings never allow marketing to people whose consent is unknown.',
+            confirm:
+                'This includes {n} person whose marketing consent is unknown.|This includes {n} people whose marketing consent is unknown.',
         },
         changePolicy: 'Change in consent settings',
         newContacts:
@@ -178,10 +187,10 @@ const consent = {
         unknownDescription:
             'Contacts added by hand, imported or who wrote first often have no recorded marketing consent.',
         unknown: {
-            allow: 'Send with a warning',
+            allow: 'Only by deliberate choice',
             allowHint:
-                'Recommended to start with. The campaign review shows how many have no recorded consent.',
-            block: 'Don’t send',
+                'Campaigns and automations leave them out unless somebody includes them on purpose; a campaign shows how many they are.',
+            block: 'Never',
             blockHint:
                 'Only contacts who opted in or resubscribed receive marketing.',
         },

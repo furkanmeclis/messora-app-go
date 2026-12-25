@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-150 operations.
+153 operations.
 
 ## Messaging
 
@@ -32,6 +32,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/offers/{offerId}` | One offer | `templates.read` | 300/min per key |
 | GET | `/templates` | Message templates mirrored from Meta | `templates.read` | 300/min per key |
 | POST | `/templates` | Submit a template for Meta's review | `templates.manage` | 300/min per key |
+| GET | `/templates/fee` | What Meta would charge for one template message | `templates.read` | 300/min per key |
 | POST | `/templates/samples` | Upload the example file of a media-header template | `templates.manage` | 300/min per key |
 | GET | `/templates/{templateId}` | One message template | `templates.read` | 300/min per key |
 | DELETE | `/templates/{templateId}` | Delete one language version of a template on Meta and locally | `templates.manage` | 300/min per key |
@@ -109,6 +110,8 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/campaigns/forecast` | Pre-launch analysis of a campaign | `campaigns.create` | 300/min per key |
 | POST | `/campaigns/preflight` | How many recipients of an audience may receive a template | `campaigns.create` | 300/min per key |
 | GET | `/campaigns/queue` | The send queue per phone number | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/test-messages` | Test messages of a campaign, and the number tests went to last | `campaigns.read` | 300/min per key |
+| POST | `/campaigns/test-messages` | Send a campaign's message to one number as a test | `campaigns.start` | 300/min per key |
 | GET | `/campaigns/{campaignId}` | A campaign with live counts | `campaigns.read` | 300/min per key |
 | PATCH | `/campaigns/{campaignId}` | Edit a draft or scheduled campaign | `campaigns.create` | 300/min per key |
 | GET | `/campaigns/{campaignId}/analytics` | The campaign's analysis center | `campaigns.read` | 300/min per key |
