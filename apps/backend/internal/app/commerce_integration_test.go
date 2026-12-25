@@ -208,7 +208,7 @@ func TestStoreErasure(t *testing.T) {
 	if n := h.count(`SELECT count(*) FROM contacts`); n != 1 {
 		t.Fatalf("an order created a contact: %d", n)
 	}
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + contact, token: owner}), 204, "")
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + contact + "?erase=true", token: owner}), 204, "")
 	if n := h.count(`SELECT count(*) FROM store_orders WHERE erased_at IS NOT NULL AND number = '' AND total IS NULL`); n != 2 {
 		t.Fatalf("%d erased orders", n)
 	}

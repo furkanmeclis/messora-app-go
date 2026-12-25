@@ -42,6 +42,9 @@ const errors: Messages['errors'] = {
     MOBILE_NOT_AVAILABLE: 'Bu henüz uygulamada yok.',
     NOT_FOUND: 'Artık mevcut değil.',
     CONTACT_EXISTS: 'Bu telefon numarasıyla bir kişi zaten var.',
+    CONTACT_IN_TRASH:
+        'Bu telefon numarası silinmiş bir kişiye ait. Önce o kişiyi çöp kutusundan geri yükleyin ya da kalıcı olarak silin.',
+    NOT_WAITING: 'Bu konuşmada yanıt bekleyen kimse yok.',
     channel_disconnected:
         'WhatsApp hesabının bağlantısı kesik. Önce hesabı yeniden bağlayın.',
     CONTACT_OPTED_OUT:

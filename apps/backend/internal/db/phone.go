@@ -12,3 +12,7 @@ func PhoneOrEmpty(p *string) string {
 
 // Phone is the contact's phone number, "" when it has none.
 func (c Contact) Phone() string { return PhoneOrEmpty(c.PhoneE164) }
+
+// InTrash reports whether the contact is deleted and can still be restored
+// (only seen by transactions that called ShowTrash).
+func (c Contact) InTrash() bool { return c.DeletedAt != nil }

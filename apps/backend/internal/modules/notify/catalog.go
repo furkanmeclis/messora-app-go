@@ -14,25 +14,33 @@ type Kind string
 const (
 	ConversationAssigned Kind = "conversation.assigned"
 	ConversationMessage  Kind = "conversation.message"
-	NoteMention          Kind = "note.mention"
-	HandoffToMe          Kind = "conversation.handoff"
-	CampaignFinished     Kind = "campaign.finished"
-	CampaignFailed       Kind = "campaign.failed"
-	CampaignResumed      Kind = "campaign.resumed"
-	CampaignNotResumed   Kind = "campaign.not_resumed"
-	ImportFinished       Kind = "import.finished"
-	AutomationFailed     Kind = "automation.failed"
-	ChannelDisconnected  Kind = "channel.disconnected"
-	ChannelSyncFailed    Kind = "channel.sync_failed"
-	PlanLimitApproaching Kind = "plan.limit_approaching"
-	PlanLimitReached     Kind = "plan.limit_reached"
-	PaymentDue           Kind = "billing.payment_due"
-	PaymentFailed        Kind = "billing.payment_failed"
-	ExtensionPause       Kind = "billing.extension_pause"
-	SupportReply         Kind = "support.reply"
-	SecurityNewLogin     Kind = "security.new_login"
-	ApprovalRequested    Kind = "approval.requested"
-	ApprovalDecided      Kind = "approval.decided"
+	// ConversationWaiting: a customer has waited longer than the company's
+	// waiting time in a conversation of the person; ConversationUnassigned:
+	// nobody has taken one (to those who can). Once per wait.
+	ConversationWaiting    Kind = "conversation.waiting"
+	ConversationUnassigned Kind = "conversation.unassigned"
+	// ConversationsHandedOver: a colleague's open conversations were handed
+	// to the person (or their department) at once.
+	ConversationsHandedOver Kind = "conversation.bulk_handover"
+	NoteMention             Kind = "note.mention"
+	HandoffToMe             Kind = "conversation.handoff"
+	CampaignFinished        Kind = "campaign.finished"
+	CampaignFailed          Kind = "campaign.failed"
+	CampaignResumed         Kind = "campaign.resumed"
+	CampaignNotResumed      Kind = "campaign.not_resumed"
+	ImportFinished          Kind = "import.finished"
+	AutomationFailed        Kind = "automation.failed"
+	ChannelDisconnected     Kind = "channel.disconnected"
+	ChannelSyncFailed       Kind = "channel.sync_failed"
+	PlanLimitApproaching    Kind = "plan.limit_approaching"
+	PlanLimitReached        Kind = "plan.limit_reached"
+	PaymentDue              Kind = "billing.payment_due"
+	PaymentFailed           Kind = "billing.payment_failed"
+	ExtensionPause          Kind = "billing.extension_pause"
+	SupportReply            Kind = "support.reply"
+	SecurityNewLogin        Kind = "security.new_login"
+	ApprovalRequested       Kind = "approval.requested"
+	ApprovalDecided         Kind = "approval.decided"
 	// AIAccessLost: the company lost AI access (departments spec D24).
 	AIAccessLost Kind = "ai.access_lost"
 	// ClassifierUnavailable: the external classifier failed five times in
@@ -178,6 +186,29 @@ var defs = []Def{
 		ES: Words{Title: "Mensaje nuevo de {contact}", TitleMany: "{count} mensajes nuevos de {contact}", Body: "{preview}"},
 		FR: Words{Title: "Nouveau message de {contact}", TitleMany: "{count} nouveaux messages de {contact}", Body: "{preview}"},
 		IT: Words{Title: "Nuovo messaggio da {contact}", TitleMany: "{count} nuovi messaggi da {contact}", Body: "{preview}"}},
+	// One notification for everybody who waits: the window is long, and what
+	// joins an unread one sends no further push.
+	{Kind: ConversationWaiting, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: time.Hour, Urgency: "high",
+		TR: Words{Title: "{contact} yanıtınızı bekliyor", TitleMany: "{count} müşteri yanıtınızı bekliyor", Body: "Belirlenen bekleme süresi doldu."},
+		EN: Words{Title: "{contact} is waiting for your reply", TitleMany: "{count} customers are waiting for your reply", Body: "The set waiting time has passed."},
+		DE: Words{Title: "{contact} wartet auf Ihre Antwort", TitleMany: "{count} Kunden warten auf Ihre Antwort", Body: "Die festgelegte Wartezeit ist überschritten."},
+		ES: Words{Title: "{contact} espera su respuesta", TitleMany: "{count} clientes esperan su respuesta", Body: "Se ha superado el tiempo de espera establecido."}, //nolint:misspell // Spanish "clientes"
+		FR: Words{Title: "{contact} attend votre réponse", TitleMany: "{count} clients attendent votre réponse", Body: "Le délai d’attente défini est dépassé."},       //nolint:misspell // French "attendent"
+		IT: Words{Title: "{contact} attende la Sua risposta", TitleMany: "{count} clienti attendono la Sua risposta", Body: "Il tempo di attesa stabilito è trascorso."}},
+	{Kind: ConversationUnassigned, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: time.Hour, Urgency: "high",
+		TR: Words{Title: "{contact} ile henüz kimse ilgilenmiyor", TitleMany: "{count} konuşmayla henüz kimse ilgilenmiyor", Body: "Yanıt yazan kişi konuşmayı üstlenir."},
+		EN: Words{Title: "Nobody has taken the conversation with {contact} yet", TitleMany: "Nobody has taken {count} conversations yet", Body: "Whoever replies takes the conversation."},
+		DE: Words{Title: "Um {contact} kümmert sich noch niemand", TitleMany: "Um {count} Unterhaltungen kümmert sich noch niemand", Body: "Wer antwortet, übernimmt die Unterhaltung."},
+		ES: Words{Title: "Nadie atiende todavía a {contact}", TitleMany: "Nadie atiende todavía {count} conversaciones", Body: "Quien responde se hace cargo de la conversación."},
+		FR: Words{Title: "Personne ne s’occupe encore de {contact}", TitleMany: "Personne ne s’occupe encore de {count} conversations", Body: "La personne qui répond prend la conversation en charge."},
+		IT: Words{Title: "Nessuno segue ancora {contact}", TitleMany: "Nessuno segue ancora {count} conversazioni", Body: "Chi risponde prende in carico la conversazione."}},
+	{Kind: ConversationsHandedOver, Category: "inbox", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "{from} adlı kişinin açık konuşmaları devredildi", Body: "Size veya departmanınıza geçen konuşma sayısı: {conversations} · {actor}"},
+		EN: Words{Title: "The open conversations of {from} were handed over", Body: "Now with you or your department: {conversations} · {actor}"},
+		DE: Words{Title: "Die offenen Unterhaltungen von {from} wurden übergeben", Body: "Jetzt bei Ihnen oder Ihrer Abteilung: {conversations} · {actor}"},
+		ES: Words{Title: "Se han traspasado las conversaciones abiertas de {from}", Body: "Ahora a su cargo o al de su departamento: {conversations} · {actor}"},
+		FR: Words{Title: "Les conversations ouvertes de {from} ont été transmises", Body: "Désormais à votre charge ou à celle de votre service : {conversations} · {actor}"},
+		IT: Words{Title: "Le conversazioni aperte di {from} sono state passate", Body: "Ora a Suo carico o a carico del Suo reparto: {conversations} · {actor}"}},
 	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
 		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"},

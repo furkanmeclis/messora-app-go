@@ -4,7 +4,7 @@ seoTitle: "Team, roles and permissions | Messora"
 description: "Inviting team members to Messora, what the Owner, Admin, Manager and Agent roles can do, mandatory two-factor authentication and handing over ownership."
 category: "workspace"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "How to invite a team member to a Messora workspace"
   steps:
@@ -62,12 +62,13 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Area | Permission | Owner, Admin | Manager | Agent |
 |---|---|---|---|---|
 | Contacts | View (`contacts.read`), edit (`contacts.update`) | Yes | Yes | Yes |
-| Contacts | Create, delete, import, export (`contacts.create`, `contacts.delete`, `contacts.import`, `contacts.export`) | Yes | Yes | – |
+| Contacts | Create, delete and restore, import, export (`contacts.create`, `contacts.delete`, `contacts.import`, `contacts.export`) | Yes | Yes | – |
 | Segments | View and manage (`segments.read`, `segments.manage`) | Yes | Yes | – |
 | Campaigns | View, create, start, pause and cancel, delete (`campaigns.*`) | Yes | Yes | – |
 | Inbox | See conversations assigned to oneself or unassigned (`conversations.read`), reply (`conversations.reply`) | Yes | Yes | Yes |
+| Inbox | Write first to a contact with a template (`messages.send`; for API keys: send messages) | Yes | Yes | – |
 | Inbox | Assign, close and reopen the conversations they see (`conversations.assign`) | Yes | Yes | Yes |
-| Inbox | See every conversation (`conversations.read_all`) | Yes | Yes | – |
+| Inbox | See every conversation, hand over a colleague's open conversations (`conversations.read_all`) | Yes | Yes | – |
 | Templates | View (`templates.read`) | Yes | Yes | Yes |
 | Templates | Prepare templates for approval (`templates.create`) | Yes | Yes | – |
 | Templates | Create, delete and sync with Meta (`templates.manage`) | Yes | – | – |
@@ -87,7 +88,7 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Settings | View (`settings.read`) | Yes | Yes | – |
 | Settings | Change (`settings.update`) | Yes | – | – |
 | Audit log | View (`audit.read`) | Yes | Yes | – |
-| Developer | API keys (`api_keys.manage`), webhooks (`webhooks.manage`), sending messages through the API (`messages.send`) | Yes | – | – |
+| Developer | API keys (`api_keys.manage`), webhooks (`webhooks.manage`) | Yes | – | – |
 | Users | Invite, change roles, disable (`users.manage`) | Yes | – | – |
 | Support | Reply to and close every support ticket of the workspace (`support.manage`) | Yes | – | – |
 

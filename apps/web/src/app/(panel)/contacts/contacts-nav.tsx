@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Filter, FolderOpen, Tags, Upload, Users } from 'lucide-react';
+import { Filter, FolderOpen, Tags, Trash2, Upload, Users } from 'lucide-react';
 import { TabNav } from '@/components/tab-nav';
 import { useT } from '@/i18n/client';
 
@@ -13,6 +13,7 @@ const ICONS = {
     '/contacts/tags': Tags,
     '/contacts/segments': Filter,
     '/contacts/import': Upload,
+    '/contacts/trash': Trash2,
 } as const;
 
 /** Section tabs shared by the contact pages. */

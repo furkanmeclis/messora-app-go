@@ -1,6 +1,8 @@
 import type { Messages } from '../en';
 
 const tickets: Messages['tickets'] = {
+    overdue: 'In ritardo',
+    overdueHint: 'Ticket aperti oltre l’obiettivo di risoluzione',
     title: 'Ticket',
     description: 'Richieste da seguire, con o senza conversazione.',
     notInstalled: 'Installa l’estensione Ticket dal Market per usare i ticket.',

@@ -35,6 +35,31 @@ All notable changes to this project are documented here. The format follows
   resets, address confirmations, sign-in and security notices, also where a
   company has its own sender name. A changed e-mail address is told to the
   former one.
+- **Whoever replies takes the conversation** (docs/INBOX.md): a member's
+  reply in a conversation nobody has assigns it to them. AI, automation and
+  API key replies assign nobody. The approved proposals of the December
+  reviews for the inbox, the team and contacts start with this one.
+- **"No reply needed"**: takes a "thank you" out of the waiting list until
+  the customer writes again; in the list, in the conversation and with `W`.
+  New endpoint `PUT /conversations/{id}/no-reply-needed`.
+- **Hand over in bulk**: all open conversations of a team mate go to a
+  person, a department or back to the pool, from the inbox's new "Team
+  workload", which shows everyone's open and overdue conversations and
+  tickets. New endpoint `POST /conversations/handover`;
+  `GET /conversations/assignees` carries the numbers.
+- **Alerts about waiting customers** (docs/NOTIFICATIONS.md): when a customer
+  has waited too long and when nobody has taken a conversation, once per
+  wait. The company sets the minutes (`/settings/waiting-alerts`), everyone
+  can switch the notifications off for themselves.
+- **Overdue**: a mark and a filter in the inbox and in tickets
+  (`overdue=true` on `GET /conversations` and `GET /tickets`).
+- **Trash for contacts**: a deleted contact can be restored for 30 days with
+  its conversations and notes, and comes back by itself when the person
+  writes again. "Delete for good right away" (`erase`) serves erasure
+  requests and never passes through the trash. New endpoints
+  `/contacts/trash`, `/contacts/trash/restore` and `/contacts/trash/erase`.
+- **Managers write first**: the manager role may start a conversation with a
+  contact with a single template message; agents still may not.
 - **AI knowledge base** (docs/KNOWLEDGE.md), a free Market extension for
   workspaces with AI agents: add websites (one page or a whole site, with a
   preview), PDF, DOCX, TXT and MD files, and questions with answers, typed or

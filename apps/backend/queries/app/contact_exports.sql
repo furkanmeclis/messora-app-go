@@ -4,12 +4,14 @@
 INSERT INTO contact_exports (contact_id, locale, requested_by) VALUES (@contact_id::uuid, @locale, @requested_by) RETURNING *;
 
 -- name: GetContactExport :one
-SELECT sqlc.embed(e), c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name
+SELECT sqlc.embed(e), c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name,
+    (c.id IS NOT NULL)::bool AS contact_live -- not deleted and not in the trash
 FROM contact_exports e LEFT JOIN contacts c ON c.id = e.contact_id LEFT JOIN users u ON u.id = e.requested_by
 WHERE e.id = @id;
 
 -- name: ListContactExports :many
-SELECT sqlc.embed(e), c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name
+SELECT sqlc.embed(e), c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name,
+    (c.id IS NOT NULL)::bool AS contact_live -- not deleted and not in the trash
 FROM contact_exports e LEFT JOIN contacts c ON c.id = e.contact_id LEFT JOIN users u ON u.id = e.requested_by
 ORDER BY e.id DESC LIMIT 50;
 

@@ -546,8 +546,8 @@ deleted from there at once. Deleting a contact also takes the person out of
 what is still waiting.
 
 **People deleted during an import do not come back.** While the import of a
-number can still receive or retry a part, deleting a contact (one, many, the
-API) also writes a row per phone, user id and username to
+number can still receive or retry a part, deleting a contact for good (at once,
+from the trash or after 30 days; [INBOX.md](INBOX.md#contacts-in-the-trash)) also writes a row per phone, user id and username to
 `coexistence_forgotten`: an HMAC with a key derived from
 `APP_ENCRYPTION_KEY`, so the row names nobody. The import leaves these people
 and their messages out and counts them (`coexistence_imports.skipped`); the

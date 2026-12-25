@@ -124,7 +124,8 @@ func (q *Queries) FinishContactExport(ctx context.Context, arg FinishContactExpo
 }
 
 const getContactExport = `-- name: GetContactExport :one
-SELECT e.id, e.tenant_id, e.contact_id, e.status, e.locale, e.requested_by, e.file_key, e.file_size, e.download_count, e.created_at, e.started_at, e.finished_at, e.expires_at, c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name
+SELECT e.id, e.tenant_id, e.contact_id, e.status, e.locale, e.requested_by, e.file_key, e.file_size, e.download_count, e.created_at, e.started_at, e.finished_at, e.expires_at, c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name,
+    (c.id IS NOT NULL)::bool AS contact_live -- not deleted and not in the trash
 FROM contact_exports e LEFT JOIN contacts c ON c.id = e.contact_id LEFT JOIN users u ON u.id = e.requested_by
 WHERE e.id = $1
 `
@@ -135,6 +136,7 @@ type GetContactExportRow struct {
 	ProfileName     *string
 	PhoneE164       *string
 	RequestedByName *string
+	ContactLive     bool
 }
 
 func (q *Queries) GetContactExport(ctx context.Context, id uuid.UUID) (GetContactExportRow, error) {
@@ -158,6 +160,7 @@ func (q *Queries) GetContactExport(ctx context.Context, id uuid.UUID) (GetContac
 		&i.ProfileName,
 		&i.PhoneE164,
 		&i.RequestedByName,
+		&i.ContactLive,
 	)
 	return i, err
 }
@@ -238,7 +241,8 @@ func (q *Queries) LapsedContactExports(ctx context.Context, now time.Time) ([]Co
 }
 
 const listContactExports = `-- name: ListContactExports :many
-SELECT e.id, e.tenant_id, e.contact_id, e.status, e.locale, e.requested_by, e.file_key, e.file_size, e.download_count, e.created_at, e.started_at, e.finished_at, e.expires_at, c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name
+SELECT e.id, e.tenant_id, e.contact_id, e.status, e.locale, e.requested_by, e.file_key, e.file_size, e.download_count, e.created_at, e.started_at, e.finished_at, e.expires_at, c.name AS contact_name, c.profile_name, c.phone_e164, u.name AS requested_by_name,
+    (c.id IS NOT NULL)::bool AS contact_live -- not deleted and not in the trash
 FROM contact_exports e LEFT JOIN contacts c ON c.id = e.contact_id LEFT JOIN users u ON u.id = e.requested_by
 ORDER BY e.id DESC LIMIT 50
 `
@@ -249,6 +253,7 @@ type ListContactExportsRow struct {
 	ProfileName     *string
 	PhoneE164       *string
 	RequestedByName *string
+	ContactLive     bool
 }
 
 func (q *Queries) ListContactExports(ctx context.Context) ([]ListContactExportsRow, error) {
@@ -278,6 +283,7 @@ func (q *Queries) ListContactExports(ctx context.Context) ([]ListContactExportsR
 			&i.ProfileName,
 			&i.PhoneE164,
 			&i.RequestedByName,
+			&i.ContactLive,
 		); err != nil {
 			return nil, err
 		}

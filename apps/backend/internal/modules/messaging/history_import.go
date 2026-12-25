@@ -189,6 +189,10 @@ func (r *importRun) problem(err error) {
 // worked on.
 func (s *Service) importBatch(ctx context.Context, phone string) (more bool, event uuid.UUID, err error) {
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		// Old chats of somebody in the trash go there, too.
+		if err := q.ShowTrash(ctx, true); err != nil {
+			return err
+		}
 		pn, err := q.GetPhoneNumberByMetaID(ctx, phone)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // not connected (yet): everything waits

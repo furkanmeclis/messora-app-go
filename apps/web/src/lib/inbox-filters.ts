@@ -9,6 +9,8 @@ export type InboxFilterState = {
     unread: boolean;
     /** Waiting for an answer, longest first (open conversations). */
     waiting: boolean;
+    /** Waiting longer than the company's limit (open conversations). */
+    overdue: boolean;
     ai: '' | 'ai' | 'waiting_human';
     window: '' | 'open' | 'closing' | 'closed';
     department: string;
@@ -26,6 +28,7 @@ export function parseInboxFilters(
         // Only open conversations wait.
         status:
             (sp.waiting !== '1' &&
+                sp.overdue !== '1' &&
                 pick(sp.status, ['closed', 'all'] as const)) ||
             'open',
         assignee:
@@ -34,6 +37,7 @@ export function parseInboxFilters(
                 : pick(sp.assignee, ['me', 'unassigned'] as const),
         unread: sp.unread === '1' || sp.unread === 'true',
         waiting: sp.waiting === '1',
+        overdue: sp.overdue === '1',
         ai: pick(sp.ai, ['ai', 'waiting_human'] as const),
         window: pick(sp.window, ['open', 'closing', 'closed'] as const),
         department:
@@ -49,6 +53,7 @@ export function inboxParams(f: InboxFilterState): URLSearchParams {
     if (f.assignee) p.set('assignee', f.assignee);
     if (f.unread) p.set('unread', '1');
     if (f.waiting) p.set('waiting', '1');
+    if (f.overdue) p.set('overdue', '1');
     if (f.q) p.set('q', f.q);
     if (f.ai) p.set('ai', f.ai);
     if (f.window) p.set('window', f.window);
@@ -71,6 +76,7 @@ export function inboxApiQuery(f: InboxFilterState): URLSearchParams {
     if (f.assignee) q.set('assignee', f.assignee);
     if (f.unread) q.set('unread', 'true');
     if (f.waiting) q.set('waiting', 'true');
+    if (f.overdue) q.set('overdue', 'true');
     if (f.q) q.set('q', f.q);
     if (f.ai) q.set('ai', f.ai);
     if (f.window) q.set('window', f.window);

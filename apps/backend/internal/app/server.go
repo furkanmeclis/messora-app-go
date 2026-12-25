@@ -631,6 +631,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		}
 		return out.sla.OnInbound(ctx, tx, q, c, m)
 	})
+	inbox.SetWaiting(func(ctx context.Context) (settings.WaitingAlerts, error) {
+		v, err := st.Get(ctx)
+		return v.WaitingAlerts, err
+	}, out.sla.Active)
+	inbox.SetNoReplyHook(out.sla.OnNoReply)
+	inbox.SetHandOver(out.departments.HandOver)
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
 		return err

@@ -599,22 +599,37 @@ func (q *Queries) MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID
 
 const markGroupNotificationsRead = `-- name: MarkGroupNotificationsRead :many
 UPDATE notifications SET read_at = now()
-WHERE user_id = $1 AND kind = ANY($2::text[]) AND group_key = $3 AND group_key <> ''
-  AND in_app AND read_at IS NULL
+WHERE id IN (
+    SELECT n.id FROM notifications n
+    WHERE n.user_id = $1 AND n.kind = ANY($2::text[]) AND n.group_key = $3 AND n.group_key <> ''
+      AND n.in_app AND n.read_at IS NULL
+    UNION ALL
+    SELECT n.id FROM notifications n
+    WHERE n.user_id = $1 AND n.kind = ANY($4::text[]) AND n.group_key = ANY($5::text[]) AND n.group_key <> ''
+      AND n.count = 1 AND n.data->>'conversation_id' = $3 AND n.in_app AND n.read_at IS NULL)
 RETURNING id
 `
 
 type MarkGroupNotificationsReadParams struct {
-	UserID   uuid.UUID
-	Kinds    []string
-	GroupKey string
+	UserID          uuid.UUID
+	Kinds           []string
+	GroupKey        string
+	Gathering       []string
+	GatheringGroups []string
 }
 
 // The recipient's unread notifications of these kinds about one object
-// (group_key, e.g. a conversation they just read). Served by
+// (group_key, e.g. a conversation they just read), and those of the gathering
+// kinds that are only about that one. The first are served by
 // notifications_group_idx (the group_key <> ” term matches its predicate).
 func (q *Queries) MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, markGroupNotificationsRead, arg.UserID, arg.Kinds, arg.GroupKey)
+	rows, err := q.db.Query(ctx, markGroupNotificationsRead,
+		arg.UserID,
+		arg.Kinds,
+		arg.GroupKey,
+		arg.Gathering,
+		arg.GatheringGroups,
+	)
 	if err != nil {
 		return nil, err
 	}

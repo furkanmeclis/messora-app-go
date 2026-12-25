@@ -1,4 +1,17 @@
 const notifications = {
+    waiting: {
+        title: 'Waiting customers',
+        description:
+            'Your team hears about it when a reply takes too long: once for each wait. Everyone can turn these notifications off for themselves.',
+        late: 'A customer has waited too long',
+        lateHint:
+            'Tells the person responsible for the conversation. This time also decides what the inbox marks as overdue.',
+        untaken: 'Nobody has taken the conversation',
+        untakenHint:
+            'Tells the members of the department, or everyone who can reply when there is none.',
+        after: 'After how many minutes',
+        minutes: 'minutes',
+    },
     title: 'Notifications',
     description: 'Everything that happened for you in this workspace.',
     bell: 'Notifications',
@@ -47,6 +60,10 @@ const notifications = {
         'iys.report_failed': 'An İYS report could not be sent',
         'iys.connection_failed': 'The İYS connection stops working',
         'conversation.assigned': 'A conversation is assigned to me',
+        'conversation.waiting': 'My customer has waited too long',
+        'conversation.unassigned': 'Nobody has taken a conversation',
+        'conversation.bulk_handover':
+            'A colleague’s conversations are handed over to me',
         'conversation.message': 'A new message in my conversation',
         'note.mention': 'Someone mentions me in a note',
         'conversation.handoff': 'A conversation is handed over to me',

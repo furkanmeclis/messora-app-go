@@ -1767,6 +1767,42 @@ paths:
               schema: { $ref: "#/components/schemas/TemplateDefaultsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/waiting-alerts:
+    get:
+      operationId: getWaitingAlerts
+      tags: [settings]
+      summary: When the team hears that a customer waits
+      description: >-
+        How long a customer may wait for an answer before the person responsible is notified, and how
+        long a conversation may lie without anybody responsible before the team is. The first time also
+        decides which conversations count as overdue, even while its notification is off. A department's
+        response target (departments-sla) goes before it.
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Waiting alerts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WaitingAlertsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateWaitingAlerts
+      tags: [settings]
+      summary: Change when the team hears that a customer waits
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WaitingAlerts" }
+      responses:
+        "200":
+          description: Waiting alerts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WaitingAlertsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /settings/smtp/test:
     post:
       operationId: testSmtpSettings
@@ -4845,7 +4881,8 @@ paths:
         Adds a contact by phone number. The number is normalised to E.164: write it in
         international format, or as it is dialled in the workspace's country. Tags
         given by name are created when they do not exist. A phone number that already exists
-        answers 409.
+        answers 409; the number of a deleted contact that is still in the trash brings that contact
+        back with its history.
       security: [{ session: [contacts.create] }, { apiKey: [contacts.create] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -4894,6 +4931,87 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /contacts/trash:
+    get:
+      operationId: listTrashedContacts
+      tags: [contacts]
+      summary: Deleted contacts that can be restored
+      description: >-
+        The contacts in the trash, last deleted first, with when each is deleted for good (30 days
+        after it was deleted). Paged with `page`; `meta.total` is set.
+      security: [{ session: [contacts.delete] }, { apiKey: [contacts.delete] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Name or phone number contains. }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 100000 }, description: 1-based page number. }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Contacts in the trash
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrashedContactListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contacts/trash/restore:
+    post:
+      operationId: restoreContacts
+      tags: [contacts]
+      summary: Restore deleted contacts
+      description: >-
+        Brings contacts back from the trash as they were, with their conversations, tickets, tags and
+        consent: all of them or none. They need room in the plan's contacts (402 otherwise). Automations
+        that were running for them stay stopped. Ids that are not in the trash are passed over; 404 when
+        none is.
+      security: [{ session: [contacts.delete] }, { apiKey: [contacts.delete] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactTrashSelection" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactTrashResultResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contacts/trash/erase:
+    post:
+      operationId: eraseContacts
+      tags: [contacts]
+      summary: Delete contacts in the trash for good
+      description: >-
+        Deletes contacts and their history for good before their 30 days are over. This cannot be
+        undone. Contacts that are not in the trash are left alone; 404 when none is.
+      security: [{ session: [contacts.delete] }, { apiKey: [contacts.delete] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactTrashSelection" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactTrashResultResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /contacts/bulk:
     post:
       operationId: bulkContacts
@@ -4903,7 +5021,8 @@ paths:
       description: >-
         Targets either the given ids or every contact matching a filter
         (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and
-        consent actions need contacts.update; delete needs contacts.delete.
+        consent actions need contacts.update; delete needs contacts.delete and moves the
+        contacts to the trash for 30 days (with `erase`: deletes them for good at once).
         `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a
         category, or stopped marketing in WhatsApp, are left as they are and counted in
         `skipped_opted_out`.
@@ -5042,12 +5161,17 @@ paths:
       operationId: deleteContact
       x-mobile: true
       tags: [contacts]
-      summary: Delete a contact and its message history
+      summary: Delete a contact
       description: >-
-        Deletes the contact and its message history. This cannot be undone.
+        Moves the contact with its conversations and tickets to the trash, where it can be restored for
+        30 days (`POST /contacts/trash/restore`); then it is deleted for good. A contact in the trash is
+        in no list, search, segment, campaign or export and does not count towards the plan. It comes
+        back when the person writes or the number is added again. With `erase` the contact and its
+        history are deleted at once and for good, for a person who asks for their data to be erased.
       security: [{ session: [contacts.delete] }, { apiKey: [contacts.delete] }]
       parameters:
         - { $ref: "#/components/parameters/ContactId" }
+        - { name: erase, in: query, schema: { type: boolean }, description: Delete for good at once instead of moving to the trash. }
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -6900,6 +7024,13 @@ paths:
             Only open conversations waiting for an answer (the last message is the customer's), the
             longest wait first instead of the most recent activity.
           schema: { type: boolean }
+        - name: overdue
+          in: query
+          description: >-
+            Only open conversations whose customer has waited too long: past the department's response
+            target where one applies, otherwise longer than the company's waiting time
+            (`GET /settings/waiting-alerts`).
+          schema: { type: boolean }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
         - { name: contact_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations with this contact. }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
@@ -6942,9 +7073,13 @@ paths:
       summary: Who a conversation can be given to
       description: >-
         The active members who can read conversations, by name, with their status and how many open
-        conversations they have (and how many of those wait for an answer): who to hand a conversation
-        to, and who already has too much.
-      security: [{ session: [conversations.reply] }]
+        conversations and tickets they have (and how many of those wait for an answer or are overdue):
+        who to hand a conversation to, and who already has too much. With `include_inactive` also former
+        and suspended members who still have open conversations (`active` is false), whose conversations
+        `POST /conversations/handover` can move.
+      security: [{ session: [conversations.reply] }, { session: [conversations.assign] }]
+      parameters:
+        - { name: include_inactive, in: query, schema: { type: boolean }, description: Also members who no longer work here but still have open conversations. }
       responses:
         "200":
           description: Members
@@ -6953,6 +7088,38 @@ paths:
               schema: { $ref: "#/components/schemas/ConversationAssigneeListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/handover:
+    post:
+      operationId: handOverConversations
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Hand over all open conversations of a team member
+      description: >-
+        Moves every open conversation of one member to another person (`to: user` with `assignee_id`), to
+        a department (`to: department` with `department_id`; Departments mode, needs
+        conversations.transfer) or back to the pool (`to: pool`), for a holiday or an illness. Moving the
+        conversations of somebody else needs conversations.read_all. Closed conversations and tickets
+        stay. The change is in each conversation's history and once, with the count, in the audit log;
+        the receiver gets one notification.
+      security: [{ session: [conversations.assign] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HandOverConversationsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandOverConversationsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
@@ -7090,6 +7257,41 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/no-reply-needed:
+    put:
+      operationId: setNoReplyNeeded
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Mark that the customer needs no answer, or take it back
+      description: >-
+        With `true` a conversation that waits for an answer (a "thank you" at the end) leaves the waiting
+        list until the customer writes again; the response target of its department stops. With `false`
+        the customer waits again, since when they did. 409 `NOT_WAITING` when nobody waits there.
+      security:
+        - { session: [conversations.reply] }
+        - { apiKey: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoReplyNeededRequest" }
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/{conversationId}/route:
     post:
       operationId: routeConversation
@@ -7211,6 +7413,7 @@ paths:
           in: query
           description: "`me`, `unassigned` or a user ID."
           schema: { type: string, maxLength: 36 }
+        - { name: overdue, in: query, schema: { type: boolean }, description: Only open tickets past their resolution target (departments-sla). }
         - { name: contact_id, in: query, schema: { type: string, format: uuid } }
         - { name: conversation_id, in: query, schema: { type: string, format: uuid } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
@@ -20627,6 +20830,58 @@ components:
         group_id: { type: string, format: uuid }
         note: { type: string, maxLength: 500, description: "For opt_in and opt_out: the reason, kept in each contact's consent history." }
         category: { type: string, enum: [marketing, service, all], description: "For opt_in and opt_out: the messages the consent is for; all when left out." }
+        erase: { type: boolean, description: "For delete: for good at once instead of moving to the trash." }
+    ContactTrashSelection:
+      example:
+        ids: [019a8c2e-4f1b-7a09-9c3d-5e7a10000009]
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: { type: string, format: uuid }
+    ContactTrashResult:
+      example: { affected: 1 }
+      type: object
+      required: [affected]
+      properties:
+        affected: { type: integer, format: int64, description: Contacts restored or erased. }
+    ContactTrashResultResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ContactTrashResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TrashedContact:
+      example:
+        id: 019a8c2e-4f1b-7a09-9c3d-5e7a10000009
+        name: Ayşe Yılmaz
+        profile_name: Ayşe
+        phone: "+905321234567"
+        deleted_at: "2026-12-20T09:00:00Z"
+        deleted_by: { id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya }
+        erased_at: "2027-01-19T09:00:00Z"
+      type: object
+      required: [id, name, profile_name, phone, deleted_at, deleted_by, erased_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        profile_name: { type: string }
+        phone: { type: [string, "null"], description: "E.164 number; null for a contact known only by a WhatsApp username." }
+        deleted_at: { type: string, format: date-time }
+        deleted_by:
+          description: Who deleted it; null when it was no member (an API key) or they are gone.
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        erased_at: { type: string, format: date-time, description: When it is deleted for good. }
+    TrashedContactListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TrashedContact" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     ContactBulkResult:
       example:
         matched: 120
@@ -25065,6 +25320,20 @@ components:
           type: string
           maxLength: 60
           description: Footer text (one line, no variables); empty for none.
+    WaitingAlerts:
+      example: { waiting_enabled: true, waiting_minutes: 30, unassigned_enabled: true, unassigned_minutes: 10 }
+      type: object
+      additionalProperties: false
+      required: [waiting_enabled, waiting_minutes, unassigned_enabled, unassigned_minutes]
+      properties:
+        waiting_enabled: { type: boolean, description: Notify the person responsible when a customer has waited too long. }
+        waiting_minutes: { type: integer, minimum: 5, maximum: 1440, description: How long is too long; also what counts as overdue. }
+        unassigned_enabled: { type: boolean, description: Notify the team when nobody has taken a conversation. }
+        unassigned_minutes: { type: integer, minimum: 5, maximum: 1440 }
+    WaitingAlertsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/WaitingAlerts" }, meta: { $ref: "#/components/schemas/Meta" } }
     TemplateDefaultsResponse:
       type: object
       required: [data, meta]
@@ -25538,7 +25807,11 @@ components:
           format: date-time
           description: >-
             When the customer's first unanswered message came in; null when the last message is ours or
-            the conversation is closed.
+            the conversation is closed, or a member marked that no answer is needed.
+        overdue: { type: boolean, description: The customer has waited too long (see the `overdue` filter). }
+        no_reply_needed:
+          type: boolean
+          description: A member marked that the customer's last message needs no answer; their next message ends it.
         window_open: { type: boolean, description: Free-form messages can be sent now. }
         window_expires_at: { type: [string, "null"], format: date-time }
         last_message:
@@ -25579,14 +25852,22 @@ components:
         status: available
         open: 12
         waiting: 3
+        overdue: 1
+        tickets: 2
+        overdue_tickets: 0
+        active: true
       type: object
-      required: [id, name, status, open, waiting]
+      required: [id, name, status, open, waiting, overdue, tickets, overdue_tickets, active]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         status: { $ref: "#/components/schemas/MemberStatusValue" }
         open: { type: integer, format: int64, description: Open conversations assigned to them. }
         waiting: { type: integer, format: int64, description: Those of them waiting for an answer. }
+        overdue: { type: integer, format: int64, description: Those of them whose customer has waited too long. }
+        tickets: { type: integer, format: int64, description: Tickets assigned to them that are not resolved or closed. }
+        overdue_tickets: { type: integer, format: int64, description: Those of them past their resolution target. }
+        active: { type: boolean, description: They can be given conversations; false only with `include_inactive`. }
     ConversationAssigneeListResponse:
       type: object
       required: [data, meta]
@@ -25901,6 +26182,36 @@ components:
                 {{first_name}} are filled from the conversation's contact.
                 Checked against the template before sending.
         media: { $ref: "#/components/schemas/MediaRef" }
+    NoReplyNeededRequest:
+      example: { no_reply_needed: true }
+      type: object
+      additionalProperties: false
+      required: [no_reply_needed]
+      properties:
+        no_reply_needed: { type: boolean }
+    HandOverConversationsRequest:
+      example:
+        from_user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        to: user
+        assignee_id: 019a8c2e-4f1b-7a08-9c3d-5e7a10000008
+      type: object
+      additionalProperties: false
+      required: [from_user_id, to]
+      properties:
+        from_user_id: { type: string, format: uuid, description: Whose open conversations move. }
+        to: { type: string, enum: [user, department, pool] }
+        assignee_id: { type: string, format: uuid, description: "With `to: user`: who gets them." }
+        department_id: { type: string, format: uuid, description: "With `to: department`: where they go." }
+    HandOverConversationsResult:
+      example: { moved: 12 }
+      type: object
+      required: [moved]
+      properties:
+        moved: { type: integer, format: int64, description: Conversations that moved. }
+    HandOverConversationsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/HandOverConversationsResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     AssignConversationRequest:
       example:
         assignee_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
@@ -26091,6 +26402,7 @@ components:
         created_by: { type: [string, "null"], format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        overdue: { type: boolean, description: Open and past its resolution target (departments-sla). }
         resolved_at: { type: [string, "null"], format: date-time }
         closed_at: { type: [string, "null"], format: date-time }
       example:
@@ -26474,7 +26786,7 @@ components:
       enum: [handed_to_ai, handed_to_human, ai_mode_changed, assignee_changed, closed, reopened, note_added, ai_action, ai_reply_sent,
              ai_draft_created, ai_draft_decided, ai_error, escalation, handoff_accepted, automation_started, automation_completed,
              automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed, transferred,
-             ai_profile_changed, automation_refused, ai_lookup]
+             ai_profile_changed, automation_refused, ai_lookup, no_reply_needed, reply_needed]
     ConversationActivity:
       type: object
       required: [id, kind, actor_type, actor_name, data, created_at]

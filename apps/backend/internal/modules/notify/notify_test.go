@@ -37,7 +37,7 @@ func TestCatalogIsComplete(t *testing.T) {
 			t.Errorf("%s: kind must be <area>.<event>", d.Kind)
 		}
 	}
-	if len(seen) != 36 {
+	if len(seen) != 39 {
 		t.Fatalf("%d kinds", len(seen))
 	}
 }
@@ -295,7 +295,8 @@ func TestOverridesFromKeepsOnlyDifferences(t *testing.T) {
 }
 
 // Every kind that reading a conversation reads is an inbox kind (its
-// GroupKey is the conversation's id).
+// GroupKey is the conversation's id, or it gathers several), and only what
+// was handed over in bulk is about no conversation at all.
 func TestConversationKinds(t *testing.T) {
 	for _, k := range ConversationKinds {
 		d, ok := Lookup(k)
@@ -304,7 +305,8 @@ func TestConversationKinds(t *testing.T) {
 		}
 	}
 	for _, d := range Defs() {
-		if d.Category == "inbox" && !slices.Contains(ConversationKinds, d.Kind) {
+		_, gathers := gatheringKinds[d.Kind]
+		if d.Category == "inbox" && !gathers && d.Kind != ConversationsHandedOver && !slices.Contains(ConversationKinds, d.Kind) {
 			t.Errorf("%s: inbox kind not read with its conversation", d.Kind)
 		}
 	}

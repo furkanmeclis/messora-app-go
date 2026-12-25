@@ -31,6 +31,9 @@ export default async function ContactsLayout({
             label: t('contacts.nav.imports'),
         });
     }
+    if (can(me, 'contacts.read') && can(me, 'contacts.delete')) {
+        items.push({ href: '/contacts/trash', label: t('contacts.nav.trash') });
+    }
     return (
         <>
             <ContactsNav items={items} />

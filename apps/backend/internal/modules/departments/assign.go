@@ -38,15 +38,15 @@ func underCap(d db.Department, c db.AssignCandidatesRow) bool {
 // mode: pool leaves it to the members, round robin gives it to the next
 // available member with room after the last one, least busy to the
 // available member with the fewest open conversations not waiting on the
-// customer. Nil: it stays in the pool.
-func (s *Service) AutoAssign(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, d db.Department, preferred *uuid.UUID) (*uuid.UUID, error) {
+// customer. Nil: it stays in the pool. It never picks one of not.
+func (s *Service) AutoAssign(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, d db.Department, preferred *uuid.UUID, not ...uuid.UUID) (*uuid.UUID, error) {
 	cands, err := q.AssignCandidates(ctx, d.ID)
 	if err != nil {
 		return nil, err
 	}
 	var ok []db.AssignCandidatesRow
 	for _, m := range cands {
-		if m.Status == StatusAvailable && underCap(d, m) {
+		if m.Status == StatusAvailable && underCap(d, m) && !slices.Contains(not, m.UserID) {
 			ok = append(ok, m)
 		}
 	}
@@ -92,6 +92,21 @@ func (s *Service) AutoAssign(ctx context.Context, tx pgx.Tx, q *db.Queries, c db
 // history, the timeline, realtime, the conversation.assigned webhook and
 // a notice for the assignee (unless they took it themself).
 func (s *Service) assignTo(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, user uuid.UUID, actor Actor) (db.Conversation, error) {
+	updated, err := s.assignQuietly(ctx, tx, q, c, user, actor)
+	if err != nil || (actor.ID != nil && *actor.ID == user) {
+		return updated, err
+	}
+	contact := ""
+	if ct, err := q.GetContact(ctx, c.ContactID); err == nil {
+		contact = messaging.ContactLabel(ctx, q, ct)
+	}
+	return updated, notify.Send(ctx, tx, notify.Event{Kind: notify.ConversationAssigned, Users: []uuid.UUID{user},
+		Params: map[string]string{"actor": "Messora", "contact": contact}, Link: "/inbox?status=all&c=" + c.ID.String(),
+		GroupKey: c.ID.String(), Data: map[string]string{"conversation_id": c.ID.String()}})
+}
+
+// assignQuietly is assignTo without the notice.
+func (s *Service) assignQuietly(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, user uuid.UUID, actor Actor) (db.Conversation, error) {
 	updated, err := q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: &user})
 	if err != nil {
 		return c, err
@@ -119,19 +134,7 @@ func (s *Service) assignTo(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.C
 	if err := realtime.PublishConversationChange(ctx, tx, c, updated); err != nil {
 		return c, err
 	}
-	if err := webhooks.ConversationChanged(ctx, tx, "assigned", updated, actor.Type, actor.ID); err != nil {
-		return c, err
-	}
-	if actor.ID != nil && *actor.ID == user {
-		return updated, nil
-	}
-	contact := ""
-	if ct, err := q.GetContact(ctx, c.ContactID); err == nil {
-		contact = messaging.ContactLabel(ctx, q, ct)
-	}
-	return updated, notify.Send(ctx, tx, notify.Event{Kind: notify.ConversationAssigned, Users: []uuid.UUID{user},
-		Params: map[string]string{"actor": "Messora", "contact": contact}, Link: "/inbox?status=all&c=" + c.ID.String(),
-		GroupKey: c.ID.String(), Data: map[string]string{"conversation_id": c.ID.String()}})
+	return updated, webhooks.ConversationChanged(ctx, tx, "assigned", updated, actor.Type, actor.ID)
 }
 
 // drainDepartment assigns d's pooled conversations, oldest first, while

@@ -1,6 +1,19 @@
 import type { Messages } from '../en';
 
 const notifications: Messages['notifications'] = {
+    waiting: {
+        title: 'Bekleyen müşteriler',
+        description:
+            'Yanıt gecikince ekibinize haber verilir: her bekleyiş için bir kez. Herkes bu bildirimleri kendisi için kapatabilir.',
+        late: 'Müşteri uzun süredir bekliyor',
+        lateHint:
+            'Konuşmadan sorumlu kişiye bildirilir. Bu süre, gelen kutusundaki “Geciken” işaretini de belirler.',
+        untaken: 'Konuşmayı kimse üstlenmedi',
+        untakenHint:
+            'Departmanın üyelerine, departman yoksa yanıt yazabilen herkese bildirilir.',
+        after: 'Kaç dakika sonra',
+        minutes: 'dakika',
+    },
     title: 'Bildirimler',
     description: 'Bu çalışma alanında sizinle ilgili olan her şey.',
     bell: 'Bildirimler',
@@ -49,6 +62,10 @@ const notifications: Messages['notifications'] = {
         'iys.report_failed': 'Bir İYS bildirimi gönderilemedi',
         'iys.connection_failed': 'İYS bağlantısı çalışmayı bırakıyor',
         'conversation.assigned': 'Bana bir konuşma atandığında',
+        'conversation.waiting': 'Müşterim uzun süredir yanıt beklediğinde',
+        'conversation.unassigned': 'Bir konuşmayı kimse üstlenmediğinde',
+        'conversation.bulk_handover':
+            'Bir ekip arkadaşımın konuşmaları bana devredildiğinde',
         'conversation.message': 'Konuşmalarıma yeni mesaj geldiğinde',
         'note.mention': 'Bir notta benden bahsedildiğinde',
         'conversation.handoff': 'Bir konuşma bana devredildiğinde',

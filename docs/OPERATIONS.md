@@ -473,7 +473,8 @@ tickets, campaigns and messages with their files. The job builds a ZIP with
 person must be able to open it, and it holds the team's notes, so the owner
 reviews it first. One export per contact at a time. The link works as long as
 that of a company export (`export_link_days`); then the file is deleted, also
-when the contact is deleted before. The request and each download are in the
+when the contact is deleted before. While the contact is in the trash, no
+export can be made and a finished one cannot be downloaded. The request and each download are in the
 audit log (`contact.data_export`, `contact.data_export_download`).
 
 ## 5. Troubleshooting

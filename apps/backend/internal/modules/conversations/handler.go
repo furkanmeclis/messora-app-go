@@ -51,7 +51,10 @@ func conversationToAPI(c db.ListConversationsRow, now time.Time, v Viewer, a Acc
 		PhoneNumber:   api.ConversationPhoneNumber{Id: c.PhoneNumberID, AccountId: c.PhoneAccountID, DisplayPhoneNumber: c.DisplayPhoneNumber, VerifiedName: c.VerifiedName, Disconnected: &c.PhoneDisconnected},
 		LastMessageAt: c.LastMessageAt, LastInboundAt: c.LastInboundAt, WaitingSince: waitingSince(c), WindowOpen: open, WindowExpiresAt: expires,
 		ClosedAt: c.ClosedAt, CreatedAt: c.CreatedAt, OwnerType: api.ConversationOwnerType(c.OwnerType), AiMode: api.ConversationAIMode(c.AiMode),
-		AiStatus: api.ConversationAiStatus(c.AiStatus), AiStatusDetail: c.AiStatusDetail, AiProfileId: c.AiProfileID, PendingHandoffId: c.PendingHandoffID}
+		AiStatus: api.ConversationAiStatus(c.AiStatus), AiStatusDetail: c.AiStatusDetail, AiProfileId: c.AiProfileID, PendingHandoffId: c.PendingHandoffID,
+		Overdue: &c.Overdue}
+	noReply := c.NoReplyAt != nil && c.Status == "open"
+	out.NoReplyNeeded = &noReply
 	if c.AssigneeID != nil {
 		out.Assignee = &api.UserRef{Id: *c.AssigneeID, Name: deref(c.AssigneeName)}
 	}
@@ -230,6 +233,7 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	}
 	f.DepartmentID = p.DepartmentId
 	f.Waiting = p.Waiting != nil && *p.Waiting
+	f.Overdue = p.Overdue != nil && *p.Overdue
 	f.Routing = p.Routing != nil && *p.Routing
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
@@ -256,15 +260,16 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 }
 
 // ListConversationAssignees implements api.ServerInterface.
-func (h *Handler) ListConversationAssignees(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.svc.Assignees(r.Context())
+func (h *Handler) ListConversationAssignees(w http.ResponseWriter, r *http.Request, p api.ListConversationAssigneesParams) {
+	rows, err := h.svc.Assignees(r.Context(), p.IncludeInactive != nil && *p.IncludeInactive)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	out := make([]api.ConversationAssignee, len(rows))
 	for i, u := range rows {
-		out[i] = api.ConversationAssignee{Id: u.ID, Name: u.Name, Status: api.MemberStatusValue(u.Status), Open: u.OpenCount, Waiting: u.WaitingCount}
+		out[i] = api.ConversationAssignee{Id: u.ID, Name: u.Name, Status: api.MemberStatusValue(u.Status), Open: u.OpenCount, Waiting: u.WaitingCount,
+			Overdue: u.OverdueCount, Tickets: u.TicketCount, OverdueTickets: u.OverdueTicketCount, Active: u.Active}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -432,6 +437,36 @@ func (h *Handler) AssignConversation(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	h.writeAssigned(w, r, id)
+}
+
+// HandOverConversations implements api.ServerInterface.
+func (h *Handler) HandOverConversations(w http.ResponseWriter, r *http.Request) {
+	var req api.HandOverConversationsRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	n, err := h.svc.HandOver(r.Context(), principal.From(r.Context()), HandOverInput{From: req.FromUserId, To: string(req.To),
+		User: req.AssigneeId, Department: req.DepartmentId})
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.HandOverConversationsResult{Moved: n})
+}
+
+// SetNoReplyNeeded implements api.ServerInterface.
+func (h *Handler) SetNoReplyNeeded(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	var req api.NoReplyNeededRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if err := h.svc.SetNoReplyNeeded(r.Context(), principal.From(r.Context()), id, req.NoReplyNeeded); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeConversation(w, r, id)
 }
 
 func (h *Handler) setStatus(w http.ResponseWriter, r *http.Request, id uuid.UUID, status string) {

@@ -48,13 +48,13 @@ const (
 	maxContactFiles = int64(1) << 30
 )
 
-func contactExportView(e db.ContactExport, name, profile, phone, by *string, now time.Time) api.ContactDataExport {
+func contactExportView(e db.ContactExport, name, profile, phone, by *string, live bool, now time.Time) api.ContactDataExport {
 	v := api.ContactDataExport{Id: e.ID, Status: api.ContactDataExportStatus(e.Status), CreatedAt: e.CreatedAt, FinishedAt: e.FinishedAt,
 		ExpiresAt: e.ExpiresAt, SizeBytes: e.FileSize, Downloads: int(e.DownloadCount), RequestedBy: by}
 	if e.Status == StatusReady && e.ExpiresAt != nil && !e.ExpiresAt.After(now) {
 		v.Status = StatusExpired
 	}
-	if e.ContactID != nil {
+	if e.ContactID != nil && live {
 		c := api.ContactDataExportContact{Id: *e.ContactID, Phone: phone, Name: deref(name)}
 		if c.Name == "" {
 			c.Name = deref(profile)
@@ -75,7 +75,7 @@ func (s *Service) ContactExports(ctx context.Context) ([]api.ContactDataExport, 
 	}
 	out := make([]api.ContactDataExport, len(rows))
 	for i, r := range rows {
-		out[i] = contactExportView(r.ContactExport, r.ContactName, r.ProfileName, r.PhoneE164, r.RequestedByName, s.now())
+		out[i] = contactExportView(r.ContactExport, r.ContactName, r.ProfileName, r.PhoneE164, r.RequestedByName, r.ContactLive, s.now())
 	}
 	return out, nil
 }
@@ -85,7 +85,7 @@ func (s *Service) contactExport(ctx context.Context, id uuid.UUID) (api.ContactD
 	if err != nil {
 		return api.ContactDataExport{}, err
 	}
-	return contactExportView(r.ContactExport, r.ContactName, r.ProfileName, r.PhoneE164, r.RequestedByName, s.now()), nil
+	return contactExportView(r.ContactExport, r.ContactName, r.ProfileName, r.PhoneE164, r.RequestedByName, r.ContactLive, s.now()), nil
 }
 
 // CreateContactExport queues the export of contactID's data.
@@ -113,6 +113,12 @@ func (s *Service) CreateContactExport(ctx context.Context, contactID uuid.UUID) 
 		}
 		if n >= maxOpenContactExports {
 			return apperr.RateLimited("RATE_LIMITED", "Several exports are being prepared. Wait until they are ready.", time.Minute)
+		}
+		// A contact in the trash is not found, like a deleted one.
+		if _, err := q.GetContact(ctx, contactID); noRows(err) {
+			return apperr.NotFound("Contact not found")
+		} else if err != nil {
+			return err
 		}
 		if e, err = q.InsertContactExport(ctx, db.InsertContactExportParams{ContactID: contactID, Locale: templates.Locale(u.Locale), RequestedBy: &p.ID}); err != nil {
 			return err
@@ -153,7 +159,7 @@ func (s *Service) OpenContactExport(ctx context.Context, id uuid.UUID) (key, fil
 	}
 	e := r.ContactExport
 	gone := apperr.Conflict("EXPORT_NOT_READY", "The export is not ready or its link has expired.")
-	if e.Status != StatusReady || e.FileKey == nil || e.ContactID == nil || e.ExpiresAt == nil || !e.ExpiresAt.After(s.now()) ||
+	if e.Status != StatusReady || e.FileKey == nil || e.ContactID == nil || !r.ContactLive || e.ExpiresAt == nil || !e.ExpiresAt.After(s.now()) ||
 		storage.CheckTenantKey(storage.TenantKey(ctx), *e.FileKey) != nil {
 		return "", "", gone
 	}

@@ -1,4 +1,6 @@
 const tickets = {
+    overdue: 'Overdue',
+    overdueHint: 'Open tickets past their resolution target',
     title: 'Tickets',
     description:
         'Requests that need follow-up, with or without a conversation.',

@@ -15,6 +15,8 @@ howto:
     - "İsterseniz aktarılan kişilere etiket ekleyin ya da onları bir gruba koyun."
     - "İçe aktarmayı başlat'a tıklayın ve sonunda hatalı satırları indirip kontrol edin."
 faq:
+  - q: "Sildiğim bir kişiyi geri getirebilir miyim?"
+    a: "Evet, 30 gün boyunca: Kişiler → Çöp kutusu sayfasında Geri yükle'ye tıklayın. Kişi konuşmaları, mesajları ve notlarıyla geri gelir. 30 gün sonra kalıcı olarak silinir."
   - q: "Kişi sildiğimde kotadan düşer mi?"
     a: "Hayır. Kota, fatura dönemindeki tekil kişileri sayar: dönem başında var olan kişiler ve dönem içinde eklenen her kişi, sonradan silinse bile o dönem sayılır. Yeni dönem, o anda var olan kişilerle başlar."
   - q: "Kişi kotam dolarsa size yazan müşteriler kaybolur mu?"
@@ -27,13 +29,23 @@ faq:
 
 ## Kişiler sayfası
 
-Kenar çubuğunda **Kişiler**'i açın. Sayfanın üstünde beş bölüm vardır: **Kişiler**, **Gruplar**, **Etiketler**, **Segmentler** ve **İçe aktarımlar**.
+Kenar çubuğunda **Kişiler**'i açın. Sayfanın üstünde altı bölüm vardır: **Kişiler**, **Gruplar**, **Etiketler**, **Segmentler**, **İçe aktarımlar** ve **Çöp kutusu**.
 
 {{shot:contacts|Kişiler listesinde arama, filtreler ve kişilerin etiket ve izin durumları.}}
 
 Listede ad, telefon veya e-postayla arayabilirsiniz; sonuçlar siz yazarken gelir, büyük/küçük harf ve Türkçe karakter farkı gözetilmez. **Filtreler** düğmesinde etiket, grup, segment, pazarlama ve hizmet izni gibi filtreler bulunur; seçtikleriniz listenin üstünde görünür ve oradan kaldırılabilir. Kişileri seçtiğinizde toplu işlemler açılır: **Etiket ekle**, **Gruba ekle** ve **Diğer** menüsünde **Etiket kaldır**, **Gruptan çıkar**, **Pazarlama izni kaydet**, **Tüm mesajlardan çıkar** ve **Sil**. **Dışa aktar** ile filtrelediğiniz listeyi dosya olarak indirebilirsiniz; dosyada izinler, gruplar ve özel alanlar da bulunur.
 
 Aynı müşteri iki kez kayıtlıysa ikisini seçip **Diğer → Birleştir**'e ya da kişinin sayfasında **Başka bir kişiyle birleştir**'e tıklayın ve hangisinin kalacağını seçin. Mesajlar, etiketler, gruplar ve notlar kalan kişide toplanır, daha kısıtlayıcı olan izin geçerli olur. Mesajlar bundan sonra yalnızca kalan kişinin numarasına gider. Birleştirme geri alınamaz.
+
+### Silme ve geri yükleme
+
+**Sil**, kişileri konuşmaları, mesajları ve notlarıyla birlikte **Çöp kutusu**'na taşır. Geri yüklenene kadar başka hiçbir yerde görünmezler: listelerde, aramada, segmentlerde, kampanyalarda, dışa aktarımlarda ve API'de. **Çöp kutusu**'nda kişiyi kimin, ne zaman sildiğini ve ne zaman kalıcı olarak silineceğini görürsünüz.
+
+- **Geri yükle**, kişileri 30 gün boyunca eski hâliyle geri getirir.
+- **Kalıcı olarak sil**, kişileri hemen siler. 30 gün sonra bu kendiliğinden olur.
+- Kişi bu sırada size yeniden yazarsa geçmişiyle birlikte geri gelir. Aynı numarayı yeniden eklediğinizde de öyle olur.
+
+Biri verilerinin silinmesini isterse silerken **Hemen kalıcı olarak sil**'i işaretleyin: [Veri silme ve KVKK başvuruları](/help/data-deletion-kvkk).
 
 ### Kişi bilgileri
 

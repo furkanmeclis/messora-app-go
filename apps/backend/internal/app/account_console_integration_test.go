@@ -604,6 +604,22 @@ func TestContactDataExport(t *testing.T) {
 	ownerB := hb.setupOwnerAs("owner@exportother.test")
 	hb.expect(hb.do(call{method: "GET", path: path + "/" + export.String() + "/download", token: ownerB}), 404, "")
 
+	// In the trash the contact is hidden: no download, no new export.
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + id.String(), token: owner}), 204, "")
+	if code, _ := download(owner); code != 409 {
+		t.Fatalf("download of a contact in the trash: %d", code)
+	}
+	if e := h.do(call{method: "GET", path: path, token: owner}).list()[0].(map[string]any); e["contact"] != nil {
+		t.Fatalf("export of a contact in the trash: %v", e)
+	}
+	h.expect(h.do(call{method: "POST", path: path, token: owner, body: body}), 404, "NOT_FOUND")
+	if r := h.do(call{method: "POST", path: "/api/v1/contacts/trash/restore", token: owner, body: map[string]any{"ids": []uuid.UUID{id}}}); r.status != 200 {
+		t.Fatalf("restore: %d %s", r.status, r.raw)
+	}
+	if code, _ := download(owner); code != 200 {
+		t.Fatalf("download after restoring: %d", code)
+	}
+
 	// The link expires, then the file goes.
 	var key string
 	if err := h.owner.QueryRow(context.Background(), `UPDATE contact_exports SET expires_at = now() - interval '1 minute' WHERE id = $1 RETURNING file_key`, export).Scan(&key); err != nil {

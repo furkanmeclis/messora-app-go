@@ -40,6 +40,8 @@ type Settings struct {
 	Setup            Setup `json:"setup"`
 	// TemplateDefaults prefill new templates in the template builder.
 	TemplateDefaults TemplateDefaults `json:"template_defaults"`
+	// WaitingAlerts are when the team hears that a customer waits.
+	WaitingAlerts WaitingAlerts `json:"waiting_alerts"`
 
 	// Industry is the company's sector (tenants.industry, never stored in
 	// the document); "" until chosen.
@@ -75,6 +77,30 @@ type TemplateDefaults struct {
 	Category string `json:"category"`
 	// Footer is the footer text; "" for none.
 	Footer string `json:"footer"`
+}
+
+// WaitingAlerts are when somebody hears that a customer waits for an answer:
+// the person responsible after WaitingMinutes (which is also what counts as
+// overdue), the team when nobody took the conversation in UnassignedMinutes.
+type WaitingAlerts struct {
+	WaitingEnabled    bool `json:"waiting_enabled"`
+	WaitingMinutes    int  `json:"waiting_minutes"`
+	UnassignedEnabled bool `json:"unassigned_enabled"`
+	UnassignedMinutes int  `json:"unassigned_minutes"`
+}
+
+// Limits of the waiting times, in minutes.
+const (
+	minWaiting = 5
+	maxWaiting = 24 * 60
+)
+
+// Waiting is how long a customer may wait for an answer.
+func (a WaitingAlerts) Waiting() time.Duration { return time.Duration(a.WaitingMinutes) * time.Minute }
+
+// Unassigned is how long a conversation may lie without anybody responsible.
+func (a WaitingAlerts) Unassigned() time.Duration {
+	return time.Duration(a.UnassignedMinutes) * time.Minute
 }
 
 // Template default limits (Meta's: a footer has at most 60 characters and
@@ -131,6 +157,7 @@ func Defaults() Settings {
 		SendReadReceipts:    true,
 		Setup:               Setup{Steps: []string{}, Suggestions: Suggestions{Templates: []string{}, Automations: []string{}}},
 		TemplateDefaults:    TemplateDefaults{Language: "tr", Category: "MARKETING"},
+		WaitingAlerts:       WaitingAlerts{WaitingEnabled: true, WaitingMinutes: 30, UnassignedEnabled: true, UnassignedMinutes: 10},
 	}
 }
 
@@ -149,6 +176,7 @@ type Patch struct {
 	SetupCompleted      *bool
 	SetupSuggestions    *Suggestions
 	TemplateDefaults    *TemplateDefaults
+	WaitingAlerts       *WaitingAlerts
 }
 
 // fields names the patched fields (API names), for lock checks.
@@ -234,6 +262,14 @@ func (s Settings) Apply(p Patch) (Settings, error) {
 			return s, err
 		}
 		s.TemplateDefaults = td
+	}
+	if a := p.WaitingAlerts; a != nil {
+		for _, m := range []int{a.WaitingMinutes, a.UnassignedMinutes} {
+			if m < minWaiting || m > maxWaiting {
+				return s, fmt.Errorf("%w: a waiting time is %d minutes to 24 hours", ErrInvalid, minWaiting)
+			}
+		}
+		s.WaitingAlerts = *a
 	}
 	if p.MFARequiredRoles != nil {
 		r := slices.Clone(*p.MFARequiredRoles)

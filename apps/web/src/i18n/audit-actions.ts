@@ -390,6 +390,13 @@ const ACTIONS: [string, string, string][] = [
         'Bir kişinin verileri indirildi',
     ],
     ['contact.delete', 'Contact deleted', 'Kişi silindi'],
+    ['contact.restore', 'Contact restored', 'Kişi geri yüklendi'],
+    ['contact.erase', 'Contact deleted for good', 'Kişi kalıcı olarak silindi'],
+    [
+        'contact.trash_purge',
+        'Expired deleted contacts removed',
+        'Süresi dolan silinmiş kişiler kaldırıldı',
+    ],
     ['contact.export', 'Contacts exported', 'Kişiler dışa aktarıldı'],
     ['contact.import_upload', 'Contact file uploaded', 'Kişi dosyası yüklendi'],
     ['contact.merged', 'Contacts merged', 'Kişiler birleştirildi'],
@@ -412,6 +419,11 @@ const ACTIONS: [string, string, string][] = [
         'Konuşmanın AI modu değiştirildi',
     ],
     ['conversation.assigned', 'Conversation assigned', 'Konuşma atandı'],
+    [
+        'conversation.bulk_handover',
+        'Conversations handed over in bulk',
+        'Konuşmalar toplu devredildi',
+    ],
     ['conversation.close', 'Conversation closed', 'Konuşma kapatıldı'],
     [
         'conversation.escalate',

@@ -16,6 +16,8 @@ export type TicketFilters = {
     department: string;
     /** '' everyone's, 'me' or 'unassigned'. */
     assignee: '' | 'me' | 'unassigned';
+    /** '1': only those past their resolution target. */
+    overdue: '' | '1';
 };
 
 /** The filters of an address; unknown values count as "no filter". */
@@ -36,6 +38,7 @@ export function parseTicketFilters(
                 : sp.assignee === 'unassigned'
                   ? 'unassigned'
                   : '',
+        overdue: sp.overdue === '1' ? '1' : '',
     };
 }
 
@@ -54,5 +57,6 @@ export function ticketQuery(f: TicketFilters): URLSearchParams {
     if (f.priority) q.set('priority', f.priority);
     if (f.department) q.set('department_id', f.department);
     if (f.assignee) q.set('assignee', f.assignee);
+    if (f.overdue) q.set('overdue', 'true');
     return q;
 }
