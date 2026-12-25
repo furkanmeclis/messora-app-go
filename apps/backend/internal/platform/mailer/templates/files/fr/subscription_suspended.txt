@@ -1,0 +1,16 @@
+{{define "subject"}}Votre espace de travail est maintenant en lecture seule{{end}}
+{{define "preheader"}}Une fois le paiement effectué, tout reprend là où cela s’était arrêté.{{end}}
+{{define "title"}}Votre espace de travail est maintenant en lecture seule{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les avis de facturation de votre abonnement Messora sont envoyés à cette adresse.{{end}}
+{{define "content"}}En raison d’une facture impayée, {{with .C.TenantName}}l’espace de travail {{.}}{{else}}votre espace de travail{{end}} est passé en lecture seule le {{datetime .D.SuspendedAt}}.
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Solde dû" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+Qu’est-ce qui change ?
+- Vos données sont en sécurité ; rien n’a été supprimé.
+- Vous pouvez toujours consulter le panneau, mais l’envoi de messages, les campagnes et les automatisations sont suspendus.
+
+Comment y remédier
+Une fois le solde réglé, l’accès complet revient en général en quelques minutes. Le rapprochement d’un virement peut prendre un jour ouvré.
+
+Effectuer le paiement :
+{{.D.BillingURL}}
+{{end}}

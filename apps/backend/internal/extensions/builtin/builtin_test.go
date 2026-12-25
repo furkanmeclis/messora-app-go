@@ -72,14 +72,14 @@ var wantRequires = map[string][]string{
 	"mcp-library": {"mcp"}, "mcp-ai-profiles": {"mcp"},
 	"departments": nil, "departments-tickets": {"departments"}, "departments-notes": {"departments"},
 	"departments-sla": {"departments"}, "mcp-departments": {"mcp", "departments"}, "mcp-tickets": {"mcp", "departments-tickets"},
-	"iys": nil,
+	"iys": nil, "ai-knowledge": {"ai-agents"},
 }
 
 // freeBuiltins are the built-ins offered free on every plan: the
 // Departmanlar package (they are still never installed by the assistant)
 // and İYS (a compliance aid every company may install, docs/IYS.md).
 var freeBuiltins = []string{"departments", "departments-tickets", "departments-notes", "departments-sla",
-	"mcp-departments", "mcp-tickets", "iys"}
+	"mcp-departments", "mcp-tickets", "iys", "ai-knowledge"}
 
 // The built-ins are the moved plan features: add-ons of Messora, never
 // free (the assistant never installs a built-in), sub-extensions in the
@@ -139,7 +139,7 @@ func TestBuiltinManifests(t *testing.T) {
 		if err := json.Unmarshal(e.Privacy, &p); err != nil {
 			t.Fatal(err)
 		}
-		if ai := key == "ai-agents" || key == "ai-assistant" || key == "departments"; p.Subprocessor != ai {
+		if ai := slices.Contains([]string{"ai-agents", "ai-assistant", "ai-knowledge", "departments"}, key); p.Subprocessor != ai {
 			t.Errorf("%s: subprocessor %v", key, p.Subprocessor)
 		}
 		for _, k := range []string{"privacy.not.train", "privacy.not.sell"} {

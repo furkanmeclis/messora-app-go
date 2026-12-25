@@ -6,6 +6,7 @@ import { cn } from 'cn';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
+import { RememberOpener, returnFocus } from '@/components/ui/return-focus';
 import { useBeside, useDock } from '@/hooks/use-dock';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { PinIcon, PinOffIcon, XIcon } from 'lucide-react';
@@ -82,16 +83,20 @@ function SheetContent({
     showCloseButton = true,
     onInteractOutside,
     onEscapeKeyDown,
+    onCloseAutoFocus,
+    minPage,
     ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
     side?: 'top' | 'right' | 'bottom' | 'left';
     showCloseButton?: boolean;
+    /** The width the page needs beside a pinned drawer (px). */
+    minPage?: number;
 }) {
     const t = useT();
     const beside = React.useContext(BesideContext);
     const [pinned, setPinned] = useStoredFlag('messora:sheet-pinned', true);
     const [el, setEl] = React.useState<HTMLDivElement | null>(null);
-    useDock('sheet', el, beside && pinned);
+    useDock('sheet', el, beside && pinned, minPage);
     return (
         <SheetPortal>
             {!beside && <SheetOverlay />}
@@ -134,9 +139,14 @@ function SheetContent({
                         e.preventDefault();
                     }
                 }}
+                onCloseAutoFocus={(e) => {
+                    onCloseAutoFocus?.(e);
+                    returnFocus(e);
+                }}
                 {...props}
             >
                 {children}
+                <RememberOpener />
                 {showCloseButton && (
                     <div className="absolute top-3 right-3 flex items-center gap-0.5">
                         {beside && (

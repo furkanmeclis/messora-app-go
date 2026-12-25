@@ -1,0 +1,9 @@
+{{define "content"}}
+{{if eq .D.Stage "scheduled"}}<p {{ui "p"}}>Abbiamo ricevuto la richiesta di eliminare il Suo account Messora. Tutte le sessioni sono state chiuse. L’account e i suoi dati saranno cancellati al termine del periodo di attesa.</p>
+{{template "notice" (notice "info" "Ha cambiato idea?" "Acceda di nuovo prima della data indicata sotto e l’eliminazione sarà annullata. Fino ad allora non si perde nulla.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>Ha effettuato di nuovo l’accesso, quindi l’eliminazione del Suo account è stata annullata. L’account resta com’era. I trasferimenti di proprietà già effettuati restano validi.</p>
+{{else}}<p {{ui "p"}}>Il Suo account Messora è stato eliminato: profilo, metodi di accesso, sessioni, dispositivi e impostazioni personali non esistono più. Le fatture degli spazi di lavoro sono conservate in forma anonima, come richiede la normativa fiscale; i dati eliminati restano nei backup fino alla loro rotazione (30 giorni). Questa è l’ultima e-mail sull’account che inviamo a questo indirizzo.</p>
+{{end}}
+{{template "rows" (rows "Data della richiesta" (datetime .D.RequestedAt) "Data di eliminazione" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Spazi di lavoro eliminati con l’account" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{template "button" (dict "URL" . "Label" (index (dict "scheduled" "Accedi per annullare" "cancelled" "Apri il mio profilo" "completed" "") $.D.Stage))}}{{end}}
+{{end}}

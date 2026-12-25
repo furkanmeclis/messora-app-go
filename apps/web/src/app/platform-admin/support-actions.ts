@@ -47,7 +47,9 @@ export async function replyAdminTicketAction(
         `/platform/support/tickets/${id}/messages`,
         'POST',
         body,
-        'support.admin.ticket.sent',
+        body.internal
+            ? 'support.admin.ticket.noteSaved'
+            : 'support.admin.ticket.sent',
     );
 }
 

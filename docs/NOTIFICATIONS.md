@@ -77,8 +77,9 @@ push or e-mail) but the notification center does not list it.
 | `iys.report_failed` | compliance | on / on / on | — | a report failed three times |
 | `iys.connection_failed` | compliance | on / on / on | 24 h | the integrator refused the credentials; the connection is unverified |
 
-Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
-words with `{param}` placeholders and `{count}`), its label in the panel's
+Adding a kind: a `Def` in `catalog.go` (category, defaults, window, words
+in all six languages with `{param}` placeholders and `{count}`; a sentence
+built by the producer goes in per language with `notify.InLanguages`), its label in the panel's
 `notifications.kinds`, then `notify.Send` where it happens.
 
 ## Plan limits
@@ -109,8 +110,8 @@ balance or Meta directly), so none is notified.
 ## Payments
 
 From the billing job and the PayTR card paths (docs/BILLING.md), to the
-members with `settings.update`, linking `/settings/billing`, with a TR/EN
-summary (invoice number, amount, date, the card as brand and last four
+members with `settings.update`, linking `/settings/billing`, with a
+summary in the reader's language (invoice number, amount, date, the card as brand and last four
 digits — nothing more of it):
 
 - `billing.payment_due`: once per open renewal, three days before it is due

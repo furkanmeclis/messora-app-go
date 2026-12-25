@@ -40,8 +40,7 @@ const settings = {
         description:
             'The country your company is registered in. It decides the currency and tax of your invoices; your team’s language and time zone stay separate.',
         country: 'Country',
-        billingTry:
-            'Billing: Turkish lira with {tax}, by card through PayTR or bank transfer.',
+        billingTry: 'Billing: Turkish lira, plus {tax}.',
         billingUsd: 'Billing: US dollars.',
         locked: 'Your company has billing documents, so the region can no longer be changed here.',
         contactSupport: 'Ask Messora support',
@@ -139,5 +138,11 @@ const settings = {
             'Not affected: inbox replies, the AI’s conversation replies, consent confirmations and messages sent through the API.',
         saved: 'Quiet hours saved',
     },
+    form: {
+        regionalHint:
+            'The language and formats are defaults for new people, who can choose their own. The time zone also decides when quiet hours apply.',
+    },
+    changedElsewhere:
+        'This setting was changed somewhere else after you opened the page, so nothing was saved. Reload the page to see the current value.',
 };
 export default settings;

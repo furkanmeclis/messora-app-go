@@ -41,6 +41,7 @@ import {
     OtpInput,
     PasswordField,
 } from './_components/fields';
+import { AuthCard } from './_components/auth-card';
 import { Turnstile } from './_components/turnstile';
 import { rules, useAuthForm } from './_components/use-auth-form';
 import {
@@ -115,7 +116,10 @@ export function LoginForm({
     next,
     canReset,
     workspace,
+    email,
 }: {
+    /** Filled in after a sign-up in this browser. */
+    email?: string;
     next: string;
     canReset: boolean;
     /** The workspace a link names (shared app host). */
@@ -187,19 +191,19 @@ export function LoginForm({
                 />
                 {code !== AUTH_ERROR_CODES.emailNotVerified &&
                     code !== AUTH_ERROR_CODES.passwordResetRequired && (
-                        <ServerAlert state={f.state} />
+                        <ServerAlert state={f.answer} />
                     )}
                 <AuthField
                     label={t('auth.email')}
                     name="email"
-                    defaultValue={f.values.email}
+                    defaultValue={f.values.email ?? email}
                     type="email"
                     inputMode="email"
                     autoComplete="username webauthn"
                     autoCapitalize="none"
                     spellCheck={false}
                     required
-                    autoFocus
+                    autoFocus={!email}
                     error={f.errorFor('email')}
                 />
                 <div className="flex flex-col gap-1">
@@ -208,6 +212,7 @@ export function LoginForm({
                         name="password"
                         autoComplete="current-password"
                         required
+                        autoFocus={!!email}
                         error={f.errorFor('password')}
                     />
                 </div>
@@ -225,6 +230,7 @@ export function LoginForm({
                     {canReset && (
                         <Link
                             href="/forgot-password"
+                            onClick={(e) => carryEmail(e.currentTarget)}
                             className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                         >
                             {t('auth.login.forgot')}
@@ -252,7 +258,7 @@ export function VerifyForm({ next }: { next: string }) {
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
             <input type="hidden" name="next" value={next} />
-            <ServerAlert state={f.state} />
+            <ServerAlert state={f.answer} />
             {recovery ? (
                 <AuthField
                     key="recovery"
@@ -269,6 +275,11 @@ export function VerifyForm({ next }: { next: string }) {
                     error={f.errorFor('recovery_code')}
                 />
             ) : (
+                <p className="text-sm text-muted-foreground">
+                    {t('auth.verify.description')}
+                </p>
+            )}
+            {!recovery && (
                 <OtpInput
                     key="code"
                     name="code"
@@ -331,7 +342,7 @@ export function AcceptInvitationForm({
                 }}
                 summaryRef={f.summaryRef}
             />
-            <ServerAlert state={f.state} />
+            <ServerAlert state={f.answer} />
             <AuthField
                 label={t('auth.email')}
                 name="email_display"
@@ -390,6 +401,20 @@ export function AcceptInvitationForm({
     );
 }
 
+const CARRIED_EMAIL = 'messora_forgot_email';
+
+/** Takes the address typed at sign-in along to "forgot password". */
+function carryEmail(link: HTMLElement) {
+    const input = link
+        .closest('form')
+        ?.querySelector<HTMLInputElement>('input[name="email"]');
+    try {
+        sessionStorage.setItem(CARRIED_EMAIL, input?.value ?? '');
+    } catch {
+        // Storage is off: the address is typed again.
+    }
+}
+
 export function ForgotPasswordForm({
     turnstileSitekey,
 }: {
@@ -400,6 +425,19 @@ export function ForgotPasswordForm({
     const r = useCommonRules();
     const f = useAuthForm(forgotPasswordAction, { email: r.email });
     const [retry, setRetry] = useState<unknown>(null);
+    // Not in the address bar: an e-mail address does not belong in logs.
+    useEffect(() => {
+        const input = document.querySelector<HTMLInputElement>(
+            'form input[name="email"]',
+        );
+        try {
+            const email = sessionStorage.getItem(CARRIED_EMAIL);
+            sessionStorage.removeItem(CARRIED_EMAIL);
+            if (input && !input.value && email) input.value = email;
+        } catch {
+            // Storage is off.
+        }
+    }, []);
     if (f.state?.ok && retry !== f.state) {
         return (
             <div className="flex flex-col items-start gap-5">
@@ -427,7 +465,7 @@ export function ForgotPasswordForm({
     }
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
-            <ServerAlert state={f.state} />
+            <ServerAlert state={f.answer} />
             <AuthField
                 label={t('auth.email')}
                 name="email"
@@ -468,7 +506,7 @@ export function ResetPasswordForm({
         <form {...f.formProps} className="flex flex-col gap-5">
             <input type="hidden" name="token" value={token} />
             <WorkspaceField workspace={workspace} />
-            <ServerAlert state={f.state} />
+            <ServerAlert state={f.answer} />
             <PasswordField
                 label={t('auth.newPassword')}
                 name="password"
@@ -516,8 +554,16 @@ export function SignupForm({
     attribution,
     invite,
     oauth,
+    draft,
     turnstileSitekey,
 }: {
+    /** An earlier sign-up in this browser (a typo in the address, say). */
+    draft?: {
+        email: string;
+        name: string;
+        company_name: string;
+        country: string;
+    };
     contactUrl: string;
     /** The invitation code of the sign-up link (?invite=), sent with it. */
     invite?: string;
@@ -555,18 +601,24 @@ export function SignupForm({
                 ? undefined
                 : t('auth.validation.terms'),
     });
-    const [name, setName] = useState(oauth?.name ?? '');
-    const [email, setEmail] = useState(oauth?.email ?? '');
-    const [company, setCompany] = useState(f.values.company_name ?? '');
-    const [country, setCountry] = useState(f.values.country ?? '');
+    const [name, setName] = useState(oauth?.name ?? draft?.name ?? '');
+    const [email, setEmail] = useState(oauth?.email ?? draft?.email ?? '');
+    const [company, setCompany] = useState(
+        f.values.company_name ?? draft?.company_name ?? '',
+    );
+    const [country, setCountry] = useState(
+        f.values.country ?? draft?.country ?? '',
+    );
     const countries = useMemo(() => countryOptions(locale), [locale]);
+    const [timezone, setTimezone] = useState('');
     // Suggested from the browser's time zone and languages; the person
     // confirms it (the field is required).
     useEffect(() => {
-        if (country) return;
         const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- known in the browser only
+        setTimezone(zone);
+        if (country) return;
         const suggested = suggestRegion(navigator.languages ?? [], zone);
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time suggestion from the browser
         if (suggested) setCountry(suggested);
         // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the form opens
     }, []);
@@ -611,6 +663,13 @@ export function SignupForm({
         );
     }
 
+    // The address has an account: one message, with the ways on.
+    const taken =
+        f.answer &&
+        !f.answer.ok &&
+        f.answer.code === AUTH_ERROR_CODES.emailTaken
+            ? f.answer.message
+            : null;
     const termsError = f.errorFor('accept_terms');
     const labels = {
         name: t('auth.signup.name'),
@@ -618,7 +677,7 @@ export function SignupForm({
         password: t('auth.signup.password'),
         company_name: t('auth.signup.company'),
         country: t('auth.signup.country'),
-        accept_terms: t('auth.signup.termsLink'),
+        accept_terms: t('auth.signup.termsField'),
     };
     const countryError = f.errorFor('country');
     const kvkk = legalLinksFor(country || null, legal).find(
@@ -637,6 +696,7 @@ export function SignupForm({
                     value={JSON.stringify(attribution)}
                 />
             )}
+            <input type="hidden" name="timezone" value={timezone} />
             {invite && (
                 <input type="hidden" name="referral_code" value={invite} />
             )}
@@ -645,15 +705,40 @@ export function SignupForm({
                     count: Object.values(f.summaryErrors).filter(Boolean)
                         .length,
                 })}
-                errors={f.summaryErrors}
+                errors={taken ? {} : f.summaryErrors}
                 labels={labels}
                 summaryRef={f.summaryRef}
             />
-            <ServerAlert state={f.state} />
+            {taken ? (
+                <FormAlert>
+                    <AlertCircle
+                        className="mt-0.5 size-4 shrink-0"
+                        aria-hidden
+                    />
+                    <span>
+                        {taken}{' '}
+                        <Link
+                            href="/login"
+                            className="font-medium text-primary underline underline-offset-2"
+                        >
+                            {t('auth.signup.signin')}
+                        </Link>
+                        {' · '}
+                        <Link
+                            href="/forgot-password"
+                            className="font-medium text-primary underline underline-offset-2"
+                        >
+                            {t('auth.login.forgot')}
+                        </Link>
+                    </span>
+                </FormAlert>
+            ) : (
+                <ServerAlert state={f.answer} />
+            )}
             <AuthField
                 label={labels.name}
                 name="name"
-                defaultValue={f.values.name ?? oauth?.name}
+                defaultValue={f.values.name ?? oauth?.name ?? draft?.name}
                 autoComplete="name"
                 required
                 maxLength={120}
@@ -664,7 +749,7 @@ export function SignupForm({
             <AuthField
                 label={labels.email}
                 name="email"
-                defaultValue={f.values.email ?? oauth?.email}
+                defaultValue={f.values.email ?? oauth?.email ?? draft?.email}
                 readOnly={!!oauth}
                 type="email"
                 inputMode="email"
@@ -735,6 +820,9 @@ export function SignupForm({
                 <div className="flex items-start gap-3">
                     <Checkbox
                         id="field-accept_terms"
+                        // Remounted with the tick kept: React resets a form
+                        // after its action.
+                        key={String(f.values.accept_terms === 'on')}
                         name="accept_terms"
                         aria-invalid={termsError ? true : undefined}
                         aria-describedby={
@@ -907,7 +995,14 @@ function AuthSubmitWhen({
  * the page has loaded (link scanners that only fetch the page do not use
  * the token up); without JavaScript the button does the same.
  */
-export function VerifyEmail({ token }: { token: string }) {
+export function VerifyEmail({
+    token,
+    email,
+}: {
+    token: string;
+    /** Known when the sign-up was in this browser. */
+    email: string | null;
+}) {
     const t = useT();
     const [state, action, pending] = useActionState(verifyEmailAction, null);
     const ran = useRef(false);
@@ -921,103 +1016,98 @@ export function VerifyEmail({ token }: { token: string }) {
 
     if (!state) {
         return (
-            <form
-                action={action}
-                className="flex flex-col items-center gap-4 py-2"
-            >
-                <input type="hidden" name="token" value={token} />
-                <Spinner className="size-6 text-primary" />
-                <noscript>
-                    <Button type="submit" className="h-11 w-full rounded-xl">
-                        {t('auth.verifyEmail.metaTitle')}
-                    </Button>
-                </noscript>
-                {pending && <span className="sr-only">…</span>}
-            </form>
+            <AuthCard icon={MailCheck} title={t('auth.verifyEmail.metaTitle')}>
+                <form
+                    action={action}
+                    className="flex flex-col items-center gap-4 py-2"
+                >
+                    <input type="hidden" name="token" value={token} />
+                    <Spinner className="size-6 text-primary" />
+                    <noscript>
+                        <Button
+                            type="submit"
+                            className="h-11 w-full rounded-xl"
+                        >
+                            {t('auth.verifyEmail.metaTitle')}
+                        </Button>
+                    </noscript>
+                    {pending && <span className="sr-only">…</span>}
+                </form>
+            </AuthCard>
         );
     }
-    return <VerifyEmailResult state={state} />;
+    return <VerifyEmailResult state={state} email={email} />;
 }
 
 function VerifyEmailResult({
     state,
+    email,
 }: {
+    email: string | null;
     state: NonNullable<Parameters<typeof verifyEmailAction>[0]>;
 }) {
     const t = useT();
-    if (state.status === 'verified') {
+    // The page changed under the reader: its new heading is read out.
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => ref.current?.focus(), []);
+    if (state.status === 'verified' || state.status === 'already') {
+        const verified = state.status === 'verified';
+        const button = 'h-11 w-full rounded-xl text-[15px] font-semibold';
         return (
-            <div className="flex flex-col gap-5">
-                <FormAlert tone="success">
-                    <CheckCircle2
-                        className="mt-0.5 size-4 shrink-0"
-                        aria-hidden
-                    />
-                    <span>
-                        <strong className="block font-semibold">
-                            {t('auth.verifyEmail.successTitle')}
-                        </strong>
-                        {state.workspace
-                            ? t('auth.verifyEmail.successBody', {
-                                  workspace: state.workspace,
-                              })
-                            : t('auth.verifyEmail.successBodyGeneric')}
-                    </span>
-                </FormAlert>
-                <Button
-                    asChild
-                    className="h-11 w-full rounded-xl text-[15px] font-semibold"
+            <div ref={ref} tabIndex={-1} className="outline-none">
+                <AuthCard
+                    icon={CheckCircle2}
+                    title={
+                        verified
+                            ? t('auth.verifyEmail.successTitle')
+                            : t('auth.verifyEmail.alreadyTitle')
+                    }
+                    description={
+                        verified
+                            ? state.workspace
+                                ? t('auth.verifyEmail.successBody', {
+                                      workspace: state.workspace,
+                                  })
+                                : t('auth.verifyEmail.successBodyGeneric')
+                            : t('auth.verifyEmail.alreadyBody')
+                    }
                 >
-                    <a href={state.loginUrl}>
-                        {t('auth.verifyEmail.continue')}
-                    </a>
-                </Button>
-            </div>
-        );
-    }
-    if (state.status === 'already') {
-        return (
-            <div className="flex flex-col gap-5">
-                <FormAlert tone="info">
-                    <CheckCircle2
-                        className="mt-0.5 size-4 shrink-0 text-primary"
-                        aria-hidden
-                    />
-                    <span>
-                        <strong className="block font-semibold">
-                            {t('auth.verifyEmail.alreadyTitle')}
-                        </strong>
-                        {t('auth.verifyEmail.alreadyBody')}
-                    </span>
-                </FormAlert>
-                <Button
-                    asChild
-                    className="h-11 w-full rounded-xl text-[15px] font-semibold"
-                >
-                    <Link href="/login">{t('auth.verifyEmail.continue')}</Link>
-                </Button>
+                    <Button asChild className={button}>
+                        {verified ? (
+                            <a href={state.loginUrl}>
+                                {t('auth.verifyEmail.continue')}
+                            </a>
+                        ) : (
+                            <Link href="/login">
+                                {t('auth.verifyEmail.continue')}
+                            </Link>
+                        )}
+                    </Button>
+                </AuthCard>
             </div>
         );
     }
     const expired = state.status === 'expired';
     return (
-        <div className="flex flex-col gap-5">
-            <FormAlert>
-                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
-                    <strong className="block font-semibold">
-                        {expired
-                            ? t('auth.verifyEmail.expiredTitle')
-                            : t('auth.verifyEmail.invalidTitle')}
-                    </strong>
-                    {state.status === 'error' && state.message
+        <div ref={ref} tabIndex={-1} className="outline-none">
+            <AuthCard
+                icon={AlertCircle}
+                tone="warning"
+                title={
+                    expired
+                        ? t('auth.verifyEmail.expiredTitle')
+                        : t('auth.verifyEmail.invalidTitle')
+                }
+                description={
+                    state.status === 'error' && state.message
                         ? state.message
                         : expired
                           ? t('auth.verifyEmail.expiredBody')
-                          : t('auth.verifyEmail.invalidBody')}
-                </span>
-            </FormAlert>
-            <ResendVerificationForm email={null} initialCooldown={0} />
+                          : t('auth.verifyEmail.invalidBody')
+                }
+            >
+                <ResendVerificationForm email={email} initialCooldown={0} />
+            </AuthCard>
         </div>
     );
 }

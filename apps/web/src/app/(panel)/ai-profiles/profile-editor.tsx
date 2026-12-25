@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsaved } from '@/components/unsaved-guard';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -125,6 +126,8 @@ export function ProfileEditor({
                 handoff: { ...saved.handoff, on_critical_intents: [] },
             }) || intents !== saved.handoff.on_critical_intents.join(', ');
 
+    useUnsaved(dirty && !saving);
+
     const setHandoff = (h: Partial<Handoff>) =>
         setV({ ...v, handoff: { ...v.handoff, ...h } });
     const setData = (d: Partial<Data>) =>
@@ -147,9 +150,14 @@ export function ProfileEditor({
                     on_critical_intents: parseIntents(intents),
                 },
             };
-            const r = await saveProfileAction(profile?.id ?? null, body);
+            const r = await saveProfileAction(
+                profile?.id ?? null,
+                body,
+                profile?.updated_at,
+            );
             if (notify(r)) {
                 setErrors({});
+                setIntents(parseIntents(intents).join(', '));
                 if (!profile) router.push(`/ai-profiles/${r.data.id}`);
                 else router.refresh();
             } else if (!r.ok) setErrors(r.fieldErrors ?? {});
@@ -212,6 +220,13 @@ export function ProfileEditor({
                     </div>
                 )}
             </div>
+            {data.settings.enabled && !data.settings.system_ai_available && (
+                <Alert>
+                    <AlertDescription>
+                        {t('ai.system.unavailable')}
+                    </AlertDescription>
+                </Alert>
+            )}
             {!data.settings.enabled && (
                 <Alert>
                     <AlertDescription>
@@ -345,7 +360,11 @@ export function ProfileEditor({
                             }
                         />
                         <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>{err('system_prompt')}</span>
+                            <span>
+                                {err('system_prompt') ??
+                                    (!v.system_prompt.trim() &&
+                                        t('ai.profiles.promptEmpty'))}
+                            </span>
                             <span data-testid="ai-prompt-tokens">
                                 {t('ai.profiles.tokens', {
                                     count: tokens.toLocaleString(locale),
@@ -798,6 +817,14 @@ export function ProfileEditor({
                         )}
                     </Section>
 
+                    <LookupsSection
+                        groups={data.settings.lookup_groups}
+                        value={v.lookups ?? []}
+                        readOnly={readOnly}
+                        error={err('lookups')}
+                        onChange={(lookups) => setV({ ...v, lookups })}
+                    />
+
                     <Section
                         title={t('ai.profiles.actions')}
                         description={t('ai.profiles.actionsHint')}
@@ -899,5 +926,79 @@ export function ProfileEditor({
                 </div>
             </div>
         </div>
+    );
+}
+
+/** What a group of lookups is called; a group this panel does not know yet
+ * shows its key. */
+const LOOKUP_GROUPS = {
+    store: {
+        title: 'ai.profiles.lookupGroups.store.title',
+        hint: 'ai.profiles.lookupGroups.store.hint',
+    },
+} as const;
+
+/** What the AI may look up while it answers (docs/AI.md "Lookups"). */
+function LookupsSection({
+    groups,
+    value,
+    readOnly,
+    error,
+    onChange,
+}: {
+    groups: Schemas['AILookupGroup'][];
+    value: string[];
+    readOnly: boolean;
+    error: React.ReactNode;
+    onChange: (v: string[]) => void;
+}) {
+    const t = useT();
+    if (groups.length === 0) return null;
+    return (
+        <Section
+            title={t('ai.profiles.lookups')}
+            description={t('ai.profiles.lookupsHint')}
+        >
+            {groups.map((g) => {
+                const text = LOOKUP_GROUPS[g.key as keyof typeof LOOKUP_GROUPS];
+                const title = text ? t(text.title) : g.key;
+                return (
+                    <label
+                        key={g.key}
+                        className="flex items-start justify-between gap-4"
+                    >
+                        <span>
+                            <span className="block text-sm font-medium">
+                                {title}
+                            </span>
+                            {text && (
+                                <span className="block text-xs text-muted-foreground">
+                                    {t(text.hint)}
+                                </span>
+                            )}
+                            {g.key === 'store' && !g.available && (
+                                <span className="mt-1 block text-xs text-muted-foreground">
+                                    {t('ai.profiles.lookupsNoStore')}
+                                </span>
+                            )}
+                        </span>
+                        <Switch
+                            checked={value.includes(g.key)}
+                            disabled={readOnly}
+                            onCheckedChange={(c) =>
+                                onChange(
+                                    c
+                                        ? [...value, g.key]
+                                        : value.filter((x) => x !== g.key),
+                                )
+                            }
+                            aria-label={title}
+                            data-testid={`ai-lookups-${g.key}`}
+                        />
+                    </label>
+                );
+            })}
+            {error}
+        </Section>
     );
 }

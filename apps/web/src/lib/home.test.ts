@@ -126,6 +126,8 @@ test('ranksDangerBeforeWarningBeforeInfo', () => {
                 awaiting_human_total: 1,
                 unassigned: [waiter('b', 'Ali', ago(300))],
                 unassigned_total: 1,
+                waiting_reply: [waiter('b', 'Ali', ago(300))],
+                waiting_reply_total: 4,
             }),
             alerts: alerts({ failed_jobs: 2 }),
             automations: {
@@ -146,7 +148,9 @@ test('ranksDangerBeforeWarningBeforeInfo', () => {
     assert.equal(rows[0]!.kind, 'people');
     assert.equal(rows.at(-1)!.kind, 'mfa');
     // Within a tone the oldest first; rows without a time after them.
-    assert.equal(rows[1]!.kind, 'unassigned');
+    assert.equal(rows[1]!.kind, 'waiting');
+    assert.equal(rows[1]!.href, '/inbox?waiting=1');
+    assert.match(rows[1]!.title, /"count":4/);
     assert.equal(rows[1]!.at, ago(300));
 });
 
@@ -439,24 +443,25 @@ test('summaryPrefersRunningCampaign', () => {
         }),
     });
     assert.equal(
-        summaryClause(o, t, NOW),
+        summaryClause(o, t, NOW)?.text,
         'overview.home.summary.campaign{"name":"New year","percent":64}',
     );
     // Without the campaign: what the AI did in the last 7 days.
     const noCampaign = { ...o, campaigns: undefined };
     assert.equal(
-        summaryClause(noCampaign, t, NOW),
+        summaryClause(noCampaign, t, NOW)?.text,
         'overview.home.summary.aiOnly{"count":212}',
     );
     // Without either: the customer who waits longest.
     const waiting = summaryClause({ ...noCampaign, pulse: undefined }, t, NOW);
     assert.equal(
-        waiting,
+        waiting?.text,
         `overview.home.summary.waiting${JSON.stringify({
             name: 'Ali',
             age: 'overview.home.age.hours{"count":1}',
         })}`,
     );
+    assert.match(waiting?.href ?? '', /^\/inbox\?status=all&c=./);
 });
 
 test('summaryNullWhenNothing', () => {
@@ -483,8 +488,8 @@ test('within a tone the oldest comes first and undated rows last', () => {
     const rows = homeRows(
         overview({
             conversations: conversations({
-                unassigned: [waiter('b', 'Ali', ago(10))],
-                unassigned_total: 1,
+                waiting_reply: [waiter('b', 'Ali', ago(10))],
+                waiting_reply_total: 1,
             }),
             alerts: alerts({ failed_jobs: 1 }),
             automations: {
@@ -507,12 +512,12 @@ test('within a tone the oldest comes first and undated rows last', () => {
         t,
         'en',
     );
-    // The unassigned row is built first; the older failed run still leads.
+    // The waiting row is built first; the older failed run still leads.
     assert.deepEqual(
         rows.map((r) => [r.kind, r.tone]),
         [
             ['runs', 'warning'],
-            ['unassigned', 'warning'],
+            ['waiting', 'warning'],
             ['jobs', 'warning'],
         ],
     );

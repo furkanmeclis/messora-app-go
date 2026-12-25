@@ -340,7 +340,8 @@ sent to a customer; the requests are recorded with purpose `test`.
 ## Lookups
 
 > Code: `apps/backend/internal/modules/ai/lookup.go`. Migration
-> `00230_ai_lookups.sql`. First user: the store tools (`docs/COMMERCE.md`).
+> `00230_ai_lookups.sql`. Users: the store tools
+> (`docs/COMMERCE.md`) and the knowledge base (`docs/KNOWLEDGE.md`).
 
 While the AI answers a customer it can look things up with **read-only
 tools**. A module offers them by registering a group; the AI reply loop and
@@ -378,6 +379,10 @@ Register while wiring the process (`internal/app/server.go`, next to
   `Count` for the timeline, `Data` for the model, and a `Note` with
   Messora's own instruction. Text from outside belongs into `Data`, never into
   `Note`. `refused` drops `Data`.
+- **`Cites`** on a group: its answers carry `Refs`, short references that also
+  stand in `Data`. The reply then has two more fields: `sources`, the
+  references it rests on (unknown ones are dropped), and `unanswered`, the
+  question it could not answer. See docs/KNOWLEDGE.md §10 and §11.
 - An **error** (also a panic or a timeout) becomes "the lookup failed, do not
   guess" for the model and is logged; its text reaches nobody else.
 - **`Sample`** answers in the test console, where there is no customer. It must not
@@ -414,6 +419,13 @@ a module (a store fills the store model), and that module's tools read it.
 
 A profile's switch is `AIProfile.lookups`, a list of group keys. Leaving it
 out of an update keeps the stored value.
+
+The profile page shows a switch for every group in
+`AISettings.lookup_groups` (`key`, and `available`: whether the workspace has
+anything to look up). A new group needs a title and a hint in
+`LOOKUP_GROUPS` (`apps/web/src/app/(panel)/ai-profiles/profile-editor.tsx`)
+and in `ai.profiles.lookupGroups` of the six languages; without them its key
+is shown. Its tools' names go into `apps/web/src/lib/ai-lookup.ts`.
 
 ## Sohbet devri (conversation intelligence and AI handoff)
 

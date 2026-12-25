@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -41,6 +42,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "campaign_reaper", Every: time.Minute, TaskType: campaigns.TypeReaper},
 		// İYS: send due opt-out reports, escalate those near the deadline.
 		{Name: "iys_reports", Every: 15 * time.Minute, TaskType: iys.TypeReportsTick},
+		// AI knowledge base: websites due to be read again, lost reads.
+		{Name: "knowledge_tick", Every: 5 * time.Minute, TaskType: knowledge.TypeTick},
 		{Name: "campaign_analytics_reconcile", Every: 5 * time.Minute, TaskType: campaigns.TypeAnalyticsReconcile},
 		{Name: "offers_tick", Every: time.Minute, TaskType: offers.TypeTick},
 		{Name: "automation_reaper", Every: time.Minute, TaskType: automation.TypeReaper},

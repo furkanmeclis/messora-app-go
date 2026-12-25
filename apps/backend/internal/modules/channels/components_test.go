@@ -101,6 +101,10 @@ func TestValidateComponents(t *testing.T) {
 		{"positional in named", "UTILITY", "NAMED", `[{"type":"BODY","text":"{{1}}","example":{"body_text_named_params":[{"param_name":"1","example":"a"}]}}]`, "components.0.text"},
 		{"named example missing", "UTILITY", "NAMED", `[{"type":"BODY","text":"{{a}} {{b}}","example":{"body_text_named_params":[{"param_name":"a","example":"x"}]}}]`, "components.0.example"},
 
+		{"body starts with a variable", "UTILITY", "", `[{"type":"BODY","text":" {{1}}, your order is on its way.","example":{"body_text":[["Ece"]]}}]`, "components.0.text"},
+		{"body ends with a variable", "UTILITY", "NAMED", `[{"type":"BODY","text":"Your code is {{code}} ","example":{"body_text_named_params":[{"param_name":"code","example":"42"}]}}]`, "components.0.text"},
+		{"body ends with a variable and a full stop", "UTILITY", "", `[{"type":"BODY","text":"Your code is {{1}}.","example":{"body_text":[["42"]]}}]`, ""},
+
 		{"text header 60", "UTILITY", "", `[{"type":"HEADER","format":"TEXT","text":"` + long(60) + `"},` + body("x") + `]`, ""},
 		{"text header 61", "UTILITY", "", `[{"type":"HEADER","format":"TEXT","text":"` + long(61) + `"},` + body("x") + `]`, "components.0.text"},
 		{"text header two vars", "UTILITY", "", `[{"type":"HEADER","format":"TEXT","text":"{{1}} {{2}}","example":{"header_text":["a","b"]}},` + body("x") + `]`, "components.0.text"},

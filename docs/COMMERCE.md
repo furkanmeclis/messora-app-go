@@ -97,27 +97,34 @@ type StoreAdapter interface {
 
 The adapter only translates. Everything else is the extensions service's job:
 
-- **Import.** After a store connects, products and then orders of the last
-  180 days are read page by page. `Page.Next` is an opaque cursor stored after
-  every page, so an import continues where it stopped after an error, a
-  restart or a rate limit.
+- **Import.** After a store connects, the orders of the last 180 days and then
+  the products are read page by page (`extensions:store_sync`, one task per
+  page). `Page.Next` is an opaque cursor stored after every page in
+  `store_syncs`, so an import continues where it stopped after an error, a
+  restart or a rate limit. A failed page is tried again after 1, 2, 4 … 60
+  minutes; a cursor the store refuses five times is dropped and the run starts
+  again.
 - **Catch-up.** Afterwards the service asks for what changed since the last
   run (`PageRequest.Since`) every 15 minutes, also for stores with webhooks,
   because webhooks get lost. A store without webhooks needs nothing more. Once
   a week the products are read in full, and products the store no longer
   has are deleted.
 - **Webhooks.** A recorded delivery goes to `StoreChange` first and then to
-  `Runtime.Process` (the automation events).
+  `Runtime.Process` (the automation events). A change that cannot be read never
+  holds up the automations: the next catch-up is brought forward instead.
 - **Live lookup.** Before the AI answers about an order whose data is older
   than a minute, the service reads that order from the store. The main
   application never calls an extension: it writes a request
   (`store_lookups`), the extensions service answers it, and the application
   waits up to 5 seconds. Without an answer it uses the stored order and says
-  how old it is.
-- **Rate limit.** Every page and live lookup takes from the connection's
-  budget (`limits.requests_per_minute` of the manifest).
-  `Page.Requests` tells how many requests a page took. A store's 429 pauses
-  the import for the time it asks for.
+  how old it is. An order number Messora does not know is looked up the same
+  way, in at most three stores. One order is read once a minute at most, and a
+  store answers at most 30 live lookups a minute.
+- **Rate limit.** After a page the service waits as long as its requests take
+  of `limits.requests_per_minute` (60 without one). `Page.Requests` tells how
+  many requests a page took; a live lookup makes the import wait too. Requests
+  a webhook causes are not counted. A store's 429 pauses the import for the
+  time it asks for.
 
 **Duplicates and order of arrival.** Writes are upserts. Each product and order carries
 the store's own modification time (`UpdatedAt`); an older version never
@@ -196,7 +203,41 @@ These are enforced in code; the instructions to the model only repeat them.
 3. Map the statuses in one table and test it with the store's real words.
 4. Describe the stored data in `privacy.yaml` (copy WooCommerce's store
    entries) in all six languages.
-5. Run the adapter through `storetest.Run`: paging, resuming, order of
-   arrival, a missing order, rate limits.
+5. Run the adapter through `storetest.Run` (`internal/extensions/sdk/storetest`)
+   with a fake of the store: paging, a list that changes while it is read,
+   changes since, one order by id and by number, a missing order, the rate
+   limit. `storetest.Shop` is an example that is nothing like WooCommerce:
+   words as ids, amounts in cents, a token as cursor and no webhooks.
 
 Nothing in the model, the AI tools or the panel needs a change.
+
+### WooCommerce
+
+| | |
+|---|---|
+| Lists | Ordered by id. WooCommerce has no "after this id", so the cursor is the offset and the last id: a page starts at the last item seen and steps back when items were deleted meanwhile. |
+| Fields | `_fields` asks only for what the model holds; names, addresses and notes are not sent. |
+| Variations | One request per variable product (up to 200 variations); at most 20 such products a page. |
+| Webhooks | `product.created`, `product.updated`, `product.deleted` and `order.deleted` besides the order and customer ones. A variation's change reads its product. |
+| Statuses | WooCommerce's own and `shipped` and `delivered` of shipping plugins; a plugin's other statuses are `other`. |
+| Shipments | From the shipment tracking plugins' order data (`_wc_shipment_tracking_items`). |
+| Limits | The catch-up needs WooCommerce 5.8 (`modified_after`). A stock change that has no new modification time comes by webhook or with the weekly run. |
+
+## 6. Panel and API
+
+| | |
+|---|---|
+| `GET /stores`, `GET /stores/{id}` | The stores with the state of each import and the counts (`commerce.read`). |
+| `POST /stores/{id}/sync` | Reads everything again (`extensions.manage`). A full run under way goes on; one asked for during a catch-up follows it at once. |
+| `GET /conversations/{id}/orders` | The customer's latest 20 orders, for people who may read the conversation (`commerce.read`). `connected` is false without a store. |
+
+`commerce.read` (migration `00233`) belongs to every role that answers
+customers. The orders beside a conversation go by the conversation's
+visibility, so a department sees only its own customers' orders. The team
+also sees the orders of a store customer linked to the contact; the AI's
+tools go by the phone number of the order alone.
+
+The panel has the store page (`/stores/{id}`, linked from the extension's
+connection), the **Orders** tab in the inbox and the switch in the AI profile
+(`AISettings.lookup_groups` lists the groups a profile can turn on). They know
+no extension by name: a new store appears by itself.

@@ -1,15 +1,15 @@
 {{define "subject"}}Messora'ya hoş geldiniz{{end}}
-{{define "preheader"}}Hesabınız hazır. İlk kampanyanıza üç adım uzaktasınız.{{end}}
+{{define "preheader"}}Hesabınız hazır. Numaranızı bağlayın, müşterilerinizin mesajları gelen kutunuza düşsün.{{end}}
 {{define "title"}}Messora'ya hoş geldiniz{{end}}
 {{define "reason"}}Bu e-postayı, Messora hesabınızı doğruladığınız için aldınız.{{end}}
 {{define "content"}}Hesabınız hazır. Başlamak için şu üç adım yeterli:
 
 1. WhatsApp numaranızı bağlayın
-   Meta hesabınızla birkaç dakikada bağlanır; mesajlarınız bu numaradan gider.
+   Meta hesabınızla birkaç dakikada bağlanır. Müşterileriniz bu numaraya yazdığında mesajlar gelen kutunuza düşer; oradan okuyup yanıtlarsınız.
    {{.D.ConnectWhatsAppURL}}
 
 2. Kişilerinizi içe aktarın
-   CSV ya da Excel dosyanızı yükleyin, izin bilgilerini de birlikte taşıyın.
+   CSV ya da Excel dosyanızı yükleyin; izin sütunuyla kişilerinizin izin bilgileri de taşınır.
    {{.D.ImportContactsURL}}
 
 3. İlk kampanyanızı oluşturun

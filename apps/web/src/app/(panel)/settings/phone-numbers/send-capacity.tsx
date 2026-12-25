@@ -49,6 +49,7 @@ export function SendCapacity({
                                 rate: fmt(q.rate_mps),
                                 ceiling: fmt(q.ceiling_mps),
                                 capacity: formatRate(
+                                    t,
                                     n,
                                     q.campaign_capacity_mps,
                                 ),

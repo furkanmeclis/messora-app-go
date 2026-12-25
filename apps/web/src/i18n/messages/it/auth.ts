@@ -37,11 +37,16 @@ const auth: Messages['auth'] = {
         tooShort: 'Ancora {count} carattere|Ancora {count} caratteri',
         tipWeak:
             'Aumenti la lunghezza: una breve frase è facile da ricordare e difficile da indovinare.',
+        tipPersonal:
+            'Contiene il Suo nome, l’e-mail o l’azienda, facili da indovinare. Aggiunga altre parole.',
+        tipCommon: 'Contiene una parola molto comune. Aggiunga altre parole.',
         tipFair:
             'Quasi: qualche parola o simbolo in più la rende molto più difficile da indovinare.',
         tipGood: 'Buona. Più lunga è ancora meglio.',
         tipStrong: 'Ottima password.',
     },
+    offline:
+        'Nessuna connessione, non è stato inviato nulla. Controlli internet e riprovi.',
     validation: {
         required: 'Compili questo campo.',
         email: 'Inserisca un indirizzo e-mail valido, ad esempio nome@azienda.com.',
@@ -113,13 +118,13 @@ const auth: Messages['auth'] = {
         company: 'Nome dell’azienda',
         companyPlaceholder: 'es. Easy Trade',
         terms: 'Accetto i {terms} e l’{privacy}.',
+        termsField: 'Termini di servizio',
         termsLink: 'termini di servizio',
         privacyLink: 'informativa sulla privacy',
         country: 'Paese dell’azienda',
         countryPlaceholder: 'Scelga un Paese',
         countryHint: 'Determina valuta e imposta delle Sue fatture.',
-        countryBillingTry:
-            'Fatturazione in lire turche con KDV, con carta tramite PayTR o con bonifico.',
+        countryBillingTry: 'Fatturazione in lire turche, IVA esclusa.',
         countryBillingUsd: 'Fatturazione in dollari statunitensi.',
         kvkkLink: 'Informativa KVKK (dati personali in Turchia)',
         submit: 'Crea account',
@@ -190,7 +195,7 @@ const auth: Messages['auth'] = {
         sent: 'Se esiste un account per questo indirizzo, abbiamo inviato un link per reimpostare la password. Controlli la Sua posta in arrivo.',
         sentTitle: 'Controlli la posta in arrivo',
         sentBody:
-            'Se esiste un account per {email}, un link di reimpostazione è in arrivo. È valido per un’ora.',
+            'Se esiste un account per {email}, un link di reimpostazione è in arrivo. È valido per 30 minuti.',
         tryAgain: 'Usa un altro indirizzo',
     },
     reset: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     AlertCircle,
@@ -26,11 +26,19 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import {
     MediaLibraryPicker,
     type PickerOutcome,
 } from '@/components/media-library/picker';
 import { sendFile, type SendOptions } from '@/lib/send-file';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Segmented } from '@/components/ui/segmented';
@@ -45,10 +53,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { rejectionReason } from '@/i18n/meta-terms';
 import type { Translate } from '@/i18n/translate';
-import { variablesOf } from '@/lib/templates';
-import type { MediaAsset, Schemas } from '@/lib/types';
+import { templateLanguageOptions } from '@/lib/template-languages';
+import { isRejection, variablesOf } from '@/lib/templates';
+import type { MediaAsset, Schemas, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { templateSampleFromLibraryAction } from '../../library/actions';
 import { createTemplateAction, deleteTemplateDraftAction } from '../actions';
@@ -60,18 +70,46 @@ import {
     buildComponents,
     emptyCard,
     emptyDraft,
-    TEMPLATE_LANGUAGES,
+    nameTaken,
     nextVariable,
+    sameTemplate,
+    templateName,
     validateDraft,
+    variableAdvice,
+    VARIABLE_KINDS,
     type ButtonType,
     type CardButtonType,
     type Draft,
     type HeaderKind,
     type Kind,
     type TemplateDefaults,
+    type TemplateName,
+    type VariableKind,
 } from './draft';
 
 type Option = { id: string; name: string };
+
+/**
+ * Brings the first problem of the page into view and puts the cursor there.
+ * The order is the page's, not the one the problems were found in.
+ */
+function showFirstProblem(fields: string[]) {
+    const first = fields
+        .map(
+            (k) =>
+                document.getElementById(`tpl-${k}`) ??
+                document.getElementById(`tpl-${k}-error`),
+        )
+        .filter((el) => el !== null)
+        .sort((a, b) =>
+            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+                ? -1
+                : 1,
+        )[0];
+    const el = first ?? document.getElementById('tpl-server');
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+}
 
 const BUTTON_ICON: Record<ButtonType, typeof Reply> = {
     QUICK_REPLY: Reply,
@@ -138,6 +176,7 @@ function FieldRow({
     id,
     label,
     error,
+    warning,
     counter,
     hint,
     children,
@@ -145,6 +184,8 @@ function FieldRow({
     id: string;
     label: string;
     error?: string;
+    /** Said while typing, before anything is submitted. */
+    warning?: string | null;
     counter?: React.ReactNode;
     hint?: string;
     children: React.ReactNode;
@@ -165,6 +206,14 @@ function FieldRow({
                     className="text-sm text-destructive"
                 >
                     {error}
+                </p>
+            ) : warning ? (
+                <p
+                    role="status"
+                    className="text-sm text-amber-700 dark:text-amber-300"
+                    data-testid={`${id}-warning`}
+                >
+                    {warning}
                 </p>
             ) : (
                 hint && <p className="text-xs text-muted-foreground">{hint}</p>
@@ -226,21 +275,28 @@ export function TemplateBuilder({
     accounts,
     initial,
     draftId,
+    copiedFrom,
     defaults,
     departments = [],
+    existing = [],
 }: {
     accounts: Option[];
     /** Departments mode: where the template can be opened (else empty). */
     departments?: Schemas['DepartmentRef'][];
+    /** The templates there are: their names cannot be used again. */
+    existing?: TemplateName[];
     /** The workspace's defaults for a new template. */
     defaults?: TemplateDefaults;
     /** A saved draft to start from (?draft=). */
     initial?: Draft;
+    /** The template `initial` is a copy of (?copy=). */
+    copiedFrom?: Template;
     /** Removed once the template is submitted. */
     draftId?: string;
 }) {
     const t = useT();
     const router = useRouter();
+    const locale = useLocale();
     const { guard } = useReauth();
     const [d, setD] = useState<Draft>(
         () =>
@@ -253,6 +309,11 @@ export function TemplateBuilder({
         message: string;
         fields: [string, string][];
     } | null>(null);
+    // Set anew with every refused submit, once its problems are shown.
+    const [problems, setProblems] = useState<string[] | null>(null);
+    useEffect(() => {
+        if (problems) showFirstProblem(problems);
+    }, [problems]);
     const [uploading, setUploading] = useState<string | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
@@ -261,11 +322,17 @@ export function TemplateBuilder({
         () => Date.now() + 2 * 86_400_000 + 3 * 3_600_000,
     );
     const bodyRef = useRef<HTMLTextAreaElement>(null);
+    // Where the cursor goes when the variable menu has closed.
+    const cursorRef = useRef<number | null>(null);
     const keyRef = useRef(100);
     const nextKey = () => ++keyRef.current;
 
     const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
         setD((p) => ({ ...p, [k]: v }));
+    const languages = useMemo(
+        () => templateLanguageOptions(locale, d.language),
+        [locale, d.language],
+    );
     const components = useMemo(() => buildComponents(d), [d]);
     const headerVars = d.headerKind === 'TEXT' ? variablesOf(d.header) : [];
     const bodyVars = variablesOf(d.body);
@@ -273,11 +340,29 @@ export function TemplateBuilder({
     const marketingOnly = d.kind === 'carousel' || d.kind === 'lto';
     const bodyMax = d.kind === 'lto' ? LIMITS.ltoBody : LIMITS.body;
     const err = (k: string) => errors[k];
+    /** Checks a filled field when it is left. */
+    const check = (k: 'name' | 'body', value: string) => {
+        if (!value.trim()) return;
+        const found = validateDraft(t, d)[k];
+        setErrors((e) => {
+            const next = { ...e };
+            if (found) next[k] = found;
+            else delete next[k];
+            return next;
+        });
+    };
+    const taken = nameTaken(d, existing)
+        ? t('templates.validation.nameTaken')
+        : undefined;
     const aria = (k: string) => ({
         id: `tpl-${k}`,
         'aria-invalid': errors[k] ? true : undefined,
         'aria-describedby': errors[k] ? `tpl-${k}-error` : undefined,
     });
+
+    /** A corrected text loses the problem of the last submit. */
+    const clearError = (k: string) =>
+        setErrors(({ [k]: gone, ...rest }) => (gone ? rest : { ...rest }));
 
     const setKind = (kind: Kind) =>
         setD((p) => ({
@@ -359,22 +444,32 @@ export function TemplateBuilder({
         }
     };
 
-    const insertVariable = () => {
-        const v = nextVariable(d.body, named);
+    const insertVariable = (kind: VariableKind) => {
+        const v = nextVariable(d.body, named, kind);
         const token = `{{${v}}}`;
         const el = bodyRef.current;
         const at = el?.selectionStart ?? d.body.length;
         const end = el?.selectionEnd ?? at;
-        set('body', d.body.slice(0, at) + token + d.body.slice(end));
-        requestAnimationFrame(() => {
-            el?.focus();
-            el?.setSelectionRange(at + token.length, at + token.length);
-        });
+        setD((p) => ({
+            ...p,
+            body: p.body.slice(0, at) + token + p.body.slice(end),
+            examples:
+                kind === 'other' || p.examples[`b:${v}`]
+                    ? p.examples
+                    : {
+                          ...p.examples,
+                          [`b:${v}`]: t(
+                              `templates.builder.variableSamples.${kind}`,
+                          ),
+                      },
+        }));
+        cursorRef.current = at + token.length;
     };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const found = validateDraft(t, d);
+        if (taken) found.name = taken;
         // A header or card example still uploading is not missing: say so.
         if (uploading && found[uploading]) {
             found[uploading] = t('templates.validation.sampleUploading');
@@ -382,9 +477,20 @@ export function TemplateBuilder({
         setErrors(found);
         setServer(null);
         if (Object.keys(found).length > 0) {
-            const first = Object.keys(found)[0]!;
-            document.getElementById(`tpl-${first}`)?.focus();
+            setProblems(Object.keys(found));
             toast.error(t('templates.builder.fix'));
+            return;
+        }
+        if (
+            initial &&
+            copiedFrom?.status.toUpperCase() === 'REJECTED' &&
+            sameTemplate(initial, d)
+        ) {
+            setServer({
+                message: t('templates.validation.unchanged'),
+                fields: [],
+            });
+            setProblems([]);
             return;
         }
         const input: Schemas['CreateTemplateRequest'] = {
@@ -406,13 +512,13 @@ export function TemplateBuilder({
                 router.push('/templates');
                 return;
             }
-            setErrors(
-                Object.fromEntries(
-                    Object.entries(r.fieldErrors ?? {}).filter(
-                        ([k]) => !k.startsWith('components'),
-                    ),
+            const refused = Object.fromEntries(
+                Object.entries(r.fieldErrors ?? {}).filter(
+                    ([k]) => !k.startsWith('components'),
                 ),
             );
+            setErrors(refused);
+            setProblems(Object.keys(refused));
             setServer({
                 message: r.message,
                 fields: Object.entries(r.fieldErrors ?? {}).filter(([k]) =>
@@ -467,8 +573,31 @@ export function TemplateBuilder({
             data-testid="template-builder"
         >
             <div className="min-w-0 space-y-6">
+                {copiedFrom && (
+                    <Alert data-testid="template-copied">
+                        <Copy />
+                        <AlertDescription>
+                            {copiedFrom.status.toUpperCase() === 'REJECTED' &&
+                                isRejection(copiedFrom.rejected_reason) && (
+                                    <p className="font-medium text-foreground">
+                                        {t('templates.list.rejected', {
+                                            reason: rejectionReason(
+                                                t,
+                                                copiedFrom.rejected_reason!,
+                                            ),
+                                        })}
+                                    </p>
+                                )}
+                            <p>
+                                {t('templates.builder.copied', {
+                                    name: copiedFrom.name,
+                                })}
+                            </p>
+                        </AlertDescription>
+                    </Alert>
+                )}
                 {server && (
-                    <Alert variant="destructive">
+                    <Alert variant="destructive" id="tpl-server" tabIndex={-1}>
                         <AlertCircle />
                         <AlertTitle>{server.message}</AlertTitle>
                         {server.fields.length > 0 && (
@@ -599,6 +728,7 @@ export function TemplateBuilder({
                             id="tpl-name"
                             label={t('templates.create.name')}
                             error={err('name')}
+                            warning={taken}
                             hint={t('templates.create.nameHint')}
                         >
                             <Input
@@ -609,14 +739,11 @@ export function TemplateBuilder({
                                 placeholder={t(
                                     'templates.create.namePlaceholder',
                                 )}
-                                onChange={(e) =>
-                                    set(
-                                        'name',
-                                        e.target.value
-                                            .toLowerCase()
-                                            .replace(/[\s-]+/g, '_'),
-                                    )
-                                }
+                                onChange={(e) => {
+                                    set('name', templateName(e.target.value));
+                                    clearError('name');
+                                }}
+                                onBlur={() => check('name', d.name)}
                             />
                         </FieldRow>
                         <FieldRow
@@ -624,20 +751,14 @@ export function TemplateBuilder({
                             label={t('templates.create.language')}
                             error={err('language')}
                         >
-                            <Input
-                                {...aria('language')}
+                            <Combobox
+                                id="tpl-language"
+                                options={languages}
                                 value={d.language}
-                                list="tpl-languages"
-                                maxLength={15}
-                                onChange={(e) =>
-                                    set('language', e.target.value)
-                                }
+                                onValueChange={(v) => {
+                                    set('language', v);
+                                }}
                             />
-                            <datalist id="tpl-languages">
-                                {TEMPLATE_LANGUAGES.map((l) => (
-                                    <option key={l} value={l} />
-                                ))}
-                            </datalist>
                         </FieldRow>
                         {d.kind !== 'authentication' && (
                             <FieldRow
@@ -831,6 +952,7 @@ export function TemplateBuilder({
                             id="tpl-body"
                             label={t('templates.create.body')}
                             error={err('body')}
+                            warning={variableAdvice(t, d.body, named)}
                             counter={<Counter value={d.body} max={bodyMax} />}
                         >
                             <Textarea
@@ -847,18 +969,63 @@ export function TemplateBuilder({
                                               'templates.create.bodyPlaceholderPositional',
                                           )
                                 }
-                                onChange={(e) => set('body', e.target.value)}
+                                onChange={(e) => {
+                                    set('body', e.target.value);
+                                    clearError('body');
+                                }}
+                                onBlur={() => check('body', d.body)}
                             />
                         </FieldRow>
                         <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={insertVariable}
-                            >
-                                <Braces /> {t('templates.builder.addVariable')}
-                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                    >
+                                        <Braces />{' '}
+                                        {t('templates.builder.addVariable')}
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="start"
+                                    className="w-72"
+                                    onCloseAutoFocus={(e) => {
+                                        const at = cursorRef.current;
+                                        if (at === null) return;
+                                        // On in the text, not on the button.
+                                        e.preventDefault();
+                                        cursorRef.current = null;
+                                        bodyRef.current?.focus();
+                                        bodyRef.current?.setSelectionRange(
+                                            at,
+                                            at,
+                                        );
+                                    }}
+                                >
+                                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                                        {t('templates.builder.variableHint')}
+                                    </DropdownMenuLabel>
+                                    {VARIABLE_KINDS.map((k) => (
+                                        <DropdownMenuItem
+                                            key={k}
+                                            onSelect={() => insertVariable(k)}
+                                        >
+                                            {t(
+                                                `templates.builder.variableKinds.${k}`,
+                                            )}
+                                            {k !== 'other' && (
+                                                <span className="ml-auto text-xs text-muted-foreground">
+                                                    {t(
+                                                        `templates.builder.variableSamples.${k}`,
+                                                    )}
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                             {bodyVars.map((v) => (
                                 <Badge
                                     key={v}
@@ -938,6 +1105,7 @@ export function TemplateBuilder({
                     >
                         {err('buttons') && (
                             <p
+                                id="tpl-buttons-error"
                                 role="alert"
                                 className="text-sm text-destructive"
                             >
@@ -1160,7 +1328,13 @@ export function TemplateBuilder({
                     </Section>
                 )}
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                    <p className="mr-auto text-sm text-muted-foreground">
+                        {t('templates.create.description')}
+                    </p>
+                    <Button type="button" variant="outline" asChild>
+                        <Link href="/templates">{t('common.cancel')}</Link>
+                    </Button>
                     <Button
                         type="submit"
                         disabled={pending}
@@ -1169,12 +1343,6 @@ export function TemplateBuilder({
                         {pending ? <Spinner /> : <Send />}{' '}
                         {t('templates.create.submit')}
                     </Button>
-                    <Button type="button" variant="ghost" asChild>
-                        <Link href="/templates">{t('common.cancel')}</Link>
-                    </Button>
-                    <p className="text-sm text-muted-foreground">
-                        {t('templates.create.description')}
-                    </p>
                 </div>
             </div>
 
@@ -1603,6 +1771,7 @@ function CarouselSection({
                                     id={`tpl-${f('body')}`}
                                     label={t('templates.builder.cardBodyText')}
                                     error={errors[f('body')]}
+                                    warning={variableAdvice(t, c.body, named)}
                                     counter={
                                         <Counter
                                             value={c.body}

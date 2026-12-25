@@ -649,7 +649,7 @@ func (s *Service) createFromEmail(ctx context.Context, st api.SupportSettings, i
 	}
 	user, company, locale := s.linkedUser(ctx, in.from)
 	if locale != "" {
-		in.locale = templates.SupportLocale(locale)
+		in.locale = templates.Locale(locale)
 	}
 	cctx, _ := json.Marshal(map[string]string{"channel": "email", "from": clip(in.email.From, 300), "to": in.address,
 		"message_id": clip(normID(in.email.MessageID), 300), "language": in.locale})
@@ -768,7 +768,7 @@ func (s *Service) afterEmailTicket(ctx context.Context, st api.SupportSettings, 
 
 // fromName is the display name of the support team's e-mail.
 func fromName(locale string) string {
-	switch templates.SupportLocale(locale) {
+	switch templates.Locale(locale) {
 	case "tr":
 		return "Messora Destek"
 	case "fr":

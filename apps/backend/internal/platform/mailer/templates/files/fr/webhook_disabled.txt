@@ -1,0 +1,11 @@
+{{define "subject"}}Un point de terminaison webhook a été désactivé{{end}}
+{{define "preheader"}}{{if .D.Failures}}{{num .D.Failures}} tentatives d’envoi consécutives ont échoué.{{else}}Le destinataire a répondu 410 Gone.{{end}} Plus aucun événement n’y est envoyé.{{end}}
+{{define "title"}}Un point de terminaison webhook a été désactivé{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous êtes propriétaire ou admin{{with .C.TenantName}} de l’espace de travail {{.}}{{end}} sur Messora.{{end}}
+{{define "content"}}Messora a désactivé un point de terminaison webhook {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}} le {{datetime .D.DisabledAt}}, car {{if .D.Failures}}les tentatives d’envoi échouaient sans cesse{{else}}le destinataire a répondu 410 Gone{{end}}.
+{{template "rows" (rows "Point de terminaison" .D.EndpointURL "Description" .D.Description "Échecs consécutifs" (opt (gt .D.Failures 0) (num .D.Failures)) "En échec depuis le" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Dernière erreur" .D.LastError)}}
+Aucun nouvel événement n’est envoyé à ce point de terminaison tant qu’il n’est pas réactivé. Les événements déjà enregistrés restent 30 jours dans le journal des envois et peuvent être renvoyés.
+
+Corrigez le destinataire, envoyez un événement de test, puis réactivez le point de terminaison :
+{{.D.ManageURL}}
+{{end}}

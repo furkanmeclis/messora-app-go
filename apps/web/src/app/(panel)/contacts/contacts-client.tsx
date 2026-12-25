@@ -1,11 +1,22 @@
 'use client';
 
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
-import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useState } from 'react';
-import { ChevronDown, Download, Search, UserPlus } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import {
+    AlertCircle,
+    ChevronDown,
+    Download,
+    ListFilter,
+    Search,
+    UserPlus,
+    X,
+} from 'lucide-react';
+import { useConfirm } from '@/components/confirm';
 import { FormStatus, TextField, fieldError } from '@/components/forms';
 import { newIdempotencyKey } from '@/components/notify';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -19,11 +30,17 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import {
     Select,
     SelectContent,
@@ -31,11 +48,20 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
-import { useT } from '@/i18n/client';
-import type { ActionResult, Contact } from '@/lib/types';
-import { CONSENT_CATEGORIES, CONSENT_STATUSES } from '@/lib/consent';
-import { createContactAction } from './actions';
+import { useNumbers, useT } from '@/i18n/client';
+import { CONSENT_STATUSES } from '@/lib/consent';
+import {
+    activeContactFilters,
+    contactParams,
+    type ContactFilterKey,
+    type ContactFilterState,
+} from '@/lib/contact-filters';
+import {
+    createContactAction,
+    type ContactResult,
+    type NumberOwner,
+} from './actions';
+import { FormButtons } from './form-buttons';
 import { useSubmit } from './use-submit';
 
 type Option = { id: string; name: string };
@@ -43,210 +69,239 @@ const ANY = 'any';
 
 // ── Filters ────────────────────────────────────────────────────────────────
 
-type Filters = {
-    q: string;
-    tag_id: string;
-    group_id: string;
-    segment_id: string;
-    opted_out: string;
-    marketing_consent: string;
-    service_consent: string;
-    reachability: string;
-    ai_profile: string;
-};
-
-function FilterSelect({
-    id,
-    label,
-    value,
-    options,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    value: string;
-    options: Option[];
-    onChange: (v: string) => void;
-}) {
-    const t = useT();
-    return (
-        <div className="grid gap-1.5">
-            <Label htmlFor={id} className="text-xs text-muted-foreground">
-                {label}
-            </Label>
-            <Select
-                value={value || ANY}
-                onValueChange={(v) => onChange(v === ANY ? '' : v)}
-            >
-                <SelectTrigger id={id} className="w-full min-w-36">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ANY}>
-                        {t('contacts.filters.any')}
-                    </SelectItem>
-                    {options.map((o) => (
-                        <SelectItem key={o.id} value={o.id}>
-                            {o.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
-    );
-}
-
+/**
+ * The list's search and one panel with every other filter, as in the inbox.
+ * What is on shows as chips that can be taken off.
+ */
 export function ContactFilters({
     filters,
     tags,
     groups,
     segments,
 }: {
-    filters: Filters;
+    filters: ContactFilterState;
     tags: Option[];
     groups: Option[];
     segments: Option[];
 }) {
     const t = useT();
     const router = useRouter();
+    const params = useSearchParams();
     const [q, setQ] = useState(filters.q);
-    const go = (patch: Partial<Filters>) => {
-        const next = { ...filters, q, ...patch };
-        const sp = new URLSearchParams();
-        for (const [k, v] of Object.entries(next)) if (v) sp.set(k, v);
-        const s = sp.toString();
-        router.push(s ? `/contacts?${s}` : '/contacts');
+    const input = useRef<HTMLInputElement>(null);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(timer.current), []);
+
+    // The search changed elsewhere (filters cleared, back): show it, but
+    // never replace what is being typed.
+    useEffect(() => {
+        if (document.activeElement !== input.current) {
+            clearTimeout(timer.current);
+            setQ(filters.q);
+        }
+    }, [filters.q]);
+
+    // Sort and page size stay; what is typed goes along with every change.
+    const href = (patch: Partial<ContactFilterState>) => {
+        const sp = contactParams({ ...filters, q: q.trim(), ...patch });
+        for (const k of ['sort', 'limit']) {
+            const v = params.get(k);
+            if (v) sp.set(k, v);
+        }
+        return sp.size ? `/contacts?${sp}` : '/contacts';
     };
-    const active =
-        filters.q ||
-        filters.tag_id ||
-        filters.group_id ||
-        filters.segment_id ||
-        filters.opted_out ||
-        filters.marketing_consent ||
-        filters.service_consent ||
-        filters.reachability ||
-        filters.ai_profile;
+    const go = (patch: Partial<ContactFilterState>) => {
+        clearTimeout(timer.current);
+        router.replace(href(patch), { scroll: false });
+    };
+
+    const statuses = CONSENT_STATUSES.map((s) => ({
+        id: s as string,
+        name: t(`consent.statuses.${s}`),
+    }));
+    const fields: Record<
+        ContactFilterKey,
+        { label: string; options: Option[] }
+    > = {
+        tag_id: { label: t('contacts.filters.tag'), options: tags },
+        group_id: { label: t('contacts.filters.group'), options: groups },
+        segment_id: { label: t('contacts.filters.segment'), options: segments },
+        marketing_consent: {
+            label: t('consent.filters.marketing'),
+            options: statuses,
+        },
+        service_consent: {
+            label: t('consent.filters.service'),
+            options: statuses,
+        },
+        opted_out: {
+            label: t('contacts.consent.label'),
+            options: [
+                { id: 'false', name: t('contacts.consent.subscribed') },
+                { id: 'true', name: t('contacts.consent.optedOut') },
+            ],
+        },
+        reachability: {
+            label: t('consent.filters.reachability'),
+            options: [
+                {
+                    id: 'meta_marketing_stopped',
+                    name: t('consent.flags.metaStopped'),
+                },
+                {
+                    id: 'undeliverable',
+                    name: t('consent.flags.undeliverable'),
+                },
+            ],
+        },
+        ai_profile: {
+            label: t('contacts.filters.origin'),
+            options: [{ id: 'true', name: t('contacts.filters.aiProfile') }],
+        },
+        // Set by a link on an import's page only.
+        import_id: { label: t('contacts.filters.import'), options: [] },
+    };
+    const on = activeContactFilters(filters);
+    const chip = (k: ContactFilterKey) => {
+        const { label, options } = fields[k];
+        const name = options.find((o) => o.id === filters[k])?.name;
+        return name ? `${label}: ${name}` : label;
+    };
     return (
-        <div className="flex flex-wrap items-end gap-3">
+        <>
             <form
                 role="search"
-                className="grid min-w-56 flex-1 gap-1.5"
+                className="relative min-w-0 flex-1 sm:max-w-xs"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    go({ q: q.trim() });
+                    go({});
                 }}
             >
-                <Label
-                    htmlFor="contact-search"
-                    className="text-xs text-muted-foreground"
-                >
+                <Label htmlFor="contact-search" className="sr-only">
                     {t('common.search')}
                 </Label>
-                <div className="relative">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        id="contact-search"
-                        type="search"
-                        className="pl-8"
-                        data-search
-                        placeholder={t('contacts.filters.searchPlaceholder')}
-                        maxLength={100}
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                    />
-                </div>
-            </form>
-            <FilterSelect
-                id="filter-tag"
-                label={t('contacts.filters.tag')}
-                value={filters.tag_id}
-                options={tags}
-                onChange={(tag_id) => go({ tag_id })}
-            />
-            <FilterSelect
-                id="filter-group"
-                label={t('contacts.filters.group')}
-                value={filters.group_id}
-                options={groups}
-                onChange={(group_id) => go({ group_id })}
-            />
-            {segments.length > 0 && (
-                <FilterSelect
-                    id="filter-segment"
-                    label={t('contacts.filters.segment')}
-                    value={filters.segment_id}
-                    options={segments}
-                    onChange={(segment_id) => go({ segment_id })}
-                />
-            )}
-            <FilterSelect
-                id="filter-consent"
-                label={t('contacts.consent.label')}
-                value={filters.opted_out}
-                options={[
-                    { id: 'false', name: t('contacts.consent.subscribed') },
-                    { id: 'true', name: t('contacts.consent.optedOut') },
-                ]}
-                onChange={(opted_out) => go({ opted_out })}
-            />
-            {CONSENT_CATEGORIES.map((k) => (
-                <FilterSelect
-                    key={k}
-                    id={`filter-${k}-consent`}
-                    label={t(`consent.filters.${k}`)}
-                    value={filters[`${k}_consent`]}
-                    options={CONSENT_STATUSES.map((s) => ({
-                        id: s,
-                        name: t(`consent.statuses.${s}`),
-                    }))}
-                    onChange={(v) => go({ [`${k}_consent`]: v })}
-                />
-            ))}
-            <FilterSelect
-                id="filter-reachability"
-                label={t('consent.filters.reachability')}
-                value={filters.reachability}
-                options={[
-                    {
-                        id: 'meta_marketing_stopped',
-                        name: t('consent.flags.metaStopped'),
-                    },
-                    {
-                        id: 'undeliverable',
-                        name: t('consent.flags.undeliverable'),
-                    },
-                ]}
-                onChange={(reachability) => go({ reachability })}
-            />
-            <FilterSelect
-                id="filter-ai-profile"
-                label={t('contacts.filters.origin')}
-                value={filters.ai_profile}
-                options={[
-                    { id: 'true', name: t('contacts.filters.aiProfile') },
-                ]}
-                onChange={(ai_profile) => go({ ai_profile })}
-            />
-            {active && (
-                <Button
-                    variant="ghost"
-                    onClick={() => {
-                        setQ('');
-                        router.push('/contacts');
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                    ref={input}
+                    id="contact-search"
+                    type="search"
+                    className="pl-8"
+                    data-search
+                    placeholder={t('contacts.filters.searchPlaceholder')}
+                    maxLength={100}
+                    value={q}
+                    onChange={(e) => {
+                        const next = e.target.value;
+                        setQ(next);
+                        clearTimeout(timer.current);
+                        timer.current = setTimeout(
+                            () => go({ q: next.trim() }),
+                            300,
+                        );
                     }}
+                />
+            </form>
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" data-testid="contact-filters">
+                        <ListFilter /> {t('inbox.filters.button')}
+                        {on.length > 0 && (
+                            <span className="flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
+                                {on.length}
+                            </span>
+                        )}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                    align="end"
+                    aria-label={t('inbox.filters.button')}
+                    className="max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto"
                 >
-                    {t('contacts.filters.clear')}
-                </Button>
+                    {(Object.keys(fields) as ContactFilterKey[])
+                        .filter((k) => fields[k].options.length > 0)
+                        .map((k) => (
+                            <div key={k} className="space-y-1.5">
+                                <div className="text-xs text-muted-foreground">
+                                    {fields[k].label}
+                                </div>
+                                <Select
+                                    value={filters[k] || ANY}
+                                    onValueChange={(v) =>
+                                        go({ [k]: v === ANY ? '' : v })
+                                    }
+                                >
+                                    <SelectTrigger
+                                        className="w-full"
+                                        aria-label={fields[k].label}
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={ANY}>
+                                            {t('contacts.filters.any')}
+                                        </SelectItem>
+                                        {fields[k].options.map((o) => (
+                                            <SelectItem key={o.id} value={o.id}>
+                                                {o.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        ))}
+                </PopoverContent>
+            </Popover>
+            {on.length > 0 && (
+                <div
+                    className="flex basis-full flex-wrap items-center gap-1.5"
+                    data-testid="active-filters"
+                >
+                    {on.map((k) => (
+                        <Link
+                            key={k}
+                            replace
+                            scroll={false}
+                            href={href({ [k]: '' })}
+                            aria-label={t('inbox.filters.remove', {
+                                name: chip(k),
+                            })}
+                            data-testid={`active-filter-${k}`}
+                            className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 py-1 pr-1.5 pl-2.5 text-xs font-medium text-primary outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <span className="truncate">{chip(k)}</span>
+                            <X className="size-3 shrink-0" />
+                        </Link>
+                    ))}
+                    {on.length > 1 && (
+                        <Link
+                            replace
+                            scroll={false}
+                            href={href(
+                                Object.fromEntries(on.map((k) => [k, ''])),
+                            )}
+                            className="px-1 text-xs text-muted-foreground hover:text-foreground"
+                        >
+                            {t('contacts.filters.clear')}
+                        </Link>
+                    )}
+                </div>
             )}
-        </div>
+        </>
     );
 }
 
 // ── Export ─────────────────────────────────────────────────────────────────
 
-export function ExportMenu({ query }: { query: string }) {
+export function ExportMenu({
+    query,
+    total,
+}: {
+    query: string;
+    /** How many contacts match the filters. */
+    total: number;
+}) {
     const t = useT();
+    const { number } = useNumbers();
     const href = (format: 'csv' | 'xlsx') => {
         const sp = new URLSearchParams(query);
         sp.set('format', format);
@@ -259,7 +314,13 @@ export function ExportMenu({ query }: { query: string }) {
                     <Download /> {t('contacts.export')} <ChevronDown />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                    {t('contacts.exportCount', {
+                        count: total,
+                        formatted: number(total),
+                    })}
+                </DropdownMenuLabel>
                 <DropdownMenuItem asChild>
                     <a href={href('csv')} download>
                         CSV (.csv)
@@ -283,8 +344,10 @@ export function NewContactDialog() {
     const [open, setOpen] = useState(false);
     useOpenFromQuery(setOpen);
     const [key, setKey] = useState(newIdempotencyKey);
+    const ask = useConfirm();
+    const form = useRef<HTMLFormElement>(null);
     const [state, action, pending] = useActionState<
-        ActionResult<Contact> | null,
+        ContactResult | null,
         FormData
     >(createContactAction, null);
 
@@ -306,7 +369,23 @@ export function NewContactDialog() {
     return (
         <Dialog
             open={open}
-            onOpenChange={(o) => {
+            onOpenChange={async (o) => {
+                const typed = [
+                    ...(form.current?.querySelectorAll<HTMLInputElement>(
+                        'input:not([type=hidden])',
+                    ) ?? []),
+                ].some((i) => i.value.trim() !== '');
+                if (
+                    !o &&
+                    typed &&
+                    !(await ask({
+                        title: t('settingsNav.unsavedTitle'),
+                        description: t('settingsNav.unsavedBody'),
+                        confirmLabel: t('settingsNav.leave'),
+                        destructive: true,
+                    }))
+                )
+                    return;
                 setOpen(o);
                 if (!o) setKey(newIdempotencyKey());
             }}
@@ -323,9 +402,18 @@ export function NewContactDialog() {
                         {t('contacts.create.description')}
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={submit} className="space-y-4">
+                <form
+                    ref={form}
+                    onSubmit={submit}
+                    noValidate
+                    className="space-y-4"
+                >
                     <input type="hidden" name="idempotency_key" value={key} />
-                    <FormStatus state={state?.ok ? null : state} />
+                    {state && !state.ok && state.owner ? (
+                        <NumberTaken owner={state.owner} />
+                    ) : (
+                        <FormStatus state={state?.ok ? null : state} />
+                    )}
                     <FieldGroup>
                         <TextField
                             label={t('contacts.fields.phone')}
@@ -333,9 +421,7 @@ export function NewContactDialog() {
                             type="tel"
                             required
                             autoFocus
-                            placeholder="+905551112233"
                             hint={t('contacts.create.phoneHint')}
-                            minLength={7}
                             maxLength={24}
                             error={fieldError(state, 'phone')}
                         />
@@ -353,14 +439,30 @@ export function NewContactDialog() {
                             error={fieldError(state, 'email')}
                         />
                     </FieldGroup>
-                    <Button type="submit" className="w-full" disabled={pending}>
-                        {pending && <Spinner />}
+                    <FormButtons pending={pending}>
                         {t('contacts.create.submit')}
-                    </Button>
+                    </FormButtons>
                 </form>
             </DialogContent>
         </Dialog>
     );
 }
 
-// ── Table ──────────────────────────────────────────────────────────────────
+/** The number belongs to somebody: say who, and lead there. */
+function NumberTaken({ owner }: { owner: NumberOwner }) {
+    const t = useT();
+    return (
+        <Alert variant="destructive" data-testid="number-taken">
+            <AlertCircle />
+            <AlertDescription className="wrap-anywhere">
+                <p>{t('contacts.create.exists', { name: owner.name })}</p>
+                <Link
+                    href={`/contacts/${owner.id}`}
+                    className="font-medium underline underline-offset-4"
+                >
+                    {t('contacts.create.openExisting')}
+                </Link>
+            </AlertDescription>
+        </Alert>
+    );
+}

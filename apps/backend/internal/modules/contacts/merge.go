@@ -28,6 +28,8 @@ const (
 	MergeSamePayload = "same_payload"
 	// MergeReview: a team member merged a "may be the same person" item.
 	MergeReview = "review"
+	// MergeManual: a team member chose both contacts.
+	MergeManual = "manual"
 )
 
 // Reasons of a review item (contact_identity_conflicts.reason).
@@ -96,6 +98,8 @@ var mergeOwnHandling = []string{"conversations", "contact_identity_conflicts"}
 // conversations must be listed (TestMergeHandlesEveryContactReference).
 // The ids of moved rows are kept in contact_merge_moves.
 var conversationRepoints = []struct{ table, id string }{
+	{"knowledge_citations", ""}, // no id: one row per answer and document
+	{"knowledge_questions", "id"},
 	{"ai_usage", "id"}, {"automation_runs", "id"}, {"campaign_reply_classifications", "id"},
 	{"contact_field_sources", ""}, // no id: one row per contact and field
 	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
@@ -366,9 +370,9 @@ func conflictingFields(conflicts map[string]any) []string {
 // contact.phone_changed names no number: the old and new one are in
 // contact_merge_snapshots.
 func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactID uuid.UUID, newPhone string) error {
-	e, ok := NormalizePhone(newPhone)
-	if !ok {
-		return apperr.Validation("phone", "Phone number is not valid.")
+	e, err := s.localPhone(ctx, newPhone)
+	if err != nil {
+		return err
 	}
 	q := db.New(tx)
 	if err := sameTenant(ctx, q, tenantID); err != nil {
@@ -446,6 +450,49 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 		return err
 	}
 	return audit.Record(ctx, q, audit.Entry{Action: "contact.phone_changed", EntityType: "contact", EntityID: &contactID, Changes: changes})
+}
+
+// correctPhone replaces a contact's number typed wrong. A contact nobody
+// wrote with never had the old one: it is dropped. Otherwise the change is
+// a number change (ChangePhone). A number another contact has is refused:
+// the team merges the two instead.
+func (s *Service) correctPhone(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, phone string) error {
+	c, err := q.GetContact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.NotFound("Contact not found.")
+	}
+	if err != nil || c.Phone() == phone {
+		return err
+	}
+	keys := []string{"contact:" + id.String(), IdentityLockKey("phone", phone, "")}
+	if c.PhoneE164 != nil {
+		keys = append(keys, IdentityLockKey("phone", c.Phone(), ""))
+	}
+	if err := lockKeys(ctx, q, keys); err != nil {
+		return err
+	}
+	if _, err := q.GetContactByPhone(ctx, phone); err == nil {
+		return errContactExists
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	written, err := q.ContactHasMessages(ctx, db.ContactHasMessagesParams{ContactID: id})
+	if err != nil {
+		return err
+	}
+	if written {
+		return s.ChangePhone(ctx, tx, c.TenantID, id, phone)
+	}
+	// The phone trigger replaces the contact's phone identity; WhatsApp
+	// tells its own id of the number with the first message.
+	if err := q.SetContactPhone(ctx, db.SetContactPhoneParams{ID: id, PhoneE164: &phone}); err != nil {
+		return err
+	}
+	if err := q.ClaimPhoneIdentity(ctx, db.ClaimPhoneIdentityParams{ContactID: id, Value: phone}); err != nil {
+		return err
+	}
+	return audit.Record(ctx, q, audit.Entry{Action: "contact.phone_changed", EntityType: "contact", EntityID: &id,
+		Changes: map[string]any{"changed_fields": []string{"phone"}}})
 }
 
 // addPhoneIdentity keeps a phone as an identity of contact; one another
@@ -573,6 +620,10 @@ func mergeConversations(ctx context.Context, tx pgx.Tx, q *db.Queries, mergeID, 
 		}
 		for _, r := range conversationRepoints {
 			sql := "UPDATE " + r.table + " SET conversation_id = $1 WHERE conversation_id = $2"
+			if r.table == "knowledge_questions" {
+				// A question both have stays once; the other goes with its conversation.
+				sql += " AND norm NOT IN (SELECT norm FROM knowledge_questions WHERE conversation_id = $1)"
+			}
 			if r.id != "" {
 				sql += " RETURNING " + r.id
 			}
@@ -720,6 +771,11 @@ func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
 		m.AddressBookName, m.AddressBookAt = lose.AddressBookName, lose.AddressBookAt
 	}
 	m.Counted = k.Counted || d.Counted
+	// "The contacts this import added" can be deleted together: a contact
+	// that took in someone from elsewhere is no longer only the import's.
+	if k.ImportID != nil && (d.ImportID == nil || *d.ImportID != *k.ImportID) {
+		m.ImportID = nil
+	}
 	m.Email = pick("email", win.Email, lose.Email)
 	m.Var1 = pick("var1", win.Var1, lose.Var1)
 	m.Var2 = pick("var2", win.Var2, lose.Var2)
@@ -803,7 +859,7 @@ func earlier(a, b *time.Time) *time.Time {
 
 func updateParams(m db.Contact) db.UpdateMergedContactParams {
 	return db.UpdateMergedContactParams{ID: m.ID, Name: m.Name, ProfileName: m.ProfileName, Email: m.Email,
-		AddressBookName: m.AddressBookName, AddressBookAt: m.AddressBookAt, Counted: m.Counted,
+		AddressBookName: m.AddressBookName, AddressBookAt: m.AddressBookAt, Counted: m.Counted, ImportID: m.ImportID,
 		Var1: m.Var1, Var2: m.Var2, Var3: m.Var3, Var4: m.Var4, Var5: m.Var5, Attributes: m.Attributes, ContactType: m.ContactType,
 		LastInboundAt: m.LastInboundAt, AutomationsMutedUntil: m.AutomationsMutedUntil,
 		OptedOutAt: m.OptedOutAt, OptOutReason: m.OptOutReason,
@@ -858,15 +914,36 @@ func (s *Service) MergeIdentityConflict(ctx context.Context, id uuid.UUID) (uuid
 		keep, drop = PickKeep(a, b)
 		return s.Merge(ctx, tx, x.TenantID, keep, drop, MergeReview)
 	}
-	// A webhook holds one key of a person before it knows the others, so a
-	// deadlock stays possible: run again, as the webhooks do.
+	err := s.retryDeadlock(ctx, merge)
+	return keep, err
+}
+
+// MergeContacts folds contact drop into keep because a team member said
+// they are one person.
+func (s *Service) MergeContacts(ctx context.Context, keep, drop uuid.UUID) error {
+	return s.retryDeadlock(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		c, err := q.GetContact(ctx, keep)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NotFound("Contact not found.")
+		}
+		if err != nil {
+			return err
+		}
+		return s.Merge(ctx, tx, c.TenantID, keep, drop, MergeManual)
+	})
+}
+
+// retryDeadlock runs a merge. A webhook holds one key of a person before it
+// knows the others, so a deadlock stays possible: run again, as the
+// webhooks do.
+func (s *Service) retryDeadlock(ctx context.Context, merge func(pgx.Tx, *db.Queries) error) error {
 	var err error
 	for range 3 {
 		if err = s.txx(ctx, merge); !isDeadlock(err) {
 			break
 		}
 	}
-	return keep, err
+	return err
 }
 
 func isDeadlock(err error) bool {

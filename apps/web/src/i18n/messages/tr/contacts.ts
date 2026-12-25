@@ -41,13 +41,16 @@ const contacts: Messages['contacts'] = {
         clear: 'Filtreleri temizle',
         origin: 'Kaynak',
         aiProfile: 'AI tarafından oluşturulan',
+        import: 'İçe aktarmayla eklenen',
     },
     create: {
         title: 'Yeni kişi',
         description:
             'Etiket, grup ve özel alanları bir sonraki sayfada ekleyebilirsiniz.',
-        phoneHint: 'Ülke koduyla birlikte uluslararası biçimde.',
+        phoneHint: '0532… ya da ülke koduyla +90… biçiminde yazabilirsiniz.',
         submit: 'Kişiyi ekle',
+        exists: 'Bu numara zaten kayıtlı: {name}.',
+        openExisting: 'Kişiyi aç',
     },
     table: {
         empty: 'Henüz kişi yok',
@@ -72,38 +75,54 @@ const contacts: Messages['contacts'] = {
         addTag: 'Etiket ekle',
         removeTag: 'Etiket kaldır',
         tag: 'Etiket',
-        tagPlaceholder: 'Seçin ya da yeni bir etiket yazın',
         createTag: '“{name}” oluştur',
         addToGroup: 'Gruba ekle',
         removeFromGroup: 'Gruptan çıkar',
         group: 'Grup',
-        optOut: 'Abonelikten çıkar',
-        optIn: 'Abone yap',
+        optOut: 'Tüm mesajlardan çıkar',
+        optIn: 'Pazarlama izni kaydet',
         delete: 'Sil',
         more: 'Diğer',
         apply: 'Uygula',
         deleteTitle: '{count} kişi silinsin mi?',
         deleteBody:
             'Konuşmaları, mesajları ve notları da silinir. Bu işlem geri alınamaz.',
-        optOutTitle: '{count} kişi abonelikten çıkarılsın mı?',
+        optOutTitle: '{formatted} kişi tüm mesajlardan çıkarılsın mı?',
         optOutBody:
-            'Kampanya ve otomatik mesaj almazlar. Her değişiklik bir izin kaydı olarak saklanır.',
+            'Hem pazarlama hem hizmet mesajları durur: kampanya ve otomatik mesaj almazlar. Her değişiklik izin geçmişinde saklanır.',
         tagged: '{count} kişiye {tag} etiketi eklendi.',
         untagged: '{count} kişiden {tag} etiketi kaldırıldı.',
         removedFromGroup: '{count} kişi {group} grubundan çıkarıldı.',
-        optedOut: '{count} kişi abonelikten çıkarıldı.',
-        optedIn: '{count} kişi abone yapıldı.',
+        optedOut: '{count} kişi tüm mesajlardan çıkarıldı.',
+        optedIn: '{count} kişinin pazarlama izni kaydedildi.',
         deleted: '{count} kişi silindi.',
         open: 'Aç',
         lastMessage: 'Son mesaj',
         email: 'E-posta',
         source: 'Kaynak',
+        newTag: 'Yeni etiket adı',
+        newGroup: 'Yeni grup adı',
+        alreadyTagged: '{count} kişide zaten vardı.',
+        keptRefusal:
+            '{count} kişi pazarlama mesajlarını reddetmişti; onlar değiştirilmedi.',
+        optInTitle: '{formatted} kişi için pazarlama izni kaydedilsin mi?',
+        optInBody:
+            'Yalnızca size izin veren kişileri seçin. Pazarlama mesajlarını reddetmiş kişilerin kaydı ve hizmet izinleri değişmez.',
+        optInReason: 'Bu kişiler nasıl izin verdi?',
+        optInPlaceholder: 'ör. Sipariş formundaki izin kutusunu işaretlediler',
+        optInReasonMissing: 'Bu kişilerin nasıl izin verdiğini yazın.',
+        keptTitle: 'Değiştirilmeyen kişiler',
+        keptHint:
+            'Fikrini değiştiren biri varsa, iznini nedeniyle birlikte kendi sayfasından değiştirebilirsiniz.',
+        keptMore: 've {formatted} kişi daha',
+        mergeTwo: 'Birleştirmek için tam iki kişi seçin',
     },
     tagsInput: {
         chosen: 'Seçilen etiketler',
         remove: '{name} etiketini kaldır',
         max: 'En fazla {max} etiket',
-        placeholder: 'Bir etiket yazıp Enter’a basın',
+        placeholder: 'Etiket yazın ya da seçin',
+        unknown: 'Böyle bir etiket yok: {names}',
     },
     aiProfile: {
         title: 'AI tarafından toplanan bilgiler',
@@ -126,6 +145,17 @@ const contacts: Messages['contacts'] = {
         none: 'Henüz bir şey toplanmadı.',
         aiBadge: 'AI',
     },
+    write: {
+        button: 'Mesaj yaz',
+        title: 'WhatsApp mesajı gönder',
+        hint: 'Kişi size yazana kadar WhatsApp yalnızca Meta’nın onayladığı bir şablonla yazmanıza izin verir.',
+        noNumber: 'Bir WhatsApp numarası bağlamadan mesaj gönderemezsiniz.',
+        noTemplate:
+            'İlk mesaj, Meta’nın onayladığı bir şablon olmalıdır ve henüz onaylı şablonunuz yok. Şablon onaylanınca buradan gönderebilirsiniz. Kişi size önce yazarsa şablon gerekmez.',
+        connect: 'Numara bağla',
+        templates: 'Şablonlara git',
+        sent: 'Mesaj gönderiliyor.',
+    },
     detail: {
         metaTitle: 'Kişi',
         notFound: 'Kişi bulunamadı',
@@ -134,8 +164,6 @@ const contacts: Messages['contacts'] = {
         openConversation: 'Konuşmayı aç',
         formLabel: 'Kişi bilgileri',
         details: 'Bilgiler',
-        detailsHint:
-            'Değişken 1–5, kampanyalarda şablondaki yer tutucuları doldurur.',
         profile: 'WhatsApp profili: {name}',
         addressBook: 'Telefon rehberinde: {name}',
         variable: 'Değişken {n}',
@@ -189,6 +217,13 @@ const contacts: Messages['contacts'] = {
         deleteBody:
             'Kişi, notları ve tüm mesaj geçmişi kalıcı olarak silinir. Bu işlem geri alınamaz.',
         deleteConfirm: 'Kişiyi sil',
+        phoneTaken:
+            'Bu numara başka bir kişide kayıtlı. Aynı kişiyse “Başka bir kişiyle birleştir”i kullanın.',
+        variables: 'Değişkenler',
+        variablesHint:
+            'Kişiye özel bilgiler, ör. randevu tarihi. Kampanyada şablondaki {{1}} gibi yer tutucular bunlarla doldurulur.',
+        phoneTakenBy:
+            'Bu numara {name} kişisinde kayıtlı. Aynı kişiyse “Başka bir kişiyle birleştir”i kullanın.',
     },
     groups: {
         metaTitle: 'Kişi grupları',
@@ -196,7 +231,6 @@ const contacts: Messages['contacts'] = {
             'Kampanyalar ve filtreler için elle seçilmiş kişi listeleri.',
         new: 'Yeni grup',
         edit: 'Grubu düzenle',
-        editLabel: '{name} grubunu düzenle',
         dialogHint:
             'Kişileri kişi listesinden ya da bir kişinin sayfasından ekleyebilirsiniz.',
         save: 'Grubu kaydet',
@@ -208,7 +242,6 @@ const contacts: Messages['contacts'] = {
         members: 'Üyeler',
         created: 'Oluşturulma',
         showMembers: '{name} grubunun {count} üyesi; göster',
-        deleteLabel: '{name} grubunu sil',
         deleteTitle: '{name} silinsin mi?',
         deleteBody:
             'Grup silinir. Kişileri kalır; gönderilmiş kampanyalar etkilenmez.',
@@ -219,7 +252,6 @@ const contacts: Messages['contacts'] = {
             'Kişilere eklenen etiketler. Otomasyonlar ve segmentler de bunları kullanabilir.',
         new: 'Yeni etiket',
         edit: 'Etiketi düzenle',
-        editLabel: '{name} etiketini düzenle',
         renameHint:
             'Yeniden adlandırmak, etiketi taşıyan tüm kişilerde değiştirir.',
         createHint:
@@ -245,11 +277,19 @@ const contacts: Messages['contacts'] = {
         emptyHint:
             'Kişilere etiket eklediğinizde, etiketli bir dosya içe aktardığınızda ya da etiket oluşturduğunuzda burada görünür.',
         showContacts: '{name} etiketli {count} kişi; göster',
-        deleteLabel: '{name} etiketini sil',
         deleteTitle: '{name} etiketi silinsin mi?',
         deleteBody:
             'Etiket {formatted} kişiden kaldırılır. Kişilerin kendisi silinmez.',
         deleteConfirm: 'Etiketi sil',
+        mergeOffer:
+            '{into} etiketi zaten var. {name} etiketli {formatted} kişiyi ona taşıyabilirsiniz; {name} silinir, segmentler ve otomasyonlar {into} etiketini kullanır. Bu işlem geri alınamaz.',
+        merge: '{name} etiketiyle birleştir',
+        mergeWith: 'Başka bir etiketle birleştir',
+        mergePick: 'Kalacak etiket',
+        mergeHint: '{name} etiketini taşıyan kişiler seçtiğiniz etiketi alır.',
+        mergeResult:
+            '{name} etiketli {formatted} kişi {into} etiketini alır. {name} silinir; segmentler ve otomasyonlar {into} etiketini kullanır. Bu işlem geri alınamaz.',
+        exists: '“{name}” etiketi zaten var; onu kullanabilirsiniz.',
     },
     segments: {
         metaTitle: 'Segment',
@@ -264,17 +304,16 @@ const contacts: Messages['contacts'] = {
         rules: 'Kurallar',
         updated: 'Güncellenme',
         show: 'Kişileri göster',
-        showIn: '{name} segmentindeki kişileri göster',
         notFound: 'Segment bulunamadı',
         back: 'Segmentlere dön',
         invalid: 'Kayıtlı kurallar artık geçerli değil; aşağıdan düzeltin.',
         matchNow: 'Şu anda {formatted} kişi eşleşiyor.',
         formLabel: 'Segment',
-        field: 'Alan',
+        field: '{n}. kuralın alanı',
         condition: '{field} koşulu',
         negated: 'tersine çevrildi',
         negatedHint: 'Bu kural tersine çevrildi',
-        removeRule: 'Kuralı kaldır',
+        removeRule: '{n}. kuralı kaldır',
         deletedGroup: 'Silinmiş grup',
         days: 'Gün sayısı',
         date: 'Tarih',
@@ -302,7 +341,7 @@ const contacts: Messages['contacts'] = {
         errRules: 'Kırmızıyla işaretli kuralları düzeltin.',
         errRule: 'Kırmızıyla işaretli kuralı düzeltin.',
         rulesHint:
-            'En fazla {rules} kural, {depth} düzeye kadar iç içe. Metin karşılaştırmalarında büyük/küçük harf ayrımı yapılmaz.',
+            'En fazla {rules} kural, {depth} düzeye kadar iç içe. Metin karşılaştırmalarında büyük/küçük harf ve Türkçe karakter farkı gözetilmez.',
         noRules: 'Henüz kural yok.',
         maxRules: 'Bu segment en fazla {max} kural sınırına ulaştı.',
         deleteLabel: '{name} segmentini sil',
@@ -328,6 +367,8 @@ const contacts: Messages['contacts'] = {
             ad_source_id: 'Reklam kimliği',
             tag: 'Etiket',
             group: 'Grup',
+            marketing_consent: 'Pazarlama izni',
+            service_consent: 'Hizmet izni',
         },
         ops: {
             text: {
@@ -357,7 +398,9 @@ const contacts: Messages['contacts'] = {
                 has: 'sahiptir',
                 not_has: 'sahip değildir',
                 has_any: 'şunlardan birine sahiptir',
-                has_none: 'şunların hiçbirine sahip değildir',
+                has_none: 'bunların hiçbirine sahip değildir',
+                is_set: 'herhangi bir etiketi vardır',
+                is_not_set: 'hiç etiketi yoktur',
             },
             ad: {
                 eq: 'eşittir',
@@ -368,6 +411,14 @@ const contacts: Messages['contacts'] = {
             group: {
                 in_group: 'grubundadır',
                 not_in_group: 'grubunda değildir',
+            },
+            consent: {
+                allowed: 'mesaj alabilir (izni bilinmeyenler dahil)',
+                not_allowed: 'mesaj alamaz (reddetti ya da ulaşılamıyor)',
+                eq: 'durumu şudur',
+                neq: 'durumu şu değildir',
+                in: 'durumu şunlardan biridir',
+                not_in: 'durumu şunların hiçbiri değildir',
             },
         },
         problems: {
@@ -381,6 +432,8 @@ const contacts: Messages['contacts'] = {
             value: 'Bir değer girin.',
             tooLong: 'En fazla {max} karakter.',
         },
+        rule: '{n}. kural',
+        matchCount: '{formatted} kişi',
     },
     imports: {
         title: 'Kişileri içe aktar',
@@ -399,6 +452,8 @@ const contacts: Messages['contacts'] = {
             completed: 'Tamamlandı',
             failed: 'Başarısız',
             cancelled: 'İptal edildi',
+            partial: 'Bazı satırlar hatalı',
+            nothing: 'Hiçbir satır aktarılamadı',
         },
         uploadNetwork: 'Yükleme başarısız oldu. Bağlantınızı kontrol edin.',
         uploadCancelled: 'Yükleme iptal edildi.',
@@ -408,7 +463,7 @@ const contacts: Messages['contacts'] = {
         empty: 'Dosya boş.',
         step1: '1. Dosya yükleyin',
         step1Hint:
-            'İlk satırda sütun adları olmalı. Telefon numaraları ülke koduyla (+90…) yazılmalı. Bir sonraki adımda sütunları seçene kadar hiçbir şey içe aktarılmaz.',
+            'İlk satırda sütun adları olmalı. Telefon numaraları 0532… ya da ülke koduyla +90… biçiminde yazılabilir. Bir sonraki adımda sütunları seçene kadar hiçbir şey içe aktarılmaz.',
         formats: 'CSV veya Excel (.xlsx), en fazla 50 MB.',
         uploadProgress: 'Yükleme ilerlemesi',
         uploading: 'Yükleniyor… {loaded} / {total}',
@@ -432,6 +487,7 @@ const contacts: Messages['contacts'] = {
             var3: 'Değişken 3',
             var4: 'Değişken 4',
             var5: 'Değişken 5',
+            consent: 'Kampanya izni (evet / hayır)',
             tags: 'Etiketler (; , veya | ile ayrılmış)',
             attr: 'Özel alan',
         },
@@ -480,7 +536,32 @@ const contacts: Messages['contacts'] = {
         downloadFailed: 'Hatalı satırları indir',
         cancel: 'İçe aktarmayı iptal et',
         another: 'Başka bir dosya aktar',
-        viewContacts: 'Kişileri görüntüle',
+        finishedPartial: 'İçe aktarım bitti, bazı satırlar hatalı',
+        finishedNothing: 'Hiçbir kişi aktarılamadı',
+        added: 'Bu içe aktarmayla eklenen kişiler',
+        skippedHint:
+            'Numarası zaten kayıtlı olan ya da dosyada daha önce geçen satırlar atlandı. Kayıtlı kişiler olduğu gibi kaldı.',
+        whyFailed: 'Satırlar neden aktarılamadı',
+        check: {
+            running: 'Dosya kontrol ediliyor…',
+            new: '{formatted} yeni kişi',
+            existingSkip: '{formatted} kayıtlı kişi atlanacak',
+            existingUpdate: '{formatted} kayıtlı kişi güncellenecek',
+            duplicates: '{formatted} satır dosyada tekrar ediyor',
+            faulty: '{formatted} hatalı satır',
+            line: '{line}. satır: {reason}',
+            more: 've {formatted} satır daha',
+            existingRows: 'Zaten kayıtlı olanlar',
+            repeatedRows: 'Dosyada tekrar edenler',
+            different: '{formatted} kişinin adı farklı',
+            otherName: 'Farklı ad',
+            row: '{line}. satır',
+            names: 'kayıtlı: {stored}, dosyada: {name}',
+            sameAs: '{line}. satırla aynı numara',
+        },
+        whySkipped: 'Satırlar neden atlandı',
+        downloadSkipped: 'Atlanan satırları indir',
+        chosen: 'Seçilen dosya: {name}',
     },
     conflicts: {
         title: 'Aynı kişi olabilir',
@@ -518,6 +599,20 @@ const contacts: Messages['contacts'] = {
         importStarted: 'İçe aktarım başladı.',
         importCancelled:
             'İçe aktarım iptal edildi. Önceden aktarılan satırlar korunur.',
+        tagsMerged: 'Etiketler birleştirildi.',
+    },
+    exportCount: '{formatted} kişi dışa aktarılacak',
+    merge: {
+        with: 'Başka bir kişiyle birleştir',
+        pickHint: '{name} ile aynı kişi olan kaydı bulun.',
+        search: 'Birleştirilecek kişi',
+        keepHint: 'Hangi kaydın kalacağını seçin.',
+        consequences:
+            '{keep} adı ve numarasıyla kalır. {drop} kaydının mesajları, etiketleri, grupları ve notları ona taşınır; boş alanlar doldurulur, daha kısıtlayıcı olan izin geçerli olur. {drop} silinir. Bu işlem geri alınamaz.',
+        permissionLost:
+            'Pazarlama izni kaybolur: diğer kaydın izni bilinmediği için kalan kaydın izni de “Bilinmiyor” olur. İzin geçerliyse birleştirdikten sonra yeniden kaydedin.',
+        otherNumber:
+            'Mesajlar yalnızca {phone} numarasına gider. {other} kişide görünmez ve oraya yazamazsınız; o numaradan yazarsa mesajı yine bu kişiye gelir.',
     },
 };
 export default contacts;

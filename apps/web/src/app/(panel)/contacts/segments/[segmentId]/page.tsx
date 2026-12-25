@@ -38,11 +38,14 @@ async function loadSegment(id: string): Promise<Segment | null> {
 
 export default async function SegmentPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ segmentId: string }>;
+    searchParams: Promise<{ tab?: string }>;
 }) {
     const me = await requirePermission('segments.read');
     const { segmentId } = await params;
+    const { tab } = await searchParams;
     const segment = await loadSegment(segmentId);
     const t = await getT();
     if (!segment) {
@@ -68,12 +71,13 @@ export default async function SegmentPage({
         );
     }
     const canContacts = can(me, 'contacts.read');
-    const [tags, groups] = canContacts
+    const [tags, groups, attributes] = canContacts
         ? await Promise.all([
               api<Tag[]>('/tags').then((r) => r.data),
               api<ContactGroup[]>('/groups').then((r) => r.data),
+              api<string[]>('/contacts/attribute-keys').then((r) => r.data),
           ])
-        : [[], []];
+        : [[], [], []];
     const count = segment.contact_count;
     return (
         <>
@@ -90,7 +94,13 @@ export default async function SegmentPage({
                           })
                 }
             />
-            <Tabs defaultValue={count == null ? 'definition' : 'insights'}>
+            <Tabs
+                defaultValue={
+                    count == null || tab === 'definition'
+                        ? 'definition'
+                        : 'insights'
+                }
+            >
                 <TabsList>
                     <TabsTrigger value="insights" disabled={count == null}>
                         <ChartColumn /> {t('insights.tabs.insights')}
@@ -116,7 +126,8 @@ export default async function SegmentPage({
                     <SegmentBuilder
                         key={segment.updated_at}
                         segment={segment}
-                        tags={tags.map((tag) => tag.name)}
+                        tags={tags}
+                        attributes={attributes}
                         groups={groups.map((g) => ({ id: g.id, name: g.name }))}
                         canManage={can(me, 'segments.manage')}
                         canViewContacts={canContacts}

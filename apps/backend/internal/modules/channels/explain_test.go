@@ -86,7 +86,11 @@ func TestAttentionReasonIsPlainInTheReadersLanguage(t *testing.T) {
 	if got := AttentionReason("tr", a); !strings.Contains(got, "süresi dolmuş") || strings.Contains(got, "access token") {
 		t.Errorf("tr: %q", got)
 	}
-	if got := AttentionReason("de", a); !strings.Contains(got, "expired") {
+	if got := AttentionReason("de", a); !strings.Contains(got, "abgelaufen") {
+		t.Errorf("de: %q", got)
+	}
+	// Meta's own text has no translation: the English explanation.
+	if got := AttentionReason("de", Attention{Reason: "Something Meta wrote", API: a.API}); !strings.Contains(got, "expired") {
 		t.Errorf("de falls back to English: %q", got)
 	}
 	if got := AttentionReason("en", Attention{Reason: "plain"}); got != "plain" {

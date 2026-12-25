@@ -1,0 +1,20 @@
+{{define "subject"}}Confirme su dirección de correo{{end}}
+{{define "preheader"}}{{if .D.Code}}Su código de verificación es {{.D.Code}}. Es válido durante {{dur .D.ExpiresIn}}.{{else}}Confirme su dirección para activar la cuenta. El enlace es válido durante {{dur .D.ExpiresIn}}.{{end}}{{end}}
+{{define "title"}}Confirme su dirección de correo{{end}}
+{{define "reason"}}Recibe este correo porque se creó una cuenta de Messora con esta dirección.{{end}}
+{{define "content"}}Le damos la bienvenida a Messora. Para activar su cuenta, solo tiene que confirmar su dirección de correo.
+
+{{if .D.Code}}Su código de verificación:
+
+    {{.D.Code}}
+
+O abra este enlace:
+{{.D.VerifyURL}}
+
+El código y el enlace son válidos durante {{dur .D.ExpiresIn}}.{{else}}Abra este enlace:
+{{.D.VerifyURL}}
+
+El enlace es válido durante {{dur .D.ExpiresIn}}.{{end}}
+
+Si no ha creado esta cuenta, puede ignorar este correo; la cuenta seguirá inactiva hasta que se confirme la dirección.
+{{end}}

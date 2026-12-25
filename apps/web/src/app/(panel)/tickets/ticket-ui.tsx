@@ -108,7 +108,11 @@ export function ClockBadge({
               ? 'sla.nextResponse'
               : 'sla.resolution',
     );
-    if (clock.breached) {
+    const pastDue =
+        clock.state === 'running' &&
+        clock.due_at &&
+        Date.parse(clock.due_at) <= now.getTime();
+    if (clock.breached || pastDue) {
         return (
             <Badge variant="destructive" data-testid="sla-badge">
                 {t('sla.breached', { kind })}

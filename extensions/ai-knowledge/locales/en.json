@@ -1,0 +1,16 @@
+{
+  "name": "AI knowledge base",
+  "summary": "Give your AI your website, files and answers.",
+  "description": "Collect what your AI should know in one place: your website, PDF, Word and text files, and questions with the answers you want given. Messora reads them, shows you exactly the text it read and reads websites again as often as you like. The AI profiles you choose answer from it, your team sees which source an answer used, and questions nobody has answered yet wait in a list where you add the answer in one step. How many sources, pages and how much text you can keep comes from your plan. Needs AI agents.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.purpose.read_websites": "Messora reads the public pages of the websites you add, now and at the interval you choose, and follows the rules of the site’s robots.txt.",
+  "privacy.location.your_websites": "Only the websites you add",
+  "privacy.purpose.stored": "Your sources: website addresses, the text read from them, your files and your questions with answers. Kept until you delete the source or remove the extension; removing the extension deletes all of it.",
+  "privacy.purpose.to_ai_provider": "To answer a question, the AI provider receives the passages of your sources that fit it, together with the conversation (see AI agents). Your files and whole texts are never sent for indexing.",
+  "privacy.purpose.unanswered": "Questions customers asked and the AI could not answer, without phone numbers, e-mail addresses and links. Kept for at most 180 days, or until you answer or remove them or the conversation is deleted.",
+  "privacy.location.platform_providers": "With Messora’s AI keys: the AI providers Messora lists as its sub-processors",
+  "privacy.location.own_provider": "With your own AI key: the AI provider you chose",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.responsibility": "Add only content you may use and that customers may see: no personal data, passwords or internal documents. You are responsible for its being correct and up to date."
+}

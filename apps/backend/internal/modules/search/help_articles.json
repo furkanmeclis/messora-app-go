@@ -33,6 +33,17 @@
     }
   },
   {
+    "slug": "ai-knowledge-base",
+    "tr": {
+      "title": "AI bilgi bankası: web sitenizi, dosyalarınızı ve yanıtlarınızı ekleyin",
+      "description": "Messora AI bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
+    },
+    "en": {
+      "title": "AI knowledge base: add your website, files and answers",
+      "description": "Add your website, PDF, Word and text files and questions with answers to the Messora AI knowledge base; see what was read, refresh it and fix problems."
+    }
+  },
+  {
     "slug": "api-keys-and-webhooks",
     "tr": {
       "title": "API anahtarları ve webhook'lar",

@@ -464,9 +464,10 @@ func (q *Queries) OpsCampaignStatusCounts(ctx context.Context, dayStart time.Tim
 }
 
 const opsDashboardCampaigns = `-- name: OpsDashboardCampaigns :many
-SELECT c.id, c.name, m.sent, m.read
+SELECT c.id, c.name, m.sent, m.delivered, m.read
 FROM (
     SELECT campaign_id, count(*)::bigint AS sent,
+        count(*) FILTER (WHERE (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS delivered,
         count(*) FILTER (WHERE status = 'read' OR read_at IS NOT NULL)::bigint AS read
     FROM messages
     WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source = 'campaign'
@@ -487,10 +488,11 @@ type OpsDashboardCampaignsParams struct {
 }
 
 type OpsDashboardCampaignsRow struct {
-	ID   uuid.UUID
-	Name string
-	Sent int64
-	Read int64
+	ID        uuid.UUID
+	Name      string
+	Sent      int64
+	Delivered int64
+	Read      int64
 }
 
 // Campaigns by the messages they sent in the period, and how many were read
@@ -513,6 +515,7 @@ func (q *Queries) OpsDashboardCampaigns(ctx context.Context, arg OpsDashboardCam
 			&i.ID,
 			&i.Name,
 			&i.Sent,
+			&i.Delivered,
 			&i.Read,
 		); err != nil {
 			return nil, err
@@ -935,8 +938,10 @@ func (q *Queries) OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) 
 
 const opsPulseCampaignRead = `-- name: OpsPulseCampaignRead :one
 SELECT count(*) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS sent,
+    count(*) FILTER (WHERE created_at >= $1::timestamptz AND (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS delivered,
     count(*) FILTER (WHERE created_at >= $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS read,
     count(*) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous_sent,
+    count(*) FILTER (WHERE created_at < $1::timestamptz AND (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS previous_delivered,
     count(*) FILTER (WHERE created_at < $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS previous_read
 FROM messages
 WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND direction = 'outbound' AND source = 'campaign'
@@ -952,14 +957,17 @@ type OpsPulseCampaignReadParams struct {
 }
 
 type OpsPulseCampaignReadRow struct {
-	Sent         int64
-	Read         int64
-	PreviousSent int64
-	PreviousRead int64
+	Sent              int64
+	Delivered         int64
+	Read              int64
+	PreviousSent      int64
+	PreviousDelivered int64
+	PreviousRead      int64
 }
 
-// Campaign messages sent (accepted by Meta) per period and how many of
-// them were read.
+// Campaign messages sent (accepted by Meta) per period, how many of them
+// arrived and how many were read. The read rate is read of delivered, as on
+// the campaign's own page.
 func (q *Queries) OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaignReadParams) (OpsPulseCampaignReadRow, error) {
 	row := q.db.QueryRow(ctx, opsPulseCampaignRead,
 		arg.MidAt,
@@ -970,8 +978,10 @@ func (q *Queries) OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaign
 	var i OpsPulseCampaignReadRow
 	err := row.Scan(
 		&i.Sent,
+		&i.Delivered,
 		&i.Read,
 		&i.PreviousSent,
+		&i.PreviousDelivered,
 		&i.PreviousRead,
 	)
 	return i, err
@@ -1203,7 +1213,7 @@ func (q *Queries) OpsRecentMessages(ctx context.Context, arg OpsRecentMessagesPa
 }
 
 const opsUnassignedWaiting = `-- name: OpsUnassignedWaiting :many
-SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
+SELECT c.id, c.contact_id, c.waiting_since::timestamptz AS waiting_since, c.unread_count, c.owner_type,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
@@ -1215,8 +1225,8 @@ WHERE c.status = 'open' AND c.assignee_id IS NULL AND c.owner_type <> 'ai' AND c
            OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
            OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
-ORDER BY c.last_inbound_at, c.id
+  AND c.waiting_since IS NOT NULL
+ORDER BY c.waiting_since, c.id
 LIMIT $5
 `
 
@@ -1229,15 +1239,15 @@ type OpsUnassignedWaitingParams struct {
 }
 
 type OpsUnassignedWaitingRow struct {
-	ID            uuid.UUID
-	ContactID     uuid.UUID
-	LastInboundAt *time.Time
-	UnreadCount   int32
-	OwnerType     string
-	PhoneE164     string
-	WaUsername    string
-	ContactName   string
-	Total         int64
+	ID           uuid.UUID
+	ContactID    uuid.UUID
+	WaitingSince time.Time
+	UnreadCount  int32
+	OwnerType    string
+	PhoneE164    string
+	WaUsername   string
+	ContactName  string
+	Total        int64
 }
 
 // Open conversations nobody is assigned to, not answered by the AI, whose
@@ -1260,7 +1270,7 @@ func (q *Queries) OpsUnassignedWaiting(ctx context.Context, arg OpsUnassignedWai
 		if err := rows.Scan(
 			&i.ID,
 			&i.ContactID,
-			&i.LastInboundAt,
+			&i.WaitingSince,
 			&i.UnreadCount,
 			&i.OwnerType,
 			&i.PhoneE164,
@@ -1279,21 +1289,21 @@ func (q *Queries) OpsUnassignedWaiting(ctx context.Context, arg OpsUnassignedWai
 }
 
 const opsWaitingReply = `-- name: OpsWaitingReply :many
-SELECT c.id, c.contact_id, c.assignee_id, c.last_inbound_at, c.unread_count, c.owner_type,
+SELECT c.id, c.contact_id, c.assignee_id, c.waiting_since::timestamptz AS waiting_since, c.unread_count, c.owner_type,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     u.name AS assignee_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 LEFT JOIN users u ON u.id = c.assignee_id
-WHERE c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
+WHERE c.status = 'open' AND c.waiting_since IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND ($1::bool OR c.assignee_id = $2::uuid
        OR (NOT $3::bool AND c.assignee_id IS NULL)
        OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
            OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
            OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
-ORDER BY c.last_inbound_at, c.id
+ORDER BY c.waiting_since, c.id
 LIMIT $5
 `
 
@@ -1306,17 +1316,17 @@ type OpsWaitingReplyParams struct {
 }
 
 type OpsWaitingReplyRow struct {
-	ID            uuid.UUID
-	ContactID     uuid.UUID
-	AssigneeID    *uuid.UUID
-	LastInboundAt *time.Time
-	UnreadCount   int32
-	OwnerType     string
-	PhoneE164     string
-	WaUsername    string
-	ContactName   string
-	AssigneeName  *string
-	Total         int64
+	ID           uuid.UUID
+	ContactID    uuid.UUID
+	AssigneeID   *uuid.UUID
+	WaitingSince time.Time
+	UnreadCount  int32
+	OwnerType    string
+	PhoneE164    string
+	WaUsername   string
+	ContactName  string
+	AssigneeName *string
+	Total        int64
 }
 
 // Open conversations visible to the viewer whose last message is the
@@ -1340,7 +1350,7 @@ func (q *Queries) OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams
 			&i.ID,
 			&i.ContactID,
 			&i.AssigneeID,
-			&i.LastInboundAt,
+			&i.WaitingSince,
 			&i.UnreadCount,
 			&i.OwnerType,
 			&i.PhoneE164,

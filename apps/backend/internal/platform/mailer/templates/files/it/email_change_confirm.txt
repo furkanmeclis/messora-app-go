@@ -1,0 +1,12 @@
+{{define "subject"}}Confermi il Suo nuovo indirizzo e-mail{{end}}
+{{define "preheader"}}Manca solo una conferma per collegare {{.D.NewEmail}} al Suo account.{{end}}
+{{define "title"}}Confermi il Suo nuovo indirizzo e-mail{{end}}
+{{define "reason"}}Riceve questa e-mail perché questo indirizzo è stato indicato come nuovo indirizzo e-mail di un account Messora.{{end}}
+{{define "content"}}Ha chiesto di cambiare l’indirizzo e-mail del Suo account Messora in {{.D.NewEmail}}. Apra questo link per completare la modifica:
+
+{{.D.ConfirmURL}}
+
+Il link è valido per {{dur .D.ExpiresIn}}. L’indirizzo attuale resta attivo fino alla conferma.
+
+Se non l’ha richiesto Lei, non apra il link; non cambierà nulla. Se pensa che il Suo account sia a rischio, cambi la password.
+{{end}}

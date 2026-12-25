@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Il saldo dei {{credit .D.CreditType}} {{with .C.TenantName}}dello spazio di lavoro <strong>{{.}}</strong>{{else}}del Suo spazio di lavoro{{end}} è sceso sotto la soglia impostata.</p>
+{{template "rows" (rows "Saldo residuo" (quantity .D.Balance .D.BalanceMoney) "Soglia di avviso" (quantity .D.Threshold .D.ThresholdMoney))}}
+<p {{ui "p"}}>Quando il saldo finisce, {{if eq .D.CreditType "ai"}}le risposte e i suggerimenti dell’IA{{else}}le campagne e l’invio di messaggi{{end}} si fermano. Ricarichi ora per evitare interruzioni.</p>
+{{template "button" (dict "URL" .D.TopUpURL "Label" "Ricarica i crediti")}}
+{{end}}

@@ -15,7 +15,7 @@ test('names the tool and how the lookup ended', () => {
 
 test('a tool the panel does not know is information', () => {
     assert.equal(
-        lookupText(t, { tool: 'search_knowledge', status: 'found', count: 3 }),
+        lookupText(t, { tool: 'read_minds', status: 'found', count: 3 }),
         'inbox.ai.activity.lookup.found(inbox.ai.activity.lookup.tools.other, 3)',
     );
 });

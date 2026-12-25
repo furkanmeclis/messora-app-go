@@ -36,11 +36,16 @@ const auth = {
         tooShort: '{count} more character|{count} more characters',
         tipWeak:
             'Add length: a short sentence is easy to remember and hard to guess.',
+        tipPersonal:
+            'It contains your name, e-mail or company, which are easy to guess. Add other words.',
+        tipCommon: 'It contains a very common word. Add other words.',
         tipFair:
             'Almost: a few more words or symbols make it much harder to guess.',
         tipGood: 'Good. Longer is even better.',
         tipStrong: 'Great password.',
     },
+    offline:
+        'No connection, nothing was sent. Check your internet and try again.',
     validation: {
         required: 'Fill in this field.',
         email: 'Enter a valid e-mail address, like name@company.com.',
@@ -110,13 +115,13 @@ const auth = {
         company: 'Company name',
         companyPlaceholder: 'e.g. Easy Trade',
         terms: 'I accept the {terms} and the {privacy}.',
+        termsField: 'Terms of service',
         termsLink: 'terms of service',
         privacyLink: 'privacy notice',
         country: 'Company country',
         countryPlaceholder: 'Choose a country',
         countryHint: 'Decides the currency and tax of your invoices.',
-        countryBillingTry:
-            'Billing in Turkish lira with KDV, by card through PayTR or bank transfer.',
+        countryBillingTry: 'Billing in Turkish lira, plus VAT.',
         countryBillingUsd: 'Billing in US dollars.',
         kvkkLink: 'KVKK disclosure (personal data in Türkiye)',
         submit: 'Create account',
@@ -185,7 +190,7 @@ const auth = {
         sent: 'If an account exists for this address, we sent a link to reset the password. Check your inbox.',
         sentTitle: 'Check your inbox',
         sentBody:
-            'If an account exists for {email}, a reset link is on its way. It works for one hour.',
+            'If an account exists for {email}, a reset link is on its way. It works for 30 minutes.',
         tryAgain: 'Use another address',
     },
     reset: {

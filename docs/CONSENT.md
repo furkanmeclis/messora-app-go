@@ -37,7 +37,15 @@ Two flags come from Meta and are kept apart from the business's own consent:
 **Legacy `opted_out`.** `opted_out_at` / `opted_out` mean "opted out of
 everything": they are set exactly when both categories are `opted_out`.
 `POST /contacts/{id}/consent` with `kind: opt_out | opt_in` and the bulk
-`opt_out` / `opt_in` actions set both categories, as before. Contacts that
+`opt_out` / `opt_in` actions set both categories, as before, unless the bulk
+action names a `category` (the panel's bulk opt-in is for marketing only). The
+bulk `opt_in` never touches a refusal of the categories it is for: contacts
+with `opted_out_at`, `opt_out_requested` or `opted_out` there, or, for
+marketing, a stop in WhatsApp are left as they are, counted in
+`skipped_opted_out` and named in `skipped_contacts` (contacts taken over from
+a phone start `opted_out`, so they count too). Their consent is changed one by
+one on the contact's page, where the panel asks for the reason. A bulk change stores its optional `note` as the reason;
+the panel requires one for `opt_in`. Contacts that
 were opted out before this release were migrated to both categories
 `opted_out`. A row whose `opted_out_at` is set counts as opted out of both
 categories whatever its category columns say.
@@ -47,10 +55,16 @@ both —, resulting status, source, note, actor). Sources: `imported_from_phone`
 (a new contact from the address book or chats of a coexistence number: both
 categories start `opted_out`; contacts that exist keep theirs), `manual`, `bulk`,
 `api`, `import`, `keyword`, `meta_user_preferences`, `meta_error`,
-`automation`, `inbound`. Changes made in the panel or through the API are
+`automation`, `inbound`. A contact import can carry marketing consent in a
+column (yes/no in the panel's languages): "no" always counts, "yes" never
+overrules a refusal of the person. Changes made in the panel or through the API are
 also written to the audit log (`contact.opt_out`, `contact.opt_in`,
 `contact.consent`, `contact.bulk_opt_out` …). History:
 `GET /contacts/{id}/consent-events`.
+
+**Merging.** When two contacts are merged (by hand, `POST
+/contacts/{id}/merge`, or for an identity conflict) the stricter status of
+each category stays.
 
 ## The rules (`consent.Decide`)
 
@@ -123,7 +137,7 @@ shows it on the review step, with the current unknown-consent policy.
 
 Text (and quick-reply button) messages are normalised — case folded with
 both Turkish i's (`İ I ı i` → `i`), Turkish letters without marks
-(`ç ğ ö ş ü` → `c g o s u`), punctuation and emoji removed, spaces collapsed
+(`ç ğ ö ş ü` → `c g o s u`), other accents dropped, punctuation and emoji removed, spaces collapsed
 — and matched against the company's lists:
 
 | List | Default | Match | Effect |
@@ -132,11 +146,16 @@ both Turkish i's (`İ I ı i` → `i`), Turkish letters without marks
 | Opt-out request phrases | `mesaj istemiyorum`, `bana tekrar yazmayın`, `artık mesaj almak istemiyorum`, `abonelikten çıkmak istiyorum`, … | anywhere, on word boundaries (messages up to 300 characters) | marketing → `opt_out_requested`; the assignee (or every owner and admin) gets a `notification.created` event on their personal channel |
 | Resubscribe words | `BAŞLAT`, `START`, `ABONE OL` | the whole message | marketing (and service, if it was opted out) → `resubscribed`; optional confirmation reply |
 
+These defaults are for companies working in Turkish or English. One working
+in German, French, Italian or Spanish starts with words of its language
+(`STOPP`, `ABMELDEN`; `ARRÊT`; `DISISCRIVIMI`; `BAJA`, …) next to `STOP`,
+`UNSUBSCRIBE` and `START`.
+
 Each match is recorded in the conversation's history (`opted_out`,
 `opt_out_requested`, `resubscribed`) and raises the automation trigger
 `subscription_request` (option `subscription`: `stop`, `request`, `resume`,
-or any). The confirmation reply (TR/EN text in the settings, language from
-the workspace default) is a service message inside the window the
+or any). The confirmation reply (a text per panel language, sent in the
+workspace's default language) is a service message inside the window the
 customer's own message opened; it is never sent when turned off, and a
 refusal never undoes the consent change.
 

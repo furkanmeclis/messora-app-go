@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Offre supprimée.',
     approval: {
         label: 'Validation Meta',
-        approved: 'Approuvé',
-        pending: 'En examen',
-        rejected: 'Refusé',
-        paused: 'En pause',
         none: 'Aucun modèle',
     },
     startCampaign: 'Lancer une campagne',
@@ -133,7 +129,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Se met à jour pendant la saisie. Le compte à rebours démarre à la réception du message.',
         category: 'Modèle marketing · offre à durée limitée',
-        submit: 'Soumettre pour validation',
         create: 'Créer l’offre',
         confirmTitle: 'Soumettre le modèle à Meta ?',
         confirmBody:
@@ -162,6 +157,8 @@ const offers: Messages['offers'] = {
             url: 'Saisissez une adresse web complète (https://…).',
             body: 'Rédigez le message.',
             bodyLong: '600 caractères au plus.',
+            bodyEdges:
+                'Le texte ne peut ni commencer ni se terminer par une variable : écrivez quelque chose avant et après.',
             example: 'Donnez un exemple : Meta examine le message avec.',
             button: 'Texte du bouton requis (25 caractères au plus).',
             image: 'Choisissez une image ou retirez l’en-tête image.',

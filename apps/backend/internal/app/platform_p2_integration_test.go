@@ -187,7 +187,7 @@ func TestPlatformEntitlementCatalogue(t *testing.T) {
 			planned++
 		}
 	}
-	if planned != 0 || len(r.data()["limits"].([]any)) != 13 {
+	if planned != 0 || len(r.data()["limits"].([]any)) != 16 {
 		t.Fatalf("catalogue: %s", r.raw)
 	}
 	// A feature outside the catalogue cannot be switched on.

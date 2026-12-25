@@ -3,6 +3,7 @@
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import { PauseCircle } from 'lucide-react';
+import { OfflineSaves } from '@/components/offline-saves';
 import { getT } from '@/i18n/server';
 import { getAuthContext, getWorkspaceState } from '@/lib/server/auth-context';
 import { AuthCard, AuthShell } from './_components/shell';
@@ -29,5 +30,10 @@ export default async function AuthLayout({
             </AuthShell>
         );
     }
-    return <AuthShell>{children}</AuthShell>;
+    return (
+        <AuthShell>
+            <OfflineSaves />
+            {children}
+        </AuthShell>
+    );
 }

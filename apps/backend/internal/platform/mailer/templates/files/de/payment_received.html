@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>Ihre Zahlung ist eingegangen. Vielen Dank.</p>
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Betrag" (money .D.Amount) "Bezahlt am" (date .D.PaidAt) "Zahlungsart" (method .D.Method))}}
+{{template "button" (dict "URL" .D.InvoiceURL "Label" "Rechnung ansehen")}}
+{{end}}

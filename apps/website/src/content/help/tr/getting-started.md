@@ -4,27 +4,25 @@ seoTitle: "Messora'ya başlarken: kayıt ve kurulum"
 description: "Messora hesabı açma, e-posta doğrulama, kurulum sihirbazının adımları, sektör önerileri ve Genel bakış panosu: ilk gününüz için adım adım rehber."
 category: "start"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-24
 howto:
   name: "Messora çalışma alanı nasıl kurulur"
   steps:
     - "Kayıt sayfasında adınızı, iş e-postanızı, şifrenizi ve firma adınızı girip Hesap oluştur'a tıklayın."
     - "E-postanıza gelen doğrulama bağlantısını açın ve giriş yapın."
-    - "Kurulum sihirbazında organizasyon adını ve logosunu girin."
-    - "Sektörünüzü seçip size önerilen şablon ve otomasyonları işaretleyin."
-    - "Dil, tarih ve saat tercihlerinizi belirleyin."
-    - "WhatsApp adımında Meta ile bağlanın ya da kendi Meta uygulamanızın bilgilerini girin."
-    - "İki adımlı doğrulama kuralını seçin ve ekibinizi davet edin."
+    - "WhatsApp numaranızı Meta ile bağlayın."
+    - "Sektörünüzü seçin; işaretli bıraktığınız mesaj şablonları Meta onayına gönderilir."
+    - "Ekibinizi davet edin ya da kimseyi eklemeden bitirin."
 faq:
   - q: "Kurulum sihirbazını yarıda bırakırsam ne olur?"
-    a: "Sorun olmaz. Her adım atlanabilir ve tamamladığınız adımlar kaydedilir. Panelin üstündeki şeritte Kuruluma devam et düğmesiyle kaldığınız yerden sürdürebilirsiniz."
+    a: "Sorun olmaz. Her adım atlanabilir ve tamamladığınız adımlar kaydedilir. Genel bakıştaki ilk adımlar size yol gösterir; numara bağlanana kadar panelin üstündeki şerit kurulumu yeniden açar."
   - q: "Doğrulama e-postası gelmedi, ne yapmalıyım?"
     a: "Birkaç dakika bekleyip istenmeyen klasörüne bakın. Gelmediyse e-postanızı kontrol edin sayfasındaki Bağlantıyı yeniden gönder düğmesiyle yeni bir bağlantı isteyin. Doğrulama bağlantıları 24 saat geçerlidir."
   - q: "E-posta adımı neden sihirbazımda yok?"
     a: "E-posta adımı yalnızca kendi SMTP sunucunuzu bağlayabildiğiniz planlarda görünür. Diğer planlarda davet ve şifre sıfırlama e-postalarını Messora gönderir."
 ---
 
-Messora'da çalışma alanınızı açmak birkaç dakika sürer: kaydolur, e-postanızı doğrular, kısa bir kurulum sihirbazını tamamlar ve WhatsApp numaranızı bağlarsınız. Bu rehber, ilk girişten panoyu tanımaya kadar her adımı anlatır.
+Messora'da çalışma alanınızı açmak birkaç dakika sürer: kaydolur, e-postanızı doğrular, kısa bir kurulumda WhatsApp numaranızı bağlar ve ilk mesajınızı yanıtlarsınız. Bu rehber, ilk girişten panoyu tanımaya kadar her adımı anlatır.
 
 ## 1. Hesap oluşturun
 
@@ -49,55 +47,33 @@ Kayıttan sonra **E-postanızı kontrol edin** ekranı açılır. Gelen kutunuzd
 
 > **Not:** E-postanızı doğrulamadan giriş yapamazsınız. Giriş ekranında "Önce e-posta adresinizi doğrulayın" uyarısını görürseniz kayıtta gönderilen bağlantıyı açın.
 
-## 3. Kurulum sihirbazını tamamlayın
+## 3. Kurulumu tamamlayın
 
-Çalışma alanının sahibi ilk girişte panelin üstünde **{firma} kurulumunu tamamlayın** şeridini görür. **Kuruluma devam et** düğmesi sihirbazı açar. Sihirbaz **Messora'ya hoş geldiniz** ekranıyla başlar; **Başla**'ya tıklayın.
-
-{{shot:wizard-welcome|Kurulum sihirbazının karşılama ekranı ve kurulum adımları.}}
-
-Her adımda **Kaydet ve devam et**, **Şimdilik atla** ve **Geri** düğmeleri vardır. **Sonra bitir** ile sihirbazdan çıkabilirsiniz; tamamladığınız adımlar kaydedilir ve tüm ayarlar sonradan **Ayarlar**'dan değiştirilebilir.
-
-### Organizasyon
-
-Firmanızın adını ve logosunu girin. Ad ve logo panelde ve giriş sayfasında görünür.
-
-### Sektör
-
-Sektörünüzü seçin: E-ticaret, Perakende, Sağlık ve klinikler, Eğitim, Turizm ve otel, Emlak, Hizmet işletmeleri ya da Diğer. Seçiminize göre bir sektör rehberi açılır:
-
-- **Örnek şablon mesajları:** Taslak olarak kaydedilir; şablon oluşturucuda gözden geçirip Meta onayına gönderirsiniz.
-- **Önerilen otomasyonlar:** Sektörünüze göre başlangıç metniyle, kapalı olarak kurulur. Kontrol edip hazır olduğunuzda açarsınız.
-- **Kısa ipuçları:** Sektörünüze özel pratik öneriler.
-
-{{shot:wizard-industry|Sihirbazın sektör adımında seçilen sektöre göre önerilen şablon ve otomasyonlar.}}
-
-İstediklerinizi işaretleyip **Bunları oluştur**'a tıklayın. WhatsApp henüz bağlı değilse bu düğme kapalıdır; seçiminiz kaydedilir ve numaranızı bağladıktan sonra oluşturabilirsiniz.
-
-### Dil ve Tarih ve saat
-
-Panel dilini (Türkçe ya da İngilizce) seçin; bu seçim ekibiniz için de varsayılan olur. Ardından saat diliminizi ve tarih/saat biçimini belirleyin.
-
-### E-posta
-
-Bu adım yalnızca planınız kendi SMTP sunucunuzu bağlamaya izin veriyorsa görünür. Davet ve şifre sıfırlama e-postalarının kendi sunucunuzdan gitmesini istiyorsanız SMTP bilgilerinizi burada girersiniz.
+Çalışma alanının sahibi ilk girişte doğrudan kuruluma gelir. Kurulum üç kısa adımdır; her adım atlanabilir ve **Sonra bitir** ile çıkabilirsiniz. Her şeyi sonradan **Ayarlar**'dan değiştirebilirsiniz.
 
 ### WhatsApp
 
-WhatsApp Business hesabınızı bu adımda bağlayabilirsiniz. Çalışma alanınızda **Meta ile bağlan (önerilen)** seçeneği varsa Facebook ile giriş yapıp WhatsApp Business hesabınızı seçer ya da oluşturursunuz; kopyalanacak anahtar yoktur. Diğer seçenek **Kendi Meta uygulamam**'dır: Meta'da kurduğunuz uygulamanın bilgilerini girersiniz. Ayrıntılar için [WhatsApp Business hesabını bağlama](/help/connect-whatsapp) rehberine bakın.
+**Meta ile bağlan**'a tıklayın, Facebook ile giriş yapın, WhatsApp Business hesabınızı seçin ya da oluşturun ve gelen kodu girin. Messora'ya bağlanan numara telefondaki WhatsApp uygulamasında artık çalışmaz; numarayı orada kullanıyorsanız düğmenin üstündeki notu okuyun. Bağlandıktan sonra gösterilen PIN'i saklayın ve Meta'da ödeme yöntemi ekleyin. Ayrıntılar için [WhatsApp Business hesabını bağlama](/help/connect-whatsapp) rehberine bakın.
 
-### Güvenlik
+### Sektör
 
-Hangi rollerin girişini bir doğrulayıcı uygulamayla koruması gerektiğini seçin. Sahip ve yöneticiler için iki adımlı doğrulama önerilir. Ayrıntılar: [Hesap güvenliği](/help/account-security).
+Sektörünüzü seçin. Sektörünüze uygun birkaç hazır mesaj şablonu işaretli gelir; **Devam et** bunları Meta onayına gönderir. Siz göndermeden hiçbiri müşteriye gitmez; Meta'nın kabul etmediği şablon taslak olarak kalır.
+
+{{shot:wizard-industry|Seçilen sektör için mesaj şablonu önerilen sektör adımı.}}
+
+WhatsApp henüz bağlı değilse seçiminiz kaydedilir; önerileri şablonlar sayfasında yeniden bulursunuz.
 
 ### Ekip
 
-Ekip arkadaşlarınızın e-posta adreslerini ve rollerini girip **Davetleri gönder**'e tıklayın. Bu adımı atlayıp daha sonra da davet edebilirsiniz. Rollerin neler yapabildiği için [Roller ve izinler](/help/roles-and-permissions) rehberine bakın.
+Ekip arkadaşlarınızın e-posta adreslerini ve rollerini girip **Davet et ve bitir**'e tıklayın ya da kimseyi eklemeden bitirin. Rollerin neler yapabildiği için [Roller ve izinler](/help/roles-and-permissions) rehberine bakın.
 
-Son ekranda **Hazırsınız** mesajı ve önerilen sonraki adımlar görünür. **Paneli aç** ile panoya geçin.
+Planınız kendi SMTP sunucunuzu bağlamaya izin veriyorsa bir **E-posta** adımı da görünür. Dil, saat dilimi ve tarih biçimi kayıtta seçtiğiniz ülkeye göre gelir; **Ayarlar → Genel**'den değiştirebilirsiniz. Ekibiniz için iki adımlı doğrulama kuralı da aynı sayfadadır; ayrıntılar: [Hesap güvenliği](/help/account-security).
 
 ## 4. Genel bakış panosunu tanıyın
 
 **Genel bakış**, o an ilgilenmeniz gerekenleri canlı olarak gösterir.
+
+Yeni bir çalışma alanında burada **İlk adımlar** görünür: numara bağlamak, ilk mesajı almak, müşterileri eklemek, ekibi davet etmek ve kampanya hazırlamak. Her adım tamamlanınca kendiliğinden işaretlenir; **Gizle** listeyi kaldırır.
 
 {{shot:overview|Genel bakış panosunda kampanya, konuşma ve otomasyon özetleri ile uyarılar.}}
 

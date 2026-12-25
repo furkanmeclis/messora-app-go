@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Offerta eliminata.',
     approval: {
         label: 'Approvazione Meta',
-        approved: 'Approvato',
-        pending: 'In revisione',
-        rejected: 'Rifiutato',
-        paused: 'In pausa',
         none: 'Nessun modello',
     },
     startCampaign: 'Avvia una campagna',
@@ -133,7 +129,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Si aggiorna mentre scrivi. Il conto alla rovescia parte all’arrivo del messaggio.',
         category: 'Modello marketing · offerta a tempo limitato',
-        submit: 'Invia per l’approvazione',
         create: 'Crea offerta',
         confirmTitle: 'Inviare il modello a Meta?',
         confirmBody:
@@ -162,6 +157,8 @@ const offers: Messages['offers'] = {
             url: 'Inserisci un indirizzo web completo (https://…).',
             body: 'Scrivi il messaggio.',
             bodyLong: 'Al massimo 600 caratteri.',
+            bodyEdges:
+                'Il testo non può iniziare o finire con una variabile: scriva qualcosa prima e dopo.',
             example: 'Fornisci un esempio: Meta esamina il messaggio con esso.',
             button: 'Testo del pulsante obbligatorio (al massimo 25 caratteri).',
             image: 'Scegli un’immagine o rimuovi l’intestazione immagine.',

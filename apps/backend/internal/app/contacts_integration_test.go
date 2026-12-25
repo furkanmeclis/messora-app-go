@@ -4,6 +4,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -203,7 +204,7 @@ func TestSegmentsPreviewAndExport(t *testing.T) {
 			t.Fatalf("formula not neutralised: %q", row[1])
 		}
 	}
-	if h.count("SELECT count(*) FROM audit_logs WHERE action = 'contact.export'") != 1 {
+	if h.count("SELECT count(*) FROM audit_logs WHERE action = 'contact.export' AND (changes->>'contacts')::int > 0 AND changes->>'filtered' = 'false'") != 1 {
 		t.Fatal("export not audited")
 	}
 }
@@ -270,8 +271,32 @@ func TestContactImportMappingDuplicatesAndErrors(t *testing.T) {
 		t.Fatal("00-prefixed number not normalised")
 	}
 	status, body, _ := h.raw("GET", "/api/v1/contact-imports/"+id+"/errors", token, "", nil)
-	if status != 200 || !strings.Contains(string(body), "not in international format") || !strings.Contains(string(body), "phone number is missing") {
+	if status != 200 || !strings.Contains(string(body), "phone number is not valid") || !strings.Contains(string(body), "phone number is missing") {
 		t.Fatalf("error report: %d %s", status, body)
+	}
+
+	// Numbers as people write them in the company's country, and a consent
+	// column: a yes never overrules the person's own refusal.
+	if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET country = 'TR' WHERE id = $1`, h.tenantID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE contacts SET marketing_consent = 'opted_out', marketing_consent_source = 'keyword', opted_out_at = now() WHERE phone_e164 = '+905550000003'"); err != nil {
+		t.Fatal(err)
+	}
+	imp = uploadCSV(h, token, "yerel.csv", "Telefon,İzin\n0532 555 01 01,Evet\n5325550102,HAYIR\n0532 555 01 03,\n0532 55,evet\n05550000003,evet\n0532 555 01 04,belki\n")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contact-imports/" + imp["id"].(string) + "/start", token: token,
+		body: map[string]any{"mapping": map[string]string{"phone": "Telefon", "consent": "İzin"}, "duplicate_policy": "update"}}), 202, "")
+	if err := h.svc.contacts.Run(h.ctx(), uuid.MustParse(imp["id"].(string))); err != nil {
+		t.Fatal(err)
+	}
+	d = h.do(call{method: "GET", path: "/api/v1/contact-imports/" + imp["id"].(string), token: token}).data()
+	if d["created_count"] != float64(3) || d["updated_count"] != float64(1) || d["failed_count"] != float64(2) {
+		t.Fatalf("local numbers: %v", d)
+	}
+	for phone, want := range map[string]string{"+905325550101": "opted_in", "+905325550102": "opted_out", "+905325550103": "unknown", "+905550000003": "opted_out"} {
+		if h.count("SELECT count(*) FROM contacts WHERE phone_e164 = '"+phone+"' AND marketing_consent = '"+want+"'") != 1 {
+			t.Errorf("%s: consent is not %s", phone, want)
+		}
 	}
 
 	// Skip policy leaves existing contacts untouched.

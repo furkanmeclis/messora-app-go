@@ -4,7 +4,7 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
@@ -29,7 +29,7 @@ AI agents answer the messages your WhatsApp numbers receive using your instructi
 
 ## Before you start: switch AI on
 
-AI is off for a workspace by default. In **Settings → AI settings**, switch on **AI is on**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
+First install the **AI agents** extension from the **Market**. Then check that **AI is on** is switched on in **Settings → AI settings**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
 
 - **Default model**: Messora AI answers without any set-up and is paid with AI credits.
 - **AI disclosure**: how the AI tells customers they are talking to an AI assistant (Turkish and English).
@@ -46,7 +46,7 @@ On the **AI profiles** page, click **New profile**. Each number has at most one 
 
 ### Instructions
 
-The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. There is no separate document upload; write everything the agent needs to know here. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
+The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. Write the most important facts here. For your website, files and longer lists of questions, use the [AI knowledge base](/en/help/ai-knowledge-base): agents search it while they answer. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
 
 Format the text with headings, lists and bold in the **Editor** view, or write it plainly in the **Markdown text** view. Headings and short lists help the agent follow long instructions. Very long texts open in the Markdown view only.
 
@@ -78,13 +78,17 @@ With **Collect information from customers** on, the AI asks only for the fields 
 
 **Allowed actions** limit what the AI may do: **Create contacts**, **Update contact fields**, **Add tags**, **Assign conversations**, **Add internal notes**, and **Automations it may run**.
 
+### Lookups
+
+Under **Lookups** you choose what the AI may look at while it answers. With **Online store** on, it reads products, prices, stock and the customer's own orders in your connected store ([WooCommerce](/en/help/woocommerce)). It only reads, and it shares an order only with the phone number the order was placed with. Its lookups appear on the conversation's **Activity** tab. A reply that looked something up makes more than one AI request, so it uses more credits.
+
 ### Saying it is an AI
 
 **In the first message** (default), **When asked** or **Never**. With "Never" the panel warns you, because customers may think they are talking to a person.
 
 ### Test console
 
-Try the saved profile with sample messages in the **Test console**. You see the reply, the confidence, the intent, the handoff decision and the collected details. Nothing is sent to a customer.
+Try the saved profile with sample messages in the **Test console**. You see the reply, the confidence, the intent, the handoff decision and the collected details. Nothing is sent to a customer. With lookups on, the console uses sample store data.
 
 ## AI in the inbox
 

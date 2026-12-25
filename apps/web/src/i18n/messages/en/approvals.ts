@@ -1,7 +1,7 @@
 const approvals = {
     title: 'Approvals',
     description:
-        'Templates managers and leads create wait here until an owner or admin approves them.',
+        'Message templates created by managers wait here until an owner or admin approves them. Nothing else needs approval.',
     pending: 'Pending',
     decided: 'Decided',
     nonePending: 'No requests are waiting',

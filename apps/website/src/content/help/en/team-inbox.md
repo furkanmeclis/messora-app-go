@@ -4,7 +4,7 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
@@ -25,7 +25,8 @@ The list on the left shows the most recently active conversations first. Search 
 | Filter | Options |
 |---|---|
 | **Status** | **Open**, **Closed**, **All** |
-| **Assignee** | **Everyone**, **Mine**, **Unassigned** |
+| **Assignee** | **Everyone**, **Mine**, **Unassigned**; also one colleague if you see every conversation |
+| **Waiting for a reply** | Open conversations where the customer wrote last, longest wait first |
 | **Unread** | Only conversations with unread messages |
 | **AI** | Conversations **With AI** or **Waiting for a person** (if you use AI agents) |
 
@@ -35,19 +36,19 @@ If [departments](/en/help/departments) are on in your workspace, your department
 
 ## Assignment and status
 
-Use the **Assignee** list at the top of an open conversation to assign it to a teammate or to yourself; **Unassigned** removes the assignment. The assignee is notified.
+**Take it** gives you a conversation nobody has yet. The list at the top of a conversation hands it to a teammate and shows how many open conversations each has; **Unassigned** removes the assignment. The assignee is notified.
 
 - **Close:** close the conversation when it is done. Closed conversations appear under the **Closed** filter.
 - **Reopen:** reopens a closed conversation by hand.
 - When a customer writes to a closed conversation, it reopens by itself.
 
-Every assignment, close and reopen is written to the conversation's **History** and to the audit log. Changing assignment and status needs a role that allows it.
+Every assignment, close and reopen is written to the conversation's **History** and to the audit log. When an agent hands a conversation over, it leaves their own list.
 
 ## Replying
 
 The reply box has three tabs: **Message**, **Template** and **Note**.
 
-On **Message** type free text and click **Send** (or Ctrl+Enter). The paperclip (**Attach a file**) adds an image, video, document or audio:
+On **Message** type free text and click **Send** or press Enter; Shift+Enter starts a new line. An unfinished reply stays as a **Draft** when you leave the conversation. The lightning button or `/` opens the quick replies. The paperclip (**Attach a file**) adds an image, video, document or audio:
 
 - **Upload** picks a file from your computer.
 - **Library** picks a file from your team's media library. About the library: [Media library](/en/help/media-library).
@@ -95,7 +96,9 @@ If you use an AI agent, you can turn on **Note for AI** while writing a note: th
 
 ## Customer panel and tags
 
-The **Customer** panel on the right shows the contact's name, phone, consent and **Tags**. **Open contact** takes you to the contact's page, where you edit tags, groups and custom fields. The **History** section lists assignments, closes and subscription changes in order.
+The **Customer** panel on the right shows the contact's name, phone, consent and **Tags**. You can edit the tags here; **Open contact** takes you to the contact's page for groups and custom fields. The **History** section lists assignments, closes and subscription changes in order.
+
+With a connected online store, the **Orders** tab shows the customer's latest orders, their payment and shipment tracking ([WooCommerce](/en/help/woocommerce)).
 
 If the customer writes a stop word such as "STOP" or "İPTAL", their marketing consent is turned off and this appears in the conversation's history.
 

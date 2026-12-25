@@ -2,10 +2,15 @@
 
 import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
-import { FolderPlus, Pencil, UsersRound } from 'lucide-react';
+import {
+    ExternalLink,
+    FolderPlus,
+    Pencil,
+    Trash2,
+    UsersRound,
+} from 'lucide-react';
 import { FormStatus, TextField, fieldError } from '@/components/forms';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import {
     Dialog,
     DialogContent,
@@ -21,7 +26,11 @@ import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useNumbers, useT } from '@/i18n/client';
 import type { ActionResult, ContactGroup } from '@/lib/types';
 import { deleteGroupAction, saveGroupAction } from '../actions';
-import { ConfirmDelete } from '../confirm-delete';
+import { FormButtons } from '../form-buttons';
+import { RowActions } from '../row-actions';
+import { useConfirm } from '@/components/confirm';
+import { notify } from '@/components/notify';
+import type { MenuGroup } from '@/components/context-menu';
 import { useSubmit } from '../use-submit';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
@@ -35,35 +44,31 @@ function OpenFromQuery({ open }: { open: (o: boolean) => void }) {
 
 export function GroupDialog({
     group,
+    onClose,
     second = false,
 }: {
+    /** The group to edit: the dialog is open until onClose. */
     group?: ContactGroup;
+    onClose?: () => void;
     /** Another "new" button on the page (the empty table's): only the
      * heading's answers the shortcut and ?new=1. */
     second?: boolean;
 }) {
     const t = useT();
-    const [open, setOpen] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const open = !!group || creating;
+    const setOpen = (o: boolean) =>
+        group ? !o && onClose?.() : setCreating(o);
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            {!group && !second && <OpenFromQuery open={setOpen} />}
-            <DialogTrigger asChild>
-                {group ? (
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('contacts.groups.editLabel', {
-                            name: group.name,
-                        })}
-                    >
-                        <Pencil />
-                    </Button>
-                ) : (
+            {!group && !second && <OpenFromQuery open={setCreating} />}
+            {!group && (
+                <DialogTrigger asChild>
                     <Button shortcut={second ? undefined : 'n'}>
                         <FolderPlus /> {t('contacts.groups.new')}
                     </Button>
-                )}
-            </DialogTrigger>
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
@@ -101,7 +106,7 @@ function GroupForm({
     }, [state, onDone]);
     const descError = fieldError(state, 'description');
     return (
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} noValidate className="space-y-4">
             <FormStatus state={state?.ok ? null : state} />
             <FieldGroup>
                 <TextField
@@ -109,7 +114,6 @@ function GroupForm({
                     name="name"
                     required
                     autoFocus
-                    maxLength={120}
                     defaultValue={group?.name}
                     error={fieldError(state, 'name')}
                 />
@@ -132,12 +136,11 @@ function GroupForm({
                     )}
                 </Field>
             </FieldGroup>
-            <Button type="submit" className="w-full" disabled={pending}>
-                {pending && <Spinner />}
+            <FormButtons pending={pending}>
                 {group
                     ? t('contacts.groups.save')
                     : t('contacts.groups.create')}
-            </Button>
+            </FormButtons>
         </form>
     );
 }
@@ -153,109 +156,139 @@ export function GroupTable({
     const { number: fmt } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
+    const ask = useConfirm();
+    const [editing, setEditing] = useState<ContactGroup | null>(null);
+    const menu = (g: ContactGroup): MenuGroup[] => [
+        [
+            {
+                id: 'open',
+                label: t('contacts.bulk.open'),
+                icon: ExternalLink,
+                run: () => router.push(`/contacts/groups/${g.id}`),
+            },
+            {
+                id: 'contacts',
+                label: t('contacts.segments.show'),
+                icon: UsersRound,
+                run: () => router.push(`/contacts?group_id=${g.id}`),
+            },
+        ],
+        canManage
+            ? [
+                  {
+                      id: 'edit',
+                      label: t('common.edit'),
+                      icon: Pencil,
+                      run: () => setEditing(g),
+                  },
+                  {
+                      id: 'delete',
+                      label: t('common.delete'),
+                      icon: Trash2,
+                      danger: true,
+                      run: async () => {
+                          if (
+                              await ask({
+                                  destructive: true,
+                                  title: t('contacts.groups.deleteTitle', {
+                                      name: g.name,
+                                  }),
+                                  description: t('contacts.groups.deleteBody'),
+                                  confirmLabel: t(
+                                      'contacts.groups.deleteConfirm',
+                                  ),
+                              })
+                          )
+                              notify(await deleteGroupAction(g.id));
+                      },
+                  },
+              ]
+            : [],
+    ];
     return (
-        <ClientDataTable
-            rows={groups}
-            rowId={(g) => g.id}
-            storageKey="groups"
-            initialSort="name"
-            searchText={(g) => `${g.name} ${g.description}`}
-            searchPlaceholder={t('table.search')}
-            empty={
-                <TableEmpty
-                    icon={UsersRound}
-                    title={t('contacts.groups.empty')}
-                    hint={
-                        canManage
-                            ? t('contacts.groups.emptyHintManage')
-                            : t('contacts.groups.emptyHint')
-                    }
-                >
-                    {canManage && <GroupDialog second />}
-                </TableEmpty>
-            }
-            columns={[
-                {
-                    id: 'name',
-                    header: t('contacts.fields.name'),
-                    hideable: false,
-                    sortValue: (g) => g.name,
-                    cell: (g) => (
-                        <div className="min-w-0">
-                            <Link
-                                href={`/contacts/groups/${g.id}`}
-                                className="font-medium hover:underline"
-                            >
-                                {g.name}
-                            </Link>
-                            {g.description && (
-                                <div className="max-w-md truncate text-xs text-muted-foreground">
-                                    {g.description}
-                                </div>
-                            )}
-                        </div>
-                    ),
-                },
-                {
-                    id: 'members',
-                    header: t('contacts.groups.members'),
-                    className: 'text-right',
-                    sortValue: (g) => g.member_count,
-                    cell: (g) => (
-                        <Link
-                            href={`/contacts?group_id=${g.id}`}
-                            className="tabular-nums hover:underline"
-                            aria-label={t('contacts.groups.showMembers', {
-                                count: g.member_count,
-                                name: g.name,
-                            })}
-                        >
-                            {fmt(g.member_count)}
-                        </Link>
-                    ),
-                },
-                {
-                    id: 'created',
-                    header: t('contacts.groups.created'),
-                    sortValue: (g) => g.created_at,
-                    cell: (g) => (
-                        <span className="text-sm whitespace-nowrap text-muted-foreground">
-                            {formatDateTime(g.created_at)}
-                        </span>
-                    ),
-                },
-            ]}
-            rowActions={
-                canManage
-                    ? (g) => (
-                          <span className="whitespace-nowrap">
-                              <GroupDialog group={g} />
-                              <ConfirmDelete
-                                  label={t('contacts.groups.deleteLabel', {
-                                      name: g.name,
-                                  })}
-                                  title={t('contacts.groups.deleteTitle', {
-                                      name: g.name,
-                                  })}
-                                  description={t('contacts.groups.deleteBody')}
-                                  confirm={t('contacts.groups.deleteConfirm')}
-                                  action={() => deleteGroupAction(g.id)}
-                              />
-                          </span>
-                      )
-                    : undefined
-            }
-            rowMenu={(g) => [
-                [
+        <>
+            {editing && (
+                <GroupDialog group={editing} onClose={() => setEditing(null)} />
+            )}
+            <ClientDataTable
+                rows={groups}
+                rowId={(g) => g.id}
+                storageKey="groups"
+                initialSort="name"
+                searchText={(g) => `${g.name} ${g.description}`}
+                searchPlaceholder={t('table.search')}
+                empty={
+                    <TableEmpty
+                        icon={UsersRound}
+                        title={t('contacts.groups.empty')}
+                        hint={
+                            canManage
+                                ? t('contacts.groups.emptyHintManage')
+                                : t('contacts.groups.emptyHint')
+                        }
+                    >
+                        {canManage && <GroupDialog second />}
+                    </TableEmpty>
+                }
+                columns={[
                     {
-                        id: 'open',
-                        label: g.name,
-                        icon: UsersRound,
-                        run: () => router.push(`/contacts/groups/${g.id}`),
+                        id: 'name',
+                        header: t('contacts.fields.name'),
+                        hideable: false,
+                        sortValue: (g) => g.name,
+                        cell: (g) => (
+                            <div className="min-w-0">
+                                <Link
+                                    href={`/contacts/groups/${g.id}`}
+                                    title={g.name}
+                                    className="block max-w-52 truncate font-medium hover:underline lg:max-w-md"
+                                >
+                                    {g.name}
+                                </Link>
+                                {g.description && (
+                                    <div className="max-w-52 truncate text-xs text-muted-foreground lg:max-w-md">
+                                        {g.description}
+                                    </div>
+                                )}
+                            </div>
+                        ),
                     },
-                ],
-            ]}
-            onRowClick={(g) => router.push(`/contacts/groups/${g.id}`)}
-        />
+                    {
+                        id: 'members',
+                        header: t('contacts.groups.members'),
+                        className: 'text-right',
+                        sortValue: (g) => g.member_count,
+                        cell: (g) => (
+                            <Link
+                                href={`/contacts?group_id=${g.id}`}
+                                className="tabular-nums hover:underline"
+                                aria-label={t('contacts.groups.showMembers', {
+                                    count: g.member_count,
+                                    name: g.name,
+                                })}
+                            >
+                                {fmt(g.member_count)}
+                            </Link>
+                        ),
+                    },
+                    {
+                        id: 'created',
+                        header: t('contacts.groups.created'),
+                        sortValue: (g) => g.created_at,
+                        cell: (g) => (
+                            <span className="text-sm whitespace-nowrap text-muted-foreground">
+                                {formatDateTime(g.created_at)}
+                            </span>
+                        ),
+                    },
+                ]}
+                rowActions={(g) => (
+                    <RowActions name={g.name} groups={menu(g)} />
+                )}
+                rowMenu={menu}
+                rowLabel={(g) => g.name}
+                onRowClick={(g) => router.push(`/contacts/groups/${g.id}`)}
+            />
+        </>
     );
 }

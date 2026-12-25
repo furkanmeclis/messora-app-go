@@ -27,10 +27,13 @@ export const tryMe = cache(async (): Promise<MeResult> => {
     } catch (err) {
         if (
             err instanceof ApiError &&
-            (err.status === 401 || err.code === 'TENANT_SUSPENDED')
+            (err.status === 401 ||
+                err.code === 'TENANT_SUSPENDED' ||
+                err.code === 'TENANT_NOT_FOUND')
         ) {
             // A suspended workspace signs everyone out; its sign-in page
-            // says why.
+            // says why. A deleted one does too: the proxy's own page for an
+            // unknown address follows once its answer is 30 seconds old.
             return { me: null, reason: 'invalid' };
         }
         return { me: null, reason: 'error', error: err };
@@ -65,9 +68,9 @@ export function can(me: Me, permission: string): boolean {
     return me.permissions.includes(permission);
 }
 
-/** Like requireMe, but also requires a permission (404 otherwise). */
+/** Like requireMe, but also requires a permission (else a page says so). */
 export async function requirePermission(permission: string): Promise<Me> {
     const me = await requireMe();
-    if (!can(me, permission)) redirect('/');
+    if (!can(me, permission)) redirect('/no-access');
     return me;
 }

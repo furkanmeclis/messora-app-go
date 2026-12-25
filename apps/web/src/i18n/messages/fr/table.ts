@@ -10,6 +10,7 @@ const table: Messages['table'] = {
     selectAll: 'Tout sélectionner sur cette page',
     selectRow: 'Sélectionner la ligne',
     selected: '{count} sélectionné(s)',
+    toActions: 'Aller aux actions pour la sélection',
     selectedAll: 'Les {count} sont sélectionnés',
     selectAllMatching: 'Sélectionner les {count} résultats',
     pageSelected: 'Les {count} éléments de cette page sont sélectionnés.',
@@ -43,5 +44,7 @@ const table: Messages['table'] = {
     bulkNothing:
         'Rien à modifier : les éléments sélectionnés correspondent déjà.',
     keyboard: 'Maj-clic pour sélectionner une plage · Échap pour effacer',
+    selectNamed: 'Sélectionner {name}',
+    actionsFor: 'Actions pour {name}',
 };
 export default table;

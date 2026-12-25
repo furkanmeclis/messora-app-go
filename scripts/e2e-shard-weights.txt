@@ -44,6 +44,7 @@ settings-nav.spec.ts 10
 shared-host.spec.ts 9
 signup.spec.ts 3
 status-page.spec.ts 2
+stores.spec.ts 40
 support-inbound.spec.ts 4
 support.spec.ts 23
 tech-provider.spec.ts 59

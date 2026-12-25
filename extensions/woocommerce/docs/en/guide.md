@@ -45,6 +45,25 @@ Use the order's details in messages and template variables: `{{event:order_numbe
 
 The step's result is logged by Messora; the run does not wait for it.
 
+## Products and orders
+
+After a store is connected, Messora reads its products and the orders of the last 180 days. This runs in the background, page by page and within 60 requests a minute, so a large catalogue can take an hour or longer. Afterwards webhooks bring every change at once, and Messora checks every 15 minutes for changes a webhook missed. Once a week it reads all products again and removes the ones your store no longer has.
+
+Of an order Messora keeps the number, status, products, totals, payment method, tracking and the phone number, for two years at most. It does not keep names, addresses or notes with the order.
+
+Changes between two checks need WooCommerce 5.8 or newer; with an older version every check reads the whole list.
+
+**Store page** on the connection shows how this goes: the last update, how many products and orders are stored, and any error. **Sync again** there reads everything again. In the inbox, the **Orders** tab beside a conversation shows that customer's orders.
+
+### Answers from the AI
+
+Turn on **Lookups → Online store** in the AI profile. The AI can then answer questions such as "Where is my order?" or "Is this in stock in size M?":
+
+- An order is given only when its phone number is the one the customer writes from. For any other order the AI says that it cannot share it and offers a person of your team.
+- The AI only reads. It cannot cancel, change or refund an order.
+- When your store does not answer, the AI does not guess: it uses the order as Messora last read it or hands the conversation over.
+- Hidden and unpublished products are not offered.
+
 ## Ready-made messages
 
 Installing adds four WhatsApp template **drafts** and four automations that use them. The automations start **disabled**:

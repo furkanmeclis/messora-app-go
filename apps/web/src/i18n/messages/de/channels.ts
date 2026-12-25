@@ -194,7 +194,7 @@ const channels: Messages['channels'] = {
         title: 'Sendekapazität pro Nummer',
         description:
             'Nummern mit sendenden oder wartenden Kampagnen: die aktuelle Rate gegenüber der Obergrenze von Meta, der Anteil für Kampagnen und das Nachrichtenlimit.',
-        line: '{rate} von {ceiling} Nachr./s · Kampagnen erhalten {capacity}/s',
+        line: '{rate} von {ceiling} Nachr./s · Kampagnen erhalten {capacity}',
         limit: 'Nachrichtenlimit {used}/{limit} in 24 Std.',
         noLimit: 'Kein Nachrichtenlimit',
     },
@@ -427,9 +427,19 @@ const channels: Messages['channels'] = {
             trace: 'Trace-ID (für den Support)',
         },
         tp: {
+            numberTitle:
+                'Wird diese Nummer gerade auf einem Telefon in WhatsApp genutzt?',
+            numberBody:
+                'Vor dem Verbinden müssen Sie das Konto in der App löschen. Danach funktioniert die Nummer dort nicht mehr, und WhatsApp löscht die Chats samt Sicherung. Exportieren Sie wichtige Chats vorher oder nehmen Sie eine zweite Nummer: Jeder Anschluss, der SMS oder Anrufe empfängt, genügt, auch das Festnetz.',
+            more: 'Gebühren, Berechtigungen und PIN',
+            connectAnother: 'Weitere Nummer verbinden',
+            askSupport: 'Schreiben Sie unserem Support',
+            successNumber:
+                'Nachrichten an {phone} kommen ab jetzt in Ihrem Posteingang an.',
+            paymentMethodLink: 'WhatsApp Manager öffnen',
             title: 'Mit Meta verbinden',
             description:
-                'Verbinden Sie Ihr WhatsApp-Business-Konto und Ihre Nummer über die Meta-App von Messora. Das Fenster von Meta öffnet sich: Sie melden sich mit Facebook an, wählen oder erstellen Ihr Unternehmen, Ihr WhatsApp-Business-Konto und Ihre Nummer und verifizieren die Nummer. Keine Meta-App, App-ID oder Token nötig.',
+                'Verbinden Sie Ihre WhatsApp-Nummer im Fenster von Meta: Melden Sie sich mit Facebook an, wählen Sie Unternehmen und Nummer und geben Sie den erhaltenen Code ein.',
             permissionsTitle: 'Was Sie Messora gewähren',
             scopes: {
                 whatsapp_business_management:
@@ -451,7 +461,7 @@ const channels: Messages['channels'] = {
             pinLabel: '6-stellige PIN',
             pinInvalid: 'Die PIN hat 6 Ziffern.',
             pinShown:
-                'Messora hat für diese Nummer die PIN {pin} festgelegt. Bewahren Sie sie sicher auf; sie wird nur jetzt angezeigt.',
+                'Die PIN Ihrer Nummer. Sie brauchen sie, wenn Sie die Nummer später umziehen, und sie wird nur jetzt angezeigt: Bitte notieren Sie sie.',
             pinCopy: 'PIN kopieren',
             pinCopied: 'PIN kopiert',
             connect: 'Mit Meta verbinden',
@@ -460,7 +470,7 @@ const channels: Messages['channels'] = {
                 'Das Fenster von Meta konnte nicht geladen werden. Stellen Sie sicher, dass der Browser facebook.com nicht blockiert, und versuchen Sie es erneut.',
             popupOpen: 'Schließen Sie die Schritte im Fenster von Meta ab…',
             cancelledByUser:
-                'Das Fenster von Meta wurde vor dem Ende geschlossen (bei {step}). Es wurde nichts verbunden.',
+                'Das Fenster von Meta wurde geschlossen, es wurde nichts verbunden. Sie können es jederzeit erneut versuchen. Kommen Sie nicht weiter?',
             noNumber: 'Im Fenster von Meta wurde keine Telefonnummer gewählt.',
             metaError: 'Meta hat einen Fehler gemeldet: {message}',
             coexistence:
@@ -525,7 +535,7 @@ const channels: Messages['channels'] = {
             },
             success: '{name} ist verbunden.',
             paymentMethod:
-                'Letzter Schritt: Fügen Sie im WhatsApp Manager Ihre eigene Zahlungsmethode hinzu (Zahlungsmethode hinzufügen). Die Nachrichtengebühren stellt Meta Ihrem WhatsApp Business-Konto in Rechnung, nicht Messora.',
+                'Um Nachrichtenvorlagen zu senden, hinterlegen Sie im WhatsApp Manager Ihre Zahlungsmethode; diese Gebühren berechnet Meta, nicht Messora.',
             failed: 'Die Verbindung wurde bei „{step}“ abgebrochen.',
             retry: 'Erneut versuchen',
             retryWithMeta: 'Erneut mit Meta verbinden',

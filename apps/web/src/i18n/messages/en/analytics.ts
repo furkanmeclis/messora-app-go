@@ -1,7 +1,7 @@
 const analytics = {
     title: 'Analysis center',
     description:
-        'What Meta reported and what Messora calculated, side by side. Counters update live.',
+        'Results from sending to reply, and the message cost. Orders and revenue are not measured; follow sales in your own system.',
     tabs: {
         overview: 'Overview',
         cost: 'Cost',
@@ -11,12 +11,12 @@ const analytics = {
         reports: 'Reports',
     },
     source: {
-        meta: 'Meta',
-        system: 'System calculation',
+        meta: 'Reported by Meta',
+        system: 'Calculated by Messora',
         metaHint:
-            'Reported by Meta (delivery statuses, errors, pricing category).',
+            'Delivery statuses, errors and the pricing category come from Meta.',
         systemHint:
-            'Calculated by Messora (audience, replies, reactions, opt-outs, forecasts, rate-card costs).',
+            'Audience, replies, reactions, opt-outs, forecasts and costs from your rate card are Messora’s calculation.',
     },
     metrics: {
         audience: 'Audience',
@@ -34,9 +34,10 @@ const analytics = {
         negative: 'Negative',
         neutral: 'Neutral',
         opted_out: 'Opted out',
-        err_131048: '131048 spam rate limit',
-        err_131049: '131049 ecosystem limit',
-        err_131050: '131050 stopped marketing',
+        err_131048: 'Sending limited by Meta: reported as spam (131048)',
+        err_131049:
+            'Not delivered by Meta: too many marketing messages (131049)',
+        err_131050: 'Stopped marketing in WhatsApp (131050)',
     },
     rates: {
         title: 'Rates',
@@ -50,11 +51,13 @@ const analytics = {
     },
     funnel: {
         title: 'From audience to reply',
-        hint: 'Percentages are of the audience.',
+        hint: 'Bars compare with the audience. Percentages: sent of eligible, delivered of sent, read and replied of delivered.',
     },
     reactions: {
         title: 'Responses',
         empty: 'No responses yet.',
+        unclassified:
+            '1 reply is not classified yet|{count} replies are not classified yet',
     },
     hourly: {
         title: 'Hour by hour',
@@ -64,6 +67,7 @@ const analytics = {
         replied: 'Replied',
         failed: 'Failed',
         empty: 'Nothing sent yet.',
+        hour: 'Hour',
     },
     reactionMap: {
         title: 'Positive / negative mapping',
@@ -97,23 +101,25 @@ const analytics = {
         aiUsageCredits:
             '{requests} AI requests · {conversations} conversations',
         credits: '{credits} AI credits',
-        total: 'Operating cost (Meta + AI)',
-        estimate: 'Per-message estimate',
-        estimateHint:
-            'Meta’s pricing category of each message × your imported rate card.',
-        priced: '{count} priced messages',
-        unpriced: '{count} billable messages are not in the rate card',
+        total: 'Total cost (Meta + AI)',
+        estimate: 'Meta cost (estimated total)',
+        estimateHint: 'Each charged message × the price in your rate card.',
+        priced: '{priced} of {total} sent messages are priced.',
+        unpriced:
+            '1 message has no price in the rate card.|{count} messages have no price in the rate card.',
         byCategory: 'By pricing category',
         category: 'Category',
         type: 'Type',
         messages: 'Messages',
         amount: 'Amount',
-        reconciled: 'Meta’s reconciled cost (pricing analytics)',
+        reconciled: 'Daily cost Meta reported for the number',
         reconciledHint:
             'Meta’s own daily totals for the sending number on the campaign’s days. They include every message of the number, not only this campaign’s.',
         noReconciled: 'Meta has not reported these days yet.',
         day: 'Day',
-        volume: 'Volume',
+        volume: 'Messages',
+        unknown: 'Unknown',
+        atLeast: 'At least {amount}',
     },
     quality: {
         numberQuality: 'Number quality',
@@ -164,18 +170,19 @@ const analytics = {
         finish: 'Estimated finish',
         noCapacity: 'No capacity on the number right now.',
         share: 'Share of the number',
-        sharePerSecond: '{rate}/s of {capacity}/s campaign capacity',
-        others: '{count} other running campaigns share the number.',
+        sharePerSecond:
+            'Sending at {rate}; the number has {capacity} for campaigns.',
+        others: '1 other running campaign shares the number.|{count} other running campaigns share the number.',
         windows:
             '{remaining} more new customers can be messaged today: sending needs {windows} 24-hour windows.',
         limitFits: 'Fits the messaging limit ({remaining} left).',
         noLimit: 'No messaging limit.',
         cost: 'Estimated Meta cost',
         notInRateCard:
-            '1 recipient: not in the rate card|{count} recipients: not in the rate card',
-        free: '{count} free (utility inside an open window, before 2026-10-01)',
+            'No price in the rate card for 1 recipient.|No price in the rate card for {count} recipients.',
+        free: '{count} free: a 24-hour conversation is open',
         costHint:
-            'Recipient country × template category × the rate card valid at the start. Since 2026-10-01 utility templates inside an open window are charged.',
+            'From your rate card, by the recipient’s country and the template’s category. Meta charges delivered messages only.',
         rates: 'Expected performance',
         insufficient:
             'Not enough history to forecast performance: {campaigns}/{campaignsNeeded} completed campaigns and {recipients}/{recipientsNeeded} recipients with this template category.',
@@ -239,6 +246,8 @@ const analytics = {
         reaction: 'Reaction',
         setReaction: 'Label',
         clearReaction: 'Clear label',
+        noReaction: 'not set',
+        reactionOf: 'Reaction: {value}, {name}',
         manual: 'manual',
         system: 'system',
         empty: 'No recipient matches.',
@@ -263,6 +272,7 @@ const analytics = {
             sent: 'Sent',
             delivered: 'Delivered',
             read: 'Read',
+            read_no_reply: 'Read, no reply',
             failed: 'Failed',
             pending: 'Pending',
             unknown: 'Unknown',
@@ -274,14 +284,10 @@ const analytics = {
             negative: 'Negative',
             neutral: 'Neutral',
             opted_out: 'Opted out',
-            temporary: 'Temporary error',
-            rejected_by_meta: 'Rejected (class)',
-            ecosystem_limit: 'Ecosystem limit',
-            undeliverable: 'Undeliverable',
-            permanent: 'Permanent error',
-            never_sent: 'Never sent',
-            user_stopped_marketing: 'Stopped marketing',
-            blocked_by_consent: 'Blocked by consent',
+        },
+        failures: {
+            title: 'Why it did not arrive',
+            people: '1 person|{count} people',
         },
     },
     reports: {
@@ -312,10 +318,11 @@ const analytics = {
         resumeWarning:
             'Campaign protection paused this campaign. Resuming without fixing the cause can lower the number’s quality or get the account restricted.',
         rules: {
-            error_131048: 'Meta reported its spam rate limit (131048).',
+            error_131048:
+                'Meta limited sending because your messages were reported as spam (131048).',
             account_restriction: 'Meta restricted the account ({event}).',
             ecosystem_rate:
-                '{rate}% of the last {attempts} sends hit 131049/131050 (threshold {threshold}%).',
+                '{rate}% of the last {attempts} sends did not arrive: people got too many marketing messages or stopped marketing (131049/131050, threshold {threshold}%).',
             opt_out_rate:
                 '{rate}% of the last {attempts} sends opted out (threshold {threshold}%).',
             number_quality: 'The number’s quality is {quality}.',
@@ -326,18 +333,20 @@ const analytics = {
     settings: {
         title: 'Campaign protection',
         description:
-            'Pause running campaigns automatically when Meta’s aggregate spam and quality signals cross these thresholds.',
+            'Pauses a running campaign automatically when Meta reports spam or falling quality, so your number is not restricted.',
         enabled: 'Protect running campaigns',
-        stop131048: 'Stop at once on 131048 (spam rate limit)',
+        stop131048:
+            'Stop at once when Meta limits sending because of spam reports (code 131048)',
         stopRestriction: 'Stop when Meta restricts the account',
-        window: 'Window (latest sends)',
-        minAttempts: 'Minimum sends before rates count',
-        ecosystemRate: '131049 + 131050 rate above (%)',
-        optOutRate: 'Opt-out rate above (%)',
+        window: 'Number of latest messages to look at',
+        minAttempts: 'Messages sent before the rates below count',
+        ecosystemRate:
+            'Stop when Meta holds back more than this share as unwanted marketing (%, codes 131049 and 131050)',
+        optOutRate: 'Stop when more than this share opts out (%)',
         qualityStop: 'Stop when quality drops to',
         quality: { red: 'Red', yellow: 'Yellow or red', off: 'Never' },
         templatePaused: 'Stop when Meta pauses or disables the template',
-        attribution: 'Attribution window (days)',
+        attribution: 'Days a reply still counts for a campaign',
         attributionHint:
             'Replies and opt-outs count for the campaign that reached the customer last, until the next campaign reaches them or this many days pass.',
         save: 'Save',

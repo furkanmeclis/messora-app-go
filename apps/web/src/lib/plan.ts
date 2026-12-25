@@ -22,6 +22,9 @@ export const PLAN_LIMIT_KEYS = [
     'ai_credits_per_month',
     'api_calls_per_month',
     'storage_bytes',
+    'knowledge_sources',
+    'knowledge_pages',
+    'knowledge_text_bytes',
     'webhook_endpoints',
     'webhook_deliveries_per_minute',
     'campaign_messages_per_second',
@@ -44,6 +47,21 @@ export function hasFeature(me: MeLike, feature: PlanFeature): boolean {
     const plan = me.tenant?.plan;
     if (!plan) return true;
     return plan.features.includes(feature);
+}
+
+/** Limits counted in bytes. */
+export const isBytes = (key: string) => key.endsWith('_bytes');
+/**
+ * The plan a change request starts with: the next larger one, or the
+ * largest below when the workspace is on the top plan.
+ */
+export function nextPlan<T extends { key: string; sort_order: number }>(
+    plans: readonly T[],
+    current: string,
+): T | undefined {
+    const sorted = [...plans].sort((a, b) => a.sort_order - b.sort_order);
+    const i = sorted.findIndex((p) => p.key === current);
+    return sorted[i + 1] ?? sorted[i - 1];
 }
 
 /** Share of a limit in use, 0–100 (0 for unlimited limits). */

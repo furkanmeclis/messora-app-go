@@ -583,6 +583,7 @@ export function valuesFromParams(
     out.buttons = sparse(p.buttons);
     out.fallback = { ...(p.fallback ?? {}) };
     out.media = p.header_media;
+    out.mediaPreview = libraryPreview(p.header_media);
     if (p.location)
         out.location = {
             latitude: p.location.latitude,
@@ -596,6 +597,7 @@ export function valuesFromParams(
         body: toRecord(c.body, shape.cards[k]?.bodyVars ?? [], shape.named),
         buttons: sparse(c.buttons),
         media: c.header_media,
+        mediaPreview: libraryPreview(c.header_media),
     }));
     out.otp = p.otp_code ?? '';
     out.flowToken = p.flow?.flow_token ?? '';
@@ -603,6 +605,29 @@ export function valuesFromParams(
         ? JSON.stringify(p.flow.flow_action_data)
         : '';
     return out;
+}
+
+/** Named by the offer screen: offer_<title>_<MMDD>_<HHMM>. */
+export const isOfferTemplate = (x: { name: string }) =>
+    /^offer_.+_\d{4}_\d{4}$/.test(x.name);
+
+/** A template as people know it: an offer's own by the offer's title. */
+export function templateTitle(
+    x: { id: string; name: string },
+    offers: { title: string; template_id?: string | null }[] | null,
+): string {
+    return (
+        (isOfferTemplate(x) &&
+            offers?.find((o) => o.template_id === x.id)?.title) ||
+        x.name
+    );
+}
+
+/** A stored library file's picture or video (uploads to Meta have none). */
+function libraryPreview(m: CampaignParams['header_media']): string | undefined {
+    return m?.asset_id && m.type !== 'document'
+        ? `/bff/library/${m.asset_id}`
+        : undefined;
 }
 
 /** The Flow data object, or undefined when the text is not a JSON object. */
@@ -799,4 +824,9 @@ export function remaining(
         minutes: minutes % 60,
         ended: left === 0,
     };
+}
+
+/** Meta sends "NONE" as the reason of a template it did not reject. */
+export function isRejection(reason: string | null | undefined): boolean {
+    return !!reason && reason.toUpperCase() !== 'NONE';
 }

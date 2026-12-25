@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Il Suo piano, cosa include e quanto ne utilizza lo spazio di lavoro.',
     current: 'Piano attuale',
     defaultPlan: 'Piano predefinito',
-    trialUntil: 'Prova fino al {date}',
+    trialUntil:
+        'La Sua prova termina il {date} (ancora {count} giorno).|La Sua prova termina il {date} (ancora {count} giorni).',
+    trialEnd:
+        'Senza un piano pagato lo spazio di lavoro diventa poi di sola lettura: potrà ancora vedere ed esportare i Suoi dati, ma gli invii si fermano.',
     overridden: 'Limiti personalizzati',
     overriddenHint:
         'Messora ha impostato limiti specifici per questo spazio di lavoro.',
@@ -21,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilizzo',
     usageHint:
-        'Le chiamate API e i crediti IA si azzerano ogni mese (UTC). Oltre un limite nulla si ferma, ma non è possibile aggiungere altro.',
+        'Le chiamate API e i crediti IA ripartono ogni mese (UTC). Raggiunto un limite, ciò che ha già continua a funzionare, ma non può aggiungere altro. Finite le chiamate API o i crediti IA del mese, le richieste API e le risposte IA si fermano fino al mese successivo.',
     unlimited: 'Illimitato',
     fairUse: 'Illimitato (uso corretto)',
     of: '{used} di {limit}',
@@ -33,6 +36,9 @@ const plans: Messages['plans'] = {
         ai_agents: 'Agenti IA',
         automation_flows: 'Flussi di automazione attivi',
         storage_bytes: 'Spazio di archiviazione',
+        knowledge_sources: 'Fonti della base di conoscenza',
+        knowledge_pages: 'Pagine web della base di conoscenza',
+        knowledge_text_bytes: 'Testo della base di conoscenza',
         webhook_endpoints: 'Endpoint webhook',
         contacts: 'Contatti',
     },
@@ -44,6 +50,9 @@ const plans: Messages['plans'] = {
         ai_credits_per_month: 'Crediti IA / mese',
         api_calls_per_month: 'Chiamate API / mese',
         storage_bytes: 'Spazio di archiviazione',
+        knowledge_sources: 'Fonti della base di conoscenza',
+        knowledge_pages: 'Pagine web della base di conoscenza',
+        knowledge_text_bytes: 'Testo della base di conoscenza',
         webhook_endpoints: 'Endpoint webhook',
         webhook_deliveries_per_minute: 'Consegne webhook / minuto',
         campaign_messages_per_second: 'Messaggi di campagna / secondo',
@@ -55,7 +64,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'L’API pubblica non fa parte di questo piano.',
     credits: {
         title: 'Crediti IA questo mese',
-        hint: 'L’IA con le chiavi di Messora consuma crediti; le Sue chiavi (Enterprise) no.',
+        hint: 'Ogni richiesta all’IA consuma crediti; le conversazioni lunghe ne consumano di più. A zero le risposte IA si fermano e le conversazioni passano al Suo team.',
         remaining: '{remaining} di {granted} crediti rimanenti',
         usedThisMonth: '{used} crediti usati questo mese',
         resets: 'Si azzera il {date}',
@@ -73,6 +82,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Incluso',
     notIncluded: 'Non incluso',
+    notInstalled: 'Incluso, non ancora installato',
+    notActive: 'Incluso, al momento non attivo',
     features: {
         custom_smtp: {
             name: 'Server SMTP proprio',
@@ -171,9 +182,11 @@ const plans: Messages['plans'] = {
     yourPlan: 'Il Suo piano',
     change: {
         button: 'Cambia piano',
-        title: 'Cambia piano',
+        title: 'Richiedi un cambio di piano',
         description:
-            'Ci indichi quale piano desidera. Messora La contatterà e cambierà il piano; la fatturazione self-service arriverà in seguito.',
+            'Scelga il piano desiderato; Messora La contatterà. Per passare senza attendere, acquisti il piano nella pagina Fatturazione.',
+        trial: 'La richiesta non modifica la data di fine della Sua prova.',
+        billing: 'Vai alla fatturazione',
         plan: 'Piano',
         cycle: 'Fatturazione',
         message: 'Messaggio (facoltativo)',
@@ -182,12 +195,13 @@ const plans: Messages['plans'] = {
         submit: 'Invia richiesta',
         sent: 'Richiesta inviata. La ricontatteremo a breve.',
         open: 'Cambio di piano richiesto: {plan} ({cycle}) il {date}. La ricontatteremo a breve.',
+        ask: 'Invia una richiesta',
     },
     upgrade: {
         title: 'Non incluso nel Suo piano',
         hint: '{feature} non fa parte del Suo piano.',
         link: 'Vedi i piani',
-        limit: 'Il Suo piano consente {limit} {resource}; ne ha {current}.',
+        limit: 'Ha raggiunto il limite del Suo piano ({resource}: {current} di {limit}).',
         limitAdded: 'Nuovi contatti in questa campagna: {added}.',
         limitShort: 'Il limite del Suo piano per {resource} è stato raggiunto.',
         market: 'Installi dal Market',
@@ -230,6 +244,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Il Suo server SMTP non ha funzionato il {date} ({error}); l’e-mail è stata inviata dal mittente di Messora.',
         saved: 'Impostazioni e-mail salvate.',
+        replyToInvalid:
+            'Inserisca un indirizzo e-mail completo, per esempio info@example.com.',
     },
     ai: {
         storedUnused:
@@ -313,6 +329,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motivo',
             granted_: 'Crediti concessi.',
             submitGrant: 'Concedi',
+            assignTitle: 'Cambiare il piano da {from} a {to}?',
+            assignText:
+                'I nuovi limiti e le nuove funzioni valgono subito. Il periodo in corso, la prova e le proforma aperte restano invariati; il nuovo prezzo vale dalla prossima proforma. La modifica viene scritta nel registro di audit dell’azienda.',
         },
         limits: {
             title: 'Limiti propri',
@@ -392,6 +411,8 @@ const plans: Messages['plans'] = {
             none: 'Nessuno',
             settingsSaved: 'Impostazioni IA salvate.',
             example: 'Esempio: una chiamata da $0.002 = {credits} crediti.',
+            noneWarning:
+                'Senza un fornitore predefinito, le risposte dell’IA restano disattivate in tutti gli spazi.',
         },
         email: {
             title: 'Mittente e-mail',

@@ -596,7 +596,7 @@ func (q *Queries) SetWindowWarned(ctx context.Context, arg SetWindowWarnedParams
 }
 
 const windowsClosing = `-- name: WindowsClosing :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations
 WHERE status = 'open' AND assignee_id IS NOT NULL AND last_inbound_at IS NOT NULL
   AND last_inbound_at <= $1 AND last_inbound_at > $2
   AND (window_warned_at IS NULL OR window_warned_at < last_inbound_at)
@@ -651,6 +651,7 @@ func (q *Queries) WindowsClosing(ctx context.Context, arg WindowsClosingParams) 
 			&i.RoutedAt,
 			&i.RoutingResumedAt,
 			&i.WindowWarnedAt,
+			&i.WaitingSince,
 		); err != nil {
 			return nil, err
 		}

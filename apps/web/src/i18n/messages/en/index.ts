@@ -55,6 +55,7 @@ import market from './market';
 import departments from './departments';
 import approvals from './approvals';
 import sla from './sla';
+import stores from './stores';
 import tickets from './tickets';
 import referrals from './referrals';
 import partners from './partners';
@@ -66,6 +67,7 @@ import settingsNav from './settings-nav';
 import emoji from './emoji';
 import mobileApp from './mobile-app';
 import iys from './iys';
+import knowledge from './knowledge';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -123,6 +125,7 @@ export const en = {
     departments,
     approvals,
     sla,
+    stores,
     tickets,
     referrals,
     partners,
@@ -134,6 +137,7 @@ export const en = {
     emoji,
     mobileApp,
     iys,
+    knowledge,
     auth,
     overview,
     inbox,

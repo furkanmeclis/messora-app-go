@@ -1,7 +1,9 @@
 'use client';
 
 import { storedError } from '@/i18n/stored-errors';
-import { fold } from '@/i18n/text';
+import type { MenuGroup } from '@/components/context-menu';
+import { parseCsv } from '@/lib/csv';
+import { cn } from '@/lib/utils';
 import { formatBytes } from '@/lib/plan';
 import { planErrorText } from '@/components/plan-hint';
 import Link from 'next/link';
@@ -10,9 +12,13 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import {
     AlertCircle,
     CheckCircle2,
+    CircleX,
     Download,
+    ExternalLink,
     FileSpreadsheet,
+    TriangleAlert,
     Upload,
+    UsersRound,
 } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -58,32 +64,54 @@ import type { MessageKey, Translate } from '@/i18n/translate';
 import type { ContactImport } from '@/lib/types';
 import {
     cancelImportAction,
+    checkImportAction,
     getImportAction,
     startImportAction,
+    type ImportCheck,
 } from '../actions';
+import { RowActions } from '../row-actions';
+import { suggest, TARGETS, type ColumnChoice, type Target } from './mapping';
 import { TagsInput } from '../tags-input';
 import { ClientDataTable } from '@/components/client-data-table';
 import { TableEmpty } from '@/components/table-empty';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
-const STATUS: Record<
-    ContactImport['status'],
-    'secondary' | 'outline' | 'destructive'
-> = {
-    uploaded: 'outline',
-    queued: 'outline',
-    running: 'secondary',
-    completed: 'secondary',
-    failed: 'destructive',
-    cancelled: 'outline',
+type Outcome =
+    | ContactImport['status']
+    /** Completed, but some rows, or every one, could not be taken. */
+    | 'partial'
+    | 'nothing';
+
+function outcome(imp: ContactImport): Outcome {
+    if (imp.status !== 'completed' || imp.failed_count === 0) return imp.status;
+    return imp.created_count + imp.updated_count + imp.skipped_count === 0
+        ? 'nothing'
+        : 'partial';
+}
+
+const TONE: Record<Outcome, string> = {
+    uploaded: '',
+    queued: '',
+    running: '',
+    completed: 'border-transparent bg-success/15 text-success',
+    partial:
+        'border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    nothing: 'border-transparent bg-destructive/10 text-destructive',
+    failed: 'border-transparent bg-destructive/10 text-destructive',
+    cancelled: '',
 };
 
-export function ImportStatus({ status }: { status: ContactImport['status'] }) {
+export function ImportStatus({ imp }: { imp: ContactImport }) {
     const t = useT();
+    const o = outcome(imp);
     return (
-        <Badge variant={STATUS[status]} data-testid="import-status">
-            {t(`contacts.imports.status.${status}`)}
+        <Badge
+            variant="outline"
+            className={TONE[o]}
+            data-testid="import-status"
+        >
+            {t(`contacts.imports.status.${o}`)}
         </Badge>
     );
 }
@@ -245,7 +273,9 @@ export function UploadCard() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{t('contacts.imports.step1')}</CardTitle>
+                <CardTitle>
+                    <h2>{t('contacts.imports.step1')}</h2>
+                </CardTitle>
                 <CardDescription>
                     {t('contacts.imports.step1Hint')}
                 </CardDescription>
@@ -258,6 +288,9 @@ export function UploadCard() {
                     onFile={(f) => choose(f ?? undefined)}
                     hint={t('contacts.imports.formats')}
                 />
+                <p role="status" className="sr-only">
+                    {file && t('contacts.imports.chosen', { name: file.name })}
+                </p>
                 {file && (
                     <div className="space-y-2 text-sm">
                         <div className="flex items-center gap-2">
@@ -324,6 +357,26 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
     const { number } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
+    const menu = (i: ContactImport): MenuGroup[] => [
+        [
+            {
+                id: 'open',
+                label: t('contacts.bulk.open'),
+                icon: ExternalLink,
+                run: () => router.push(`/contacts/import/${i.id}`),
+            },
+            ...(i.created_count > 0
+                ? [
+                      {
+                          id: 'contacts',
+                          label: t('contacts.imports.added'),
+                          icon: UsersRound,
+                          run: () => router.push(`/contacts?import_id=${i.id}`),
+                      },
+                  ]
+                : []),
+        ],
+    ];
     return (
         <ClientDataTable
             rows={imports}
@@ -349,7 +402,8 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                     cell: (i) => (
                         <Link
                             href={`/contacts/import/${i.id}`}
-                            className="font-medium hover:underline"
+                            title={i.filename}
+                            className="block max-w-52 truncate font-medium hover:underline lg:max-w-md"
                         >
                             {i.filename}
                         </Link>
@@ -358,8 +412,9 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                 {
                     id: 'status',
                     header: t('contacts.imports.statusLabel'),
-                    sortValue: (i) => t(`contacts.imports.status.${i.status}`),
-                    cell: (i) => <ImportStatus status={i.status} />,
+                    sortValue: (i) =>
+                        t(`contacts.imports.status.${outcome(i)}`),
+                    cell: (i) => <ImportStatus imp={i} />,
                 },
                 {
                     id: 'rows',
@@ -385,12 +440,28 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                     ),
                 },
                 {
+                    id: 'skipped',
+                    header: t('contacts.imports.counters.skipped'),
+                    className: 'text-right',
+                    sortValue: (i) => i.skipped_count,
+                    cell: (i) => (
+                        <span className="tabular-nums">
+                            {number(i.skipped_count)}
+                        </span>
+                    ),
+                },
+                {
                     id: 'failed',
                     header: t('contacts.imports.counters.failed'),
                     className: 'text-right',
                     sortValue: (i) => i.failed_count,
                     cell: (i) => (
-                        <span className="tabular-nums">
+                        <span
+                            className={cn(
+                                'tabular-nums',
+                                i.failed_count > 0 && 'text-destructive',
+                            )}
+                        >
                             {number(i.failed_count)}
                         </span>
                     ),
@@ -406,16 +477,11 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
                     ),
                 },
             ]}
-            rowMenu={(i) => [
-                [
-                    {
-                        id: 'open',
-                        label: i.filename,
-                        icon: FileSpreadsheet,
-                        run: () => router.push(`/contacts/import/${i.id}`),
-                    },
-                ],
-            ]}
+            rowMenu={menu}
+            rowLabel={(i) => i.filename}
+            rowActions={(i) => (
+                <RowActions name={i.filename} groups={menu(i)} />
+            )}
             onRowClick={(i) => router.push(`/contacts/import/${i.id}`)}
         />
     );
@@ -451,55 +517,259 @@ export function ImportWizard({
 
 // ── Step 2: mapping ────────────────────────────────────────────────────────
 
-const TARGETS = [
-    'skip',
-    'phone',
-    'name',
-    'email',
-    'var1',
-    'var2',
-    'var3',
-    'var4',
-    'var5',
-    'tags',
-    'attr',
-] as const;
-type Target = (typeof TARGETS)[number];
-
 const targetLabel = (t: Translate, target: Target) =>
     t(`contacts.imports.targets.${target}` as MessageKey);
 
-function guess(header: string): Target {
-    const h = fold(header.trim()).replace(/[\s_-]+/g, '');
-    if (
-        /^(phone|phonenumber|mobile|mobilephone|msisdn|gsm|telefon|tel|cep|ceptel|ceptelefonu|number|numara|whatsapp)(no|numarasi|numarası)?$/.test(
-            h,
-        )
-    )
-        return 'phone';
-    if (
-        /^(name|fullname|ad|adi|adı|adsoyad|adisoyadi|adısoyadı|isim|isimsoyisim|contact|contactname)$/.test(
-            h,
-        )
-    )
-        return 'name';
-    if (/^(email|mail|emailaddress|eposta|epostaadresi)$/.test(h))
-        return 'email';
-    const v = /^var([1-5])$/.exec(h);
-    if (v) return `var${v[1]}` as Target;
-    if (/^(tags?|etiket(ler)?|labels?)$/.test(h)) return 'tags';
-    return 'skip';
+/** What the import would do, asked again whenever the mapping changes. */
+function CheckResult({
+    imp,
+    mapping,
+    policy,
+}: {
+    imp: ContactImport;
+    /** What becomes of people who are in the list already. */
+    policy: 'skip' | 'update';
+    /** null while the mapping is incomplete. */
+    mapping: string | null;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    const [result, setResult] = useState<{
+        mapping: string;
+        check?: ImportCheck;
+        message?: string;
+    } | null>(null);
+
+    useEffect(() => {
+        if (!mapping) return;
+        let stale = false;
+        const timer = setTimeout(async () => {
+            const r = await checkImportAction(imp.id, JSON.parse(mapping));
+            if (!stale)
+                setResult(
+                    r.ok
+                        ? { mapping, check: r.data }
+                        : {
+                              mapping,
+                              message:
+                                  Object.values(r.fieldErrors ?? {})[0] ??
+                                  r.message,
+                          },
+                );
+        }, 500);
+        return () => {
+            stale = true;
+            clearTimeout(timer);
+        };
+    }, [imp.id, mapping]);
+
+    if (!mapping) return null;
+    const current = result?.mapping === mapping ? result : null;
+    const check = current?.check;
+    return (
+        <div
+            className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm"
+            role="status"
+            data-testid="import-check"
+        >
+            {!current && (
+                <p className="flex items-center gap-2 text-muted-foreground">
+                    <Spinner /> {t('contacts.imports.check.running')}
+                </p>
+            )}
+            {current?.message && (
+                <p className="text-destructive">{current.message}</p>
+            )}
+            {check && (
+                <>
+                    <p className="flex flex-wrap gap-x-4 gap-y-1 font-medium tabular-nums">
+                        {(
+                            ['new', 'existing', 'duplicates', 'faulty'] as const
+                        ).map(
+                            (k) =>
+                                (k === 'new' || check[k] > 0) && (
+                                    <span
+                                        key={k}
+                                        className={cn(
+                                            k === 'faulty' &&
+                                                'text-destructive',
+                                        )}
+                                    >
+                                        {t(
+                                            `contacts.imports.check.${k === 'existing' ? (policy === 'update' ? 'existingUpdate' : 'existingSkip') : k}`,
+                                            {
+                                                count: check[k],
+                                                formatted: number(check[k]),
+                                            },
+                                        )}
+                                    </span>
+                                ),
+                        )}
+                    </p>
+                    <Faults rows={check.examples} total={check.faulty} />
+                    <ExistingRows check={check} />
+                    <RepeatedRows check={check} />
+                </>
+            )}
+        </div>
+    );
 }
 
-function attrName(header: string): string {
-    return fold(header.trim())
-        .replace(/^attr:/, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 60);
+/** A list of rows that opens on request, at most 100 of total. */
+function RowList({
+    title,
+    total,
+    shown,
+    children,
+    ...props
+}: {
+    title: React.ReactNode;
+    total: number;
+    shown: number;
+    children: React.ReactNode;
+    /** Open from the start. */
+    open?: boolean;
+    'data-testid'?: string;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    if (shown === 0) return null;
+    return (
+        <details {...props}>
+            <summary className="w-fit cursor-pointer rounded font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {title}
+            </summary>
+            <ul className="mt-1 max-h-60 space-y-1 overflow-y-auto pl-4 text-muted-foreground">
+                {children}
+                {total > shown && (
+                    <li>
+                        {t('contacts.imports.check.more', {
+                            count: total - shown,
+                            formatted: number(total - shown),
+                        })}
+                    </li>
+                )}
+            </ul>
+        </details>
+    );
 }
 
-type ColumnChoice = { target: Target; attr: string };
+/** Rows whose number a contact has, those under another name first. */
+function ExistingRows({ check }: { check: ImportCheck }) {
+    const t = useT();
+    const { number } = useNumbers();
+    const different = check.different_names;
+    return (
+        <RowList
+            data-testid="import-existing"
+            open={different > 0}
+            title={
+                t('contacts.imports.check.existingRows') +
+                (different > 0
+                    ? ` · ${t('contacts.imports.check.different', {
+                          count: different,
+                          formatted: number(different),
+                      })}`
+                    : '')
+            }
+            total={check.existing}
+            shown={check.existing_rows.length}
+        >
+            {check.existing_rows.map((r) => (
+                <li key={r.line} className="wrap-anywhere">
+                    {t('contacts.imports.check.row', { line: number(r.line) })}
+                    {' · '}
+                    <a
+                        href={`/contacts/${r.contact_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-foreground tabular-nums hover:underline"
+                    >
+                        {r.phone}
+                    </a>
+                    {' · '}
+                    {r.different
+                        ? t('contacts.imports.check.names', {
+                              stored: r.stored_name,
+                              name: r.name,
+                          })
+                        : r.stored_name || r.name || t('contacts.unnamed')}
+                    {r.different && (
+                        <Badge variant="outline" className="ml-2">
+                            {t('contacts.imports.check.otherName')}
+                        </Badge>
+                    )}
+                </li>
+            ))}
+        </RowList>
+    );
+}
+
+/** Rows that repeat the number of an earlier one. */
+function RepeatedRows({ check }: { check: ImportCheck }) {
+    const t = useT();
+    const { number } = useNumbers();
+    return (
+        <RowList
+            data-testid="import-repeated"
+            title={t('contacts.imports.check.repeatedRows')}
+            total={check.duplicates}
+            shown={check.repeated_rows.length}
+        >
+            {check.repeated_rows.map((r) => (
+                <li key={r.line} className="wrap-anywhere">
+                    {[
+                        t('contacts.imports.check.row', {
+                            line: number(r.line),
+                        }),
+                        r.phone,
+                        r.name,
+                        t('contacts.imports.check.sameAs', {
+                            line: number(r.first_line),
+                        }),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </li>
+            ))}
+        </RowList>
+    );
+}
+
+/** Rows that were not imported, with their reasons. */
+function Faults({
+    rows,
+    total,
+    'data-testid': testId = 'import-faults',
+}: {
+    rows: { line: number; reason: string }[];
+    total: number;
+    'data-testid'?: string;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    if (rows.length === 0) return null;
+    return (
+        <ul className="space-y-0.5 text-muted-foreground" data-testid={testId}>
+            {rows.map((r) => (
+                <li key={r.line}>
+                    {t('contacts.imports.check.line', {
+                        line: number(r.line),
+                        reason: r.reason,
+                    })}
+                </li>
+            ))}
+            {total > rows.length && (
+                <li>
+                    {t('contacts.imports.check.more', {
+                        count: total - rows.length,
+                        formatted: number(total - rows.length),
+                    })}
+                </li>
+            )}
+        </ul>
+    );
+}
 
 function MappingStep({
     imp,
@@ -514,18 +784,9 @@ function MappingStep({
 }) {
     const t = useT();
     const { number } = useNumbers();
-    const [choices, setChoices] = useState<ColumnChoice[]>(() => {
-        const used = new Set<Target>();
-        return imp.headers.map((h) => {
-            if (h.toLowerCase().startsWith('attr:')) {
-                return { target: 'attr' as Target, attr: attrName(h) };
-            }
-            let g = guess(h);
-            if (g !== 'skip' && used.has(g)) g = 'skip';
-            used.add(g);
-            return { target: g, attr: attrName(h) };
-        });
-    });
+    const [choices, setChoices] = useState<ColumnChoice[]>(() =>
+        suggest(imp.headers),
+    );
     const [policy, setPolicy] = useState<'skip' | 'update'>('skip');
     const [extraTags, setExtraTags] = useState<string[]>([]);
     const [group, setGroup] = useState('');
@@ -565,6 +826,8 @@ function MappingStep({
         return mapping;
     };
 
+    const mapped = build();
+
     const start = () => {
         const mapping = build();
         if (typeof mapping === 'string') {
@@ -595,7 +858,9 @@ function MappingStep({
         <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>{t('contacts.imports.step2')}</CardTitle>
+                    <CardTitle>
+                        <h2>{t('contacts.imports.step2')}</h2>
+                    </CardTitle>
                     <CardDescription>
                         {t('contacts.imports.rowsFound', {
                             count: imp.total_rows,
@@ -707,11 +972,18 @@ function MappingStep({
                         </TableBody>
                     </Table>
                 </CardContent>
+                {choices.some((c) => /^var\d$/.test(c.target)) && (
+                    <CardFooter className="text-sm text-muted-foreground">
+                        {t('contacts.detail.variablesHint')}
+                    </CardFooter>
+                )}
             </Card>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>{t('contacts.imports.step3')}</CardTitle>
+                    <CardTitle>
+                        <h2>{t('contacts.imports.step3')}</h2>
+                    </CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-6 md:grid-cols-2">
                     <FieldSet>
@@ -784,6 +1056,15 @@ function MappingStep({
                     </div>
                 </CardContent>
                 <CardFooter className="flex-col items-stretch gap-3">
+                    <CheckResult
+                        imp={imp}
+                        policy={policy}
+                        mapping={
+                            typeof mapped === 'string'
+                                ? null
+                                : JSON.stringify(mapped)
+                        }
+                    />
                     {error && (
                         <Alert variant="destructive">
                             <AlertCircle />
@@ -813,6 +1094,46 @@ function MappingStep({
 
 const ACTIVE: ContactImport['status'][] = ['queued', 'running'];
 
+const reportHref = (imp: ContactImport, rows: 'errors' | 'skipped') =>
+    `/bff/contact-imports/${imp.id}/${rows}`;
+
+/** The first rows of a report, read from its start; none without href. */
+function useReport(href: string | null) {
+    const [rows, setRows] = useState<{ line: number; reason: string }[]>([]);
+    useEffect(() => {
+        if (!href) return;
+        const stop = new AbortController();
+        void (async () => {
+            try {
+                const res = await fetch(href, { signal: stop.signal });
+                if (!res.ok || !res.body) return;
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let text = '';
+                while (text.length < 64 * 1024) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    text += decoder.decode(value, { stream: true });
+                    if (parseCsv(text).length > 5) break;
+                }
+                void reader.cancel();
+                setRows(
+                    parseCsv(text)
+                        .slice(1, 6)
+                        .map((r) => ({
+                            line: Number(r[0]),
+                            reason: r.at(-1) ?? '',
+                        })),
+                );
+            } catch {
+                // The report can still be downloaded.
+            }
+        })();
+        return () => stop.abort();
+    }, [href]);
+    return rows;
+}
+
 function ProgressView({
     imp,
     onChange,
@@ -841,6 +1162,15 @@ function ProgressView({
         };
     }, [active, imp.id, onChange]);
 
+    const result = outcome(imp);
+    const bad = result === 'nothing' || result === 'failed';
+    const faults = useReport(
+        imp.has_error_report ? reportHref(imp, 'errors') : null,
+    );
+    const skipped = useReport(
+        imp.has_skipped_report ? reportHref(imp, 'skipped') : null,
+    );
+
     const counters = [
         ['created', imp.created_count],
         ['updated', imp.updated_count],
@@ -852,15 +1182,27 @@ function ProgressView({
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                    {imp.status === 'completed' ? (
-                        <CheckCircle2 className="size-5 text-primary" />
-                    ) : active ? (
+                    {active ? (
                         <Spinner />
+                    ) : bad ? (
+                        <CircleX className="size-5 text-destructive" />
+                    ) : result === 'partial' ? (
+                        <TriangleAlert className="size-5 text-amber-600 dark:text-amber-400" />
+                    ) : result === 'completed' ? (
+                        <CheckCircle2 className="size-5 text-success" />
                     ) : null}
-                    {active
-                        ? t('contacts.imports.importing')
-                        : t('contacts.imports.finished')}
-                    <ImportStatus status={imp.status} />
+                    <h2>
+                        {t(
+                            active
+                                ? 'contacts.imports.importing'
+                                : bad
+                                  ? 'contacts.imports.finishedNothing'
+                                  : result === 'partial'
+                                    ? 'contacts.imports.finishedPartial'
+                                    : 'contacts.imports.finished',
+                        )}
+                    </h2>
+                    <ImportStatus imp={imp} />
                 </CardTitle>
                 <CardDescription>
                     {active
@@ -892,7 +1234,15 @@ function ProgressView({
                 </div>
                 <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     {counters.map(([key, n]) => (
-                        <div key={key} className="rounded-lg border p-3">
+                        <div
+                            key={key}
+                            className={cn(
+                                'rounded-lg border p-3',
+                                key === 'failed' &&
+                                    n > 0 &&
+                                    'border-destructive/40 text-destructive',
+                            )}
+                        >
                             <dt className="text-xs text-muted-foreground">
                                 {t(`contacts.imports.counters.${key}`)}
                             </dt>
@@ -905,6 +1255,31 @@ function ProgressView({
                         </div>
                     ))}
                 </dl>
+                {imp.skipped_count > 0 && (
+                    <div className="space-y-1 text-sm">
+                        <p className="font-medium">
+                            {t('contacts.imports.whySkipped')}
+                        </p>
+                        {skipped.length === 0 && (
+                            <p className="text-muted-foreground">
+                                {t('contacts.imports.skippedHint')}
+                            </p>
+                        )}
+                        <Faults
+                            rows={skipped}
+                            total={imp.skipped_count}
+                            data-testid="import-skipped-rows"
+                        />
+                    </div>
+                )}
+                {faults.length > 0 && (
+                    <div className="space-y-1 text-sm">
+                        <p className="font-medium">
+                            {t('contacts.imports.whyFailed')}
+                        </p>
+                        <Faults rows={faults} total={imp.failed_count} />
+                    </div>
+                )}
                 {imp.last_error && (
                     <Alert variant="destructive">
                         <AlertCircle />
@@ -915,17 +1290,7 @@ function ProgressView({
                     </Alert>
                 )}
             </CardContent>
-            <CardFooter className="flex-wrap justify-end gap-2">
-                {imp.has_error_report && (
-                    <Button variant="outline" asChild>
-                        <a
-                            href={`/bff/contact-imports/${imp.id}/errors`}
-                            download
-                        >
-                            <Download /> {t('contacts.imports.downloadFailed')}
-                        </a>
-                    </Button>
-                )}
+            <CardFooter className="flex-wrap gap-2">
                 {active ? (
                     <Button
                         variant="destructive"
@@ -941,14 +1306,37 @@ function ProgressView({
                     </Button>
                 ) : (
                     <>
+                        {imp.has_error_report && (
+                            <Button asChild>
+                                <a href={reportHref(imp, 'errors')} download>
+                                    <Download />{' '}
+                                    {t('contacts.imports.downloadFailed')}
+                                </a>
+                            </Button>
+                        )}
+                        {imp.has_skipped_report && (
+                            <Button variant="outline" asChild>
+                                <a href={reportHref(imp, 'skipped')} download>
+                                    <Download />{' '}
+                                    {t('contacts.imports.downloadSkipped')}
+                                </a>
+                            </Button>
+                        )}
+                        {imp.created_count > 0 && (
+                            <Button
+                                variant={
+                                    imp.has_error_report ? 'outline' : 'default'
+                                }
+                                asChild
+                            >
+                                <Link href={`/contacts?import_id=${imp.id}`}>
+                                    {t('contacts.imports.added')}
+                                </Link>
+                            </Button>
+                        )}
                         <Button variant="outline" asChild>
                             <Link href="/contacts/import">
                                 {t('contacts.imports.another')}
-                            </Link>
-                        </Button>
-                        <Button asChild>
-                            <Link href="/contacts">
-                                {t('contacts.imports.viewContacts')}
                             </Link>
                         </Button>
                     </>

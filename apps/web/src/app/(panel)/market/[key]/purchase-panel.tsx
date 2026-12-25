@@ -15,6 +15,7 @@ import {
     canCancel,
     canResume,
     money,
+    needsHigherPlan,
     subtotal,
     trialOffer,
 } from '@/lib/extension-offer';
@@ -38,6 +39,7 @@ import { useRightText } from './right-text';
 export function PurchasePanel({
     main,
     canPurchase,
+    plans,
 }: {
     main: {
         key: string;
@@ -46,6 +48,8 @@ export function PurchasePanel({
         offer: Schemas['ExtensionOffer'];
     };
     canPurchase: boolean;
+    /** The names of the plans that include it. */
+    plans: string[];
 }) {
     const t = useT();
     const locale = useLocale();
@@ -55,7 +59,7 @@ export function PurchasePanel({
     const buyable = canBuy(main.offer);
     const sum = subtotal([main.offer.price]);
     const trial = trialOffer(main.offer);
-    const hidden = main.offer.state === 'hidden';
+    const hidden = needsHigherPlan(main.offer);
 
     if (!hidden && !buyable && trial === null && !main.offer.right) return null;
 
@@ -93,7 +97,11 @@ export function PurchasePanel({
                     <div className="space-y-3" data-testid="offer-hidden">
                         <OfferBadges free={main.free} offer={main.offer} />
                         <p className="text-muted-foreground">
-                            {t('market.offer.upgradeHint')}
+                            {plans.length > 0
+                                ? t('market.offer.upgradePlans', {
+                                      plans: plans.join(', '),
+                                  })
+                                : t('market.offer.upgradeHint')}
                         </p>
                         <Button asChild className="w-full">
                             <Link href={PLAN_PAGE}>

@@ -83,6 +83,16 @@ const iys: Messages['iys'] = {
         addPhrases: 'Ajouter les expressions turques suggérées',
         phrasesAdded: 'Expressions ajoutées à vos mots d’arrêt',
         openConsent: 'Ouvrir les réglages de consentement',
+        testErrors: {
+            not_configured:
+                'choisissez d’abord votre intégrateur İYS, saisissez ses identifiants et enregistrez.',
+            auth: 'l’intégrateur a refusé les identifiants, l’accès API est désactivé ou la marque İYS n’est pas active.',
+            rate_limited:
+                'l’intégrateur signale trop de demandes ; réessayez dans une minute.',
+            invalid:
+                'l’intégrateur a refusé la demande ; vérifiez le code İYS et le code de marque.',
+            other: 'l’intégrateur est injoignable ; réessayez plus tard.',
+        },
     },
     field: {
         api_key: 'Clé API',
@@ -164,7 +174,7 @@ const iys: Messages['iys'] = {
             'İYS : {ret} refus (ignorés), {unknown} sans enregistrement (envoyés avec un avertissement), {unavailable} vérifiés au lancement de la campagne.',
         consentedOnly: 'Envoyer uniquement aux personnes ayant consenti',
         consentedOnlyHint:
-            'Les numéros turcs sans consentement marketing enregistré sont ignorés.',
+            '{n} numéros turcs sans consentement enregistré sont ignorés. Sinon, ils le reçoivent aussi.',
         gateNeeded:
             'Le lancement s’arrête ici tant que vous n’avez pas choisi : installer İYS ou envoyer uniquement aux personnes ayant consenti.',
         choose: 'Choisir',

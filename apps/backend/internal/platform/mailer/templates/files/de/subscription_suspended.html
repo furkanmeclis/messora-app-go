@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Wegen einer unbezahlten Rechnung ist {{with .C.TenantName}}der Workspace <strong>{{.}}</strong>{{else}}Ihr Workspace{{end}} am {{datetime .D.SuspendedAt}} in den Nur-Lese-Modus gewechselt.</p>
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Offener Betrag" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+{{template "notice" (notice "danger" "Der Versand ist pausiert." "Nachrichten, Kampagnen und Automatisierungen sind gestoppt. Ihre Daten sind sicher, es wurde nichts gelöscht; das Panel können Sie weiter einsehen.")}}
+<p {{ui "p"}}>Nach Zahlung des offenen Betrags ist der volle Zugriff meist in wenigen Minuten wieder da. Die Zuordnung einer Überweisung kann einen Werktag dauern.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Zahlung abschließen")}}
+{{end}}

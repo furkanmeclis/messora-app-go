@@ -42,7 +42,7 @@ const (
 
 // audited are the campaign events written to the audit log (R10).
 var audited = map[string]bool{"started": true, "scheduled": true, "paused": true, "paused_limit": true,
-	"resumed": true, "cancelled": true}
+	"resumed": true, "cancelled": true, "unscheduled": true}
 
 // recordPauseChange keeps the pause fields and history in step with a
 // status change made by transition: entering a pause stores the reason,
@@ -227,7 +227,7 @@ func (s *Service) UpdateSettings(ctx context.Context, id uuid.UUID, st Settings,
 }
 
 // Pauses lists a campaign's pause history, newest first.
-func (s *Service) Pauses(ctx context.Context, id uuid.UUID) ([]db.CampaignPause, error) {
+func (s *Service) Pauses(ctx context.Context, id uuid.UUID) ([]db.ListCampaignPausesRow, error) {
 	if _, err := s.q.GetCampaign(ctx, id); errors.Is(err, pgx.ErrNoRows) {
 		return nil, apperr.NotFound("Campaign not found.")
 	}

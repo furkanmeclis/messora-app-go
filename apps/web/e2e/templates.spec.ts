@@ -125,7 +125,10 @@ test('the builder makes a limited-time offer template and checks Meta’s limits
     const body = builder.getByLabel('Body', { exact: true });
     await body.fill('Hello ');
     await builder.getByRole('button', { name: 'Add variable' }).click();
+    await page.getByRole('menuitem', { name: 'Customer name' }).click();
     await expect(body).toHaveValue('Hello {{1}}');
+    // It comes with an example of what was chosen.
+    await expect(builder.getByLabel('Body {{1}}')).toHaveValue('Anna');
     await body.fill('Hello {{1}}, your code is ready.');
     await builder.getByLabel('Body {{1}}').fill('Ece');
     await builder.getByLabel('Example coupon').fill('XMAS25');

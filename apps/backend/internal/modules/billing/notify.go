@@ -145,12 +145,31 @@ func (s *Service) notice(ctx context.Context, id uuid.UUID, e notify.Event) {
 	}
 }
 
-// day writes a date on the Istanbul calendar (the proforma's) in lang.
-func day(t time.Time, lang string) string {
-	if lang == "tr" {
-		return t.In(istanbul).Format("02.01.2006")
-	}
-	return t.In(istanbul).Format("2 Jan 2006")
+// paymentWords are the notifications' sentences in one language; the verbs
+// are the invoice, the amount and then the day or the card.
+type paymentWords struct {
+	due, renew, failed, next, last string
+}
+
+var paymentTexts = map[string]paymentWords{
+	"tr": {due: "%s numaralı fatura: %s, son ödeme %s.", renew: "Otomatik yenileme %s kartından çekecek.",
+		failed: "%s numaralı fatura, %s, %s kartından alınamadı.", next: "Yeniden denenecek: %s.",
+		last: "Başka deneme yapılmayacak; faturalandırma sayfasından ödeyin."},
+	"en": {due: "Invoice %s: %s, due on %s.", renew: "Automatic renewal charges the card %s.",
+		failed: "Invoice %s, %s, could not be charged to the card %s.", next: "The next attempt is on %s.",
+		last: "No more attempts are made; pay it on the billing page."},
+	"de": {due: "Rechnung %s: %s, fällig am %s.", renew: "Die automatische Verlängerung belastet die Karte %s.",
+		failed: "Rechnung %s, %s, konnte nicht von der Karte %s abgebucht werden.", next: "Der nächste Versuch erfolgt am %s.",
+		last: "Es folgen keine weiteren Versuche; bezahlen Sie sie auf der Abrechnungsseite."},
+	"es": {due: "Factura %s: %s, vence el %s.", renew: "La renovación automática se cobrará en la tarjeta %s.",
+		failed: "La factura %s, %s, no se pudo cobrar en la tarjeta %s.", next: "El próximo intento será el %s.",
+		last: "No habrá más intentos; páguela en la página de facturación."},
+	"fr": {due: "Facture %s : %s, échéance le %s.", renew: "Le renouvellement automatique débitera la carte %s.",
+		failed: "La facture %s, %s, n’a pas pu être débitée de la carte %s.", next: "Prochaine tentative le %s.",
+		last: "Il n’y aura plus de tentative ; réglez-la sur la page de facturation."},
+	"it": {due: "Fattura %s: %s, scadenza %s.", renew: "Il rinnovo automatico addebiterà la carta %s.", //nolint:misspell // Italian "automatico"
+		failed: "Non è stato possibile addebitare la fattura %s, %s, sulla carta %s.", next: "Prossimo tentativo: %s.", //nolint:misspell // Italian "possibile"
+		last: "Non ci saranno altri tentativi; la paghi nella pagina di fatturazione."},
 }
 
 // noticePaymentDue is billing.payment_due for an open renewal: with
@@ -158,14 +177,16 @@ func day(t time.Time, lang string) string {
 // when. It names the last four digits at most, never more of the card.
 func (s *Service) noticePaymentDue(ctx context.Context, id uuid.UUID, f db.Proforma, card string) {
 	amount := money(f.TotalKurus-f.PaidKurus, f.Currency)
-	tr, en := fmt.Sprintf("%s numaralı fatura: %s, son ödeme %s.", f.Number, templates.FormatMoney(amount, "tr"), day(f.DueAt, "tr")),
-		fmt.Sprintf("Invoice %s: %s, due on %s.", f.Number, templates.FormatMoney(amount, "en"), day(f.DueAt, "en"))
-	if card != "" {
-		tr += " Otomatik yenileme " + card + " kartından çekecek."
-		en += " Automatic renewal charges the card " + card + "."
+	params := map[string]string{}
+	for lang, w := range paymentTexts {
+		text := fmt.Sprintf(w.due, f.Number, templates.FormatMoney(amount, lang), noticeDay(f.DueAt, lang))
+		if card != "" {
+			text += " " + fmt.Sprintf(w.renew, card)
+		}
+		params["summary."+lang] = text
 	}
 	s.notice(ctx, id, notify.Event{Kind: notify.PaymentDue, Key: "payment_due:" + f.ID.String(), GroupKey: "payment:" + f.ID.String(),
-		Params: map[string]string{"summary.tr": tr, "summary.en": en},
+		Params: params,
 		Data:   map[string]string{"proforma_id": f.ID.String(), "auto_renew": strconv.FormatBool(card != "")}})
 }
 
@@ -174,17 +195,18 @@ func (s *Service) noticePaymentDue(ctx context.Context, id uuid.UUID, f db.Profo
 // when the next automatic attempt is (none: pay another way).
 func (s *Service) noticePaymentFailed(ctx context.Context, id uuid.UUID, f db.Proforma, cp db.CardPayment, card string, next *time.Time) {
 	amount := money(cp.AmountKurus, cp.Currency)
-	tr, en := fmt.Sprintf("%s numaralı fatura, %s, %s kartından alınamadı.", f.Number, templates.FormatMoney(amount, "tr"), card),
-		fmt.Sprintf("Invoice %s, %s, could not be charged to the card %s.", f.Number, templates.FormatMoney(amount, "en"), card)
-	switch {
-	case next != nil:
-		tr += " Yeniden denenecek: " + day(*next, "tr") + "."
-		en += " The next attempt is on " + day(*next, "en") + "."
-	case cp.Kind == "recurring":
-		tr += " Başka deneme yapılmayacak; faturalandırma sayfasından ödeyin."
-		en += " No more attempts are made; pay it on the billing page."
+	params := map[string]string{}
+	for lang, w := range paymentTexts {
+		text := fmt.Sprintf(w.failed, f.Number, templates.FormatMoney(amount, lang), card)
+		switch {
+		case next != nil:
+			text += " " + fmt.Sprintf(w.next, noticeDay(*next, lang))
+		case cp.Kind == "recurring":
+			text += " " + w.last
+		}
+		params["summary."+lang] = text
 	}
 	s.notice(ctx, id, notify.Event{Kind: notify.PaymentFailed, Key: "payment_failed:" + cp.ID.String(), GroupKey: "payment:" + f.ID.String(),
-		Params: map[string]string{"summary.tr": tr, "summary.en": en},
+		Params: params,
 		Data:   map[string]string{"proforma_id": f.ID.String(), "card_payment_id": cp.ID.String(), "attempt": strconv.Itoa(int(cp.Attempt))}})
 }

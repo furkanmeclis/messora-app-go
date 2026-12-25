@@ -5,7 +5,7 @@ const common: Messages['common'] = {
     saving: 'Kaydediliyor…',
     saved: 'Kaydedildi',
     unsaved: 'Kaydedilmemiş değişiklikler',
-    discard: 'Vazgeç',
+    discard: 'Geri al',
     cancel: 'Vazgeç',
     close: 'Kapat',
     pinPanel: 'Yanda sabitle',
@@ -15,6 +15,20 @@ const common: Messages['common'] = {
     skip: 'Şimdilik atla',
     finish: 'Bitir',
     continue: 'Devam et',
+    guard: {
+        offline:
+            'Bağlantı yok, henüz gönderilmedi. Yazdıklarınız duruyor; bağlantı gelince gönderilir.',
+        offlinePage:
+            'Bağlantı yok. Yazdıklarınız duruyor; bağlantı gelince sayfa güncellenir.',
+        onlinePage: 'Bağlantı geri geldi.',
+        online: 'Bağlantı geri geldi, gönderiliyor.',
+        title: 'Oturumunuz sona erdi',
+        body: 'Son işleminiz kaydedilmedi, yazdıklarınız bu sayfada duruyor. Yeni sekmede giriş yapın, sonra buraya dönüp yeniden gönderin.',
+        signIn: 'Yeni sekmede giriş yap',
+        retry: 'Yeniden gönder',
+        discard: 'Vazgeç ve çık',
+        notYet: 'Henüz aynı hesapla giriş yapılmamış görünüyor.',
+    },
     delete: 'Sil',
     remove: 'Kaldır',
     edit: 'Düzenle',
@@ -61,6 +75,7 @@ const common: Messages['common'] = {
     hour: 'Saat',
     minute: 'Dakika',
     selectDate: 'Tarih seçin',
+    selectDateTime: 'Tarih ve saat seçin',
     selectTime: 'Saat seçin',
     managedByEnv: 'Ortam değişkeniyle yönetiliyor',
     managedByEnvHint:
@@ -92,5 +107,20 @@ const common: Messages['common'] = {
     appDescription: 'WhatsApp Business Cloud API platformu',
     previousMonth: 'Önceki ay',
     nextMonth: 'Sonraki ay',
+    offline: {
+        title: 'Bağlantı yok',
+        body: 'Yazdıklarınız kaybolmadı. Bu sayfayı açık tutun: bağlantı gelince değişikliğiniz kaydedilir.',
+    },
+    download: 'İndir',
+    noAccess: {
+        title: 'Rolünüz bu sayfayı kapsamıyor',
+        description:
+            'İşiniz için gerekiyorsa firmanızdaki bir sahibe veya yöneticiye başvurun.',
+    },
+    signedOut: {
+        title: 'Oturumunuz kapandı',
+        body: 'Yazdıklarınız duruyor. Bu sayfayı açık bırakıp yeni sekmede yeniden giriş yapın; değişikliğiniz ardından kaydedilir.',
+        action: 'Giriş yap',
+    },
 };
 export default common;

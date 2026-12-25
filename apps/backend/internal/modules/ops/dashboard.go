@@ -132,7 +132,7 @@ func (s *Service) Dashboard(ctx context.Context, p *principal.Principal, r Range
 		rows, err := s.q.OpsDashboardCampaigns(ctx, db.OpsDashboardCampaignsParams{SinceID: SinceID(cur.From), FromAt: cur.From, ToAt: cur.To, Lim: rankedLimit})
 		list := make([]api.OpsDashboardCampaign, len(rows))
 		for i, x := range rows {
-			list[i] = api.OpsDashboardCampaign{Id: x.ID, Name: x.Name, Sent: x.Sent, Read: x.Read}
+			list[i] = api.OpsDashboardCampaign{Id: x.ID, Name: x.Name, Sent: x.Sent, Delivered: x.Delivered, Read: x.Read}
 		}
 		out.Campaigns = &list
 		return err
@@ -247,7 +247,7 @@ func (s *Service) figures(ctx context.Context, p *principal.Principal, r Range) 
 		}
 		if c.Sent > 0 || b.Sent > 0 {
 			out.CampaignSent = &api.OpsDashboardMetric{Value: c.Sent, Previous: b.Sent}
-			out.CampaignReadRate = &api.OpsDashboardMetric{Value: basisPoints(c.Read, c.Sent), Previous: basisPoints(b.Read, b.Sent)}
+			out.CampaignReadRate = &api.OpsDashboardMetric{Value: basisPoints(c.Read, c.Delivered), Previous: basisPoints(b.Read, b.Delivered)}
 		}
 	}
 	return out, nil

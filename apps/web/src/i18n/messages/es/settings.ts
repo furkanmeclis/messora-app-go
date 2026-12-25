@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'El país en el que está registrada su empresa. Determina la moneda y el impuesto de sus facturas; el idioma y la zona horaria de su equipo son independientes.',
         country: 'País',
-        billingTry:
-            'Facturación: liras turcas con {tax}, con tarjeta a través de PayTR o por transferencia.',
+        billingTry: 'Facturación: liras turcas, más {tax}.',
         billingUsd: 'Facturación: dólares estadounidenses.',
         locked: 'Su empresa ya tiene documentos de facturación, por lo que la región ya no puede cambiarse aquí.',
         contactSupport: 'Contacte con el soporte de Messora',
@@ -145,5 +144,11 @@ const settings: Messages['settings'] = {
             'No se ven afectados: las respuestas de la bandeja de entrada, las respuestas de la IA en conversaciones, las confirmaciones de consentimiento y los mensajes enviados a través de la API.',
         saved: 'Horas de silencio guardadas',
     },
+    form: {
+        regionalHint:
+            'El idioma y los formatos son valores iniciales para las personas nuevas, que pueden elegir los suyos. La zona horaria también decide cuándo rigen las horas de silencio.',
+    },
+    changedElsewhere:
+        'Este ajuste se cambió en otro lugar después de abrir la página; no se ha guardado nada. Vuelva a cargar la página para ver el valor actual.',
 };
 export default settings;

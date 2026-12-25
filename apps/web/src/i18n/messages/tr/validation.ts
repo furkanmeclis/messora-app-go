@@ -7,6 +7,12 @@
  * validation.test.ts fails when a listed one no longer exists in the API.
  */
 export const validationMessages: Record<string, string> = {
+    'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+        'Metinde bilinmeyen bir yer tutucu var. “Ekle” menüsünden seçin, örneğin {{first_name}}.',
+    'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+        'Yer tutucu olarak yalnızca {{contact.name}} ve {{agent.name}} kullanılabilir.',
+    'Set the working hours: at least one day, each opening ending after it starts.':
+        'Çalışma saatlerini ayarlayın: en az bir gün, her aralık başladıktan sonra bitmeli.',
     // İYS
     'Choose İleti Merkezi, NetGSM or direct İYS access':
         'İleti Merkezi, NetGSM ya da doğrudan İYS erişimini seçin',
@@ -67,6 +73,8 @@ export const validationMessages: Record<string, string> = {
 
     // Sign-in, account and security
     'Enter your name': 'Adınızı girin.',
+    'Enter a name.': 'Bir ad girin.',
+    'Enter a valid phone number.': 'Geçerli bir telefon numarası girin.',
     'Enter a valid e-mail address': 'Geçerli bir e-posta adresi girin.',
     'This is already your e-mail address': 'Bu zaten sizin e-posta adresiniz.',
     'Enter your password': 'Şifrenizi girin.',
@@ -163,8 +171,12 @@ export const validationMessages: Record<string, string> = {
     'Note is empty.': 'Not boş.',
     'Note is limited to 500 characters.': 'Not en fazla 500 karakter olabilir.',
     'E-mail address is not valid.': 'E-posta adresi geçerli değil.',
-    'Phone number must be in international format, e.g. +905551112233.':
-        'Telefon numarası uluslararası biçimde olmalı, örn. +905551112233.',
+    'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+        'Geçerli bir telefon numarası girin: 0532… ya da ülke koduyla, örn. +905551112233.',
+    'A tag cannot be merged with itself.':
+        'Bir etiket kendisiyle birleştirilemez.',
+    'A contact cannot be merged with itself.':
+        'Bir kişi kendisiyle birleştirilemez.',
     'At most 50 extra attributes.': 'En fazla 50 özel alan.',
     'Attribute names are 1–60 characters, values up to 1000.':
         'Özel alan adları 1–60, değerleri en fazla 1000 karakter olabilir.',
@@ -308,6 +320,8 @@ export const validationMessages: Record<string, string> = {
         'Süreli teklif şablonlarında kupon kodu en fazla 15 karakter olabilir.',
 
     // Templates
+    'A template with this name and language exists already. Choose another name.':
+        'Bu adda ve dilde bir şablon zaten var. Başka bir ad yazın.',
     'Use lowercase letters, digits and underscores.':
         'Küçük harf, rakam ve alt çizgi kullanın.',
     'A BODY component is required.': 'Gövde metni zorunludur.',
@@ -333,6 +347,8 @@ export const validationMessages: Record<string, string> = {
         'Alt bilginin metni gerekli (ya da alt bilgiyi kaldırın).',
     'The footer is at most %d characters.':
         'Alt bilgi en fazla {1} karakter olabilir.',
+    'The body cannot start or end with a variable: write some text before and after it.':
+        'Metin bir değişkenle başlayamaz ya da bitemez; önüne ve arkasına metin yazın.',
     'The footer cannot contain variables.':
         'Alt bilgide değişken kullanılamaz.',
     'Add at least one button (or remove the buttons).':
@@ -947,11 +963,11 @@ export const validationMessages: Record<string, string> = {
     'The range is up to 93 days and ends after it starts.':
         'Aralık en fazla 93 gündür ve başladıktan sonra biter.',
     "This template is not opened to the conversation's department.":
-        'Bu şablon görüşmenin departmanına açık değil.',
+        'Bu şablon konuşmanın departmanına açık değil.',
     'At most 100 departments.': 'En fazla 100 departman.',
     'Choose active departments.': 'Etkin departmanlar seçin.',
     'A department note needs a conversation in a department.':
-        'Departman notu için görüşmenin bir departmanda olması gerekir.',
+        'Departman notu için konuşmanın bir departmanda olması gerekir.',
     'Choose an active member of the workspace.':
         'Çalışma alanının etkin bir üyesini seçin.',
     'A subject has 1 to 200 characters.':
@@ -960,7 +976,7 @@ export const validationMessages: Record<string, string> = {
         'Düşük, normal, yüksek ya da acil seçin.',
     'Choose a contact of the workspace.': 'Çalışma alanından bir kişi seçin.',
     "Choose a conversation of the ticket's contact.":
-        'Talebin kişisine ait bir görüşme seçin.',
+        'Talebin kişisine ait bir konuşma seçin.',
     'Choose open, waiting_customer, waiting_internal, resolved or closed.':
         'Açık, müşteri bekleniyor, ekip bekleniyor, çözüldü ya da kapalı seçin.',
     'A closed ticket can only be opened again.':
@@ -973,7 +989,7 @@ export const validationMessages: Record<string, string> = {
     'Choose a phone number of the workspace.':
         'Çalışma alanının bir telefon numarasını seçin.',
     'A ticket without a conversation needs the number to write from.':
-        'Görüşmesi olmayan bir talep için yazılacak numara gerekir.',
+        'Konuşması olmayan bir talep için yazılacak numara gerekir.',
     'A department note needs a ticket in a department.':
         'Departman notu için talebin bir departmanda olması gerekir.',
     'At most 5 targets: one per ticket priority and one without.':

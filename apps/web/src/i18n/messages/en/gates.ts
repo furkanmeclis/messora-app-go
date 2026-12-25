@@ -13,7 +13,7 @@ const gates = {
         not_installed:
             'This module is a Market extension. Your plan can use it: install it from the Market.',
         not_entitled:
-            'This module is a Market extension that your plan does not include. You can get it in the Market.',
+            'Your plan does not include this module. The Market shows how you can get it.',
         paused: 'This module’s Market extension is paused. Resume it in the Market to use it again.',
         requires_inactive:
             'This module’s Market extension needs another extension that is not active. Check it in the Market.',

@@ -321,7 +321,11 @@ export function ConversationCard({
                                 {m.direction === 'inbound'
                                     ? `${customer} · `
                                     : ''}
-                                {formatDateTime(m.created_at)}
+                                {formatDateTime(
+                                    m.direction === 'inbound'
+                                        ? m.occurred_at
+                                        : m.created_at,
+                                )}
                             </p>
                         </li>
                     ))}

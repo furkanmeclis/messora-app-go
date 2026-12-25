@@ -56,3 +56,29 @@ func TestDefaultsFor(t *testing.T) {
 		}
 	}
 }
+
+func TestTimezoneIn(t *testing.T) {
+	for _, tc := range []struct{ country, tz, want string }{
+		{"GB", "Europe/London", "Europe/London"},
+		{"US", "America/Chicago", "America/Chicago"},
+		// A person travelling: the company's region decides.
+		{"TR", "Europe/Berlin", "Europe/Istanbul"},
+		{"DE", "", "Europe/Berlin"},
+		{"GB", "nonsense", "UTC"},
+	} {
+		if got := TimezoneIn(tc.country, tc.tz); got != tc.want {
+			t.Errorf("TimezoneIn(%q, %q) = %q, want %q", tc.country, tc.tz, got, tc.want)
+		}
+	}
+}
+
+func TestFormats(t *testing.T) {
+	for country, want := range map[string][2]string{
+		"TR": {"dd.MM.yyyy", "24h"}, "DE": {"dd.MM.yyyy", "24h"}, "GB": {"dd/MM/yyyy", "24h"},
+		"US": {"MM/dd/yyyy", "12h"}, "SE": {"yyyy-MM-dd", "24h"},
+	} {
+		if date, clock := Formats(country); date != want[0] || clock != want[1] {
+			t.Errorf("Formats(%q) = %q, %q, want %v", country, date, clock, want)
+		}
+	}
+}

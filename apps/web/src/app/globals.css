@@ -211,5 +211,15 @@
     }
     html {
         @apply font-sans;
+        /* What gets the focus is not left behind the top bar, or behind the
+           bar at the bottom of a long form. */
+        scroll-padding-top: calc(var(--topbar-h) + 1rem);
+    }
+    html:has([data-bottom-bar]) {
+        scroll-padding-bottom: 6rem;
+    }
+    /* Single-key shortcuts are off (components/shortcuts.tsx). */
+    html[data-keys-off] [data-key-hint] {
+        display: none;
     }
 }

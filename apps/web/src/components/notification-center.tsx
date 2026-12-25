@@ -35,6 +35,8 @@ import {
     shouldToast,
     type NotificationItem,
 } from '@/lib/notifications';
+import { useBackCloses } from '@/hooks/use-back-closes';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -179,18 +181,16 @@ export function NotificationRow({
 export function NotificationCenter({
     userId,
     activity,
-    activityFresh,
-    onActivitySeen,
 }: {
     userId: string;
     activity: React.ReactNode;
-    activityFresh: number;
-    onActivitySeen: () => void;
 }) {
     const t = useT();
     const router = useRouter();
     const ago = useAgo();
     const [open, setOpen] = useState(false);
+    const isMobile = useIsMobile();
+    useBackCloses(isMobile && open, () => setOpen(false));
     const [tab, setTab] = useState('notifications');
     const [list, setList] = useState<List | null>(null);
     const [failed, setFailed] = useState(false);
@@ -290,7 +290,9 @@ export function NotificationCenter({
                   }
                 : l,
         );
-        void markRead();
+        void markRead().then((left) => {
+            if (left !== null) toast.success(t('notifications.allRead'));
+        });
     };
 
     const items = list?.items ?? [];
@@ -307,7 +309,6 @@ export function NotificationCenter({
                 setOpen(o);
                 if (o) {
                     load();
-                    if (tab === 'activity') onActivitySeen();
                 }
             }}
         >
@@ -330,23 +331,19 @@ export function NotificationCenter({
                         >
                             {badge(unread)}
                         </span>
-                    ) : (
-                        activityFresh > 0 && (
-                            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary/60 ring-2 ring-background" />
-                        )
-                    )}
+                    ) : null}
                 </button>
             </PopoverTrigger>
             <PopoverContent
                 align="end"
                 className="w-[min(24rem,calc(100vw-2rem))] p-0"
                 data-testid="notification-panel"
+                aria-label={t('notifications.title')}
             >
                 <Tabs
                     value={tab}
                     onValueChange={(v) => {
                         setTab(v);
-                        if (v === 'activity') onActivitySeen();
                     }}
                 >
                     <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
@@ -369,8 +366,10 @@ export function NotificationCenter({
                                 size="icon"
                                 aria-label={t('notifications.markAllRead')}
                                 title={t('notifications.markAllRead')}
-                                disabled={unread === 0}
-                                onClick={readAll}
+                                // Not `disabled`: it would lose the focus.
+                                aria-disabled={unread === 0}
+                                className="aria-disabled:cursor-default aria-disabled:opacity-50"
+                                onClick={() => unread > 0 && readAll()}
                             >
                                 <CheckCheck className="size-4" />
                             </Button>

@@ -17,6 +17,8 @@ type Options = {
     title?: string;
     description?: React.ReactNode;
     confirmLabel?: string;
+    /** For questions where a plain "Cancel" could mean either answer. */
+    cancelLabel?: string;
     destructive?: boolean;
 };
 
@@ -32,7 +34,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     >(null);
     const confirm = React.useCallback(
         (o: Options = {}) =>
-            new Promise<boolean>((resolve) => setState({ ...o, resolve })),
+            new Promise<boolean>((resolve) => {
+                // In its own task: asked inside startTransition the update
+                // would belong to that transition, which waits for the
+                // answer, and the dialog would never show.
+                queueMicrotask(() => setState({ ...o, resolve }));
+            }),
         [],
     );
     const close = (ok: boolean) => {
@@ -57,7 +64,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => close(false)}>
-                            {t('common.cancel')}
+                            {state?.cancelLabel ?? t('common.cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
                             variant={

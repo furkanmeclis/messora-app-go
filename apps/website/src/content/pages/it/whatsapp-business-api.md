@@ -2,7 +2,7 @@
 title: "Cos’è la WhatsApp Business API?"
 seoTitle: "Cos’è la WhatsApp Business API? Guida completa"
 description: "Cos’è la WhatsApp Business API, a chi serve, cosa permette di fare e quanto costa: Cloud API, requisiti, regole di messaggistica e domande frequenti."
-updated: 2026-12-04
+updated: 2026-12-24
 faq:
   - q: "La WhatsApp Business API è gratuita?"
     a: "No. Meta addebita i messaggi consegnati in base alla categoria e al paese del destinatario. Ogni numero ha 1.000 messaggi di servizio gratuiti al mese. A questo si aggiunge l’abbonamento della piattaforma che usa."
@@ -11,7 +11,7 @@ faq:
   - q: "A quante persone posso scrivere?"
     a: "Un nuovo portfolio aziendale può avviare conversazioni con 250 persone diverse ogni 24 ore mobili. La verifica aziendale e un invio di alta qualità aumentano gradualmente il limite a 2.000, 10.000, 100.000 e illimitato. Le risposte ai clienti che le hanno scritto non vengono conteggiate."
   - q: "Posso mantenere il mio numero WhatsApp attuale?"
-    a: "Sì, ma l’account nell’app WhatsApp deve essere eliminato: un numero non può essere contemporaneamente sull’app e sull’API. L’opzione di coesistenza di Meta consente entrambi in alcune configurazioni; ne verifichi le condizioni attuali."
+    a: "Sì, ma un numero funziona in un solo posto. Per collegarlo a Messora deve prima eliminare l’account di quel numero nell’app WhatsApp sul telefono. Da quel momento il numero non funziona più nell’app e WhatsApp cancella le chat e il loro backup; esporti prima quelle che le servono. Se vuole continuare a usare l’app, scelga un secondo numero: basta una linea fissa o una nuova SIM, purché possa ricevere un SMS o una chiamata. Usare lo stesso numero contemporaneamente nell’app e in Messora non è ancora possibile."
   - q: "L’invio massivo di messaggi con la WhatsApp Business API è legale?"
     a: "Può scrivere a chi ha dato il consenso, usando template approvati e offrendo un modo semplice per disiscriversi. Si applicano inoltre le norme sulla protezione dei dati e sul marketing del paese del destinatario: nell’UE, il GDPR e le norme nazionali. Verifichi i suoi processi con un consulente legale."
 ---

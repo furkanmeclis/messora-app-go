@@ -15,7 +15,7 @@ const gates: Messages['gates'] = {
         not_installed:
             'Questo modulo è un’estensione del Market. Il Suo piano può usarla: la installi dal Market.',
         not_entitled:
-            'Questo modulo è un’estensione del Market che il Suo piano non include. Può ottenerla nel Market.',
+            'Il Suo piano non comprende questo modulo. Il Market mostra come ottenerlo.',
         paused: 'L’estensione del Market di questo modulo è in pausa. La riprenda nel Market per usarla di nuovo.',
         requires_inactive:
             'L’estensione del Market di questo modulo ha bisogno di un’altra estensione che non è attiva. La controlli nel Market.',

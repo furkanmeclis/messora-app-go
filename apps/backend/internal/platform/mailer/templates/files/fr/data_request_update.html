@@ -1,0 +1,15 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Votre demande nous est parvenue. {{if eq .D.Kind "export"}}Dès qu’elle est approuvée, nous préparons l’export et vous prévenons.{{else}}Notre équipe l’examine. Après l’approbation commence un délai de rétractation pendant lequel vous pouvez l’annuler.{{end}}</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Nous préparons votre export. Vous recevrez un e-mail lorsqu’il sera prêt.</p>
+{{else if eq .D.Stage "rejected"}}<p {{ui "p"}}>Notre équipe n’a pas approuvé la demande.</p>
+{{else if eq .D.Stage "export_ready"}}<p {{ui "p"}}>Votre export est prêt : un fichier ZIP chiffré (AES-256).</p>
+{{template "notice" (notice "info" "Où est le mot de passe ?" "Pour votre sécurité, le mot de passe du fichier n’est pas envoyé par e-mail. Ouvrez le panneau et confirmez le mot de passe de votre compte pour le voir.")}}
+{{else if eq .D.Stage "cooling_off"}}<p {{ui "p"}}>La demande a été approuvée. Elle sera exécutée après le délai de rétractation ; d’ici là, vous pouvez l’annuler dans le panneau.</p>
+{{template "notice" (notice "warning" "Cette action est irréversible." "À la fin du délai de rétractation, la demande est exécutée. Les factures sont conservées sous forme anonymisée, comme l’exige le droit fiscal.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>La demande a été annulée ; rien n’a été modifié.</p>
+{{else if eq .D.Stage "completed"}}<p {{ui "p"}}>{{if eq .D.Kind "export"}}Votre export a été préparé.{{else if eq .D.Kind "anonymize"}}Les données personnelles de votre entreprise ont été anonymisées. Les factures sont conservées sous forme anonymisée, comme l’exige le droit fiscal.{{else}}Les données de votre entreprise ont été supprimées. Les factures sont conservées sous forme anonymisée, comme l’exige le droit fiscal ; les données supprimées restent dans les sauvegardes jusqu’à leur rotation (30 jours).{{end}}</p>
+{{else}}<p {{ui "p"}}>Un problème est survenu pendant l’exécution de la demande. Notre équipe a été prévenue et reviendra vers vous.</p>
+{{end}}
+{{template "rows" (rows "Demande" (index (dict "export" "Export de données" "anonymize" "Anonymisation" "delete" "Suppression") .D.Kind) "Demandé le" (datetime .D.RequestedAt) "Réponse au plus tard le" (opt (eq .D.Stage "received") (date .D.DueAt)) "Annulable jusqu’au" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Lien de téléchargement valable jusqu’au" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Motif" .D.Reason)}}
+{{with .D.PanelURL}}{{template "button" (dict "URL" . "Label" "Ouvrir les demandes de données")}}{{end}}
+{{end}}

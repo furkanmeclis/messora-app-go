@@ -1,0 +1,13 @@
+{{define "subject"}}Su factura está lista: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}{{money .D.Amount}} · vence el {{date .D.DueDate}}{{end}}
+{{define "title"}}Su factura está lista{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}Su factura del periodo {{.}}{{else}}Su nueva factura{{end}} está lista.
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Periodo" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Importe" (money .D.Amount) "Vencimiento" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Vea y descargue la factura:
+{{.D.InvoiceURL}}
+
+Le avisaremos cuando recibamos su pago.
+{{end}}

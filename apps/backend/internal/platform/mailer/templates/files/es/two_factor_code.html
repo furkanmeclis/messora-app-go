@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Introduzca este código de un solo uso para terminar de iniciar sesión:</p>
+{{template "code" .D.Code}}
+<p {{ui "small"}}>El código es válido durante <strong>{{dur .D.ExpiresIn}}</strong> y solo se puede usar una vez.</p>
+{{template "notice" (notice "warning" "No comparta nunca este código." "El equipo de Messora nunca se lo pedirá. Si no está intentando iniciar sesión, cambie la contraseña.")}}
+{{end}}

@@ -4,8 +4,13 @@
  * the template examples, the ready automations (Market packs) and quick
  * tips the guide recommends. Pure: unit-tested.
  */
-import { SECTOR_CONTENT, type GuideTemplate } from './sector-content.ts';
-import { isLocale } from '../i18n/config.ts';
+import {
+    SECTOR_TEXTS,
+    SECTORS,
+    type GuideCategory,
+    type TemplateText,
+} from './sector-content.ts';
+import { isLocale, type Locale } from '../i18n/config.ts';
 
 export const INDUSTRIES = [
     'ecommerce',
@@ -23,8 +28,11 @@ export function isIndustry(v: unknown): v is Industry {
     return (INDUSTRIES as readonly unknown[]).includes(v);
 }
 
-type Lang = 'tr' | 'en';
-const lang = (locale: string): Lang => (locale.startsWith('tr') ? 'tr' : 'en');
+/** The guide's language (also the templates' Meta language code). */
+function lang(locale: string): Locale {
+    const code = locale.slice(0, 2);
+    return isLocale(code) ? code : 'en';
+}
 
 /**
  * The ready automations the guide recommends per sector: Market content
@@ -83,7 +91,7 @@ const PACKS: Record<Industry, string[]> = {
 
 /** The website's solution page of a sector ("other" has none). */
 export function solutionPath(industry: Industry, locale: string): string {
-    const slug = SECTOR_CONTENT[industry]?.slug;
+    const slug = industry === 'other' ? null : SECTORS[industry].slug;
     const prefix = !isLocale(locale)
         ? '/en'
         : locale === 'tr'
@@ -95,13 +103,7 @@ export function solutionPath(industry: Industry, locale: string): string {
 export type SectorGuide = {
     industry: Industry;
     summary: string | null;
-    templates: {
-        key: string;
-        name: string;
-        category: GuideTemplate['category'];
-        body: string;
-        buttons: string[];
-    }[];
+    templates: (TemplateText & { key: string; category: GuideCategory })[];
     /** Market packs of ready automations (keys), installed from the Market. */
     packs: string[];
     tips: { title: string; body: string }[];
@@ -109,18 +111,29 @@ export type SectorGuide = {
 
 /** The guide of a sector in the panel language. */
 export function sectorGuide(industry: Industry, locale: string): SectorGuide {
-    const l = lang(locale);
-    const c = SECTOR_CONTENT[industry];
+    if (industry === 'other') {
+        return {
+            industry,
+            summary: null,
+            templates: [],
+            packs: PACKS.other,
+            tips: [],
+        };
+    }
+    const text = SECTOR_TEXTS[lang(locale)][industry];
+    const texts: Record<string, TemplateText> = text.templates;
+    const categories: Record<string, GuideCategory> =
+        SECTORS[industry].templates;
     return {
         industry,
-        summary: c ? c.summary[l] : null,
-        templates: (c?.templates ?? []).map((t) => ({
-            key: t.key,
-            category: t.category,
-            ...t[l],
+        summary: text.summary,
+        templates: Object.entries(categories).map(([key, category]) => ({
+            key,
+            category,
+            ...texts[key]!,
         })),
         packs: PACKS[industry],
-        tips: (c?.tips ?? []).map((t) => t[l]),
+        tips: text.tips,
     };
 }
 
@@ -139,17 +152,19 @@ export function defaultSelection(guide: SectorGuide): {
     };
 }
 
-/** Sample values for {{n}} (Meta asks for examples of every variable). */
-const SAMPLES: Record<Lang, string[]> = {
-    tr: ['Ayşe', '12345', '25 Mart', '14:30', 'Merkez', 'TR123'],
-    en: ['Ayse', '12345', '25 March', '2:30 PM', 'Central', 'TR123'],
-};
-
 /** Highest {{n}} of a text. */
 export function variableCount(text: string): number {
     let n = 0;
     for (const m of text.matchAll(/\{\{(\d+)\}\}/g)) n = Math.max(n, +m[1]!);
     return n;
+}
+
+/** The body as a customer reads it: the samples in place of {{n}}. */
+export function exampleText(t: Pick<TemplateText, 'body' | 'samples'>): string {
+    return t.body.replace(
+        /\{\{(\d+)\}\}/g,
+        (all, n: string) => t.samples[+n - 1] ?? all,
+    );
 }
 
 /** The CreateTemplateDraftRequest of a guide template. */
@@ -158,19 +173,9 @@ export function templateDraft(
     industry: Industry,
     locale: string,
 ) {
-    const l = lang(locale);
-    const n = variableCount(t.body);
     const body: Record<string, unknown> = { type: 'BODY', text: t.body };
-    if (n > 0) {
-        body.example = {
-            body_text: [
-                Array.from(
-                    { length: n },
-                    (_, i) => SAMPLES[l][i] ?? `${i + 1}`,
-                ),
-            ],
-        };
-    }
+    // Meta asks for a sample of every variable.
+    if (t.samples.length > 0) body.example = { body_text: [t.samples] };
     const components: Record<string, unknown>[] = [body];
     if (t.buttons.length > 0) {
         components.push({
@@ -180,7 +185,7 @@ export function templateDraft(
     }
     return {
         name: t.name,
-        language: l,
+        language: lang(locale),
         category: t.category,
         components,
         source: `sector:${industry}`,

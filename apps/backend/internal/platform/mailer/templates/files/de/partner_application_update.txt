@@ -1,0 +1,16 @@
+{{define "subject"}}{{if eq .D.Stage "received"}}Wir haben Ihre Bewerbung für das Anbieterprogramm erhalten{{else if eq .D.Stage "approved"}}Ihre Bewerbung für das Anbieterprogramm ist genehmigt{{else}}Zu Ihrer Bewerbung für das Anbieterprogramm{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "received"}}Wir prüfen sie und melden uns an Werktagen bei Ihnen.{{else if eq .D.Stage "approved"}}{{if .D.Invited}}Die Einladung zu Ihrem Workspace folgt in einer separaten E-Mail.{{else}}Die Partner-API ist jetzt in Ihrem Workspace eingeschaltet.{{end}}{{else}}Wir können Ihre Bewerbung derzeit nicht genehmigen.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie sich für {{.D.Company}} um das Messora-Anbieterprogramm beworben haben.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Wir haben Ihre Bewerbung für das Anbieterprogramm erhalten. Unser Team prüft sie und meldet sich an Werktagen per E-Mail bei Ihnen.
+{{else if eq .D.Stage "approved"}}Ihre Bewerbung ist genehmigt: {{.D.Company}} ist jetzt Messora-Anbieter. Mit der Partner-API verwalten Sie Ihre Unterkunden, deren Credits und Ihren Credit-Tarif für Vorlagen.
+{{if .D.Invited}}Die Einladung zu Ihrem Anbieter-Workspace haben wir in einer separaten E-Mail gesendet. Sobald Sie sie angenommen und Ihr Konto erstellt haben, finden Sie Ihren API-Schlüssel unter Einstellungen → API-Schlüssel.
+{{else}}Die Partner-API ist jetzt in Ihrem bestehenden Workspace eingeschaltet. Ihren API-Schlüssel erhalten Sie unter Einstellungen → API-Schlüssel.
+{{end}}{{else}}Unser Team hat Ihre Bewerbung geprüft und kann sie derzeit nicht genehmigen.
+{{end}}
+{{template "rows" (rows "Referenz" .D.Reference "Unternehmen" .D.Company "Grund" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}Ihren Workspace öffnen:
+{{.D.WorkspaceURL}}
+{{end}}{{if and (eq .D.Stage "approved") .D.DocsURL}}Dokumentation der Partner-API:
+{{.D.DocsURL}}
+{{end}}{{end}}

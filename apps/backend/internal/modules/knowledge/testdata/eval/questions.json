@@ -1,0 +1,503 @@
+[
+  {
+    "id": "q01",
+    "lang": "tr",
+    "question": "Kargo ücreti ne kadar acaba?",
+    "want": [
+      "kargo"
+    ]
+  },
+  {
+    "id": "q02",
+    "lang": "tr",
+    "question": "siparisim kac gunde gelir",
+    "want": [
+      "kargo"
+    ]
+  },
+  {
+    "id": "q03",
+    "lang": "tr",
+    "question": "Kaç liranın üstünde kargo bedava oluyor?",
+    "want": [
+      "kargo"
+    ]
+  },
+  {
+    "id": "q04",
+    "lang": "tr",
+    "question": "Aldığım nevresimi beğenmedim, geri yollayabilir miyim?",
+    "want": [
+      "iade"
+    ]
+  },
+  {
+    "id": "q05",
+    "lang": "tr",
+    "question": "İade ettim, param ne zaman yatar?",
+    "want": [
+      "iade"
+    ]
+  },
+  {
+    "id": "q06",
+    "lang": "tr",
+    "question": "Mavisini aldım ama yeşiliyle değiştirmek istiyorum",
+    "want": [
+      "degisim"
+    ]
+  },
+  {
+    "id": "q07",
+    "lang": "tr",
+    "question": "Taksit yapıyor musunuz?",
+    "want": [
+      "odeme"
+    ]
+  },
+  {
+    "id": "q08",
+    "lang": "tr",
+    "question": "IBAN'a havale atsam olur mu",
+    "want": [
+      "odeme"
+    ]
+  },
+  {
+    "id": "q09",
+    "lang": "tr",
+    "question": "Ödemeyi kapıda yapabilir miyim?",
+    "want": [
+      "kapida-odeme"
+    ]
+  },
+  {
+    "id": "q10",
+    "lang": "tr",
+    "question": "Havlularım yıkadıkça tüyleniyor, normal mi?",
+    "want": [
+      "havlu-bakim"
+    ]
+  },
+  {
+    "id": "q11",
+    "lang": "tr",
+    "question": "bornozu kac derecede yikamaliyim",
+    "want": [
+      "havlu-bakim"
+    ]
+  },
+  {
+    "id": "q12",
+    "lang": "tr",
+    "question": "Çift kişilik nevresimin ölçüsü nedir?",
+    "want": [
+      "nevresim-olcu"
+    ]
+  },
+  {
+    "id": "q13",
+    "lang": "tr",
+    "question": "Bu kupaları bulaşık makinesine atabilir miyim?",
+    "want": [
+      "seramik-bakim"
+    ]
+  },
+  {
+    "id": "q14",
+    "lang": "tr",
+    "question": "Tabaklarda kurşun var mı, sağlıklı mı?",
+    "want": [
+      "seramik-bakim"
+    ]
+  },
+  {
+    "id": "q15",
+    "lang": "tr",
+    "question": "Pazar günü açık mısınız?",
+    "want": [
+      "magaza"
+    ]
+  },
+  {
+    "id": "q16",
+    "lang": "tr",
+    "question": "MAĞAZANIZ NEREDE? IZMIRDE MI",
+    "want": [
+      "magaza"
+    ]
+  },
+  {
+    "id": "q17",
+    "lang": "tr",
+    "question": "Kafemiz için 100 tane kupa alacağız, fiyat verir misiniz?",
+    "want": [
+      "toptan"
+    ]
+  },
+  {
+    "id": "q18",
+    "lang": "tr",
+    "question": "Anneme göndereceğim, hediye paketi olur mu?",
+    "want": [
+      "hediye"
+    ]
+  },
+  {
+    "id": "q19",
+    "lang": "tr",
+    "question": "Masanın garantisi kaç yıl?",
+    "want": [
+      "garanti"
+    ]
+  },
+  {
+    "id": "q20",
+    "lang": "tr",
+    "question": "Faturayı şirketime kestirebilir miyim?",
+    "want": [
+      "fatura"
+    ]
+  },
+  {
+    "id": "q21",
+    "lang": "tr",
+    "question": "Havluya isim yazdırmak istiyorum, ne kadar tutar?",
+    "want": [
+      "isleme"
+    ]
+  },
+  {
+    "id": "q22",
+    "lang": "tr",
+    "question": "Puanlarımın süresi doluyor mu?",
+    "want": [
+      "puan"
+    ]
+  },
+  {
+    "id": "q23",
+    "lang": "tr",
+    "question": "İndirim kodunu giriyorum ama kabul etmiyor",
+    "want": [
+      "kupon"
+    ]
+  },
+  {
+    "id": "q24",
+    "lang": "tr",
+    "question": "yün halıyı makinada yıkasam bozulur mu",
+    "want": [
+      "hali"
+    ]
+  },
+  {
+    "id": "q25",
+    "lang": "tr",
+    "question": "Siparişten vazgeçtim, nasıl iptal ederim?",
+    "want": [
+      "iptal"
+    ]
+  },
+  {
+    "id": "q26",
+    "lang": "tr",
+    "question": "Gelen tabak kırılmış, ne yapmam lazım?",
+    "want": [
+      "hasarli"
+    ]
+  },
+  {
+    "id": "q27",
+    "lang": "tr",
+    "question": "Seramik kursunuza çocuğumla katılabilir miyim?",
+    "want": [
+      "atolye"
+    ]
+  },
+  {
+    "id": "q28",
+    "lang": "tr",
+    "question": "Almanya'ya gönderim yapıyor musunuz?",
+    "want": [
+      "international"
+    ]
+  },
+  {
+    "id": "q29",
+    "lang": "tr",
+    "question": "Mum kaç saat yanıyor?",
+    "want": [
+      "candles"
+    ]
+  },
+  {
+    "id": "q30",
+    "lang": "tr",
+    "question": "Beğendiğim ürün tükenmiş, tekrar gelecek mi?",
+    "want": [
+      "stok"
+    ]
+  },
+  {
+    "id": "q31",
+    "lang": "en",
+    "question": "How much is delivery within Turkey?",
+    "want": [
+      "kargo"
+    ]
+  },
+  {
+    "id": "q32",
+    "lang": "en",
+    "question": "How long does shipping take to Ankara?",
+    "want": [
+      "kargo"
+    ]
+  },
+  {
+    "id": "q33",
+    "lang": "en",
+    "question": "I'd like to send this back, what is your return policy?",
+    "want": [
+      "iade"
+    ]
+  },
+  {
+    "id": "q34",
+    "lang": "en",
+    "question": "When will I get my refund?",
+    "want": [
+      "iade",
+      "iptal"
+    ]
+  },
+  {
+    "id": "q35",
+    "lang": "en",
+    "question": "Can I swap it for a different colour?",
+    "want": [
+      "degisim"
+    ]
+  },
+  {
+    "id": "q36",
+    "lang": "en",
+    "question": "Can I pay in instalments with my credit card?",
+    "want": [
+      "odeme"
+    ]
+  },
+  {
+    "id": "q37",
+    "lang": "en",
+    "question": "Do you accept cash on delivery?",
+    "want": [
+      "kapida-odeme"
+    ]
+  },
+  {
+    "id": "q38",
+    "lang": "en",
+    "question": "Should I use fabric softener on the towels?",
+    "want": [
+      "havlu-bakim"
+    ]
+  },
+  {
+    "id": "q39",
+    "lang": "en",
+    "question": "What size is the king duvet cover?",
+    "want": [
+      "nevresim-olcu"
+    ]
+  },
+  {
+    "id": "q40",
+    "lang": "en",
+    "question": "Are your mugs microwave safe?",
+    "want": [
+      "seramik-bakim"
+    ]
+  },
+  {
+    "id": "q41",
+    "lang": "en",
+    "question": "What are your opening hours on Saturday?",
+    "want": [
+      "magaza"
+    ]
+  },
+  {
+    "id": "q42",
+    "lang": "en",
+    "question": "We run a hotel, do you do wholesale?",
+    "want": [
+      "toptan"
+    ]
+  },
+  {
+    "id": "q43",
+    "lang": "en",
+    "question": "Can you wrap it as a present with a note?",
+    "want": [
+      "hediye"
+    ]
+  },
+  {
+    "id": "q44",
+    "lang": "en",
+    "question": "Is there a warranty on the lamps?",
+    "want": [
+      "garanti"
+    ]
+  },
+  {
+    "id": "q45",
+    "lang": "en",
+    "question": "I need an invoice for my company",
+    "want": [
+      "fatura"
+    ]
+  },
+  {
+    "id": "q46",
+    "lang": "en",
+    "question": "Can you embroider a name on a bathrobe?",
+    "want": [
+      "isleme"
+    ]
+  },
+  {
+    "id": "q47",
+    "lang": "en",
+    "question": "How do the loyalty points work?",
+    "want": [
+      "puan"
+    ]
+  },
+  {
+    "id": "q48",
+    "lang": "en",
+    "question": "my discount code doesn't work",
+    "want": [
+      "kupon"
+    ]
+  },
+  {
+    "id": "q49",
+    "lang": "en",
+    "question": "How do I assemble the dining table?",
+    "want": [
+      "montaj"
+    ]
+  },
+  {
+    "id": "q50",
+    "lang": "en",
+    "question": "I want to cancel my order",
+    "want": [
+      "iptal"
+    ]
+  },
+  {
+    "id": "q51",
+    "lang": "en",
+    "question": "The bowl arrived broken",
+    "want": [
+      "hasarli"
+    ]
+  },
+  {
+    "id": "q52",
+    "lang": "en",
+    "question": "Are there any job openings in the shop?",
+    "want": [
+      "kariyer"
+    ]
+  },
+  {
+    "id": "q53",
+    "lang": "en",
+    "question": "Is the bedding organic cotton?",
+    "want": [
+      "pamuk"
+    ]
+  },
+  {
+    "id": "q54",
+    "lang": "en",
+    "question": "Please delete my personal data",
+    "want": [
+      "kvkk"
+    ]
+  },
+  {
+    "id": "q55",
+    "lang": "en",
+    "question": "Do you ship to Germany and what does it cost?",
+    "want": [
+      "international"
+    ]
+  },
+  {
+    "id": "q56",
+    "lang": "tr",
+    "question": "Evcil hayvan maması satıyor musunuz?",
+    "want": []
+  },
+  {
+    "id": "q57",
+    "lang": "tr",
+    "question": "Sahibinizin adı ne?",
+    "want": []
+  },
+  {
+    "id": "q58",
+    "lang": "tr",
+    "question": "Perde diktirebilir miyim?",
+    "want": []
+  },
+  {
+    "id": "q59",
+    "lang": "tr",
+    "question": "Mağazada köpeğimle gezebilir miyim?",
+    "want": []
+  },
+  {
+    "id": "q60",
+    "lang": "tr",
+    "question": "Klima montajı yapıyor musunuz?",
+    "want": []
+  },
+  {
+    "id": "q61",
+    "lang": "en",
+    "question": "Do you rent out the shop for weddings?",
+    "want": []
+  },
+  {
+    "id": "q62",
+    "lang": "en",
+    "question": "Can I pay with Bitcoin?",
+    "want": []
+  },
+  {
+    "id": "q63",
+    "lang": "en",
+    "question": "Do you sell mattresses for camper vans?",
+    "want": []
+  },
+  {
+    "id": "q64",
+    "lang": "en",
+    "question": "Who won the match last night?",
+    "want": []
+  },
+  {
+    "id": "q65",
+    "lang": "en",
+    "question": "Do you have a vegan restaurant?",
+    "want": []
+  }
+]

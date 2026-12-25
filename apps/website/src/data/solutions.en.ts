@@ -388,7 +388,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "How large can our admissions team be?",
-        a: "Users: 2 on Starter, 5 on Growth, 12 on Pro, and set to your needs on Enterprise. You share the work by assigning conversations within the team.",
+        a: "Users: 2 on Starter, 5 on Growth, 12 on Pro, and unlimited on Enterprise. You share the work by assigning conversations within the team.",
       },
       {
         q: "Where does the AI get fee and programme information?",
@@ -696,7 +696,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "How many of our staff can use the same number?",
-        a: "2 users on Starter, 5 on Growth, 12 on Pro, and set to your needs on Enterprise. All of them answer the same number's conversations from the panel.",
+        a: "2 users on Starter, 5 on Growth, 12 on Pro, and unlimited on Enterprise. All of them answer the same number's conversations from the panel.",
       },
     ],
     features: ["templates", "automations", "inbox", "ai"],

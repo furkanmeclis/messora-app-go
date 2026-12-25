@@ -1,0 +1,17 @@
+{{define "subject"}}{{if .D.Overdue}}Fattura scaduta: {{.D.InvoiceNo}}{{else}}Pagamento in scadenza: {{.D.InvoiceNo}}, {{date .D.DueDate}}{{end}}{{end}}
+{{define "preheader"}}{{if .D.Overdue}}Per evitare interruzioni, paghi entro {{il .D.GraceEndsAt}}.{{else}}{{money .D.Amount}} · scadenza: {{date .D.DueDate}}{{end}}{{end}}
+{{define "title"}}{{if .D.Overdue}}Una fattura è scaduta{{else}}Promemoria di pagamento{{end}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}{{if .D.Overdue -}}
+La fattura {{.D.InvoiceNo}} è scaduta {{il .D.DueDate}} e non abbiamo ancora ricevuto il pagamento. Per ora il Suo account funziona normalmente; se il pagamento non arriva entro {{il .D.GraceEndsAt}}, lo spazio di lavoro passerà in sola lettura.
+{{- else -}}
+Un promemoria: la fattura {{.D.InvoiceNo}} scade {{il .D.DueDate}}.
+{{- end}}
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo" (money .D.Amount) "Scadenza" (date .D.DueDate) "Fine del periodo di tolleranza" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Paghi qui:
+{{.D.PayURL}}
+
+Ha già pagato? Grazie. L’abbinamento di un bonifico può richiedere un giorno lavorativo; può ignorare questa e-mail.
+{{end}}

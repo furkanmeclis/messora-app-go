@@ -55,7 +55,7 @@ export const features: Feature[] = [
       { title: "Share out conversations", body: "Take or assign incoming conversations, and use automations to route certain ones straight to the right person." },
       { title: "Follow up and close", body: "Close the conversation when it is done. If the customer writes again, it reopens with its full history." },
     ],
-    plans: "The inbox is in every plan. Users: 2 on Starter, 5 on Growth, 12 on Pro, and set to your needs on Enterprise. On Pro you handle the conversations of 3 WhatsApp numbers in the same inbox.",
+    plans: "The inbox is in every plan. Users: 2 on Starter, 5 on Growth, 12 on Pro, and unlimited on Enterprise. On Pro you handle the conversations of 3 WhatsApp numbers in the same inbox.",
     faq: [
       {
         q: "Can several people use the same WhatsApp number?",
@@ -262,12 +262,12 @@ export const features: Feature[] = [
     nav: "Automations",
     icon: "flow",
     seoTitle: "WhatsApp Automated Messages and Flows",
-    seoDescription: "Build WhatsApp automated message flows in a visual editor: 11 ready presets for welcome messages, handoff to an agent, chasing silent customers and follow-ups.",
+    seoDescription: "Build WhatsApp automated message flows in a visual editor: 12 ready presets for welcome messages, handoff to an agent, chasing silent customers and follow-ups.",
     eyebrow: "Automations",
     h1: "WhatsApp automated messages: hand repetitive work to flows",
     lead: "Welcome first-time customers, pass anyone who asks for an agent to the team, follow up with those who went quiet. You build flows on a visual canvas from a trigger and steps, and the path each run took is shown on the canvas.",
     summary: "Build flows from triggers and steps in a visual editor, and start in minutes from ready presets.",
-    highlights: ["Visual flow editor", "11 ready presets", "Loop and duplicate protection"],
+    highlights: ["Visual flow editor", "12 ready presets", "Loop and duplicate protection"],
     blocks: [
       {
         title: "Build on a visual canvas",
@@ -542,7 +542,7 @@ export const features: Feature[] = [
       { title: "Add a webhook", body: "Register your HTTPS address, choose events and test your receiver with a test event." },
       { title: "Verify the signature", body: "Check every request's signature and timestamp, and drop duplicates by event ID." },
     ],
-    plans: "Webhooks only on Starter; Growth 100k, Pro 1 million calls per month. Enterprise is set to your needs. The 300 requests per minute per key limit applies on every plan.",
+    plans: "Webhooks only on Starter; Growth 100k, Pro 1 million calls per month. Enterprise is unlimited. The 300 requests per minute per key limit applies on every plan.",
     faq: [
       {
         q: "Do consent rules apply to messages sent through the API?",

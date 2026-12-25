@@ -8,9 +8,9 @@ Your workspace is now read-only
 
 Hi Ayşe,
 
-Because of an unpaid invoice, the Acme Gıda workspace switched to read-only mode on 27 November 2026 at 14:05 (UTC+03:00).
+Because of an unpaid proforma invoice, the Acme Gıda workspace switched to read-only mode on 27 November 2026 at 14:05 (UTC+03:00).
 
-  Invoice no.: MSR-2026-0142
+  Proforma no.: MSR-2026-0142
   Open balance: $69.00
 
 What changed?
@@ -26,4 +26,4 @@ https://acme.messora.tech/billing
 ----------------------------------------
 You're receiving this because billing notices for your Messora subscription are sent to this address.
 Questions? See our help center: https://messora.tech/en/help
-This e-mail was sent automatically. © Messora · https://messora.tech
+This e-mail was sent automatically. © Messora · https://messora.tech/en

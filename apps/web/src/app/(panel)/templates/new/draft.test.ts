@@ -2,13 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildComponents,
+    copyName,
+    nameTaken,
+    sameTemplate,
+    variableAdvice,
+    variableProblem,
     draftFromSaved,
     emptyCard,
     emptyDraft,
     nextVariable,
+    templateName,
     validateDraft,
     type Draft,
 } from './draft.ts';
+import { locales } from '../../../../i18n/config.ts';
+import { INDUSTRIES, sectorGuide } from '../../../../lib/sector-guide.ts';
 
 // Messages are not needed: keys stand in for them.
 const t = ((key: string) => key) as unknown as Parameters<
@@ -215,7 +223,10 @@ test('standard buttons: limits and grouping', () => {
 test('next variable', () => {
     assert.equal(nextVariable('Hi {{1}} {{2}}', false), '3');
     assert.equal(nextVariable('', false), '1');
-    assert.equal(nextVariable('Hi {{name}}', true), 'value_2');
+    assert.equal(nextVariable('Hi {{value}}', true), 'value_2');
+    assert.equal(nextVariable('', true, 'customer_name'), 'customer_name');
+    assert.equal(nextVariable('{{date}}', true, 'date'), 'date_2');
+    assert.equal(nextVariable('{{1}}', false, 'date'), '2');
 });
 
 test('a sector guide draft opens in the builder and round-trips', () => {
@@ -226,7 +237,7 @@ test('a sector guide draft opens in the builder and round-trips', () => {
         components: [
             {
                 type: 'BODY',
-                text: 'Merhaba {{1}}, {{2}}.',
+                text: 'Merhaba {{1}}, randevunuz: {{2}}. Görüşmek üzere!',
                 example: { body_text: [['Ayşe', '25 Mart']] },
             },
             {
@@ -277,4 +288,145 @@ test('a new template starts from the workspace defaults', () => {
     assert.equal(saved.language, 'tr');
     assert.equal(saved.category, 'MARKETING');
     assert.equal(saved.footer, 'Kendi altbilgisi');
+});
+
+test('a typed name turns into the letters Meta takes', () => {
+    assert.equal(templateName('Sipariş Güncelleme'), 'siparis_guncelleme');
+    assert.equal(templateName('IŞIK-ığdır İÇİN'), 'isik_igdir_icin');
+    assert.equal(templateName('Größe & Crème ø!'), 'grosse_creme_o');
+    assert.equal(templateName('sale_2'), 'sale_2');
+});
+
+test('a copy gets the next name', () => {
+    assert.equal(copyName('sale'), 'sale_2');
+    assert.equal(copyName('sale_2'), 'sale_3');
+    assert.equal(copyName('sale_2026'), 'sale_2026_2');
+    assert.equal(copyName('sale', ['sale', 'sale_2', 'sale_3']), 'sale_4');
+    assert.equal(copyName('sale_2', ['sale_3']), 'sale_4');
+    const long = copyName('a'.repeat(512));
+    assert.equal(long.length, 512);
+    assert.ok(long.endsWith('_2'));
+});
+
+test('a name is taken per account and language', () => {
+    const d = draft({ name: 'sale', language: 'tr' });
+    const x = { account_id: 'acc', name: 'sale', language: 'tr' };
+    assert.ok(nameTaken(d, [x]));
+    assert.ok(!nameTaken(d, [{ ...x, language: 'en' }]));
+    assert.ok(!nameTaken(d, [{ ...x, account_id: 'other' }]));
+});
+
+test('Meta takes the texts of every sector guide', () => {
+    for (const locale of locales)
+        for (const industry of INDUSTRIES)
+            for (const x of sectorGuide(industry, locale).templates)
+                assert.equal(
+                    variableAdvice(t, x.body, false),
+                    null,
+                    `${industry}/${x.key}/${locale}: ${x.body}`,
+                );
+});
+
+test('a copy with only another name is the same template', () => {
+    const d = draft({ body: 'Hello {{1}}, thanks!', examples: { 'b:1': 'A' } });
+    assert.ok(sameTemplate(d, { ...d, name: 'other', body: `${d.body} ` }));
+    assert.ok(!sameTemplate(d, { ...d, body: 'Dear {{1}}, thank you!' }));
+    assert.ok(!sameTemplate(d, { ...d, category: 'UTILITY' }));
+    assert.ok(!sameTemplate(d, { ...d, language: 'xx' }));
+});
+
+test('what Meta refuses about the variables of a text', () => {
+    const p = (body: string, named = false) =>
+        variableAdvice(t, body, named)?.replace('templates.validation.', '');
+    assert.equal(p('Plain text'), undefined);
+    assert.equal(p('Hello {{1}}, your order {{2}} is on its way.'), undefined);
+    assert.match(p('{{1}}, your order is on its way.')!, /^variableStart/);
+    assert.match(p(' Your order is on its way, {{1}} ')!, /^variableEnd/);
+    assert.match(
+        p('Dear {{first_name}} {{last_name}}, thank you!', true)!,
+        /^variablesTogether/,
+    );
+    // Two in a row are advised against, not refused.
+    assert.equal(
+        variableProblem(t, 'Dear {{1}} {{2}}, thank you!', false),
+        null,
+    );
+    assert.match(p('Hi {{1}}!')!, /^tooManyVariables/);
+    assert.match(p('Hello {{2}}, your order is here.')!, /^positionalOrder/);
+});
+
+/** The draft's components after a trip through a saved template. */
+function reopened(d: Draft) {
+    const saved = draftFromSaved('acc', {
+        name: d.name,
+        language: d.language,
+        category: d.category,
+        parameter_format: d.format,
+        components: buildComponents(d),
+    });
+    return { saved, components: buildComponents(saved) };
+}
+
+test('an existing template opens with all of its parts', () => {
+    const standard = draft({
+        format: 'NAMED',
+        headerKind: 'TEXT',
+        header: 'Hi {{name}}',
+        body: 'Order {{no}}',
+        footer: 'Shop',
+        examples: { 'h:name': 'Anna', 'b:no': '42' },
+        buttons: (
+            [
+                ['URL', 'Track', 'https://x.test/{{1}}', 'https://x.test/42'],
+                ['PHONE_NUMBER', 'Call', '+905551112233', ''],
+                ['COPY_CODE', '', 'SAVE10', ''],
+                ['FLOW', 'Open', '123', ''],
+            ] as const
+        ).map(([type, text, value, example], key) => ({
+            key,
+            type,
+            text,
+            value,
+            example,
+            flowAction: 'data_exchange',
+        })),
+    });
+    assert.deepEqual(reopened(standard).components, buildComponents(standard));
+
+    const lto = draft({
+        kind: 'lto',
+        ltoText: 'Hurry',
+        ltoExpiration: false,
+        ltoCoupon: 'XMAS',
+        ltoUrl: { text: 'Shop', value: 'https://x.test', example: '' },
+        body: 'Hello',
+    });
+    assert.deepEqual(reopened(lto).components, buildComponents(lto));
+
+    const card = {
+        ...emptyCard(1, ['URL']),
+        body: 'Shoe {{1}}',
+        examples: { '1': 'A' },
+        buttons: [{ text: 'Buy', value: 'https://x.test', example: '' }],
+    };
+    const carousel = draft({
+        kind: 'carousel',
+        body: 'Look',
+        cardHeader: 'VIDEO',
+        cardBody: true,
+        cards: [card, { ...card, key: 2 }],
+    });
+    assert.deepEqual(reopened(carousel).components, buildComponents(carousel));
+
+    const otp = draft({ kind: 'authentication', category: 'AUTHENTICATION' });
+    assert.deepEqual(reopened(otp).components, buildComponents(otp));
+});
+
+test('sample files of an existing template are chosen again', () => {
+    const { saved } = reopened(
+        draft({ headerKind: 'IMAGE', headerHandle: '4::x', body: 'Hi' }),
+    );
+    assert.equal(saved.headerKind, 'IMAGE');
+    assert.equal(saved.headerHandle, '');
+    assert.ok(validateDraft(t, saved).header);
 });

@@ -32,7 +32,7 @@ export type AttentionItem = {
 
 export type HomeKind =
     | 'people'
-    | 'unassigned'
+    | 'waiting'
     | 'account'
     | 'quality'
     | 'template'
@@ -84,8 +84,9 @@ export function ageText(t: Translate, from: string, now: number): string {
     return t('overview.home.age.days', { count: Math.floor(hours / 24) });
 }
 
-function longDate(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, {
+/** "7 January 2027": day first in English too, clear in every country. */
+export function longDate(iso: string, locale: string): string {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -150,32 +151,30 @@ export function homeRows(
             ),
         });
     }
-    if (c && c.unassigned_total > 0) {
-        const oldest = c.unassigned.reduce<string | undefined>(
-            (min, x) =>
-                !min || Date.parse(x.waiting_since) < Date.parse(min)
-                    ? x.waiting_since
-                    : min,
-            undefined,
-        );
-        rows.push({
-            key: 'unassigned',
-            kind: 'unassigned',
-            tone: 'warning',
-            title: t('overview.home.rows.unassigned', {
-                count: c.unassigned_total,
-            }),
-            ...(oldest && {
-                detail: t('overview.home.rows.longest', {
+    // Everyone whose last message has no answer, as the inbox's "waiting"
+    // filter lists them (assigned or not), so the number is found there.
+    if (c && c.waiting_reply_total > 0) {
+        const oldest = c.waiting_reply[0]?.waiting_since;
+        const detail = [
+            c.unassigned_total > 0 &&
+                t('overview.home.rows.unassignedOf', {
+                    count: c.unassigned_total,
+                }),
+            oldest &&
+                t('overview.home.rows.longest', {
                     age: ageText(t, oldest, ctx.now),
                 }),
-                at: oldest,
+        ].filter(Boolean);
+        rows.push({
+            key: 'waiting',
+            kind: 'waiting',
+            tone: 'warning',
+            title: t('overview.home.rows.waiting', {
+                count: c.waiting_reply_total,
             }),
-            ...link(
-                true,
-                '/inbox?assignee=unassigned',
-                t('overview.home.actions.assign'),
-            ),
+            ...(detail.length > 0 && { detail: detail.join(' · ') }),
+            ...(oldest && { at: oldest }),
+            ...link(true, '/inbox?waiting=1', t('overview.home.actions.inbox')),
         });
     }
 
@@ -505,7 +504,9 @@ export function figureView(
     const ratio =
         f.previous > 0 ? Math.abs(f.value - f.previous) / f.previous : null;
     const change = (moved: () => string) =>
-        ratio === null
+        // A figure that grew tenfold and more has no useful percentage: the
+        // value before stands next to it.
+        ratio === null || ratio >= 10
             ? undefined
             : direction === 'flat'
               ? t('overview.home.figures.same')
@@ -544,18 +545,25 @@ export function summaryClause(
     o: OpsOverview,
     t: Translate,
     now: number,
-): string | null {
+): { text: string; href: string } | null {
     for (const x of o.campaigns?.active ?? []) {
         if (x.status !== 'running') continue;
         const { percent } = summarize(x.counts, x.total_recipients);
         if (percent > 0)
-            return t('overview.home.summary.campaign', {
-                name: x.name,
-                percent,
-            });
+            return {
+                text: t('overview.home.summary.campaign', {
+                    name: x.name,
+                    percent,
+                }),
+                href: `/campaigns/${x.id}`,
+            };
     }
     const ai = o.pulse?.ai_only?.value ?? 0;
-    if (ai > 0) return t('overview.home.summary.aiOnly', { count: ai });
+    if (ai > 0)
+        return {
+            text: t('overview.home.summary.aiOnly', { count: ai }),
+            href: '/inbox',
+        };
     const c = o.conversations;
     if (c) {
         const waiting = [
@@ -564,14 +572,17 @@ export function summaryClause(
             ...c.waiting_reply.map((x) => ({ ...x, since: x.waiting_since })),
         ].sort((x, y) => Date.parse(x.since) - Date.parse(y.since))[0];
         if (waiting)
-            return t('overview.home.summary.waiting', {
-                name: contactLabel(t, {
-                    name: waiting.contact_name,
-                    phone: waiting.phone_e164,
-                    wa_username: waiting.wa_username,
+            return {
+                text: t('overview.home.summary.waiting', {
+                    name: contactLabel(t, {
+                        name: waiting.contact_name,
+                        phone: waiting.phone_e164,
+                        wa_username: waiting.wa_username,
+                    }),
+                    age: ageText(t, waiting.since, now),
                 }),
-                age: ageText(t, waiting.since, now),
-            });
+                href: `/inbox?status=all&c=${waiting.conversation_id}`,
+            };
     }
     return null;
 }

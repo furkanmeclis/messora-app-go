@@ -66,7 +66,7 @@ const provider: Messages['provider'] = {
             button: 'Nuovo cliente',
             title: 'Nuovo cliente',
             description:
-                'L’id esterno è la Sua chiave per il cliente (univoca, non modificabile in seguito).',
+                'L’ID esterno è il Suo codice per il cliente, per esempio il codice nel Suo ERP (C-1042). È unico e non si può cambiare. Crediti e limiti vengono dopo.',
             externalId: 'Id esterno',
             name: 'Nome',
             displayName: 'Nome visualizzato',
@@ -119,7 +119,7 @@ const provider: Messages['provider'] = {
             reactivate: 'Riattiva',
             suspendTitle: 'Sospendere questo cliente?',
             suspendDescription:
-                'I suoi invii vengono rifiutati finché non lo riattiva. I suoi crediti vengono conservati.',
+                'I suoi invii vengono rifiutati fino alla riattivazione. Crediti, storico e disiscrizioni restano. Lo usi anche quando smette di lavorare con un cliente.',
             reactivateTitle: 'Riattivare questo cliente?',
             reactivateDescription: 'I suoi invii vengono di nuovo accettati.',
             suspended: 'Il cliente è stato sospeso.',
@@ -130,7 +130,7 @@ const provider: Messages['provider'] = {
             button: 'Assegna crediti',
             title: 'Assegna crediti',
             description:
-                'Ogni assegnazione richiede una scadenza. I crediti che scadono prima vengono usati per primi.',
+                'Un credito paga un messaggio, o quanto indica la tariffa del modello. Il prezzo per il cliente lo decide Lei. I crediti che scadono prima vengono usati prima.',
             amount: 'Crediti',
             expires: 'Scade il',
             expiresHint: 'I crediti scadono alla fine di questo giorno.',
@@ -160,6 +160,7 @@ const provider: Messages['provider'] = {
             externalId: 'Inserisca un id esterno (al massimo 128 caratteri).',
             name: 'Inserisca un nome.',
             limit: 'Usi un numero intero di almeno 1, oppure lasci vuoto.',
+            reasonHint: 'Obbligatorio; compare nello storico dei crediti.',
         },
         lots: {
             title: 'Lotti di crediti',
@@ -369,6 +370,7 @@ const provider: Messages['provider'] = {
                 'Iscriva un endpoint al gruppo di eventi Partner API.',
             docs: 'Riferimento Partner API',
             open: 'Apri',
+            install: 'Incluso nel Suo piano. Lo installi prima dal Market.',
         },
     },
     admin: {

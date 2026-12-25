@@ -14,7 +14,8 @@ const editor: Messages['editor'] = {
     },
     toolbar: {
         label: 'Formattazione del testo',
-        focusHint: 'Alt+F10 apre la barra di formattazione.',
+        focusHint:
+            'Tab esce dall’editor. In un elenco, prema prima Esc. Alt+F10 apre la barra di formattazione.',
         bold: 'Grassetto',
         italic: 'Corsivo',
         strikethrough: 'Barrato',

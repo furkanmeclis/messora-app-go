@@ -168,6 +168,14 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	if req.SetupSuggestions != nil {
 		p.SetupSuggestions = &Suggestions{Templates: req.SetupSuggestions.Templates, Automations: req.SetupSuggestions.Automations}
 	}
+	if req.OrganizationName != nil {
+		v := strings.TrimSpace(*req.OrganizationName)
+		if v == "" {
+			httpx.WriteError(w, r, apperr.Validation("organization_name", "Enter a name."), h.log)
+			return
+		}
+		p.OrganizationName = &v
+	}
 	var industry *string
 	if req.Industry != nil {
 		v := string(*req.Industry)
@@ -205,7 +213,7 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		if old.Industry != upd.Industry {
 			ch["industry"] = []string{old.Industry, upd.Industry}
 		}
-		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: ch})
+		return recordChanges(r.Context(), q, ch)
 	})
 	h.store.Invalidate()
 	if err != nil {
@@ -245,7 +253,7 @@ func (h *Handler) UpdateTemplateDefaults(w http.ResponseWriter, r *http.Request)
 			return err
 		}
 		updated = upd
-		return audit.Record(r.Context(), q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: changes(old, upd)})
+		return recordChanges(r.Context(), q, changes(old, upd))
 	})
 	h.store.Invalidate()
 	if err != nil {
@@ -267,6 +275,15 @@ func settingsError(err error) error {
 		return apperr.Validation("", strings.TrimPrefix(err.Error(), "settings: invalid: "))
 	}
 	return err
+}
+
+// recordChanges writes the audit entry of a settings update. A save that
+// changed nothing leaves no entry.
+func recordChanges(ctx context.Context, q *db.Queries, ch map[string]any) error {
+	if len(ch) == 0 {
+		return nil
+	}
+	return audit.Record(ctx, q, audit.Entry{Action: "settings.update", EntityType: "settings", Changes: ch})
 }
 
 func changes(a, b Settings) map[string]any {
@@ -296,6 +313,15 @@ func changes(a, b Settings) map[string]any {
 	str("template_defaults.language", a.TemplateDefaults.Language, b.TemplateDefaults.Language)
 	str("template_defaults.category", a.TemplateDefaults.Category, b.TemplateDefaults.Category)
 	str("template_defaults.footer", a.TemplateDefaults.Footer, b.TemplateDefaults.Footer)
+	if !slices.Equal(a.Setup.Steps, b.Setup.Steps) {
+		out["setup_steps"] = []any{a.Setup.Steps, b.Setup.Steps}
+	}
+	if !slices.Equal(a.Setup.Suggestions.Templates, b.Setup.Suggestions.Templates) {
+		out["setup_suggestions.templates"] = []any{a.Setup.Suggestions.Templates, b.Setup.Suggestions.Templates}
+	}
+	if !slices.Equal(a.Setup.Suggestions.Automations, b.Setup.Suggestions.Automations) {
+		out["setup_suggestions.automations"] = []any{a.Setup.Suggestions.Automations, b.Setup.Suggestions.Automations}
+	}
 	if a.Setup.Completed != b.Setup.Completed {
 		out["setup_completed"] = []bool{a.Setup.Completed, b.Setup.Completed}
 	}

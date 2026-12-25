@@ -57,7 +57,7 @@ func requester(t db.SupportTicket) *api.SupportRequester {
 	if t.RequesterEmail == nil {
 		return nil
 	}
-	loc := templates.SupportLocale(cmp.Or(deref(t.RequesterLocale), "tr"))
+	loc := templates.Locale(cmp.Or(deref(t.RequesterLocale), "tr"))
 	return &api.SupportRequester{Email: *t.RequesterEmail, Name: deref(t.RequesterName), Locale: api.SupportLocale(loc), UserId: t.LinkedUserID}
 }
 
@@ -235,7 +235,7 @@ func (s *Service) PlatformUpdate(ctx context.Context, id uuid.UUID, req api.Plat
 			if req.Category != nil {
 				cat = *req.Category
 			}
-			first, resolution := dueDates(st, cat, pr, cur.CreatedAt)
+			first, resolution := movedDueDates(st, cat, pr, cur, s.now())
 			p.Priority, p.SetDue, p.FirstResponseDueAt, p.ResolutionDueAt = &pr, true, &first, &resolution
 			changes["priority"] = []string{cur.Priority, pr}
 			if err := event("priority", false, map[string]any{"from": cur.Priority, "to": pr}); err != nil {
@@ -249,7 +249,7 @@ func (s *Service) PlatformUpdate(ctx context.Context, id uuid.UUID, req api.Plat
 			p.Category = req.Category
 			if !p.SetDue {
 				// A category with its own targets (KVKK) moves the due times.
-				first, resolution := dueDates(st, *req.Category, cur.Priority, cur.CreatedAt)
+				first, resolution := movedDueDates(st, *req.Category, cur.Priority, cur, s.now())
 				p.SetDue, p.FirstResponseDueAt, p.ResolutionDueAt = true, &first, &resolution
 			}
 			changes["category"] = []string{cur.Category, *req.Category}
@@ -389,7 +389,7 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 		if status != t.Status {
 			changed = status
 		}
-		s.notifyCustomer(ctx, after, a.Name, excerpt(body, 500), changed)
+		s.notifyCustomer(ctx, after, a.Name, excerpt(body, 3000), changed)
 	}
 	return s.PlatformGet(ctx, id)
 }

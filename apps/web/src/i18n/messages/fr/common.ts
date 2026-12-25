@@ -15,6 +15,20 @@ const common: Messages['common'] = {
     skip: 'Plus tard',
     finish: 'Terminer',
     continue: 'Continuer',
+    guard: {
+        offline:
+            'Pas de connexion, pas encore envoyé. Votre saisie est conservée et partira dès le retour de la connexion.',
+        offlinePage:
+            'Pas de connexion. Votre saisie est conservée ; la page se mettra à jour au retour de la connexion.',
+        onlinePage: 'Connexion rétablie.',
+        online: 'Connexion rétablie, envoi en cours.',
+        title: 'Votre session a expiré',
+        body: 'Votre dernière action n’a pas été enregistrée ; votre saisie est toujours sur cette page. Connectez-vous dans un nouvel onglet, puis revenez ici pour renvoyer.',
+        signIn: 'Se connecter dans un nouvel onglet',
+        retry: 'Renvoyer',
+        discard: 'Abandonner et quitter',
+        notYet: 'Vous ne semblez pas encore connecté avec le même compte.',
+    },
     delete: 'Supprimer',
     remove: 'Retirer',
     edit: 'Modifier',
@@ -61,6 +75,7 @@ const common: Messages['common'] = {
     hour: 'Heure',
     minute: 'Minute',
     selectDate: 'Choisir une date',
+    selectDateTime: 'Choisir une date et une heure',
     selectTime: 'Choisir une heure',
     managedByEnv: 'Défini par une variable d’environnement',
     managedByEnvHint:
@@ -92,5 +107,20 @@ const common: Messages['common'] = {
     appDescription: 'Plateforme WhatsApp Business Cloud API',
     previousMonth: 'Mois précédent',
     nextMonth: 'Mois suivant',
+    offline: {
+        title: 'Pas de connexion',
+        body: 'Rien n’est perdu. Gardez cette page ouverte : votre modification sera enregistrée dès le retour de la connexion.',
+    },
+    download: 'Télécharger',
+    noAccess: {
+        title: 'Votre rôle ne donne pas accès à cette page',
+        description:
+            'Si vous en avez besoin pour votre travail, adressez-vous à un propriétaire ou administrateur de votre entreprise.',
+    },
+    signedOut: {
+        title: 'Vous êtes déconnecté',
+        body: 'Rien n’est perdu. Gardez cette page ouverte et reconnectez-vous dans un nouvel onglet ; votre modification sera alors enregistrée.',
+        action: 'Se connecter',
+    },
 };
 export default common;

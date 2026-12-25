@@ -33,6 +33,7 @@ const cards: Messages['cards'] = {
         reason: 'Motivo: {reason}',
         back: 'Torna alla fatturazione',
         notFound: 'Pagamento non trovato.',
+        again: 'Torna alla fatturazione e riprova',
     },
     saved: {
         title: 'Carte salvate',

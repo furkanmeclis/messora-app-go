@@ -14,13 +14,14 @@ const ai = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        unavailable: 'Messora AI is not available right now.',
+        unavailable:
+            'Messora AI cannot be reached at the moment, so no AI replies are sent; conversations go to your team. Your settings are kept. If this lasts, write to support.',
     },
     settings: {
         title: 'Company AI settings',
         description:
-            'While AI is off no AI work runs anywhere: no replies, suggestions or automation steps.',
-        enabled: 'AI is on',
+            'While AI is off, nothing runs with AI anywhere: no replies, no suggestions, no automation steps.',
+        enabled: 'Use AI',
         enabledHintSystem:
             'Works without any set-up: Messora AI is used and paid with AI credits.',
         disclosure: 'AI disclosure',
@@ -101,6 +102,7 @@ const ai = {
             route: 'Routing',
         },
         empty: 'No AI requests in this period.',
+        perReply: 'Spent in this period, about {credits} per reply',
     },
     /** Used by the platform admin panel. */
     providers: {
@@ -189,7 +191,7 @@ const ai = {
         new: 'New profile',
         empty: 'No AI profile yet',
         emptyHint:
-            'A profile binds the AI to one number. Turn AI on in Settings → AI first.',
+            'A profile tells the AI how to answer on one WhatsApp number: what your business does, its tone and when a person takes over.',
         columns: {
             name: 'Profile',
             number: 'Number',
@@ -210,7 +212,7 @@ const ai = {
         name: 'Profile name',
         number: 'WhatsApp number',
         numberHint: 'Each number has at most one profile.',
-        systemPrompt: 'Instructions (system prompt)',
+        systemPrompt: 'Instructions',
         systemPromptHint:
             'Who the AI is, what it knows about the business, its tone. Platform rules (handoff, disclosure, data collection) are added automatically.',
         tokens: '≈ {count} tokens',
@@ -222,12 +224,12 @@ const ai = {
         onRequest: 'When the customer asks for a person',
         onRequestLocked:
             'Always on. Meta’s Business Messaging Policy requires a quick and clear way to reach a person.',
-        onLowConfidence: 'When confidence is below',
+        onLowConfidence: 'When the AI is less sure than (%)',
         onLowConfidenceOff: 'Off',
         onNoAnswer: 'When the AI cannot answer',
-        criticalIntents: 'Always hand over these intents',
+        criticalIntents: 'Topics that always go to a person',
         criticalIntentsHint:
-            'Lowercase with underscores, separated by commas (complaint, refund_request).',
+            'Separate them with commas, for example: complaint, refund request.',
         onHumanTakeover: 'When a person takes over',
         onHumanTakeoverHint:
             'What the AI does after an agent replies, takes over or an escalation.',
@@ -260,6 +262,17 @@ const ai = {
         customAttributes: 'Custom attributes',
         mayCreate: 'May create a contact for an unknown number',
         mayUpdate: 'May update existing contact fields',
+        lookups: 'Lookups',
+        lookupsHint:
+            'What the AI may look up while it answers a customer. It only reads, and it shares an order only with the phone number it was placed with.',
+        lookupGroups: {
+            store: {
+                title: 'Online store',
+                hint: 'Products, prices, stock and the customer’s own orders.',
+            },
+        },
+        lookupsNoStore:
+            'No store is connected yet; the AI starts using it once you connect one.',
         actions: 'Allowed actions',
         actionsHint: 'The AI may only take actions that are allowed here.',
         actionKinds: {
@@ -284,6 +297,12 @@ const ai = {
         deleteBody: 'The number no longer gets AI answers.',
         deleted: 'Profile deleted.',
         saveFirst: 'Save the profile to try it.',
+        promptEmpty:
+            'Without instructions the AI knows nothing about your business: add opening hours, prices, delivery and returns.',
+        locked: 'The AI agents extension is not active, so these profiles do nothing. They are kept and work again once it is installed.',
+        changedElsewhere:
+            'This profile was changed elsewhere since you opened it. Copy what you want to keep, reload the page and try again.',
+        paused: 'Not answering now',
     },
     test: {
         title: 'Test console',

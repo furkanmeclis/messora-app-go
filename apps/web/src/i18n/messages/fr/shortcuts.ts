@@ -10,7 +10,11 @@ const shortcuts: Messages['shortcuts'] = {
     help: 'Afficher cette liste',
     focusSearch: 'Rechercher sur cette page',
     then: 'puis',
+    skip: 'Aller au contenu',
     none: 'Cette page n’a pas de raccourcis propres.',
+    singleKeys: 'Raccourcis à une seule touche',
+    singleKeysHint:
+        'Désactivés : seuls ? et les raccourcis avec Ctrl ou ⌘ fonctionnent. Utile avec la commande vocale. S’applique à ce navigateur.',
     hint: 'Appuyez sur ? pour afficher les raccourcis clavier',
 };
 export default shortcuts;

@@ -132,14 +132,14 @@ export default async function SecurityPage({
                     </>
                 )}
                 {!me.mfa_required && (
-                    <Card id="sessions" className="scroll-mt-20">
-                        <span id="devices" className="block scroll-mt-20" />
+                    <Card id="sessions">
+                        <span id="devices" className="block" />
                         <CardHeader className="flex flex-row items-start gap-4">
                             <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                                 <Laptop className="size-5" />
                             </span>
                             <div className="space-y-1.5">
-                                <CardTitle>
+                                <CardTitle role="heading" aria-level={2}>
                                     {t('account.sessions.title')}
                                 </CardTitle>
                                 <CardDescription>

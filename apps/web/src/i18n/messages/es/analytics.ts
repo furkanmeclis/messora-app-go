@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const analytics: Messages['analytics'] = {
     title: 'Centro de análisis',
     description:
-        'Lo que ha informado Meta y lo que ha calculado Messora, lado a lado. Los contadores se actualizan en directo.',
+        'Resultados desde el envío hasta la respuesta y coste de los mensajes. Los pedidos y los ingresos no se miden; siga las ventas en su propio sistema.',
     tabs: {
         overview: 'Resumen',
         cost: 'Coste',
@@ -13,12 +13,12 @@ const analytics: Messages['analytics'] = {
         reports: 'Informes',
     },
     source: {
-        meta: 'Meta',
-        system: 'Cálculo del sistema',
+        meta: 'Informado por Meta',
+        system: 'Calculado por Messora',
         metaHint:
-            'Informado por Meta (estados de entrega, errores, categoría de precios).',
+            'Los estados de entrega, los errores y la categoría de precios vienen de Meta.',
         systemHint:
-            'Calculado por Messora (audiencia, respuestas, reacciones, bajas, previsiones, costes según tarifas).',
+            'La audiencia, las respuestas, las reacciones, las bajas, las previsiones y los costes según sus tarifas los calcula Messora.',
     },
     metrics: {
         audience: 'Audiencia',
@@ -36,9 +36,10 @@ const analytics: Messages['analytics'] = {
         negative: 'Negativos',
         neutral: 'Neutros',
         opted_out: 'Bajas',
-        err_131048: '131048 límite de spam',
-        err_131049: '131049 límite del ecosistema',
-        err_131050: '131050 marketing detenido',
+        err_131048: 'Envío limitado por Meta: denunciado como spam (131048)',
+        err_131049:
+            'No entregado por Meta: demasiados mensajes de marketing (131049)',
+        err_131050: 'Marketing detenido en WhatsApp (131050)',
     },
     rates: {
         title: 'Tasas',
@@ -52,11 +53,13 @@ const analytics: Messages['analytics'] = {
     },
     funnel: {
         title: 'De la audiencia a la respuesta',
-        hint: 'Los porcentajes se refieren a la audiencia.',
+        hint: 'Las barras se comparan con la audiencia. Porcentajes: enviados sobre aptos, entregados sobre enviados, leídos y respuestas sobre entregados.',
     },
     reactions: {
         title: 'Reacciones',
         empty: 'Aún no hay reacciones.',
+        unclassified:
+            '1 respuesta aún sin clasificar|{count} respuestas aún sin clasificar',
     },
     hourly: {
         title: 'Hora a hora',
@@ -66,6 +69,7 @@ const analytics: Messages['analytics'] = {
         replied: 'Respondieron',
         failed: 'Fallidos',
         empty: 'Aún no se ha enviado nada.',
+        hour: 'Hora',
     },
     reactionMap: {
         title: 'Asignación positiva / negativa',
@@ -99,24 +103,26 @@ const analytics: Messages['analytics'] = {
         aiUsageCredits:
             '{requests} solicitudes de IA · {conversations} conversaciones',
         credits: '{credits} créditos de IA',
-        total: 'Coste operativo (Meta + IA)',
-        estimate: 'Estimación por mensaje',
+        total: 'Coste total (Meta + IA)',
+        estimate: 'Coste de Meta (total estimado)',
         estimateHint:
-            'Categoría de precios de Meta de cada mensaje × su tabla de tarifas importada.',
-        priced: '{count} mensajes valorados',
+            'Cada mensaje con cargo × el precio de su tabla de tarifas.',
+        priced: '{priced} de {total} mensajes enviados tienen precio.',
         unpriced:
-            '{count} mensajes facturables no están en la tabla de tarifas',
+            '1 mensaje no tiene precio en la tabla de tarifas.|{count} mensajes no tienen precio en la tabla de tarifas.',
         byCategory: 'Por categoría de precios',
         category: 'Categoría',
         type: 'Tipo',
         messages: 'Mensajes',
         amount: 'Importe',
-        reconciled: 'Coste conciliado de Meta (análisis de precios)',
+        reconciled: 'Coste diario informado por Meta para el número',
         reconciledHint:
             'Los totales diarios de Meta para el número remitente en los días de la campaña. Incluyen todos los mensajes del número, no solo los de esta campaña.',
         noReconciled: 'Meta aún no ha informado de estos días.',
         day: 'Día',
-        volume: 'Volumen',
+        volume: 'Mensajes',
+        unknown: 'Desconocido',
+        atLeast: 'Al menos {amount}',
     },
     quality: {
         numberQuality: 'Calidad del número',
@@ -168,18 +174,19 @@ const analytics: Messages['analytics'] = {
         finish: 'Fin estimado',
         noCapacity: 'Ahora mismo el número no tiene capacidad.',
         share: 'Parte del número',
-        sharePerSecond: '{rate}/s de {capacity}/s de capacidad para campañas',
-        others: '{count} campañas más en curso comparten el número.',
+        sharePerSecond:
+            'Envío a {rate}; el número dispone de {capacity} para campañas.',
+        others: '1 campaña más en curso comparte el número.|{count} campañas más en curso comparten el número.',
         windows:
             'Hoy se puede escribir a {remaining} clientes nuevos más: el envío necesita {windows} ventanas de 24 horas.',
         limitFits: 'Cabe en el límite de mensajes (quedan {remaining}).',
         noLimit: 'Sin límite de mensajes.',
         cost: 'Coste estimado de Meta',
         notInRateCard:
-            '1 destinatario: no está en la tabla de tarifas|{count} destinatarios: no están en la tabla de tarifas',
-        free: '{count} gratis (utilidad dentro de una ventana abierta, antes del 2026-10-01)',
+            'No hay precio en la tabla de tarifas para 1 destinatario.|No hay precio en la tabla de tarifas para {count} destinatarios.',
+        free: '{count} gratis: hay una conversación de 24 horas abierta',
         costHint:
-            'País del destinatario × categoría de la plantilla × la tabla de tarifas vigente al inicio. Desde el 2026-10-01 se cobran las plantillas de utilidad dentro de una ventana abierta.',
+            'Según su tabla de tarifas, por país del destinatario y categoría de la plantilla. Meta solo cobra los mensajes entregados.',
         rates: 'Rendimiento esperado',
         insufficient:
             'No hay historial suficiente para prever el rendimiento: {campaigns}/{campaignsNeeded} campañas completadas y {recipients}/{recipientsNeeded} destinatarios con esta categoría de plantilla.',
@@ -243,6 +250,8 @@ const analytics: Messages['analytics'] = {
         reaction: 'Reacción',
         setReaction: 'Etiquetar',
         clearReaction: 'Quitar etiqueta',
+        noReaction: 'sin definir',
+        reactionOf: 'Reacción: {value}, {name}',
         manual: 'manual',
         system: 'sistema',
         empty: 'Ningún destinatario coincide.',
@@ -267,6 +276,7 @@ const analytics: Messages['analytics'] = {
             sent: 'Enviado',
             delivered: 'Entregado',
             read: 'Leído',
+            read_no_reply: 'Leído, sin respuesta',
             failed: 'Fallido',
             pending: 'Pendiente',
             unknown: 'Desconocido',
@@ -278,14 +288,10 @@ const analytics: Messages['analytics'] = {
             negative: 'Negativo',
             neutral: 'Neutro',
             opted_out: 'Dado de baja',
-            temporary: 'Error temporal',
-            rejected_by_meta: 'Rechazado (clase)',
-            ecosystem_limit: 'Límite del ecosistema',
-            undeliverable: 'No entregable',
-            permanent: 'Error permanente',
-            never_sent: 'Nunca enviado',
-            user_stopped_marketing: 'Marketing detenido',
-            blocked_by_consent: 'Bloqueado por consentimiento',
+        },
+        failures: {
+            title: 'Por qué no llegó',
+            people: '1 persona|{count} personas',
         },
     },
     reports: {
@@ -316,10 +322,11 @@ const analytics: Messages['analytics'] = {
         resumeWarning:
             'La protección de campañas ha pausado esta campaña. Reanudarla sin corregir la causa puede reducir la calidad del número o provocar restricciones en la cuenta.',
         rules: {
-            error_131048: 'Meta notificó su límite de spam (131048).',
+            error_131048:
+                'Meta ha limitado el envío porque sus mensajes se han denunciado como spam (131048).',
             account_restriction: 'Meta restringió la cuenta ({event}).',
             ecosystem_rate:
-                'El {rate} % de los últimos {attempts} envíos recibió 131049/131050 (umbral: {threshold} %).',
+                'El {rate} % de los últimos {attempts} envíos no llegó: demasiados mensajes de marketing o marketing detenido (131049/131050, umbral: {threshold} %).',
             opt_out_rate:
                 'El {rate} % de los últimos {attempts} envíos se dio de baja (umbral: {threshold} %).',
             number_quality: 'La calidad del número es {quality}.',
@@ -330,18 +337,21 @@ const analytics: Messages['analytics'] = {
     settings: {
         title: 'Protección de campañas',
         description:
-            'Pausa automáticamente las campañas en curso cuando las señales agregadas de spam y calidad de Meta superan estos umbrales.',
+            'Pausa automáticamente una campaña en curso cuando Meta informa de spam o de una bajada de calidad, para que su número no quede restringido.',
         enabled: 'Proteger las campañas en curso',
-        stop131048: 'Detener de inmediato ante 131048 (límite de spam)',
+        stop131048:
+            'Detener de inmediato cuando Meta limite los envíos por denuncias de spam (código 131048)',
         stopRestriction: 'Detener cuando Meta restrinja la cuenta',
-        window: 'Ventana (últimos envíos)',
-        minAttempts: 'Envíos mínimos antes de calcular tasas',
-        ecosystemRate: 'Tasa de 131049 + 131050 superior a (%)',
-        optOutRate: 'Tasa de bajas superior a (%)',
+        window: 'Número de últimos mensajes que se revisan',
+        minAttempts:
+            'Mensajes enviados antes de que cuenten las tasas siguientes',
+        ecosystemRate:
+            'Detener cuando Meta retenga más de esta proporción como marketing no deseado (%, códigos 131049 y 131050)',
+        optOutRate: 'Detener cuando se dé de baja más de esta proporción (%)',
         qualityStop: 'Detener cuando la calidad baje a',
         quality: { red: 'Roja', yellow: 'Amarilla o roja', off: 'Nunca' },
         templatePaused: 'Detener cuando Meta pause o desactive la plantilla',
-        attribution: 'Ventana de atribución (días)',
+        attribution: 'Días en que una respuesta aún cuenta para la campaña',
         attributionHint:
             'Las respuestas y bajas cuentan para la última campaña que llegó al cliente, hasta que lo alcance la siguiente campaña o pasen estos días.',
         save: 'Guardar',

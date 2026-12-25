@@ -151,6 +151,9 @@ export function AdminTicket({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {t('support.admin.ticket.statusMail')}
+                            </p>
                         </Field>
                         <Field label={t('support.admin.ticket.priority')}>
                             <Select

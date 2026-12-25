@@ -197,6 +197,7 @@ func (s *Service) SetPartnerHooks(h PartnerHooks) { s.partner = h }
 
 // Service implements messaging.
 type Service struct {
+	templateFiller   TemplateFiller
 	hooks            CampaignHooks
 	partner          PartnerHooks
 	throttle         *Throttle
@@ -321,6 +322,36 @@ type SendInput struct {
 	// AIUsageID the AI request that wrote it.
 	SentBy    string
 	AIUsageID *uuid.UUID
+}
+
+// TemplateFiller fills in.Template from params in the campaign format, for
+// the contact and from the number of in.
+type TemplateFiller func(ctx context.Context, in *SendInput, params json.RawMessage) error
+
+// SetTemplateFiller sets how template.params are filled (the campaigns'
+// rules, which this package cannot import).
+func (s *Service) SetTemplateFiller(f TemplateFiller) { s.templateFiller = f }
+
+// fillTemplate resolves the sender and fills the template's params.
+func (s *Service) fillTemplate(ctx context.Context, in *SendInput, params json.RawMessage) error {
+	if in.ContactID == nil {
+		return validation("template.params", "Template parameters need contact_id; send components instead.")
+	}
+	if s.templateFiller == nil {
+		return validation("template.params", "Send components instead.")
+	}
+	if in.PhoneNumberID == nil {
+		pn, err := s.q.GetDefaultPhoneNumber(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Queue says that no number is connected.
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		in.PhoneNumberID = &pn.ID
+	}
+	return s.templateFiller(ctx, in, params)
 }
 
 // build validates input and produces the Graph API message and a preview.

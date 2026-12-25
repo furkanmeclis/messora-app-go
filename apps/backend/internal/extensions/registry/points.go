@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 )
 
 // Connection is a manifest's connection section (docs/EXTENSIONS.md §13):
@@ -145,12 +146,26 @@ func (p Param) MaxLen() int {
 	return 500
 }
 
+// Store says that the extension's connections are online stores that fill
+// the common store model (docs/COMMERCE.md).
+type Store struct {
+	// Resources are what it brings in: products, orders.
+	Resources []string `json:"resources"`
+	// AILookups lets the AI read the store's data while it answers.
+	AILookups bool `json:"ai_lookups"`
+}
+
+// PermStoresWrite is the manifest permission to fill the store model.
+const PermStoresWrite = "stores.write"
+
 // Contributions are a manifest's automation points (and the connection).
 type Contributions struct {
+	Permissions []string    `json:"permissions"`
 	Connection  *Connection `json:"connection"`
 	Contributes struct {
 		Triggers []Point `json:"automation_triggers"`
 		Actions  []Point `json:"automation_actions"`
+		Store    *Store  `json:"store"`
 	} `json:"contributes"`
 }
 
@@ -223,6 +238,12 @@ func checkPoints(c Contributions) error {
 				vars[v.Key] = true
 			}
 		}
+	}
+	if (c.Contributes.Store != nil) != slices.Contains(c.Permissions, PermStoresWrite) {
+		return fmt.Errorf("contributes.store and the permission %s belong together", PermStoresWrite)
+	}
+	if c.Contributes.Store != nil && c.Connection == nil {
+		return fmt.Errorf("contributes.store: a store needs a connection")
 	}
 	if conn := c.Connection; conn != nil {
 		keys := map[string]bool{}

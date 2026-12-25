@@ -8,6 +8,34 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **AI knowledge base** (docs/KNOWLEDGE.md), a free Market extension for
+  workspaces with AI agents: add websites (one page or a whole site, with a
+  preview), PDF, DOCX, TXT and MD files, and questions with answers, typed or
+  imported from CSV. The panel shows each source's state, the text that was
+  read and what went wrong. Limits come from the plan. The AI profiles you
+  choose search this content while they answer; the inbox shows the team which
+  sources an answer used, a question can be tried first, and questions the AI
+  could not answer are listed and answered in one step.
+- **Onboarding revised** (docs/reviews/2026-12-onboarding.md): the first
+  sign-in opens a setup of three steps (number, sector, team), the home page
+  of a new company shows its first steps, and the WhatsApp step says
+  beforehand what happens to a number in use. A contact's page starts the
+  first message; imports take national numbers and a consent column. Date
+  format and time zone follow the country, opt-out words and answers the
+  company's language (docs/CONSENT.md). `POST /messages` takes
+  `template.params` for a contact.
+- **E-mails and notifications in six languages**: every e-mail that a customer,
+  colleague or contact person can get, and every panel notification, is now
+  also in German, French, Italian and Spanish (docs/EMAIL.md,
+  docs/NOTIFICATIONS.md). The welcome e-mail says where customers' messages
+  arrive, and the invitation says what the role may do.
+- **Everyday screens, reviewed and repaired** (docs/reviews/2026-12-daily-work.md):
+  agents take, hand over and close the conversations they see
+  (`conversations.assign`), the inbox shows who waits longest and who wrote
+  each message, contacts and tags can be merged, an import is checked before
+  it starts and its skipped rows can be downloaded, search ignores capitals
+  and accents, a planned campaign shows what goes to whom and keeps a changed
+  time, and an automation's history shows whether the message arrived.
 - **AI lookups** (docs/AI.md "Lookups"): while the AI answers a customer it can
   call read-only tools that modules register. At most four rounds and eight
   calls a turn; every round has its own usage row and credits; the timeline
@@ -15,8 +43,18 @@ All notable changes to this project are documented here. The format follows
   the conversation goes to a person.
 - **Common store model** (docs/COMMERCE.md): stores, products, orders and
   shipments of any store extension, with the first AI tools on it. An order is
-  given only to the phone number it was placed with. Nothing fills the model
-  yet.
+  given only to the phone number it was placed with.
+- **Stores stay in sync** (docs/COMMERCE.md "Store adapter"): a store
+  extension implements `sdk.StoreAdapter`; the extensions service imports
+  products and orders page by page, follows webhooks, catches up every 15
+  minutes and reads an order live before the AI answers about it. New manifest
+  permission `stores.write` and extension point `store`. WooCommerce 1.1.0 is
+  the first adapter; its data declaration is version 2.
+- **Stores in the panel** (docs/COMMERCE.md "Panel and API"): a page for each
+  connected store with its import's state, counts, errors and "Sync again";
+  the customer's orders beside a conversation; the AI profile's switch for
+  lookups. New endpoints `/stores`, `/stores/{id}`, `/stores/{id}/sync` and
+  `/conversations/{id}/orders`, and the permission `commerce.read`.
 - **Departments › Your own system** (before: "External classifier") leads a
   company's developer through connecting its own routing service: examples
   built from the form and the company's department codes, sample services in
@@ -141,9 +179,21 @@ All notable changes to this project are documented here. The format follows
 - `PlatformAttention.kind` (`GET /platform/overview`) gains `my_tickets`
   (open tickets assigned to the signed-in admin) and `mobile_errors` (open
   mobile app issues).
+- **Automations**: the run history tells where a run's messages stand now and
+  marks runs whose message was not delivered (`message` of a run step,
+  `undelivered` of a run). New ready automation "Answer outside working hours"
+  (`automation-outside-hours`). Finished runs that only checked a condition no
+  longer use up the waiting time per contact. `PATCH /automations/{id}` takes
+  `base_name` and `base_description`: 409 `AUTOMATION_CHANGED` when they were
+  changed meanwhile. The editor saves with Ctrl/Cmd+S.
+- **Templates**: `POST /templates` refuses a name that exists in the language
+  already (before, that template was replaced in the list).
 
 ### Fixed
 
+- A request of the panel no longer answers 502 now and then: Node keeps idle
+  connections longer than the proxy does. A tab of a deleted workspace is
+  signed out instead of showing an error page.
 - **Departments and Tickets were missing from the menu** after installing
   them from the Market: `/me` listed only the extensions that replaced a
   plan feature. It now lists every built-in extension. The Market page of

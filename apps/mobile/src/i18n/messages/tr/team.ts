@@ -45,6 +45,7 @@ const team: Messages['team'] = {
         contacts: 'Kişiler',
         conversations: 'Konuşmalar',
         extensions: 'Market',
+        knowledge: 'Bilgi bankası',
         library: 'Kütüphane',
         messages: 'Mesajlar',
         partner: 'Partner API',
@@ -58,6 +59,9 @@ const team: Messages['team'] = {
         webhooks: 'Webhook’lar',
     },
     permissions: {
+        knowledge_manage:
+            'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
+        knowledge_read: 'AI bilgi bankasını görüntüleme',
         ai_manage:
             'AI sağlayıcılarını bağlama; fiyatları, AI ayarlarını ve profilleri düzenleme',
         ai_read: 'AI sağlayıcılarını, modelleri, fiyatları ve profilleri görme',

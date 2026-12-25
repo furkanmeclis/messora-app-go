@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
@@ -93,6 +94,13 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.inbox.HandleAIReply(ctx, id("conversation_id"), id("message_id"))
 		case "task:" + ai.TypeClassifyReply:
 			err = h.svc.ai.RunClassification(ctx, id("classification_id"))
+		case "task:" + knowledge.TypeRead:
+			err = h.svc.knowledge.Read(ctx, knowledge.ReadPayload{SourceID: id("source_id"), RunID: id("run_id")})
+		case "task:" + knowledge.TypeDeleteFiles:
+			var p knowledge.FilesPayload
+			raw, _ := json.Marshal(e.payload)
+			_ = json.Unmarshal(raw, &p)
+			err = h.svc.knowledge.DeleteFiles(ctx, p)
 		case "task:" + messaging.TypeHistoryImport:
 			err = h.svc.messaging.ImportCoexistence(ctx, e.payload["phone_number_id"].(string))
 		case "task:" + messaging.TypeMediaDelete:
@@ -268,7 +276,17 @@ func TestCampaignLifecycleAndPersonalisation(t *testing.T) {
 		"template_language": "en", "audience": map[string]any{"tag_id": tag}}})
 	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + bad.data()["id"].(string) + "/start", token: token}), 422, "VALIDATION_ERROR")
 
-	r := h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token})
+	// Nobody sends a text a colleague changed after they looked at it.
+	seen := h.do(call{method: "GET", path: "/api/v1/campaigns/" + id, token: token}).data()["updated_at"]
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/campaigns/" + id, token: token, body: map[string]any{"name": "a colleague's edit"}}), 200, "")
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/campaigns/" + id, token: token, body: map[string]any{"name": "mine", "unchanged_since": seen}}), 409, "CAMPAIGN_CHANGED")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token, body: map[string]any{"unchanged_since": seen}}), 409, "CAMPAIGN_CHANGED")
+	now := h.do(call{method: "GET", path: "/api/v1/campaigns/" + id, token: token}).data()
+	if now["name"] != "a colleague's edit" || now["status"] != "draft" {
+		t.Fatalf("refused start changed the campaign: %v", now)
+	}
+
+	r := h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token, body: map[string]any{"unchanged_since": now["updated_at"]}})
 	h.expect(r, 200, "")
 	if r.data()["status"] != "preparing" {
 		t.Fatalf("start: %s", r.raw)

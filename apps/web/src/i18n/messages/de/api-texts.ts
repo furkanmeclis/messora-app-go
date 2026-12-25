@@ -3,6 +3,12 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+            'Der Text enthält einen unbekannten Platzhalter. Wählen Sie einen aus dem Menü „Einfügen“, z. B. {{first_name}}.',
+        'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+            'Als Platzhalter sind nur {{contact.name}} und {{agent.name}} möglich.',
+        'Set the working hours: at least one day, each opening ending after it starts.':
+            'Legen Sie die Arbeitszeiten fest: mindestens ein Tag, jedes Ende nach seinem Beginn.',
         'Choose İleti Merkezi, NetGSM or direct İYS access':
             'Wählen Sie İleti Merkezi, NetGSM oder den direkten İYS-Zugang',
         "Use the İYS code's digits": 'Geben Sie die Ziffern des İYS-Codes ein',
@@ -66,6 +72,9 @@ const apiTexts: ApiTexts = {
         'Search is limited to 100 characters.':
             'Die Suche ist auf 100 Zeichen begrenzt.',
         'Enter your name': 'Geben Sie Ihren Namen ein',
+        'Enter a name.': 'Geben Sie einen Namen ein.',
+        'Enter a valid phone number.':
+            'Geben Sie eine gültige Telefonnummer ein.',
         'Enter a valid e-mail address':
             'Geben Sie eine gültige E-Mail-Adresse ein',
         'This is already your e-mail address':
@@ -106,7 +115,7 @@ const apiTexts: ApiTexts = {
         'The upload could not be read.':
             'Der Upload konnte nicht gelesen werden.',
         'The media library is not available.':
-            'Die Medienbibliothek ist nicht verfügbar.',
+            'Die Bibliothek ist nicht verfügbar.',
         'A file name is required.': 'Ein Dateiname ist erforderlich.',
         'The logo must be a PNG, JPEG, WebP or SVG image.':
             'Das Logo muss ein PNG-, JPEG-, WebP- oder SVG-Bild sein.',
@@ -164,8 +173,12 @@ const apiTexts: ApiTexts = {
         'Note is limited to 500 characters.':
             'Die Notiz darf höchstens 500 Zeichen lang sein.',
         'E-mail address is not valid.': 'Die E-Mail-Adresse ist ungültig.',
-        'Phone number must be in international format, e.g. +905551112233.':
-            'Die Telefonnummer muss im internationalen Format sein, z. B. +905551112233.',
+        'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+            'Geben Sie eine gültige Telefonnummer ein: wie im Inland gewählt oder mit Ländervorwahl, z. B. +905551112233.',
+        'A tag cannot be merged with itself.':
+            'Ein Tag kann nicht mit sich selbst zusammengeführt werden.',
+        'A contact cannot be merged with itself.':
+            'Ein Kontakt kann nicht mit sich selbst zusammengeführt werden.',
         'At most 50 extra attributes.': 'Höchstens 50 zusätzliche Attribute.',
         'Attribute names are 1–60 characters, values up to 1000.':
             'Attributnamen haben 1–60 Zeichen, Werte bis zu 1000.',
@@ -312,6 +325,8 @@ const apiTexts: ApiTexts = {
         'Unknown template.': 'Unbekannte Vorlage.',
         'Limited-time offer templates take coupon codes of at most 15 characters.':
             'Vorlagen für zeitlich begrenzte Angebote akzeptieren Gutscheincodes mit höchstens 15 Zeichen.',
+        'A template with this name and language exists already. Choose another name.':
+            'Eine Vorlage mit diesem Namen und dieser Sprache gibt es bereits. Wählen Sie einen anderen Namen.',
         'Use lowercase letters, digits and underscores.':
             'Verwenden Sie Kleinbuchstaben, Ziffern und Unterstriche.',
         'A BODY component is required.':
@@ -338,6 +353,8 @@ const apiTexts: ApiTexts = {
             'Eine Fußzeile braucht ihren Text (oder entfernen Sie die Fußzeile).',
         'The footer is at most %d characters.':
             'Die Fußzeile darf höchstens {1} Zeichen lang sein.',
+        'The body cannot start or end with a variable: write some text before and after it.':
+            'Der Text darf nicht mit einer Variablen beginnen oder enden: Schreiben Sie davor und danach etwas.',
         'The footer cannot contain variables.':
             'Die Fußzeile darf keine Variablen enthalten.',
         'Add at least one button (or remove the buttons).':
@@ -1191,6 +1208,18 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Einladung angenommen',
         'invitation.create': 'Einladung gesendet',
         'invitation.revoke': 'Einladung zurückgezogen',
+        'knowledge.entry_create': 'Frage zur Wissensdatenbank hinzugefügt',
+        'knowledge.entry_delete': 'Frage der Wissensdatenbank gelöscht',
+        'knowledge.entry_update': 'Frage der Wissensdatenbank geändert',
+        'knowledge.import': 'Fragen in die Wissensdatenbank importiert',
+        'knowledge.profile_update':
+            'Quellen eines KI-Profils aus der Wissensdatenbank geändert',
+        'knowledge.question_dismiss':
+            'Unbeantwortete Frage von der Liste entfernt',
+        'knowledge.source_create': 'Quelle zur Wissensdatenbank hinzugefügt',
+        'knowledge.source_delete': 'Quelle der Wissensdatenbank gelöscht',
+        'knowledge.source_refresh': 'Quelle der Wissensdatenbank aktualisiert',
+        'knowledge.source_update': 'Quelle der Wissensdatenbank geändert',
         'library.delete': 'Bibliotheksdatei gelöscht',
         'library.folder_create': 'Bibliotheksordner erstellt',
         'library.folder_delete': 'Bibliotheksordner entfernt',
@@ -1456,6 +1485,7 @@ const apiTexts: ApiTexts = {
         'billing.extension_trial': 'Testphase der Erweiterung gestartet',
         'contact.conflict_dismissed': 'Mögliches Duplikat verworfen',
         'contact.merged': 'Kontakte zusammengeführt',
+        'tag.merged': 'Tags zusammengeführt',
         'contact.phone_changed': 'Telefonnummer des Kontakts geändert',
         'extension.admin_grant': 'Erweiterung von Messora vergeben',
         'extension.admin_revoke': 'Von Messora vergebene Erweiterung beendet',
@@ -1521,6 +1551,8 @@ const apiTexts: ApiTexts = {
             'Geben Sie ein gültiges Datum ein.',
         'string doesn\'t match the format "date-time"%s':
             'Geben Sie ein gültiges Datum mit Uhrzeit ein.',
+        'value doesn\'t match any schema from "%s"':
+            'Dieser Wert ist nicht gültig.',
         "string doesn't match the %s": 'Das Format ist ungültig.',
         'value must be an integer': 'Geben Sie eine ganze Zahl ein.',
         'value must be a number': 'Geben Sie eine Zahl ein.',

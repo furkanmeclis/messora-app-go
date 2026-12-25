@@ -76,6 +76,8 @@ const market: Messages['market'] = {
             free: 'Gratis',
             manage: 'Gestisci nel Market',
         },
+        upgradePlans:
+            'Il Suo piano non comprende questa estensione. È inclusa in: {plans}.',
     },
     package: {
         count: '{count} parti',
@@ -208,6 +210,7 @@ const market: Messages['market'] = {
         confirm: 'Installa',
         done: '{name} installata.',
         afterTitle: 'Installata',
+        afterAutomations: 'Le automazioni restano spente finché non le attiva.',
         afterTemplates:
             'I modelli WhatsApp sono bozze: aprili, controllali e inviali tu stesso a Meta. Le automazioni restano disattivate finché non le attivi.',
         language: 'Lingua dei contenuti',
@@ -216,6 +219,10 @@ const market: Messages['market'] = {
         openItem: 'Apri',
         missing: 'Rimosso',
         reused: 'esistente',
+        introPlain:
+            'Questa funzione viene attivata per tutto lo spazio di lavoro. Non aggiunge elementi e non invia nulla a nessuno. Può rimuoverla in qualsiasi momento.',
+        open: 'Vai a {page}',
+        needs: 'Questa estensione funziona insieme a {list}. La installi prima, poi torni qui.',
     },
     uninstall: {
         button: 'Rimuovi',

@@ -33,7 +33,6 @@ const overview = {
             spam: '{count} spam/quality error|{count} spam/quality errors',
             pause: 'Pause',
             scheduledFor: 'Starts {at}',
-            perSecond: '{rate}/s',
         },
     },
     home: {
@@ -43,9 +42,43 @@ const overview = {
             evening: 'Good evening, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. {count} thing is waiting for you|{greeting}. {count} things are waiting for you',
+            waiting: '{greeting}. Some things are waiting for you',
             calm: '{greeting}. Nothing is waiting for you',
+        },
+        start: {
+            title: 'First steps',
+            progress: '{done} of {total} done',
+            hide: 'Hide',
+            done: 'done',
+            trial: 'Your trial runs until {date}.',
+            trialLink: 'Your plan',
+            steps: {
+                number: {
+                    title: 'Connect your WhatsApp number',
+                    hint: 'Messages arrive at and go out from the number you connect.',
+                    action: 'Connect number',
+                },
+                message: {
+                    title: 'Receive your first message',
+                    hint: 'Write to {phone} on WhatsApp from your phone; the message appears in the inbox, where you answer it.',
+                    action: 'Open inbox',
+                },
+                contacts: {
+                    title: 'Add your customers',
+                    hint: 'Upload your Excel or CSV list.',
+                    action: 'Upload list',
+                },
+                team: {
+                    title: 'Invite your team',
+                    hint: 'Work in the same inbox together.',
+                    action: 'Invite',
+                },
+                campaign: {
+                    title: 'Prepare your first campaign',
+                    hint: 'Pick a message template; you can send it once Meta approves it.',
+                    action: 'Create campaign',
+                },
+            },
         },
         list: {
             title: 'Waiting for you',
@@ -54,7 +87,7 @@ const overview = {
             dismiss: 'Hide',
         },
         figures: {
-            firstResponse: 'First response time',
+            firstResponse: 'First response',
             campaignSent: 'Campaign messages',
             readRate: 'Campaign read rate',
             aiOnly: 'Answered by the AI alone',
@@ -87,12 +120,13 @@ const overview = {
             current: 'This period',
             previous: 'Period before',
             channels: 'By number',
-            messages: 'messages',
+            messages: 'message|messages',
             others: 'Other',
             campaigns: 'Largest campaigns',
             campaignLine: '{rate} read',
             people: 'Most replies',
-            peopleLine: '{conversations} conversations',
+            peopleLine:
+                '{conversations} conversation|{conversations} conversations',
             empty: 'Nothing in this period',
             emptyHint: 'Choose another period.',
             failed: 'Could not be loaded',
@@ -101,7 +135,7 @@ const overview = {
             day: 'Date',
         },
         cards: {
-            sending: 'Sending now',
+            sending: 'Current campaigns',
             news: 'News from Meta',
             newsEmpty: 'No news from Meta in the last 7 days.',
             times: '{count} time|{count} times',
@@ -109,8 +143,9 @@ const overview = {
         },
         rows: {
             people: '{count} customer is waiting for a person|{count} customers are waiting for a person',
-            unassigned:
-                '{count} conversation has nobody assigned|{count} conversations have nobody assigned',
+            waiting:
+                '{count} customer is waiting for a reply|{count} customers are waiting for a reply',
+            unassignedOf: '{count} not assigned to anyone',
             longest: 'The longest has waited {age}',
             accountStatus: {
                 error: 'WhatsApp account “{name}” is in error',
@@ -134,7 +169,7 @@ const overview = {
         },
         actions: {
             inbox: 'Open inbox',
-            assign: 'Assign',
+            assign: 'Answer',
             channels: 'Open channels',
             templates: 'Open templates',
             aiUsage: 'AI usage',

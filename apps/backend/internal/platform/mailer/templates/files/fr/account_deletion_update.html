@@ -1,0 +1,9 @@
+{{define "content"}}
+{{if eq .D.Stage "scheduled"}}<p {{ui "p"}}>Nous avons reçu la demande de suppression de votre compte Messora. Toutes les sessions ont été fermées. Le compte et ses données seront effacés à la fin du délai.</p>
+{{template "notice" (notice "info" "Vous avez changé d’avis ?" "Reconnectez-vous avant la date ci-dessous et la suppression est annulée. D’ici là, rien n’est perdu.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>Une nouvelle connexion a eu lieu, la suppression de votre compte a donc été annulée. Votre compte reste tel quel. Les transferts de propriété déjà effectués sont conservés.</p>
+{{else}}<p {{ui "p"}}>Votre compte Messora a été supprimé : profil, méthodes de connexion, sessions, appareils et paramètres personnels ont disparu. Les factures des espaces de travail sont conservées sous forme anonymisée, comme l’exige le droit fiscal ; les données supprimées restent dans les sauvegardes jusqu’à leur rotation (30 jours). C’est le dernier e-mail envoyé à cette adresse au sujet du compte.</p>
+{{end}}
+{{template "rows" (rows "Demandé le" (datetime .D.RequestedAt) "Date de suppression" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Espaces de travail supprimés avec lui" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{template "button" (dict "URL" . "Label" (index (dict "scheduled" "Se connecter pour annuler" "cancelled" "Ouvrir mon profil" "completed" "") $.D.Stage))}}{{end}}
+{{end}}

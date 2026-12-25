@@ -9,6 +9,13 @@ import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Sheet,
     SheetContent,
     SheetDescription,
@@ -19,15 +26,27 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
 import { auditAction } from '@/i18n/audit-actions';
 import { useLocale, useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
 import type { AuditLog } from '@/lib/types';
 import { loadAuditPage } from '../../actions';
 
-function summarize(changes: Record<string, unknown>): string {
+const ANYONE = 'anyone';
+
+/** A value of a change, in words. */
+function plain(v: unknown): string {
+    if (v === null || v === undefined || v === '') return '—';
+    return typeof v === 'object' ? JSON.stringify(v) : String(v);
+}
+
+function summarize(
+    changes: Record<string, unknown>,
+    label: (field: string) => string,
+): string {
     return Object.entries(changes)
         .map(([k, v]) => {
             if (Array.isArray(v) && v.length === 2)
-                return `${k}: ${String(v[0])} → ${String(v[1])}`;
-            return `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`;
+                return `${label(k)}: ${plain(v[0])} → ${plain(v[1])}`;
+            return `${label(k)}: ${plain(v)}`;
         })
         .join(' · ');
 }
@@ -36,10 +55,16 @@ export function AuditTable({
     initial,
     initialCursor,
     action,
+    actor,
+    members = [],
 }: {
     initial: AuditLog[];
     initialCursor?: string;
     action?: string;
+    /** Only what this member did. */
+    actor?: string;
+    /** The workspace's members, when the viewer may see them. */
+    members?: { id: string; name: string }[];
 }) {
     const t = useT();
     const locale = useLocale();
@@ -58,14 +83,33 @@ export function AuditTable({
         initialCursor,
         rowId: (e) => e.id,
         fetchPage: async (cursor) => {
-            const r = await loadAuditPage(cursor, action);
+            const r = await loadAuditPage(cursor, action, actor);
             return notify(r)
                 ? { items: r.data.entries, next: r.data.next }
                 : null;
         },
     });
-    const filterBy = (a: string) =>
-        router.push(`/settings/audit-log?action=${encodeURIComponent(a)}`);
+    const show = (f: { action?: string; actor?: string }) => {
+        const q = new URLSearchParams();
+        if (f.action) q.set('action', f.action);
+        if (f.actor) q.set('actor', f.actor);
+        const s = q.toString();
+        router.push('/settings/audit-log' + (s ? '?' + s : ''));
+    };
+    const filterBy = (a: string) => show({ action: a, actor });
+    // Whom an entry about a member is about (their own actions name them
+    // already).
+    const about = (e: AuditLog) =>
+        e.entity_type === 'user' && e.entity_id !== e.actor.id
+            ? members.find((m) => m.id === e.entity_id)?.name
+            : undefined;
+    const field = (name: string) => {
+        const key = `audit.fields.${name}` as MessageKey;
+        const text = t(key);
+        return text === key ? name : text;
+    };
+    const details = (e: AuditLog) =>
+        [about(e), summarize(e.changes, field)].filter(Boolean).join(' · ');
     const who = (e: AuditLog) =>
         e.actor.name ??
         (e.actor.type === 'system' ? t('audit.system') : t('audit.unknown'));
@@ -82,26 +126,58 @@ export function AuditTable({
                 initialSort="-when"
                 pageSize={50}
                 searchText={(e) =>
-                    `${who(e)} ${e.actor.via_client ?? ''} ${e.ip ?? ''} ${name(e.action)} ${e.action} ${summarize(e.changes)}`
+                    `${who(e)} ${e.actor.via_client ?? ''} ${e.ip ?? ''} ${name(e.action)} ${e.action} ${details(e)}`
                 }
                 searchPlaceholder={t('table.search')}
                 toolbar={
-                    action && (
-                        <div className="flex items-center gap-2 text-sm">
-                            {t('audit.filteredBy')}
-                            <Badge variant="secondary">{name(action)}</Badge>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                aria-label={t('audit.clearFilter')}
-                                onClick={() =>
-                                    router.push('/settings/audit-log')
+                    <>
+                        {members.length > 1 && (
+                            <Select
+                                value={actor ?? ANYONE}
+                                onValueChange={(v) =>
+                                    show({
+                                        action,
+                                        actor: v === ANYONE ? undefined : v,
+                                    })
                                 }
                             >
-                                <X />
-                            </Button>
-                        </div>
-                    )
+                                <SelectTrigger
+                                    size="sm"
+                                    className="w-48"
+                                    aria-label={t('audit.columns.who')}
+                                    data-testid="audit-person"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={ANYONE}>
+                                        {t('audit.anyone')}
+                                    </SelectItem>
+                                    {members.map((m) => (
+                                        <SelectItem key={m.id} value={m.id}>
+                                            {m.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                        {action && (
+                            <div className="flex items-center gap-2 text-sm">
+                                {t('audit.filteredBy')}
+                                <Badge variant="secondary">
+                                    {name(action)}
+                                </Badge>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={t('audit.clearFilter')}
+                                    onClick={() => show({ actor })}
+                                >
+                                    <X />
+                                </Button>
+                            </div>
+                        )}
+                    </>
                 }
                 empty={
                     <p className="py-10 text-center text-sm text-muted-foreground">
@@ -173,11 +249,8 @@ export function AuditTable({
                         id: 'details',
                         header: t('audit.columns.details'),
                         cell: (e) => (
-                            <div
-                                className="max-w-md truncate text-xs text-muted-foreground"
-                                title={summarize(e.changes)}
-                            >
-                                {summarize(e.changes)}
+                            <div className="line-clamp-4 max-w-md min-w-48 text-xs wrap-anywhere whitespace-normal text-muted-foreground">
+                                {details(e) || '—'}
                             </div>
                         ),
                     },
@@ -207,6 +280,7 @@ export function AuditTable({
                 open={detail}
                 onOpenChange={setDetail}
                 who={shown ? who(shown) : ''}
+                about={shown ? about(shown) : undefined}
                 onFilter={
                     shown && shown.action !== action
                         ? () => {
@@ -242,12 +316,15 @@ function EntrySheet({
     open,
     onOpenChange,
     who,
+    about,
     onFilter,
 }: {
     entry: AuditLog | null;
     open: boolean;
     onOpenChange: (o: boolean) => void;
     who: string;
+    /** The member the entry is about. */
+    about?: string;
     onFilter?: () => void;
 }) {
     const t = useT();
@@ -288,6 +365,11 @@ function EntrySheet({
                                     </Badge>
                                 )}
                             </Fact>
+                            {about && (
+                                <Fact label={t('audit.detail.person')}>
+                                    {about}
+                                </Fact>
+                            )}
                             {e.ip && (
                                 <Fact label={t('audit.detail.ip')}>{e.ip}</Fact>
                             )}

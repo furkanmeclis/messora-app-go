@@ -45,6 +45,21 @@ export function isConsentReason(v: unknown): v is PreflightReason {
     return CONSENT_REASONS.includes(v as PreflightReason);
 }
 
+/**
+ * Whether a permission for the category would take back a refusal, or a
+ * request to stop. The team then writes down how it was given.
+ */
+export function overridesRefusal(
+    consent: Record<ConsentCategory, { status: ConsentStatus }>,
+    category: ConsentCategory | 'all',
+): boolean {
+    return CONSENT_CATEGORIES.some(
+        (k) =>
+            (category === 'all' || category === k) &&
+            ['opted_out', 'opt_out_requested'].includes(consent[k].status),
+    );
+}
+
 /** The badge tone of a status: may receive, unclear, or blocked. */
 export function statusTone(
     s: ConsentStatus,

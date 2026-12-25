@@ -38,6 +38,9 @@ const users: Messages['users'] = {
         email: 'Correo electrónico',
         role: 'Rol',
         send: 'Enviar invitación',
+        another: 'Invitar a otra persona',
+        openInvitations:
+            'Esta cifra incluye {count} invitación abierta.|Esta cifra incluye {count} invitaciones abiertas.',
     },
     invitation: {
         invitedBy: 'Invitado por',
@@ -47,21 +50,26 @@ const users: Messages['users'] = {
         revoke: 'Revocar',
         revokedMany:
             '{count} invitación revocada.|{count} invitaciones revocadas.',
+        revokeTitle: '¿Retirar la invitación?',
+        revokeText:
+            'El enlace enviado a {who} deja de funcionar de inmediato. Puede enviar otra invitación cuando quiera.',
     },
     invitationRevoked: 'Invitación revocada.',
     roleSummary: {
-        owner: 'Todo, incluidos el tema, la configuración de facturación y otros propietarios.',
-        admin: 'Gestiona el espacio de trabajo: usuarios, canales, configuración y todas las funciones.',
+        owner: 'Todo, incluidos el plan, las facturas, el pago, eliminar la empresa y nombrar a otros propietarios.',
+        admin: 'Dirige el espacio de trabajo: personas, números, ajustes y todas las funciones. También puede cambiar el plan y pagar facturas.',
         manager:
-            'Gestiona la mensajería: contactos, segmentos, campañas, automatizaciones y la bandeja de entrada; usa plantillas, pero no puede crearlas.',
-        agent: 'Atiende a los clientes en la bandeja de entrada.',
+            'Dirige la mensajería: contactos, campañas, automatizaciones y bandeja de entrada. Sus plantillas nuevas esperan aprobación. Ve el plan y las facturas, pero no puede cambiarlos.',
+        agent: 'Responde a los clientes en la bandeja de entrada. No ve ajustes, plan ni facturas.',
     },
     areas: {
         approvals: 'Aprobaciones',
         departments: 'Departamentos',
         quick_replies: 'Respuestas rápidas',
+        commerce: 'Tiendas y pedidos',
         tickets: 'Tickets',
         iys: 'İYS',
+        knowledge: 'Base de conocimiento de IA',
         ai: 'IA',
         api_keys: 'Claves de API',
         audit: 'Registro de auditoría',
@@ -83,5 +91,9 @@ const users: Messages['users'] = {
         users: 'Usuarios',
         webhooks: 'Webhooks',
     },
+    disableTitle: '¿Desactivar a {name}?',
+    disableText:
+        'Se cierra al instante su sesión en todas partes y ya no puede entrar. No se elimina nada. Sus conversaciones y tickets siguen a su nombre hasta que usted los pase a otra persona. Puede volver a activarla cuando quiera.',
+    noAccessTo: 'Sin acceso:',
 };
 export default users;

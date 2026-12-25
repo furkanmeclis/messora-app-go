@@ -21,8 +21,9 @@ const billing: Messages['billing'] = {
         noPeriod: 'Henüz ödenmiş bir dönem yok',
         nextRenewal: 'Yenileme proforması {date} tarihinde',
         trialUntil: '{date} tarihine kadar deneme',
-        graceUntil: '{date} tarihine kadar ek süre',
-        pending: 'Bir sonraki yenilemede {plan} · {cycle} planına geçilecek.',
+        graceUntil:
+            '{date} tarihine kadar ek süre; ödeme gelmezse çalışma alanı salt okunur olur',
+        pending: '{date} tarihinde {plan} · {cycle} planına geçilecek.',
         pendingCancel: 'Mevcut planda kal',
         pendingCanceled: 'Planlanan değişiklik kaldırıldı.',
         accountCredit: 'Hesap alacağı',
@@ -31,6 +32,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} / {per}, {tax} dahil',
         accountCreditTry: 'Türk lirası ödemelerden kalan alacak',
         accountCreditUsd: 'ABD doları ödemelerden kalan alacak',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur, verileriniz korunur.',
+        stopPaid:
+            'Aboneliği bırakmak için otomatik yenilemeyi kapatın ve yenilemeyi ödemeyin. Çalışma alanı ödenen dönem ve ek süre bitene kadar çalışır, sonra salt okunur olur; verileriniz korunur.',
     },
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
@@ -63,7 +69,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Planlar',
         description:
-            'Fatura bilgilerindeki ülke Türkiye ise fiyatlar TL + KDV’dir; yurt dışındaki alıcılar ABD doları öder ve KDV alınmaz (hizmet ihracatı). Vergi proformada ayrı gösterilir. Üst plan, kalan süreye göre hesaplanan proforması ödenince hemen geçerli olur; alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır.',
+            'Üst plan, kalan süreye göre hesaplanan proforması ödenince hemen geçerli olur; alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır.',
         yearlyHint: 'Yıllık ödemede 12 ay, 10 ay fiyatına',
         net: '{price} + {tax}',
         gross: '{tax} dahil {price}',
@@ -72,9 +78,12 @@ const billing: Messages['billing'] = {
         custom: 'Teklifle fiyatlandırılır',
         contact: 'Teklif isteyin',
         proforma:
-            '{number} numaralı proforma hazır: {total} tutarı aşağıdaki referansla ödeyin.',
+            '{number} numaralı proforma hazır: {total}. “Açık proformalar” bölümünden ödeyebilirsiniz. Ödenene kadar hiçbir şey değişmez; isterseniz orada iptal edebilirsiniz.',
         scheduled: 'Kaydedildi: değişiklik bir sonraki yenilemede uygulanacak.',
         included: '{tax} dahil',
+        trying: 'Şu an deniyorsunuz',
+        planned: 'Planlandı',
+        compare: 'Planların içeriğini karşılaştırın',
     },
     buy: {
         packs: 'AI kredi paketleri',
@@ -95,6 +104,7 @@ const billing: Messages['billing'] = {
         beforeDiscount: 'İndirim öncesi tutar',
         vat: '{tax} %{rate}',
         total: 'Vergi dahil toplam',
+        totalPlain: 'Toplam',
         paid: 'Ödenen',
         remaining: 'Kalan',
         reference: 'Ödeme referansı',
@@ -123,6 +133,7 @@ const billing: Messages['billing'] = {
             paid: 'Ödendi',
             void: 'İptal',
         },
+        what: 'Proforma bir ödeme talebidir. Resmî fatura, ödemenizden sonra düzenlenir.',
     },
     profile: {
         title: 'Fatura bilgileri',
@@ -162,6 +173,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'Düzenleniyor', issued: 'Düzenlendi' },
         official: 'Fatura no {number}',
         download: 'İndir',
+        invoicesHint:
+            'Resmî fatura ödemenizden sonra düzenlenir. Hazır olunca buradan indirebilirsiniz.',
     },
     banner: {
         readOnly:
@@ -374,6 +387,22 @@ const billing: Messages['billing'] = {
             rate: 'Kur (1 USD kaç TL)',
             convertHint:
                 'Firmanın TL alacağının tamamı bu kurdan dolara çevrilir. İki tutar da kurla birlikte hesap hareketlerine yazılır; işlem geri alınamaz.',
+            actionHints: {
+                extend_days:
+                    'Süren bir deneme bu kadar gün uzar ve deneme olarak kalır. Deneme yoksa ödenen dönem uzar ve firma etkin olur.',
+                comp_months:
+                    'Ödenmiş dönem gibi sayılan ücretsiz aylar: firma hemen etkin olur ve süren deneme biter. Aylar, mevcut deneme ya da dönemin sonuna eklenir.',
+                set_cycle:
+                    'Firma bir sonraki yenilemeden itibaren aylık ya da yıllık öder. Süren dönem değişmez.',
+                set_status:
+                    'Hemen geçerli olur. Salt okunur durumda firma paneli görür ama gönderim yapamaz; veriler silinmez.',
+                set_custom_price:
+                    'Bir sonraki proformadan itibaren firmanın özel fiyatı. Plan fiyatı için boş bırakın.',
+                adjust_account_credit:
+                    'Firmanın hesap bakiyesine ekler; eksi işaretiyle düşer. Açık proformalar bakiyeyi hemen kullanır.',
+                convert_account_credit:
+                    'Firmanın hesap bakiyesini girdiğiniz kurla diğer para birimine çevirir.',
+            },
         },
         tryRate: {
             title: 'TL fiyat kuru',

@@ -1,0 +1,8 @@
+{{define "content"}}
+<p {{ui "p"}}>Il Suo account è pronto. Per iniziare bastano tre passaggi:</p>
+{{template "step" (dict "N" "1" "Title" "Colleghi il Suo numero WhatsApp" "Text" "Bastano pochi minuti con il Suo account Meta. Quando un cliente scrive a questo numero, legge il messaggio e risponde dalla posta in arrivo." "URL" .D.ConnectWhatsAppURL "Label" "Collega un numero")}}
+{{template "step" (dict "N" "2" "Title" "Importi i Suoi contatti" "Text" "Carichi un file CSV o Excel; la colonna del consenso riporta anche il consenso dei contatti." "URL" .D.ImportContactsURL "Label" "Importa contatti")}}
+{{template "step" (dict "N" "3" "Title" "Crei la Sua prima campagna" "Text" "Scelga un modello approvato e il pubblico, poi invii subito o pianifichi l’invio." "URL" .D.NewCampaignURL "Label" "Crea una campagna")}}
+{{template "button" (dict "URL" .D.DashboardURL "Label" "Vai al pannello")}}
+<p {{ui "small"}}>In caso di difficoltà, il nostro team di assistenza è a disposizione.</p>
+{{end}}

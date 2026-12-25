@@ -1,0 +1,16 @@
+{{define "subject"}}Ihr Workspace ist jetzt schreibgeschützt{{end}}
+{{define "preheader"}}Sobald die Zahlung eingegangen ist, geht alles dort weiter, wo es aufgehört hat.{{end}}
+{{define "title"}}Ihr Workspace ist jetzt schreibgeschützt{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
+{{define "content"}}Wegen einer unbezahlten Rechnung ist {{with .C.TenantName}}der Workspace {{.}}{{else}}Ihr Workspace{{end}} am {{datetime .D.SuspendedAt}} in den Nur-Lese-Modus gewechselt.
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Offener Betrag" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+Was hat sich geändert?
+- Ihre Daten sind sicher; es wurde nichts gelöscht.
+- Sie können das Panel weiter einsehen; Nachrichtenversand, Kampagnen und Automatisierungen sind pausiert.
+
+So beheben Sie das
+Nach Zahlung des offenen Betrags ist der volle Zugriff meist in wenigen Minuten wieder da. Die Zuordnung einer Überweisung kann einen Werktag dauern.
+
+Zahlung abschließen:
+{{.D.BillingURL}}
+{{end}}

@@ -244,8 +244,25 @@ func TestMergeFoldsConversations(t *testing.T) {
 	}
 	f.exec(`INSERT INTO conversation_notes (conversation_id, author_type, body) VALUES ($1, 'system', 'from the dropped thread')`, dc)
 
+	for _, x := range []struct {
+		conv uuid.UUID
+		norm string
+	}{{kc, "both"}, {dc, "both"}, {dc, "dropped"}} {
+		f.exec(`INSERT INTO knowledge_questions (conversation_id, question, norm) VALUES ($1, 'q', $2)`, x.conv, x.norm)
+	}
+	src := f.id(`INSERT INTO knowledge_sources (kind, name) VALUES ('faq', 'SSS') RETURNING id`)
+	doc := f.id(`INSERT INTO knowledge_documents (source_id, title, content, content_hash, status) VALUES ($1, 'x', 'y', 'z', 'ready') RETURNING id`, src)
+	usage := f.id(`INSERT INTO ai_usage (provider_kind, model, purpose, status, conversation_id) VALUES ('fake', 'm', 'reply', 'ok', $1) RETURNING id`, dc)
+	f.exec(`INSERT INTO knowledge_citations (ai_usage_id, document_id, conversation_id) VALUES ($1, $2, $3)`, usage, doc, dc)
+
 	f.merge(p, b)
 
+	if n := f.count(`SELECT count(*) FROM knowledge_questions WHERE conversation_id = $1`, kc); n != 2 {
+		t.Fatalf("unanswered questions after the fold: %d (want 2)", n)
+	}
+	if n := f.count(`SELECT count(*) FROM knowledge_citations WHERE conversation_id = $1`, kc); n != 1 {
+		t.Fatalf("citations after the fold: %d (want 1)", n)
+	}
 	if n := f.count(`SELECT count(*) FROM conversations`); n != 1 {
 		t.Fatalf("conversations: %d (want 1)", n)
 	}

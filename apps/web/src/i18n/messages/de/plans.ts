@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Ihr Tarif, was er enthält und wie viel davon der Workspace nutzt.',
     current: 'Aktueller Tarif',
     defaultPlan: 'Standardtarif',
-    trialUntil: 'Testphase bis {date}',
+    trialUntil:
+        'Ihre Testphase endet am {date} (noch {count} Tag).|Ihre Testphase endet am {date} (noch {count} Tage).',
+    trialEnd:
+        'Ohne bezahlten Tarif ist der Workspace danach schreibgeschützt: Sie können Ihre Daten weiter ansehen und exportieren, der Versand stoppt.',
     overridden: 'Individuelle Limits',
     overriddenHint:
         'Messora hat für diesen Workspace eigene Limits festgelegt.',
@@ -21,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Nutzung',
     usageHint:
-        'API-Aufrufe und KI-Credits werden jeden Monat zurückgesetzt (UTC). Über einem Limit stoppt nichts, aber es kann nichts mehr hinzugefügt werden.',
+        'API-Aufrufe und AI-Credits beginnen jeden Monat neu (UTC). An einem Limit wird nichts Vorhandenes abgeschaltet, es kann nur nichts Neues hinzugefügt werden. Sind die monatlichen API-Aufrufe oder AI-Credits aufgebraucht, pausieren API-Anfragen und AI-Antworten bis zum nächsten Monat.',
     unlimited: 'Unbegrenzt',
     fairUse: 'Unbegrenzt (Fair Use)',
     of: '{used} von {limit}',
@@ -33,6 +36,9 @@ const plans: Messages['plans'] = {
         ai_agents: 'KI-Agenten',
         automation_flows: 'Aktive Automatisierungs-Flows',
         storage_bytes: 'Speicher',
+        knowledge_sources: 'Quellen der Wissensdatenbank',
+        knowledge_pages: 'Webseiten der Wissensdatenbank',
+        knowledge_text_bytes: 'Text der Wissensdatenbank',
         webhook_endpoints: 'Webhook-Endpunkte',
         contacts: 'Kontakte',
     },
@@ -44,6 +50,9 @@ const plans: Messages['plans'] = {
         ai_credits_per_month: 'KI-Credits / Monat',
         api_calls_per_month: 'API-Aufrufe / Monat',
         storage_bytes: 'Speicher',
+        knowledge_sources: 'Quellen der Wissensdatenbank',
+        knowledge_pages: 'Webseiten der Wissensdatenbank',
+        knowledge_text_bytes: 'Text der Wissensdatenbank',
         webhook_endpoints: 'Webhook-Endpunkte',
         webhook_deliveries_per_minute: 'Webhook-Zustellungen / Minute',
         campaign_messages_per_second: 'Kampagnennachrichten / Sekunde',
@@ -55,7 +64,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'Die öffentliche API ist nicht Teil dieses Tarifs.',
     credits: {
         title: 'KI-Credits in diesem Monat',
-        hint: 'KI mit den Schlüsseln von Messora verbraucht Credits; Ihre eigenen Schlüssel (Enterprise) nicht.',
+        hint: 'Jede KI-Anfrage verbraucht Credits, längere Gespräche mehr. Bei null enden die KI-Antworten und Gespräche gehen an Ihr Team.',
         remaining: '{remaining} von {granted} Credits übrig',
         usedThisMonth: '{used} Credits in diesem Monat verbraucht',
         resets: 'Wird am {date} zurückgesetzt',
@@ -73,6 +82,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Enthalten',
     notIncluded: 'Nicht enthalten',
+    notInstalled: 'Enthalten, noch nicht installiert',
+    notActive: 'Enthalten, derzeit nicht aktiv',
     features: {
         custom_smtp: {
             name: 'Eigener SMTP-Server',
@@ -171,9 +182,11 @@ const plans: Messages['plans'] = {
     yourPlan: 'Ihr Tarif',
     change: {
         button: 'Tarif wechseln',
-        title: 'Tarif wechseln',
+        title: 'Planwechsel anfragen',
         description:
-            'Teilen Sie uns mit, welchen Tarif Sie möchten. Messora kontaktiert Sie und stellt den Tarif um; die Self-Service-Abrechnung folgt später.',
+            'Wählen Sie den gewünschten Tarif; Messora meldet sich bei Ihnen. Ohne Wartezeit wechseln Sie, indem Sie den Tarif auf der Seite „Abrechnung“ kaufen.',
+        trial: 'Die Anfrage ändert das Enddatum Ihrer Testphase nicht.',
+        billing: 'Zur Abrechnung',
         plan: 'Tarif',
         cycle: 'Abrechnung',
         message: 'Nachricht (optional)',
@@ -182,12 +195,13 @@ const plans: Messages['plans'] = {
         submit: 'Anfrage senden',
         sent: 'Anfrage gesendet. Wir melden uns in Kürze bei Ihnen.',
         open: 'Tarifwechsel angefragt: {plan} ({cycle}) am {date}. Wir melden uns in Kürze bei Ihnen.',
+        ask: 'Anfrage senden',
     },
     upgrade: {
         title: 'Nicht in Ihrem Tarif',
         hint: '{feature} ist nicht Teil Ihres Tarifs.',
         link: 'Tarife ansehen',
-        limit: 'Ihr Tarif erlaubt {limit} {resource}; Sie haben {current}.',
+        limit: 'Das Limit Ihres Plans ist erreicht ({resource}: {current} von {limit}).',
         limitAdded: 'Neue Kontakte in dieser Kampagne: {added}.',
         limitShort: 'Das Limit Ihres Tarifs für {resource} ist erreicht.',
         market: 'Im Market installieren',
@@ -230,6 +244,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Ihr SMTP-Server ist am {date} fehlgeschlagen ({error}); die E-Mail wurde vom Absender von Messora gesendet.',
         saved: 'E-Mail-Einstellungen gespeichert.',
+        replyToInvalid:
+            'Geben Sie eine vollständige E-Mail-Adresse ein, z. B. info@example.com.',
     },
     ai: {
         storedUnused:
@@ -308,6 +324,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Grund',
             granted_: 'Credits gewährt.',
             submitGrant: 'Gewähren',
+            assignTitle: 'Tarif von {from} auf {to} ändern?',
+            assignText:
+                'Die neuen Limits und Funktionen gelten sofort. Der laufende Zeitraum, eine Testphase und offene Proformas bleiben unverändert; der neue Preis gilt ab der nächsten Proforma. Die Änderung steht im Audit-Log der Firma.',
         },
         limits: {
             title: 'Eigene Limits',
@@ -389,6 +408,8 @@ const plans: Messages['plans'] = {
             none: 'Keiner',
             settingsSaved: 'KI-Einstellungen gespeichert.',
             example: 'Beispiel: Ein Aufruf für 0,002 $ = {credits} Credits.',
+            noneWarning:
+                'Ohne Standardanbieter bleiben KI-Antworten in allen Workspaces aus.',
         },
         email: {
             title: 'E-Mail-Absender',

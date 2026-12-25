@@ -96,6 +96,8 @@ func NormalizePhone(s string) (string, bool) {
 // Fields are the editable contact fields; nil means "leave unchanged" on
 // update. For optional text fields a pointer to "" clears the value.
 type Fields struct {
+	// Phone corrects the number (Update only).
+	Phone      *string
 	Name       *string
 	Email      *string
 	Vars       [5]*string
@@ -131,7 +133,7 @@ func validateFields(f *Fields) error {
 	}
 	if f.Email != nil && *f.Email != "" {
 		a, perr := mail.ParseAddress(*f.Email)
-		if perr != nil || a.Address != *f.Email {
+		if perr != nil || a.Address != *f.Email || !strings.Contains(a.Address[strings.LastIndexByte(a.Address, '@')+1:], ".") {
 			return apperr.Validation("email", "E-mail address is not valid.")
 		}
 	}
@@ -169,11 +171,26 @@ func nullIfEmpty(p *string) *string {
 	return p
 }
 
+var errContactExists = apperr.Conflict("CONTACT_EXISTS", "A contact with this phone number already exists.")
+
+// localPhone reads a number typed by the team, in the company's country.
+func (s *Service) localPhone(ctx context.Context, phone string) (string, error) {
+	country, err := s.q.GetTenantCountry(ctx)
+	if err != nil {
+		return "", err
+	}
+	e, ok := LocalPhone(phone, country)
+	if !ok {
+		return "", apperr.Validation("phone", "Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.")
+	}
+	return e, nil
+}
+
 // Create adds a contact. A duplicate phone number is a conflict.
 func (s *Service) Create(ctx context.Context, phone string, f Fields, source string) (db.Contact, error) {
-	e, ok := NormalizePhone(phone)
-	if !ok {
-		return db.Contact{}, apperr.Validation("phone", "Phone number must be in international format, e.g. +905551112233.")
+	e, err := s.localPhone(ctx, phone)
+	if err != nil {
+		return db.Contact{}, err
 	}
 	if err := validateFields(&f); err != nil {
 		return db.Contact{}, err
@@ -184,7 +201,7 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 	}
 	attrs, _ := json.Marshal(nonNil(f.Attributes))
 	var c db.Contact
-	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err = s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		// The contact limit counts the period's unique contacts (deleted ones
 		// too): a number the period knows is free to create again.
 		res, err := entitlements.ReserveContacts(ctx, q, s.plans, []string{e}, time.Now())
@@ -202,7 +219,7 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 			Var1: nullIfEmpty(f.Vars[0]), Var2: nullIfEmpty(f.Vars[1]), Var3: nullIfEmpty(f.Vars[2]), Var4: nullIfEmpty(f.Vars[3]),
 			Var5: nullIfEmpty(f.Vars[4]), Attributes: attrs, Source: source})
 		if isUnique(err) {
-			return apperr.Conflict("CONTACT_EXISTS", "A contact with this phone number already exists.")
+			return errContactExists
 		}
 		if err != nil {
 			return err
@@ -235,8 +252,21 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contac
 	if f.Attributes != nil {
 		p.Attributes, _ = json.Marshal(f.Attributes)
 	}
+	var phone string
+	if f.Phone != nil {
+		var err error
+		if phone, err = s.localPhone(ctx, *f.Phone); err != nil {
+			return db.Contact{}, err
+		}
+	}
 	var c db.Contact
 	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if phone != "" {
+			// Takes the person's locks before the row's, as webhooks do.
+			if err := s.correctPhone(ctx, tx, q, id, phone); err != nil {
+				return err
+			}
+		}
 		before, err := q.LockContact(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NotFound("Contact not found.")

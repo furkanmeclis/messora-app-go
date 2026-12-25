@@ -35,7 +35,7 @@ const codes: Messages['codes'] = {
     redeem: {
         title: 'Utiliser un code',
         description:
-            'Les codes bonus ajoutent des crédits IA, du solde de messages, des jours d’essai ou une fonctionnalité pendant quelques jours. Un code de réduction saisi ici pendant une période payée s’applique à vos prochains renouvellements.',
+            'Les codes bonus ajoutent des crédits IA, des jours d’essai ou une fonctionnalité pendant quelques jours. Un code de réduction saisi ici pendant une période payée s’applique à vos prochains renouvellements.',
         placeholder: 'Code',
         button: 'Utiliser',
         done: 'Code {code} utilisé : {summary}.',

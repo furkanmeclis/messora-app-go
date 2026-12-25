@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Votre forfait, ce qu’il comprend et la part utilisée par l’espace de travail.',
     current: 'Forfait actuel',
     defaultPlan: 'Forfait par défaut',
-    trialUntil: 'Essai jusqu’au {date}',
+    trialUntil:
+        'Votre essai se termine le {date} ({count} jour restant).|Votre essai se termine le {date} ({count} jours restants).',
+    trialEnd:
+        'Sans forfait payé, l’espace de travail passe ensuite en lecture seule : vous pouvez toujours consulter et exporter vos données, mais les envois s’arrêtent.',
     overridden: 'Limites personnalisées',
     overriddenHint:
         'Messora a défini des limites spécifiques pour cet espace de travail.',
@@ -21,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilisation',
     usageHint:
-        'Les appels API et les crédits IA sont remis à zéro chaque mois (UTC). Au-delà d’une limite, rien ne s’arrête, mais plus rien ne peut être ajouté.',
+        'Les appels API et les crédits IA repartent à zéro chaque mois (UTC). Une fois une limite atteinte, rien de ce qui existe n’est désactivé, mais vous ne pouvez plus rien ajouter. Quand les appels API ou les crédits IA du mois sont épuisés, les requêtes API et les réponses IA s’arrêtent jusqu’au mois suivant.',
     unlimited: 'Illimité',
     fairUse: 'Illimité (usage raisonnable)',
     of: '{used} sur {limit}',
@@ -33,6 +36,9 @@ const plans: Messages['plans'] = {
         ai_agents: 'Agents IA',
         automation_flows: 'Flux d’automatisation actifs',
         storage_bytes: 'Stockage',
+        knowledge_sources: 'Sources de la base de connaissances',
+        knowledge_pages: 'Pages web de la base de connaissances',
+        knowledge_text_bytes: 'Texte de la base de connaissances',
         webhook_endpoints: 'Endpoints de webhook',
         contacts: 'Contacts',
     },
@@ -44,6 +50,9 @@ const plans: Messages['plans'] = {
         ai_credits_per_month: 'Crédits IA / mois',
         api_calls_per_month: 'Appels API / mois',
         storage_bytes: 'Stockage',
+        knowledge_sources: 'Sources de la base de connaissances',
+        knowledge_pages: 'Pages web de la base de connaissances',
+        knowledge_text_bytes: 'Texte de la base de connaissances',
         webhook_endpoints: 'Endpoints de webhook',
         webhook_deliveries_per_minute: 'Livraisons de webhook / minute',
         campaign_messages_per_second: 'Messages de campagne / seconde',
@@ -55,7 +64,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'L’API publique n’est pas incluse dans ce forfait.',
     credits: {
         title: 'Crédits IA ce mois-ci',
-        hint: 'L’IA utilisant les clés de Messora consomme des crédits ; vos propres clés (Enterprise) non.',
+        hint: 'Chaque demande à l’IA dépense des crédits, davantage pour les longues conversations. À zéro, les réponses IA s’arrêtent et les conversations passent à votre équipe.',
         remaining: '{remaining} crédits restants sur {granted}',
         usedThisMonth: '{used} crédits utilisés ce mois-ci',
         resets: 'Remise à zéro le {date}',
@@ -73,6 +82,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Inclus',
     notIncluded: 'Non inclus',
+    notInstalled: 'Inclus, pas encore installé',
+    notActive: 'Inclus, inactif pour le moment',
     features: {
         custom_smtp: {
             name: 'Serveur SMTP propre',
@@ -171,9 +182,11 @@ const plans: Messages['plans'] = {
     yourPlan: 'Votre forfait',
     change: {
         button: 'Changer de forfait',
-        title: 'Changer de forfait',
+        title: 'Demander un changement de forfait',
         description:
-            'Indiquez-nous le forfait souhaité. Messora vous contacte et change le forfait ; la facturation en libre-service arrivera plus tard.',
+            'Choisissez le forfait souhaité ; Messora vous contactera. Pour changer sans attendre, achetez le forfait sur la page Facturation.',
+        trial: 'La demande ne modifie pas la date de fin de votre essai.',
+        billing: 'Aller à la facturation',
         plan: 'Forfait',
         cycle: 'Facturation',
         message: 'Message (facultatif)',
@@ -182,12 +195,13 @@ const plans: Messages['plans'] = {
         submit: 'Envoyer la demande',
         sent: 'Demande envoyée. Nous vous recontactons rapidement.',
         open: 'Changement de forfait demandé : {plan} ({cycle}) le {date}. Nous vous recontactons rapidement.',
+        ask: 'Envoyer une demande',
     },
     upgrade: {
         title: 'Non inclus dans votre forfait',
         hint: '{feature} n’est pas inclus dans votre forfait.',
         link: 'Voir les forfaits',
-        limit: 'Votre forfait autorise {limit} {resource} ; vous en avez {current}.',
+        limit: 'La limite de votre forfait est atteinte ({resource} : {current} sur {limit}).',
         limitAdded: 'Nouveaux contacts dans cette campagne : {added}.',
         limitShort: 'La limite de votre forfait pour {resource} est atteinte.',
         market: 'Installer depuis le Market',
@@ -230,6 +244,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Votre serveur SMTP a échoué le {date} ({error}) ; l’e-mail a été envoyé depuis l’expéditeur de Messora.',
         saved: 'Paramètres e-mail enregistrés.',
+        replyToInvalid:
+            'Saisissez une adresse e-mail complète, par exemple info@example.com.',
     },
     ai: {
         storedUnused:
@@ -313,6 +329,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motif',
             granted_: 'Crédits attribués.',
             submitGrant: 'Attribuer',
+            assignTitle: 'Passer l’offre de {from} à {to} ?',
+            assignText:
+                'Les nouvelles limites et fonctions s’appliquent tout de suite. La période en cours, l’essai et les proformas ouvertes ne changent pas ; le nouveau prix vaut dès la prochaine proforma. Le changement est inscrit au journal d’audit de l’entreprise.',
         },
         limits: {
             title: 'Limites propres',
@@ -392,6 +411,8 @@ const plans: Messages['plans'] = {
             none: 'Aucun',
             settingsSaved: 'Paramètres IA enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',
+            noneWarning:
+                'Sans fournisseur par défaut, les réponses de l’IA restent désactivées dans tous les espaces.',
         },
         email: {
             title: 'Expéditeur e-mail',

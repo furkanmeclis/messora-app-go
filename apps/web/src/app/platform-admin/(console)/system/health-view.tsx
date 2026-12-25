@@ -57,6 +57,7 @@ export function SystemHealthView({ health: h }: { health: Health }) {
             (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) ||
             a.localeCompare(b),
     );
+    const skipped = h.probes.filter((p) => p.level === 'skip').length;
     const known = (k: string) => ORDER.includes(k);
     return (
         <div className="grid gap-6" data-testid="system-health">
@@ -69,6 +70,11 @@ export function SystemHealthView({ health: h }: { health: Health }) {
                         ? t('ops.health.healthy')
                         : t('ops.health.attention')}
                 </ToneBadge>
+                {skipped > 0 && (
+                    <ToneBadge level="warn" data-testid="health-skipped">
+                        {t('ops.health.skipped', { count: skipped })}
+                    </ToneBadge>
+                )}
                 <span className="text-sm text-muted-foreground">
                     {t('ops.health.checkedAt', { time: fmt(h.checked_at) })}
                 </span>

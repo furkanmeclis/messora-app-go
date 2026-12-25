@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Firmanızın kayıtlı olduğu ülke. Faturalarınızın para birimini ve vergisini belirler; ekibinizin dili ve saat dilimi ayrıdır.',
         country: 'Ülke',
-        billingTry:
-            'Faturalandırma: Türk lirası ve {tax}; PayTR üzerinden kartla ya da havaleyle.',
+        billingTry: 'Faturalandırma: Türk lirası, {tax} ayrıca eklenir.',
         billingUsd: 'Faturalandırma: ABD doları.',
         locked: 'Firmanızın fatura belgeleri olduğu için bölge artık buradan değiştirilemez.',
         contactSupport: 'Messora desteğine yazın',
@@ -142,5 +141,11 @@ const settings: Messages['settings'] = {
             'Etkilenmeyenler: gelen kutusundan verilen yanıtlar, yapay zekânın konuşma yanıtları, izin onayları ve API üzerinden gönderilen mesajlar.',
         saved: 'Sessiz saatler kaydedildi',
     },
+    form: {
+        regionalHint:
+            'Dil ve biçimler yeni kullanıcılar için varsayılandır; herkes kendi seçimini yapabilir. Saat dilimi, sessiz saatlerin ne zaman uygulanacağını da belirler.',
+    },
+    changedElsewhere:
+        'Bu ayar, siz sayfayı açtıktan sonra başka bir yerde değiştirildi; bu yüzden kaydedilmedi. Güncel değeri görmek için sayfayı yenileyin.',
 };
 export default settings;

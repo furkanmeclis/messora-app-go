@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// Every stage of the provider application e-mail renders in both
-// languages with the reference; a rejection carries its reason, an
+// Every stage of the provider application e-mail renders in every
+// language with the reference; a rejection carries its reason, an
 // approval into an existing workspace its link.
 func TestPartnerApplicationUpdate(t *testing.T) {
 	r := renderer(t)

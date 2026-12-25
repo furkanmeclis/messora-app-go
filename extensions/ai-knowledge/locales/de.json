@@ -1,0 +1,16 @@
+{
+  "name": "KI-Wissensdatenbank",
+  "summary": "Geben Sie Ihrer KI Ihre Website, Dateien und Antworten.",
+  "description": "Sammeln Sie an einem Ort, was Ihre KI wissen soll: Ihre Website, PDF-, Word- und Textdateien sowie Fragen mit den gewünschten Antworten. Messora liest sie, zeigt Ihnen genau den gelesenen Text und liest Websites so oft neu, wie Sie möchten. Die gewählten KI-Profile antworten daraus, Ihr Team sieht, auf welcher Quelle eine Antwort beruht, und unbeantwortete Fragen warten in einer Liste, in der Sie die Antwort in einem Schritt ergänzen. Wie viele Quellen, Seiten und wie viel Text Sie speichern können, bestimmt Ihr Tarif. Benötigt KI-Agenten.",
+  "privacy.role": "Sie sind für die Daten Ihres Arbeitsbereichs verantwortlich; Messora verarbeitet sie in Ihrem Auftrag, wie im übrigen Arbeitsbereich.",
+  "privacy.purpose.read_websites": "Messora liest die öffentlichen Seiten der Websites, die Sie hinzufügen, sofort und im gewählten Abstand, und beachtet die Regeln der robots.txt.",
+  "privacy.location.your_websites": "Nur die Websites, die Sie hinzufügen",
+  "privacy.purpose.stored": "Ihre Quellen: Webadressen, der daraus gelesene Text, Ihre Dateien und Ihre Fragen mit Antworten. Gespeichert, bis Sie die Quelle löschen oder die Erweiterung entfernen; beim Entfernen wird alles gelöscht.",
+  "privacy.purpose.to_ai_provider": "Um eine Frage zu beantworten, erhält der KI-Anbieter neben der Unterhaltung (siehe KI-Agenten) die dazu passenden Abschnitte Ihrer Quellen. Ihre Dateien und vollständigen Texte werden nie zur Indexierung gesendet.",
+  "privacy.purpose.unanswered": "Fragen von Kunden, die die KI nicht beantworten konnte, ohne Telefonnummern, E-Mail-Adressen und Links. Gespeichert für höchstens 180 Tage oder bis Sie sie beantworten oder entfernen oder die Unterhaltung gelöscht wird.",
+  "privacy.location.platform_providers": "Mit den KI-Schlüsseln von Messora: die KI-Anbieter, die Messora als Unterauftragsverarbeiter aufführt",
+  "privacy.location.own_provider": "Mit Ihrem eigenen KI-Schlüssel: der KI-Anbieter, den Sie gewählt haben",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht für Werbung weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.responsibility": "Fügen Sie nur Inhalte hinzu, die Sie verwenden dürfen und die Kunden sehen dürfen: keine personenbezogenen Daten, Passwörter oder internen Dokumente. Sie sind für Richtigkeit und Aktualität verantwortlich."
+}

@@ -22,6 +22,7 @@ const params: Messages['params'] = {
     searchField: 'Alan ara',
     noField: 'Böyle bir alan yok',
     textPlaceholder: 'Herkese gidecek metni yazın',
+    textPlaceholderOne: 'Metni yazın',
     fallback: 'Boşsa',
     fallbackPlaceholder: 'Kullanılacak değer (yoksa kişi atlanır)',
     fallbackHint: '{field} boş olan kişiler, bir değer vermezseniz atlanır.',

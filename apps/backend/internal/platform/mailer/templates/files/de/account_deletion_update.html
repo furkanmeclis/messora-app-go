@@ -1,0 +1,9 @@
+{{define "content"}}
+{{if eq .D.Stage "scheduled"}}<p {{ui "p"}}>Wir haben den Antrag auf Löschung Ihres Messora-Kontos erhalten. Alle Sitzungen wurden abgemeldet. Das Konto und seine Daten werden nach Ablauf der Frist gelöscht.</p>
+{{template "notice" (notice "info" "Haben Sie es sich anders überlegt?" "Melden Sie sich vor dem unten genannten Datum wieder an, dann wird die Löschung abgebrochen. Bis dahin geht nichts verloren.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>Sie haben sich wieder angemeldet, daher wurde die Löschung Ihres Kontos abgebrochen. Ihr Konto bleibt, wie es war. Bereits übertragene Inhaberschaften bleiben übertragen.</p>
+{{else}}<p {{ui "p"}}>Ihr Messora-Konto wurde gelöscht: Profil, Anmeldemethoden, Sitzungen, Geräte und persönliche Einstellungen sind entfernt. Rechnungen der Workspaces werden anonymisiert aufbewahrt, wie es das Steuerrecht verlangt; gelöschte Daten bleiben in Backups, bis diese ersetzt werden (30 Tage). Dies ist die letzte E-Mail zu diesem Konto an diese Adresse.</p>
+{{end}}
+{{template "rows" (rows "Beantragt am" (datetime .D.RequestedAt) "Löschdatum" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Mitgelöschte Workspaces" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{template "button" (dict "URL" . "Label" (index (dict "scheduled" "Anmelden und abbrechen" "cancelled" "Mein Profil öffnen" "completed" "") $.D.Stage))}}{{end}}
+{{end}}

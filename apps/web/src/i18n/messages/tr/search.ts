@@ -6,6 +6,7 @@ const search: Messages['search'] = {
     notFound: 'Kayıt bulunamadı. Silinmiş olabilir ya da görme yetkiniz yok.',
     sections: {
         recent: 'Son aramalar',
+        best: 'En iyi eşleşme',
         contacts: 'Kişiler',
         conversations: 'Konuşmalar',
         messages: 'Mesajlar',
@@ -28,6 +29,7 @@ const search: Messages['search'] = {
         actions: 'Hızlı işlemler',
         pages: 'Sayfalar',
         settings: 'Ayarlar',
+        assistant: 'AI asistanı',
     },
     quick: {
         askAssistant: 'Asistana sor: “{q}”',
@@ -57,10 +59,13 @@ const search: Messages['search'] = {
         language: 'dil lisan language',
         logout: 'çıkış oturumu kapat logout sign out',
         settingsPages: {
+            'quick-replies': 'hazır cevap hızlı cevap kayıtlı mesaj kısayol',
             privacy:
                 'kvkk gdpr kişisel veri talebi dışa aktarım aktar indir anonimleştir anonimleştirme verilerimi sil silme gizlilik',
             referrals:
                 'referans davet kodu bağlantısı tavsiye ödül arkadaş program',
+            billing:
+                'abonelik iptal vazgeç bırak fatura kart ödeme yenileme yükselt kredi fiyat',
         },
     },
     context: {
@@ -83,7 +88,7 @@ const search: Messages['search'] = {
         inactive: 'Kapalı',
         installed: 'Kurulu',
     },
-    locked: 'Planınızda yok',
+    locked: 'Henüz etkin değil',
     copied: 'Kopyalandı',
     loading: 'Aranıyor…',
     error: 'Arama şu anda kullanılamıyor. Sayfalar ve işlemler çalışmaya devam eder.',

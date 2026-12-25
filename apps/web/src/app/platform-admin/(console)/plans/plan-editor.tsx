@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { formatBytes, formatPrice } from '@/lib/plan';
+import { formatBytes, formatPrice, isBytes } from '@/lib/plan';
 import {
     createBody,
     draftOf,
@@ -173,7 +173,7 @@ function Preview({ d }: { d: PlanDraft }) {
         const shown =
             v === 0
                 ? t('plans.unlimited')
-                : key === 'storage_bytes'
+                : isBytes(key)
                   ? formatBytes(v, lang)
                   : new Intl.NumberFormat(lang).format(v);
         return `${shown} · ${label}`;
@@ -756,7 +756,10 @@ export function PlanEditor({
                 )}
             </Tabs>
 
-            <div className="sticky bottom-0 z-30 -mx-4 border-t bg-background/90 backdrop-blur md:-mx-6 xl:-mx-8">
+            <div
+                data-bottom-bar
+                className="sticky bottom-0 z-30 -mx-4 border-t bg-background/90 backdrop-blur md:-mx-6 xl:-mx-8"
+            >
                 <div className="flex items-center justify-end gap-2 px-4 py-3 md:px-6 xl:px-8">
                     <span
                         className="mr-auto text-sm text-muted-foreground"

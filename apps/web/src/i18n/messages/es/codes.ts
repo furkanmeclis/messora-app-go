@@ -35,7 +35,7 @@ const codes: Messages['codes'] = {
     redeem: {
         title: 'Canjear un código',
         description:
-            'Los códigos de bonificación añaden créditos de IA, saldo de mensajes, días de prueba o una función durante unos días. Un código de descuento introducido aquí durante un periodo pagado se aplica a sus próximas renovaciones.',
+            'Los códigos de bonificación añaden créditos de IA, días de prueba o una función durante unos días. Un código de descuento introducido aquí durante un periodo pagado se aplica a sus próximas renovaciones.',
         placeholder: 'Código',
         button: 'Canjear',
         done: 'Código {code} canjeado: {summary}.',

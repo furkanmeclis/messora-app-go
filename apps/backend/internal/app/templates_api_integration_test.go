@@ -141,7 +141,7 @@ func TestPartnerTemplatesWithAPIKey(t *testing.T) {
 	// The only account is the default.
 	r = h.do(call{method: "POST", path: "/api/v1/templates", token: key, noBFF: true, body: map[string]any{
 		"name": "appointment_reminder", "language": "tr", "category": "UTILITY", "parameter_format": "NAMED",
-		"components": []any{map[string]any{"type": "BODY", "text": "{{company_name}}: randevunuz {{date}} tarihinde.",
+		"components": []any{map[string]any{"type": "BODY", "text": "Merhaba, {{company_name}}: randevunuz {{date}} tarihinde.",
 			"example": map[string]any{"body_text_named_params": []any{
 				map[string]any{"param_name": "company_name", "example": "Yıldız Muhasebe"},
 				map[string]any{"param_name": "date", "example": "3 Aralık"}}}}}}})
@@ -150,6 +150,13 @@ func TestPartnerTemplatesWithAPIKey(t *testing.T) {
 		t.Fatalf("created on another account: %s", r.raw)
 	}
 	metaID := r.data()["meta_template_id"].(string)
+	// A second one with its name and language would replace it: refused.
+	h.expect(h.do(call{method: "POST", path: "/api/v1/templates", token: key, noBFF: true, body: map[string]any{
+		"name": "appointment_reminder", "language": "tr", "category": "UTILITY",
+		"components": []any{map[string]any{"type": "BODY", "text": "Randevunuz yarın."}}}}), 422, "VALIDATION_ERROR")
+	if n := h.count("SELECT count(*) FROM message_templates WHERE meta_template_id = $1", metaID); n != 1 {
+		t.Fatalf("the first template was replaced: %d", n)
+	}
 	// Not sendable while pending.
 	list := func() map[string]any {
 		r := h.do(call{method: "GET", path: "/api/v1/partner/templates", token: key, noBFF: true})

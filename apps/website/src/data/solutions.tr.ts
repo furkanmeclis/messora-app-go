@@ -388,7 +388,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "Kayıt ekibimiz kaç kişi olabilir?",
-        a: "Kullanıcı sınırı Başlangıç'ta 2, Büyüme'de 5, Pro'da 12; Kurumsal'da ihtiyaca göre belirlenir. Konuşmaları ekip içinde atayarak paylaştırırsınız.",
+        a: "Kullanıcı sınırı Başlangıç'ta 2, Büyüme'de 5, Pro'da 12; Kurumsal'da sınırsızdır. Konuşmaları ekip içinde atayarak paylaştırırsınız.",
       },
       {
         q: "Yapay zeka ücret ve program bilgisini nereden biliyor?",
@@ -696,7 +696,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "Kaç çalışanımız aynı numarayı kullanabilir?",
-        a: "Başlangıç'ta 2, Büyüme'de 5, Pro'da 12 kullanıcı; Kurumsal'da ihtiyaca göre. Hepsi aynı numaranın konuşmalarını panelden yanıtlar.",
+        a: "Başlangıç'ta 2, Büyüme'de 5, Pro'da 12 kullanıcı; Kurumsal'da sınırsız. Hepsi aynı numaranın konuşmalarını panelden yanıtlar.",
       },
     ],
     features: ["templates", "automations", "inbox", "ai"],

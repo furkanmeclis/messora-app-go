@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const approvals: Messages['approvals'] = {
     title: 'Freigaben',
     description:
-        'Vorlagen von Managern und Leitungen warten hier, bis ein Inhaber oder Admin sie freigibt.',
+        'Nachrichtenvorlagen von Managern warten hier, bis ein Inhaber oder Admin sie freigibt. Sonst braucht nichts eine Freigabe.',
     pending: 'Offen',
     decided: 'Entschieden',
     nonePending: 'Keine offenen Anfragen',

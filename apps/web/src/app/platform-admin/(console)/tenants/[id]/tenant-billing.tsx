@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { usePlanKeyName } from '@/components/plan-usage';
 import { BillingStatusBadge, useMoney } from '@/components/billing';
 import { useFormatDate } from '@/components/display-preferences';
+import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -186,8 +187,15 @@ function ActionForm({ tenantId }: { tenantId: string }) {
     const [amount, setAmount] = useState('');
     const [rate, setRate] = useState('');
     const [reason, setReason] = useState('');
+    const ask = useConfirm();
     const apply = () =>
         start(async () => {
+            const ok = await ask({
+                title: t(`billing.admin.tenant.actions.${action}`),
+                description: t(`billing.admin.tenant.actionHints.${action}`),
+                confirmLabel: t('billing.admin.tenant.apply'),
+            });
+            if (!ok) return;
             const body: Schemas['PlatformBillingActionRequest'] = {
                 action,
                 reason: reason.trim(),
@@ -347,6 +355,9 @@ function ActionForm({ tenantId }: { tenantId: string }) {
                     )}
                 </div>
             </div>
+            <p className="text-sm text-muted-foreground">
+                {t(`billing.admin.tenant.actionHints.${action}`)}
+            </p>
             <div className="grid gap-1.5">
                 <Label htmlFor="ba-reason">
                     {t('billing.admin.tenant.reason')}

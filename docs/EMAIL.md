@@ -148,8 +148,8 @@ and `Attachments` (multipart/mixed, at most 15 MB together).
 | `verify_email` | Sign-up: button (and an optional code), expiry | no |
 | `password_reset` | "Forgot password": button, expiry, "didn't request this?" | no |
 | `password_changed` | Security notice after a password change | no |
-| `invitation` | Invited to a workspace by X with role Y; accept button, expiry | no |
-| `welcome` | After verification; next steps: WhatsApp number, contacts, first campaign | no |
+| `invitation` | Invited to a workspace by X with role Y and what a built-in role may do (`RoleKey`); accept button, expiry | no |
+| `welcome` | After verification; next steps: WhatsApp number (customers' messages then arrive in the inbox), contacts with their consent, first campaign | no |
 | `login_alert` | New sign-in: time, IP, approximate location, device; "wasn't you?" | no |
 | `two_factor_code` | One-time sign-in code (kept out of subject and preheader) | no |
 | `email_change_confirm` | Confirm a new address (sent to the new address) | no |
@@ -175,9 +175,14 @@ Every kind has a typed data struct (`VerifyEmailData`, …) that embeds
 `Common` (`Name`, `TenantName`, `TenantLogoURL`, `UnsubscribeURL`). Rendering
 fails with `ErrInvalidData` listing every missing or invalid field. All links
 must be absolute `https` URLs; `UnsubscribeURL` is rejected for security and
-billing mail. Locales are `tr` and `en`; anything else (`Locale("de-DE")`)
-falls back to English. The support team's four mails to a customer also exist
-in `de`, `fr`, `it` and `es` (`MoreLocales`, `SupportLocale`).
+billing mail. Every mail that a customer, colleague or contact person can get
+exists in the panel's six languages (`Locales`: `tr`, `en`, `de`, `fr`, `it`,
+`es`); any other language (`Locale("ja")`) reads English. Mail that only the
+platform's team gets (`ops_alert`, `ops_recovered`, `support_new_ticket`,
+`plan_change_request`, `data_request_review`) is in `tr` and `en`
+(`LocalesOf(kind)`). Dates, durations, numbers and money follow `formats` in
+`language.go`; links to messora.tech open the page in the e-mail's language
+(the help center and the blog exist in Turkish and English only).
 
 Preview all of them with `make mail-preview` and open
 `tmp/mail-preview/index.html` (git-ignored).
@@ -239,7 +244,7 @@ Paragraphs are `<p {{ui "p"}}>` (16/24 body) and `<p {{ui "small"}}>`
 **Voice.** Warm, short, "siz" in Turkish. Customer mail says "çalışma alanı"
 (the app's term); the platform admin mail (`plan_change_request`) says
 "firma", like the admin panel. Subjects are sentence case, no full stop, an
-identifier after a colon ("Faturanız hazır: MSR-2026-0142"). Security mail
+identifier after a colon ("Proformanız hazır: MSR-2026-0142"). Security mail
 always says what to do if it wasn't you; codes never go into a subject.
 
 ## Adding a template

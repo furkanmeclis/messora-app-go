@@ -11,20 +11,26 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"golang.org/x/text/encoding/charmap"
+
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/fold"
 )
 
 // TypeImport is the worker task that runs an import.
@@ -86,6 +92,55 @@ func (s *ImportStore) putFile(ctx context.Context, key, path string) error {
 
 func newKey(ctx context.Context, kind string) (string, error) {
 	return storage.Key(storage.TenantKey(ctx), kind, "csv")
+}
+
+// turkishToUTF8 rewrites a file in the Windows encoding of Turkish Excel
+// ("CSV (comma separated)") as UTF-8. A UTF-8 file with a few faulty rows
+// stays as it is: those rows are reported.
+func turkishToUTF8(path string) error {
+	src, err := os.Open(path) //nolint:gosec // the service's own scratch file
+	if err != nil {
+		return err
+	}
+	defer func() { _ = src.Close() }()
+	good, bad := 0, 0
+	br := bufio.NewReader(src)
+	for {
+		r, n, err := br.ReadRune()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		switch {
+		case r == 0:
+			return nil // not text in either encoding
+		case r == utf8.RuneError && n == 1:
+			bad++
+		case n > 1:
+			good++
+		}
+	}
+	if bad <= good {
+		return nil
+	}
+	if _, err := src.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	out, err := os.Create(path + ".utf8") //nolint:gosec // beside the scratch file
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(out.Name()) }()
+	_, err = io.Copy(out, charmap.Windows1254.NewDecoder().Reader(src))
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(out.Name(), path)
 }
 
 // newCSVReader detects the delimiter (comma, semicolon or tab, as exported
@@ -158,6 +213,8 @@ func (s *Service) Upload(ctx context.Context, filename string, body io.Reader, a
 		csvPath = src + ".csv"
 		defer func() { _ = os.Remove(csvPath) }()
 		err = s.imp.convertXLSX(src, csvPath)
+	} else if err == nil {
+		err = turkishToUTF8(src)
 	}
 	if err != nil {
 		return db.ContactImport{}, err
@@ -264,10 +321,10 @@ type ImportOptions struct {
 }
 
 var mappable = map[string]bool{"phone": true, "name": true, "email": true, "var1": true, "var2": true, "var3": true,
-	"var4": true, "var5": true, "tags": true}
+	"var4": true, "var5": true, "tags": true, "consent": true}
 
-// Start validates the mapping and queues the import.
-func (s *Service) Start(ctx context.Context, id uuid.UUID, o ImportOptions) (db.ContactImport, error) {
+// ready is an uploaded import whose mapping o fits the file.
+func (s *Service) ready(ctx context.Context, id uuid.UUID, o ImportOptions) (db.ContactImport, error) {
 	imp, err := s.q.GetContactImport(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return imp, apperr.NotFound("Import not found.")
@@ -295,6 +352,194 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, o ImportOptions) (db.
 		if !known[col] {
 			return imp, apperr.Validation("mapping", fmt.Sprintf("Column %q is not in the file.", col))
 		}
+	}
+	return imp, nil
+}
+
+// ImportCheck is what an import would do.
+type ImportCheck struct {
+	New, Existing, Duplicates, Faulty int64
+	Examples                          []ImportFault
+	// Different counts the existing contacts with another name than the file.
+	Different int64
+	// Stored and Repeated are the rows behind Existing and Duplicates, at
+	// most maxCheckRows each; Stored has those with another name first.
+	Stored   []ImportStored
+	Repeated []ImportRepeated
+}
+
+const maxCheckRows = 100
+
+// ImportStored is a row whose number a contact already has.
+type ImportStored struct {
+	Line        int64
+	Phone, Name string
+	ContactID   uuid.UUID
+	StoredName  string
+	Different   bool
+}
+
+// ImportRepeated is a row whose number an earlier row (First) has.
+type ImportRepeated struct {
+	Line, First int64
+	Phone, Name string
+}
+
+// ImportFault is a row that cannot be imported.
+type ImportFault struct {
+	Line   int64
+	Reason string
+}
+
+// Check reads the whole file with the mapping of o and counts what an
+// import would do, without changing anything. Like Run it holds one batch
+// of rows, and the numbers seen as integers with their line. The faults are explained in
+// the language of member.
+func (s *Service) Check(ctx context.Context, id uuid.UUID, o ImportOptions, member *uuid.UUID) (ImportCheck, error) {
+	out := ImportCheck{Examples: []ImportFault{}}
+	imp, err := s.ready(ctx, id, o)
+	if err != nil {
+		return out, err
+	}
+	country, err := s.q.GetTenantCountry(ctx)
+	if err != nil {
+		return out, err
+	}
+	f, err := s.imp.Open(ctx, imp.StorageKey)
+	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalidKey) {
+		return out, apperr.NotFound("The uploaded file is missing.")
+	}
+	if err != nil {
+		return out, err
+	}
+	defer func() { _ = f.Close() }()
+	cr, _ := newCSVReader(f)
+	headers, err := cr.Read()
+	if err != nil {
+		return out, err
+	}
+	idx := columns(headers, o.Mapping)
+	lang, _ := s.member(ctx, member)
+	seen := seenPhones{}
+	batch := make([]importRow, 0, importBatch)
+	var same []ImportStored // under the name the file has
+	flush := func() error {
+		known, err := storedNames(ctx, s.q, batch)
+		if err != nil {
+			return err
+		}
+		for _, r := range batch {
+			c, ok := known[r.phone]
+			if !ok {
+				out.New++
+				continue
+			}
+			out.Existing++
+			row := ImportStored{Line: r.line, Phone: r.phone, Name: r.name, ContactID: c.ID, StoredName: c.Name,
+				Different: r.name != "" && c.Name != "" && !fold.Equal(r.name, c.Name)}
+			switch {
+			case !row.Different && len(same) < maxCheckRows:
+				same = append(same, row)
+			case row.Different && len(out.Stored) < maxCheckRows:
+				out.Stored = append(out.Stored, row)
+			}
+			if row.Different {
+				out.Different++
+			}
+		}
+		batch = batch[:0]
+		return nil
+	}
+	for {
+		rec, err := cr.Read()
+		if errors.Is(err, io.EOF) {
+			err := flush()
+			out.Stored = append(out.Stored, same[:min(len(same), maxCheckRows-len(out.Stored))]...)
+			return out, err
+		}
+		if err != nil {
+			return out, err
+		}
+		if isBlank(rec) {
+			continue
+		}
+		row, reason := parseRow(rec, idx, country)
+		if reason.key != "" {
+			out.Faulty++
+			if len(out.Examples) < 5 {
+				out.Examples = append(out.Examples, ImportFault{Line: lineOf(cr), Reason: reason.text(lang)})
+			}
+			continue
+		}
+		row.line = lineOf(cr)
+		if first := seen.add(row.phone, row.line); first != 0 {
+			out.Duplicates++
+			if len(out.Repeated) < maxCheckRows {
+				out.Repeated = append(out.Repeated, ImportRepeated{Line: row.line, First: first, Phone: row.phone, Name: row.name})
+			}
+			continue
+		}
+		if batch = append(batch, row); len(batch) == importBatch {
+			if err := flush(); err != nil {
+				return out, err
+			}
+		}
+	}
+}
+
+// seenPhones are the numbers of a file read so far, with their line.
+type seenPhones map[uint64]int64
+
+// add notes a number; first is the earlier line that has it, or 0.
+func (s seenPhones) add(phone string, line int64) (first int64) {
+	n, _ := strconv.ParseUint(phone[1:], 10, 64) // at most 15 digits
+	if first = s[n]; first == 0 {
+		s[n] = line
+	}
+	return first
+}
+
+// storedNames are the contacts that have the numbers of rows, by number.
+func storedNames(ctx context.Context, q *db.Queries, rows []importRow) (map[string]db.ContactNamesByPhoneRow, error) {
+	out := map[string]db.ContactNamesByPhoneRow{}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	phones := make([]string, len(rows))
+	for i, r := range rows {
+		phones[i] = r.phone
+	}
+	found, err := q.ContactNamesByPhone(ctx, phones)
+	for _, c := range found {
+		out[c.PhoneE164] = c
+	}
+	return out, err
+}
+
+// columns are the positions of the mapped columns by contact field.
+func columns(headers []string, mapping map[string]string) map[string]int {
+	col := map[string]int{}
+	for i, h := range headers {
+		col[strings.TrimSpace(h)] = i
+	}
+	idx := map[string]int{}
+	for field, h := range mapping {
+		idx[field] = col[h]
+	}
+	return idx
+}
+
+// lineOf is the line of the file the record just read starts on.
+func lineOf(cr *csv.Reader) int64 {
+	line, _ := cr.FieldPos(0)
+	return int64(line)
+}
+
+// Start validates the mapping and queues the import.
+func (s *Service) Start(ctx context.Context, id uuid.UUID, o ImportOptions) (db.ContactImport, error) {
+	imp, err := s.ready(ctx, id, o)
+	if err != nil {
+		return imp, err
 	}
 	if o.DuplicatePolicy == "" {
 		o.DuplicatePolicy = "skip"
@@ -342,7 +587,7 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID) (db.ContactImport, e
 
 type rowError struct {
 	line   int64
-	reason string
+	reason rowReason
 	rec    []string
 }
 
@@ -380,24 +625,22 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 	if _, err := cr.Read(); err != nil { // header
 		return s.finish(ctx, id, "failed", nil, "Could not read the file header.")
 	}
-	col := map[string]int{}
-	for i, h := range headers {
-		col[h] = i
+	idx := columns(headers, mapping)
+	country, err := s.q.GetTenantCountry(ctx)
+	if err != nil {
+		return err
 	}
-	idx := map[string]int{}
-	for field, h := range mapping {
-		idx[field] = col[h]
-	}
+	rep := s.newImportReport(ctx, imp, headers, cr.Comma)
 
 	c := counters{processed: imp.ProcessedRows, created: imp.CreatedCount, updated: imp.UpdatedCount,
 		skipped: imp.SkippedCount, failed: imp.FailedCount}
 	resumeFrom := imp.ProcessedRows
-	var errs []rowError
 	var batch []importRow
-	var line, dataRow int64 = 1, 0
+	var dataRow int64
+	seen := seenPhones{}
 
 	flush := func() (bool, error) {
-		if err := s.applyBatch(ctx, imp, batch, &c, &errs); err != nil {
+		if err := s.applyBatch(ctx, imp, batch, &c, rep); err != nil {
 			return false, err
 		}
 		batch = batch[:0]
@@ -411,26 +654,28 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 		if errors.Is(err, io.EOF) {
 			break
 		}
-		line++
 		if err != nil {
-			return s.finish(ctx, id, "failed", errs, fmt.Sprintf("The file is not valid CSV near line %d.", line))
+			return s.finish(ctx, id, "failed", rep, fmt.Sprintf("The file is not valid CSV near line %d.", errorLine(err)))
 		}
 		if isBlank(rec) {
 			continue
 		}
 		dataRow++
+		row, reason := parseRow(rec, idx, country)
+		row.line = lineOf(cr)
+		if reason.key == "" {
+			row.first = seen.add(row.phone, row.line)
+		}
 		if dataRow <= resumeFrom {
 			continue // processed by an earlier, interrupted run
 		}
-		row, perr := parseRow(rec, idx)
-		if perr != "" {
+		if reason.key != "" {
 			c.processed++
 			c.failed++
-			if len(errs) < 100_000 {
-				errs = append(errs, rowError{line: line, reason: perr, rec: append([]string(nil), rec...)})
+			if len(rep.rows) < maxReportRows {
+				rep.rows = append(rep.rows, rowError{line: row.line, reason: reason, rec: append([]string(nil), rec...)})
 			}
 		} else {
-			row.line = line
 			row.rec = append([]string(nil), rec...)
 			batch = append(batch, row)
 		}
@@ -440,7 +685,7 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 				return err
 			}
 			if cancel {
-				return s.finish(ctx, id, "cancelled", errs, "")
+				return s.finish(ctx, id, "cancelled", rep, "")
 			}
 		}
 		if ctx.Err() != nil {
@@ -456,14 +701,23 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cancel {
-		return s.finish(ctx, id, "cancelled", errs, "")
+		return s.finish(ctx, id, "cancelled", rep, "")
 	}
 	msg := ""
 	if c.limited > 0 {
 		msg = fmt.Sprintf("The plan's contact limit is reached: %d rows that would add new contacts were not imported (see the error report). "+
 			"Deleted contacts still count until the billing period ends; choose a larger contact tier to import more.", c.limited)
 	}
-	return s.finish(ctx, id, "completed", errs, msg)
+	return s.finish(ctx, id, "completed", rep, msg)
+}
+
+// errorLine is the line a CSV error is on.
+func errorLine(err error) int {
+	var pe *csv.ParseError
+	if errors.As(err, &pe) {
+		return pe.Line
+	}
+	return 0
 }
 
 type importRow struct {
@@ -473,61 +727,76 @@ type importRow struct {
 	vars  [5]string
 	tags  []string
 	attrs map[string]string
-	line  int64
-	rec   []string
+	// consent is the marketing consent of the consent column ("" = no word).
+	consent consent.Status
+	line    int64
+	first   int64 // an earlier line with the same number, or 0
+	rec     []string
 }
 
 func cell(rec []string, i int, ok bool) string {
 	if !ok || i >= len(rec) {
 		return ""
 	}
-	return strings.TrimSpace(rec[i])
+	v := strings.TrimSpace(rec[i])
+	// Exports and error reports write "'" before what a spreadsheet would
+	// run as a formula (safeCSV).
+	if len(v) > 1 && v[0] == '\'' && strings.IndexByte("=+-@", v[1]) >= 0 {
+		v = v[1:]
+	}
+	return v
 }
 
-func parseRow(rec []string, idx map[string]int) (importRow, string) {
+// parseRow reads a row; a reason says why it cannot be imported.
+func parseRow(rec []string, idx map[string]int, country string) (importRow, rowReason) {
 	get := func(f string) string { i, ok := idx[f]; return cell(rec, i, ok) }
 	var r importRow
 	for _, v := range rec {
 		if len(v) > maxCellLen {
-			return r, "a cell is longer than 2000 characters"
+			return r, rowReason{key: reasonCell}
 		}
 		if !utf8.ValidString(v) {
-			return r, "the row is not valid UTF-8"
+			return r, rowReason{key: reasonUTF8}
 		}
 	}
 	raw := get("phone")
 	if raw == "" {
-		return r, "phone number is missing"
+		return r, rowReason{key: reasonPhoneMissing}
 	}
-	phone, ok := NormalizePhone(raw)
+	phone, ok := LocalPhone(raw, country)
 	if !ok {
-		return r, "phone number is not in international format"
+		return r, rowReason{key: reasonPhone}
 	}
 	r.phone = phone
 	r.name = get("name")
 	if len([]rune(r.name)) > 200 {
-		return r, "name is longer than 200 characters"
+		return r, rowReason{key: reasonName}
 	}
 	r.email = get("email")
 	if r.email != "" {
 		if err := validateFields(&Fields{Email: &r.email}); err != nil {
-			return r, "e-mail address is not valid"
+			return r, rowReason{key: reasonEmail}
 		}
 	}
 	for i := range r.vars {
 		r.vars[i] = get(fmt.Sprintf("var%d", i+1))
 		if len([]rune(r.vars[i])) > 500 {
-			return r, fmt.Sprintf("var%d is longer than 500 characters", i+1)
+			return r, rowReason{reasonVar, []any{i + 1}}
 		}
 	}
 	if t := get("tags"); t != "" {
 		for _, p := range strings.FieldsFunc(t, func(r rune) bool { return r == ';' || r == ',' || r == '|' }) {
 			if p = strings.TrimSpace(p); p != "" {
 				if len([]rune(p)) > 60 {
-					return r, "a tag is longer than 60 characters"
+					return r, rowReason{key: reasonTag}
 				}
 				r.tags = append(r.tags, p)
 			}
+		}
+	}
+	if v := get("consent"); v != "" {
+		if r.consent, ok = consentWord(v); !ok {
+			return r, rowReason{key: reasonConsent}
 		}
 	}
 	for f := range idx {
@@ -540,12 +809,51 @@ func parseRow(rec []string, idx map[string]int) (importRow, string) {
 			}
 		}
 	}
-	return r, ""
+	return r, rowReason{}
+}
+
+// consentWords are the answers of a consent column in the panel's languages.
+var consentWords = map[string]consent.Status{}
+
+func init() {
+	for _, w := range strings.Fields("evet var izinli onaylı e yes y true 1 x ja j wahr oui o vrai sì si sí s vero verdadero opted_in subscribed") {
+		consentWords[w] = consent.OptedIn
+	}
+	for _, w := range strings.Fields("hayır hayir yok izinsiz h no n false 0 - nein falsch non faux falso opted_out unsubscribed") {
+		consentWords[w] = consent.OptedOut
+	}
+}
+
+func consentWord(v string) (consent.Status, bool) {
+	v = strings.TrimSpace(v)
+	if st, ok := consentWords[strings.ToLower(v)]; ok {
+		return st, true
+	}
+	st, ok := consentWords[strings.ToLowerSpecial(unicode.TurkishCase, v)]
+	return st, ok
+}
+
+// importConsent records a row's marketing consent. A refusal always counts;
+// a yes in a file never overrules a refusal the person made themself.
+func importConsent(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, st consent.Status, imp db.ContactImport) error {
+	if st == consent.OptedIn {
+		c, err := q.LockContact(ctx, id)
+		if err != nil {
+			return err
+		}
+		now := consent.StateOf(c).Marketing.Status
+		if (now == consent.OptedOut || now == consent.OptOutRequested) && !consent.OnlyImported(c, consent.CatMarketing) {
+			return nil
+		}
+	}
+	_, err := consent.Apply(ctx, tx, q, consent.Change{ContactID: id, Categories: []string{consent.CatMarketing}, Status: st,
+		Source: consent.SourceImport, Reason: imp.Filename, ActorID: imp.CreatedBy})
+	return err
 }
 
 const upsertSQL = `
-INSERT INTO contacts (phone_e164, name, email, var1, var2, var3, var4, var5, attributes, source)
-VALUES ($1, $2, nullif($3, '')::citext, nullif($4, ''), nullif($5, ''), nullif($6, ''), nullif($7, ''), nullif($8, ''), $9, 'import')
+INSERT INTO contacts (phone_e164, name, email, var1, var2, var3, var4, var5, attributes, source, import_id)
+VALUES ($1, $2, nullif($3, '')::citext, nullif($4, ''), nullif($5, ''), nullif($6, ''), nullif($7, ''), nullif($8, ''), $9, 'import', $11)
 ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET
     name       = coalesce(nullif(excluded.name, ''), contacts.name),
     email      = coalesce(excluded.email, contacts.email),
@@ -561,7 +869,7 @@ WHERE $10::boolean
 RETURNING id, (xmax = 0) AS inserted`
 
 // applyBatch upserts one batch in a single transaction.
-func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []importRow, c *counters, errs *[]rowError) error {
+func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []importRow, c *counters, rep *importReport) error {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -570,13 +878,13 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 		// A plan that caps contacts refuses the new contacts past its
 		// limit (existing ones are still updated).
 		var err error
-		if rows, err = s.withinContactLimit(ctx, tx, q, rows, update, c, errs); err != nil || len(rows) == 0 {
+		if rows, err = s.withinContactLimit(ctx, tx, q, rows, update, c, rep); err != nil || len(rows) == 0 {
 			return err
 		}
 		b := &pgx.Batch{}
 		for _, r := range rows {
 			attrs, _ := json.Marshal(nonNil(r.attrs))
-			b.Queue(upsertSQL, r.phone, r.name, r.email, r.vars[0], r.vars[1], r.vars[2], r.vars[3], r.vars[4], attrs, update)
+			b.Queue(upsertSQL, r.phone, r.name, r.email, r.vars[0], r.vars[1], r.vars[2], r.vars[3], r.vars[4], attrs, update, imp.ID)
 		}
 		res := tx.SendBatch(ctx, b)
 		ids := make([]uuid.UUID, len(rows))
@@ -598,6 +906,26 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 		}
 		if err := res.Close(); err != nil {
 			return err
+		}
+		var left []importRow // skipped
+		for i, r := range rows {
+			if ids[i] == uuid.Nil {
+				left = append(left, r)
+			}
+		}
+		known, err := storedNames(ctx, q, left)
+		if err != nil {
+			return err
+		}
+		for _, r := range left {
+			switch name := known[r.phone].Name; {
+			case r.first != 0:
+				rep.skip(r, rowReason{reasonRepeated, []any{r.first}})
+			case name != "":
+				rep.skip(r, rowReason{reasonStored, []any{name}})
+			default:
+				rep.skip(r, rowReason{key: reasonStoredNoName})
+			}
 		}
 		tagIDs := map[string]uuid.UUID{}
 		tagFor := func(name string) (uuid.UUID, error) {
@@ -623,6 +951,11 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 					return err
 				}
 			}
+			if r.consent != "" {
+				if err := importConsent(ctx, tx, q, ids[i], r.consent, imp); err != nil {
+					return err
+				}
+			}
 			members = append(members, ids[i])
 		}
 		if imp.GroupID != nil && len(members) > 0 {
@@ -634,17 +967,16 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 	})
 }
 
-func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, errs []rowError, msg string) error {
-	var key *string
-	if len(errs) > 0 {
-		k, err := newKey(ctx, "import-errors")
-		if err != nil {
+func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, rep *importReport, msg string) error {
+	var faulty, skipped *string
+	if rep != nil {
+		var err error
+		if faulty, err = s.writeReport(ctx, rep, rep.rows, 1); err != nil {
 			return err
 		}
-		if err := s.writeErrors(context.WithoutCancel(ctx), k, errs); err != nil {
+		if skipped, err = s.writeReport(ctx, rep, rep.skipped, 2); err != nil {
 			return err
 		}
-		key = &k
 	}
 	var last *string
 	if msg != "" {
@@ -657,7 +989,7 @@ func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, errs 
 	}
 	defer func() { _ = tx.Rollback(bg) }()
 	q := s.q.WithTx(tx)
-	if err := q.FinishContactImport(bg, db.FinishContactImportParams{ID: id, Status: status, ErrorReportKey: key, LastError: last}); err != nil {
+	if err := q.FinishContactImport(bg, db.FinishContactImportParams{ID: id, Status: status, ErrorReportKey: faulty, SkippedReportKey: skipped, LastError: last}); err != nil {
 		return err
 	}
 	// Whoever started the import hears that it ended (not a cancel: they
@@ -671,25 +1003,12 @@ func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, errs 
 			if err := notify.Send(bg, tx, notify.Event{Kind: notify.ImportFinished, Users: notify.Users(imp.CreatedBy),
 				Link: "/contacts/import/" + id.String(), Key: "import:" + id.String(), Data: map[string]string{"import_id": id.String()},
 				Params: map[string]string{"file": imp.Filename, "created": fmt.Sprint(imp.CreatedCount),
-					"updated": fmt.Sprint(imp.UpdatedCount), "failed": fmt.Sprint(imp.FailedCount)}}); err != nil {
+					"updated": fmt.Sprint(imp.UpdatedCount), "skipped": fmt.Sprint(imp.SkippedCount), "failed": fmt.Sprint(imp.FailedCount)}}); err != nil {
 				return err
 			}
 		}
 	}
 	return tx.Commit(bg)
-}
-
-func (s *Service) writeErrors(ctx context.Context, key string, errs []rowError) error {
-	_, err := storage.PutFunc(ctx, s.imp.st, key, "text/csv; charset=utf-8", storage.PutOptions{}, func(out io.Writer) error {
-		w := csv.NewWriter(out)
-		_ = w.Write([]string{"line", "reason", "row"})
-		for _, e := range errs {
-			_ = w.Write(safeCSV([]string{fmt.Sprint(e.line), e.reason, strings.Join(e.rec, " | ")}))
-		}
-		w.Flush()
-		return w.Error()
-	})
-	return err
 }
 
 func nonNilSlice(s []string) []string {
@@ -707,7 +1026,7 @@ func nonNilSlice(s []string) []string {
 // list that leaves existing contacts alone does not touch it. The batch's transaction
 // (tx, which commits the rows that passed) queues plan.limit_approaching
 // and, when a row was refused, plan.limit_reached.
-func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queries, rows []importRow, update bool, c *counters, errs *[]rowError) ([]importRow, error) {
+func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queries, rows []importRow, update bool, c *counters, rep *importReport) ([]importRow, error) {
 	plan, err := entitlements.For(ctx, s.plans)
 	if err != nil || !plan.Limited(entitlements.Contacts) {
 		return rows, err
@@ -734,7 +1053,7 @@ func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queri
 		if !known[r.phone] {
 			if !res.Take(r.phone) {
 				refused = true
-				*errs = append(*errs, rowError{line: r.line, reason: fmt.Sprintf("the plan's contact limit is reached (%d of %d this period)", res.Used, res.Limit), rec: r.rec})
+				rep.rows = append(rep.rows, rowError{line: r.line, reason: rowReason{reasonLimit, []any{res.Used, res.Limit}}, rec: r.rec})
 				c.failed++
 				c.processed++
 				c.limited++

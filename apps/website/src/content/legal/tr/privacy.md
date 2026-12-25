@@ -2,8 +2,8 @@
 title: "Gizlilik Politikası"
 seoTitle: "Gizlilik Politikası: web sitesi ve hizmet"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
-updated: 2026-12-08
-version: "1.6"
+updated: 2026-12-25
+version: "1.7"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -54,7 +54,7 @@ Kişisel verilerinizi satmayız. Müşteri verilerini kendi pazarlama faaliyetle
 
 ## 5. Yapay zekâ özellikleri
 
-Hizmet'teki yapay zekâ özellikleri (müşteri sorularını yanıtlayan AI temsilcileri, bilgi toplama, gelen kutusu önerileri) **yalnızca Müşteri etkinleştirdiğinde** çalışır. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden (OpenAI, Anthropic, Google Gemini) belirler. Müşteri kendi sağlayıcı anahtarını bağladığında (Kurumsal Plan) sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek) kendisi seçer ve sağlayıcıyla kendi sözleşmesi geçerlidir. Bu özellikler kullanıldığında ilgili konuşma içeriği yalnızca isteği yanıtlayan sağlayıcıya gönderilir.
+Hizmet'teki yapay zekâ özellikleri (müşteri sorularını yanıtlayan AI temsilcileri, bilgi toplama, gelen kutusu önerileri) **yalnızca Müşteri etkinleştirdiğinde** çalışır. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden (OpenAI, Anthropic, Google Gemini) belirler. Müşteri kendi sağlayıcı anahtarını bağladığında (Kurumsal Plan) sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek) kendisi seçer ve sağlayıcıyla kendi sözleşmesi geçerlidir. Bu özellikler kullanıldığında ilgili konuşma içeriği ve kullanılıyorsa AI bilgi bankasının soruyla ilgili bölümleri yalnızca isteği yanıtlayan sağlayıcıya gönderilir.
 
 - OpenAI'a yapılan istekler `store: false` seçeneğiyle gönderilir; OpenAI, API verilerini varsayılan olarak model eğitiminde kullanmaz.
 - Anthropic ticari koşulları kapsamında API verilerini model eğitiminde kullanmaz.

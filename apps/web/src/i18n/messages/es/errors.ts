@@ -19,6 +19,8 @@ const errors: Messages['errors'] = {
         'Demasiados intentos fallidos. Inténtelo de nuevo más tarde.',
     API_KEY_INVALID: 'La clave de API no es válida.',
     CAMPAIGN_ACTIVE: 'La campaña está en curso. Páusela primero.',
+    CAMPAIGN_CHANGED:
+        'Otra persona ha cambiado esta campaña mientras la consultaba. Recargue la página y revísela de nuevo; no se ha enviado nada.',
     CAMPAIGN_STARTED: 'La campaña ya ha empezado.',
     CAPTCHA_FAILED:
         'No se ha podido verificar que es usted una persona. Inténtelo de nuevo.',
@@ -93,6 +95,17 @@ const errors: Messages['errors'] = {
     PLATFORM_ADMIN_EXISTS: 'Esta cuenta ya es administrador de la plataforma.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Ninguna cuenta usa esta dirección. La persona se registra primero y luego la añade aquí.',
+    CONTACT_OPTED_OUT:
+        'Esta persona no quiere recibir este tipo de mensajes; no se pueden enviar.',
+    MARKETING_STOPPED:
+        'El cliente detuvo sus mensajes de marketing en WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta no pudo entregar mensajes a este número. No se envía nada hasta que el cliente vuelva a escribir.',
+    OPT_OUT_REQUESTED:
+        'El cliente pidió no recibir más mensajes. Confirme o descarte antes la solicitud.',
+    CONSENT_UNKNOWN:
+        'Sus ajustes de consentimiento bloquean el marketing a contactos con consentimiento desconocido.',
+    BLOCKED_BY_CONSENT: 'El consentimiento del contacto no permite este envío.',
     RATE_LIMITED:
         'Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.',
     RECIPIENT_OPTED_OUT:
@@ -190,7 +203,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Alguien ya ha tomado una decisión sobre este borrador.',
     AI_DISABLED:
         'La IA está desactivada para la empresa. Actívela en Configuración → IA.',
-    AI_NOT_CONFIGURED: 'La IA no está configurada: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI no puede responder en este momento. Inténtelo más tarde; si continúa, escriba a soporte.',
     AI_RATE_LIMITED:
         'El proveedor de IA está limitando las solicitudes. Inténtelo de nuevo en breve.',
     AI_QUOTA_EXCEEDED:
@@ -398,6 +412,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Esta dirección ya está conectada.',
     SINGLE_CONNECTION:
         'Esta extensión conecta una sola cuenta; elimina primero la conexión actual.',
+    STORE_NOT_CONNECTED:
+        'La conexión de la tienda no está activa. Compruebe primero la conexión.',
     CONNECTION_PENDING: 'La conexión espera la aprobación en el otro servicio.',
     TOO_MANY_DRAFTS:
         'Elimine primero algunos borradores de plantilla (200 como máximo).',
@@ -452,6 +468,7 @@ const errors: Messages['errors'] = {
         'El departamento ya tuvo conversaciones o tickets; archívelo en su lugar.',
     IYS_EXTENSION_REQUIRED:
         'Las plantillas de marketing a números turcos (+90) requieren la extensión İYS o un consentimiento de marketing registrado. Instala İYS (gratis) o envía solo a quienes dieron su consentimiento.',
+    KNOWLEDGE_READING: 'Esta fuente ya se está leyendo.',
     IYS_REFUSED:
         'Según İYS, este número rechazó los mensajes de marketing (RET).',
     IYS_UNAVAILABLE:
@@ -460,5 +477,7 @@ const errors: Messages['errors'] = {
         'Elige primero tu integrador de İYS e introduce sus credenciales.',
     IYS_NOT_EXEMPT: 'Esta empresa no está exenta del requisito de İYS.',
     IYS_REPORT_STATE: 'Esta comunicación a İYS ya no se puede cambiar.',
+    AUTOMATION_CHANGED:
+        'Otra persona u otra pestaña cambió esta automatización mientras usted la editaba. Sus cambios no se guardaron; recargue la página y hágalos de nuevo.',
 };
 export default errors;

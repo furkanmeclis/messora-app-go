@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 )
 
 // AudienceKind is what an audience insight is about.
@@ -36,10 +38,13 @@ type InsightSummary struct {
 	Contacts  int64 `json:"contacts"`
 	Reachable int64 `json:"reachable"` // not opted out
 	OptedOut  int64 `json:"opted_out"`
-	Active7   int64 `json:"active_7d"` // wrote in the last 7 days
-	Active30  int64 `json:"active_30d"`
-	New30     int64 `json:"new_30d"` // joined the audience in the last 30 days
-	WithEmail int64 `json:"with_email"`
+	// Who may get marketing messages, and who refused them.
+	MarketingReachable int64 `json:"marketing_reachable"`
+	MarketingRefused   int64 `json:"marketing_refused"`
+	Active7            int64 `json:"active_7d"` // wrote in the last 7 days
+	Active30           int64 `json:"active_30d"`
+	New30              int64 `json:"new_30d"` // joined the audience in the last 30 days
+	WithEmail          int64 `json:"with_email"`
 }
 
 // InsightMessaging is the last 90 days of messages with the audience.
@@ -135,12 +140,14 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 		SELECT count(*),
 		       count(*) FILTER (WHERE c.opted_out_at IS NULL),
 		       count(*) FILTER (WHERE c.opted_out_at IS NOT NULL),
+		       count(*) FILTER (WHERE `+segment.MarketingAllowed+`),
+		       count(*) FILTER (WHERE `+segment.MarketingRefused+`),
 		       count(*) FILTER (WHERE c.last_inbound_at > now() - interval '7 days'),
 		       count(*) FILTER (WHERE c.last_inbound_at > now() - interval '30 days'),
 		       count(*) FILTER (WHERE `+joined+` > now() - interval '30 days'),
 		       count(*) FILTER (WHERE c.email IS NOT NULL AND c.email::text <> '')
 		FROM contacts c JOIN aud a ON a.id = c.id
-		WHERE $1::uuid IS NOT NULL`, id).Scan(&sm.Contacts, &sm.Reachable, &sm.OptedOut, &sm.Active7, &sm.Active30, &sm.New30, &sm.WithEmail); err != nil {
+		WHERE $1::uuid IS NOT NULL`, id).Scan(&sm.Contacts, &sm.Reachable, &sm.OptedOut, &sm.MarketingReachable, &sm.MarketingRefused, &sm.Active7, &sm.Active30, &sm.New30, &sm.WithEmail); err != nil {
 		return out, fmt.Errorf("insights summary: %w", err)
 	}
 

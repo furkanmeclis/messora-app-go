@@ -79,6 +79,9 @@ const account: Messages['account'] = {
         browserOn: '{browser} sur {os}',
         ended: 'Session terminée.',
         othersEnded: 'Toutes les autres sessions ont été déconnectées.',
+        signOutOthersTitle: 'Déconnecter toutes les autres sessions ?',
+        signOutOthersText:
+            'Vous restez connecté ici. Il faudra se reconnecter sur tous les autres appareils.',
     },
     devices: {
         title: 'Application mobile',
@@ -115,6 +118,15 @@ const account: Messages['account'] = {
         recoveryWarning: 'Ils ne seront plus affichés.',
         recoveryCopied: 'Codes de récupération copiés',
         savedThem: 'Je les ai enregistrés',
+        enterCode: 'Saisissez le code affiché par l’application :',
+        newCodesTitle: 'Créer de nouveaux codes de récupération ?',
+        newCodesText:
+            'Les codes que vous aviez enregistrés cessent aussitôt de fonctionner. Enregistrez les nouveaux tout de suite : ils ne s’affichent qu’une fois.',
+        turnOffTitle: 'Désactiver l’authentification à deux facteurs ?',
+        turnOffText:
+            'Votre mot de passe suffira alors pour vous connecter. Si votre entreprise exige l’authentification à deux facteurs, vous devrez la configurer à nouveau aussitôt.',
+        recoveryTitle:
+            'La double authentification est activée. Vos codes de récupération',
     },
     reauth: {
         title: 'Confirmez votre identité',

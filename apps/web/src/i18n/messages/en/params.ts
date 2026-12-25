@@ -20,6 +20,7 @@ const params = {
     searchField: 'Search fields',
     noField: 'No such field',
     textPlaceholder: 'Type the text everyone receives',
+    textPlaceholderOne: 'Type the text',
     fallback: 'If empty',
     fallbackPlaceholder: 'Value to use (else the contact is skipped)',
     fallbackHint:

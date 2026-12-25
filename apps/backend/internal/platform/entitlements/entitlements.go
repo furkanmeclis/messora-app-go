@@ -119,10 +119,17 @@ const (
 	AutomationFlows Resource = "automation_flows"
 	// Storage is the bytes of stored files.
 	Storage Resource = "storage_bytes"
+	// KnowledgeSources, KnowledgePages and KnowledgeText are the AI
+	// knowledge base: its sources, the website pages it reads and the bytes
+	// of text it keeps (docs/KNOWLEDGE.md).
+	KnowledgeSources Resource = "knowledge_sources"
+	KnowledgePages   Resource = "knowledge_pages"
+	KnowledgeText    Resource = "knowledge_text_bytes"
 )
 
 // AllResources lists every counted resource in a stable order.
-var AllResources = []Resource{Users, PhoneNumbers, AIAgentCount, AutomationFlows, Contacts, WebhookEndpoints, Storage}
+var AllResources = []Resource{Users, PhoneNumbers, AIAgentCount, AutomationFlows, Contacts, WebhookEndpoints, Storage,
+	KnowledgeSources, KnowledgePages, KnowledgeText}
 
 // Unlimited is the value of a count or quota that has no limit.
 const Unlimited = 0
@@ -165,6 +172,11 @@ type Plan struct {
 	AICreditsPerMonth int64 `json:"ai_credits_per_month"`
 	// StorageBytes caps media and file storage.
 	StorageBytes int64 `json:"storage_bytes"`
+	// KnowledgeSources, KnowledgePages and KnowledgeTextBytes cap the AI
+	// knowledge base: sources, website pages and bytes of text.
+	KnowledgeSources   int   `json:"knowledge_sources"`
+	KnowledgePages     int   `json:"knowledge_pages"`
+	KnowledgeTextBytes int64 `json:"knowledge_text_bytes"`
 	// CampaignMessagesPerSecond caps the tenant's campaign send rate
 	// (together with the fairness setting, the lower one wins).
 	CampaignMessagesPerSecond int `json:"campaign_messages_per_second"`
@@ -228,6 +240,12 @@ func (p Plan) Count(r Resource) int64 {
 		return int64(p.AutomationFlows)
 	case Storage:
 		return p.StorageBytes
+	case KnowledgeSources:
+		return int64(p.KnowledgeSources)
+	case KnowledgePages:
+		return int64(p.KnowledgePages)
+	case KnowledgeText:
+		return p.KnowledgeTextBytes
 	}
 	return Unlimited
 }
@@ -251,6 +269,9 @@ func Default() Plan {
 		AutomationFlows:            Unlimited,
 		AICreditsPerMonth:          Unlimited,
 		StorageBytes:               Unlimited,
+		KnowledgeSources:           Unlimited,
+		KnowledgePages:             Unlimited,
+		KnowledgeTextBytes:         Unlimited,
 		CampaignMessagesPerSecond:  Unlimited,
 		Features:                   defaultFeatures(),
 	}
@@ -449,6 +470,12 @@ func humanResource(r Resource) string {
 		return "active automation flows"
 	case Storage:
 		return "bytes of storage"
+	case KnowledgeSources:
+		return "sources of the AI knowledge base"
+	case KnowledgePages:
+		return "website pages in the AI knowledge base"
+	case KnowledgeText:
+		return "bytes of text in the AI knowledge base"
 	}
 	return string(r)
 }

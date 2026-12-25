@@ -19,7 +19,7 @@ const settingsNav: Messages['settingsNav'] = {
         team: 'Ekip ve roller',
         plan: 'Plan ve kullanım',
         billing: 'Faturalama',
-        referrals: 'Davetler',
+        referrals: 'Tavsiye programı',
         meta: 'WhatsApp bağlantısı',
         'phone-numbers': 'Numaralar',
         'meta-rates': 'Meta ücretleri',
@@ -65,7 +65,7 @@ const settingsNav: Messages['settingsNav'] = {
         },
         billing: {
             title: 'Faturalama',
-            description: 'Abonelik, ödemeler, faturalar ve mesaj cüzdanı.',
+            description: 'Abonelik, proformalar, ödemeler ve faturalar.',
         },
         meta: {
             title: 'WhatsApp bağlantısı',
@@ -118,7 +118,7 @@ const settingsNav: Messages['settingsNav'] = {
                 'Çalışma alanınızın e-postalarının göndereni ve kendi SMTP sunucunuz.',
         },
         referrals: {
-            title: 'Davetler',
+            title: 'Tavsiye programı',
             description:
                 'Bağlantınızla firma davet edin, ödeme yaptıklarında ödül kazanın.',
         },
@@ -142,7 +142,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     unsavedTitle: 'Kaydetmeden çıkılsın mı?',
     unsavedBody: 'Bu sayfadaki değişiklikler henüz kaydedilmedi.',
-    leave: 'Çık',
-    stay: 'Kal',
+    leave: 'Kaydetmeden çık',
+    stay: 'Sayfada kal',
 };
 export default settingsNav;

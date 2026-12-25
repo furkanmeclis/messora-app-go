@@ -1,0 +1,10 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} crediti IA{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} giorni di prova in più{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} per {{.D.Days}} giorni{{else if eq .D.RewardKind "extension"}}{{if .D.Off}}{{.D.Off}} di sconto su {{.D.FeatureIn "it"}}{{else}}{{.D.FeatureIn "it"}} gratis{{end}}{{if gt .D.Months 0}} per {{.D.Months}} {{if eq .D.Months 1}}mese{{else}}mesi{{end}}{{end}}{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}mese{{else}}mesi{{end}} gratis{{else}}{{.D.Days}} giorni gratis{{end}}{{end}}
+{{define "content"}}
+{{if eq .D.Stage "joined"}}<p {{ui "p"}}>Buone notizie: un’azienda si è registrata con il link di invito {{with .C.TenantName}}dello spazio di lavoro <strong>{{.}}</strong>{{else}}del Suo spazio di lavoro{{end}}.</p>
+<p {{ui "p"}}>Conterà per i Suoi premi quando avrà pagato il primo periodo{{if gt .D.HoldDays 0}} e saranno trascorsi {{.D.HoldDays}} giorni{{end}}.</p>
+{{template "rows" (rows "Azienda invitata" .D.Company)}}
+{{else}}<p {{ui "p"}}>Grazie per aver consigliato Messora. {{.D.Referrals}} {{if eq .D.Referrals 1}}azienda che ha invitato ora paga{{else}}aziende che ha invitato ora pagano{{end}} per Messora. {{with .C.TenantName}}Lo spazio di lavoro <strong>{{.}}</strong>{{else}}Il Suo spazio di lavoro{{end}} ottiene un premio: <strong>{{template "reward" .}}</strong>.</p>
+{{template "rows" (rows "Referral paganti" (printf "%d" .D.Referrals) "Crediti validi fino a" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Funzione attiva fino a" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Nuova fine del periodo" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Apri i referral")}}
+{{end}}

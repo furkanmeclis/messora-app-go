@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AI knowledge base">
+  <rect width="64" height="64" rx="14" fill="#6D28D9"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 22c-4-4-10-5-17-5v28c7 0 13 1 17 5 4-4 10-5 17-5V34"/><path d="M31 22v28"/><path d="M45 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+  </g>
+</svg>

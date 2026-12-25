@@ -16,6 +16,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FileDrop } from '@/components/ui/file-drop';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import { listLibraryAction } from '@/app/(panel)/library/actions';
@@ -32,6 +39,7 @@ import {
     WHATSAPP_LIMITS,
     type AssetKind,
     type UploadChoice,
+    folderName,
 } from '@/lib/media-library';
 import type { SendOptions } from '@/lib/send-file';
 import type { MediaAsset } from '@/lib/types';
@@ -86,6 +94,7 @@ export function MediaLibraryPicker({
     uploadBlocked,
     hint,
     tab: tabProp,
+    saveByDefault = true,
     testId = 'media-picker',
 }: {
     /** The kinds this use accepts (one for a header, several for the inbox). */
@@ -110,6 +119,8 @@ export function MediaLibraryPicker({
      * its own, e.g. Upload / Library / Link).
      */
     tab?: PickerTab;
+    /** false: a picked file goes to the library only when asked. */
+    saveByDefault?: boolean;
     testId?: string;
 }) {
     const t = useT();
@@ -137,8 +148,13 @@ export function MediaLibraryPicker({
 
     const canSave = access === true;
     const mustSave = !onFile;
+    // The choice before the user touched it.
+    const preset: UploadChoice | null =
+        saveByDefault || mustSave ? null : { save: false, share: false };
     const shown =
-        chosen ?? pickerChoice(kinds, shareDefault, canSave, mustSave);
+        chosen ??
+        preset ??
+        pickerChoice(kinds, shareDefault, canSave, mustSave);
     const busy = phase.at === 'uploading';
 
     const kindFor = (f: File) => {
@@ -152,7 +168,7 @@ export function MediaLibraryPicker({
     const start = async (file: File) => {
         const choice = choiceFor(
             file.type,
-            chosen,
+            chosen ?? preset,
             shareDefault,
             canSave,
             mustSave,
@@ -211,7 +227,12 @@ export function MediaLibraryPicker({
                 }
                 if (r.deduplicated) {
                     toast.info(
-                        t('library.alreadyThere', { name: r.asset.name }),
+                        t('library.existsIn', {
+                            name: r.asset.name,
+                            folder:
+                                folderName(r.asset.folder) ||
+                                t('library.noFolder'),
+                        }),
                     );
                 }
                 const p = whatsappProblem(r.asset, use);
@@ -509,6 +530,9 @@ function LibraryGrid({
 }) {
     const t = useT();
     const [q, setQ] = useState('');
+    const [folders, setFolders] = useState<string[]>([]);
+    // "all", or "in:<path>" ("in:" = in no folder).
+    const [place, setPlace] = useState('all');
     const [assets, setAssets] = useState<MediaAsset[] | null>(null);
     const [problem, setProblem] = useState<{ id: string; text: string } | null>(
         null,
@@ -517,18 +541,32 @@ function LibraryGrid({
     const kind = kinds.length === 1 ? kinds[0] : undefined;
 
     useEffect(() => {
+        let live = true;
+        void librarySummary().then((s) => {
+            if (live && s) setFolders(s.folders);
+        });
+        return () => {
+            live = false;
+        };
+    }, []);
+
+    useEffect(() => {
         if (access !== true) return;
         const n = ++seq.current;
+        const folder = place === 'all' ? undefined : place.slice(3);
         const h = setTimeout(
             () => {
-                void listLibraryAction({ q, kind, limit: 60 }).then((r) => {
-                    if (n === seq.current) setAssets(r.ok ? r.data.assets : []);
-                });
+                void listLibraryAction({ q, kind, folder, limit: 60 }).then(
+                    (r) => {
+                        if (n === seq.current)
+                            setAssets(r.ok ? r.data.assets : []);
+                    },
+                );
             },
             q ? 250 : 0,
         );
         return () => clearTimeout(h);
-    }, [q, kind, access]);
+    }, [q, kind, place, access]);
 
     const shown = useMemo(
         () => (assets ?? []).filter((a) => kinds.includes(a.kind)),
@@ -576,17 +614,46 @@ function LibraryGrid({
                     className="pl-8"
                 />
             </div>
+            {folders.length > 0 && (
+                <Select value={place} onValueChange={setPlace}>
+                    <SelectTrigger
+                        className="w-full"
+                        aria-label={t('library.picker.folder')}
+                        data-testid={`${testId}-folder`}
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">
+                            {t('library.picker.allFolders')}
+                        </SelectItem>
+                        <SelectItem value="in:">
+                            {t('library.noFolder')}
+                        </SelectItem>
+                        {folders.map((f) => (
+                            <SelectItem key={f} value={`in:${f}`}>
+                                {f.split('/').join(' / ')}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
             {assets === null ? (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Spinner /> {t('library.picker.loading')}
                 </p>
             ) : shown.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    {t('library.picker.empty', {
-                        kind: kinds
-                            .map((k) => inSentence(t(`library.kinds.${k}`)))
-                            .join(' / '),
-                    })}
+                    {t(
+                        q.trim() || place !== 'all'
+                            ? 'library.picker.emptyHere'
+                            : 'library.picker.empty',
+                        {
+                            kind: kinds
+                                .map((k) => inSentence(t(`library.kinds.${k}`)))
+                                .join(' / '),
+                        },
+                    )}
                 </p>
             ) : (
                 <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto @md:grid-cols-4">

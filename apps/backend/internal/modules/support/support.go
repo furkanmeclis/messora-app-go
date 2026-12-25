@@ -458,6 +458,20 @@ func dueDates(st api.SupportSettings, cat, priority string, created time.Time) (
 	return created.Add(time.Duration(t.FirstResponseHours) * time.Hour), created.Add(time.Duration(t.ResolutionHours) * time.Hour)
 }
 
+// movedDueDates are the due times after a new priority or category. A timer
+// that has ended (answered, resolved or already late) keeps its due time: a
+// missed target stays missed.
+func movedDueDates(st api.SupportSettings, cat, priority string, cur db.SupportTicket, now time.Time) (first, resolution time.Time) {
+	first, resolution = dueDates(st, cat, priority, cur.CreatedAt)
+	if d := cur.FirstResponseDueAt; d != nil && (cur.FirstRespondedAt != nil || now.After(*d)) {
+		first = *d
+	}
+	if d := cur.ResolutionDueAt; d != nil && (cur.ResolvedAt != nil || now.After(*d)) {
+		resolution = *d
+	}
+	return first, resolution
+}
+
 // slaState is the state of one SLA timer: due at due (nil: none), met at
 // done (nil: not yet), with the whole target span (for "due soon").
 func slaState(due, done *time.Time, span time.Duration, now time.Time) api.SupportSLAState {

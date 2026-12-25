@@ -11,6 +11,9 @@ const guide: Messages['guide'] = {
         services: 'Empresas de servicios',
         other: 'Otro',
     },
+    sectorHints: {
+        services: 'Peluquería, belleza, reparaciones…',
+    },
     choose: 'Su sector',
     chooseHint:
         'Le sugerimos plantillas, automatizaciones y consejos para él. Puede cambiarlo más adelante.',
@@ -33,6 +36,8 @@ const guide: Messages['guide'] = {
     requiresAi: 'Requiere IA',
     create: 'Crear estos',
     creating: 'Creando…',
+    submitted:
+        '{count} plantilla enviada a Meta para su aprobación. Suele tardar unos minutos.|{count} plantillas enviadas a Meta para su aprobación. Suele tardar unos minutos.',
     created: 'Se han creado {templates} borradores de plantilla.',
     partial: 'No se han podido crear algunos elementos: {errors}',
     needsWhatsApp:

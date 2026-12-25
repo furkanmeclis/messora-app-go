@@ -11,6 +11,9 @@ const guide: Messages['guide'] = {
         services: 'Entreprises de services',
         other: 'Autre',
     },
+    sectorHints: {
+        services: 'Coiffure, beauté, réparation…',
+    },
     choose: 'Votre secteur',
     chooseHint:
         'Nous vous suggérons des modèles, des automatisations et des conseils adaptés. Vous pourrez le modifier plus tard.',
@@ -28,11 +31,13 @@ const guide: Messages['guide'] = {
     selected: '{count} sélectionné(s)',
     categories: {
         MARKETING: 'Marketing',
-        UTILITY: 'Utility',
+        UTILITY: 'Utilitaire',
     },
     requiresAi: 'Nécessite l’IA',
     create: 'Créer la sélection',
     creating: 'Création…',
+    submitted:
+        '{count} modèle envoyé à Meta pour validation. Cela prend en général quelques minutes.|{count} modèles envoyés à Meta pour validation. Cela prend en général quelques minutes.',
     created: '{templates} brouillons de modèles créés.',
     partial: 'Certains éléments n’ont pas pu être créés : {errors}',
     needsWhatsApp:

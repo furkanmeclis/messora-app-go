@@ -35,7 +35,6 @@ const overview: Messages['overview'] = {
             spam: '{count} Spam-/Qualitätsfehler|{count} Spam-/Qualitätsfehler',
             pause: 'Pausieren',
             scheduledFor: 'Beginnt {at}',
-            perSecond: '{rate}/s',
         },
     },
     home: {
@@ -45,9 +44,43 @@ const overview: Messages['overview'] = {
             evening: 'Guten Abend, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. {count} Sache wartet auf Sie|{greeting}. {count} Dinge warten auf Sie',
+            waiting: '{greeting}, es gibt etwas zu tun',
             calm: '{greeting}. Nichts wartet auf Sie',
+        },
+        start: {
+            title: 'Erste Schritte',
+            progress: '{done} von {total} erledigt',
+            hide: 'Ausblenden',
+            done: 'erledigt',
+            trial: 'Ihre Testphase läuft bis {date}.',
+            trialLink: 'Ihr Tarif',
+            steps: {
+                number: {
+                    title: 'Verbinden Sie Ihre WhatsApp-Nummer',
+                    hint: 'Nachrichten kommen an der verbundenen Nummer an und werden von ihr gesendet.',
+                    action: 'Nummer verbinden',
+                },
+                message: {
+                    title: 'Empfangen Sie Ihre erste Nachricht',
+                    hint: 'Schreiben Sie von Ihrem Telefon per WhatsApp an {phone}; die Nachricht erscheint im Posteingang, dort antworten Sie.',
+                    action: 'Posteingang öffnen',
+                },
+                contacts: {
+                    title: 'Fügen Sie Ihre Kunden hinzu',
+                    hint: 'Laden Sie Ihre Excel- oder CSV-Liste hoch.',
+                    action: 'Liste hochladen',
+                },
+                team: {
+                    title: 'Laden Sie Ihr Team ein',
+                    hint: 'Arbeiten Sie gemeinsam im selben Posteingang.',
+                    action: 'Einladen',
+                },
+                campaign: {
+                    title: 'Bereiten Sie Ihre erste Kampagne vor',
+                    hint: 'Wählen Sie eine Nachrichtenvorlage; nach der Freigabe durch Meta können Sie sie senden.',
+                    action: 'Kampagne erstellen',
+                },
+            },
         },
         list: {
             title: 'Wartet auf Sie',
@@ -56,11 +89,11 @@ const overview: Messages['overview'] = {
             dismiss: 'Ausblenden',
         },
         figures: {
-            firstResponse: 'Zeit bis zur ersten Antwort',
-            campaignSent: 'Kampagnennachrichten',
-            readRate: 'Leserate der Kampagnen',
+            firstResponse: 'Erste Antwort',
+            campaignSent: 'Kampagnen-Nachrichten',
+            readRate: 'Leserate Kampagnen',
             aiOnly: 'Allein von der KI beantwortet',
-            closed: 'Geschlossene Unterhaltungen',
+            closed: 'Geschlossen',
             points: '{points} Pkt.',
             faster: '{percent} schneller',
             slower: '{percent} langsamer',
@@ -82,19 +115,20 @@ const overview: Messages['overview'] = {
             versus: 'Davor: {range}',
             before: 'davor {value}',
             noneBefore: 'davor keine Daten',
-            inbound: 'Eingehende Nachrichten',
-            outbound: 'Gesendete Nachrichten',
+            inbound: 'Eingegangen',
+            outbound: 'Gesendet',
             trend: 'Nachrichten im Verlauf',
             weekly: 'Summen pro Woche',
             current: 'Dieser Zeitraum',
             previous: 'Zeitraum davor',
             channels: 'Nach Nummer',
-            messages: 'Nachrichten',
+            messages: 'Nachricht|Nachrichten',
             others: 'Andere',
             campaigns: 'Größte Kampagnen',
             campaignLine: '{rate} gelesen',
             people: 'Meiste Antworten',
-            peopleLine: '{conversations} Unterhaltungen',
+            peopleLine:
+                '{conversations} Unterhaltung|{conversations} Unterhaltungen',
             empty: 'Keine Daten in diesem Zeitraum',
             emptyHint: 'Wählen Sie einen anderen Zeitraum.',
             failed: 'Konnte nicht geladen werden',
@@ -103,7 +137,7 @@ const overview: Messages['overview'] = {
             day: 'Datum',
         },
         cards: {
-            sending: 'Wird gerade gesendet',
+            sending: 'Aktuelle Kampagnen',
             news: 'Neues von Meta',
             newsEmpty: 'Keine Neuigkeiten von Meta in den letzten 7 Tagen.',
             times: '{count}-mal|{count}-mal',
@@ -111,8 +145,9 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} Kunde wartet auf eine Person|{count} Kunden warten auf eine Person',
-            unassigned:
-                '{count} Unterhaltung ist niemandem zugewiesen|{count} Unterhaltungen sind niemandem zugewiesen',
+            waiting:
+                '{count} Kunde wartet auf Antwort|{count} Kunden warten auf Antwort',
+            unassignedOf: '{count} niemandem zugewiesen',
             longest: 'Am längsten wartet jemand seit {age}',
             accountStatus: {
                 error: 'WhatsApp-Konto „{name}“ meldet einen Fehler',
@@ -137,7 +172,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Posteingang öffnen',
-            assign: 'Zuweisen',
+            assign: 'Antworten',
             channels: 'Kanäle öffnen',
             templates: 'Vorlagen öffnen',
             aiUsage: 'KI-Nutzung',

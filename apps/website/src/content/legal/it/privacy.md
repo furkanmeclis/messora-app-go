@@ -2,8 +2,8 @@
 title: "Privacy policy"
 seoTitle: "Privacy policy del sito e del servizio"
 description: "Come sono protetti i dati personali sul sito e nel servizio WhatsApp Business API di Messora: ruoli, dati raccolti, misure di sicurezza e diritti."
-updated: 2026-12-08
-version: "1.6"
+updated: 2026-12-25
+version: "1.7"
 ---
 
 La presente Privacy policy spiega in termini generali come i dati personali sono trattati e protetti quando utilizza il sito web {{web}}, gestito da {{unvan}} (“**{{marka}}**”, “**noi**”), e il servizio software {{marka}} basato sulla WhatsApp Business Cloud API (il “**Servizio**”).
@@ -56,7 +56,7 @@ Non vendiamo i suoi dati personali. Non utilizziamo i dati dei clienti per le no
 
 ## 5. Funzionalità di intelligenza artificiale
 
-Le funzionalità di intelligenza artificiale del Servizio (agenti AI che rispondono alle domande dei clienti, raccolta di informazioni, suggerimenti nell’inbox) operano **solo se il Cliente le attiva**. Con {{marka}} AI, {{marka}} determina il fornitore tra quelli dell’elenco pubblicato dei [Sub-responsabili](/it/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Se il Cliente collega la propria chiave del fornitore (Piano Enterprise), sceglie autonomamente il fornitore (OpenAI, Anthropic, Google Gemini o DeepSeek) e ha con esso un proprio contratto. Quando si utilizzano queste funzionalità, il contenuto della conversazione interessata è inviato solo al fornitore che risponde alla richiesta.
+Le funzionalità di intelligenza artificiale del Servizio (agenti AI che rispondono alle domande dei clienti, raccolta di informazioni, suggerimenti nell’inbox) operano **solo se il Cliente le attiva**. Con {{marka}} AI, {{marka}} determina il fornitore tra quelli dell’elenco pubblicato dei [Sub-responsabili](/it/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Se il Cliente collega la propria chiave del fornitore (Piano Enterprise), sceglie autonomamente il fornitore (OpenAI, Anthropic, Google Gemini o DeepSeek) e ha con esso un proprio contratto. Quando si utilizzano queste funzionalità, il contenuto della conversazione interessata e, se utilizzata, i passaggi pertinenti della base di conoscenza IA sono inviati solo al fornitore che risponde alla richiesta.
 
 - Le richieste a OpenAI sono inviate con l’opzione `store: false`; per impostazione predefinita OpenAI non utilizza i dati delle API per addestrare i modelli.
 - In base ai propri termini commerciali, Anthropic non utilizza i dati delle API per addestrare i modelli.

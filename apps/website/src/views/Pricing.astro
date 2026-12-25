@@ -29,6 +29,7 @@ const description = T('Messora paketleri {0}. {1} Meta mesaj ücretleri ayrıdı
 const faqs: Faq[] = (T([
   { q: 'Fiyatlara vergi dahil mi?', a: '{0} {1} Oran, fatura bilgilerinizdeki ülkeye göre belirlenir; ödemeden önce proformada görürsünüz. Faturanız e-Fatura ya da e-Arşiv olarak kesilir.' },
   { q: 'Nasıl ödeme yapabilirim?', a: 'Şu an havale/EFT ile ödeme alıyoruz. Paketinizi seçtiğinizde IBAN bilgisini ve size özel ödeme referansını iletiyoruz; referansı açıklamaya yazmanız eşleştirmeyi hızlandırır. Kartla ödeme yakında PayTR altyapısıyla açılacak.' },
+  { q: 'Deneme süresi bitince ne olur?', a: 'Kendiliğinden ücret alınmaz; sizden kart istemiyoruz. Paket seçmezseniz panel salt okunur olur: verilerinizi görüp dışa aktarabilirsiniz ve gelen mesajlar kaydedilmeye devam eder; mesaj gönderimi, kampanyalar, otomasyonlar ve AI yanıtları durur. Ödemeniz onaylanınca hepsi yeniden açılır. Deneme, Büyüme paketinin limitleriyle çalışır; daha küçük bir paket seçerseniz o pakette olmayan eklentiler duraklar, ayarları silinmez. Ücretli pakete geçmezseniz verileriniz, [Kullanım Koşulları](/legal/terms) uyarınca deneme bittikten 30 gün sonra silinir.' },
   { q: 'Taahhüt var mı?', a: 'Aylık paketlerde taahhüt yok; istediğiniz zaman iptal edebilirsiniz, iptal dönem sonunda geçerli olur. {2} Ayrıntılar [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund) sayfasında.' },
   { q: 'Meta’ya ayrıca ödeme yapacak mıyım?', a: 'Evet. Meta, iletilen şablon mesajları için kategori ve ülkeye göre ücret alır ve bu ücret paket fiyatına dahil değildir. Messora her kampanyadan önce tahmini Meta ücretini gösterir. Aşağıdaki “Meta ücretleri nasıl hesaplanır” bölümüne bakın.' },
   { q: 'Paket limitini aşarsam ne olur?', a: 'Kullanıcı, numara, AI ajanı ve aktif akış limitleri paketinize göre uygulanır; daha fazlası için üst pakete geçebilir ya da Kurumsal teklif isteyebilirsiniz. Kişi sayısı sınırsızdır, yalnızca adil kullanım koşulu geçerlidir.' },
@@ -36,6 +37,7 @@ const faqs: Faq[] = (T([
 ], [
   { q: 'Is tax included?', a: '{0} {1} The rate follows the country in your billing details; the proforma shows it before you pay. You receive an electronic invoice.' },
   { q: 'How can I pay?', a: 'For now we take bank transfers. When you choose a plan we send you the IBAN and your own payment reference; putting the reference in the description speeds up matching. Card payments are coming soon.' },
+  { q: 'What happens when the trial ends?', a: 'Nothing is charged automatically; we don’t ask for a card. If you don’t choose a plan, the panel becomes read-only: you can view and export your data and incoming messages are still stored, but sending, campaigns, automations and AI replies stop. Everything opens again once your payment is confirmed. The trial runs with the limits of the Growth plan; if you choose a smaller plan, extensions it doesn’t include pause and keep their settings. If you don’t move to a paid plan, your data is deleted 30 days after the trial ends, under the [Terms of Service](/en/legal/terms).' },
   { q: 'Is there a commitment?', a: 'Monthly plans have no commitment; cancel any time and it takes effect at the end of the period. {2} See the [Cancellation and Refund Terms](/en/legal/cancellation-refund).' },
   { q: 'Do I pay Meta separately?', a: 'Yes. Meta charges for delivered template messages by category and country, and this isn’t part of the plan price. Messora shows the estimated Meta fee before every campaign. See “How Meta fees are calculated” below.' },
   { q: 'What if I hit a plan limit?', a: 'Users, numbers, AI agents and active flows are limited by plan; move up a plan or ask for an Enterprise quote for more. Contacts are unlimited, subject to fair use.' },
@@ -75,7 +77,7 @@ const faqs: Faq[] = (T([
   {P.extensionsTable(plans, lang) && (
   <section class="sec" id="extensions">
     <div class="wrap">
-      <div class="sec-head"><h2>{T('Dahil eklentiler', 'Included extensions')}</h2><p class="lead">{T('Bazı eklentiler paketinize dahildir; diğerlerini Market’ten ayrıca satın alabilirsiniz. Fiyatları Market’te görürsünüz.', 'Some extensions come with your plan; others you can buy separately in the Market, where their prices are shown.')}</p></div>
+      <div class="sec-head"><h2>{T('Dahil eklentiler', 'Included extensions')}</h2><p class="lead">{T('Bazı eklentiler paketinize dahildir; diğerlerini Market’ten ayrıca satın alabilirsiniz. Fiyatlarını panelde, Market sayfasında görürsünüz.', 'Some extensions come with your plan; others you can buy separately. Their prices are shown in the Market inside the panel.')}</p></div>
       <div class="tbl-wrap" tabindex="0" role="region" aria-label={T('Paketlere dahil eklentiler', 'Extensions included in each plan')}>
         <Fragment set:html={P.slot(`exts:${lang}`, P.extensionsTable(plans, lang))} />
       </div>
@@ -108,11 +110,11 @@ const faqs: Faq[] = (T([
         <div class="form" style="margin-top:14px">
           {!tr && (<div class="row2">
             <div class="field"><label for="c-n">{T.e('Messages')}</label><input id="c-n" type="number" min="0" step="100" value="1000" inputmode="numeric" /></div>
-            <div class="field"><label for="c-c">{T.e('Meta price per message (USD)')}</label><input id="c-c" type="number" min="0" step="0.0001" value="0.05" inputmode="decimal" /></div>
+            <div class="field"><label for="c-c">{T.e('Meta price per message (USD)')}</label><input id="c-c" type="text" value={lang === 'en' ? '0.05' : '0,05'} inputmode="decimal" /></div>
           </div>)}
           {tr && (<Fragment><div class="row2">
             <div class="field"><label for="c-n">Mesaj sayısı</label><input id="c-n" type="number" min="0" step="100" value="1000" inputmode="numeric" /></div>
-            <div class="field"><label for="c-fx">1 USD kaç TL?</label><input id="c-fx" type="number" min="1" step="0.1" value="50.5" inputmode="decimal" /></div>
+            <div class="field"><label for="c-fx">1 USD kaç TL?</label><input id="c-fx" type="text" value="50,5" inputmode="decimal" /></div>
           </div>
           <div class="field"><label for="c-c">Kategori</label>
             <select id="c-c"><option value="0.0109">Pazarlama · 0,0109 USD</option><option value="0.0009">Hizmet bildirimi · 0,0009 USD</option><option value="0.0009">Kimlik doğrulama · 0,0009 USD</option></select>
@@ -142,10 +144,12 @@ const faqs: Faq[] = (T([
   const c = document.getElementById('c-c') as HTMLInputElement | HTMLSelectElement;
   const loc = ({ en: 'en-GB', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES' } as Record<string, string>)[document.documentElement.lang] ?? 'tr-TR';
   const f = (v: number) => new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  // Text fields: a number field shows the browser's decimal mark, not the page's. Both marks are read.
+  const num = (s: string) => Math.max(0, parseFloat(s.replace(',', '.')) || 0);
   function calc() {
-    const usd = Math.max(0, +n.value || 0) * (+c.value || 0);
+    const usd = Math.max(0, +n.value || 0) * num(c.value);
     document.getElementById('c-usd')!.textContent = `${f(usd)} USD`;
-    if (fx) document.getElementById('c-tl')!.textContent = `≈ ${f(usd * Math.max(0, +fx.value || 0))} TL`;
+    if (fx) document.getElementById('c-tl')!.textContent = `≈ ${f(usd * num(fx.value))} TL`;
   }
   [n, fx, c].forEach((el) => el?.addEventListener('input', calc));
   if (n) calc();

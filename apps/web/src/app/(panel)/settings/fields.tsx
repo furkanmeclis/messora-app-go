@@ -84,8 +84,10 @@ export function LocaleField({
     onChange: (v: Locale) => void;
     disabled?: boolean;
 }) {
+    const t = useT();
     return (
         <RadioCards
+            aria-label={t('settings.general.defaultLocale')}
             value={value}
             onValueChange={(v) => onChange(v as Locale)}
             disabled={disabled}
@@ -114,8 +116,10 @@ export function DateFormatField({
     locale: Locale;
     disabled?: boolean;
 }) {
+    const t = useT();
     return (
         <RadioCards
+            aria-label={t('settings.general.dateFormat')}
             value={value}
             onValueChange={(v) => onChange(v as Schemas['DateFormat'])}
             disabled={disabled}
@@ -147,6 +151,7 @@ export function TimeFormatField({
     const t = useT();
     return (
         <Segmented
+            aria-label={t('settings.general.timeFormat')}
             value={value}
             onValueChange={onChange}
             disabled={disabled}

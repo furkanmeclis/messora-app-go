@@ -76,6 +76,8 @@ const market: Messages['market'] = {
             free: 'Gratuit',
             manage: 'Gérer dans le Market',
         },
+        upgradePlans:
+            'Votre offre ne comprend pas cette extension. Elle est incluse dans : {plans}.',
     },
     package: {
         count: '{count} parties',
@@ -208,6 +210,8 @@ const market: Messages['market'] = {
         confirm: 'Installer',
         done: '{name} installée.',
         afterTitle: 'Installée',
+        afterAutomations:
+            'Les automatisations restent désactivées jusqu’à ce que vous les activiez.',
         afterTemplates:
             'Les modèles WhatsApp sont des brouillons : ouvrez-les, vérifiez-les et soumettez-les vous-même à Meta. Les automatisations restent désactivées jusqu’à ce que vous les activiez.',
         language: 'Langue du contenu',
@@ -216,6 +220,10 @@ const market: Messages['market'] = {
         openItem: 'Ouvrir',
         missing: 'Supprimé',
         reused: 'existant',
+        introPlain:
+            'Cette fonction est activée pour tout l’espace de travail. Aucun élément n’est ajouté et rien n’est envoyé à personne. Vous pouvez la retirer à tout moment.',
+        open: 'Aller à {page}',
+        needs: 'Cette extension fonctionne avec {list}. Installez-la d’abord, puis revenez ici.',
     },
     uninstall: {
         button: 'Retirer',

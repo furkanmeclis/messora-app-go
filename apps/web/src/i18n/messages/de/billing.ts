@@ -22,8 +22,9 @@ const billing: Messages['billing'] = {
         noPeriod: 'Noch kein bezahlter Zeitraum',
         nextRenewal: 'Verlängerungs-Proforma am {date}',
         trialUntil: 'Testphase bis {date}',
-        graceUntil: 'Kulanzfrist bis {date}',
-        pending: 'Wechselt bei der nächsten Verlängerung zu {plan} · {cycle}.',
+        graceUntil:
+            'Kulanzfrist bis {date}; ohne Zahlung wird der Arbeitsbereich danach schreibgeschützt',
+        pending: 'Wechselt am {date} zu {plan} · {cycle}.',
         pendingCancel: 'Aktuellen Tarif behalten',
         pendingCanceled: 'Die geplante Änderung wurde verworfen.',
         accountCredit: 'Kontoguthaben',
@@ -32,6 +33,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} pro {per}, inkl. {tax}',
         accountCreditTry: 'Guthaben aus Zahlungen in türkischer Lira',
         accountCreditUsd: 'Guthaben aus Zahlungen in US-Dollar',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Ihre Daten bleiben erhalten.',
+        stopPaid:
+            'Zum Beenden schalten Sie die automatische Verlängerung aus und bezahlen die Verlängerung nicht. Der Workspace läuft bis zum Ende des bezahlten Zeitraums und der Nachfrist und ist danach schreibgeschützt; Ihre Daten bleiben erhalten.',
     },
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
@@ -64,7 +70,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Tarife',
         description:
-            'Die Preise sind in türkischer Lira bei Rechnungsdaten in der Türkei (zzgl. KDV), sonst in US-Dollar (ohne türkische MwSt.: Dienstleistungsexport). Die Steuer wird auf der Proforma-Rechnung gesondert ausgewiesen. Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
+            'Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
         yearlyHint: 'Jährlich: 12 Monate zum Preis von 10',
         net: '{price} + {tax}',
         gross: '{price} inkl. {tax}',
@@ -73,10 +79,13 @@ const billing: Messages['billing'] = {
         custom: 'Preis auf Angebot',
         contact: 'Angebot anfragen',
         proforma:
-            'Proforma-Rechnung {number} ist bereit: Zahlen Sie {total} mit der unten stehenden Referenz.',
+            'Proforma-Rechnung {number} ist bereit: {total}. Sie können sie unter „Offene Proforma-Rechnungen“ bezahlen. Bis zur Zahlung ändert sich nichts, und Sie können sie dort stornieren.',
         scheduled:
             'Gespeichert: Die Änderung gilt ab der nächsten Verlängerung.',
         included: 'inkl. {tax}',
+        trying: 'Jetzt im Test',
+        planned: 'Geplant',
+        compare: 'Inhalte der Pläne vergleichen',
     },
     buy: {
         packs: 'KI-Credit-Pakete',
@@ -97,6 +106,7 @@ const billing: Messages['billing'] = {
         beforeDiscount: 'Preis vor Rabatt',
         vat: '{tax} {rate} %',
         total: 'Gesamt inkl. Steuer',
+        totalPlain: 'Gesamt',
         paid: 'Bezahlt',
         remaining: 'Noch zu zahlen',
         reference: 'Zahlungsreferenz',
@@ -125,6 +135,7 @@ const billing: Messages['billing'] = {
             paid: 'Bezahlt',
             void: 'Storniert',
         },
+        what: 'Eine Proforma-Rechnung ist eine Zahlungsaufforderung. Die offizielle Rechnung wird nach Ihrer Zahlung ausgestellt.',
     },
     profile: {
         title: 'Rechnungsdaten',
@@ -167,6 +178,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'Wird ausgestellt', issued: 'Ausgestellt' },
         official: 'Rechnung Nr. {number}',
         download: 'Herunterladen',
+        invoicesHint:
+            'Die offizielle Rechnung stellen wir nach Ihrer Zahlung aus. Sobald sie fertig ist, können Sie sie hier herunterladen.',
     },
     banner: {
         readOnly:
@@ -381,6 +394,22 @@ const billing: Messages['billing'] = {
             rate: 'Kurs (Lira pro Dollar)',
             convertHint:
                 'Das gesamte Lira-Guthaben des Unternehmens wird zu diesem Kurs in Dollar umgerechnet. Beide Beträge und der Kurs werden in den Kontobewegungen festgehalten; dies lässt sich nicht rückgängig machen.',
+            actionHints: {
+                extend_days:
+                    'Eine laufende Testphase endet um so viele Tage später und bleibt eine Testphase. Sonst verlängert sich der bezahlte Zeitraum und die Firma wird aktiv.',
+                comp_months:
+                    'Freimonate wie ein bezahlter Zeitraum: Die Firma wird sofort aktiv, eine laufende Testphase endet. Die Monate schließen an Testphase oder Zeitraum an.',
+                set_cycle:
+                    'Ab der nächsten Verlängerung zahlt die Firma monatlich oder jährlich. Der laufende Zeitraum bleibt.',
+                set_status:
+                    'Gilt sofort. Im Nur-Lese-Zustand kann die Firma ansehen, aber nicht senden; Daten werden nicht gelöscht.',
+                set_custom_price:
+                    'Eigener Preis der Firma ab der nächsten Proforma-Rechnung. Leer lassen für den Planpreis.',
+                adjust_account_credit:
+                    'Erhöht das Kontoguthaben der Firma, mit Minuszeichen verringert es. Offene Proforma-Rechnungen nutzen es sofort.',
+                convert_account_credit:
+                    'Rechnet das Kontoguthaben der Firma zum eingegebenen Kurs in die andere Währung um.',
+            },
         },
         tryRate: {
             title: 'TL-Preiskurs',

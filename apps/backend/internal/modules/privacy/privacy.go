@@ -229,9 +229,9 @@ func Declarations(kind string, st api.DataRequestSettings) []Declaration {
 				EN: fmt.Sprintf("I accept that my company is responsible for protecting the exported file and its password, and that my company, not Messora, is responsible for any leak or damage caused by the file or the password reaching third parties. The download link is valid for %d days and every download is recorded.", st.ExportLinkDays)},
 		}
 	}
-	verbTR, verbEN := "silinecektir", "deleted"
+	verbTR, verbEN := "silineceğini", "deleted"
 	if kind == KindAnonymize {
-		verbTR, verbEN = "geri döndürülemez biçimde anonimleştirilecektir", "irreversibly anonymized"
+		verbTR, verbEN = "geri döndürülemez biçimde anonimleştirileceğini", "irreversibly anonymized"
 	}
 	return []Declaration{authority,
 		{Key: "irreversible",

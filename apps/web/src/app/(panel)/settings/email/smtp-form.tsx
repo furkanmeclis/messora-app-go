@@ -127,6 +127,7 @@ export function SmtpForm({
             </div>
             <Row label={t('settings.email.security')}>
                 <Segmented
+                    aria-label={t('settings.email.security')}
                     value={v.tls}
                     onValueChange={(tls) => setV({ ...v, tls })}
                     disabled={disabled}

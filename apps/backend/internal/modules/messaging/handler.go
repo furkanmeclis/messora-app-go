@@ -101,6 +101,13 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request, _ api.Send
 				return
 			}
 		}
+		if t.Params != nil {
+			raw, _ := json.Marshal(*t.Params)
+			if err := h.svc.fillTemplate(r.Context(), &in, raw); err != nil {
+				httpx.WriteError(w, r, err, h.log)
+				return
+			}
+		}
 	}
 	if m := req.Media; m != nil {
 		in.Media = &whatsapp.Media{ID: deref(m.Id), Link: deref(m.Link), Caption: deref(m.Caption), Filename: deref(m.Filename)}

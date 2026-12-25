@@ -19,6 +19,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Trop de tentatives échouées. Réessayez plus tard.',
     API_KEY_INVALID: 'La clé API n’est pas valide.',
     CAMPAIGN_ACTIVE: 'La campagne est en cours. Mettez-la d’abord en pause.',
+    CAMPAIGN_CHANGED:
+        'Quelqu’un d’autre a modifié cette campagne pendant que vous la consultiez. Rechargez la page et vérifiez-la ; rien n’a été envoyé.',
     CAMPAIGN_STARTED: 'La campagne a déjà démarré.',
     CAPTCHA_FAILED:
         'Impossible de vérifier que vous êtes un humain. Veuillez réessayer.',
@@ -92,6 +94,17 @@ const errors: Messages['errors'] = {
         'Ce compte est déjà administrateur de la plateforme.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Aucun compte n’utilise cette adresse. La personne s’inscrit d’abord, puis vous l’ajoutez ici.',
+    CONTACT_OPTED_OUT:
+        'Cette personne ne souhaite plus recevoir ce type de message ; l’envoi est impossible.',
+    MARKETING_STOPPED:
+        'Le client a arrêté vos messages marketing dans WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta n’a pas pu remettre de message à ce numéro. Rien n’est envoyé tant que le client n’a pas réécrit.',
+    OPT_OUT_REQUESTED:
+        'Le client a demandé à ne plus recevoir de messages. Confirmez ou annulez d’abord cette demande.',
+    CONSENT_UNKNOWN:
+        'Vos réglages de consentement bloquent le marketing vers les contacts dont le consentement est inconnu.',
+    BLOCKED_BY_CONSENT: 'Le consentement du contact ne permet pas cet envoi.',
     RATE_LIMITED: 'Trop de requêtes. Patientez un instant et réessayez.',
     RECIPIENT_OPTED_OUT:
         'Le destinataire s’est désinscrit des messages de ce client.',
@@ -188,7 +201,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Quelqu’un a déjà pris une décision sur ce brouillon.',
     AI_DISABLED:
         'L’IA est désactivée pour l’entreprise. Activez-la dans Paramètres → IA.',
-    AI_NOT_CONFIGURED: 'L’IA n’est pas configurée : {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI ne peut pas répondre pour le moment. Réessayez plus tard ; si cela persiste, écrivez au support.',
     AI_RATE_LIMITED:
         'Le fournisseur d’IA limite le nombre de requêtes. Réessayez dans un instant.',
     AI_QUOTA_EXCEEDED:
@@ -398,6 +412,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Cette adresse est déjà connectée.',
     SINGLE_CONNECTION:
         "Cette extension connecte un seul compte ; supprimez d'abord la connexion actuelle.",
+    STORE_NOT_CONNECTED:
+        'La connexion de la boutique n’est pas active. Vérifiez d’abord la connexion.',
     CONNECTION_PENDING:
         "La connexion attend l'approbation sur l'autre service.",
     TOO_MANY_DRAFTS:
@@ -451,6 +467,7 @@ const errors: Messages['errors'] = {
         'Le département a déjà eu des conversations ou des tickets ; archivez-le plutôt.',
     IYS_EXTENSION_REQUIRED:
         'Les modèles marketing vers des numéros turcs (+90) nécessitent l’extension İYS ou un consentement marketing enregistré. Installez İYS (gratuit) ou envoyez uniquement aux personnes ayant consenti.',
+    KNOWLEDGE_READING: 'Cette source est déjà en cours de lecture.',
     IYS_REFUSED:
         'Selon l’İYS, ce numéro a refusé les messages marketing (RET).',
     IYS_UNAVAILABLE:
@@ -459,5 +476,7 @@ const errors: Messages['errors'] = {
         'Choisissez d’abord votre intégrateur İYS et saisissez ses identifiants.',
     IYS_NOT_EXEMPT: 'Cette entreprise n’est pas exemptée de l’obligation İYS.',
     IYS_REPORT_STATE: 'Cette déclaration İYS ne peut plus être modifiée.',
+    AUTOMATION_CHANGED:
+        'Cette automatisation a été modifiée par quelqu’un d’autre ou dans un autre onglet pendant votre travail. Vos modifications n’ont pas été enregistrées ; rechargez la page et refaites-les.',
 };
 export default errors;

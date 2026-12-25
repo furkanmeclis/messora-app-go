@@ -2480,6 +2480,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/knowledge/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the knowledge base uses of the plan
+         * @description Sources, website pages and bytes of text, each with the plan's limit (0 = no limit).
+         */
+        get: operations['getKnowledgeUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/profiles': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which AI profiles answer from the knowledge base
+         * @description Every AI profile, whether it searches the knowledge base, and the sources it uses (`all_sources`, or `source_ids`).
+         */
+        get: operations['listKnowledgeProfiles'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/profiles/{profileId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose what an AI profile uses of the knowledge base
+         * @description Switches the search on or off for the profile and chooses its sources. With `all_sources` new sources are used at once.
+         */
+        put: operations['updateKnowledgeProfile'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions the AI could not answer, most asked first
+         * @description What customers asked and neither the instructions nor the knowledge base answered, at most 200. The same question of several conversations is one line. Phone numbers, e-mail addresses and links are removed; a question goes with its conversation, and after 180 days.
+         */
+        get: operations['listUnansweredQuestions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a question off the list
+         * @description It comes back when a customer asks it again.
+         */
+        delete: operations['dismissUnansweredQuestion'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/answer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a question into one with an answer
+         * @description Adds the question with its answer to a list of questions (`source_id`), or to a new list called `list_name`, and takes it off this list.
+         */
+        post: operations['answerUnansweredQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/ask': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a question
+         * @description Answers a question as the AI profile would, with the knowledge base only, and shows the passages it was given. Nothing is sent to a customer. It costs AI credits like the profile's test console.
+         */
+        post: operations['askKnowledge'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sources of the AI knowledge base, newest first
+         * @description Every source with its state, when it was last read and how many of its pages could not be read. Answers 403 EXTENSION_NOT_ACTIVE (`extension: ai-knowledge`) while the extension is not active, as every operation here.
+         */
+        get: operations['listKnowledgeSources'];
+        put?: never;
+        /**
+         * Add a website or a list of questions
+         * @description A website is read in the background: `status` goes from waiting to reading to ready or failed. `scope` page reads the address alone, site the pages at and below it (from the sitemap, else from the page's links), at most `page_limit`. 409 PLAN_LIMIT_REACHED (knowledge_sources, knowledge_pages) when the plan has no room.
+         */
+        post: operations['createKnowledgeSource'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a website source would read
+         * @description Reads the address, the site's robots.txt and its sitemap now and lists the pages a source would read. Nothing is saved. A site that cannot be read answers 422 with the reason as the detail's code.
+         */
+        post: operations['previewKnowledgeWebsite'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/file': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a file
+         * @description Send the raw file as the body: PDF, DOCX, plain text or Markdown, at most 20 MB. The type is checked by content. The text is read in the background. Counts toward the plan's storage, sources and text.
+         */
+        post: operations['uploadKnowledgeFile'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One source
+         * @description The source with its state and counts.
+         */
+        get: operations['getKnowledgeSource'];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a source
+         * @description Deletes the source, everything read from it and its stored file. The AI stops using it at once.
+         */
+        delete: operations['deleteKnowledgeSource'];
+        options?: never;
+        head?: never;
+        /**
+         * Change a source
+         * @description The name of any source; of a website also how often it is read again and how many pages at most (used from the next read on).
+         */
+        patch: operations['updateKnowledgeSource'];
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/refresh': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a source again now
+         * @description Starts a new read of a website or a file; what was read before stays in use until it is replaced. 409 KNOWLEDGE_READING while a read is going on.
+         */
+        post: operations['refreshKnowledgeSource'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/documents': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was read from a source
+         * @description The pages of a website, the text of a file or the questions of a list, with the start of each text. `problems` keeps those that could not be read. Paged with `cursor`.
+         */
+        get: operations['listKnowledgeDocuments'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/documents/{documentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The whole text of one page, file or answer
+         * @description The text as the AI gets it.
+         */
+        get: operations['getKnowledgeDocument'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/entries': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a question with its answer
+         * @description Only for a source of kind faq. 409 PLAN_LIMIT_REACHED (knowledge_text_bytes) when the plan has no room.
+         */
+        post: operations['createKnowledgeEntry'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/entries/import': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import questions with answers from a CSV file
+         * @description Send the raw CSV as the body (at most 2 MB and 2,000 rows): the first column is the question and the second the answer, or columns named question and answer in any panel language. Comma, semicolon and tab are recognised. A question that is in the list already gets the new answer; rows that cannot be used are reported and left out.
+         */
+        post: operations['importKnowledgeEntries'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/entries/{documentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a question or its answer
+         * @description Only for a source of kind faq.
+         */
+        put: operations['updateKnowledgeEntry'];
+        post?: never;
+        /**
+         * Delete a question with its answer
+         * @description Only for a source of kind faq.
+         */
+        delete: operations['deleteKnowledgeEntry'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/library': {
         parameters: {
             query?: never;
@@ -2730,7 +3086,7 @@ export interface paths {
         put?: never;
         /**
          * Add a contact
-         * @description Adds a contact by phone number (international format; it is normalised to E.164). Tags given by name are created when they do not exist. A phone number that already exists answers 409.
+         * @description Adds a contact by phone number. The number is normalised to E.164: write it in international format, or as it is dialled in the workspace's country. Tags given by name are created when they do not exist. A phone number that already exists answers 409.
          */
         post: operations['createContact'];
         delete?: never;
@@ -2770,7 +3126,7 @@ export interface paths {
         put?: never;
         /**
          * Apply one action to many contacts
-         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete.
+         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete. `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a category, or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.
          */
         post: operations['bulkContacts'];
         delete?: never;
@@ -2842,7 +3198,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a contact; an empty string clears an optional field
-         * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists.
+         * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists. A new `phone` corrects the number and keeps consent and history; a number another contact has answers 409 `CONTACT_EXISTS`.
          */
         patch: operations['updateContact'];
         trace?: never;
@@ -2936,6 +3292,26 @@ export interface paths {
         get: operations['listContactIdentityConflicts'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contacts/{contactId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge another contact into this one
+         * @description Folds `contact_id` into the contact of the path, which is kept: messages, conversations, tags, groups, notes and consent history move to it, empty fields are filled, and the most restrictive consent wins. The other contact is deleted; this cannot be undone. Needs contacts.update and contacts.delete. Audited (`contact.merged`) with ids and field names.
+         */
+        post: operations['mergeContact'];
         delete?: never;
         options?: never;
         head?: never;
@@ -3057,6 +3433,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/contact-imports/{importId}/check': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a column mapping without importing anything
+         * @description Reads the whole file with the given mapping and says how many rows would add a contact, meet an existing one, repeat a number of the file or fail, with up to five faulty rows and up to 100 of the rows that meet a contact or repeat a number. Nothing is changed.
+         */
+        post: operations['checkContactImport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/contact-imports/{importId}/cancel': {
         parameters: {
             query?: never;
@@ -3081,8 +3477,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rows that could not be imported, with the reason, as CSV */
+        /**
+         * Rows that could not be imported, with the reason, as CSV
+         * @description The faulty rows with the file's own columns and values, a first column with the line and a last column with the reason, in the language of whoever started the import. The file can be corrected and imported again; the two extra columns are not mapped by default.
+         */
         get: operations['getContactImportErrors'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contact-imports/{importId}/skipped': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rows an import skipped, with the reason, as CSV
+         * @description The rows left out because their phone number is already stored (with the name it is stored under) or repeats an earlier row of the file, in the form of the error report.
+         */
+        get: operations['getContactImportSkipped'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3104,8 +3523,31 @@ export interface paths {
          */
         get: operations['listTags'];
         put?: never;
-        /** Create a tag (returns the existing one for a duplicate name) */
+        /**
+         * Create a tag (returns the existing one for a duplicate name)
+         * @description A name that differs from an existing tag's only in upper and lower case or accents returns that tag.
+         */
         post: operations['createTag'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tags/{tagId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a tag into another one
+         * @description Moves the tag's contacts to `into_tag_id` and deletes the tag. Segments, automations, campaign audiences and department rules that name it use the other tag from then on. This cannot be undone. Audited.
+         */
+        post: operations['mergeTag'];
         delete?: never;
         options?: never;
         head?: never;
@@ -3558,6 +4000,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/campaigns/{campaignId}/unschedule': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a scheduled campaign back to draft
+         * @description The campaign is not sent at its scheduled time and becomes a draft again: it can be edited, scheduled again or started. Only for campaigns in status `scheduled` (409 otherwise).
+         */
+        post: operations['unscheduleCampaign'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/{campaignId}/failures': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why recipients did not get the message, by reason
+         * @description The recipients whose message failed (the a_failed counter), counted by Meta's error code, most frequent first; at most 20 reasons.
+         */
+        get: operations['listCampaignFailures'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/campaigns/{campaignId}/settings': {
         parameters: {
             query?: never;
@@ -3669,7 +4151,7 @@ export interface paths {
         put?: never;
         /**
          * The recipients table (filters, sorting, pages, total)
-         * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
+         * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, read_no_reply (read, but no answer and no opt-out), positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
          */
         post: operations['searchCampaignRecipients'];
         delete?: never;
@@ -3883,9 +4365,29 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. A thread that only holds campaign messages is listed once the customer answers; `q`, `contact_id` and `window: closed` find it before that. Paged with `cursor`.
          */
         get: operations['listConversations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/assignees': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who a conversation can be given to
+         * @description The active members who can read conversations, by name, with their status and how many open conversations they have (and how many of those wait for an answer): who to hand a conversation to, and who already has too much.
+         */
+        get: operations['listConversationAssignees'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4190,6 +4692,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/orders': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The orders of the conversation's customer
+         * @description The customer's latest 20 orders in the connected stores, newest first, with products and shipments: the orders placed with the contact's phone number and those of a store customer with that number. They are what Messora last read from the store (`synced_at`). 404 when the caller may not read the conversation. Amounts are exact decimals as text, empty when the store did not tell them.
+         */
+        get: operations['listConversationOrders'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/stores': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The connected online stores
+         * @description Every store connected through an extension, with the state of its import and how much is stored. A removed connection takes its store with it.
+         */
+        get: operations['listStores'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/stores/{storeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A connected online store
+         * @description One connected store with the state of its import and how much is stored.
+         */
+        get: operations['getStore'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/stores/{storeId}/sync': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a store again
+         * @description Queues reading all products and the orders of the last 180 days again, within the store's request limit. A full reading that is under way goes on. 409 STORE_NOT_CONNECTED while the connection or the extension is not active.
+         */
+        post: operations['syncStore'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/tickets': {
         parameters: {
             query?: never;
@@ -4474,6 +5056,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/ai-sources': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the AI's answers in a conversation are based on
+         * @description The knowledge base documents the AI named as the basis of its answers and drafts. `ai_usage_id` is the one of the message or draft. For the team only; customers never see sources.
+         */
+        get: operations['listConversationAISources'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/ai-drafts': {
         parameters: {
             query?: never;
@@ -4595,7 +5197,7 @@ export interface paths {
         head?: never;
         /**
          * Edit or enable/disable an automation
-         * @description Changing the trigger or steps cancels runs that are still in progress.
+         * @description Only the fields sent are changed. Changing the trigger or steps cancels runs that are still in progress. Send `version` to refuse the change when somebody saved a newer flow meanwhile.
          */
         patch: operations['updateAutomation'];
         trace?: never;
@@ -14251,6 +14853,11 @@ export interface components {
             reachability?: components['schemas']['Reachability'];
             /** @description true: contacts whose profile the AI built from an unknown number. */
             ai_profile?: boolean;
+            /**
+             * Format: uuid
+             * @description Only the contacts this import added.
+             */
+            import_id?: string;
         };
         /**
          * @example {
@@ -14281,6 +14888,13 @@ export interface components {
             tag_name?: string;
             /** Format: uuid */
             group_id?: string;
+            /** @description For opt_in and opt_out: the reason, kept in each contact's consent history. */
+            note?: string;
+            /**
+             * @description For opt_in and opt_out: the messages the consent is for; all when left out.
+             * @enum {string}
+             */
+            category?: 'marketing' | 'service' | 'all';
         };
         /**
          * @example {
@@ -14299,6 +14913,18 @@ export interface components {
              * @description Contacts actually changed.
              */
             affected: number;
+            /**
+             * Format: int64
+             * @description opt_in only: contacts left as they are because they refused messages.
+             */
+            skipped_opted_out?: number;
+            /** @description opt_in only: those contacts by name, at most 100 (needs contacts.read). */
+            skipped_contacts?: {
+                /** Format: uuid */
+                id: string;
+                /** @description Saved name, WhatsApp profile name or phone number; may be empty. */
+                name: string;
+            }[];
         };
         ContactBulkResponse: {
             data: components['schemas']['ContactBulkResult'];
@@ -14944,9 +15570,9 @@ export interface components {
             inbound?: components['schemas']['OpsMetric'];
             /** @description Median seconds from a customer's message that opens a wait to the next reply (campaign messages are not replies; waits over 7 days are ignored). Left out when no wait was answered in the last 7 days; `previous` is 0 when none was before. With conversations.read_all. */
             first_response_seconds?: components['schemas']['OpsMetric'];
-            /** @description Share of campaign messages sent in the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
+            /** @description Share of the delivered campaign messages of the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
             campaign_read_rate?: components['schemas']['OpsMetric'];
-            /** @description Campaign messages sent in the period (the base of the read rate). With campaigns.read. */
+            /** @description Campaign messages sent in the period . With campaigns.read. */
             campaign_sent?: components['schemas']['OpsMetric'];
             /** @description Conversations the AI answered in the period with no reply by a person and no handoff raised in it. Only when the workspace has AI switched on; with conversations.read_all. */
             ai_only?: components['schemas']['OpsMetric'];
@@ -15287,7 +15913,7 @@ export interface components {
             ai_only?: components['schemas']['OpsDashboardMetric'];
             /** @description Campaign messages sent. */
             campaign_sent?: components['schemas']['OpsDashboardMetric'];
-            /** @description Share of the campaign messages sent that were read, in basis points (0–10000). */
+            /** @description Share of the delivered campaign messages that were read, in basis points (0–10000). */
             campaign_read_rate?: components['schemas']['OpsDashboardMetric'];
         };
         OpsDashboardDay: {
@@ -15323,6 +15949,11 @@ export interface components {
              * @description Messages sent in the range.
              */
             sent: number;
+            /**
+             * Format: int64
+             * @description Those of them that arrived (the base of the read rate).
+             */
+            delivered: number;
             /**
              * Format: int64
              * @description Those of them that were read.
@@ -16084,7 +16715,7 @@ export interface components {
             /** @description Typed after "/" in the composer; unique in the workspace, case-insensitive. */
             shortcut: string;
             title: string;
-            /** @description The reply text; may hold {{contact.name}} and {{agent.name}}. */
+            /** @description The reply text; may hold {{contact.name}} and {{agent.name}} (other placeholders are refused). */
             body: string;
             /**
              * Format: uuid
@@ -17553,6 +18184,308 @@ export interface components {
             data: components['schemas']['MediaAssetDetail'];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        KnowledgeKind: 'website' | 'file' | 'faq';
+        /** @enum {string} */
+        KnowledgeStatus: 'waiting' | 'reading' | 'ready' | 'failed';
+        /** @enum {string} */
+        KnowledgeScope: 'page' | 'site';
+        /**
+         * @description How often a website is read again by itself.
+         * @enum {string}
+         */
+        KnowledgeRefresh: 'never' | 'daily' | 'weekly' | 'monthly';
+        /** @description Why something could not be read. Pages and sites: unreachable, timeout, blocked_address (not a public https address), robots (the site's robots.txt forbids it), not_found, forbidden, server_error, http_error, not_html, too_large, empty (no readable text), other_site, not_tried (the site stopped answering before). sitemap (a list of the site's pages did not answer: some may be missing). Files: type, broken, password, empty, too_big. Limits: plan_pages, plan_text, truncated (only the start was kept). More codes may be added. */
+        KnowledgeProblem: string;
+        KnowledgeSource: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['KnowledgeKind'];
+            name: string;
+            status: components['schemas']['KnowledgeStatus'];
+            problem?: components['schemas']['KnowledgeProblem'];
+            /** @description The website's address. */
+            url?: string;
+            scope?: components['schemas']['KnowledgeScope'];
+            page_limit?: number;
+            refresh_every: components['schemas']['KnowledgeRefresh'];
+            /** Format: date-time */
+            next_read_at?: string;
+            file_name?: string;
+            mime_type?: string;
+            /**
+             * Format: int64
+             * @description Size of the stored file.
+             */
+            size_bytes: number;
+            /**
+             * Format: int64
+             * @description Size of the text that was read.
+             */
+            text_bytes: number;
+            /**
+             * Format: int64
+             * @description Pages, or questions with answers (a file has one).
+             */
+            documents: number;
+            /**
+             * Format: int64
+             * @description Those with text the AI can use.
+             */
+            documents_ready: number;
+            /**
+             * Format: int64
+             * @description Those whose last read failed.
+             */
+            documents_with_problems: number;
+            /**
+             * Format: int64
+             * @description Those the read going on has not reached yet.
+             */
+            documents_pending: number;
+            /** Format: date-time */
+            last_read_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KnowledgeDocument: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            source_id: string;
+            url?: string;
+            /** @description The page's title, the file's title or the question. */
+            title: string;
+            /** @description The text that was read, or the answer; in lists only its first 300 characters. */
+            text: string;
+            /** @description Whether `text` is only the start. */
+            excerpt_only: boolean;
+            /** Format: int64 */
+            text_bytes: number;
+            /** @enum {string} */
+            status: 'waiting' | 'ready' | 'failed';
+            /** @description Whether the read going on still has to fetch it. */
+            pending: boolean;
+            problem?: components['schemas']['KnowledgeProblem'];
+            /** Format: date-time */
+            read_at?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KnowledgeUsageItem: {
+            /** Format: int64 */
+            used: number;
+            /**
+             * Format: int64
+             * @description 0 = no limit.
+             */
+            limit: number;
+        };
+        KnowledgeUsage: {
+            sources: components['schemas']['KnowledgeUsageItem'];
+            pages: components['schemas']['KnowledgeUsageItem'];
+            text_bytes: components['schemas']['KnowledgeUsageItem'];
+        };
+        KnowledgeProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Whether the AI profile is switched on. */
+            active: boolean;
+            /** @description Whether it searches the knowledge base. */
+            enabled: boolean;
+            all_sources: boolean;
+            /** @description The chosen sources (empty with all_sources). */
+            source_ids: string[];
+        };
+        KnowledgeProfileListResponse: {
+            data: components['schemas']['KnowledgeProfile'][];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateKnowledgeProfileRequest: {
+            enabled: boolean;
+            all_sources: boolean;
+            /** @description Needed without all_sources. */
+            source_ids?: string[];
+        };
+        AskKnowledgeRequest: {
+            /** Format: uuid */
+            profile_id: string;
+            question: string;
+        };
+        KnowledgePassage: {
+            /** Format: uuid */
+            source_id: string;
+            source_name: string;
+            source_kind: string;
+            /** Format: uuid */
+            document_id: string;
+            title: string;
+            url: string | null;
+            heading: string;
+            text: string;
+            /** @description Whether the AI named it as a basis of its answer. */
+            used: boolean;
+        };
+        KnowledgeAnswer: {
+            reply: string;
+            /** @description Whether the AI would hand over to a person. */
+            escalate: boolean;
+            /** Format: double */
+            confidence: number;
+            /** @description Whether the AI searched the knowledge base at all. */
+            searched: boolean;
+            /**
+             * Format: double
+             * @description AI credits this answer cost.
+             */
+            credits: number;
+            passages: components['schemas']['KnowledgePassage'][];
+        };
+        KnowledgeAnswerResponse: {
+            data: components['schemas']['KnowledgeAnswer'];
+            meta: components['schemas']['Meta'];
+        };
+        AIAnswerSource: {
+            /** Format: uuid */
+            ai_usage_id: string;
+            /** Format: uuid */
+            source_id: string;
+            source_name: string;
+            source_kind: string;
+            /** Format: uuid */
+            document_id: string;
+            title: string;
+            url: string | null;
+        };
+        AIAnswerSourceListResponse: {
+            data: components['schemas']['AIAnswerSource'][];
+            meta: components['schemas']['Meta'];
+        };
+        UnansweredQuestion: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations.
+             */
+            asked: number;
+            /** Format: date-time */
+            last_asked_at: string;
+            /**
+             * Format: uuid
+             * @description The latest conversation.
+             */
+            conversation_id: string;
+        };
+        UnansweredQuestionListResponse: {
+            data: components['schemas']['UnansweredQuestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerQuestionRequest: {
+            /**
+             * Format: uuid
+             * @description The list it goes into.
+             */
+            source_id?: string;
+            /** @description Without source_id: the name of the new list. */
+            list_name?: string;
+            question: string;
+            answer: string;
+        };
+        CreateKnowledgeSourceRequest: {
+            /** @enum {string} */
+            kind: 'website' | 'faq';
+            /** @description Needed for faq; a website is named after its host by default. */
+            name?: string;
+            /** @description Website: its https address. */
+            url?: string;
+            scope?: components['schemas']['KnowledgeScope'];
+            /** @description Site: pages at most (default 50). */
+            page_limit?: number;
+            refresh_every?: components['schemas']['KnowledgeRefresh'];
+        };
+        UpdateKnowledgeSourceRequest: {
+            name?: string;
+            page_limit?: number;
+            refresh_every?: components['schemas']['KnowledgeRefresh'];
+        };
+        PreviewKnowledgeWebsiteRequest: {
+            url: string;
+            scope?: components['schemas']['KnowledgeScope'];
+            page_limit?: number;
+        };
+        KnowledgePreview: {
+            /** @description The address that answered, after redirects. */
+            url: string;
+            title: string;
+            /** @description The start of the first page's text. */
+            excerpt: string;
+            problem?: components['schemas']['KnowledgeProblem'];
+            /** @enum {string} */
+            found_by: 'address' | 'sitemap' | 'links';
+            /** @description Pages found on the site. */
+            found: number;
+            /** @description Pages a source would read, by page_limit and the plan. */
+            will_read: number;
+            /** @description The first 100 of the pages it would read. */
+            pages: string[];
+        };
+        KnowledgeEntryInput: {
+            question: string;
+            answer: string;
+        };
+        KnowledgeImport: {
+            added: number;
+            updated: number;
+            unchanged: number;
+            /** @description Rows that could not be used. */
+            skipped: number;
+            /** @description The first 20 of them. */
+            errors: {
+                /** @description Line in the file. */
+                row: number;
+                /** @enum {string} */
+                code:
+                    | 'no_question'
+                    | 'no_answer'
+                    | 'question_too_long'
+                    | 'answer_too_long'
+                    | 'too_many_rows'
+                    | 'plan_text';
+            }[];
+        };
+        KnowledgeUsageResponse: {
+            data: components['schemas']['KnowledgeUsage'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeSourceResponse: {
+            data: components['schemas']['KnowledgeSource'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeSourceListResponse: {
+            data: components['schemas']['KnowledgeSource'][];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgePreviewResponse: {
+            data: components['schemas']['KnowledgePreview'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeDocumentResponse: {
+            data: components['schemas']['KnowledgeDocument'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeDocumentListResponse: {
+            data: components['schemas']['KnowledgeDocument'][];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeImportResponse: {
+            data: components['schemas']['KnowledgeImport'];
+            meta: components['schemas']['Meta'];
+        };
         MediaAssetListResponse: {
             data: components['schemas']['MediaAsset'][];
             meta: components['schemas']['Meta'];
@@ -17673,9 +18606,12 @@ export interface components {
             template?: {
                 name: string;
                 language: string;
+                /** @description Raw Meta components. With contact_id, prefer params. */
                 components?: {
                     [key: string]: unknown;
                 }[];
+                /** @description Values for the template's variables, header media and URL buttons, in the campaign format; placeholders such as {{first_name}} are filled from the contact. Needs contact_id. Checked against the template before sending. */
+                params?: components['schemas']['CampaignParams'];
             };
             media?: components['schemas']['MediaRef'];
             location?: {
@@ -18152,9 +19088,17 @@ export interface components {
             tr: string;
             en: string;
         };
+        AILookupGroup: {
+            /** @description The group, e.g. `store`. */
+            key: string;
+            /** @description Whether the workspace has anything to look up (a connected store). */
+            available: boolean;
+        };
         AISettings: {
             /** @description Master switch; while off no AI work runs. */
             enabled: boolean;
+            /** @description What a profile's `lookups` may name. */
+            lookup_groups: components['schemas']['AILookupGroup'][];
             /** @description Whether Messora AI (paid with AI credits) can be used now. */
             system_ai_available: boolean;
             /** @description Whether the caller may change the settings (the owner and the people the owner chose). */
@@ -18798,7 +19742,22 @@ export interface components {
          *       }
          *     }
          */
-        UpdateContactRequest: components['schemas']['ContactFields'];
+        UpdateContactRequest: components['schemas']['ContactFields'] & {
+            /** @description The corrected phone number. */
+            phone?: string;
+        };
+        /**
+         * @example {
+         *       "contact_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018"
+         *     }
+         */
+        MergeContactRequest: {
+            /**
+             * Format: uuid
+             * @description The contact that is merged and deleted.
+             */
+            contact_id: string;
+        };
         /**
          * @description Give kind (legacy, both categories) or status.
          * @example {
@@ -18914,8 +19873,20 @@ export interface components {
             keywords: components['schemas']['ConsentKeywords'];
             /** @description Reply with a confirmation after a stop or resume word. */
             confirm: boolean;
-            stop_message: components['schemas']['LocalizedText'];
-            resume_message: components['schemas']['LocalizedText'];
+            stop_message: components['schemas']['ConsentMessages'];
+            resume_message: components['schemas']['ConsentMessages'];
+        };
+        /**
+         * @description The confirmation in each panel language. It is sent in the
+         *     workspace's default language; without a text there, in English.
+         */
+        ConsentMessages: {
+            tr: string;
+            en: string;
+            de?: string;
+            fr?: string;
+            it?: string;
+            es?: string;
         };
         ConsentKeywords: {
             /** @description A message that is exactly one of these opts the contact out of marketing at once. */
@@ -19064,6 +20035,18 @@ export interface components {
         };
         /**
          * @example {
+         *       "into_tag_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018"
+         *     }
+         */
+        MergeTagRequest: {
+            /**
+             * Format: uuid
+             * @description The tag that is kept.
+             */
+            into_tag_id: string;
+        };
+        /**
+         * @example {
          *       "id": "019a8c2e-4f1b-7a0d-9c3d-5e7a1000000d",
          *       "name": "Newsletter",
          *       "description": "Subscribed on the website",
@@ -19107,7 +20090,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true and is_false take no value. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group, marketing_consent, service_consent (a contact opted out of everything counts as opted_out in both) and attr:<key> (a custom attribute, a text field; key up to 60 characters). Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names), is_set, is_not_set (any tag at all); group in_group, not_in_group (a group id); marketing_consent and service_consent allowed, not_allowed (whether the person may get such messages; for marketing a stop in WhatsApp counts too), eq, neq, in, not_in (consent statuses). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true, is_false, allowed and not_allowed take no value. Text and tag names match without regard to upper and lower case or accents. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -19199,6 +20182,8 @@ export interface components {
             /** Format: int64 */
             failed_count: number;
             has_error_report: boolean;
+            /** @description Skipped rows can be downloaded with their reasons. */
+            has_skipped_report?: boolean;
             last_error?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -19207,8 +20192,107 @@ export interface components {
             /** Format: date-time */
             finished_at?: string | null;
         };
+        /**
+         * @example {
+         *       "new": 118,
+         *       "existing": 7,
+         *       "duplicates": 2,
+         *       "faulty": 3,
+         *       "examples": [
+         *         {
+         *           "line": 14,
+         *           "reason": "phone number is missing"
+         *         }
+         *       ],
+         *       "different_names": 1,
+         *       "existing_rows": [
+         *         {
+         *           "line": 9,
+         *           "phone": "+905324100137",
+         *           "name": "Ayşe Yılmaz",
+         *           "contact_id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+         *           "stored_name": "İrem Şimşek",
+         *           "different": true
+         *         }
+         *       ],
+         *       "repeated_rows": [
+         *         {
+         *           "line": 21,
+         *           "phone": "+905324100002",
+         *           "name": "Selin Ak",
+         *           "first_line": 4
+         *         }
+         *       ]
+         *     }
+         */
+        ContactImportCheck: {
+            /**
+             * Format: int64
+             * @description Rows that would add a contact.
+             */
+            new: number;
+            /**
+             * Format: int64
+             * @description Rows whose contact exists already (left unchanged or updated, by duplicate_policy).
+             */
+            existing: number;
+            /**
+             * Format: int64
+             * @description Rows repeating a phone number of an earlier row.
+             */
+            duplicates: number;
+            /**
+             * Format: int64
+             * @description Rows that cannot be imported.
+             */
+            faulty: number;
+            /** @description The first faulty rows, at most five. */
+            examples: {
+                /**
+                 * Format: int64
+                 * @description Line in the file, the header being 1.
+                 */
+                line: number;
+                reason: string;
+            }[];
+            /**
+             * Format: int64
+             * @description Rows whose existing contact has another name than the file.
+             */
+            different_names: number;
+            /** @description Rows that meet an existing contact, those with another name first, at most 100. */
+            existing_rows: {
+                /** Format: int64 */
+                line: number;
+                phone: string;
+                /** @description Name in the file; empty when it has none. */
+                name: string;
+                /** Format: uuid */
+                contact_id: string;
+                /** @description Name of the contact, or its WhatsApp profile name. Empty when it has none, and without contacts.read. */
+                stored_name: string;
+                /** @description The two names differ in more than capitals and accents. */
+                different: boolean;
+            }[];
+            /** @description Rows that repeat the phone number of an earlier row, at most 100. */
+            repeated_rows: {
+                /** Format: int64 */
+                line: number;
+                phone: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description The earlier row.
+                 */
+                first_line: number;
+            }[];
+        };
+        ContactImportCheckResponse: {
+            data: components['schemas']['ContactImportCheck'];
+            meta: components['schemas']['Meta'];
+        };
         StartContactImportRequest: {
-            /** @description Contact field → column header. "phone" is required; other keys are name, email, var1–var5, tags, or "attr:<name>". */
+            /** @description Contact field → column header. "phone" is required; other keys are name, email, consent (marketing consent, yes or no), var1–var5, tags, or "attr:<name>". */
             mapping: {
                 [key: string]: string;
             };
@@ -19347,6 +20431,11 @@ export interface components {
             type: string;
             body: string;
             status: string;
+            /** @description What created an outbound message, as in Message.source. */
+            source?: string;
+            /** @description Who sent it, as in Message.sent_by. */
+            sent_by?: string | null;
+            author?: components['schemas']['UserRef'];
         };
         /**
          * @example {
@@ -19373,6 +20462,7 @@ export interface components {
          *       "unread_count": 2,
          *       "last_message_at": "2026-11-25T08:41:00Z",
          *       "last_inbound_at": "2026-11-25T08:41:00Z",
+         *       "waiting_since": "2026-11-25T08:41:00Z",
          *       "window_open": true,
          *       "window_expires_at": "2026-11-26T08:41:00Z",
          *       "last_message": {
@@ -19408,6 +20498,11 @@ export interface components {
              * @description Last customer message that opened the 24-hour window.
              */
             last_inbound_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the customer's first unanswered message came in; null when the last message is ours or the conversation is closed.
+             */
+            waiting_since?: string | null;
             /** @description Free-form messages can be sent now. */
             window_open: boolean;
             /** Format: date-time */
@@ -19462,6 +20557,35 @@ export interface components {
              * @enum {string}
              */
             access?: 'full' | 'read_only';
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya",
+         *       "status": "available",
+         *       "open": 12,
+         *       "waiting": 3
+         *     }
+         */
+        ConversationAssignee: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components['schemas']['MemberStatusValue'];
+            /**
+             * Format: int64
+             * @description Open conversations assigned to them.
+             */
+            open: number;
+            /**
+             * Format: int64
+             * @description Those of them waiting for an answer.
+             */
+            waiting: number;
+        };
+        ConversationAssigneeListResponse: {
+            data: components['schemas']['ConversationAssignee'][];
+            meta: components['schemas']['Meta'];
         };
         ConversationResponse: {
             data: components['schemas']['Conversation'];
@@ -19697,6 +20821,8 @@ export interface components {
              * @enum {string|null}
              */
             sent_by: 'user' | 'api_key' | 'system' | 'ai' | 'phone' | null;
+            /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
+            author?: components['schemas']['UserRef'];
             /**
              * @description The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
              * @enum {string}
@@ -20048,6 +21174,289 @@ export interface components {
             /** Format: date-time */
             closed_at: string | null;
         };
+        /** @description How reading one kind of data of a store goes. */
+        StoreSync: {
+            /** @enum {string} */
+            resource: 'products' | 'orders';
+            /**
+             * @description `waiting`: not read yet. `running`: a run is under way. `ok`: read; the next run is at `next_run_at`. `failing`: the last page could not be read; it is tried again at `next_run_at`.
+             * @enum {string}
+             */
+            state: 'waiting' | 'running' | 'ok' | 'failing';
+            /**
+             * @description Whether the current or last run reads everything or only what changed.
+             * @enum {string}
+             */
+            mode: 'full' | 'changes';
+            /**
+             * Format: int64
+             * @description Items read in the current or last run.
+             */
+            items: number;
+            /**
+             * Format: int64
+             * @description Items of the current or last run that could not be used (no name, a price that is no number).
+             */
+            skipped: number;
+            /**
+             * Format: date-time
+             * @description Set while a run is under way.
+             */
+            run_started_at: string | null;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /**
+             * Format: date-time
+             * @description When everything was last read.
+             */
+            last_full_at: string | null;
+            /** Format: date-time */
+            next_run_at: string;
+            /** @description Empty, or `auth`, `forbidden`, `unreachable`, `remote_error`, `invalid`, `rate_limited`. */
+            error_code: string;
+            error_message: string;
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "extension_key": "woocommerce",
+         *       "connection_id": "019b2c3d-0000-7000-8000-000000000602",
+         *       "name": "Example Shop",
+         *       "url": "https://shop.example.com",
+         *       "currency": "TRY",
+         *       "ai_lookups": true,
+         *       "state": "ok",
+         *       "connection_error": "",
+         *       "product_count": 412,
+         *       "order_count": 1830,
+         *       "syncs": [
+         *         {
+         *           "resource": "orders",
+         *           "state": "ok",
+         *           "mode": "changes",
+         *           "items": 3,
+         *           "skipped": 0,
+         *           "run_started_at": null,
+         *           "last_success_at": "2026-12-22T09:30:00Z",
+         *           "last_full_at": "2026-12-20T08:00:00Z",
+         *           "next_run_at": "2026-12-22T09:45:00Z",
+         *           "error_code": "",
+         *           "error_message": ""
+         *         }
+         *       ],
+         *       "created_at": "2026-12-20T07:58:00Z"
+         *     }
+         */
+        Store: {
+            /** Format: uuid */
+            id: string;
+            extension_key: string;
+            /** Format: uuid */
+            connection_id: string;
+            name: string;
+            url: string;
+            /** @description ISO 4217; empty until the store told it. */
+            currency: string;
+            /** @description Whether the extension lets the AI look things up in this store. */
+            ai_lookups: boolean;
+            /**
+             * @description `importing`: the first import is not finished. `syncing`: a later run is under way. `failing`: the connection or a run has a problem. `paused`: the extension or the connection is not active.
+             * @enum {string}
+             */
+            state: 'importing' | 'syncing' | 'ok' | 'failing' | 'paused';
+            /** @description The connection's error code while it is failing, else empty. */
+            connection_error: string;
+            /**
+             * Format: int64
+             * @description Products shown in the store.
+             */
+            product_count: number;
+            /** Format: int64 */
+            order_count: number;
+            syncs: components['schemas']['StoreSync'][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        StoreResponse: {
+            data: components['schemas']['Store'];
+            meta: components['schemas']['Meta'];
+        };
+        StoreListResponse: {
+            data: components['schemas']['Store'][];
+            meta: components['schemas']['Meta'];
+        };
+        StoreOrderLine: {
+            name: string;
+            /** @description What makes the variant, e.g. `Red / L`. */
+            options: string;
+            sku: string;
+            quantity: string;
+            unit_price: string;
+            total: string;
+        };
+        StoreShipment: {
+            carrier: string;
+            tracking_number: string;
+            tracking_url: string;
+            /** @enum {string} */
+            status:
+                | 'preparing'
+                | 'shipped'
+                | 'out_for_delivery'
+                | 'delivered'
+                | 'returned'
+                | 'failed'
+                | 'unknown';
+            /** @description The store's own word. */
+            original_status: string;
+            /** Format: date-time */
+            shipped_at: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000701",
+         *       "store_id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "store_name": "Example Shop",
+         *       "number": "1042",
+         *       "status": "shipped",
+         *       "original_status": "shipped",
+         *       "payment_status": "paid",
+         *       "payment_method": "card",
+         *       "payment_label": "Credit card",
+         *       "currency": "TRY",
+         *       "total": "549.9",
+         *       "shipping_total": "49.9",
+         *       "discount_total": "0",
+         *       "placed_at": "2026-12-20T10:15:00Z",
+         *       "synced_at": "2026-12-22T09:30:00Z",
+         *       "lines": [
+         *         {
+         *           "name": "Cotton T-shirt",
+         *           "options": "Black / L",
+         *           "sku": "TS-BLK-L",
+         *           "quantity": "2",
+         *           "unit_price": "250",
+         *           "total": "500"
+         *         }
+         *       ],
+         *       "shipments": [
+         *         {
+         *           "carrier": "Example Cargo",
+         *           "tracking_number": "EX123456",
+         *           "tracking_url": "https://tracking.example.com/EX123456",
+         *           "status": "shipped",
+         *           "original_status": "",
+         *           "shipped_at": "2026-12-21T14:00:00Z",
+         *           "delivered_at": null
+         *         }
+         *       ]
+         *     }
+         */
+        StoreOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            store_id: string;
+            store_name: string;
+            /** @description What the customer knows the order by. */
+            number: string;
+            /** @enum {string} */
+            status:
+                | 'awaiting_payment'
+                | 'on_hold'
+                | 'processing'
+                | 'shipped'
+                | 'delivered'
+                | 'completed'
+                | 'cancelled'
+                | 'refunded'
+                | 'failed'
+                | 'other';
+            /** @description The store's own word. */
+            original_status: string;
+            /** @enum {string} */
+            payment_status:
+                'paid' | 'unpaid' | 'refunded' | 'partly_refunded' | 'unknown';
+            /** @enum {string} */
+            payment_method:
+                | 'card'
+                | 'bank_transfer'
+                | 'cash_on_delivery'
+                | 'wallet'
+                | 'other'
+                | 'unknown';
+            /** @description The store's name of the payment method. */
+            payment_label: string;
+            currency: string;
+            total: string;
+            shipping_total: string;
+            discount_total: string;
+            /** Format: date-time */
+            placed_at: string;
+            /**
+             * Format: date-time
+             * @description When Messora last read the order.
+             */
+            synced_at: string;
+            lines: components['schemas']['StoreOrderLine'][];
+            shipments: components['schemas']['StoreShipment'][];
+        };
+        /**
+         * @example {
+         *       "connected": true,
+         *       "orders": [
+         *         {
+         *           "id": "019b2c3d-0000-7000-8000-000000000701",
+         *           "store_id": "019b2c3d-0000-7000-8000-000000000601",
+         *           "store_name": "Example Shop",
+         *           "number": "1042",
+         *           "status": "shipped",
+         *           "original_status": "shipped",
+         *           "payment_status": "paid",
+         *           "payment_method": "card",
+         *           "payment_label": "Credit card",
+         *           "currency": "TRY",
+         *           "total": "549.9",
+         *           "shipping_total": "49.9",
+         *           "discount_total": "0",
+         *           "placed_at": "2026-12-20T10:15:00Z",
+         *           "synced_at": "2026-12-22T09:30:00Z",
+         *           "lines": [
+         *             {
+         *               "name": "Cotton T-shirt",
+         *               "options": "Black / L",
+         *               "sku": "TS-BLK-L",
+         *               "quantity": "2",
+         *               "unit_price": "250",
+         *               "total": "500"
+         *             }
+         *           ],
+         *           "shipments": [
+         *             {
+         *               "carrier": "Example Cargo",
+         *               "tracking_number": "EX123456",
+         *               "tracking_url": "https://tracking.example.com/EX123456",
+         *               "status": "shipped",
+         *               "original_status": "",
+         *               "shipped_at": "2026-12-21T14:00:00Z",
+         *               "delivered_at": null
+         *             }
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
+        CustomerOrders: {
+            /** @description Whether a store is connected at all. */
+            connected: boolean;
+            orders: components['schemas']['StoreOrder'][];
+        };
+        CustomerOrdersResponse: {
+            data: components['schemas']['CustomerOrders'];
+            meta: components['schemas']['Meta'];
+        };
         TicketResponse: {
             data: components['schemas']['Ticket'];
             meta: components['schemas']['Meta'];
@@ -20352,6 +21761,11 @@ export interface components {
              * @description The customer message the draft answers.
              */
             message_id: string | null;
+            /**
+             * Format: uuid
+             * @description The AI request that wrote it (see ai-sources).
+             */
+            ai_usage_id?: string;
             /** Format: uuid */
             sent_message_id: string | null;
             /** Format: uuid */
@@ -20753,6 +22167,11 @@ export interface components {
          *     }
          */
         UpdateCampaignRequest: {
+            /**
+             * Format: date-time
+             * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+             */
+            unchanged_since?: string;
             name?: string;
             /** Format: uuid */
             phone_number_id?: string;
@@ -20802,6 +22221,8 @@ export interface components {
             };
             /** Format: uuid */
             actor_id?: string | null;
+            /** @description Name of actor_id; absent when unknown. */
+            actor_name?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -21134,6 +22555,8 @@ export interface components {
             paused_at: string;
             /** Format: uuid */
             paused_by?: string | null;
+            /** @description Name of paused_by; absent when nobody paused it by hand or the person is gone. */
+            paused_by_name?: string;
             /** Format: date-time */
             resume_at?: string | null;
             /** @description Counts at the pause — recipients by state (recipients_*), messages by status, recipients by unreached class (class_*). */
@@ -21144,10 +22567,37 @@ export interface components {
             resumed_at?: string | null;
             /** Format: uuid */
             resumed_by?: string | null;
+            /** @description Name of resumed_by; absent when unknown. */
+            resumed_by_name?: string;
             /** @description What was changed when resuming. */
             changes?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * @example {
+         *       "code": "131049",
+         *       "class": "ecosystem_limit",
+         *       "title": "Message not delivered to maintain healthy ecosystem engagement",
+         *       "count": 17
+         *     }
+         */
+        CampaignFailure: {
+            /** @description Meta's error code, or Messora's own; empty when none was given. */
+            code: string;
+            /** @description Failure class (see Message.failure_class); empty when unknown. */
+            class: string;
+            /** @description The error's title as reported. */
+            title: string;
+            /**
+             * Format: int64
+             * @description Recipients.
+             */
+            count: number;
+        };
+        CampaignFailureListResponse: {
+            data: components['schemas']['CampaignFailure'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignPauseListResponse: {
             data: components['schemas']['CampaignPause'][];
@@ -22531,7 +23981,7 @@ export interface components {
             };
             cooldown_seconds?: number;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code). */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
         AutomationStep: {
             type: string;
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
@@ -22640,6 +24090,12 @@ export interface components {
             trigger?: components['schemas']['AutomationTrigger'];
             steps?: components['schemas']['AutomationStep'][];
             layout?: components['schemas']['AutomationLayout'];
+            /** @description The version these changes were made to. When the trigger or steps were saved since, nothing is changed and the answer is 409 AUTOMATION_CHANGED. Left out, the changes are saved in any case. */
+            version?: number;
+            /** @description The name the change was made to. When it is another one by now, nothing is changed and the answer is 409 AUTOMATION_CHANGED. */
+            base_name?: string;
+            /** @description The description the change was made to; as base_name. */
+            base_description?: string;
         };
         /**
          * @example {
@@ -22699,8 +24155,18 @@ export interface components {
             detail: {
                 [key: string]: unknown;
             };
+            /** @description The text of the message the step sent. */
+            message_text?: string;
+            message?: components['schemas']['AutomationRunMessage'];
             /** Format: date-time */
             created_at: string;
+        };
+        /** @description How the message a step sent stands now. The step itself is done once the message is queued; WhatsApp may still refuse it later. */
+        AutomationRunMessage: {
+            /** @description As Message.status: failed and skipped messages never reached the customer. */
+            status: string;
+            error_code: string | null;
+            error_title: string | null;
         };
         AutomationRun: {
             /** Format: uuid */
@@ -22709,6 +24175,8 @@ export interface components {
             automation_id: string;
             /** Format: uuid */
             contact_id?: string | null;
+            /** @description The contact's saved name, else the WhatsApp profile name; left out when there is neither. */
+            contact_name?: string;
             /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone?: string;
             /** @description WhatsApp username without "@", an empty string when there is none. */
@@ -22729,6 +24197,8 @@ export interface components {
             error_code?: string | null;
             /** @description Retries of the current step so far (0 = first attempt). */
             attempt?: number;
+            /** @description A message of the run did not reach the customer (failed or withheld), whatever the run's status. */
+            undelivered?: boolean;
             /** @description Run variables the AI steps produced ({{var:<name>}}). */
             vars?: {
                 [key: string]: string;
@@ -23055,6 +24525,16 @@ export interface components {
                 opted_out: number;
                 /**
                  * Format: int64
+                 * @description Contacts that may get marketing messages.
+                 */
+                marketing_reachable?: number;
+                /**
+                 * Format: int64
+                 * @description Contacts that refused marketing, stopped it in WhatsApp or opted out.
+                 */
+                marketing_refused?: number;
+                /**
+                 * Format: int64
                  * @description Wrote in the last 7 days.
                  */
                 active_7d: number;
@@ -23184,6 +24664,8 @@ export interface components {
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
             referral_code?: string;
+            /** @description The person's IANA time zone ("Europe/London"). It becomes the company's and theirs when it lies in `country`; otherwise the country's own is taken. */
+            timezone?: string;
             /** @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed: TL with KDV in Türkiye, US dollars elsewhere. When omitted it is derived from `locale` and flagged for the platform admin. */
             country?: string;
         };
@@ -24608,6 +26090,21 @@ export interface components {
             storage_bytes: number;
             /** Format: int64 */
             campaign_messages_per_second: number;
+            /**
+             * Format: int64
+             * @description Sources of the AI knowledge base.
+             */
+            knowledge_sources: number;
+            /**
+             * Format: int64
+             * @description Website pages the AI knowledge base reads.
+             */
+            knowledge_pages: number;
+            /**
+             * Format: int64
+             * @description Bytes of text the AI knowledge base keeps.
+             */
+            knowledge_text_bytes: number;
         };
         /** @description Limits to set; left-out keys keep their value. 0 means no limit. */
         PlanLimitsInput: {
@@ -24637,6 +26134,12 @@ export interface components {
             storage_bytes?: number;
             /** Format: int64 */
             campaign_messages_per_second?: number;
+            /** Format: int64 */
+            knowledge_sources?: number;
+            /** Format: int64 */
+            knowledge_pages?: number;
+            /** Format: int64 */
+            knowledge_text_bytes?: number;
         };
         /** @description Every feature of the catalogue; features added later appear as further keys. */
         PlanFeatures: {
@@ -29993,6 +31496,7 @@ export interface components {
         PartnerMessageIdempotencyKey: string;
         /** @description The id `POST /partner/messages` returned. */
         PartnerMessageId: string;
+        StoreId: string;
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
@@ -30049,6 +31553,8 @@ export interface components {
         TemplateDraftId: string;
         EndpointId: string;
         DeliveryId: string;
+        KnowledgeSourceId: string;
+        KnowledgeDocumentId: string;
         AssetId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
@@ -34282,6 +35788,1049 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getKnowledgeUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "sources": {
+                     *           "used": 3,
+                     *           "limit": 20
+                     *         },
+                     *         "pages": {
+                     *           "used": 24,
+                     *           "limit": 300
+                     *         },
+                     *         "text_bytes": {
+                     *           "used": 48210,
+                     *           "limit": 5242880
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeUsageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listKnowledgeProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profiles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000004",
+                     *           "name": "Destek",
+                     *           "active": true,
+                     *           "enabled": true,
+                     *           "all_sources": true,
+                     *           "source_ids": []
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeProfileListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateKnowledgeProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI profile. */
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "enabled": true,
+                 *       "all_sources": true
+                 *     }
+                 */
+                'application/json': components['schemas']['UpdateKnowledgeProfileRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listUnansweredQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Questions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000005",
+                     *           "question": "Hediye paketi yapıyor musunuz?",
+                     *           "asked": 4,
+                     *           "last_asked_at": "2026-12-20T09:30:00Z",
+                     *           "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['UnansweredQuestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    dismissUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    answerUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "list_name": "Sık sorulanlar",
+                 *       "question": "Hediye paketi yapıyor musunuz?",
+                 *       "answer": "Evet, ücretsiz."
+                 *     }
+                 */
+                'application/json': components['schemas']['AnswerQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description The new entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "title": "Is there cash on delivery?",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    askKnowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "profile_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
+                 *       "question": "Kargo ücreti ne kadar?"
+                 *     }
+                 */
+                'application/json': components['schemas']['AskKnowledgeRequest'];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "reply": "Kargo ücreti 49,90 TL.",
+                     *         "escalate": false,
+                     *         "confidence": 0.95,
+                     *         "searched": true,
+                     *         "credits": 2,
+                     *         "passages": [
+                     *           {
+                     *             "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002",
+                     *             "source_name": "Kargo bilgileri",
+                     *             "source_kind": "faq",
+                     *             "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003",
+                     *             "title": "Kargo ücreti ne kadar?",
+                     *             "url": null,
+                     *             "heading": "",
+                     *             "text": "750 TL altında 49,90 TL.",
+                     *             "used": true
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeAnswerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listKnowledgeSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *           "kind": "website",
+                     *           "name": "example.com",
+                     *           "status": "ready",
+                     *           "url": "https://example.com/",
+                     *           "scope": "site",
+                     *           "page_limit": 50,
+                     *           "refresh_every": "weekly",
+                     *           "next_read_at": "2026-12-08T09:32:00Z",
+                     *           "size_bytes": 0,
+                     *           "text_bytes": 48210,
+                     *           "documents": 24,
+                     *           "documents_ready": 23,
+                     *           "documents_with_problems": 1,
+                     *           "documents_pending": 0,
+                     *           "last_read_at": "2026-12-01T09:32:00Z",
+                     *           "created_at": "2026-12-01T09:30:00Z",
+                     *           "updated_at": "2026-12-01T09:30:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "website",
+                 *       "url": "https://example.com/",
+                 *       "scope": "site",
+                 *       "page_limit": 50,
+                 *       "refresh_every": "weekly"
+                 *     }
+                 */
+                'application/json': components['schemas']['CreateKnowledgeSourceRequest'];
+            };
+        };
+        responses: {
+            /** @description The source */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "waiting",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 0,
+                     *         "documents": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "documents_pending": 0,
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    previewKnowledgeWebsite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "url": "https://example.com/",
+                 *       "scope": "site",
+                 *       "page_limit": 50
+                 *     }
+                 */
+                'application/json': components['schemas']['PreviewKnowledgeWebsiteRequest'];
+            };
+        };
+        responses: {
+            /** @description The pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "url": "https://example.com/",
+                     *         "title": "Example",
+                     *         "excerpt": "Welcome to our shop.",
+                     *         "found_by": "sitemap",
+                     *         "found": 24,
+                     *         "will_read": 24,
+                     *         "pages": [
+                     *           "https://example.com/",
+                     *           "https://example.com/shipping"
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgePreviewResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    uploadKnowledgeFile: {
+        parameters: {
+            query: {
+                filename: string;
+                /** @description Default: the file name. */
+                name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description The source */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "waiting",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 0,
+                     *         "documents": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "documents_pending": 0,
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "ready",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "next_read_at": "2026-12-08T09:32:00Z",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 48210,
+                     *         "documents": 24,
+                     *         "documents_ready": 23,
+                     *         "documents_with_problems": 1,
+                     *         "documents_pending": 0,
+                     *         "last_read_at": "2026-12-01T09:32:00Z",
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "refresh_every": "daily"
+                 *     }
+                 */
+                'application/json': components['schemas']['UpdateKnowledgeSourceRequest'];
+            };
+        };
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "ready",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "next_read_at": "2026-12-08T09:32:00Z",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 48210,
+                     *         "documents": 24,
+                     *         "documents_ready": 23,
+                     *         "documents_with_problems": 1,
+                     *         "documents_pending": 0,
+                     *         "last_read_at": "2026-12-01T09:32:00Z",
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    refreshKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "waiting",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 0,
+                     *         "documents": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "documents_pending": 0,
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listKnowledgeDocuments: {
+        parameters: {
+            query?: {
+                q?: string;
+                problems?: boolean;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Documents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *           "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *           "url": "https://example.com/shipping",
+                     *           "title": "Shipping",
+                     *           "text": "Orders over 500 TL ship free of charge.",
+                     *           "excerpt_only": false,
+                     *           "text_bytes": 47,
+                     *           "status": "ready",
+                     *           "pending": false,
+                     *           "read_at": "2026-12-01T09:30:00Z",
+                     *           "updated_at": "2026-12-01T09:30:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getKnowledgeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+                documentId: components['parameters']['KnowledgeDocumentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "url": "https://example.com/shipping",
+                     *         "title": "Shipping",
+                     *         "text": "Orders over 500 TL ship free of charge.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "question": "Is there cash on delivery?",
+                 *       "answer": "Yes, for an extra 25 TL."
+                 *     }
+                 */
+                'application/json': components['schemas']['KnowledgeEntryInput'];
+            };
+        };
+        responses: {
+            /** @description The entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "title": "Is there cash on delivery?",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    importKnowledgeEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description What was imported */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "added": 12,
+                     *         "updated": 1,
+                     *         "unchanged": 0,
+                     *         "skipped": 1,
+                     *         "errors": [
+                     *           {
+                     *             "row": 9,
+                     *             "code": "no_answer"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeImportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+                documentId: components['parameters']['KnowledgeDocumentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "question": "Is there cash on delivery?",
+                 *       "answer": "Yes, for an extra 25 TL."
+                 *     }
+                 */
+                'application/json': components['schemas']['KnowledgeEntryInput'];
+            };
+        };
+        responses: {
+            /** @description The entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "title": "Is there cash on delivery?",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+                documentId: components['parameters']['KnowledgeDocumentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getMediaLibrary: {
         parameters: {
             query?: never;
@@ -34746,7 +37295,7 @@ export interface operations {
     listContacts: {
         parameters: {
             query?: {
-                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains */
+                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains; upper and lower case and accents do not matter, and a phone number may be written with spaces or the national 0 */
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -34759,6 +37308,8 @@ export interface operations {
                 reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number (profile_status collecting or complete). */
                 ai_profile?: boolean;
+                /** @description Only the contacts this import added. */
+                import_id?: string;
                 sort?: components['schemas']['ContactSort'];
                 /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
                 page?: number;
@@ -35046,6 +37597,7 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -35209,6 +37761,38 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    mergeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactId: components['parameters']['ContactId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeContactRequest'];
+            };
+        };
+        responses: {
+            /** @description The kept contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
     mergeContactIdentityConflict: {
         parameters: {
             query?: never;
@@ -35269,6 +37853,10 @@ export interface operations {
                 reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number. */
                 ai_profile?: boolean;
+                /** @description Only the contacts this import added. */
+                import_id?: string;
+                /** @description A file for people: headers and values in this language, dates in the member's time zone (date cells in a workbook), and further columns for the source, the groups and every custom field. CSV has a byte order mark and, except in English, semicolons between the cells. Without it the file has the technical field names and values. The import recognises the headers of either. */
+                lang?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -35396,6 +37984,38 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    checkContactImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components['parameters']['ImportId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['StartContactImportRequest'];
+            };
+        };
+        responses: {
+            /** @description What the import would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactImportCheckResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
     cancelContactImport: {
         parameters: {
             query?: never;
@@ -35439,6 +38059,32 @@ export interface operations {
                     'text/csv': string;
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getContactImportSkipped: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components['parameters']['ImportId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             default: components['responses']['Error'];
         };
     };
@@ -35488,6 +38134,38 @@ export interface operations {
                     'application/json': components['schemas']['TagResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    mergeTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tagId: components['parameters']['TagId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeTagRequest'];
+            };
+        };
+        responses: {
+            /** @description The tag that is left */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TagResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
             default: components['responses']['Error'];
         };
     };
@@ -35973,6 +38651,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components['schemas']['CampaignStatus'];
+                /** @description created (default): newest first. activity: campaigns that are sending or paused first, then by when they finished, else started, else were created. Keep it the same while paging. */
+                sort?: 'created' | 'activity';
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -36220,6 +38900,11 @@ export interface operations {
                 'application/json': {
                     /** Format: date-time */
                     scheduled_at?: string;
+                    /**
+                     * Format: date-time
+                     * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+                     */
+                    unchanged_since?: string;
                 };
             };
         };
@@ -36328,6 +39013,63 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    unscheduleCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listCampaignFailures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Failure reasons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignFailureListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -36865,6 +39607,8 @@ export interface operations {
                 assignee?: string;
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
+                /** @description Only open conversations waiting for an answer (the last message is the customer's), the longest wait first instead of the most recent activity. */
+                waiting?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
@@ -36900,6 +39644,30 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationAssigneeListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
@@ -37468,6 +40236,115 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listConversationOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CustomerOrdersResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listStores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StoreListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components['parameters']['StoreId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StoreResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    syncStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components['parameters']['StoreId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The store; the reading is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StoreResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listConversationTickets: {
         parameters: {
             query?: never;
@@ -37923,6 +40800,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConversationActivityListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationAISources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "ai_usage_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
+                     *           "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002",
+                     *           "source_name": "Kargo bilgileri",
+                     *           "source_kind": "faq",
+                     *           "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003",
+                     *           "title": "Kargo ücreti ne kadar?",
+                     *           "url": null
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['AIAnswerSourceListResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

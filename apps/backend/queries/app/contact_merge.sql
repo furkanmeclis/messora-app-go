@@ -37,7 +37,7 @@ SELECT contact_id FROM contact_identities WHERE kind = 'phone' AND value = @valu
 -- name: UpdateMergedContact :exec
 UPDATE contacts SET
     name = @name, profile_name = @profile_name, address_book_name = @address_book_name, address_book_at = sqlc.narg(address_book_at),
-    counted = @counted, email = sqlc.narg(email),
+    counted = @counted, import_id = sqlc.narg(import_id), email = sqlc.narg(email),
     var1 = sqlc.narg(var1), var2 = sqlc.narg(var2), var3 = sqlc.narg(var3), var4 = sqlc.narg(var4), var5 = sqlc.narg(var5),
     attributes = @attributes, contact_type = sqlc.narg(contact_type),
     last_inbound_at = sqlc.narg(last_inbound_at), automations_muted_until = sqlc.narg(automations_muted_until),
@@ -85,6 +85,7 @@ UPDATE conversations k SET
     last_message_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.last_message_id ELSE k.last_message_id END,
     last_message_at = greatest(k.last_message_at, d.last_message_at),
     last_inbound_at = greatest(k.last_inbound_at, d.last_inbound_at),
+    waiting_since = CASE WHEN d.last_message_at > k.last_message_at THEN d.waiting_since ELSE k.waiting_since END,
     unread_count = k.unread_count + d.unread_count,
     pending_handoff_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.pending_handoff_id ELSE k.pending_handoff_id END,
     created_at = least(k.created_at, d.created_at),

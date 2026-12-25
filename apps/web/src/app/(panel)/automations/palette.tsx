@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { GripVertical, Lock } from 'lucide-react';
 import { ExtensionIcon } from '@/components/extension-icon';
@@ -58,6 +59,36 @@ export function Palette({
         (s) => s.type !== 'extension_action',
     );
     const actions = extensionActions(extensions);
+    // One Tab stop (toolbar pattern): the arrow keys go through the steps.
+    const keys = CATEGORIES.flatMap((c) => [
+        ...types.filter((s) => s.category === c).map((s) => s.type as string),
+        ...(c === 'integration' ? actions.map((a) => a.key) : []),
+    ]);
+    const [last, setLast] = useState<string | null>(null);
+    const current = last && keys.includes(last) ? last : keys[0];
+    const stop = (key: string) => ({
+        'data-palette-key': key,
+        tabIndex: key === current ? 0 : -1,
+        onFocus: () => setLast(key),
+    });
+    const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const items = [
+            ...e.currentTarget.querySelectorAll<HTMLElement>(
+                '[data-palette-key]',
+            ),
+        ];
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        const to = {
+            ArrowDown: (at + 1) % items.length,
+            ArrowUp: (at - 1 + items.length) % items.length,
+            Home: 0,
+            End: items.length - 1,
+        }[e.key];
+        if (at < 0 || to === undefined) return;
+        e.preventDefault();
+        items[to]?.focus();
+    };
     return (
         <nav
             aria-label={t('automations.palette.title')}
@@ -71,7 +102,13 @@ export function Palette({
                     {t('automations.palette.hint')}
                 </p>
             </div>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-2">
+            <div
+                role="toolbar"
+                aria-orientation="vertical"
+                aria-label={t('automations.palette.title')}
+                onKeyDown={onKeyDown}
+                className="min-h-0 flex-1 space-y-4 overflow-y-auto p-2"
+            >
                 {CATEGORIES.map((c) => (
                     <section key={c} aria-labelledby={`palette-${c}`}>
                         <h3
@@ -99,6 +136,7 @@ export function Palette({
                                                     category={c}
                                                     extension={lock}
                                                     label={stepLabel(s.type, t)}
+                                                    stop={stop(s.type)}
                                                 />
                                             </li>
                                         );
@@ -110,6 +148,7 @@ export function Palette({
                                                 disabled={disabled}
                                                 data-testid="palette-item"
                                                 data-step-type={s.type}
+                                                {...stop(s.type)}
                                                 title={t(
                                                     mk(
                                                         `automations.steps.${s.type}.hint`,
@@ -146,7 +185,7 @@ export function Palette({
                                                         className="size-3.5"
                                                     />
                                                 </span>
-                                                <span className="min-w-0 flex-1 truncate">
+                                                <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-words hyphens-auto">
                                                     {stepLabel(s.type, t)}
                                                 </span>
                                                 <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -166,6 +205,7 @@ export function Palette({
                                                 data-testid="palette-item"
                                                 data-step-type="extension_action"
                                                 data-action={a.key}
+                                                {...stop(a.key)}
                                                 title={
                                                     a.point.description ?? title
                                                 }
@@ -193,7 +233,7 @@ export function Palette({
                                                     svg={a.ext.icon_svg}
                                                     className="size-7 rounded-md"
                                                 />
-                                                <span className="min-w-0 flex-1 truncate">
+                                                <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-words hyphens-auto">
                                                     {title}
                                                 </span>
                                                 <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -216,11 +256,14 @@ function LockedItem({
     category,
     extension,
     label,
+    stop,
 }: {
     type: StepType;
     category: (typeof CATEGORIES)[number];
     extension: string;
     label: string;
+    /** Its place in the palette's keyboard order. */
+    stop: React.HTMLAttributes<HTMLElement>;
 }) {
     const t = useT();
     const nameKey = EXTENSION_NAME[extension];
@@ -242,8 +285,11 @@ function LockedItem({
             >
                 <StepIcon type={type} className="size-3.5" />
             </span>
-            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-words hyphens-auto">
+                {label}
+            </span>
             <Link
+                {...stop}
                 href={marketHref(extension)}
                 className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"
                 aria-label={`${hint}: ${t('automations.palette.openMarket')}`}

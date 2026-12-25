@@ -1,7 +1,14 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { CheckCircle2, Download, Info, Languages } from 'lucide-react';
+import Link from 'next/link';
+import {
+    ArrowRight,
+    CheckCircle2,
+    Download,
+    Info,
+    Languages,
+} from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useFormatDate } from '@/components/display-preferences';
 import { Button } from '@/components/ui/button';
@@ -33,12 +40,34 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import { isLocale, localeNames, locales, type Locale } from '@/i18n/config';
+import type { MessageKey } from '@/i18n/translate';
 import { needsRestore } from '@/lib/market';
 import type { Schemas } from '@/lib/types';
 import { installExtensionAction } from '../actions';
 import { InstalledItems } from '../items';
 import { RestoreButton } from '../restore-button';
 import { UninstallButton } from '../uninstall-button';
+
+/** Where an extension is set up or used once it is installed. */
+const EXTENSION_PAGE: Record<string, { href: string; label: MessageKey }> = {
+    'public-api': {
+        href: '/settings/api-keys',
+        label: 'settingsNav.items.api-keys',
+    },
+    webhooks: {
+        href: '/settings/webhooks',
+        label: 'settingsNav.items.webhooks',
+    },
+    mcp: {
+        href: '/settings/connected-apps',
+        label: 'settingsNav.items.mcp',
+    },
+    iys: { href: '/settings/iys', label: 'settingsNav.items.iys' },
+    'ai-agents': { href: '/ai-profiles', label: 'ai.profiles.nav' },
+    'ai-assistant': { href: '/assistant', label: 'assistant.title' },
+    departments: { href: '/departments', label: 'nav.departments' },
+    'departments-tickets': { href: '/tickets', label: 'nav.tickets' },
+};
 
 /**
  * Install (a dialog with the content language and the required acceptance
@@ -54,6 +83,8 @@ export function InstallPanel({
     workspaceLanguage,
     installation,
     itemCount,
+    entitled,
+    missing,
 }: {
     extensionKey: string;
     name: string;
@@ -63,6 +94,10 @@ export function InstallPanel({
     workspaceLanguage?: string;
     installation: Schemas['InstalledExtension'] | null;
     itemCount: number;
+    /** The plan or a right gives it; otherwise the purchase panel leads on. */
+    entitled: boolean;
+    /** What it requires and the workspace has not installed. */
+    missing: { key: string; name: string }[];
 }) {
     const defaultContent: Locale =
         workspaceLanguage && isLocale(workspaceLanguage)
@@ -94,9 +129,14 @@ export function InstallPanel({
             }
         });
 
+    const intro = t(
+        itemCount > 0 ? 'market.install.intro' : 'market.install.introPlain',
+    );
+    const page = EXTENSION_PAGE[extensionKey];
+
     if (installed) {
         const hasTemplates = installed.items.some(
-            (i) => i.kind === 'template_draft' || i.kind === 'automation',
+            (i) => i.kind === 'template_draft',
         );
         const stale = needsRestore(installed.items);
         const installedLang = isLocale(installed.language)
@@ -129,7 +169,13 @@ export function InstallPanel({
                             data-testid="extension-templates-note"
                         >
                             <Info className="mt-0.5 size-4 shrink-0" />
-                            {t('market.install.afterTemplates')}
+                            {t(
+                                installed.items.some(
+                                    (i) => i.kind === 'template_draft',
+                                )
+                                    ? 'market.install.afterTemplates'
+                                    : 'market.install.afterAutomations',
+                            )}
                         </p>
                     )}
                     <InstalledItems
@@ -141,6 +187,16 @@ export function InstallPanel({
                         }}
                     />
                     <div className="flex flex-wrap gap-2">
+                        {page && (
+                            <Button asChild data-testid="extension-open">
+                                <Link href={page.href}>
+                                    {t('market.install.open', {
+                                        page: t(page.label),
+                                    })}
+                                    <ArrowRight />
+                                </Link>
+                            </Button>
+                        )}
                         <RestoreButton
                             extensionKey={extensionKey}
                             language={installed.language}
@@ -163,11 +219,37 @@ export function InstallPanel({
         );
     }
 
+    if (!entitled) return null;
+
+    if (missing.length > 0)
+        return (
+            <Card data-testid="extension-missing">
+                <CardHeader>
+                    <CardTitle>{name}</CardTitle>
+                    <CardDescription>
+                        {t('market.install.needs', {
+                            list: missing.map((m) => m.name).join(', '),
+                        })}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                    {missing.map((m) => (
+                        <Button key={m.key} asChild className="w-full">
+                            <Link href={`/market/${m.key}`}>
+                                {t('market.install.open', { page: m.name })}
+                                <ArrowRight />
+                            </Link>
+                        </Button>
+                    ))}
+                </CardContent>
+            </Card>
+        );
+
     return (
         <Card>
             <CardHeader>
                 <CardTitle>{name}</CardTitle>
-                <CardDescription>{t('market.install.intro')}</CardDescription>
+                <CardDescription>{intro}</CardDescription>
             </CardHeader>
             <CardContent>
                 <Dialog
@@ -194,9 +276,7 @@ export function InstallPanel({
                             <DialogTitle>
                                 {t('market.install.title', { name })}
                             </DialogTitle>
-                            <DialogDescription>
-                                {t('market.install.intro')}
-                            </DialogDescription>
+                            <DialogDescription>{intro}</DialogDescription>
                         </DialogHeader>
                         {itemCount > 0 && (
                             <div className="space-y-1.5">

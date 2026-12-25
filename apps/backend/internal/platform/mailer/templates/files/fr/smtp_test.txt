@@ -1,0 +1,11 @@
+{{define "subject"}}E-mail de test : vos paramètres SMTP fonctionnent{{end}}
+{{define "preheader"}}Cet e-mail a été envoyé{{with .D.Server}} via {{.}}{{end}} le {{datetime .D.SentAt}}.{{end}}
+{{define "title"}}Vos paramètres SMTP fonctionnent{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce qu’un test a été envoyé à cette adresse depuis les paramètres d’e-mail {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de la plateforme Messora{{end}}.{{end}}
+{{define "content"}}Ceci est un e-mail de test. Si vous l’avez reçu, les paramètres d’e-mail {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de la plateforme Messora{{end}} fonctionnent.
+{{template "rows" (rows "Serveur" .D.Server "Envoyé le" (datetime .D.SentAt))}}
+Vous n’avez rien d’autre à faire ; les e-mails seront envoyés avec ces paramètres.
+{{- with .D.SettingsURL}}
+
+Paramètres d’e-mail : {{.}}{{end}}
+{{end}}

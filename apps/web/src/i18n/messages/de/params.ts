@@ -22,6 +22,7 @@ const params: Messages['params'] = {
     searchField: 'Felder suchen',
     noField: 'Kein solches Feld',
     textPlaceholder: 'Text eingeben, den alle erhalten',
+    textPlaceholderOne: 'Text eingeben',
     fallback: 'Falls leer',
     fallbackPlaceholder:
         'Zu verwendender Wert (sonst wird der Kontakt übersprungen)',

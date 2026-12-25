@@ -1,15 +1,15 @@
 ---
 title: "Subencargados del tratamiento"
 description: "Subencargados que Messora utiliza para prestar el servicio: alojamiento, correo, IA y pagos, dónde se encuentran y cómo se notifican los cambios en la lista."
-updated: 2026-12-08
-version: "1.5"
+updated: 2026-12-25
+version: "1.6"
 ---
 
 Esta página enumera los proveedores de servicios terceros que tratan datos personales mientras {{unvan}} («**{{marka}}**») presta el Servicio. La lista se publica conforme a la cláusula 8 del [Contrato de encargo del tratamiento](/es/legal/dpa).
 
 Esta versión en español se ofrece para su comodidad; en caso de discrepancia prevalece la versión turca.
 
-**Última actualización:** 4 de diciembre de 2026
+**Última actualización:** 25 de diciembre de 2026
 
 ## 1. Infraestructura del Servicio
 
@@ -20,7 +20,7 @@ Esta versión en español se ofrece para su comodidad; en caso de discrepancia p
 
 ## 2. Proveedores de inteligencia artificial
 
-Los siguientes proveedores intervienen **solo cuando el Cliente activa las funciones de inteligencia artificial**, y solo cuando se utiliza esa función. Con {{marka}} AI, {{marka}} determina el proveedor entre los de esta lista; DeepSeek no se utiliza para {{marka}} AI. Al proveedor se le envían el contenido de la conversación necesario para generar una respuesta y las instrucciones del Cliente para el agente de IA. Las conversaciones no se utilizan para entrenar modelos.
+Los siguientes proveedores intervienen **solo cuando el Cliente activa las funciones de inteligencia artificial**, y solo cuando se utiliza esa función. Con {{marka}} AI, {{marka}} determina el proveedor entre los de esta lista; DeepSeek no se utiliza para {{marka}} AI. Al proveedor se le envían el contenido de la conversación necesario para generar una respuesta, las instrucciones del Cliente para el agente de IA y, si el Cliente utiliza la base de conocimiento de IA, los pasajes de su contenido relacionados con la pregunta. Las conversaciones no se utilizan para entrenar modelos.
 
 | Subencargado | Ubicación | Servicio | Nota |
 |---|---|---|---|

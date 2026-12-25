@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
+import { serverConfig } from './config';
 import { cookies, headers } from 'next/headers';
 import { api, ApiError } from './api';
 import { getAppearance } from './appearance';
@@ -24,12 +25,55 @@ export type AuthContext = {
     baseDomain: string;
 };
 
-/** The address a new account was created with, for "check your e-mail". */
-export const SIGNUP_EMAIL_COOKIE = 'messora_signup_email';
+/** What a new account was created with (never the password). */
+const SIGNUP_COOKIE = 'messora_signup';
+
+export type SignupDraft = {
+    email: string;
+    name: string;
+    company_name: string;
+    country: string;
+};
+
+/**
+ * Keeps what was typed until the first sign-in: "check your e-mail" names
+ * the address, the sign-in fills it in, and signing up again after a typo
+ * starts from the same answers. Readable by the server only.
+ */
+export async function rememberSignup(draft: SignupDraft) {
+    (await cookies()).set(SIGNUP_COOKIE, JSON.stringify(draft), {
+        httpOnly: true,
+        secure: serverConfig().secureCookies,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+    });
+}
+
+export async function signupDraft(): Promise<SignupDraft | null> {
+    const raw = (await cookies()).get(SIGNUP_COOKIE)?.value;
+    if (!raw) return null;
+    try {
+        const d = JSON.parse(raw) as Record<string, unknown>;
+        const text = (k: string) => (typeof d[k] === 'string' ? d[k] : '');
+        return {
+            email: text('email'),
+            name: text('name'),
+            company_name: text('company_name'),
+            country: text('country'),
+        };
+    } catch {
+        return null;
+    }
+}
+
+export async function clearSignupCookies() {
+    (await cookies()).delete(SIGNUP_COOKIE);
+}
 
 /** The address "check your e-mail" talks about, if this browser signed up. */
 export async function signupEmail(): Promise<string | null> {
-    return (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value || null;
+    return (await signupDraft())?.email || null;
 }
 
 type Capabilities = Schemas['AuthCapabilities'];

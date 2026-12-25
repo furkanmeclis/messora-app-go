@@ -16,6 +16,7 @@ import type {
     ConversationNote,
     InboxMessage,
     Note,
+    Tag,
 } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -130,6 +131,8 @@ export async function reactAction(
 export async function assignAction(
     conversationId: string,
     assigneeId: string | null,
+    /** The colleague's name, for the confirmation. */
+    name?: string,
 ): Promise<ActionResult> {
     check(conversationId);
     if (assigneeId) check(assigneeId);
@@ -140,7 +143,12 @@ export async function assignAction(
                 body: { assignee_id: assigneeId },
             }).then(() => undefined),
         (await getT())(
-            assigneeId ? 'inbox.toast.assigned' : 'inbox.toast.unassigned',
+            assigneeId && name
+                ? 'inbox.toast.handedOver'
+                : assigneeId
+                  ? 'inbox.toast.assigned'
+                  : 'inbox.toast.unassigned',
+            { name: String(name ?? '').slice(0, 100) },
         ),
     );
     revalidatePath('/inbox');
@@ -239,6 +247,32 @@ export async function addNoteAction(
         (await getT())('inbox.toast.noteAdded'),
     );
     revalidatePath('/inbox');
+    return res;
+}
+
+/** Every tag, for the side panel's suggestions (read when it is edited). */
+export async function tagsAction(): Promise<ActionResult<Tag[]>> {
+    return runAction(async () => (await api<Tag[]>('/tags')).data);
+}
+
+/** Replaces the customer's tags; new names become new tags. */
+export async function contactTagsAction(
+    contactId: string,
+    tags: string[],
+): Promise<ActionResult> {
+    check(contactId);
+    const res = await runAction(
+        () =>
+            api(`/contacts/${contactId}`, {
+                method: 'PATCH',
+                body: { tags },
+            }).then(() => undefined),
+        (await getT())('inbox.toast.tagsSaved'),
+    );
+    if (res.ok) {
+        revalidatePath('/inbox');
+        revalidatePath('/contacts');
+    }
     return res;
 }
 

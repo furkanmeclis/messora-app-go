@@ -4,7 +4,7 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
@@ -29,7 +29,7 @@ AI ajanları, WhatsApp numaralarınıza gelen mesajları sizin talimatlarınızl
 
 ## Başlamadan önce: yapay zekâyı açın
 
-Yapay zekâ çalışma alanında varsayılan olarak kapalıdır. **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarını açın. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
+Önce **Market**'ten **AI ajanları** eklentisini kurun. Ardından **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarının açık olduğunu kontrol edin. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
 
 - **Varsayılan model**: Messora AI kurulum gerektirmeden yanıt verir ve AI kredisiyle ödenir.
 - **Yapay zekâ bilgilendirmesi**: AI'ın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği (Türkçe ve İngilizce).
@@ -46,7 +46,7 @@ AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir
 
 ### Talimatlar
 
-**Talimatlar (sistem promptu)** alanı ajanın bilgi kaynağıdır: kim olduğu, işletme hakkında bildikleri (ürünler, fiyat politikası, çalışma saatleri, iade koşulları, sık sorulan sorular) ve üslubu. Ayrı bir belge yükleme alanı yoktur; ajanın bilmesi gereken her şeyi buraya yazın. Devir, bilgilendirme ve bilgi toplama gibi platform kurallarını Messora kendisi ekler.
+**Talimatlar (sistem promptu)** alanı ajanın bilgi kaynağıdır: kim olduğu, işletme hakkında bildikleri (ürünler, fiyat politikası, çalışma saatleri, iade koşulları, sık sorulan sorular) ve üslubu. En önemli bilgileri buraya yazın. Web siteniz, dosyalarınız ve uzun soru listeleri için [AI bilgi bankası](/help/ai-knowledge-base) eklentisini kullanın; ajanlar yanıt verirken orada arama yapar. Devir, bilgilendirme ve bilgi toplama gibi platform kurallarını Messora kendisi ekler.
 
 Metni **Düzenleyici** görünümünde başlık, liste ve kalın yazıyla biçimlendirebilir ya da **Markdown metni** görünümünde düz yazabilirsiniz. Başlıklar ve kısa listeler, ajanın uzun talimatları daha doğru izlemesine yardım eder. Çok uzun metinler yalnızca Markdown görünümünde açılır.
 
@@ -78,13 +78,17 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 
 **İzin verilen işlemler** AI'ın yapabileceklerini sınırlar: **Kişi oluşturma**, **Kişi alanlarını güncelleme**, **Etiket ekleme**, **Konuşma atama**, **İç not ekleme** ve **Çalıştırabileceği otomasyonlar**.
 
+### Aramalar
+
+**Aramalar** bölümünde AI'ın yanıt verirken nelere bakabileceğini seçersiniz. **İnternet mağazası** açıkken AI, bağlı mağazanızdaki ürünlere, fiyatlara, stoklara ve müşterinin kendi siparişlerine bakar ([WooCommerce](/help/woocommerce)). Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır. Yaptığı aramalar konuşmanın **Aktivite** sekmesinde görünür. AI'ın mağazaya baktığı bir yanıt, birden çok AI isteği yaptığı için daha fazla kredi harcar.
+
 ### Yapay zekâ olduğunu söyleme
 
 **İlk mesajda** (varsayılan), **Sorulduğunda** ya da **Hiçbir zaman**. "Hiçbir zaman" seçilirse panel uyarır, çünkü müşteriler bir insanla konuştuğunu sanabilir.
 
 ### Test konsolu
 
-Kaydettiğiniz profili **Test konsolu**'nda örnek mesajlarla deneyin. Yanıtı, güven değerini, niyeti, devir kararını ve toplanan bilgileri görürsünüz. Müşteriye hiçbir şey gitmez.
+Kaydettiğiniz profili **Test konsolu**'nda örnek mesajlarla deneyin. Yanıtı, güven değerini, niyeti, devir kararını ve toplanan bilgileri görürsünüz. Müşteriye hiçbir şey gitmez. Aramalar açıksa konsol örnek mağaza verileri kullanır.
 
 ## Gelen kutusunda AI
 

@@ -74,7 +74,7 @@ Panelin dosya seçtiğiniz yerlerinde (kampanya, şablon, gelen kutusu, otomasyo
 - **Yükle**: bilgisayarınızdan yeni bir dosya. Altında iki seçenek bulunur:
   - **Kütüphaneye kaydet**: dosya bir kez saklanır, sonraki kampanya ve mesajlarda yeniden kullanılır. Görsel ve videoda varsayılan olarak açık, belge ve seste kapalıdır.
   - **Ekiple paylaş**: kaydedilen dosyayı çalışma alanındaki herkes seçebilir. Başlangıç değeri kütüphane ayarından gelir.
-- **Kütüphane**: kütüphanede arayıp bir dosya seçin ve **Bu dosyayı kullan**'a tıklayın.
+- **Kütüphane**: kütüphanede arayın ya da bir klasör seçin, ardından dosyayı seçin ve **Bu dosyayı kullan**'a tıklayın.
 
 > **İpucu:** Sahip, Yönetici ve Müdür, kütüphane sayfasının üstündeki ayar simgesinden (**Kütüphane ayarları**) **Yeni yüklemeler varsayılan olarak ekiple paylaşılsın** ayarını açıp kapatabilir. Herkes yine de kendi dosyasını özel tutabilir.
 

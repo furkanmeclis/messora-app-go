@@ -1,5 +1,5 @@
 Subject: Messora'ya hoş geldiniz
-Preheader: Hesabınız hazır. İlk kampanyanıza üç adım uzaktasınız.
+Preheader: Hesabınız hazır. Numaranızı bağlayın, müşterilerinizin mesajları gelen kutunuza düşsün.
 
 Messora
 ========================================
@@ -11,11 +11,11 @@ Merhaba Ayşe,
 Hesabınız hazır. Başlamak için şu üç adım yeterli:
 
 1. WhatsApp numaranızı bağlayın
-   Meta hesabınızla birkaç dakikada bağlanır; mesajlarınız bu numaradan gider.
+   Meta hesabınızla birkaç dakikada bağlanır. Müşterileriniz bu numaraya yazdığında mesajlar gelen kutunuza düşer; oradan okuyup yanıtlarsınız.
    https://acme.messora.tech/settings/whatsapp
 
 2. Kişilerinizi içe aktarın
-   CSV ya da Excel dosyanızı yükleyin, izin bilgilerini de birlikte taşıyın.
+   CSV ya da Excel dosyanızı yükleyin; izin sütunuyla kişilerinizin izin bilgileri de taşınır.
    https://acme.messora.tech/contacts/import
 
 3. İlk kampanyanızı oluşturun

@@ -186,3 +186,26 @@ func TestTicketsForAIClients(t *testing.T) {
 		t.Error("the panel is an AI client")
 	}
 }
+
+// A new priority moves the running timers only: one that was answered or
+// missed keeps its due time.
+func TestMovedDueDates(t *testing.T) {
+	st := DefaultSettings()
+	created := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	first, resolution := dueDates(st, "", "low", created)
+	cur := db.SupportTicket{CreatedAt: created, FirstResponseDueAt: &first, ResolutionDueAt: &resolution}
+	wantFirst, wantResolution := dueDates(st, "", "urgent", created)
+
+	f, r := movedDueDates(st, "", "urgent", cur, created.Add(time.Minute))
+	if !f.Equal(wantFirst) || !r.Equal(wantResolution) {
+		t.Fatalf("running timers did not move: %v %v", f, r)
+	}
+	answered := created.Add(time.Minute)
+	cur.FirstRespondedAt = &answered
+	if f, _ = movedDueDates(st, "", "urgent", cur, created.Add(time.Hour)); !f.Equal(first) {
+		t.Fatalf("an answered timer moved to %v", f)
+	}
+	if f, r = movedDueDates(st, "", "urgent", cur, resolution.Add(time.Hour)); !f.Equal(first) || !r.Equal(resolution) {
+		t.Fatalf("missed timers moved: %v %v", f, r)
+	}
+}

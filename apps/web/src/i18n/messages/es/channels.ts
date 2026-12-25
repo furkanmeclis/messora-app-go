@@ -193,7 +193,7 @@ const channels: Messages['channels'] = {
         title: 'Capacidad de envío por número',
         description:
             'Números con campañas enviando o en espera: el ritmo actual frente al máximo de Meta, la parte que queda para las campañas y el límite de mensajes.',
-        line: '{rate} de {ceiling} mens./s · las campañas reciben {capacity}/s',
+        line: '{rate} de {ceiling} mens./s · las campañas reciben {capacity}',
         limit: 'Límite de mensajes {used}/{limit} en 24 h',
         noLimit: 'Sin límite de mensajes',
     },
@@ -425,9 +425,19 @@ const channels: Messages['channels'] = {
             trace: 'ID de traza (para soporte)',
         },
         tp: {
+            numberTitle:
+                '¿Se usa este número ahora en WhatsApp en un teléfono?',
+            numberBody:
+                'Antes de conectarlo debe eliminar la cuenta en la aplicación. El número deja de funcionar allí y WhatsApp borra sus chats y la copia de seguridad. Exporte antes los chats que necesite o use un segundo número: sirve cualquier línea que reciba SMS o llamadas, también una fija.',
+            more: 'Tarifas, permisos y PIN',
+            connectAnother: 'Conectar otro número',
+            askSupport: 'Escriba a nuestro soporte',
+            successNumber:
+                'Los mensajes enviados a {phone} llegan ahora a su bandeja de entrada.',
+            paymentMethodLink: 'Abrir WhatsApp Manager',
             title: 'Conectar con Meta',
             description:
-                'Conecte su cuenta de WhatsApp Business y su número a través de la aplicación de Meta de Messora. Se abre la ventana de Meta: inicia sesión con Facebook, elige o crea su negocio, su cuenta de WhatsApp Business y su número, y verifica el número. No necesita una aplicación de Meta, un ID de aplicación ni un token.',
+                'Conecte su número de WhatsApp en la ventana de Meta: inicie sesión con Facebook, elija su negocio y su número e introduzca el código que reciba.',
             permissionsTitle: 'Lo que concede a Messora',
             scopes: {
                 whatsapp_business_management:
@@ -450,7 +460,7 @@ const channels: Messages['channels'] = {
             pinLabel: 'PIN de 6 dígitos',
             pinInvalid: 'El PIN tiene 6 dígitos.',
             pinShown:
-                'Messora ha establecido el PIN {pin} para este número. Guárdelo en un lugar seguro; solo se muestra ahora.',
+                'El PIN de su número. Lo necesitará si algún día traslada el número y solo se muestra ahora: anótelo.',
             pinCopy: 'Copiar PIN',
             pinCopied: 'PIN copiado',
             connect: 'Conectar con Meta',
@@ -459,7 +469,7 @@ const channels: Messages['channels'] = {
                 'No se ha podido cargar la ventana de Meta. Asegúrese de que el navegador no bloquea facebook.com e inténtelo de nuevo.',
             popupOpen: 'Complete los pasos en la ventana de Meta…',
             cancelledByUser:
-                'La ventana de Meta se cerró antes de terminar (en {step}). No se ha conectado nada.',
+                'La ventana de Meta se cerró y no se conectó nada. Puede volver a intentarlo cuando quiera. ¿Necesita ayuda?',
             noNumber:
                 'No se ha elegido ningún número de teléfono en la ventana de Meta.',
             metaError: 'Meta ha informado de un error: {message}',
@@ -525,7 +535,7 @@ const channels: Messages['channels'] = {
             },
             success: '{name} está conectada.',
             paymentMethod:
-                'Último paso: añada su propio método de pago en WhatsApp Manager (Añadir método de pago). Meta factura las tarifas de los mensajes a su cuenta de WhatsApp Business, no Messora.',
+                'Para enviar plantillas de mensaje, añada su método de pago en WhatsApp Manager; estas tarifas las factura Meta, no Messora.',
             failed: 'La conexión se ha detenido en «{step}».',
             retry: 'Intentar de nuevo',
             retryWithMeta: 'Volver a conectar con Meta',

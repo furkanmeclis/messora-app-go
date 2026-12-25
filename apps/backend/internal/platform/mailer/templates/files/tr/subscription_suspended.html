@@ -1,6 +1,6 @@
 {{define "content"}}
-<p {{ui "p"}}>Ödenmemiş bir fatura nedeniyle {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanı{{else}}çalışma alanınız{{end}} {{datetime .D.SuspendedAt}} itibarıyla salt okunur moda geçti.</p>
-{{template "rows" (rows "Fatura no" .D.InvoiceNo "Açık bakiye" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+<p {{ui "p"}}>Ödenmemiş bir proforma nedeniyle {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanı{{else}}çalışma alanınız{{end}} {{datetime .D.SuspendedAt}} itibarıyla salt okunur moda geçti.</p>
+{{template "rows" (rows "Proforma no" .D.InvoiceNo "Açık bakiye" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
 {{template "notice" (notice "danger" "Gönderimler duraklatıldı." "Mesaj gönderimi, kampanyalar ve otomasyonlar durdu. Verileriniz güvende, hiçbir şey silinmedi; paneli görüntülemeye devam edebilirsiniz.")}}
 <p {{ui "p"}}>Açık bakiyeyi ödediğinizde çalışma alanınız genellikle birkaç dakika içinde yeniden tam erişime açılır. Havale ile ödemelerde eşleşme bir iş günü sürebilir.</p>
 {{template "button" (dict "URL" .D.BillingURL "Label" "Ödemeyi tamamla")}}

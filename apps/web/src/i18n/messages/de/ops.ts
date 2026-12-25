@@ -28,7 +28,7 @@ const ops: Messages['ops'] = {
         description:
             'Alle Komponenten der Installation, die Warteschlangen, fehlgeschlagene Jobs und der Verfügbarkeitsmonitor.',
         refresh: 'Aktualisieren',
-        healthy: 'Alle Komponenten funktionieren',
+        healthy: 'Alles Überwachte funktioniert',
         attention: 'Handlungsbedarf',
         checkedAt: 'Geprüft {time}',
         ok: 'OK',
@@ -91,6 +91,8 @@ const ops: Messages['ops'] = {
         publicTitle: 'Statusseite',
         publicDescription: 'Was Kunden auf der öffentlichen Statusseite sehen.',
         overall: 'Gesamt',
+        skipped:
+            '{count} Prüfung ist nicht eingerichtet|{count} Prüfungen sind nicht eingerichtet',
     },
     incidents: {
         title: 'Statusseite',
@@ -266,6 +268,8 @@ const ops: Messages['ops'] = {
             failed: 'Fehlgeschlagen',
         },
         recovered: 'Wiederhergestellt',
+        recipientsEmpty:
+            'Es ist keine Adresse eingetragen, daher werden keine Warn-E-Mails gesendet.',
     },
     errors: {
         title: 'Fehler',

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -21,6 +22,25 @@ const (
 	MaxRules   = 50
 	MaxValues  = 500 // for "in" lists
 	MaxTextLen = 200
+	MaxKeyLen  = 60 // of a custom attribute, as contacts store them
+)
+
+// attrPrefix starts the field name of a custom attribute: attr:<key>.
+const attrPrefix = "attr:"
+
+// ConsentExpr is a consent column's effective status over contacts c: the
+// legacy opted_out_at counts as opted out of both categories.
+func ConsentExpr(column string) string {
+	return "(CASE WHEN c.opted_out_at IS NOT NULL THEN 'opted_out' ELSE c." + column + " END)"
+}
+
+// Who may get marketing and utility messages, as consent.Decide with the
+// default policy: unknown consent does not stop a message.
+var (
+	// MarketingRefused: the person refused marketing, here or in WhatsApp.
+	MarketingRefused = "(" + ConsentExpr("marketing_consent") + " IN ('opted_out', 'opt_out_requested') OR c.meta_marketing_stopped_at IS NOT NULL)"
+	MarketingAllowed = "(NOT " + MarketingRefused + " AND c.undeliverable_at IS NULL)"
+	serviceAllowed   = "(" + ConsentExpr("service_consent") + " <> 'opted_out' AND c.undeliverable_at IS NULL)"
 )
 
 // Node is a group ({"op":"and","rules":[...]}) or a rule
@@ -51,32 +71,39 @@ const (
 	kTag
 	kAd
 	kGroup
+	kConsent
 )
 
-// fields maps public field names to SQL expressions over contacts c.
-var fields = map[string]struct {
+type field struct {
 	sql  string
 	kind kind
-}{
-	"name":         {"c.name", kText},
-	"profile_name": {"c.profile_name", kText},
+	// allowed is the condition of a consent field's "may get messages".
+	allowed string
+}
+
+// fields maps public field names to SQL expressions over contacts c.
+var fields = map[string]field{
+	"name":         {sql: "c.name", kind: kText},
+	"profile_name": {sql: "c.profile_name", kind: kText},
 	// '' without a phone: NULL would drop the contact from negated rules.
-	"phone":           {"coalesce(c.phone_e164, '')", kText},
-	"email":           {"c.email::text", kText},
-	"var1":            {"c.var1", kText},
-	"var2":            {"c.var2", kText},
-	"var3":            {"c.var3", kText},
-	"var4":            {"c.var4", kText},
-	"var5":            {"c.var5", kText},
-	"created_at":      {"c.created_at", kTime},
-	"last_inbound_at": {"c.last_inbound_at", kTime},
-	"opted_out":       {"(c.opted_out_at IS NOT NULL)", kBool},
+	"phone":           {sql: "coalesce(c.phone_e164, '')", kind: kText},
+	"email":           {sql: "c.email::text", kind: kText},
+	"var1":            {sql: "c.var1", kind: kText},
+	"var2":            {sql: "c.var2", kind: kText},
+	"var3":            {sql: "c.var3", kind: kText},
+	"var4":            {sql: "c.var4", kind: kText},
+	"var5":            {sql: "c.var5", kind: kText},
+	"created_at":      {sql: "c.created_at", kind: kTime},
+	"last_inbound_at": {sql: "c.last_inbound_at", kind: kTime},
+	"opted_out":       {sql: "(c.opted_out_at IS NOT NULL)", kind: kBool},
 	// Click-to-WhatsApp ads (contact_referrals): ad_source_id matches any
 	// ad the contact ever came from.
-	"came_from_ad": {"EXISTS (SELECT 1 FROM contact_referrals cr WHERE cr.contact_id = c.id)", kBool},
-	"ad_source_id": {"", kAd},
-	"tag":          {"", kTag},
-	"group":        {"", kGroup},
+	"came_from_ad":      {sql: "EXISTS (SELECT 1 FROM contact_referrals cr WHERE cr.contact_id = c.id)", kind: kBool},
+	"ad_source_id":      {kind: kAd},
+	"tag":               {kind: kTag},
+	"group":             {kind: kGroup},
+	"marketing_consent": {sql: ConsentExpr("marketing_consent"), kind: kConsent, allowed: MarketingAllowed},
+	"service_consent":   {sql: ConsentExpr("service_consent"), kind: kConsent, allowed: serviceAllowed},
 }
 
 var operators = map[kind][]string{
@@ -84,9 +111,13 @@ var operators = map[kind][]string{
 	kTime:  {"before", "after", "within_days", "older_than_days", "is_set", "is_not_set"},
 	kBool:  {"is_true", "is_false"},
 	kAd:    {"eq", "neq", "in", "not_in"},
-	kTag:   {"has", "not_has", "has_any", "has_none"},
+	kTag:   {"has", "not_has", "has_any", "has_none", "is_set", "is_not_set"},
 	kGroup: {"in_group", "not_in_group"},
+	// allowed, not_allowed: whether the person may get such messages.
+	kConsent: {"allowed", "not_allowed", "eq", "neq", "in", "not_in"},
 }
+
+var consentStatuses = []string{"opted_in", "unknown", "opt_out_requested", "opted_out", "resubscribed"}
 
 // Compiled is a WHERE condition and its arguments. Args are numbered from
 // the offset given to Compile, so the condition can be combined with other
@@ -184,6 +215,13 @@ func (c *compiler) node(n *Node, path string, depth int) (string, error) {
 
 func (c *compiler) rule(n *Node, path string) (string, error) {
 	f, ok := fields[n.Field]
+	key, attr := strings.CutPrefix(n.Field, attrPrefix)
+	if attr {
+		if key == "" || len(key) > MaxKeyLen {
+			return "", &Error{Path: path + ".field", Message: fmt.Sprintf("attribute names are 1–%d characters", MaxKeyLen)}
+		}
+		f, ok = field{kind: kText}, true
+	}
 	if !ok {
 		return "", &Error{Path: path + ".field", Message: fmt.Sprintf("unknown field %q", truncate(n.Field))}
 	}
@@ -195,14 +233,23 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 		return "", &Error{Path: path + ".operator", Message: fmt.Sprintf("operator %q is not valid for %s (use one of %s)",
 			truncate(n.Operator), n.Field, strings.Join(operators[f.kind], ", "))}
 	}
+	if attr { // the key is a value too, never SQL
+		f.sql = "(c.attributes ->> " + c.bind(key) + "::text)"
+	}
 	vp := path + ".value"
 	switch n.Operator {
 	case "is_set":
+		if f.kind == kTag {
+			return hasTag + ")", noValue(n, vp)
+		}
 		if f.kind == kTime {
 			return f.sql + " IS NOT NULL", noValue(n, vp)
 		}
 		return "(" + f.sql + " IS NOT NULL AND " + f.sql + " <> '')", noValue(n, vp)
 	case "is_not_set":
+		if f.kind == kTag {
+			return "NOT " + hasTag + ")", noValue(n, vp)
+		}
 		if f.kind == kTime {
 			return f.sql + " IS NULL", noValue(n, vp)
 		}
@@ -211,6 +258,10 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 		return f.sql, noValue(n, vp)
 	case "is_false":
 		return "(NOT " + f.sql + ")", noValue(n, vp)
+	case "allowed":
+		return f.allowed, noValue(n, vp)
+	case "not_allowed":
+		return "(NOT " + f.allowed + ")", noValue(n, vp)
 	}
 
 	switch f.kind {
@@ -220,7 +271,7 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			s := f.sql + " = ANY(" + c.bind(list) + "::text[])"
+			s := "fold_text(" + f.sql + ") " + c.anyFolded(list)
 			if n.Operator == "not_in" {
 				s = "(" + f.sql + " IS NULL OR NOT (" + s + "))"
 			}
@@ -232,15 +283,15 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 		}
 		switch n.Operator {
 		case "eq":
-			return "lower(" + f.sql + ") = lower(" + c.bind(v) + ")", nil
+			return "fold_text(" + f.sql + ") = fold_text(" + c.bind(v) + ")", nil
 		case "neq":
-			return "(" + f.sql + " IS NULL OR lower(" + f.sql + ") <> lower(" + c.bind(v) + "))", nil
+			return "(" + f.sql + " IS NULL OR fold_text(" + f.sql + ") <> fold_text(" + c.bind(v) + "))", nil
 		case "contains":
-			return f.sql + " ILIKE " + c.bind("%"+escapeLike(v)+"%") + " ESCAPE '\\'", nil
+			return "fold_text(" + f.sql + ") LIKE fold_text(" + c.bind("%"+escapeLike(v)+"%") + ")", nil
 		case "not_contains":
-			return "(" + f.sql + " IS NULL OR " + f.sql + " NOT ILIKE " + c.bind("%"+escapeLike(v)+"%") + " ESCAPE '\\')", nil
+			return "(" + f.sql + " IS NULL OR fold_text(" + f.sql + ") NOT LIKE fold_text(" + c.bind("%"+escapeLike(v)+"%") + "))", nil
 		case "starts_with":
-			return f.sql + " ILIKE " + c.bind(escapeLike(v)+"%") + " ESCAPE '\\'", nil
+			return "fold_text(" + f.sql + ") LIKE fold_text(" + c.bind(escapeLike(v)+"%") + ")", nil
 		}
 	case kTime:
 		switch n.Operator {
@@ -271,7 +322,7 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			s := "EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id AND lower(t.name) = lower(" + c.bind(v) + "))"
+			s := hasTag + " AND fold_text(t.name) = fold_text(" + c.bind(v) + "))"
 			if n.Operator == "not_has" {
 				s = "NOT " + s
 			}
@@ -281,9 +332,33 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		s := "EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id AND lower(t.name) = ANY(" + c.bind(lowerAll(list)) + "::text[]))"
+		s := hasTag + " AND fold_text(t.name) " + c.anyFolded(list) + ")"
 		if n.Operator == "has_none" {
 			s = "NOT " + s
+		}
+		return s, nil
+	case kConsent:
+		var list []string
+		if n.Operator == "eq" || n.Operator == "neq" {
+			v, err := text(n.Value, vp)
+			if err != nil {
+				return "", err
+			}
+			list = []string{v}
+		} else {
+			var err error
+			if list, err = stringList(n.Value, vp); err != nil {
+				return "", err
+			}
+		}
+		for _, v := range list {
+			if !slices.Contains(consentStatuses, v) {
+				return "", &Error{Path: vp, Message: "must be one of " + strings.Join(consentStatuses, ", ")}
+			}
+		}
+		s := f.sql + " = ANY(" + c.bind(list) + "::text[])"
+		if n.Operator == "neq" || n.Operator == "not_in" {
+			s = "(NOT " + s + ")"
 		}
 		return s, nil
 	case kAd:
@@ -320,6 +395,14 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 		return s, nil
 	}
 	return "", &Error{Path: path, Message: "unsupported rule"}
+}
+
+// hasTag opens the condition "has a tag", to be narrowed and closed.
+const hasTag = "EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id"
+
+// anyFolded is the right side of a comparison with any text of list.
+func (c *compiler) anyFolded(list []string) string {
+	return "= ANY(SELECT fold_text(v) FROM unnest(" + c.bind(list) + "::text[]) v)"
 }
 
 func noValue(n *Node, path string) error {
@@ -378,14 +461,6 @@ func timestamp(raw json.RawMessage, path string) (time.Time, error) {
 
 func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
-}
-
-func lowerAll(l []string) []string {
-	out := make([]string, len(l))
-	for i, s := range l {
-		out[i] = strings.ToLower(s)
-	}
-	return out
 }
 
 func uuidLike(s string) bool {

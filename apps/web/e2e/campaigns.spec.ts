@@ -102,7 +102,7 @@ test('channels: the connect form validates input and shows why Meta refused', as
     await signIn(page);
     await page.goto('/channels');
     await expect(
-        page.getByRole('heading', { name: 'Channels', level: 1 }),
+        page.getByRole('heading', { name: 'Numbers', level: 1 }),
     ).toBeVisible();
     if (count('SELECT count(*) FROM whatsapp_accounts') === 0) {
         await expect(
@@ -182,9 +182,15 @@ test('templates and campaigns start empty; the wizard needs a phone number', asy
     ).toBeVisible();
     if (count('SELECT count(*) FROM message_templates') === 0) {
         await expect(page.getByText('No templates yet')).toBeVisible();
+        // Nothing to filter yet: the filters come with the first template.
+        await expect(
+            page.getByRole('combobox', { name: 'Status' }),
+        ).toHaveCount(0);
+        await page.goto('/templates?status=REJECTED');
+    } else {
+        await page.getByRole('combobox', { name: 'Status' }).click();
+        await page.getByRole('option', { name: 'Rejected' }).click();
     }
-    await page.getByRole('combobox', { name: 'Status' }).click();
-    await page.getByRole('option', { name: 'Rejected' }).click();
     await expect(page).toHaveURL(/status=REJECTED/);
     if (
         count(
@@ -303,11 +309,8 @@ test('a paused campaign resumes and its dashboard follows it live', async ({
     await expect(page.getByTestId('campaign-event')).toHaveCount(3);
     await expect(page.getByText('seeded by the test')).toBeVisible();
 
-    // "Unknown" is explained, also for keyboard users.
-    await page
-        .getByRole('button', { name: 'What does “Unknown” mean?' })
-        .focus();
-    await expect(page.getByRole('tooltip')).toContainText('never re-sends');
+    // States nobody is in stay out of the way.
+    await expect(page.getByTestId('count-unknown')).toHaveCount(0);
 
     // Resume after confirming; the engine sends (the disabled account fails
     // each message at once) and completes, and the page follows over
@@ -673,14 +676,5 @@ test('unreached customers of a finished campaign are targeted again, with a prio
              WHERE c.name = '${name}' AND a.action = 'campaign.priority_change'`,
         ),
     ).toBe(1);
-
-    // The list shows it too.
-    await page.goto('/campaigns');
-    await expect(
-        page
-            .getByTestId('campaign-row')
-            .filter({ hasText: name })
-            .getByTestId('campaign-priority'),
-    ).toHaveText('Low');
     noErrors();
 });

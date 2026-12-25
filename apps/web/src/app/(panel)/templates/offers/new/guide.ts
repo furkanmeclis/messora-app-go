@@ -1,5 +1,6 @@
 import type { Offer, Schemas, Template } from '../../../../../lib/types';
 import { shapeOf, variablesOf } from '../../../../../lib/templates.ts';
+import { variableEdge } from '../../new/draft.ts';
 
 /**
  * The offer screen (/templates/offers/new): one guided form makes the
@@ -208,7 +209,7 @@ export function previewComponents(f: GuideForm): Record<string, unknown>[] {
     buttons.push({
         type: 'URL',
         text: f.button_text.trim() || '…',
-        url: f.cta_url.trim() || 'https://',
+        url: webAddress(f.cta_url) || 'https://',
     });
     out.push({ type: 'BUTTONS', buttons });
     return out;
@@ -228,6 +229,7 @@ export type Problem =
     | 'url'
     | 'body'
     | 'bodyLong'
+    | 'bodyEdges'
     | 'example'
     | 'button'
     | 'image'
@@ -235,7 +237,13 @@ export type Problem =
     | 'template'
     | 'account';
 
-const isURL = (s: string) => /^https?:\/\/[^\s/]+\.[^\s]+/i.test(s.trim());
+/** "www.shop.com" as people type it becomes a full https address. */
+export function webAddress(s: string): string {
+    const v = s.trim();
+    return /^www\.[^\s/]+\.[^\s]/i.test(v) ? `https://${v}` : v;
+}
+
+const isURL = (s: string) => /^https?:\/\/[^\s/]+\.[^\s]+/i.test(webAddress(s));
 
 /** The form's problems by field id (the server checks again). */
 export function guideProblems(
@@ -264,6 +272,7 @@ export function guideProblems(
     if (!isURL(f.cta_url)) e.cta_url = 'url';
     if (!f.body.trim()) e.body = 'body';
     else if (len(f.body) > GUIDE_LIMITS.body) e.body = 'bodyLong';
+    else if (variableEdge(f.body)) e.body = 'bodyEdges';
     bodyVariables(f.body).forEach((_, i) => {
         if (!f.body_examples[i]?.trim()) e[`example-${i}`] = 'example';
     });
@@ -291,7 +300,7 @@ export function guideBody(f: GuideForm): Schemas['OfferInput'] {
         ends_at: f.ends_at,
         status: f.publish ? 'scheduled' : 'draft',
         ...opt('coupon_code', f.coupon_code),
-        ...opt('cta_url', f.cta_url),
+        ...opt('cta_url', webAddress(f.cta_url)),
         ...opt('image_asset_id', f.image_asset_id),
     };
     if (f.mode === 'reuse') return { ...body, template_id: f.template_id };

@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Il Paese in cui è registrata la Sua azienda. Determina valuta e imposta delle Sue fatture; lingua e fuso orario del team restano separati.',
         country: 'Paese',
-        billingTry:
-            'Fatturazione: lire turche con {tax}, con carta tramite PayTR o con bonifico.',
+        billingTry: 'Fatturazione: lire turche, {tax} esclusa.',
         billingUsd: 'Fatturazione: dollari statunitensi.',
         locked: 'La Sua azienda ha documenti di fatturazione, quindi la regione non può più essere modificata qui.',
         contactSupport: 'Contatti il supporto Messora',
@@ -145,5 +144,11 @@ const settings: Messages['settings'] = {
             'Non interessati: risposte dalla posta in arrivo, risposte dell’IA nelle conversazioni, conferme di consenso e messaggi inviati tramite API.',
         saved: 'Ore di silenzio salvate',
     },
+    form: {
+        regionalHint:
+            'Lingua e formati sono valori predefiniti per i nuovi utenti, che possono scegliere i propri. Il fuso orario stabilisce anche quando valgono le ore di silenzio.',
+    },
+    changedElsewhere:
+        'Questa impostazione è stata modificata altrove dopo l’apertura della pagina; non è stato salvato nulla. Ricarichi la pagina per vedere il valore attuale.',
 };
 export default settings;

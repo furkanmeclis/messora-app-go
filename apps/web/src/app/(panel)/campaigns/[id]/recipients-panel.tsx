@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
     ChevronDown,
     Download,
@@ -52,50 +52,38 @@ import type { MessageKey } from '@/i18n/translate';
 import type { Campaign, Schemas } from '@/lib/types';
 import { contactAddress } from '@/lib/contact-label';
 import {
+    DEFAULT_SORT,
+    readRecipientsView,
+    recipientsQuery,
+    STATUS_FILTERS,
+} from '@/lib/recipients-view';
+import {
     bulkRecipientsAction,
     createExportAction,
+    listFailuresAction,
     loadAudienceRefsAction,
     searchRecipientsAction,
     setReactionAction,
+    type CampaignFailure,
     type RecipientFilter,
     type RecipientRow,
 } from '../analytics-actions';
 import {
+    failureAdvice,
     failureClassLabel,
+    BLOCKED_CLASSES,
+    SELECTABLE_CLASSES,
     skipReasonLabel,
     unreachedLabel,
 } from '../campaign-ui';
 
-const PAGE = 50;
-const DEFAULT_SORT = '-created';
 /** How often the shown page is re-read at most while the counts move. */
 const LIVE_REFRESH_MS = 3000;
 const SYNC_EXPORT_LIMIT = 20000;
 const ANY = '__any';
 
-export const STATUS_FILTERS = [
-    'sent',
-    'delivered',
-    'read',
-    'failed',
-    'pending',
-    'replied',
-    'positive',
-    'negative',
-    'neutral',
-    'opted_out',
-    'rejected',
-    'blocked',
-    'unknown',
-    'cancelled',
-    'temporary',
-    'ecosystem_limit',
-    'undeliverable',
-    'permanent',
-    'never_sent',
-    'user_stopped_marketing',
-    'blocked_by_consent',
-] as const;
+/** Filters named after why a recipient was not reached. */
+const CLASS_FILTERS: string[] = [...SELECTABLE_CLASSES, ...BLOCKED_CLASSES];
 
 type Refs = {
     tags: Schemas['Tag'][];
@@ -132,11 +120,11 @@ function selectionFilter(f: RecipientFilter, s: Selection): RecipientFilter {
 export function RecipientsPanel({
     campaign,
     canEdit,
-    initialStatuses = [],
+    initialStatuses,
 }: {
     campaign: Campaign;
     canEdit: boolean;
-    /** The states the list starts with. */
+    /** The states the list starts with instead of the address's view. */
     initialStatuses?: string[];
 }) {
     const t = useT();
@@ -144,18 +132,27 @@ export function RecipientsPanel({
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
-    const [q, setQ] = useState('');
-    const [statuses, setStatuses] = useState<string[]>(initialStatuses);
-    const [adv, setAdv] = useState<RecipientFilter>({});
-    const [showAdv, setShowAdv] = useState(false);
-    const [sort, setSort] = useState(DEFAULT_SORT);
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(PAGE);
+    const params = useSearchParams();
+    const [initial] = useState(() =>
+        initialStatuses
+            ? {
+                  ...readRecipientsView(new URLSearchParams()),
+                  statuses: initialStatuses,
+              }
+            : readRecipientsView(params),
+    );
+    const [q, setQ] = useState(initial.q);
+    const [statuses, setStatuses] = useState<string[]>(initial.statuses);
+    const [adv, setAdv] = useState<RecipientFilter>(initial.adv);
+    const [showAdv, setShowAdv] = useState(Object.keys(initial.adv).length > 0);
+    const [sort, setSort] = useState(initial.sort);
+    const [page, setPage] = useState(initial.page);
+    const [pageSize, setPageSize] = useState(initial.limit);
     const [data, setData] = useState<{
         rows: RecipientRow[];
         total: number;
     } | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [tick, setTick] = useState(0);
     const [refs, setRefs] = useState<Refs | null>(null);
     const [pending, startTransition] = useTransition();
@@ -179,6 +176,22 @@ export function RecipientsPanel({
     useEffect(() => {
         const id = ++request.current;
         const timer = setTimeout(async () => {
+            // Keep the view in the address: Back opens the same list.
+            const { pathname, search, hash } = window.location;
+            const query = recipientsQuery(search, {
+                q,
+                statuses,
+                adv,
+                sort,
+                page,
+                limit: pageSize,
+            });
+            if (query !== search.replace(/^\?/, ''))
+                window.history.replaceState(
+                    null,
+                    '',
+                    `${pathname}${query && `?${query}`}${hash}`,
+                );
             setLoading(true);
             const r = await searchRecipientsAction(campaign.id, {
                 filter,
@@ -191,7 +204,7 @@ export function RecipientsPanel({
             if (notify(r)) setData(r.data);
         }, 250);
         return () => clearTimeout(timer);
-        // filterKey stands for filter.
+        // filterKey stands for filter (q, statuses and adv).
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [campaign.id, filterKey, sort, page, pageSize, tick]);
 
@@ -243,7 +256,7 @@ export function RecipientsPanel({
                         count: r.data.affected,
                     }),
                 );
-                router.push(`/campaigns/${r.data.campaign.id}/edit`);
+                router.push(`/campaigns/${r.data.campaign.id}/edit?followup=1`);
                 return;
             }
             toast.success(
@@ -274,7 +287,9 @@ export function RecipientsPanel({
     };
 
     const statusLabel = (s: string) =>
-        t(`analytics.recipients.statuses.${s}` as MessageKey);
+        CLASS_FILTERS.includes(s)
+            ? unreachedLabel(t, s)
+            : t(`analytics.recipients.statuses.${s}` as MessageKey);
     const sortable = (key: string) => ({ asc: key, desc: `-${key}` });
     const when = (iso: string | null | undefined) => (
         <span className="text-xs whitespace-nowrap text-muted-foreground">
@@ -282,6 +297,12 @@ export function RecipientsPanel({
         </span>
     );
     const filtered = statuses.length > 0 || q || Object.keys(adv).length > 0;
+
+    const failed = campaign.counts?.a_failed ?? 0;
+    const showFailures =
+        failed > 0 &&
+        (statuses.length === 0 ||
+            statuses.some((s) => s === 'failed' || CLASS_FILTERS.includes(s)));
 
     const columns: Column<RecipientRow>[] = [
         {
@@ -389,6 +410,9 @@ export function RecipientsPanel({
 
     return (
         <div className="space-y-3" data-testid="recipients-panel">
+            {showFailures && (
+                <FailureSummary campaignId={campaign.id} failed={failed} />
+            )}
             {showAdv && (
                 <AdvancedFilters value={adv} onChange={setAdv} refs={refs} />
             )}
@@ -402,6 +426,7 @@ export function RecipientsPanel({
                 sort={sort}
                 storageKey="campaign-recipients"
                 rowTestId="recipient-row"
+                rowLabel={(r) => r.name || contactAddress(r)}
                 selectionKey={`${campaign.id}|${filterKey}`}
                 loading={loading || pending}
                 onNavigate={(patch) => {
@@ -667,6 +692,79 @@ function RecipientStatus({ r }: { r: RecipientRow }) {
     );
 }
 
+/** Why messages failed: in plain words, how many, and what helps. */
+function FailureSummary({
+    campaignId,
+    failed,
+}: {
+    campaignId: string;
+    failed: number;
+}) {
+    const t = useT();
+    const [rows, setRows] = useState<CampaignFailure[]>([]);
+    useEffect(() => {
+        let cancelled = false;
+        const id = setTimeout(async () => {
+            const r = await listFailuresAction(campaignId);
+            if (!cancelled && r.ok) setRows(r.data);
+        }, 300);
+        return () => {
+            cancelled = true;
+            clearTimeout(id);
+        };
+        // Read again when more messages failed.
+    }, [campaignId, failed]);
+    if (rows.length === 0) return null;
+    return (
+        <section
+            className="rounded-lg border"
+            aria-labelledby="campaign-failures"
+            data-testid="failure-summary"
+        >
+            <h3
+                id="campaign-failures"
+                className="border-b px-3 py-2 text-sm font-medium"
+            >
+                {t('analytics.recipients.failures.title')}
+            </h3>
+            <ul className="divide-y text-sm">
+                {rows.slice(0, 6).map((f) => {
+                    const advice = failureAdvice(t, f.class);
+                    return (
+                        <li
+                            key={`${f.code}|${f.class}`}
+                            className="flex items-baseline justify-between gap-4 px-3 py-2"
+                        >
+                            <div className="min-w-0">
+                                <p>
+                                    {deliveryError(t, f.code, null) ||
+                                        f.title ||
+                                        failureClassLabel(t, f.class)}
+                                    {f.code && (
+                                        <code className="ml-1 rounded bg-muted px-1 py-0.5 text-xs">
+                                            {f.code}
+                                        </code>
+                                    )}
+                                </p>
+                                {advice && (
+                                    <p className="text-muted-foreground">
+                                        {advice}
+                                    </p>
+                                )}
+                            </div>
+                            <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">
+                                {t('analytics.recipients.failures.people', {
+                                    count: f.count,
+                                })}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
+
 /**
  * Why a recipient was not reached, once: the class, then Meta's error code
  * and title. Empty while it is still on its way or reached.
@@ -677,15 +775,20 @@ function RecipientReason({ r }: { r: RecipientRow }) {
         r.state === 'pending' ||
         ['pending', 'sending', 'held'].includes(r.message_status ?? '');
     const cls = inProgress ? '' : r.unreached_class || r.failure_class || '';
-    const label = cls
+    const classLabel = cls
         ? r.unreached_class
             ? unreachedLabel(t, cls)
             : failureClassLabel(t, cls)
         : '';
     // A consent skip's code is the reason the status already names.
     const code = r.message_status === 'skipped' ? null : r.error_code;
-    const text = deliveryError(t, code, r.error_title);
-    const title = text && text !== label ? text : null;
+    // A code with a plain explanation says it all; else the class and title.
+    const plain = deliveryError(t, code, null);
+    const label = plain || classLabel;
+    const title =
+        !plain && r.error_title && r.error_title !== label
+            ? r.error_title
+            : null;
     if (!label && !code && !title)
         return <span className="text-muted-foreground">—</span>;
     return (
@@ -917,6 +1020,12 @@ function ReactionCell({
                     variant="ghost"
                     disabled={pending}
                     className="h-7 px-2"
+                    aria-label={t('analytics.recipients.reactionOf', {
+                        name: row.name || contactAddress(row),
+                        value: reaction
+                            ? label
+                            : t('analytics.recipients.noReaction'),
+                    })}
                 >
                     {badge}
                 </Button>

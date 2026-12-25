@@ -1,8 +1,8 @@
 // Package templates renders Messora's branded transactional e-mails.
 //
 // Every kind has a subject, a preheader, a plain-text body and an HTML body
-// in Turkish and English; the support team's mail to a customer has them in
-// every language of the panel (MoreLocales). Copy lives in embedded template files
+// in every language of the panel (Locales); mail that only the platform's
+// team gets is in Turkish and English. Copy lives in embedded template files
 // (files/<locale>/<kind>.txt and .html); the shared design system (header,
 // hero, button, cards, notices, footer) lives in files/layout.* and
 // files/partials.html (see docs/EMAIL.md). HTML uses inline
@@ -122,56 +122,43 @@ var unsubscribable = map[Kind]bool{CreditLow: true, Notification: true, Notifica
 // Kinds returns every kind in a stable order.
 func Kinds() []Kind { return append([]Kind(nil), kinds...) }
 
-// Locales are the supported locales; anything else falls back to English.
-var Locales = []string{"tr", "en"}
+// Locales are the panel's languages; anything else falls back to English.
+var Locales = []string{"tr", "en", "de", "fr", "it", "es"}
 
-// MoreLocales are the further languages of the support team's mail to a
-// customer: people write to support in them, and answers come in them.
-var MoreLocales = []string{"de", "fr", "it", "es"}
+// internalLocales are the languages of the mail that only the platform's
+// own team gets (internal).
+var internalLocales = []string{"tr", "en"}
 
-var inMoreLocales = map[Kind]bool{SupportTicketReceived: true, SupportReply: true, SupportEmailReply: true, SupportEmailReceived: true,
-	ExtensionPauseNotice: true}
+var internal = map[Kind]bool{PlanChangeRequest: true, DataRequestReview: true, SupportNewTicket: true,
+	OpsAlert: true, OpsRecovered: true}
 
 // LocalesOf are the locales kind exists in.
 func LocalesOf(kind Kind) []string {
-	if inMoreLocales[kind] {
-		return append(append([]string(nil), Locales...), MoreLocales...)
+	if internal[kind] {
+		return internalLocales
 	}
 	return Locales
-}
-
-// language is the language part of a tag ("tr-TR", "tr_TR", "TR" → "tr").
-func language(tag string) string {
-	tag = strings.ToLower(strings.TrimSpace(tag))
-	if i := strings.IndexAny(tag, "-_,;"); i >= 0 {
-		tag = tag[:i]
-	}
-	return tag
 }
 
 // Locale normalises a locale or Accept-Language style tag ("tr-TR",
 // "tr_TR", "TR") to a supported locale, falling back to "en".
 func Locale(tag string) string {
-	if language(tag) == "tr" {
-		return "tr"
+	tag = strings.ToLower(strings.TrimSpace(tag))
+	if i := strings.IndexAny(tag, "-_,;"); i >= 0 {
+		tag = tag[:i]
+	}
+	if slices.Contains(Locales, tag) {
+		return tag
 	}
 	return "en"
 }
 
-// SupportLocale is Locale for the support team's mail to a customer.
-func SupportLocale(tag string) string {
-	if l := language(tag); slices.Contains(MoreLocales, l) {
-		return l
-	}
-	return Locale(tag)
-}
-
 // localeFor is the locale kind is written in for a reader of tag.
 func localeFor(kind Kind, tag string) string {
-	if inMoreLocales[kind] {
-		return SupportLocale(tag)
+	if l := Locale(tag); slices.Contains(LocalesOf(kind), l) {
+		return l
 	}
-	return Locale(tag)
+	return "en"
 }
 
 // ErrInvalidData wraps every validation failure.
@@ -186,7 +173,7 @@ type Brand struct {
 	SupportURL     string // https; the support page
 	// HelpURL (https) is the footer's help link, the help center; empty
 	// means SupportURL. A messora.tech address is shown in the e-mail's
-	// language (the site's English pages are under /en).
+	// language (siteLink).
 	HelpURL string
 	// AssetBaseURL (https) serves the logo images used in every header:
 	// email/logo-light@2x.png and email/logo-dark@2x.png (the horizontal
@@ -352,23 +339,43 @@ type view struct {
 	Greet     bool
 	LogoLight string // Messora lockup for light backgrounds
 	LogoDark  string // the same lockup for dark mode
-	HelpURL   string // the footer's help link in the e-mail's language
+	// The footer's links in the e-mail's language.
+	HelpURL    string
+	WebsiteURL string
 }
 
-// siteURL is the marketing site, whose English pages live under /en.
+// siteURL is the marketing site: Turkish at the root, the other languages
+// under /<locale>. Its help center and blog exist in Turkish and English only.
 const siteURL = "https://messora.tech"
 
-// helpLink is the footer's help link: the help center (or the support page
-// without one), on the marketing site in the e-mail's language.
+// siteLink is u in the e-mail's language when it is a page of the marketing
+// site; any other address, or one that names a language already, is kept.
+func siteLink(u, locale string) string {
+	path, ok := strings.CutPrefix(u, siteURL)
+	if !ok || locale == "tr" || path != "" && path[0] != '/' {
+		return u
+	}
+	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	if slices.Contains(Locales, first) {
+		return u
+	}
+	if first == "help" || first == "blog" {
+		locale = "en"
+	}
+	if path == "/" {
+		path = ""
+	}
+	return siteURL + "/" + locale + path
+}
+
+// helpLink is the footer's help link: the help center, or the support page
+// without one.
 func helpLink(b Brand, locale string) string {
 	u := b.HelpURL
 	if u == "" {
 		u = b.SupportURL
 	}
-	if locale == "en" && strings.HasPrefix(u, siteURL+"/") && !strings.HasPrefix(u, siteURL+"/en/") {
-		u = siteURL + "/en" + strings.TrimPrefix(u, siteURL)
-	}
-	return u
+	return siteLink(u, locale)
 }
 
 // Email is one rendered e-mail.
@@ -413,6 +420,7 @@ func (r *Renderer) Email(kind Kind, locale string, data Data) (Email, error) {
 	vw.LogoLight = r.brand.AssetBaseURL + "/email/logo-light@2x.png"
 	vw.LogoDark = r.brand.AssetBaseURL + "/email/logo-dark@2x.png"
 	vw.HelpURL = helpLink(r.brand, locale)
+	vw.WebsiteURL = siteLink(r.brand.WebsiteURL, locale)
 	exec := func(name string) (string, error) {
 		var b bytes.Buffer
 		if err := tt.ExecuteTemplate(&b, name, vw); err != nil {

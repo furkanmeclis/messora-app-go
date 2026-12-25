@@ -39,12 +39,18 @@ type Filter struct {
 	// AIProfile true: contacts whose profile the AI built from an unknown
 	// number (collecting or complete); false: the others.
 	AIProfile *bool
+	// ImportID: contacts this import added.
+	ImportID *uuid.UUID
 }
 
-// consentExpr is a category's effective consent status in SQL.
-func consentExpr(column string) string {
-	return "(CASE WHEN c.opted_out_at IS NOT NULL THEN 'opted_out' ELSE c." + column + " END)"
-}
+// contactColumns are the columns of db.Contact in its order. Listed, not
+// c.*: a column a migration adds must not break the version still running.
+const contactColumns = `c.id, c.phone_e164, c.wa_id, c.name, c.profile_name, c.last_inbound_at, c.created_at, c.updated_at, c.email,
+	c.var1, c.var2, c.var3, c.var4, c.var5, c.attributes, c.opted_out_at, c.opt_out_reason, c.source, c.automations_muted_until,
+	c.marketing_consent, c.marketing_consent_at, c.marketing_consent_source, c.marketing_consent_reason,
+	c.service_consent, c.service_consent_at, c.service_consent_source, c.service_consent_reason,
+	c.meta_marketing_stopped_at, c.undeliverable_at, c.undeliverable_code, c.ai_disabled, c.contact_type, c.created_by_inbound_at,
+	c.profile_status, c.profile_progress, c.tenant_id, c.address_book_name, c.address_book_at, c.counted, c.import_id`
 
 // where builds the WHERE clause and arguments.
 func (f Filter) where() (string, []any, error) {
@@ -58,8 +64,9 @@ func (f Filter) where() (string, []any, error) {
 		if len([]rune(q)) > 100 {
 			return "", nil, apperr.Validation("q", "Search is limited to 100 characters.")
 		}
-		like := bind(contains(q))
-		conds = append(conds, "(c.name ILIKE "+like+" OR c.profile_name ILIKE "+like+" OR c.phone_e164 LIKE "+like+" OR c.email::text ILIKE "+like+usernameMatch(q, bind)+")")
+		like := "fold_text(" + bind(contains(q)) + ")"
+		conds = append(conds, "(fold_text(c.name) LIKE "+like+" OR fold_text(c.profile_name) LIKE "+like+" OR fold_text(c.email::text) LIKE "+like+
+			phoneMatch(q, bind)+usernameMatch(q, bind)+")")
 	}
 	if f.TagID != nil {
 		conds = append(conds, "EXISTS (SELECT 1 FROM contact_tags ct WHERE ct.contact_id = c.id AND ct.tag_id = "+bind(*f.TagID)+")")
@@ -75,10 +82,10 @@ func (f Filter) where() (string, []any, error) {
 		}
 	}
 	if f.MarketingConsent != nil {
-		conds = append(conds, consentExpr("marketing_consent")+" = "+bind(*f.MarketingConsent))
+		conds = append(conds, segment.ConsentExpr("marketing_consent")+" = "+bind(*f.MarketingConsent))
 	}
 	if f.ServiceConsent != nil {
-		conds = append(conds, consentExpr("service_consent")+" = "+bind(*f.ServiceConsent))
+		conds = append(conds, segment.ConsentExpr("service_consent")+" = "+bind(*f.ServiceConsent))
 	}
 	if f.Reachability != nil {
 		switch *f.Reachability {
@@ -101,6 +108,9 @@ func (f Filter) where() (string, []any, error) {
 		conds = append(conds, "c.id IN (SELECT r.contact_id FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id"+
 			" WHERE r.campaign_id = "+bind(*f.FromCampaign)+" AND r.contact_id IS NOT NULL"+
 			" AND campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class) = ANY("+bind(f.FromClasses)+"::text[]))")
+	}
+	if f.ImportID != nil {
+		conds = append(conds, "c.import_id = "+bind(*f.ImportID))
 	}
 	if f.ContactIDs != nil {
 		conds = append(conds, "c.id = ANY("+bind(f.ContactIDs)+"::uuid[])")
@@ -130,7 +140,7 @@ func (s *Service) List(ctx context.Context, f Filter, before *uuid.UUID, limit i
 		where += fmt.Sprintf(" AND c.id < $%d", len(args))
 	}
 	args = append(args, limit)
-	sql := fmt.Sprintf("SELECT c.* FROM contacts c WHERE %s ORDER BY c.id DESC LIMIT $%d", where, len(args))
+	sql := fmt.Sprintf("SELECT "+contactColumns+" FROM contacts c WHERE %s ORDER BY c.id DESC LIMIT $%d", where, len(args))
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
@@ -160,7 +170,7 @@ func (s *Service) Each(ctx context.Context, f Filter, fn func(db.Contact) error)
 	var after uuid.UUID
 	for {
 		a := append(append([]any{}, args...), after, page)
-		sql := fmt.Sprintf("SELECT c.* FROM contacts c WHERE %s AND c.id > $%d ORDER BY c.id LIMIT $%d", where, len(args)+1, len(args)+2)
+		sql := fmt.Sprintf("SELECT "+contactColumns+" FROM contacts c WHERE %s AND c.id > $%d ORDER BY c.id LIMIT $%d", where, len(args)+1, len(args)+2)
 		rows, err := s.pool.Query(ctx, sql, a...)
 		if err != nil {
 			return err
@@ -193,7 +203,7 @@ func (s *Service) Page(ctx context.Context, f Filter, after *uuid.UUID, limit in
 		start = *after
 	}
 	a := append(append([]any{}, args...), start, limit)
-	sql := fmt.Sprintf("SELECT c.* FROM contacts c WHERE %s AND c.id > $%d ORDER BY c.id LIMIT $%d", where, len(args)+1, len(args)+2)
+	sql := fmt.Sprintf("SELECT "+contactColumns+" FROM contacts c WHERE %s AND c.id > $%d ORDER BY c.id LIMIT $%d", where, len(args)+1, len(args)+2)
 	rows, err := s.pool.Query(ctx, sql, a...)
 	if err != nil {
 		return err
@@ -237,6 +247,23 @@ func (s *Service) WhatsAppIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UU
 // contains is the LIKE pattern of text that contains q.
 func contains(q string) string {
 	return "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q) + "%"
+}
+
+// phoneMatch is the condition (with its OR) for a phone number that
+// contains q, written with spaces, dashes, brackets, 00 or the national 0;
+// or for an earlier number of the person (changed, or of a merged contact);
+// "" when q is no number.
+func phoneMatch(q string, bind func(any) string) string {
+	if !phoneLike(q) {
+		return ""
+	}
+	d := digits(q)
+	if t := strings.TrimPrefix(strings.TrimPrefix(d, "00"), "0"); t != "" {
+		d = t
+	}
+	like := bind(contains(d))
+	return " OR c.phone_e164 LIKE " + like +
+		" OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = c.id AND i.kind = 'phone' AND i.value LIKE " + like + ")"
 }
 
 // usernameMatch is the condition (with its OR) for a WhatsApp username that

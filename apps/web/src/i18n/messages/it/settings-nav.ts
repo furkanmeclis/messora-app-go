@@ -67,8 +67,7 @@ const settingsNav: Messages['settingsNav'] = {
         },
         billing: {
             title: 'Fatturazione',
-            description:
-                'Abbonamento, pagamenti, fatture e portafoglio messaggi.',
+            description: 'Abbonamento, proforma, pagamenti e fatture.',
         },
         meta: {
             title: 'Connessione WhatsApp',
@@ -144,7 +143,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     unsavedTitle: 'Uscire senza salvare?',
     unsavedBody: 'Le modifiche in questa pagina non sono ancora state salvate.',
-    leave: 'Esci',
-    stay: 'Resta',
+    leave: 'Esci senza salvare',
+    stay: 'Resta sulla pagina',
 };
 export default settingsNav;

@@ -24,7 +24,9 @@ import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
@@ -42,12 +44,16 @@ import {
     previewSegmentAction,
     saveSegmentAction,
 } from '../actions';
+import { CONSENT_STATUSES } from '@/lib/consent';
 import { ConfirmDelete } from '../confirm-delete';
 import { contactName } from '../shared';
+import { TagsInput } from '../tags-input';
 import {
+    ATTR,
     FIELD_KEYS,
     MAX_DEPTH,
     MAX_RULES,
+    MAX_VALUES,
     OPERATORS,
     countRules,
     fieldKind,
@@ -56,6 +62,8 @@ import {
     locateError,
     newGroup,
     newRule,
+    ruleIds,
+    splitList,
     toDefinition,
     updateNode,
     valueShape,
@@ -66,12 +74,21 @@ import {
 
 type Option = { id: string; name: string };
 
+type TagOption = { name: string; color: string };
+
 type Ctx = {
     readOnly: boolean;
-    tags: string[];
+    tags: TagOption[];
+    /** Keys of custom fields in use. */
+    attributes: string[];
     groups: Option[];
     problems: Map<string, string>;
     canAdd: boolean;
+    /** The number of each rule, from top to bottom. */
+    numbers: Map<string, number>;
+    /** The rule that was just added: it takes the focus. */
+    added: string | null;
+    onAdd: (node: TreeNode) => void;
     change: (id: string, next: (n: TreeNode) => TreeNode | null) => void;
 };
 
@@ -81,22 +98,42 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
     const t = useT();
     const kind = fieldKind(rule.field);
     const shape = valueShape(rule.operator);
+    const n = ctx.numbers.get(rule.id) ?? 1;
     const problem = ctx.problems.get(rule.id);
     const errId = `${rule.id}-error`;
     const set = (patch: Partial<RuleNode>) =>
         ctx.change(rule.id, (n) => ({ ...(n as RuleNode), ...patch }));
     const fieldLabel = (key: string) => {
+        if (key.startsWith(ATTR)) return key.slice(ATTR.length);
         const k = `contacts.segments.fields.${key}` as MessageKey;
         const text = t(k);
         return text === k ? key : text;
     };
 
+    // The rule's own field stays on offer when no contact has it any more.
+    const own = rule.field.startsWith(ATTR)
+        ? rule.field.slice(ATTR.length)
+        : '';
+    const attributes =
+        own && !ctx.attributes.includes(own)
+            ? [own, ...ctx.attributes]
+            : ctx.attributes;
+
     return (
         <li
             className="space-y-1 rounded-md border bg-background p-2"
             data-testid="segment-rule"
+            onKeyDown={(e) => {
+                // Enter ends a value; only the button saves the segment.
+                if (e.key === 'Enter' && e.target instanceof HTMLInputElement)
+                    e.preventDefault();
+            }}
         >
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+                role="group"
+                aria-label={t('contacts.segments.rule', { n })}
+                className="flex flex-wrap items-start gap-2"
+            >
                 <Select
                     value={rule.field}
                     disabled={ctx.readOnly}
@@ -113,7 +150,8 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                 >
                     <SelectTrigger
                         className="w-48"
-                        aria-label={t('contacts.segments.field')}
+                        autoFocus={ctx.added === rule.id}
+                        aria-label={t('contacts.segments.field', { n })}
                     >
                         <SelectValue />
                     </SelectTrigger>
@@ -123,6 +161,18 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                                 {fieldLabel(key)}
                             </SelectItem>
                         ))}
+                        {attributes.length > 0 && (
+                            <SelectGroup>
+                                <SelectLabel>
+                                    {t('contacts.detail.customFields')}
+                                </SelectLabel>
+                                {attributes.map((key) => (
+                                    <SelectItem key={key} value={ATTR + key}>
+                                        {key}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        )}
                     </SelectContent>
                 </Select>
                 <Select
@@ -136,7 +186,7 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                     }
                 >
                     <SelectTrigger
-                        className="w-48"
+                        className="w-auto max-w-full min-w-48"
                         aria-label={t('contacts.segments.condition', {
                             field: fieldLabel(rule.field),
                         })}
@@ -153,13 +203,26 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                         ))}
                     </SelectContent>
                 </Select>
-                <ValueInput
-                    rule={rule}
-                    ctx={ctx}
-                    invalid={!!problem}
-                    describedBy={problem ? errId : undefined}
-                    onChange={(value) => set({ value })}
-                />
+                {(shape !== 'none' || problem) && (
+                    <div className="min-w-48 flex-1 space-y-1">
+                        <ValueInput
+                            rule={rule}
+                            ctx={ctx}
+                            invalid={!!problem}
+                            describedBy={problem ? errId : undefined}
+                            onChange={(value) => set({ value })}
+                        />
+                        {problem && (
+                            <p
+                                id={errId}
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {problem}
+                            </p>
+                        )}
+                    </div>
+                )}
                 {rule.not && (
                     <Badge
                         variant="outline"
@@ -174,18 +237,13 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                         variant="ghost"
                         size="icon-sm"
                         className="ml-auto"
-                        aria-label={t('contacts.segments.removeRule')}
+                        aria-label={t('contacts.segments.removeRule', { n })}
                         onClick={() => ctx.change(rule.id, () => null)}
                     >
                         <X />
                     </Button>
                 )}
             </div>
-            {problem && (
-                <p id={errId} role="alert" className="text-sm text-destructive">
-                    {problem}
-                </p>
-            )}
         </li>
     );
 }
@@ -210,6 +268,78 @@ function ValueInput({
         'aria-describedby': describedBy,
         disabled: ctx.readOnly,
     };
+    const kind = fieldKind(rule.field);
+    if (kind === 'tag' && (shape === 'text' || shape === 'list')) {
+        const one = shape === 'text';
+        return (
+            <TagsInput
+                aria-label={t('contacts.segments.tagName')}
+                value={
+                    one
+                        ? rule.value
+                            ? [rule.value]
+                            : []
+                        : splitList(rule.value)
+                }
+                onChange={(l) => onChange(l.join(', '))}
+                suggestions={ctx.tags}
+                max={one ? 1 : MAX_VALUES}
+                existingOnly
+                disabled={ctx.readOnly}
+                invalid={invalid}
+                describedBy={describedBy}
+            />
+        );
+    }
+    if (kind === 'consent' && shape === 'text')
+        return (
+            <Select
+                value={rule.value || undefined}
+                disabled={ctx.readOnly}
+                onValueChange={onChange}
+            >
+                <SelectTrigger
+                    className="w-48"
+                    aria-label={t('consent.dialog.status')}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy}
+                >
+                    <SelectValue placeholder={t('contacts.segments.value')} />
+                </SelectTrigger>
+                <SelectContent>
+                    {CONSENT_STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                            {t(`consent.statuses.${s}`)}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        );
+    if (kind === 'consent' && shape === 'list') {
+        const chosen = splitList(rule.value);
+        return (
+            <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+                {CONSENT_STATUSES.map((s) => (
+                    <Label key={s} className="font-normal">
+                        <Checkbox
+                            checked={chosen.includes(s)}
+                            disabled={ctx.readOnly}
+                            onCheckedChange={(v) =>
+                                onChange(
+                                    CONSENT_STATUSES.filter((x) =>
+                                        x === s
+                                            ? v === true
+                                            : chosen.includes(x),
+                                    ).join(', '),
+                                )
+                            }
+                        />
+                        {t(`consent.statuses.${s}`)}
+                    </Label>
+                ))}
+            </div>
+        );
+    }
     switch (shape) {
         case 'none':
             return null;
@@ -281,10 +411,8 @@ function ValueInput({
         case 'list':
             return (
                 <Input
-                    className="min-w-48 flex-1"
                     aria-label={t('contacts.segments.values')}
                     placeholder={t('contacts.segments.values')}
-                    list={rule.field === 'tag' ? 'segment-tags' : undefined}
                     value={rule.value}
                     onChange={(e) => onChange(e.target.value)}
                     {...common}
@@ -293,15 +421,9 @@ function ValueInput({
         default:
             return (
                 <Input
-                    className="min-w-48 flex-1"
                     aria-label={t('contacts.segments.value')}
                     maxLength={200}
-                    list={rule.field === 'tag' ? 'segment-tags' : undefined}
-                    placeholder={
-                        rule.field === 'tag'
-                            ? t('contacts.segments.tagName')
-                            : t('contacts.segments.value')
-                    }
+                    placeholder={t('contacts.segments.value')}
                     value={rule.value}
                     onChange={(e) => onChange(e.target.value)}
                     {...common}
@@ -323,11 +445,13 @@ function GroupBox({
 }) {
     const set = (patch: Partial<GroupNode>) =>
         ctx.change(group.id, (n) => ({ ...(n as GroupNode), ...patch }));
-    const add = (node: TreeNode) =>
+    const add = (node: TreeNode) => {
+        ctx.onAdd(node);
         ctx.change(group.id, (n) => ({
             ...(n as GroupNode),
             rules: [...(n as GroupNode).rules, node],
         }));
+    };
     const t = useT();
     const problem = ctx.problems.get(group.id);
     // A nested group's rules sit one level deeper, within MAX_DEPTH.
@@ -473,6 +597,13 @@ function PreviewCard({
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
+                <p className="sr-only" role="status">
+                    {state.kind === 'ok' &&
+                        t('contacts.segments.matchCount', {
+                            count: state.data.count,
+                            formatted: fmt(state.data.count),
+                        })}
+                </p>
                 {state.kind === 'idle' && (
                     <p className="text-muted-foreground">
                         {t('contacts.segments.previewIdle')}
@@ -485,7 +616,7 @@ function PreviewCard({
                     <>
                         <p
                             className="text-3xl font-semibold tabular-nums"
-                            aria-live="polite"
+                            aria-hidden
                             data-testid="segment-count"
                         >
                             {fmt(data.count)}
@@ -493,7 +624,10 @@ function PreviewCard({
                         {data.sample.length > 0 ? (
                             <ul className="divide-y">
                                 {data.sample.map((c) => (
-                                    <li key={c.id} className="py-1.5">
+                                    <li
+                                        key={c.id}
+                                        className="py-1.5 wrap-anywhere"
+                                    >
                                         {canViewContacts ? (
                                             <Link
                                                 href={`/contacts/${c.id}`}
@@ -536,12 +670,14 @@ function PreviewCard({
 export function SegmentBuilder({
     segment,
     tags,
+    attributes,
     groups,
     canManage,
     canViewContacts,
 }: {
     segment?: Segment;
-    tags: string[];
+    tags: TagOption[];
+    attributes: string[];
     groups: Option[];
     canManage: boolean;
     canViewContacts: boolean;
@@ -572,6 +708,11 @@ export function SegmentBuilder({
     const { definition, paths } = useMemo(() => toDefinition(root), [root]);
     const json = JSON.stringify(definition);
     const rules = countRules(root);
+    const numbers = useMemo(
+        () => new Map(ruleIds(root).map((id, i) => [id, i + 1])),
+        [root],
+    );
+    const [added, setAdded] = useState<string | null>(null);
 
     const problems = useMemo(() => {
         const m = new Map(showLocal ? local : undefined);
@@ -623,9 +764,13 @@ export function SegmentBuilder({
     const ctx: Ctx = {
         readOnly,
         tags,
+        attributes,
         groups,
         problems,
         canAdd: rules < MAX_RULES,
+        numbers,
+        added,
+        onAdd: (node) => setAdded(ruleIds(node)[0] ?? null),
         change: (id, next) => {
             setApiProblem(null);
             setRoot((r) => updateNode(r, id, next));
@@ -674,11 +819,6 @@ export function SegmentBuilder({
             noValidate
             aria-label={t('contacts.segments.formLabel')}
         >
-            <datalist id="segment-tags">
-                {tags.map((tag) => (
-                    <option key={tag} value={tag} />
-                ))}
-            </datalist>
             <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
                 <div className="min-w-0 space-y-6">
                     <Card>
@@ -733,12 +873,14 @@ export function SegmentBuilder({
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            onClick={() =>
+                                            onClick={() => {
+                                                const rule = newRule();
+                                                ctx.onAdd(rule);
                                                 setRoot((r) => ({
                                                     ...r,
-                                                    rules: [newRule()],
-                                                }))
-                                            }
+                                                    rules: [rule],
+                                                }));
+                                            }}
                                         >
                                             <Plus />{' '}
                                             {t('contacts.segments.addRule')}

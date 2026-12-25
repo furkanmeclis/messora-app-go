@@ -15,6 +15,20 @@ const common: Messages['common'] = {
     skip: 'Omitir por ahora',
     finish: 'Finalizar',
     continue: 'Continuar',
+    guard: {
+        offline:
+            'Sin conexión, todavía no se ha enviado. Lo que ha escrito se conserva y se enviará al recuperar la conexión.',
+        offlinePage:
+            'Sin conexión. Lo que ha escrito se conserva; la página se actualizará al recuperar la conexión.',
+        onlinePage: 'Conexión recuperada.',
+        online: 'Conexión recuperada, enviando.',
+        title: 'Su sesión ha terminado',
+        body: 'Su última acción no se guardó; lo que ha escrito sigue en esta página. Inicie sesión en una pestaña nueva y vuelva aquí para enviarlo de nuevo.',
+        signIn: 'Iniciar sesión en otra pestaña',
+        retry: 'Enviar de nuevo',
+        discard: 'Descartar y salir',
+        notYet: 'Parece que aún no ha iniciado sesión con la misma cuenta.',
+    },
     delete: 'Eliminar',
     remove: 'Quitar',
     edit: 'Editar',
@@ -61,6 +75,7 @@ const common: Messages['common'] = {
     hour: 'Hora',
     minute: 'Minuto',
     selectDate: 'Elija una fecha',
+    selectDateTime: 'Elija fecha y hora',
     selectTime: 'Elija una hora',
     managedByEnv: 'Definido por una variable de entorno',
     managedByEnvHint:
@@ -92,5 +107,20 @@ const common: Messages['common'] = {
     appDescription: 'Plataforma de WhatsApp Business Cloud API',
     previousMonth: 'Mes anterior',
     nextMonth: 'Mes siguiente',
+    offline: {
+        title: 'Sin conexión',
+        body: 'No se ha perdido nada. Deje la página abierta: el cambio se guardará cuando vuelva la conexión.',
+    },
+    download: 'Descargar',
+    noAccess: {
+        title: 'Su rol no incluye esta página',
+        description:
+            'Si la necesita para su trabajo, pídasela a un propietario o administrador de su empresa.',
+    },
+    signedOut: {
+        title: 'Su sesión se ha cerrado',
+        body: 'No se ha perdido nada. Deje abierta esta página e inicie sesión de nuevo en otra pestaña; su cambio se guardará entonces.',
+        action: 'Iniciar sesión',
+    },
 };
 export default common;

@@ -155,7 +155,10 @@ test('the wizard review shows the pre-launch analysis', async ({ page }) => {
     );
     await expect(forecast).toContainText('Not enough history');
     await expect(forecast.getByTestId('forecast-cost')).toContainText(
-        'not in the rate card',
+        'Unknown',
+    );
+    await expect(forecast.getByTestId('forecast-cost')).toContainText(
+        'No price in the rate card for',
     );
     // The template's quick replies can be mapped.
     const map = page.getByTestId('reaction-map');
@@ -205,7 +208,9 @@ test('recipients filter and export', async ({ page }) => {
     const panel = page.getByRole('main').getByTestId('recipients-panel');
     await expect(panel.getByTestId('table-rows')).toContainText('of 4');
     await panel.getByTestId('recipients-status').click();
-    await page.getByRole('menuitemcheckbox', { name: 'Delivered' }).click();
+    await page
+        .getByRole('menuitemcheckbox', { name: 'Delivered', exact: true })
+        .click();
     await page.keyboard.press('Escape');
     await expect(panel.getByTestId('table-rows')).toContainText('of 2');
     await expect(panel.getByTestId('recipient-row')).toHaveCount(2);

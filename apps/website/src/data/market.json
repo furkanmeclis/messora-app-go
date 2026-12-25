@@ -36,6 +36,43 @@
    }
   }
  },
+ "ai-knowledge": {
+  "package": "ai-agents",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#6D28D9\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M31 22c-4-4-10-5-17-5v28c7 0 13 1 17 5 4-4 10-5 17-5V34\"/><path d=\"M31 22v28\"/><path d=\"M45 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "AI bilgi bankası",
+    "summary": "Yapay zekânıza web sitenizi, dosyalarınızı ve yanıtlarınızı verin.",
+    "description": "Yapay zekânızın bilmesi gerekenleri tek yerde toplayın: web siteniz, PDF, Word ve metin dosyalarınız, sorular ve verilmesini istediğiniz yanıtlar. Messora bunları okur, okuduğu metni size aynen gösterir ve web sitelerini istediğiniz sıklıkta yeniden okur. Seçtiğiniz AI profilleri bu içerikten yanıt verir; ekibiniz bir yanıtın hangi kaynağa dayandığını görür, yanıtlanamayan sorular da tek adımda yanıt ekleyebileceğiniz bir listede toplanır. Kaç kaynak, sayfa ve ne kadar metin tutabileceğiniz planınızdan gelir. AI ajanları eklentisi gerekir."
+   },
+   "en": {
+    "name": "AI knowledge base",
+    "summary": "Give your AI your website, files and answers.",
+    "description": "Collect what your AI should know in one place: your website, PDF, Word and text files, and questions with the answers you want given. Messora reads them, shows you exactly the text it read and reads websites again as often as you like. The AI profiles you choose answer from it, your team sees which source an answer used, and questions nobody has answered yet wait in a list where you add the answer in one step. How many sources, pages and how much text you can keep comes from your plan. Needs AI agents."
+   },
+   "de": {
+    "name": "KI-Wissensdatenbank",
+    "summary": "Geben Sie Ihrer KI Ihre Website, Dateien und Antworten.",
+    "description": "Sammeln Sie an einem Ort, was Ihre KI wissen soll: Ihre Website, PDF-, Word- und Textdateien sowie Fragen mit den gewünschten Antworten. Messora liest sie, zeigt Ihnen genau den gelesenen Text und liest Websites so oft neu, wie Sie möchten. Die gewählten KI-Profile antworten daraus, Ihr Team sieht, auf welcher Quelle eine Antwort beruht, und unbeantwortete Fragen warten in einer Liste, in der Sie die Antwort in einem Schritt ergänzen. Wie viele Quellen, Seiten und wie viel Text Sie speichern können, bestimmt Ihr Tarif. Benötigt KI-Agenten."
+   },
+   "fr": {
+    "name": "Base de connaissances IA",
+    "summary": "Donnez à votre IA votre site, vos fichiers et vos réponses.",
+    "description": "Réunissez au même endroit ce que votre IA doit savoir : votre site web, vos fichiers PDF, Word et texte, et des questions avec les réponses à donner. Messora les lit, vous montre exactement le texte lu et relit les sites aussi souvent que vous le souhaitez. Les profils IA que vous choisissez y puisent leurs réponses, votre équipe voit la source de chaque réponse, et les questions sans réponse attendent dans une liste où vous ajoutez la réponse en une étape. Le nombre de sources et de pages et la quantité de texte dépendent de votre forfait. Nécessite Agents IA."
+   },
+   "it": {
+    "name": "Base di conoscenza IA",
+    "summary": "Dai alla tua IA il tuo sito, i file e le risposte.",
+    "description": "Raccogli in un solo posto ciò che la tua IA deve sapere: il sito web, i file PDF, Word e di testo, e le domande con le risposte da dare. Messora li legge, ti mostra esattamente il testo letto e rilegge i siti con la frequenza che preferisci. I profili IA che scegli rispondono da questi contenuti, il tuo team vede su quale fonte si basa una risposta e le domande senza risposta restano in un elenco dove aggiungi la risposta in un solo passaggio. Il numero di fonti e pagine e la quantità di testo dipendono dal tuo piano. Richiede Agenti IA."
+   },
+   "es": {
+    "name": "Base de conocimiento de IA",
+    "summary": "Dale a tu IA tu web, tus archivos y tus respuestas.",
+    "description": "Reúne en un solo lugar lo que tu IA debe saber: tu sitio web, archivos PDF, Word y de texto, y preguntas con las respuestas que quieres dar. Messora los lee, te muestra exactamente el texto leído y vuelve a leer los sitios con la frecuencia que quieras. Los perfiles de IA que elijas responden con él, tu equipo ve en qué fuente se basa cada respuesta y las preguntas sin respuesta esperan en una lista donde añades la respuesta en un paso. El número de fuentes y páginas y la cantidad de texto dependen de tu plan. Requiere Agentes de IA."
+   }
+  }
+ },
  "mcp": {
   "package": null,
   "free": false,
@@ -672,8 +709,8 @@
   "text": {
    "tr": {
     "name": "WooCommerce",
-    "summary": "WooCommerce mağazalarınızın sipariş ve müşteri olayları WhatsApp otomasyonlarını başlatır; adımlar sipariş notu ve durumu yazar.",
-    "description": "Bir ya da birden fazla WooCommerce mağazası bağlayın. Yeni siparişler, durum değişiklikleri (hazırlanıyor, tamamlandı, kargoda …), ödenmemiş siparişler ve yeni müşteriler WhatsApp otomasyonlarınızı siparişin bilgileriyle başlatır; otomasyon adımları mağazada siparişe not ekleyebilir ya da siparişin durumunu değiştirebilir. Bağlantıyı mağazanızın yönetim panelinde onaylarsınız; Messora WordPress şifrenizi hiçbir zaman görmez.",
+    "summary": "WooCommerce mağazalarınızı bağlayın: sipariş olayları WhatsApp otomasyonlarını başlatır, yapay zekâ sipariş ve ürün sorularını yanıtlar.",
+    "description": "Bir ya da birden fazla WooCommerce mağazası bağlayın. Yeni siparişler, durum değişiklikleri (hazırlanıyor, tamamlandı, kargoda …), ödenmemiş siparişler ve yeni müşteriler WhatsApp otomasyonlarınızı siparişin bilgileriyle başlatır; otomasyon adımları mağazada siparişe not ekleyebilir ya da siparişin durumunu değiştirebilir. Bağlantıyı mağazanızın yönetim panelinde onaylarsınız; Messora WordPress şifrenizi hiçbir zaman görmez. Messora ürünlerinizi ve son siparişlerinizi de güncel tutar; izin verirseniz yapay zekâ müşterinin kendi siparişi, fiyatlar ve stok hakkındaki sorularını yanıtlayabilir.",
     "points": [
      "sipariş oluşturuldu",
      "sipariş durumu değişti",
@@ -685,8 +722,8 @@
    },
    "en": {
     "name": "WooCommerce",
-    "summary": "Order and customer events from your WooCommerce stores start WhatsApp automations; steps write order notes and statuses back.",
-    "description": "Connect one or more WooCommerce stores. New orders, status changes (processing, completed, shipped …), unpaid orders and new customers start your WhatsApp automations with the order's details, and automation steps can add an order note or change an order's status in the store. You approve the connection in your store's admin; Messora never sees your WordPress password.",
+    "summary": "Connect your WooCommerce stores: order events start WhatsApp automations, and the AI answers questions about orders and products.",
+    "description": "Connect one or more WooCommerce stores. New orders, status changes (processing, completed, shipped …), unpaid orders and new customers start your WhatsApp automations with the order's details, and automation steps can add an order note or change an order's status in the store. You approve the connection in your store's admin; Messora never sees your WordPress password. Messora also keeps your products and recent orders up to date, so the AI can answer a customer's questions about their own order, prices and stock when you allow it.",
     "points": [
      "order created",
      "order status changed",
@@ -698,8 +735,8 @@
    },
    "de": {
     "name": "WooCommerce",
-    "summary": "Bestell- und Kundenereignisse Ihrer WooCommerce-Shops starten WhatsApp-Automationen; Schritte schreiben Bestellnotizen und -status zurück.",
-    "description": "Verbinden Sie einen oder mehrere WooCommerce-Shops. Neue Bestellungen, Statuswechsel (in Bearbeitung, abgeschlossen, versendet …), unbezahlte Bestellungen und neue Kunden starten Ihre WhatsApp-Automationen mit den Daten der Bestellung, und Automationsschritte können eine Bestellnotiz hinzufügen oder den Status einer Bestellung im Shop ändern. Sie bestätigen die Verbindung im Adminbereich Ihres Shops; Messora sieht Ihr WordPress-Passwort nie.",
+    "summary": "Verbinden Sie Ihre WooCommerce-Shops: Bestellereignisse starten WhatsApp-Automationen, und die KI beantwortet Fragen zu Bestellungen und Produkten.",
+    "description": "Verbinden Sie einen oder mehrere WooCommerce-Shops. Neue Bestellungen, Statuswechsel (in Bearbeitung, abgeschlossen, versendet …), unbezahlte Bestellungen und neue Kunden starten Ihre WhatsApp-Automationen mit den Daten der Bestellung, und Automationsschritte können eine Bestellnotiz hinzufügen oder den Status einer Bestellung im Shop ändern. Sie bestätigen die Verbindung im Adminbereich Ihres Shops; Messora sieht Ihr WordPress-Passwort nie. Messora hält außerdem Ihre Produkte und die letzten Bestellungen aktuell, damit die KI, wenn Sie es erlauben, Fragen des Kunden zu seiner eigenen Bestellung, zu Preisen und zum Bestand beantworten kann.",
     "points": [
      "Bestellung erstellt",
      "Bestellstatus geändert",
@@ -711,8 +748,8 @@
    },
    "fr": {
     "name": "WooCommerce",
-    "summary": "Les commandes et clients de vos boutiques WooCommerce déclenchent des automatisations WhatsApp ; des étapes écrivent notes et statuts de commande.",
-    "description": "Connectez une ou plusieurs boutiques WooCommerce. Les nouvelles commandes, les changements de statut (en cours, terminée, expédiée …), les commandes impayées et les nouveaux clients déclenchent vos automatisations WhatsApp avec les détails de la commande, et des étapes peuvent ajouter une note à la commande ou modifier son statut dans la boutique. Vous approuvez la connexion dans l’administration de votre boutique ; Messora ne voit jamais votre mot de passe WordPress.",
+    "summary": "Connectez vos boutiques WooCommerce : les commandes déclenchent des automatisations WhatsApp et l’IA répond sur les commandes et les produits.",
+    "description": "Connectez une ou plusieurs boutiques WooCommerce. Les nouvelles commandes, les changements de statut (en cours, terminée, expédiée …), les commandes impayées et les nouveaux clients déclenchent vos automatisations WhatsApp avec les détails de la commande, et des étapes peuvent ajouter une note à la commande ou modifier son statut dans la boutique. Vous approuvez la connexion dans l’administration de votre boutique ; Messora ne voit jamais votre mot de passe WordPress. Messora tient aussi à jour vos produits et vos commandes récentes, afin que l’IA puisse, si vous l’autorisez, répondre aux questions d’un client sur sa propre commande, les prix et le stock.",
     "points": [
      "commande créée",
      "statut de commande modifié",
@@ -724,8 +761,8 @@
    },
    "it": {
     "name": "WooCommerce",
-    "summary": "Ordini e clienti dei tuoi negozi WooCommerce avviano automazioni WhatsApp; i passaggi scrivono note e stati degli ordini.",
-    "description": "Collega uno o più negozi WooCommerce. Nuovi ordini, cambi di stato (in lavorazione, completato, spedito …), ordini non pagati e nuovi clienti avviano le tue automazioni WhatsApp con i dettagli dell’ordine, e i passaggi delle automazioni possono aggiungere una nota all’ordine o cambiarne lo stato nel negozio. Approvi la connessione nell’amministrazione del negozio; Messora non vede mai la tua password di WordPress.",
+    "summary": "Collega i tuoi negozi WooCommerce: gli ordini avviano automazioni WhatsApp e l’IA risponde alle domande su ordini e prodotti.",
+    "description": "Collega uno o più negozi WooCommerce. Nuovi ordini, cambi di stato (in lavorazione, completato, spedito …), ordini non pagati e nuovi clienti avviano le tue automazioni WhatsApp con i dettagli dell’ordine, e i passaggi delle automazioni possono aggiungere una nota all’ordine o cambiarne lo stato nel negozio. Approvi la connessione nell’amministrazione del negozio; Messora non vede mai la tua password di WordPress. Messora tiene aggiornati anche i tuoi prodotti e gli ordini recenti, così l’IA, se lo consenti, può rispondere alle domande del cliente sul proprio ordine, sui prezzi e sulle scorte.",
     "points": [
      "ordine creato",
      "stato dell’ordine cambiato",
@@ -737,8 +774,8 @@
    },
    "es": {
     "name": "WooCommerce",
-    "summary": "Los pedidos y clientes de tus tiendas WooCommerce inician automatizaciones de WhatsApp; los pasos escriben notas y estados de pedido.",
-    "description": "Conecta una o varias tiendas WooCommerce. Los pedidos nuevos, los cambios de estado (procesando, completado, enviado …), los pedidos sin pagar y los clientes nuevos inician tus automatizaciones de WhatsApp con los datos del pedido, y los pasos de automatización pueden añadir una nota al pedido o cambiar su estado en la tienda. Apruebas la conexión en la administración de tu tienda; Messora nunca ve tu contraseña de WordPress.",
+    "summary": "Conecta tus tiendas WooCommerce: los pedidos inician automatizaciones de WhatsApp y la IA responde preguntas sobre pedidos y productos.",
+    "description": "Conecta una o varias tiendas WooCommerce. Los pedidos nuevos, los cambios de estado (procesando, completado, enviado …), los pedidos sin pagar y los clientes nuevos inician tus automatizaciones de WhatsApp con los datos del pedido, y los pasos de automatización pueden añadir una nota al pedido o cambiar su estado en la tienda. Apruebas la conexión en la administración de tu tienda; Messora nunca ve tu contraseña de WordPress. Messora también mantiene al día tus productos y los pedidos recientes, para que la IA, si lo permites, pueda responder a las preguntas del cliente sobre su propio pedido, los precios y las existencias.",
     "points": [
      "pedido creado",
      "estado del pedido cambiado",
@@ -821,6 +858,43 @@
     "name": "Bienvenida a clientes nuevos",
     "summary": "Da la bienvenida a quien te escribe por primera vez y lo etiqueta como cliente nuevo.",
     "description": "Envía un breve mensaje de bienvenida a quien te escribe por primera vez y le añade la etiqueta \"Cliente nuevo\". La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-outside-hours": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#4F46E5\"/><circle cx=\"32\" cy=\"32\" r=\"16\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\"/><path d=\"M32 22v10l7 5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Çalışma saatleri dışında yanıt",
+    "summary": "Mesai dışında yazan müşteriye, ne zaman döneceğinizi söyler.",
+    "description": "Çalışma saatleriniz dışında yazan müşteriye, ne zaman döneceğinizi söyleyen kısa bir yanıt gönderir. Saatler hafta içi 09.00–18.00 olarak hazır gelir; aynı kişiye 4 saatte bir kezden fazla gitmez. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Answer outside working hours",
+    "summary": "Tells customers who write after hours when you will get back to them.",
+    "description": "Answers customers who write outside your working hours and tells them when you will get back to them. The hours are filled in as weekdays, 9:00 to 18:00; the same person gets the answer at most once in 4 hours. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Antwort außerhalb der Arbeitszeiten",
+    "summary": "Sagt Kunden, die nach Feierabend schreiben, wann Sie sich melden.",
+    "description": "Antwortet Kunden, die außerhalb Ihrer Arbeitszeiten schreiben, und sagt ihnen, wann Sie sich melden. Vorausgefüllt sind Montag bis Freitag, 9:00 bis 18:00 Uhr; dieselbe Person erhält die Antwort höchstens einmal in 4 Stunden. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Réponse en dehors des heures d'ouverture",
+    "summary": "Dit aux clients qui écrivent après la fermeture quand vous leur répondrez.",
+    "description": "Répond aux clients qui écrivent en dehors de vos heures d'ouverture et leur dit quand vous reviendrez vers eux. Les horaires sont préremplis du lundi au vendredi, de 9 h à 18 h ; la même personne reçoit la réponse au plus une fois toutes les 4 heures. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Risposta fuori orario",
+    "summary": "Dice a chi scrive dopo la chiusura quando risponderai.",
+    "description": "Risponde ai clienti che scrivono fuori dal tuo orario di lavoro e dice quando li ricontatterai. L'orario è già impostato dal lunedì al venerdì, dalle 9:00 alle 18:00; la stessa persona riceve la risposta al massimo una volta ogni 4 ore. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Respuesta fuera del horario",
+    "summary": "Dice a quien escribe tras el cierre cuándo le contestarás.",
+    "description": "Responde a los clientes que escriben fuera de tu horario y les dice cuándo les contestarás. El horario viene rellenado de lunes a viernes, de 9:00 a 18:00; la misma persona recibe la respuesta como máximo una vez cada 4 horas. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
    }
   }
  },

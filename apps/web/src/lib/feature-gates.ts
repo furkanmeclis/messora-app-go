@@ -195,11 +195,13 @@ const LOCK_BY_STATE: Readonly<Record<string, string>> = {
  * extension points to its Market page with a text for the extension's
  * state in the workspace (states: /me tenant.plan.extensions; unknown
  * means not installed, a locked but "active" one is not given by the
- * plan). The other features keep "Upgrade plan".
+ * plan; inPlan: whether the workspace's catalogue plan includes it). The
+ * other features keep "Upgrade plan".
  */
 export function lockFor(
     feature: string,
     states?: Readonly<Record<string, string>> | null,
+    inPlan = true,
 ): Lock {
     const key = extensionOf(feature);
     if (!key)
@@ -209,7 +211,9 @@ export function lockFor(
             label: 'gates.upgrade',
             text: 'gates.existing',
         };
-    const raw = states?.[key] ?? 'not_installed';
+    const known = states?.[key] ?? 'not_installed';
+    // Not installed and not in the plan: "install it" would mislead.
+    const raw = known === 'not_installed' && !inPlan ? 'not_entitled' : known;
     const state = Object.hasOwn(LOCK_BY_STATE, raw) ? raw : 'not_entitled';
     return {
         market: true,
@@ -251,6 +255,25 @@ export function locksFor(
         if (f) out[id] = f;
     }
     return out;
+}
+
+/**
+ * How a feature stands on the plan page: 'on'; 'available' when the plan
+ * includes it but its Market extension is not active in the workspace
+ * (GET /plan reports only what is active); 'off' when the plan lacks it.
+ * included: the current plan's switches in the catalogue.
+ */
+export function featureStanding(
+    feature: string,
+    on: boolean | undefined,
+    included?: Readonly<Partial<Record<string, boolean>>> | null,
+    states?: Readonly<Record<string, string>> | null,
+): 'on' | 'available' | 'off' {
+    if (on) return 'on';
+    const key = extensionOf(feature);
+    if (!key || !included?.[feature] || states?.[key] === 'not_entitled')
+        return 'off';
+    return 'available';
 }
 
 type CatalogPlanLike = {

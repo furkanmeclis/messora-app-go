@@ -16,7 +16,7 @@ const apiKeys: Messages['apiKeys'] = {
     base: {
         title: 'Il Suo indirizzo API',
         description:
-            'Ogni spazio di lavoro ha un proprio indirizzo API. Le chiavi di questo spazio di lavoro funzionano solo qui; a qualsiasi altro indirizzo rispondono 401.',
+            'Invii le richieste a questo indirizzo. Una chiave apre solo questo spazio di lavoro; all’indirizzo di un’altra azienda risponde 401.',
         copy: 'Copia URL di base',
         copied: 'URL di base copiato',
         sample: 'Provi una chiave',
@@ -47,6 +47,9 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'knowledge.read': 'Vedere la base di conoscenza IA',
+        'knowledge.manage':
+            'Aggiungere, aggiornare ed eliminare fonti della base di conoscenza IA',
         'iys.read':
             'Vedere impostazioni İYS, comunicazioni di opposizione e controlli dei modelli',
         'iys.manage':
@@ -116,8 +119,16 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.transfer': 'Trasferire conversazioni tra reparti',
         'conversations.route':
             'Scegliere il reparto di una conversazione (il tuo sistema)',
+        'commerce.read': 'Vedere i negozi e gli ordini dei clienti',
         'tickets.read': 'Vedere i ticket',
         'tickets.manage': 'Creare e modificare ticket',
+        templates: {
+            create: 'Creare modelli; senza diritti di titolare o amministratore attendono l’approvazione',
+        },
     },
+    revokeOneTitle: 'Revocare la chiave API «{name}»?',
+    revokeOneText:
+        'Ogni programma che usa questa chiave smette subito di funzionare. L’operazione non si può annullare. Ultimo utilizzo: {used}.',
+    neverUsed: 'mai',
 };
 export default apiKeys;

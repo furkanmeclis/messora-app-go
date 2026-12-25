@@ -17,6 +17,10 @@ import {
     triggerTitle,
     newStep,
     pendingSetup,
+    placeholderLabel,
+    PLACEHOLDERS,
+    CONDITION_FIELDS,
+    suggestedCooldown,
     stepFromApi,
     stepProblems,
     stepToApi,
@@ -24,8 +28,14 @@ import {
     triggerFromApi,
     triggerProblems,
     triggerToApi,
+    unknownPlaceholder,
     type EditorStep,
 } from './model.ts';
+import automations from '../../../i18n/messages/en/automations.ts';
+import { createTranslator } from '../../../i18n/translate.ts';
+import type { AutomationStep } from '../../../lib/types.ts';
+
+const en = createTranslator({ automations } as never, 'en') as typeof t;
 
 // Messages are not needed: keys stand in for them.
 const t = ((key: string) => key) as unknown as Parameters<
@@ -547,4 +557,67 @@ test('AI and HTTP steps are locked while their extension is not active', () => {
     );
     assert.equal(lockedStep('add_tag', states), null);
     assert.equal(lockedStep('ai_auto_reply', undefined), null);
+});
+
+test('a working-hours condition keeps its hours and needs valid ones', () => {
+    const value = '{"mon":[{"start":"09:00","end":"18:00"}]}';
+    const raw = {
+        id: 'c1',
+        type: 'condition',
+        if: { field: 'message.outside_hours', operator: 'is_true', value },
+    };
+    const s = stepFromApi(raw, 'c1');
+    assert.deepEqual(stepToApi(s).if, raw.if);
+    assert.deepEqual(fields(s), []);
+    assert.deepEqual(fields({ ...s, if: { ...s.if!, value: '{}' } }), [
+        'if.value',
+    ]);
+    // The hours themselves are not part of the one-line summary.
+    assert.ok(!summarizeStep(s, t).includes('09:00'));
+});
+
+test('a placeholder no run fills in is a problem', () => {
+    const reply = (text: string) => ({ ...newStep('reply'), text });
+    assert.deepEqual(fields(reply('Hi {{first_name}} {{attr:city}}')), []);
+    assert.deepEqual(fields(reply('Hi {{contact.name}}')), ['text']);
+    assert.equal(
+        unknownPlaceholder('{{ name }} {{firstname}}'),
+        '{{firstname}}',
+    );
+});
+
+test('a fixed answer to any message waits an hour per person', () => {
+    const reply = { type: 'reply', text: 'Hi' } as const;
+    const branch = (field: string, then: unknown[]) =>
+        ({
+            type: 'condition',
+            if: { field, operator: 'is_true' },
+            then,
+        }) as unknown as AutomationStep;
+    const any = (...steps: AutomationStep[]) =>
+        suggestedCooldown('message_received', 'any', steps);
+    assert.equal(any(reply), 3600);
+    assert.equal(any({ type: 'add_tag', tag: 'a' }), 0);
+    assert.equal(any(branch('message.outside_hours', [reply])), 3600);
+    // What the message says chooses the answer.
+    assert.equal(any(branch('message.body', [reply])), 0);
+    assert.equal(any(branch('var.intent', [reply])), 0);
+    // The AI answers every message anew.
+    assert.equal(any(reply, { type: 'ai_auto_reply' }), 0);
+    assert.equal(suggestedCooldown('message_received', 'contains', [reply]), 0);
+    assert.equal(suggestedCooldown('contact_created', 'any', [reply]), 0);
+});
+
+test('the insert menu names every value', () => {
+    for (const p of PLACEHOLDERS)
+        assert.doesNotMatch(placeholderLabel(p, en), /[{}]|automations\./, p);
+    assert.equal(placeholderLabel('{{name}}', en), 'Customer’s name');
+    assert.equal(placeholderLabel('{{var2}}', en), 'Variable 2');
+});
+
+test('conditions about the message come first', () => {
+    assert.deepEqual(
+        CONDITION_FIELDS.slice(0, 3).map((f) => f.value),
+        ['message.body', 'message.outside_hours', 'message.type'],
+    );
 });

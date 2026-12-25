@@ -3,8 +3,6 @@ const insights = {
     kpi: {
         contacts: 'Contacts',
         newThisMonth: '+{count} in 30 days',
-        reachable: 'Reachable',
-        optedOut: '{count} opted out',
         active: 'Active (30 days)',
         active7: '{count} this week',
         delivery: 'Delivery rate',
@@ -13,6 +11,8 @@ const insights = {
         ofSent: 'of {count} sent',
         ofDelivered: 'of {count} delivered',
         ofMessaged: '{count} of {total} contacts',
+        marketing: 'Can get marketing',
+        refused: '{count} refused marketing',
     },
     activity: {
         title: 'Activity',

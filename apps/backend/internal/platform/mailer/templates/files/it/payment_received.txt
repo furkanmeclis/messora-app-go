@@ -1,0 +1,9 @@
+{{define "subject"}}Pagamento ricevuto: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}Grazie per il Suo pagamento di {{money .D.Amount}}.{{end}}
+{{define "title"}}Pagamento ricevuto{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}Il Suo pagamento è arrivato. Grazie.
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo" (money .D.Amount) "Data di pagamento" (date .D.PaidAt) "Metodo di pagamento" (method .D.Method))}}
+Trova la fattura e la ricevuta qui:
+{{.D.InvoiceURL}}
+{{end}}

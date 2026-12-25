@@ -12,7 +12,14 @@ export type SendOptions = {
 
 export type Sent<T> =
     | { ok: true; data: T }
-    | { ok: false; status: number; message?: string; aborted?: boolean };
+    | {
+          ok: false;
+          status: number;
+          message?: string;
+          /** The code of the error's first detail. */
+          detail?: string;
+          aborted?: boolean;
+      };
 
 export function sendFile<T>(
     url: string,
@@ -42,7 +49,10 @@ export function sendFile<T>(
                 onProgress?.(e.loaded / e.total);
         };
         xhr.onload = () => {
-            type Body = { data?: T; error?: { message?: string } } | null;
+            type Body = {
+                data?: T;
+                error?: { message?: string; details?: { code?: string }[] };
+            } | null;
             const body = ((): Body => {
                 try {
                     return JSON.parse(xhr.responseText) as Body;
@@ -57,6 +67,7 @@ export function sendFile<T>(
                     ok: false,
                     status: xhr.status,
                     message: body?.error?.message,
+                    detail: body?.error?.details?.[0]?.code,
                 });
             }
         };

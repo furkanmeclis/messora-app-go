@@ -5,8 +5,6 @@ const insights: Messages['insights'] = {
     kpi: {
         contacts: 'Kontakte',
         newThisMonth: '+{count} in 30 Tagen',
-        reachable: 'Erreichbar',
-        optedOut: '{count} abgemeldet',
         active: 'Aktiv (30 Tage)',
         active7: '{count} diese Woche',
         delivery: 'Zustellrate',
@@ -15,6 +13,8 @@ const insights: Messages['insights'] = {
         ofSent: 'von {count} gesendeten',
         ofDelivered: 'von {count} zugestellten',
         ofMessaged: '{count} von {total} Kontakten',
+        marketing: 'Darf Marketing erhalten',
+        refused: '{count} haben Marketing abgelehnt',
     },
     activity: {
         title: 'Aktivität',

@@ -1145,17 +1145,17 @@ func (q *Queries) RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error
 	return name, err
 }
 
-const revokeInvitation = `-- name: RevokeInvitation :execrows
+const revokeInvitation = `-- name: RevokeInvitation :one
 UPDATE user_invitations SET revoked_at = now()
 WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL
+RETURNING email
 `
 
-func (q *Queries) RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, revokeInvitation, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) RevokeInvitation(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, revokeInvitation, id)
+	var email string
+	err := row.Scan(&email)
+	return email, err
 }
 
 const revokeSession = `-- name: RevokeSession :execrows

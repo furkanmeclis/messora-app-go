@@ -51,12 +51,15 @@ export function GeneralForm({
     const router = useRouter();
     const [saved, setSaved] = useState(() => pick(settings));
     const [v, setV] = useState(saved);
+    const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, start] = useTransition();
     const locked = (f: keyof Values) => settings.locked.includes(f);
     const badge = (f: keyof Values) =>
         locked(f) ? <LockedBadge field={f} /> : null;
-    const set = <K extends keyof Values>(k: K, val: Values[K]) =>
+    const set = <K extends keyof Values>(k: K, val: Values[K]) => {
         setV((p) => ({ ...p, [k]: val }));
+        setErrors((e) => ({ ...e, [k]: '' }));
+    };
 
     const changed = (Object.keys(v) as (keyof Values)[]).filter(
         (k) => v[k] !== saved[k] && !locked(k),
@@ -64,7 +67,8 @@ export function GeneralForm({
     const save = () =>
         start(async () => {
             const patch = Object.fromEntries(changed.map((k) => [k, v[k]]));
-            const r = await saveSettingsAction(patch);
+            const r = await saveSettingsAction(patch, undefined, saved);
+            setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
             if (notify(r)) {
                 setSaved(pick(r.data));
                 setV(pick(r.data));
@@ -88,6 +92,7 @@ export function GeneralForm({
                     <Row
                         label={t('settings.general.organizationName')}
                         hint={t('settings.general.organizationHint')}
+                        error={errors.organization_name}
                         badge={badge('organization_name')}
                         htmlFor="organization_name"
                     >
@@ -95,6 +100,9 @@ export function GeneralForm({
                             id="organization_name"
                             value={v.organization_name}
                             maxLength={120}
+                            aria-invalid={
+                                errors.organization_name ? true : undefined
+                            }
                             disabled={readOnly || locked('organization_name')}
                             onChange={(e) =>
                                 set('organization_name', e.target.value)

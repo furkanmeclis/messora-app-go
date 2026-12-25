@@ -131,11 +131,7 @@ function CampaignRow({
                 })
               : null;
     const pace = [
-        c.send_rate
-            ? t('overview.ops.campaigns.perSecond', {
-                  rate: formatRate(numbers, c.send_rate),
-              })
-            : null,
+        c.send_rate ? formatRate(t, numbers, c.send_rate) : null,
         c.eta_seconds != null
             ? t('overview.home.cards.left', {
                   time: formatDuration(t, c.eta_seconds),

@@ -15,6 +15,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Çok fazla başarısız deneme. Daha sonra tekrar deneyin.',
     API_KEY_INVALID: 'API anahtarı geçersiz.',
     CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
+    CAMPAIGN_CHANGED:
+        'Siz bakarken başka biri bu kampanyayı değiştirdi. Sayfayı yenileyip yeni halini kontrol edin; hiçbir şey gönderilmedi.',
     CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
     CAPTCHA_FAILED: 'İnsan olduğunuzu doğrulayamadık. Lütfen tekrar deneyin.',
     CHANNEL_FORBIDDEN: 'Bu kanalı kullanamazsınız.',
@@ -75,6 +77,18 @@ const errors: Messages['errors'] = {
     PLATFORM_ADMIN_EXISTS: 'Bu hesap zaten platform yöneticisi.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Bu adresi kullanan bir hesap yok. Kişi önce kayıt olur, sonra onu buradan eklersiniz.',
+    CONTACT_OPTED_OUT:
+        'Bu kişi bu tür mesajları almak istemediğini bildirdi; mesaj gönderilemez.',
+    MARKETING_STOPPED:
+        'Müşteri, işletmenizin pazarlama mesajlarını WhatsApp’ta durdurdu.',
+    CONTACT_UNDELIVERABLE:
+        'Meta bu numaraya mesaj iletemedi. Müşteri yeniden yazana kadar mesaj gönderilmez.',
+    OPT_OUT_REQUESTED:
+        'Müşteri mesaj almak istemediğini yazdı. Önce bu isteği onaylayın ya da kaldırın.',
+    CONSENT_UNKNOWN:
+        'İzin ayarlarınız, izin durumu bilinmeyen kişilere pazarlama mesajı gönderilmesine izin vermiyor.',
+    BLOCKED_BY_CONSENT:
+        'Kişinin izin durumu bu mesajın gönderilmesine izin vermiyor.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',
     RECIPIENT_OPTED_OUT: 'Alıcı bu müşterinin mesajlarını almayı reddetti.',
     REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',
@@ -114,7 +128,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Bu taslak için zaten karar verildi.',
     AI_DISABLED:
         'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
-    AI_NOT_CONFIGURED: 'Yapay zekâ ayarlanmamış: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI şu anda yanıt veremiyor. Daha sonra yeniden deneyin; sürerse desteğe yazın.',
     AI_RATE_LIMITED:
         'Yapay zekâ sağlayıcısı istekleri sınırlıyor. Biraz sonra tekrar deneyin.',
     AI_QUOTA_EXCEEDED:
@@ -346,6 +361,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Bu adres zaten bağlı.',
     SINGLE_CONNECTION:
         'Bu eklenti tek bir hesap bağlar; önce mevcut bağlantıyı kaldırın.',
+    STORE_NOT_CONNECTED:
+        'Mağazanın bağlantısı etkin değil. Önce bağlantıyı denetleyin.',
     CONNECTION_PENDING: 'Bağlantı, diğer hizmette onay bekliyor.',
     TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
     UNEXPECTED_RESPONSE:
@@ -385,16 +402,19 @@ const errors: Messages['errors'] = {
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
     ROUTING_NOT_PENDING: 'Konuşma artık yönlendirme beklemiyor.',
     DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
-    CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
+    CONVERSATION_TAKEN: 'Bu konuşmayı başka biri aldı.',
     DEPARTMENT_IN_USE:
-        'Departman görüşme ya da talep barındırdı; bunun yerine arşivleyin.',
+        'Departman konuşma ya da talep barındırdı; bunun yerine arşivleyin.',
     IYS_EXTENSION_REQUIRED:
         'Türkiye (+90) numaralarına pazarlama şablonu için İYS eklentisi ya da kayıtlı pazarlama izni gerekir. İYS’yi (ücretsiz) kurun ya da yalnızca izin verenlere gönderin.',
+    KNOWLEDGE_READING: 'Bu kaynak zaten okunuyor.',
     IYS_REFUSED: 'İYS’ye göre bu numara pazarlama mesajlarını reddetmiş (RET).',
     IYS_UNAVAILABLE:
         'İYS’ye ulaşılamadığı için pazarlama mesajı gönderilmedi. Biraz sonra yeniden deneyin.',
     IYS_NOT_CONFIGURED: 'Önce İYS entegratörünüzü seçip bilgilerini girin.',
     IYS_NOT_EXEMPT: 'Bu şirket İYS zorunluluğundan muaf değil.',
     IYS_REPORT_STATE: 'Bu İYS bildirimi artık değiştirilemez.',
+    AUTOMATION_CHANGED:
+        'Bu otomasyon siz düzenlerken başka biri tarafından ya da başka bir sekmede değiştirildi. Değişiklikleriniz kaydedilmedi; sayfayı yenileyip yeniden yapın.',
 };
 export default errors;

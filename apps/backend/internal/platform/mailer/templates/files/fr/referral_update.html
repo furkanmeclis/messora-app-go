@@ -1,0 +1,10 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} crédits IA{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} jours d’essai supplémentaires{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} pendant {{.D.Days}} jours{{else if eq .D.RewardKind "extension"}}{{if .D.Off}}{{.D.Off}} de réduction sur {{.D.FeatureIn "fr"}}{{else}}{{.D.FeatureIn "fr"}} sans frais{{end}}{{if gt .D.Months 0}} pendant {{.D.Months}} {{if eq .D.Months 1}}mois{{else}}mois{{end}}{{end}}{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}mois{{else}}mois{{end}} {{if eq .D.Months 1}}offert{{else}}offerts{{end}}{{else}}{{.D.Days}} jours offerts{{end}}{{end}}
+{{define "content"}}
+{{if eq .D.Stage "joined"}}<p {{ui "p"}}>Bonne nouvelle : une entreprise s’est inscrite avec le lien d’invitation {{with .C.TenantName}}de l’espace de travail <strong>{{.}}</strong>{{else}}de votre espace de travail{{end}}.</p>
+<p {{ui "p"}}>Elle comptera pour vos récompenses dès qu’elle aura payé sa première période{{if gt .D.HoldDays 0}} et que {{.D.HoldDays}} jours se seront écoulés{{end}}.</p>
+{{template "rows" (rows "Entreprise invitée" .D.Company)}}
+{{else}}<p {{ui "p"}}>Merci de recommander Messora. {{.D.Referrals}} {{if eq .D.Referrals 1}}entreprise que vous avez invitée paie{{else}}entreprises que vous avez invitées paient{{end}} désormais pour Messora. {{with .C.TenantName}}L’espace de travail <strong>{{.}}</strong>{{else}}Votre espace de travail{{end}} obtient une récompense : <strong>{{template "reward" .}}</strong>.</p>
+{{template "rows" (rows "Parrainages payants" (printf "%d" .D.Referrals) "Crédits valables jusqu’au" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Fonctionnalité active jusqu’au" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Votre période se termine le" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}
+{{template "button" (dict "URL" .D.PanelURL "Label" "Ouvrir les parrainages")}}
+{{end}}

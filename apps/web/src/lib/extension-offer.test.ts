@@ -7,6 +7,7 @@ import {
     defaultSelection,
     headlinePrice,
     money,
+    needsHigherPlan,
     offerBadge,
     rightSource,
     subtotal,
@@ -61,6 +62,17 @@ test('a hidden extension shows "on a higher plan" and cannot be bought', () => {
     assert.deepEqual(offerBadge(false, o), { kind: 'upgrade' });
     assert.equal(canBuy(o), false);
     assert.equal(trialOffer(o), null);
+});
+
+test('sold without a price: another plan is the only way', () => {
+    const o = offer({ included_in: ['growth', 'pro'] });
+    assert.equal(needsHigherPlan(o), true);
+    assert.deepEqual(offerBadge(false, o), { kind: 'upgrade' });
+    const priced = offer({ ...o, price: monthly('30.00') });
+    assert.equal(needsHigherPlan(priced), false);
+    const trial = offer({ ...o, trial_days: 14, trial_available: true });
+    assert.equal(needsHigherPlan(trial), false);
+    assert.equal(needsHigherPlan(offer()), false);
 });
 
 test('badges: included, free, owned, purchasable with its price', () => {

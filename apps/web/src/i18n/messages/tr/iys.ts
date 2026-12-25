@@ -80,6 +80,16 @@ const iys: Messages['iys'] = {
         addPhrases: 'Önerilen Türkçe ifadeleri ekle',
         phrasesAdded: 'İfadeler durdurma kelimelerinize eklendi',
         openConsent: 'İzin ayarlarını aç',
+        testErrors: {
+            not_configured:
+                'önce İYS entegratörünüzü seçin, erişim bilgilerini girin ve kaydedin.',
+            auth: 'entegratör erişim bilgilerini kabul etmedi, API erişimi kapalı ya da İYS markası etkin değil.',
+            rate_limited:
+                'entegratör çok sık istek aldığını bildirdi; bir dakika sonra yeniden deneyin.',
+            invalid:
+                'entegratör isteği kabul etmedi; İYS kodunu ve marka kodunu kontrol edin.',
+            other: 'entegratöre ulaşılamadı; daha sonra yeniden deneyin.',
+        },
     },
     field: {
         api_key: 'API anahtarı',
@@ -156,9 +166,9 @@ const iys: Messages['iys'] = {
         unconsented: '{n} tanesinin kayıtlı pazarlama izni yok.',
         checked:
             'İYS: {ret} ret (atlanır), {unknown} kayıtsız (uyarıyla gönderilir), {unavailable} kampanya başlarken sorulur.',
-        consentedOnly: 'Yalnızca izin verenlere gönder',
+        consentedOnly: 'Yalnızca izni kayıtlı olanlara gönder',
         consentedOnlyHint:
-            'Kayıtlı pazarlama izni olmayan Türkiye numaraları atlanır.',
+            'İzni kayıtlı olmayan {n} Türkiye numarası atlanır. Seçmezseniz onlara da gönderilir.',
         gateNeeded:
             'Seçim yapana kadar başlatma burada durur: İYS’yi kurun ya da yalnızca izin verenlere gönderin.',
         choose: 'Seç',

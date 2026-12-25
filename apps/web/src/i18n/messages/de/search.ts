@@ -8,6 +8,7 @@ const search: Messages['search'] = {
         'Der Datensatz wurde nicht gefunden. Er wurde möglicherweise gelöscht oder Sie haben keinen Zugriff darauf.',
     sections: {
         recent: 'Letzte Suchen',
+        best: 'Bester Treffer',
         contacts: 'Kontakte',
         conversations: 'Unterhaltungen',
         messages: 'Nachrichten',
@@ -30,6 +31,7 @@ const search: Messages['search'] = {
         actions: 'Schnellaktionen',
         pages: 'Seiten',
         settings: 'Einstellungen',
+        assistant: 'KI-Assistent',
     },
     quick: {
         askAssistant: 'Assistenten fragen: „{q}“',
@@ -59,10 +61,14 @@ const search: Messages['search'] = {
         language: 'language locale sprache',
         logout: 'logout sign out exit abmelden ausloggen',
         settingsPages: {
+            'quick-replies':
+                'textbaustein schnellantwort gespeicherte antwort kürzel',
             privacy:
                 'datenanfrage export anonymisieren löschen personenbezogene daten dsgvo gdpr kvkk herunterladen datenschutz',
             referrals:
                 'empfehlung einladung code link prämie belohnung weiterempfehlen freunde programm',
+            billing:
+                'abo abonnement kündigen kündigung rechnung karte zahlung verlängern upgrade guthaben preis',
         },
     },
     context: {
@@ -85,7 +91,7 @@ const search: Messages['search'] = {
         inactive: 'Inaktiv',
         installed: 'Installiert',
     },
-    locked: 'Nicht in Ihrem Tarif',
+    locked: 'Noch nicht aktiv',
     copied: 'Kopiert',
     loading: 'Suche läuft …',
     error: 'Die Suche ist gerade nicht verfügbar. Seiten und Aktionen funktionieren weiterhin.',

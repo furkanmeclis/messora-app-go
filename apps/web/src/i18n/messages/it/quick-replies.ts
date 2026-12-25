@@ -32,11 +32,14 @@ const quickReplies: Messages['quickReplies'] = {
     readOnly:
         'Solo proprietari, amministratori e responsabili possono modificare le risposte rapide.',
     pickerLabel: 'Risposte rapide',
+    manage: 'Modifica le risposte rapide',
     pickerNone: 'Nessuna risposta rapida inizia con "/{query}".',
     pickerManage: 'Gestisci le risposte rapide',
     truncated:
         'La risposta è stata accorciata a 1024 caratteri perché viene inviata con un file.',
     pickerHint: 'Invio per usare',
+    unknownVariable:
+        '{names} arriverebbe al cliente così com’è. Si possono usare solo {{contact.name}} e {{agent.name}}; li aggiunga con i pulsanti qui sopra.',
 };
 
 export default quickReplies;

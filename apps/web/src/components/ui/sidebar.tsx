@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { cn } from 'cn';
 import { Slot } from 'radix-ui';
 
@@ -68,6 +69,7 @@ function SidebarProvider({
 }) {
     const isMobile = useIsMobile();
     const [openMobile, setOpenMobile] = React.useState(false);
+    useBackCloses(isMobile && openMobile, () => setOpenMobile(false));
 
     // This is the internal state of the sidebar.
     // We use openProp and setOpenProp for control from outside the component.
@@ -538,6 +540,7 @@ function SidebarMenuButton({
             data-sidebar="menu-button"
             data-size={size}
             data-active={isActive}
+            aria-current={isActive ? 'page' : undefined}
             className={cn(
                 sidebarMenuButtonVariants({ variant, size }),
                 className,
@@ -700,6 +703,7 @@ function SidebarMenuSubButton({
             data-sidebar="menu-sub-button"
             data-size={size}
             data-active={isActive}
+            aria-current={isActive ? 'page' : undefined}
             className={cn(
                 'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground',
                 className,

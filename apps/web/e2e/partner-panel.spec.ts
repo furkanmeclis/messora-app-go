@@ -85,6 +85,8 @@ test.beforeAll(() => {
 test('a provider manages a customer and its credits', async ({ page }) => {
     test.skip(!PLATFORM.platformUrl, 'needs the shared app host');
     await signIn(page, OWNER.email);
+    // An owner's first sign-in opens the setup; on to the panel.
+    await page.goto(PLATFORM.platformUrl + '/');
 
     // The sidebar has the section; the list starts empty.
     await page.getByRole('link', { name: 'My customers' }).first().click();
@@ -252,7 +254,7 @@ test('the settings show the tariff and link API keys and webhooks', async ({
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('The threshold was saved.')).toBeVisible();
     await expect(
-        page.getByRole('link', { name: /partner\.send only sends/ }),
+        page.getByRole('link', { name: /^API keys/ }),
     ).toHaveAttribute('href', '/settings/api-keys');
 });
 

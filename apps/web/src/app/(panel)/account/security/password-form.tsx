@@ -100,13 +100,15 @@ export function PasswordCard() {
         return () => window.removeEventListener('hashchange', onHash);
     }, []);
     return (
-        <Card id="password" className="scroll-mt-20">
+        <Card id="password">
             <CardHeader className="flex flex-row flex-wrap items-start gap-4">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <KeyRound className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-[calc(100%-4rem)]">
-                    <CardTitle>{t('account.password.title')}</CardTitle>
+                    <CardTitle role="heading" aria-level={2}>
+                        {t('account.password.title')}
+                    </CardTitle>
                     <CardDescription>
                         {t('account.password.description')}
                     </CardDescription>

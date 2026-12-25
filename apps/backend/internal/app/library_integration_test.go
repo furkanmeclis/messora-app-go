@@ -374,6 +374,32 @@ func TestMediaLibrary(t *testing.T) {
 		h.expect(r, 422, "VALIDATION_ERROR")
 	})
 
+	t.Run("a first message to a contact is filled like a reply", func(t *testing.T) {
+		r := h.libUpload(owner, "ilk.png", "image/png", testPNG(t, 64, 64, 77), "")
+		h.expect(r, 201, "")
+		img := r.data()["id"]
+		r = h.do(call{method: "POST", path: "/api/v1/contacts", token: owner, body: map[string]any{"phone": "+905551239901", "name": "Ayşe Yeni"}})
+		h.expect(r, 201, "")
+		id := r.data()["id"]
+		send := func(recipient map[string]any, body []string) resp {
+			m := map[string]any{"type": "template", "template": map[string]any{"name": "photo_offer", "language": "tr", "params": map[string]any{
+				"body": body, "buttons": []string{"", "kis"}, "header_media": map[string]any{"type": "image", "asset_id": img}}}}
+			for k, v := range recipient {
+				m[k] = v
+			}
+			return h.do(call{method: "POST", path: "/api/v1/messages", token: owner, body: m})
+		}
+		r = send(map[string]any{"contact_id": id}, []string{"{{first_name}}", "Kış"})
+		h.expect(r, 202, "")
+		if body, _ := r.data()["body"].(string); !strings.Contains(body, "Ayşe") {
+			t.Fatalf("placeholder not filled: %s", r.raw)
+		}
+		// Too few values, and a recipient that is no contact.
+		h.expect(send(map[string]any{"contact_id": id}, []string{"Ayşe"}), 422, "VALIDATION_ERROR")
+		h.expect(send(map[string]any{"to": "+905551239902"}, []string{"Ayşe", "Kış"}), 422, "VALIDATION_ERROR")
+		h.drain()
+	})
+
 	t.Run("template headers from the library show in the conversation", func(t *testing.T) {
 		conv := h.conversationOf(testCustomer)
 		// The agent's private image: only the agent sees it in the library.

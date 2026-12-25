@@ -1,13 +1,13 @@
-{{define "subject"}}Faturanız hazır: {{.D.InvoiceNo}}{{end}}
+{{define "subject"}}Proformanız hazır: {{.D.InvoiceNo}}{{end}}
 {{define "preheader"}}{{money .D.Amount}} · son ödeme tarihi {{date .D.DueDate}}{{end}}
-{{define "title"}}Faturanız hazır{{end}}
+{{define "title"}}Proformanız hazır{{end}}
 {{define "reason"}}Bu e-postayı, Messora aboneliğinizin fatura bildirimleri bu adrese gönderildiği için aldınız.{{end}}
-{{define "content"}}{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}{{.}} dönemine ait faturanız{{else}}Yeni faturanız{{end}} hazır.
-{{template "rows" (rows "Fatura no" .D.InvoiceNo "Dönem" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Tutar" (money .D.Amount) "Son ödeme tarihi" (date .D.DueDate))}}
+{{define "content"}}{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}{{.}} dönemine ait proformanız{{else}}Yeni proformanız{{end}} hazır.
+{{template "rows" (rows "Proforma no" .D.InvoiceNo "Dönem" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Tutar" (money .D.Amount) "Son ödeme tarihi" (date .D.DueDate))}}
 {{- with .D.Bank}}
 {{template "bank" (dict "B" . "L" $.L)}}{{end}}
-Faturayı görüntülemek ve indirmek için:
+Proformayı görüntülemek ve indirmek için:
 {{.D.InvoiceURL}}
 
-Ödemeniz ulaştığında size ayrıca haber vereceğiz.
+Proforma, ödeme talebidir. Ödemeniz ulaştığında size haber verir, resmî faturanızı ayrıca düzenleriz.
 {{end}}

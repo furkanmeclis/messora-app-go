@@ -8,7 +8,7 @@ updated: 2026-12-08
 howto:
   name: "Messora'ya firma davet edip ödül kazanma"
   steps:
-    - "Ayarlar menüsünde Davetler sayfasını açın."
+    - "Ayarlar menüsünde Tavsiye programı sayfasını açın."
     - "Davet bağlantınızı (ya da kodu) kopyalayıp firmaya gönderin."
     - "Firma bağlantıyla kaydolur ve davetin avantajını kazanır."
     - "İlk dönemini ödeyip bekleme süresi bittiğinde davet sayılır."
@@ -17,7 +17,7 @@ faq:
   - q: "Ödülümü ne zaman alırım?"
     a: "Davet, davet edilen firma ilk dönemini ödedikten ve bekleme süresi (Messora başka belirlemediyse 14 gün) geçtikten sonra sayılır. Bekleme süresindeki iade daveti iptal eder. Sayılan davetler bir kademeye ulaştığında ödülü hemen verilir."
   - q: "Hangi firmaları davet ettiğimi görebilir miyim?"
-    a: "Evet, Ayarlar → Davetler sayfasında, adları kısmen gizlenmiş olarak ve durumlarıyla. Davet edilen firma kimin davet ettiğini öğrenmez."
+    a: "Evet, Ayarlar → Tavsiye programı sayfasında, adları kısmen gizlenmiş olarak ve durumlarıyla. Davet edilen firma kimin davet ettiğini öğrenmez."
   - q: "\"1 ay ücretsiz\" ne demek?"
     a: "Ücretli döneminiz ödeme olmadan bir ay sonra biter (ve yenilenir). Yenileme proforması kesilmiş ve ödenmemişse yeni tarih için yeniden kesilir; otomatik kartla yenileme onu tahsil eder. Deneme sürecindeyseniz deneme süreniz uzar."
   - q: "Kendi diğer firmamı davet edebilir miyim?"
@@ -28,7 +28,7 @@ Her çalışma alanının kendi **davet kodu** ve **kayıt bağlantısı** vard�
 
 ## Bağlantınızı paylaşma
 
-1. **Ayarlar** → **Davetler** sayfasını açın.
+1. **Ayarlar** → **Tavsiye programı** sayfasını açın.
 2. **Kayıt bağlantısını** (ya da **davet kodunu**) kopyalama düğmesiyle kopyalayın.
 3. Firmaya gönderin: e-postayla, mesajla, web sitenizde.
 
@@ -41,11 +41,11 @@ Programın güncel koşullarına göre davet edilen firma şunları kazanır:
 - kayıt sırasında ücretsiz deneme süresine eklenen **ek deneme günleri**;
 - ilk plan proformasına kendiliğinden uygulanan **ilk alım indirimi** (firma isterse yerine başka bir kod girebilir).
 
-Güncel koşullar Davetler sayfasında **Nasıl işler?** başlığı altında yazar.
+Güncel koşullar Tavsiye programı sayfasında **Nasıl işler?** başlığı altında yazar.
 
 ## Davet ne zaman sayılır?
 
-Davet şu adımlardan geçer; Davetler sayfasındaki liste her firmanın durumunu gösterir:
+Davet şu adımlardan geçer; Tavsiye programı sayfasındaki liste her firmanın durumunu gösterir:
 
 - **Kaydoldu**: firma çalışma alanını bağlantınızla açtı.
 - **Ödedi, beklemede**: ilk dönemini ödedi. Bekleme süresi bittiğinde sayılır (tarih gösterilir). Bekleme süresindeki iade daveti iptal eder.
@@ -72,6 +72,6 @@ Programın adil kalması için şunlar sayılmaz: kendi çalışma alanınızı 
 
 ## Bilmeniz gerekenler
 
-- Çalışma alanının ayarlarını görebilen herkes Davetler sayfasını görür; kod bir kişiye değil çalışma alanına aittir.
+- Çalışma alanının ayarlarını görebilen herkes Tavsiye programı sayfasını görür; kod bir kişiye değil çalışma alanına aittir.
 - Program duraklatılırsa bağlantınız bir süre kimseyi davet etmez; davetleriniz ve ödülleriniz korunur.
 - Bir davet ya da ödül hakkında sorunuz mu var? Panelden Messora desteğine yazın.

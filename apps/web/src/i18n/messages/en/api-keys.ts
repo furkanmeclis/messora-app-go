@@ -14,7 +14,7 @@ const apiKeys = {
     base: {
         title: 'Your API address',
         description:
-            'Every workspace has its own API address. Keys of this workspace work only here; at any other address they answer 401.',
+            'Send your requests to this address. A key opens only this workspace; at another company’s address it answers 401.',
         copy: 'Copy base URL',
         copied: 'Base URL copied',
         sample: 'Try a key',
@@ -44,6 +44,9 @@ const apiKeys = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'knowledge.read': 'View the AI knowledge base',
+        'knowledge.manage':
+            'Add, refresh and delete sources of the AI knowledge base',
         'iys.read': 'See İYS settings, opt-out reports and template checks',
         'iys.manage': 'Change İYS settings and approve or cancel İYS reports',
         'ai.manage':
@@ -108,8 +111,16 @@ const apiKeys = {
         'conversations.transfer': 'Transfer conversations between departments',
         'conversations.route':
             'Answer the routing of a conversation (your own system)',
+        'commerce.read': 'View stores and customers’ orders',
         'tickets.read': 'View tickets',
         'tickets.manage': 'Create and change tickets',
+        templates: {
+            create: 'Create templates; without an owner’s or admin’s rights they wait for approval',
+        },
     },
+    revokeOneTitle: 'Revoke the API key “{name}”?',
+    revokeOneText:
+        'Every program that uses this key stops working at once. This cannot be undone. Last used: {used}.',
+    neverUsed: 'never',
 };
 export default apiKeys;

@@ -21,5 +21,7 @@ const sla = {
     window: 'Window closes {when}',
     windowClosed: 'Window closed',
     open: 'SLA targets',
+    whoIsTold:
+        'The person in charge is told before a target runs out, the department’s leads five minutes later. Both are told when a target is missed; if nobody is in charge, only the leads. Targets count for messages and tickets that arrive after you set them.',
 };
 export default sla;

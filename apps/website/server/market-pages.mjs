@@ -7,12 +7,12 @@ import { prefix, panelUrl } from './i18n.mjs';
 
 /** Page slug → the extensions on it, the one that gives the page its name first. */
 export const MARKET_PAGES = {
-  'ai-agents': ['ai-agents'],
+  'ai-agents': ['ai-agents', 'ai-knowledge'],
   mcp: ['mcp', 'ai-assistant', 'mcp-contacts', 'mcp-inbox', 'mcp-messaging', 'mcp-templates', 'mcp-campaigns', 'mcp-automations', 'mcp-departments', 'mcp-tickets', 'mcp-ai-profiles', 'mcp-library', 'mcp-webhooks'],
   departments: ['departments', 'departments-tickets', 'departments-sla', 'departments-notes'],
   woocommerce: ['woocommerce'],
   'ecommerce-starter': ['ecommerce-starter'],
-  'ready-automations': ['automation-welcome', 'automation-ai-reply', 'automation-handoff', 'automation-follow-up', 'automation-window-reminder', 'automation-campaign-follow-up', 'automation-positive', 'automation-negative', 'automation-collect-info', 'automation-silent', 'automation-unsubscribe'],
+  'ready-automations': ['automation-welcome', 'automation-outside-hours', 'automation-ai-reply', 'automation-handoff', 'automation-follow-up', 'automation-window-reminder', 'automation-campaign-follow-up', 'automation-positive', 'automation-negative', 'automation-collect-info', 'automation-silent', 'automation-unsubscribe'],
   'public-api': ['public-api'],
   webhooks: ['webhooks'],
   iys: ['iys'],

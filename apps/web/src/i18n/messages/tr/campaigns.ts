@@ -29,14 +29,14 @@ const campaigns: Messages['campaigns'] = {
         recipients: 'Alıcı',
         skipped: 'Atlandı',
         waiting: 'Bekliyor',
-        sending: 'Gönderiliyor',
+        sending: 'Yolda',
         sent: 'Gönderildi',
-        delivered: 'İletildi',
+        delivered: 'Teslim edildi',
         read: 'Okundu',
         failed: 'Başarısız',
-        unknown: 'Belirsiz',
-        held: 'Bekletiliyor',
-        deferred: 'Ertelendi (Meta)',
+        unknown: 'Sonucu belli değil',
+        held: 'Devam edince gönderilecek',
+        deferred: 'Meta erteledi, yeniden denenecek',
         cancelled: 'İptal edildi',
     },
     progressValue: '%{percent} işlendi ({total} alıcının {done} tanesi)',
@@ -83,7 +83,9 @@ const campaigns: Messages['campaigns'] = {
         started: 'Başladı: {date}',
         created: 'Oluşturuldu: {date}',
         priority: 'Öncelik',
-        eta: 'Kalan süre',
+        delivered: 'Teslim',
+        read: 'Okunma',
+        replied: 'Cevap',
     },
     actions: {
         invalidDate: 'Geçersiz tarih.',
@@ -93,9 +95,10 @@ const campaigns: Messages['campaigns'] = {
         resumed: 'Kampanya devam ediyor.',
         cancelled: 'Kampanya iptal edildi.',
         deleted: 'Kampanya silindi.',
+        unscheduled: 'Zamanlama kaldırıldı; kampanya taslak olarak duruyor.',
     },
     dashboard: {
-        live: 'Canlı',
+        live: 'Canlı güncelleniyor',
         connecting: 'Bağlanıyor…',
         offline: 'Çevrimdışı',
         from: 'gönderen: {sender}',
@@ -109,23 +112,23 @@ const campaigns: Messages['campaigns'] = {
         collecting: 'Alıcılar toplanıyor…',
         campaignProgress: 'Kampanya ilerlemesi',
         unknownHelp:
-            'Meta’ya gönderildi ancak yanıt kayboldu (zaman aşımı veya kopan bağlantı); bu yüzden Meta’nın mesajı kabul edip etmediği bilinmiyor. Messora bu mesajları asla otomatik olarak yeniden göndermez; Meta’nın durum webhook’u onları gönderildi, iletildi veya okundu olarak günceller.',
+            'Mesaj Meta’ya gönderildi ancak yanıtı bize ulaşmadı; Meta’nın kabul edip etmediği bilinmiyor. İki kez gitmemesi için Messora bu mesajları asla otomatik olarak yeniden göndermez. Meta durumunu bildirirse kendiliğinden güncellenir.',
         heldHelp:
-            'Kampanya duraklatılmışken sıraya alındı; devam ettirildiğinde gönderilir.',
+            'Kampanya duraklatıldığında gönderilmek üzereydi; devam ettirdiğinizde gönderilir.',
         deferredHelp:
-            'Meta, müşteri deneyimini korumak için bu mesajları bekletti (131049 hatası). Yaklaşık bir gün sonra yeniden denenirler; bu sırada gönderim penceresinde yer kaplamazlar.',
-        window: 'Aynı anda yolda olan mesaj: {size} · oluşturulma {date}',
-        automatic: 'otomatik',
+            'Meta, kişi kısa sürede çok fazla pazarlama mesajı aldığı için bu mesajları şimdilik iletmedi. Yaklaşık bir gün sonra kendiliğinden yeniden denenir.',
+        window: 'Aynı anda en fazla {size} mesaj gönderilir',
         recipients: 'Alıcılar',
+        noReply: 'Okuyup cevap vermeyenleri göster',
         recipientsHint:
-            'Her kişiye bir kez gönderilir; izni elvermeyen kişiler ve yinelenen numaralar atlanır.',
+            'Her kişiye bir kez gönderilir. Mesaj almak istemediğini belirtenler ve yinelenen numaralar atlanır; atlanan herkesin sebebi listede yazar.',
         eventLog: 'Olay günlüğü',
         whatDoesMean: '“{label}” ne anlama geliyor?',
         keepAsIs: 'Vazgeç',
         startNow: 'Şimdi başlat',
         startTitle: 'Gönderim şimdi başlasın mı?',
         startDescription:
-            'Alıcılar toplanır ve mesajlar hemen gönderilmeye başlar. Gönderim sürerken duraklatabilir veya iptal edebilirsiniz.',
+            'Mesajlar hemen gönderilmeye başlar. Gönderim sürerken duraklatabilir veya iptal edebilirsiniz; gönderilmiş mesajlar geri alınamaz.',
         pause: 'Duraklat',
         pauseTitle: 'Kampanya duraklatılsın mı?',
         pauseDescription:
@@ -134,7 +137,6 @@ const campaigns: Messages['campaigns'] = {
         resumeTitle: 'Gönderime devam edilsin mi?',
         resumeDescription:
             'Bekletilen mesajlar yeniden sıraya alınır ve kalan alıcılara gönderim sürer.',
-        cancelSchedule: 'Zamanlamayı iptal et',
         cancel: 'İptal et',
         cancelTitle: 'Kampanya tamamen iptal edilsin mi?',
         cancelDescription:
@@ -156,6 +158,7 @@ const campaigns: Messages['campaigns'] = {
             paused_limit: 'Mesajlaşma limiti duraklattı',
             resume_scheduled: 'Devam zamanı ayarlandı',
             settings_changed: 'Ayarlar değişti',
+            unscheduled: 'Taslağa alındı',
         },
         eventFor: '{date} için',
         onSchedule: 'zamanında',
@@ -165,34 +168,48 @@ const campaigns: Messages['campaigns'] = {
         byMessora: 'Messora tarafından',
         messageStatuses: {
             pending: 'Bekliyor',
-            sending: 'Gönderiliyor',
+            sending: 'Yolda',
             sent: 'Gönderildi',
-            delivered: 'İletildi',
+            delivered: 'Teslim edildi',
             read: 'Okundu',
             failed: 'Başarısız',
-            unknown: 'Belirsiz',
-            held: 'Bekletiliyor',
+            unknown: 'Sonucu belli değil',
+            held: 'Devam edince gönderilecek',
             cancelled: 'İptal edildi',
-            deferred: 'Ertelendi (Meta)',
+            deferred: 'Meta erteledi',
             skipped: 'Gönderilmedi',
         },
         skipped: 'Atlandı',
         skippedReason: 'Atlandı: {reason}',
         cancelled: 'İptal edildi',
         waiting: 'Bekliyor',
+        sendingHelp:
+            'Meta’ya teslim edilmek üzere olan ya da Meta’nın yanıtı beklenen mesajlar.',
+        sentNote:
+            '“Gönderildi”, Meta’nın kabul ettiği mesajlardır. Meta’nın sonradan teslim edemedikleri hem “Gönderildi” hem “Başarısız” içinde sayılır.',
+        unschedule: 'Taslağa al',
+        changeTime: 'Zamanı değiştir',
+        unscheduleTitle: 'Zamanlama kaldırılsın mı?',
+        unscheduleDescription:
+            'Kampanya taslak olarak kalır ve kendiliğinden başlamaz. Dilediğiniz zaman yeniden zamanlayabilir ya da başlatabilirsiniz.',
+        byPerson: '{name} tarafından',
+        offer: 'Teklif: {title}',
     },
     engine: {
         priority: 'Öncelik',
         priorities: { high: 'Yüksek', normal: 'Normal', low: 'Düşük' },
         priorityHint:
-            'Aynı numaradaki kampanyalar kapasiteyi önceliğe göre paylaşır (yüksek 4×, normal 2×, düşük 1×). Düşük öncelik de her zaman ilerler.',
+            'Aynı numaradan gönderilen kampanyalar hızı önceliğe göre paylaşır (yüksek 4×, normal 2×, düşük 1×). Düşük öncelikli kampanyalar da gönderilir, yalnızca daha yavaş.',
         maxMps: 'Hız sınırı (mesaj/saniye)',
-        maxMpsHint: 'İsteğe bağlı. Boş = numaradaki adil payı.',
+        maxMpsHint:
+            'İsteğe bağlı. Boş bırakırsanız kampanya, numaranın hızından payına düşeni kullanır. Örnek: 0,05 = dakikada 3 mesaj.',
         noCap: 'Sınır yok',
         rate: 'Hız',
         ratePerSecond: '{rate}/sn',
         eta: 'Kalan süre',
         etaValue: '≈ {value}',
+        retryLater:
+            '(+{count} kişi: Meta erteledi, yaklaşık bir gün sonra yeniden denenir)',
         unknown: '—',
         priorityChanged: 'Öncelik değişti.',
         changePriority: 'Önceliği değiştir',
@@ -272,11 +289,12 @@ const campaigns: Messages['campaigns'] = {
         classes: {
             temporary: 'Geçici hata',
             rejected_by_meta: 'Meta reddetti',
-            ecosystem_limit: 'Meta’nın kullanıcı başı pazarlama limiti',
+            ecosystem_limit: 'Meta iletmedi: çok fazla pazarlama mesajı almış',
             undeliverable: 'Ulaşılamayan numara',
             permanent: 'Kalıcı hata',
-            never_sent: 'Hiç gönderilmedi / iptal',
-            user_stopped_marketing: 'WhatsApp’ta pazarlamayı durdurdu',
+            never_sent: 'Hiç gönderilmedi',
+            user_stopped_marketing:
+                'Pazarlama mesajlarını WhatsApp’ta kapatmış',
             blocked_by_consent: 'İzin engeli',
             reached: 'Ulaşıldı',
         },
@@ -286,17 +304,17 @@ const campaigns: Messages['campaigns'] = {
             rejected_by_meta:
                 'Meta mesajı reddetti (ör. o an şablon veya numara sorunu).',
             ecosystem_limit:
-                'Meta bu müşteriye pazarlama mesajını bekletti (131049). En az bir gün bekleyin.',
+                'Kişi son günlerde çok fazla pazarlama mesajı almış. En az bir gün bekleyip yeniden gönderin.',
             undeliverable:
-                'Meta numaraya teslim edemedi (131026). Tekrar denemek genelde anlamsızdır.',
+                'Numara WhatsApp’ta olmayabilir. Numarayı kontrol edin; yeniden denemek genelde işe yaramaz.',
             permanent:
                 'Hesap, içerik veya eksik değişken sorunu; tekrar denemeden önce düzeltin.',
             never_sent:
                 'Kampanya bunlara gönderilmeden iptal edildi veya durdu.',
             user_stopped_marketing:
-                'Müşteri WhatsApp’ta sizden pazarlamayı durdurdu — hedeflenemez.',
+                'Müşteri WhatsApp’ta pazarlama mesajlarınızı kapattı; yeniden gönderilemez.',
             blocked_by_consent:
-                'İzin kuralları bu müşterileri engelliyor — hedeflenemez.',
+                'İzin kurallarınız bu kişilere göndermeyi engelliyor; yeniden gönderilemez.',
         },
         previous: {
             campaign: 'Önceki kampanya',
@@ -313,6 +331,10 @@ const campaigns: Messages['campaigns'] = {
         },
         audienceLabel: '{name} kampanyasında ulaşılamayanlar',
         anotherCampaign: 'önceki bir kampanya',
+        pausedBy: '{name} duraklattı',
+        ratePerMinute: '{rate}/dk',
+        ratePerHour: '{rate}/sa',
+        cap: 'Hız sınırı',
     },
     wizard: {
         steps: {
@@ -329,7 +351,7 @@ const campaigns: Messages['campaigns'] = {
             variables:
                 'Her şablon değişkenini kişi bilgileriyle veya sabit bir metinle doldurun.',
             audience:
-                'Kampanyayı kimlerin alacağı. İzni olmayan kişiler her zaman atlanır.',
+                'Kampanyayı kimlerin alacağını seçin. Mesaj almak istemediğini belirtenlere hiçbir zaman gönderilmez; izni kayıtlı olmayanları son adımda görürsünüz.',
             review: 'Her şeyi kontrol edin; ardından taslak olarak kaydedin, hemen başlatın ya da zamanlayın.',
         },
         campaignSteps: 'Kampanya adımları',
@@ -348,6 +370,13 @@ const campaigns: Messages['campaigns'] = {
             chooseDateTime: 'Bir tarih ve saat seçin.',
             futureTime: 'İleri bir zaman seçin.',
         },
+        saveChanges: 'Değişiklikleri kaydet',
+        savedScheduled:
+            'Kaydedildi. Kampanya zamanlanmış durumda, {date} tarihinde gönderilecek.',
+        resumed: 'Yarım kalan kampanyanız geri getirildi.',
+        keptHere:
+            'Yarım kalan kampanyanız bu sekmede saklandı. “Yeni kampanya” ile kaldığınız yerden devam edersiniz.',
+        startOver: 'Baştan başla',
         draftSaved: 'Taslak kaydedildi.',
         noPhoneNumber: 'Bağlı telefon numarası yok',
         notSaved: 'Kampanya kaydedilmedi',
@@ -404,6 +433,7 @@ const campaigns: Messages['campaigns'] = {
         schedule: 'Zamanla',
         dateTime: 'Tarih ve saat ({zone})',
         profileZone: 'Profilinizdeki saat dilimi.',
+        night: 'Bu saat geceye denk geliyor. Reklam mesajı için 08.00–21.00 arası daha uygundur.',
         startsHere: ' Bulunduğunuz yerde {date} tarihinde başlar.',
         cannotStart:
             'Taslağı kaydedebilirsiniz; kampanya başlatma yetkisi olan biri gönderir.',
@@ -412,19 +442,13 @@ const campaigns: Messages['campaigns'] = {
         saveDraft: 'Taslağı kaydet',
         scheduleCampaign: 'Kampanyayı zamanla',
         startCampaign: 'Kampanyayı başlat',
-        confirmTitle: 'Gönderim şimdi başlasın mı?',
-        confirmAbout:
-            'Yaklaşık {count} kişi “{template}” şablonunu hemen alacak. ',
-        confirmContacts: 'Kişiler “{template}” şablonunu hemen alacak. ',
-        confirmTail:
-            'Gönderim sürerken duraklatabilir veya iptal edebilirsiniz, ancak gönderilmiş mesajlar geri alınamaz.',
         cancel: 'İptal',
         counting: 'Alıcılar sayılıyor…',
         countUnavailable: 'Alıcı sayısı alınamadı.',
         estimate:
-            'Yaklaşık {count} kişi. Kampanya başladığında yinelenen ve izni olmayan kişiler atlanır.',
+            'Yaklaşık {count} kişi. Kampanya başladığında yinelenen numaralar ve mesaj almak istemediğini belirtenler atlanır.',
         estimateAll:
-            'Yaklaşık {count} kişi (izni olanlar). Kampanya başladığında yinelenen ve izni olmayan kişiler atlanır.',
+            'Yaklaşık {count} kişi (mesaj almak istemediğini belirtenler hariç). Kampanya başladığında yinelenen numaralar atlanır.',
         pickers: {
             segment: 'Segment',
             group: 'Grup',
@@ -444,6 +468,22 @@ const campaigns: Messages['campaigns'] = {
         variablePlaceholder: '{{first_name}} veya sabit metin',
         insertInto: '{label} alanına kişi bilgisi ekle',
         insertAttribute: 'Özel bir alan ekleyin, ardından anahtarını yazın',
+        scheduleTitle: 'Kampanya zamanlansın mı?',
+        scheduleBody:
+            'Mesajlar {date} tarihinde kendiliğinden gönderilmeye başlar. O zamana kadar düzenleyebilir, taslağa alabilir veya iptal edebilirsiniz.',
+        facts: { recipients: 'Alıcı', unavailable: 'Hesaplanamadı' },
+        followUpHint:
+            'Seçtiğiniz kişilere “{template}” şablonu gönderilmişti. Aynı mesajı yeniden almamaları için şablon seçilmedi; bu kampanya için bir şablon seçin.',
+        offerImage: 'Teklifin görseli',
+    },
+    processedSkipped: '{done} / {total} işlendi ({skipped} atlanan dahil)',
+    segments: {
+        read: 'Okundu',
+        delivered: 'Teslim edildi, okunmadı',
+        sent: 'Gönderildi, teslimi bekleniyor',
+        unknown: 'Sonucu belli değil',
+        failed: 'Başarısız',
+        skipped: 'Atlandı',
     },
 };
 export default campaigns;

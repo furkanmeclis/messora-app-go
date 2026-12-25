@@ -11,7 +11,6 @@ const library: Messages['library'] = {
     uploaded:
         '1 archivo añadido a la biblioteca.|{count} archivos añadidos a la biblioteca.',
     uploadedOne: '«{name}» se ha añadido a la biblioteca.',
-    alreadyThere: '«{name}» ya está en la biblioteca.',
     uploadFailed: 'No se ha podido subir «{name}»: {message}',
     shareNew: 'Compartir las nuevas subidas con el equipo',
     usage: {
@@ -180,6 +179,9 @@ const library: Messages['library'] = {
         saved: 'Configuración de la biblioteca guardada.',
     },
     picker: {
+        folder: 'Carpeta',
+        allFolders: 'Todas las carpetas',
+        emptyHere: 'No hay nada aquí: {kind}.',
         uploadTab: 'Subir',
         libraryTab: 'Biblioteca',
         saveToLibrary: 'Guardar en la biblioteca',
@@ -221,5 +223,10 @@ const library: Messages['library'] = {
         resized: 'Se redimensiona para WhatsApp al enviarse.',
         gif: 'WhatsApp no acepta imágenes GIF (uno animado mostraría un solo fotograma fijo). Envíalo como vídeo MP4 o guárdalo como JPEG o PNG.',
     },
+    existsIn: '«{name}» ya está en la biblioteca, en la carpeta «{folder}».',
+    moveHere: 'Mover aquí',
+    openFolder: 'Abrir carpeta',
+    noConnection:
+        'Sin conexión: la subida no terminó. Compruebe su conexión a Internet e inténtelo de nuevo.',
 };
 export default library;

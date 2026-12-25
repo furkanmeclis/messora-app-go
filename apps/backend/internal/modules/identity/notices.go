@@ -197,7 +197,7 @@ func (s *Service) NotifyBilling(ctx context.Context, n BillingNotice) int {
 // ChannelAttentionNotice is a WhatsApp account that needs attention.
 type ChannelAttentionNotice struct {
 	AccountName, WabaID string
-	// Reason is the problem in a language ("tr", "en").
+	// Reason is the problem in a language (an e-mail locale).
 	Reason func(locale string) string
 }
 

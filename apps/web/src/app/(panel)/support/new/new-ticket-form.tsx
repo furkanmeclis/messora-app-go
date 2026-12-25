@@ -21,6 +21,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { useUnsaved } from '@/components/unsaved-guard';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
@@ -128,6 +129,7 @@ export function NewTicketForm({
         ? JSON.parse(snapshot)
         : null;
     const [pending, start] = useTransition();
+    useUnsaved(!!(subject.trim() || description.trim() || files.length));
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();

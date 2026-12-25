@@ -35,7 +35,7 @@ const codes: Messages['codes'] = {
     redeem: {
         title: 'Code einlösen',
         description:
-            'Bonuscodes fügen KI-Credits, Nachrichtenguthaben, Tage der Testphase oder eine Funktion für einige Tage hinzu. Ein hier während eines bezahlten Zeitraums eingegebener Rabattcode gilt für Ihre nächsten Verlängerungen.',
+            'Bonuscodes fügen KI-Credits, Tage der Testphase oder eine Funktion für einige Tage hinzu. Ein hier während eines bezahlten Zeitraums eingegebener Rabattcode gilt für Ihre nächsten Verlängerungen.',
         placeholder: 'Code',
         button: 'Einlösen',
         done: 'Code {code} eingelöst: {summary}.',

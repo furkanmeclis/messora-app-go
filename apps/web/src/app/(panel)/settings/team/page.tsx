@@ -13,11 +13,11 @@ import type { Invitation, RolesAndPermissions, User } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { RoleCards } from './role-cards';
 import { InvitationList, InviteDialog, UserTable } from './users-client';
-import { roleLabel } from '@/i18n/roles';
+import { roleLabel, roleSummary } from '@/i18n/roles';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('users.title') };
+    return { title: t('settingsNav.items.team') };
 }
 
 const RANK: Record<string, number> = {
@@ -42,14 +42,23 @@ export default async function UsersPage() {
         .map((r) => ({
             key: r.key,
             name: roleLabel(t, r),
+            summary: roleSummary(t, r.key) ?? undefined,
         }));
 
     return (
         <>
             <PageHeading
-                title={t('users.title')}
+                title={t('settingsNav.items.team')}
                 description={t('users.description')}
-                actions={<InviteDialog roles={assignable} />}
+                actions={
+                    <InviteDialog
+                        roles={assignable}
+                        openInvitations={
+                            invitations.filter((i) => i.status === 'pending')
+                                .length
+                        }
+                    />
+                }
             />
             <div className="space-y-6">
                 <UserTable

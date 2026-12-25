@@ -7,6 +7,7 @@ const nav: Messages['nav'] = {
     account: 'Cuenta',
     overview: 'Resumen',
     departments: 'Departamentos',
+    stores: 'Tiendas',
     tickets: 'Tickets',
     inbox: 'Bandeja de entrada',
     contacts: 'Contactos',
@@ -16,7 +17,7 @@ const nav: Messages['nav'] = {
     channels: 'Canales',
     automations: 'Automatizaciones',
     market: 'Mercado',
-    users: 'Usuarios',
+    users: 'Equipo',
     partner: 'Mis clientes',
     apiKeys: 'Claves de API',
     audit: 'Registro de auditoría',
@@ -24,6 +25,7 @@ const nav: Messages['nav'] = {
     settings: 'Configuración',
     webhooks: 'Webhooks',
     aiProfiles: 'Perfiles de IA',
+    knowledge: 'Base de conocimiento',
     assistant: 'Asistente de IA',
     profile: 'Perfil',
     security: 'Seguridad',
@@ -38,5 +40,6 @@ const nav: Messages['nav'] = {
     sidebar: 'Menú',
     sidebarHint: 'Las páginas del panel.',
     userMenu: 'Menú de la cuenta: {name}',
+    main: 'Menú principal',
 };
 export default nav;

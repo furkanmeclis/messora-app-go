@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const analytics: Messages['analytics'] = {
     title: 'Analiz merkezi',
     description:
-        'Meta’nın bildirdikleri ve Messora’nın hesapladıkları yan yana. Sayaçlar canlı güncellenir.',
+        'Gönderimden cevaba kadar olan sonuçlar ve mesaj maliyeti. Siparişler ve gelir ölçülmez; satışı kendi sisteminizden izleyin.',
     tabs: {
         overview: 'Genel',
         cost: 'Maliyet',
@@ -13,12 +13,12 @@ const analytics: Messages['analytics'] = {
         reports: 'Raporlar',
     },
     source: {
-        meta: 'Meta',
-        system: 'Sistem hesaplaması',
+        meta: 'Meta bildirdi',
+        system: 'Messora hesapladı',
         metaHint:
-            'Meta’nın bildirdiği (teslim durumları, hatalar, fiyat kategorisi).',
+            'Teslim durumları, hatalar ve fiyat kategorisi Meta’dan gelir.',
         systemHint:
-            'Messora’nın hesapladığı (hedef kitle, cevaplar, dönüşler, çıkışlar, tahminler, fiyat kartına göre maliyet).',
+            'Hedef kitle, cevaplar, abonelikten çıkanlar, tahminler ve fiyat kartınıza göre maliyet Messora’nın hesabıdır.',
     },
     metrics: {
         audience: 'Hedef kitle',
@@ -30,15 +30,16 @@ const analytics: Messages['analytics'] = {
         read: 'Okundu',
         failed: 'Başarısız',
         rejected: 'Meta reddetti',
-        unknown: 'Belirsiz',
+        unknown: 'Sonucu belli değil',
         replied: 'Cevapladı',
         positive: 'Olumlu',
         negative: 'Olumsuz',
         neutral: 'Nötr',
         opted_out: 'Abonelikten çıktı',
-        err_131048: '131048 spam hız sınırı',
-        err_131049: '131049 ekosistem limiti',
-        err_131050: '131050 pazarlamayı durdurdu',
+        err_131048:
+            'Meta gönderimi sınırladı: istenmeyen mesaj bildirimi (131048)',
+        err_131049: 'Meta iletmedi: çok fazla pazarlama mesajı almış (131049)',
+        err_131050: 'Pazarlama mesajlarını WhatsApp’ta kapatmış (131050)',
     },
     rates: {
         title: 'Oranlar',
@@ -52,11 +53,12 @@ const analytics: Messages['analytics'] = {
     },
     funnel: {
         title: 'Hedef kitleden cevaba',
-        hint: 'Yüzdeler hedef kitleye göredir.',
+        hint: 'Çubuklar hedef kitleye göredir. Yüzdeler: uygun kişilerden gönderilen, gönderilenden teslim edilen, teslim edilenden okunan ve cevaplayan.',
     },
     reactions: {
         title: 'Dönüşler',
         empty: 'Henüz dönüş yok.',
+        unclassified: '{count} cevap henüz sınıflandırılmadı',
     },
     hourly: {
         title: 'Saat saat',
@@ -66,6 +68,7 @@ const analytics: Messages['analytics'] = {
         replied: 'Cevap',
         failed: 'Başarısız',
         empty: 'Henüz gönderim yok.',
+        hour: 'Saat',
     },
     reactionMap: {
         title: 'Olumlu / olumsuz eşleme',
@@ -98,23 +101,24 @@ const analytics: Messages['analytics'] = {
             '{requests} AI isteği · {tokens} token · {conversations} konuşma',
         aiUsageCredits: '{requests} AI isteği · {conversations} konuşma',
         credits: '{credits} AI kredisi',
-        total: 'Operasyon maliyeti (Meta + AI)',
-        estimate: 'Mesaj başı tahmin',
-        estimateHint:
-            'Her mesajın Meta fiyat kategorisi × içe aktardığınız fiyat kartı.',
-        priced: '{count} mesaj fiyatlandı',
-        unpriced: '{count} ücretli mesaj fiyat kartında yok',
+        total: 'Toplam maliyet (Meta + AI)',
+        estimate: 'Meta maliyeti (toplam tahmin)',
+        estimateHint: 'Ücretlenen her mesaj × fiyat kartınızdaki ücret.',
+        priced: '{total} gönderilen mesajın {priced} tanesi fiyatlandı.',
+        unpriced: '{count} mesaj için fiyat kartında ücret yok.',
         byCategory: 'Fiyat kategorisine göre',
         category: 'Kategori',
         type: 'Tür',
         messages: 'Mesaj',
         amount: 'Tutar',
-        reconciled: 'Meta’nın uzlaştırılmış maliyeti (pricing analytics)',
+        reconciled: 'Meta’nın numara için bildirdiği günlük maliyet',
         reconciledHint:
-            'Gönderen numaranın kampanya günlerindeki Meta günlük toplamları. Yalnızca bu kampanyanın değil, numaranın tüm mesajlarını kapsar.',
+            'Kampanya günlerinde bu numaradan giden bütün mesajları kapsar; yalnızca bu kampanyanın maliyeti değildir.',
         noReconciled: 'Meta bu günleri henüz bildirmedi.',
         day: 'Gün',
-        volume: 'Hacim',
+        volume: 'Mesaj',
+        unknown: 'Bilinmiyor',
+        atLeast: 'En az {amount}',
     },
     quality: {
         numberQuality: 'Numara kalitesi',
@@ -165,17 +169,18 @@ const analytics: Messages['analytics'] = {
         finish: 'Tahmini bitiş',
         noCapacity: 'Numarada şu an kapasite yok.',
         share: 'Numaradaki pay',
-        sharePerSecond: '{capacity}/sn kampanya kapasitesinin {rate}/sn kadarı',
-        others: 'Numarayı {count} başka çalışan kampanya paylaşıyor.',
+        sharePerSecond:
+            'Gönderim hızı {rate}; numaranın kampanyalara ayrılan hızı {capacity}.',
+        others: 'Aynı numaradan {count} kampanya daha gönderiliyor; hız aralarında paylaşılır.',
         windows:
             'Bugün {remaining} yeni müşteriye daha gönderilebilir: gönderim {windows} adet 24 saatlik pencere gerektirir.',
         limitFits: 'Mesajlaşma limitine sığıyor ({remaining} kaldı).',
         noLimit: 'Mesajlaşma limiti yok.',
         cost: 'Tahmini Meta maliyeti',
-        notInRateCard: '{count} alıcı: fiyat kartında yok',
-        free: '{count} ücretsiz (açık pencere içinde utility, 2026-10-01 öncesi)',
+        notInRateCard: '{count} alıcı için fiyat kartında ücret yok.',
+        free: '{count} mesaj ücretsiz: müşteriyle 24 saatlik görüşme açık',
         costHint:
-            'Alıcı ülkesi × şablon kategorisi × başlangıçta geçerli fiyat kartı. 2026-10-01’den beri açık pencere içindeki utility şablonları ücretlidir.',
+            'Alıcının ülkesine ve şablonun türüne göre, fiyat kartınızdan hesaplanır. Meta yalnızca teslim edilen mesajı ücretlendirir.',
         rates: 'Beklenen performans',
         insufficient:
             'Performans tahmini için yeterli veri yok: bu şablon kategorisinde {campaigns}/{campaignsNeeded} tamamlanmış kampanya ve {recipients}/{recipientsNeeded} alıcı.',
@@ -236,6 +241,8 @@ const analytics: Messages['analytics'] = {
         reaction: 'Dönüş',
         setReaction: 'Etiketle',
         clearReaction: 'Etiketi kaldır',
+        noReaction: 'belirtilmemiş',
+        reactionOf: 'Dönüş: {value}, {name}',
         manual: 'elle',
         system: 'sistem',
         empty: 'Eşleşen alıcı yok.',
@@ -259,9 +266,10 @@ const analytics: Messages['analytics'] = {
             sent: 'Gönderildi',
             delivered: 'Teslim edildi',
             read: 'Okundu',
+            read_no_reply: 'Okudu, cevap vermedi',
             failed: 'Başarısız',
             pending: 'Bekleyen',
-            unknown: 'Belirsiz',
+            unknown: 'Sonucu belli değil',
             blocked: 'Engelli',
             cancelled: 'İptal',
             rejected: 'Meta reddetti',
@@ -270,15 +278,8 @@ const analytics: Messages['analytics'] = {
             negative: 'Olumsuz',
             neutral: 'Nötr',
             opted_out: 'Çıktı',
-            temporary: 'Geçici hata',
-            rejected_by_meta: 'Reddedildi (sınıf)',
-            ecosystem_limit: 'Ekosistem limiti',
-            undeliverable: 'Ulaşılamıyor',
-            permanent: 'Kalıcı hata',
-            never_sent: 'Hiç gönderilmedi',
-            user_stopped_marketing: 'Pazarlamayı durdurdu',
-            blocked_by_consent: 'İzin engeli',
         },
+        failures: { title: 'Neden ulaşmadı', people: '{count} kişi' },
     },
     reports: {
         pdfHint: 'Paylaşmaya hazır, grafikli rapor.',
@@ -308,10 +309,11 @@ const analytics: Messages['analytics'] = {
         resumeWarning:
             'Kampanya koruması bu kampanyayı duraklattı. Sebebi gidermeden devam etmek numaranın kalitesini düşürebilir veya hesabın kısıtlanmasına yol açabilir.',
         rules: {
-            error_131048: 'Meta spam hız sınırını bildirdi (131048).',
+            error_131048:
+                'Meta, mesajlarınız istenmeyen olarak bildirildiği için gönderimi sınırladı (131048).',
             account_restriction: 'Meta hesabı kısıtladı ({event}).',
             ecosystem_rate:
-                'Son {attempts} gönderimin %{rate} kadarı 131049/131050 aldı (eşik %{threshold}).',
+                'Son {attempts} gönderimin %{rate} kadarı ulaşmadı: kişiler çok fazla pazarlama mesajı almış ya da pazarlamayı kapatmış (131049/131050, eşik %{threshold}).',
             opt_out_rate:
                 'Son {attempts} gönderimin %{rate} kadarı abonelikten çıktı (eşik %{threshold}).',
             number_quality: 'Numaranın kalitesi {quality}.',
@@ -322,14 +324,16 @@ const analytics: Messages['analytics'] = {
     settings: {
         title: 'Kampanya koruması',
         description:
-            'Meta’nın toplu spam ve kalite sinyalleri bu eşikleri aştığında çalışan kampanyaları otomatik duraklatır.',
+            'Meta spam veya düşen kalite bildirdiğinde çalışan kampanyayı otomatik duraklatır; böylece numaranızın kısıtlanması önlenir.',
         enabled: 'Çalışan kampanyaları koru',
-        stop131048: '131048 (spam hız sınırı) gelince hemen durdur',
+        stop131048:
+            'Meta, spam bildirimleri nedeniyle gönderimi sınırladığında hemen durdur (kod 131048)',
         stopRestriction: 'Meta hesabı kısıtlarsa durdur',
-        window: 'Pencere (son gönderimler)',
-        minAttempts: 'Oranlar için en az gönderim',
-        ecosystemRate: '131049 + 131050 oranı üstünde (%)',
-        optOutRate: 'Çıkış oranı üstünde (%)',
+        window: 'Bakılacak son mesaj sayısı',
+        minAttempts: 'Aşağıdaki oranların dikkate alınması için en az gönderim',
+        ecosystemRate:
+            "Meta'nın istenmeyen pazarlama sayıp iletmediği mesajların oranı bunu aşarsa durdur (%, kod 131049 ve 131050)",
+        optOutRate: 'Abonelikten çıkanların oranı bunu aşarsa durdur (%)',
         qualityStop: 'Kalite şu seviyeye düşerse durdur',
         quality: {
             red: 'Kırmızı',
@@ -337,7 +341,7 @@ const analytics: Messages['analytics'] = {
             off: 'Hiçbir zaman',
         },
         templatePaused: 'Meta şablonu duraklatır veya kapatırsa durdur',
-        attribution: 'Atama penceresi (gün)',
+        attribution: 'Bir cevabın kampanyaya sayılacağı gün sayısı',
         attributionHint:
             'Cevaplar ve çıkışlar, müşteriye en son ulaşan kampanyaya, bir sonraki kampanya ulaşana ya da bu kadar gün geçene kadar yazılır.',
         save: 'Kaydet',

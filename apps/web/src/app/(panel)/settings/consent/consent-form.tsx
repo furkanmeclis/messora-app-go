@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { notify } from '@/components/notify';
 import { useT } from '@/i18n/client';
 import { cleanKeywords } from '@/lib/consent';
+import type { Locale } from '@/i18n/config';
 import type { Schemas } from '@/lib/types';
 import { KeywordsInput } from '../../automations/inputs';
 import { saveConsentSettingsAction } from '../actions';
@@ -57,9 +58,12 @@ type Step = keyof typeof PARTS;
  */
 export function ConsentForm({
     settings,
+    language,
     readOnly,
 }: {
     settings: ConsentSettings;
+    /** The company's language: the reply goes out in it. */
+    language: Locale;
     readOnly: boolean;
 }) {
     const t = useT();
@@ -104,7 +108,7 @@ export function ConsentForm({
         };
     };
 
-    const setMessage = (f: MessageField, lang: 'tr' | 'en', text: string) =>
+    const setMessage = (f: MessageField, lang: Locale, text: string) =>
         setV((p) => ({ ...p, [f]: { ...p[f], [lang]: text } }));
     const fieldError = (f: string) =>
         errors[f] ? (
@@ -221,38 +225,31 @@ export function ConsentForm({
                                                 : 'consent.settings.resumeMessage',
                                         )}
                                     </legend>
-                                    {(['tr', 'en'] as const).map((lang) => (
-                                        <div key={lang} className="space-y-1.5">
-                                            <label
-                                                htmlFor={`${f}-${lang}`}
-                                                className="text-xs text-muted-foreground"
-                                            >
-                                                {t(`consent.settings.${lang}`)}
-                                            </label>
-                                            <Textarea
-                                                id={`${f}-${lang}`}
-                                                rows={3}
-                                                maxLength={1024}
-                                                value={v[f][lang]}
-                                                disabled={readOnly}
-                                                aria-invalid={
-                                                    errors[f] ? true : undefined
-                                                }
-                                                aria-describedby={
-                                                    errors[f]
-                                                        ? `${f}-error`
-                                                        : undefined
-                                                }
-                                                onChange={(e) =>
-                                                    setMessage(
-                                                        f,
-                                                        lang,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                    ))}
+                                    <Textarea
+                                        aria-label={t(
+                                            f === 'stop_message'
+                                                ? 'consent.settings.stopMessage'
+                                                : 'consent.settings.resumeMessage',
+                                        )}
+                                        lang={language}
+                                        rows={3}
+                                        maxLength={1024}
+                                        value={v[f][language] ?? ''}
+                                        disabled={readOnly}
+                                        aria-invalid={
+                                            errors[f] ? true : undefined
+                                        }
+                                        aria-describedby={
+                                            errors[f] ? `${f}-error` : undefined
+                                        }
+                                        onChange={(e) =>
+                                            setMessage(
+                                                f,
+                                                language,
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
                                     {fieldError(f)}
                                 </fieldset>
                             ),

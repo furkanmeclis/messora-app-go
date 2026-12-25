@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Le paiement automatique de la facture <strong>{{.D.InvoiceNo}}</strong> avec votre carte enregistrée ({{.D.Card}}) n’a pas abouti.</p>
+{{if not .D.NextAttempt.IsZero}}{{template "notice" (notice "info" "Nous allons réessayer." (printf "Nous débiterons à nouveau votre carte le %s. Vous pouvez aussi payer dès maintenant avec une autre carte ou par virement." (date .D.NextAttempt)))}}{{else}}{{template "notice" (notice "warning" "Il n’y aura plus de tentative automatique." "Veuillez payer la facture avec une autre carte ou par virement. Si elle reste impayée, un délai de grâce commence après l’échéance, puis l’espace de travail passe en lecture seule.")}}{{end}}
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Montant" (money .D.Amount) "Carte" .D.Card "Motif" .D.Reason "Échéance" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Payer maintenant")}}
+{{end}}

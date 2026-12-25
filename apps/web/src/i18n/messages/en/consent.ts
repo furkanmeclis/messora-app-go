@@ -114,10 +114,16 @@ const consent = {
             'A customer who stopped marketing in WhatsApp, or a number Meta cannot deliver to, stays blocked whatever is chosen here.',
         save: 'Save',
         saved: 'Consent updated.',
+        permission: 'How did they give permission?',
+        permissionPlaceholder: 'e.g. Asked for offers in the shop',
+        permissionRequired:
+            'This person had refused messages. Write how they gave permission now.',
     },
     history: {
         title: 'Consent history',
         empty: 'No consent changes yet.',
+        emptyRecorded:
+            'There is no history entry for the current status; the contact may have been imported from a phone, for example.',
         loadFailed: 'The consent history could not be loaded.',
         by: 'by {name}',
         automatic: 'automatically',
@@ -144,17 +150,17 @@ const consent = {
         hard: 'Always blocked',
         category: {
             marketing:
-                'This is a marketing template: it needs marketing consent.',
+                'This is a marketing template: people who refused marketing do not get it.',
             utility:
-                'This is a utility template: it needs service consent, not marketing consent.',
+                'This is a utility template: people who refused service messages do not get it; marketing consent does not matter.',
             authentication:
-                'This is an authentication template: it needs service consent, not marketing consent.',
+                'This is an authentication template: people who refused service messages do not get it; marketing consent does not matter.',
         },
         hardNote:
             'Opted-out contacts, customers who stopped your marketing in WhatsApp and undeliverable numbers can never be sent to: no setting, API call or automation overrides this.',
         unknownPolicy: {
-            allow: 'Your company sends marketing to contacts without recorded consent, with a warning.',
-            block: 'Your company does not send marketing to contacts without recorded consent.',
+            allow: 'People without recorded consent get it too; they have not refused.',
+            block: 'Your consent settings leave out people without recorded consent.',
         },
         changePolicy: 'Change in consent settings',
         newContacts:
@@ -162,8 +168,6 @@ const consent = {
         overContactLimit:
             'This campaign goes over your plan’s contact limit: the limit is {limit}, {used} are used, and {n} people in it are new. Narrow the audience or upgrade your plan to start it.',
         noneEligible: 'Nobody in this audience can receive this template.',
-        confirmEligible:
-            '{n} contact receives “{template}” right away. |{n} contacts receive “{template}” right away. ',
     },
     settings: {
         tab: 'Subscription & consent',
@@ -216,26 +220,19 @@ const consent = {
             'A message that is exactly one of these subscribes the contact to marketing again.',
         confirm: 'Reply with a confirmation',
         confirmHint:
-            'After a stop or resubscribe word, the contact gets this reply in their language.',
+            'After a stop or resubscribe word, the contact gets this reply in your company’s language.',
         stopMessage: 'After a stop word',
         resumeMessage: 'After a resubscribe word',
-        tr: 'Turkish',
-        en: 'English',
         saved: 'Consent settings saved.',
     },
     notification: {
         optOutRequested: 'A customer asked to stop receiving messages.',
         open: 'Open conversation',
     },
-    failureClasses: {
-        rejected_by_meta: 'Rejected by Meta',
-        temporary: 'Temporary error',
-        permanent: 'Permanent error',
-        user_stopped_marketing: 'Customer stopped marketing',
-        undeliverable: 'Undeliverable',
-        ecosystem_limit: 'Held back by Meta',
-        blocked_by_consent: 'Blocked by consent',
-        cancelled: 'Cancelled',
+    statusHints: {
+        opt_out_requested:
+            'They asked to stop and nobody has confirmed it yet. No marketing is sent meanwhile.',
+        opted_out: 'Final: no messages of this category are sent.',
     },
 };
 

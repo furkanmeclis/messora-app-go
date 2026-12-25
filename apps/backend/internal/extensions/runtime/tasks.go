@@ -27,6 +27,8 @@ func (s *Service) Register(mux *asynq.ServeMux) {
 	mux.HandleFunc(connect.TypeDelivery, s.handleDelivery)
 	mux.HandleFunc(connect.TypeAction, s.handleAction)
 	mux.HandleFunc(connect.TypeRuntime, s.handleRuntime)
+	mux.HandleFunc(connect.TypeStoreSync, s.handleStoreSync)
+	mux.HandleFunc(connect.TypeStoreLookup, s.handleStoreLookup)
 }
 
 // lastAttempt reports whether a failing task is not retried again.
@@ -84,6 +86,11 @@ func (s *Service) connect(ctx context.Context, p connect.ConnectionTask) error {
 		return nil
 	}
 	setup, cerr := l.rt.Connect(ctx, l.conn)
+	var info sdk.StoreInfo
+	adapter, isStore := l.store()
+	if cerr == nil && isStore {
+		info, cerr = adapter.StoreInfo(ctx, l.conn)
+	}
 	if cerr != nil {
 		s.log.WarnContext(ctx, "extensions: connect failed", "extension", l.row.ExtensionKey, "connection", l.row.ID,
 			"code", sdk.CodeOf(cerr), "err", cerr)
@@ -113,7 +120,10 @@ func (s *Service) connect(ctx context.Context, p connect.ConnectionTask) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
-	return err
+	if err != nil || !isStore {
+		return err
+	}
+	return s.openStore(ctx, l, info)
 }
 
 // handleDisconnect removes what a connection set up at the third party,
@@ -177,7 +187,11 @@ func (s *Service) handleDelivery(ctx context.Context, t *asynq.Task) error {
 	}
 	var perr error
 	if err := s.serially(ctx, l.row.ID, func() {
+		stored := s.storeChange(ctx, l, sdk.Delivery{ID: d.ID, Topic: d.Topic, DedupKey: d.DedupKey, Payload: d.Payload})
 		perr = l.rt.Process(ctx, l.conn, s.host(l), sdk.Delivery{ID: d.ID, Topic: d.Topic, DedupKey: d.DedupKey, Payload: d.Payload})
+		if stored && errors.Is(perr, sdk.ErrIgnore) {
+			perr = nil
+		}
 	}); err != nil {
 		return err
 	}
@@ -259,9 +273,13 @@ func (s *Service) Tick(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	tidy := time.Since(s.tidied) > time.Hour
+	if tidy {
+		s.tidied = time.Now()
+	}
 	var errs []error
 	for _, id := range tenants {
-		if err := s.tickTenant(tenant.WithID(ctx, id)); err != nil {
+		if err := errors.Join(s.tickTenant(tenant.WithID(ctx, id)), s.tickStores(tenant.WithID(ctx, id), tidy)); err != nil {
 			errs = append(errs, fmt.Errorf("tenant %s: %w", id, err))
 		}
 	}
@@ -319,6 +337,15 @@ func (s *Service) probe(ctx context.Context, c db.ExtensionConnection) {
 	}
 	if _, err := s.q.SetExtensionConnectionStatus(ctx, p); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.log.ErrorContext(ctx, "extensions: record health", "connection", c.ID, "err", err)
+	}
+	if _, isStore := l.store(); isStore && p.Status == connect.StatusActive {
+		// Connected before its extension filled the store model: connecting
+		// again opens the store.
+		if _, err := s.q.GetStoreByConnection(ctx, c.ID); errors.Is(err, pgx.ErrNoRows) {
+			if err := s.connect(ctx, connect.ConnectionTask{ConnectionID: c.ID}); err != nil {
+				s.log.WarnContext(ctx, "extensions: open store", "connection", c.ID, "err", err)
+			}
+		}
 	}
 }
 

@@ -360,6 +360,7 @@
           "campaigns.read",
           "campaigns.audience",
           "automations.extend",
+          "stores.write",
           "library.read"
         ]
       }
@@ -469,6 +470,31 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/automation_point"
+          }
+        },
+        "store": {
+          "type": "object",
+          "description": "The connections are online stores that fill the common store model (docs/COMMERCE.md). Needs the permission stores.write.",
+          "additionalProperties": false,
+          "required": [
+            "resources"
+          ],
+          "properties": {
+            "resources": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "products",
+                  "orders"
+                ]
+              }
+            },
+            "ai_lookups": {
+              "type": "boolean",
+              "description": "The AI may read the store's data while it answers a customer."
+            }
           }
         },
         "automation_actions": {

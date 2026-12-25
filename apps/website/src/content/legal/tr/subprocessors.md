@@ -2,13 +2,13 @@
 title: "Alt İşleyenler"
 seoTitle: "Alt İşleyenler: sağlayıcılar ve konumları"
 description: "Messora'nın hizmeti sunmak için kullandığı alt işleyenler: barındırma, e-posta, yapay zekâ ve ödeme sağlayıcıları, konumları ve değişiklik bildirimi süreci."
-updated: 2026-12-08
-version: "1.5"
+updated: 2026-12-25
+version: "1.6"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasında kişisel verileri işleyen üçüncü taraf hizmet sağlayıcıları listeler. Liste, [Veri İşleme Sözleşmesi](/legal/dpa)'nin 8. maddesi kapsamında yayımlanır.
 
-**Son güncelleme:** 4 Aralık 2026
+**Son güncelleme:** 25 Aralık 2026
 
 ## 1. Hizmet altyapısı
 
@@ -19,7 +19,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasın
 
 ## 2. Yapay zekâ sağlayıcıları
 
-Aşağıdaki sağlayıcılar **yalnızca Müşteri yapay zekâ özelliklerini etkinleştirdiğinde** ve yalnızca bu özellik kullanıldığında devreye girer. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}} bu listeden belirler; DeepSeek, {{marka}} AI için kullanılmaz. Sağlayıcıya, yanıt üretmek için gereken konuşma içeriği ve Müşterinin AI temsilcisi talimatları gönderilir. Konuşmalar model eğitiminde kullanılmaz.
+Aşağıdaki sağlayıcılar **yalnızca Müşteri yapay zekâ özelliklerini etkinleştirdiğinde** ve yalnızca bu özellik kullanıldığında devreye girer. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}} bu listeden belirler; DeepSeek, {{marka}} AI için kullanılmaz. Sağlayıcıya, yanıt üretmek için gereken konuşma içeriği, Müşterinin AI temsilcisi talimatları ve Müşteri AI bilgi bankasını kullanıyorsa bilgi bankasındaki içeriğin soruyla ilgili bölümleri gönderilir. Konuşmalar model eğitiminde kullanılmaz.
 
 | Alt işleyen | Konum | Hizmet | Not |
 |---|---|---|---|

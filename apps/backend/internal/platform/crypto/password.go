@@ -27,6 +27,16 @@ type Argon2Params struct {
 // higher memory cost; hashing takes ~30–60 ms on a typical server core.
 var DefaultArgon2 = Argon2Params{MemoryKiB: 64 * 1024, Iterations: 2, Parallelism: 1, SaltLen: 16, KeyLen: 32}
 
+// hashSlots bounds how many hashes are computed at the same time: each one
+// holds its whole memory cost until it is done. The others wait their turn.
+var hashSlots = make(chan struct{}, 2)
+
+func deriveKey(password, salt []byte, p Argon2Params, keyLen uint32) []byte {
+	hashSlots <- struct{}{}
+	defer func() { <-hashSlots }()
+	return argon2.IDKey(password, salt, p.Iterations, p.MemoryKiB, p.Parallelism, keyLen)
+}
+
 // ErrMismatch means the password does not match the hash.
 var ErrMismatch = errors.New("crypto: password mismatch")
 
@@ -37,7 +47,7 @@ func HashPassword(password string, p Argon2Params) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := argon2.IDKey([]byte(password), salt, p.Iterations, p.MemoryKiB, p.Parallelism, p.KeyLen)
+	key := deriveKey([]byte(password), salt, p, p.KeyLen)
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, p.MemoryKiB, p.Iterations, p.Parallelism,
 		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key)), nil
@@ -50,7 +60,7 @@ func VerifyPassword(password, encoded string, want Argon2Params) (needsRehash bo
 	if err != nil {
 		return false, err
 	}
-	got := argon2.IDKey([]byte(password), salt, p.Iterations, p.MemoryKiB, p.Parallelism, uint32(len(key))) //nolint:gosec // key length comes from our own hash format (32)
+	got := deriveKey([]byte(password), salt, p, uint32(len(key))) //nolint:gosec // key length comes from our own hash format (32)
 	if subtle.ConstantTimeCompare(got, key) != 1 {
 		return false, ErrMismatch
 	}

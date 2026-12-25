@@ -11,6 +11,9 @@ const guide: Messages['guide'] = {
         services: 'Hizmet işletmeleri',
         other: 'Diğer',
     },
+    sectorHints: {
+        services: 'Kuaför, güzellik, tamir…',
+    },
     choose: 'Sektörünüz',
     chooseHint:
         'Sektörünüze göre şablon, otomasyon ve ipucu önerelim. Sonradan değiştirebilirsiniz.',
@@ -28,11 +31,13 @@ const guide: Messages['guide'] = {
     selected: '{count} seçili',
     categories: {
         MARKETING: 'Pazarlama',
-        UTILITY: 'Bilgilendirme',
+        UTILITY: 'Hizmet',
     },
     requiresAi: 'Yapay zekâ gerekir',
     create: 'Bunları oluştur',
     creating: 'Oluşturuluyor…',
+    submitted:
+        '{count} şablon Meta onayına gönderildi. Onay genellikle birkaç dakika sürer.',
     created: '{templates} şablon taslağı oluşturuldu.',
     partial: 'Bazı öğeler oluşturulamadı: {errors}',
     needsWhatsApp:

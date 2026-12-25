@@ -1,0 +1,9 @@
+{{define "subject"}}Zahlung erhalten: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}Vielen Dank für Ihre Zahlung von {{money .D.Amount}}.{{end}}
+{{define "title"}}Zahlung erhalten{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
+{{define "content"}}Ihre Zahlung ist eingegangen. Vielen Dank.
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Betrag" (money .D.Amount) "Bezahlt am" (date .D.PaidAt) "Zahlungsart" (method .D.Method))}}
+Rechnung und Beleg finden Sie hier:
+{{.D.InvoiceURL}}
+{{end}}

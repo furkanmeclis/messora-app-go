@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Der Stand der {{credit .D.CreditType}} {{with .C.TenantName}}des Workspace <strong>{{.}}</strong>{{else}}Ihres Workspace{{end}} ist unter die von Ihnen festgelegte Schwelle gefallen.</p>
+{{template "rows" (rows "Verbleibend" (quantity .D.Balance .D.BalanceMoney) "Hinweisschwelle" (quantity .D.Threshold .D.ThresholdMoney))}}
+<p {{ui "p"}}>Ist das Guthaben aufgebraucht, pausieren {{if eq .D.CreditType "ai"}}KI-Antworten und -Vorschläge{{else}}Kampagnen und Nachrichtenversand{{end}}. Laden Sie jetzt auf, um eine Unterbrechung zu vermeiden.</p>
+{{template "button" (dict "URL" .D.TopUpURL "Label" "Guthaben aufladen")}}
+{{end}}

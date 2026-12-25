@@ -17,7 +17,7 @@ const apiKeys: Messages['apiKeys'] = {
     base: {
         title: 'API adresiniz',
         description:
-            'Her çalışma alanının kendi API adresi vardır. Bu çalışma alanının anahtarları yalnızca burada çalışır; başka bir adreste 401 yanıtı alırlar.',
+            'İsteklerinizi bu adrese gönderin. Bir anahtar yalnızca bu çalışma alanını açar; başka bir firmanın adresinde 401 yanıtı alırsınız.',
         copy: 'Taban adresi kopyala',
         copied: 'Taban adres kopyalandı',
         sample: 'Bir anahtarı deneyin',
@@ -46,6 +46,9 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'knowledge.read': 'AI bilgi bankasını görüntüleme',
+        'knowledge.manage':
+            'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
         'iys.read':
             'İYS ayarlarını, ret bildirimlerini ve şablon kontrollerini görme',
         'iys.manage':
@@ -115,8 +118,16 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.transfer': 'Konuşmaları departmanlar arasında aktarma',
         'conversations.route':
             'Bir konuşmanın departmanını belirleme (kendi sisteminiz)',
+        'commerce.read': 'Mağazaları ve müşteri siparişlerini görme',
         'tickets.read': 'Talepleri görme',
         'tickets.manage': 'Talep oluşturma ve değiştirme',
+        templates: {
+            create: 'Şablon oluşturma; sahip veya yönetici yetkisi yoksa onay bekler',
+        },
     },
+    revokeOneTitle: '“{name}” API anahtarı iptal edilsin mi?',
+    revokeOneText:
+        'Bu anahtarı kullanan her program hemen çalışmaz olur. Bu işlem geri alınamaz. Son kullanım: {used}.',
+    neverUsed: 'hiç kullanılmadı',
 };
 export default apiKeys;

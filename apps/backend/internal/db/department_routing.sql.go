@@ -298,7 +298,7 @@ func (q *Queries) ListTagRules(ctx context.Context) ([]ListTagRulesRow, error) {
 }
 
 const listUnplacedOpenConversations = `-- name: ListUnplacedOpenConversations :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations
 WHERE status <> 'closed' AND department_id IS NULL AND routing_state <> 'pending' AND id > $1::uuid
 ORDER BY id
 LIMIT $2::int
@@ -351,6 +351,7 @@ func (q *Queries) ListUnplacedOpenConversations(ctx context.Context, arg ListUnp
 			&i.RoutedAt,
 			&i.RoutingResumedAt,
 			&i.WindowWarnedAt,
+			&i.WaitingSince,
 		); err != nil {
 			return nil, err
 		}
@@ -363,7 +364,7 @@ func (q *Queries) ListUnplacedOpenConversations(ctx context.Context, arg ListUnp
 }
 
 const lockConversationForRouting = `-- name: LockConversationForRouting :one
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE id = $1 FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockConversationForRouting(ctx context.Context, id uuid.UUID) (Conversation, error) {
@@ -400,6 +401,7 @@ func (q *Queries) LockConversationForRouting(ctx context.Context, id uuid.UUID) 
 		&i.RoutedAt,
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
+		&i.WaitingSince,
 	)
 	return i, err
 }
@@ -432,7 +434,7 @@ func (q *Queries) PendingConversationIDs(ctx context.Context) ([]uuid.UUID, erro
 const releasePendingConversation = `-- name: ReleasePendingConversation :one
 UPDATE conversations SET routing_state = 'none', routing_resumed_at = coalesce(routing_resumed_at, now()), updated_at = now()
 WHERE id = $1 AND routing_state = 'pending'
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
 `
 
 // A pending conversation leaves routing (Departments uninstalled).
@@ -470,6 +472,7 @@ func (q *Queries) ReleasePendingConversation(ctx context.Context, id uuid.UUID) 
 		&i.RoutedAt,
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
+		&i.WaitingSince,
 	)
 	return i, err
 }

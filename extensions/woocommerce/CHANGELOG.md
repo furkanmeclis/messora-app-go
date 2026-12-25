@@ -1,5 +1,15 @@
 # WooCommerce
 
+## 1.1.1
+
+- The guide explains the store page, the orders beside a conversation and the AI profile's switch. Nothing else changes.
+
+## 1.1.0
+
+- Products and orders: Messora reads your products and the orders of the last 180 days and keeps them up to date (webhooks and a check every 15 minutes).
+- The AI can answer a customer's questions about their own orders, shipments, products, prices and stock, when the AI profile allows it. An order is given only to the phone number it was placed with.
+- The data declaration is version 2 and lists what is read and stored.
+
 ## 1.0.1
 
 - A new icon: the purple "Woo" speech bubble, sharp from 24 px in the automation editor's lists to the Market's large cards, in light and dark themes. Nothing else changes.

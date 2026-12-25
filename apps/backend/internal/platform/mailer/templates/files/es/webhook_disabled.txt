@@ -1,0 +1,11 @@
+{{define "subject"}}Se ha desactivado un endpoint de webhook{{end}}
+{{define "preheader"}}{{if .D.Failures}}Han fallado {{num .D.Failures}} intentos de entrega seguidos.{{else}}El receptor respondió 410 Gone.{{end}} Ya no se le envían eventos.{{end}}
+{{define "title"}}Se ha desactivado un endpoint de webhook{{end}}
+{{define "reason"}}Recibe este correo porque es propietario o administrador{{with .C.TenantName}} del espacio de trabajo {{.}}{{end}} en Messora.{{end}}
+{{define "content"}}Messora desactivó un endpoint de webhook {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} el {{datetime .D.DisabledAt}} porque {{if .D.Failures}}los intentos de entrega fallaban una y otra vez{{else}}el receptor respondió 410 Gone{{end}}.
+{{template "rows" (rows "Endpoint" .D.EndpointURL "Descripción" .D.Description "Intentos fallidos seguidos" (opt (gt .D.Failures 0) (num .D.Failures)) "Falla desde el" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Último error" .D.LastError)}}
+No se envían eventos nuevos a este endpoint hasta que se reactive. Los eventos ya registrados siguen 30 días en el registro de entregas y se pueden volver a enviar.
+
+Corrija el receptor, envíe un evento de prueba y vuelva a activar el endpoint:
+{{.D.ManageURL}}
+{{end}}

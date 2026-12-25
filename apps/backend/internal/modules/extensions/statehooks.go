@@ -10,8 +10,9 @@ import (
 
 // StateFunc runs inside the transaction that installs (active true) or
 // uninstalls (active false) an extension in the workspace. A module whose
-// extension keeps data uses it to stop or restart its background work; it
-// never deletes data. An error rolls the change back.
+// extension keeps data uses it to stop or restart its background work. It
+// deletes nothing, with one exception its declaration states: the AI
+// knowledge base (docs/KNOWLEDGE.md). An error rolls the change back.
 type StateFunc = func(ctx context.Context, tx pgx.Tx, active bool) error
 
 type stateHooks struct {

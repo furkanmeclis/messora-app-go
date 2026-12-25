@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
     CheckCircle2,
@@ -8,6 +9,7 @@ import {
     Pencil,
     Plug,
     RefreshCw,
+    Store,
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
@@ -84,11 +86,14 @@ export function ConnectionsPanel({
     name,
     spec,
     initial,
+    stores,
 }: {
     extensionKey: string;
     name: string;
     spec: Spec;
     initial: Connection[];
+    /** The online store of a connection, by the connection's ID. */
+    stores: Record<string, string>;
 }) {
     const t = useT();
     const formatDate = useFormatDateTime();
@@ -165,6 +170,7 @@ export function ConnectionsPanel({
                         key={c.id}
                         extensionKey={extensionKey}
                         connection={c}
+                        store={stores[c.id]}
                         onChange={replace}
                         onRemoved={(id) =>
                             setList((l) => l.filter((x) => x.id !== id))
@@ -203,12 +209,14 @@ export function ConnectionsPanel({
 function ConnectionRow({
     extensionKey,
     connection: c,
+    store,
     onChange,
     onRemoved,
     formatDate,
 }: {
     extensionKey: string;
     connection: Connection;
+    store?: string;
     onChange: (c: Connection) => void;
     onRemoved: (id: string) => void;
     formatDate: (iso: string | null | undefined) => string;
@@ -330,6 +338,16 @@ function ConnectionRow({
             ) : (
                 c.status !== 'removing' && (
                     <div className="flex flex-wrap gap-1.5">
+                        {store && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link
+                                    href={`/stores/${store}`}
+                                    data-testid="connection-store"
+                                >
+                                    <Store /> {t('stores.page')}
+                                </Link>
+                            </Button>
+                        )}
                         <Button
                             size="sm"
                             variant="outline"

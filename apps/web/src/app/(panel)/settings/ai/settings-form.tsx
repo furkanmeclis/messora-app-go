@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Lock, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { NumberField } from '@/components/ui/number-field';
@@ -99,17 +99,21 @@ export function AISettingsForm({
                     </AlertDescription>
                 </Alert>
             )}
+            {!settings.system_ai_available && (
+                <Alert data-testid="ai-unavailable">
+                    <TriangleAlert />
+                    <AlertDescription>
+                        {t('ai.system.unavailable')}
+                    </AlertDescription>
+                </Alert>
+            )}
             <label className="flex items-start justify-between gap-4">
                 <span>
                     <span className="block text-sm font-medium">
                         {t('ai.settings.enabled')}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                        {t(
-                            settings.system_ai_available
-                                ? 'ai.settings.enabledHintSystem'
-                                : 'ai.system.unavailable',
-                        )}
+                        {t('ai.settings.enabledHintSystem')}
                     </span>
                 </span>
                 <Switch

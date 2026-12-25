@@ -1,5 +1,6 @@
 'use server';
 
+import { landingPath } from '@/lib/server/landing';
 import { api } from '@/lib/server/api';
 import { runAction, safeNext } from '@/lib/server/actions';
 import { clearMfaToken, setSessionToken } from '@/lib/server/session';
@@ -53,5 +54,8 @@ export async function finishPasskeyLoginAction(
     if (!res.ok) return res;
     await setSessionToken(res.data.session_token, res.data.expires_at, false);
     await clearMfaToken();
-    return { ok: true, data: { to: safeNext(next) } };
+    return {
+        ok: true,
+        data: { to: await landingPath(res.data.session_token, safeNext(next)) },
+    };
 }

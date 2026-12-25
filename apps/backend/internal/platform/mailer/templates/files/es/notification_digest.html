@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Esto es lo que ha pasado{{with .C.TenantName}} en <strong>{{.}}</strong>{{end}} desde el último resumen:</p>
+{{range .D.Items}}<p {{ui "p"}}>{{template "link" (dict "URL" .URL "Label" .Title)}}{{if gt .Count 1}} ({{.Count}}){{end}}{{with .Body}}<br>{{.}}{{end}}</p>
+{{end}}{{if .D.More}}<p {{ui "small"}}>… y {{.D.More}} más.</p>{{end}}
+{{template "button" (dict "URL" .D.InboxURL "Label" "Ver todas las notificaciones")}}
+<p {{ui "small"}}>{{template "link" (dict "URL" .D.PreferencesURL "Label" "Ajustes de notificaciones")}}</p>
+{{end}}

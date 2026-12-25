@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirm } from '@/components/confirm';
 import {
     useCallback,
     useEffect,
@@ -179,6 +180,19 @@ export function EndpointEditor({
 
     const url = checkEndpointUrl(v.url);
     const dirty = !sameValues(v, initial);
+    const ask = useConfirm();
+    const close = async (o: boolean) => {
+        if (!o && dirty && !created) {
+            const leave = await ask({
+                title: t('settingsNav.unsavedTitle'),
+                description: t('settingsNav.unsavedBody'),
+                confirmLabel: t('settingsNav.leave'),
+                destructive: true,
+            });
+            if (!leave) return;
+        }
+        onOpenChange(o);
+    };
     const index = STEPS.indexOf(step);
     const canLeave = (s: Step) =>
         s === 'address' ? url.ok : s === 'events' ? v.events.size > 0 : true;
@@ -243,7 +257,7 @@ export function EndpointEditor({
           : t('webhooks.add.description');
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
+        <Sheet open={open} onOpenChange={close}>
             <SheetContent
                 className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
                 data-testid="webhook-editor"
@@ -316,7 +330,7 @@ export function EndpointEditor({
                     {created ? (
                         <Button
                             className="ml-auto"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => void close(false)}
                         >
                             {t('webhooks.add.done')}
                         </Button>

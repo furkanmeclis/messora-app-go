@@ -46,7 +46,8 @@ function Segmented<T extends string>({
             onValueChange={(v) => onValueChange?.(v as T)}
             disabled={disabled}
             aria-label={ariaLabel}
-            orientation="horizontal"
+            // No orientation: narrow places stack the options, so arrow up
+            // and down move too.
             className={cn(
                 'inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1',
                 fill && 'flex w-full flex-nowrap',
@@ -62,7 +63,7 @@ function Segmented<T extends string>({
                     aria-label={o.title}
                     title={o.title}
                     className={cn(
-                        'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm [&_svg]:size-4',
+                        'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm dark:data-[state=checked]:bg-input/30 dark:data-[state=checked]:ring-1 dark:data-[state=checked]:ring-input [&_svg]:size-4',
                         fill && 'flex-1 justify-center',
                     )}
                 >

@@ -63,7 +63,7 @@ var Components = []Component{
 	{Key: "app", NameTR: "Panel", NameEN: "Panel"},
 	{Key: "api", NameTR: "API", NameEN: "API"},
 	{Key: "webhooks", NameTR: "Webhook'lar (Meta)", NameEN: "Webhooks (Meta)"},
-	{Key: "realtime", NameTR: "Gerçek zamanlı güncellemeler", NameEN: "Realtime updates"},
+	{Key: "realtime", NameTR: "Anlık güncellemeler", NameEN: "Realtime updates"},
 	{Key: "email", NameTR: "E-posta", NameEN: "E-mail"},
 	{Key: "website", NameTR: "Web sitesi", NameEN: "Website"},
 }

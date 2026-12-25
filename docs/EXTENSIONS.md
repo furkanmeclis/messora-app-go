@@ -341,6 +341,7 @@ custom UI per extension.
 | `automation_actions` | Automation editor, step list | Steps that act in the third party ("Twenty: create task") |
 | `template_variables` | Template and campaign variables | Fields from the third party usable as `{{twenty.company.name}}` |
 | `settings` | The installation's settings page | A declarative form (fields, field mapping, toggles) |
+| `store` | The common store model: AI lookups, the store page, a contact's orders | `{resources, ai_lookups}`: the connections are online stores; the code implements `sdk.StoreAdapter` (docs/COMMERCE.md). Needs `stores.write` |
 | `admin_metrics` | Platform admin, extension detail | Counters the extension reports (synced records, failures) |
 
 ### 6.1 Example: a campaign audience from Twenty
@@ -671,6 +672,11 @@ the `sdk.Host`, within its manifest's permissions:
 | `Record`, `SetRecord` | — | a little state per connection (`extension_records`, ≤ 8 KiB per record: an order's last status) |
 | `Schedule` | — | a runtime task later (WooCommerce: the payment pending check) |
 
+An extension that connects online stores also implements `sdk.StoreAdapter`
+and declares `stores.write` and `contributes.store`: the service then imports
+its products and orders, keeps them up to date and answers live lookups
+(docs/COMMERCE.md §2).
+
 A build publishes an extension with `runtime: service` only when it has its
 code (`registry.Runtimes`, set by messora-extensions for the runtimes it
 was built with).
@@ -753,7 +759,8 @@ carries its own content (§12).
 |---|---|
 | Connect | `oauth2` through WooCommerce's own approval (`{store_url}/wc-auth/v1/authorize`, scope `read_write`; the store posts the keys to `/oauth/callback`), or `api_key` with a consumer key and secret entered by hand. Several stores per workspace; the address is the connection's identity. |
 | API | REST v3 under `/wp-json/wc/v3` with HTTP Basic over https. Hosts that strip the Authorization header get the key in the query, once. 429 waits for Retry-After and 5xx is retried; 401, 403 and an answer that is not the REST API (plain permalinks, a firewall page) are permanent and fail the connection. |
-| Webhooks | `order.created`, `order.updated`, `customer.created`, registered on connect at `/hooks/<connection>/events` with a secret of their own. A check recreates disabled or missing ones. Signature `X-WC-Webhook-Signature` (base64 HMAC-SHA256 of the body). The creation ping is ignored. Dedup key: topic, id, status, `date_modified_gmt`. |
+| Store model | `sdk.StoreAdapter`: products with variations, orders of the last 180 days, shipments of the tracking plugins (docs/COMMERCE.md "WooCommerce"). |
+| Webhooks | `order.created`, `order.updated`, `order.deleted`, `customer.created`, `product.created`, `product.updated`, `product.deleted`, registered on connect at `/hooks/<connection>/events` with a secret of their own. A check recreates disabled or missing ones. Signature `X-WC-Webhook-Signature` (base64 HMAC-SHA256 of the body). The creation ping is ignored. Dedup key: topic, id, status, `date_modified_gmt`; for products and deletions the body too. |
 | Events | `order_created`; `order_status_changed` (only for an order seen before whose status differs; `previous_status` included; `status` param); `payment_pending` (a pending or on-hold order still unpaid an hour later, once); `customer_created`. An order without a valid phone starts nothing. |
 | Actions | `add_order_note` (`note`, `customer_note`) and `update_order_status` (`status`), on the order of the event that started the run. At least once: a retried note can appear twice. |
 | Records | `extension_records` kind `order`: last status per order (status changes, payment check). |
@@ -791,6 +798,11 @@ guard per process, consulted only for marketing messages to `+90` numbers)
 and observes opt-outs through `consent.ObserveOptOuts`. Pausing or
 uninstalling it keeps its data; the guard then treats the company as having
 no extension. See [IYS.md](IYS.md).
+
+**AI knowledge base** (`ai-knowledge`) is a free built-in that needs
+`ai-agents`. Pausing it keeps its content; uninstalling deletes all of it
+(`RegisterLifecycle` in `internal/modules/knowledge`). See
+[KNOWLEDGE.md](KNOWLEDGE.md).
 
 ### 15.1 Shipping and publishing
 

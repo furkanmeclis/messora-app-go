@@ -88,8 +88,11 @@ type InvitationData struct {
 	InviterName   string
 	WorkspaceName string
 	Role          string // already localised label, e.g. "Yönetici"
-	AcceptURL     string
-	ExpiresIn     time.Duration
+	// RoleKey is the built-in role's key (owner, admin, manager, agent); the
+	// e-mail then says what the role may do. Empty for a custom role.
+	RoleKey   string
+	AcceptURL string
+	ExpiresIn time.Duration
 }
 
 // WelcomeData is the payload for after the e-mail address is verified.

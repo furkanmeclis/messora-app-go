@@ -34,7 +34,6 @@ const overview: Messages['overview'] = {
             spam: '{count} spam/kalite hatası|{count} spam/kalite hatası',
             pause: 'Durdur',
             scheduledFor: '{at} başlar',
-            perSecond: '{rate}/sn',
         },
     },
     home: {
@@ -44,8 +43,43 @@ const overview: Messages['overview'] = {
             evening: 'İyi akşamlar {name}',
         },
         heading: {
-            waiting: '{greeting}, {count} iş sizi bekliyor',
+            waiting: '{greeting}, sizi bekleyen işler var',
             calm: '{greeting}, her şey yolunda',
+        },
+        start: {
+            title: 'İlk adımlar',
+            progress: '{total} adımdan {done} tamam',
+            hide: 'Gizle',
+            done: 'tamamlandı',
+            trial: 'Deneme süreniz {date} tarihine kadar sürüyor.',
+            trialLink: 'Planınız',
+            steps: {
+                number: {
+                    title: 'WhatsApp numaranızı bağlayın',
+                    hint: 'Mesajlar bağladığınız numaraya gelir ve oradan gider.',
+                    action: 'Numara bağla',
+                },
+                message: {
+                    title: 'İlk mesajınızı alın',
+                    hint: 'Telefonunuzdan {phone} numarasına WhatsApp’tan yazın; mesaj gelen kutusunda görünür, oradan yanıtlayın.',
+                    action: 'Gelen kutusunu aç',
+                },
+                contacts: {
+                    title: 'Müşterilerinizi ekleyin',
+                    hint: 'Excel ya da CSV listenizi yükleyin.',
+                    action: 'Liste yükle',
+                },
+                team: {
+                    title: 'Ekibinizi davet edin',
+                    hint: 'Aynı gelen kutusunu birlikte kullanın.',
+                    action: 'Davet et',
+                },
+                campaign: {
+                    title: 'İlk kampanyanızı hazırlayın',
+                    hint: 'Bir mesaj şablonu seçin; Meta onaylayınca gönderebilirsiniz.',
+                    action: 'Kampanya oluştur',
+                },
+            },
         },
         list: {
             title: 'Sizi bekleyenler',
@@ -59,7 +93,7 @@ const overview: Messages['overview'] = {
             campaignSent: 'Kampanya mesajı',
             readRate: 'Kampanya okunma oranı',
             aiOnly: 'AI’ın tek başına yanıtladığı sohbetler',
-            closed: 'Kapanan sohbetler',
+            closed: 'Kapanan konuşma',
             points: '{points} puan',
             faster: '{percent} daha hızlı',
             slower: '{percent} daha yavaş',
@@ -102,7 +136,7 @@ const overview: Messages['overview'] = {
             day: 'Tarih',
         },
         cards: {
-            sending: 'Şu an gönderilen',
+            sending: 'Güncel kampanyalar',
             news: 'Meta’dan haberler',
             newsEmpty: 'Son 7 günde Meta’dan haber yok.',
             times: '{count} kez',
@@ -110,7 +144,8 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} müşteri bir kişiyi bekliyor',
-            unassigned: '{count} sohbet kimseye atanmadı',
+            waiting: '{count} müşteri yanıt bekliyor',
+            unassignedOf: '{count} tanesi kimseye atanmadı',
             longest: 'En uzun bekleme: {age}',
             accountStatus: {
                 error: '“{name}” WhatsApp hesabı hata veriyor',
@@ -135,7 +170,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Gelen kutusunu aç',
-            assign: 'Ata',
+            assign: 'Yanıtla',
             channels: 'Kanalları aç',
             templates: 'Şablonları aç',
             aiUsage: 'AI kullanımı',

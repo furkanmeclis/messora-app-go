@@ -22,6 +22,7 @@ export const HELP_ARTICLES = [
     'media-library',
     'ai-agents',
     'ai-assistant',
+    'ai-knowledge-base',
     'settings-tour',
     'roles-and-permissions',
     'notifications',

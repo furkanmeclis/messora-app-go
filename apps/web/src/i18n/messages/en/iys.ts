@@ -78,6 +78,16 @@ const iys = {
         addPhrases: 'Add the suggested Turkish phrases',
         phrasesAdded: 'Phrases added to your stop words',
         openConsent: 'Open consent settings',
+        testErrors: {
+            not_configured:
+                'choose your İYS integrator, enter its credentials and save first.',
+            auth: 'the integrator refused the credentials, API access is off, or the İYS brand is not active.',
+            rate_limited:
+                'the integrator asked to slow down; try again in a minute.',
+            invalid:
+                'the integrator refused the request; check the İYS and brand codes.',
+            other: 'the integrator could not be reached; try again later.',
+        },
     },
     field: {
         api_key: 'API key',
@@ -155,7 +165,7 @@ const iys = {
             'İYS: {ret} refused (skipped), {unknown} without a record (sent with a warning), {unavailable} checked when the campaign starts.',
         consentedOnly: 'Send only to people who consented',
         consentedOnlyHint:
-            'Turkish numbers without recorded marketing consent are skipped.',
+            '{n} Turkish numbers without recorded consent are skipped. Otherwise they get it too.',
         gateNeeded:
             'Starting stops here until you choose: install İYS or send only to people who consented.',
         choose: 'Choose',

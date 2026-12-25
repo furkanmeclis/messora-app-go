@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -24,11 +24,11 @@ faq:
     a: "Meta sets the message prices. If you are connected with your own Meta app, Meta bills you directly. The estimated Meta cost on the review step is calculated from the rate card."
 ---
 
-A campaign sends a template approved by Meta to a segment, group or tag of your contacts, at the pace your number allows. Messora sends to each contact once, skips contacts whose consent does not allow it and lets you follow the send live.
+A campaign sends a template approved by Meta to a segment, group or tag of your contacts, at the pace your number allows. Messora sends to each contact once, always leaves out people who refused, and lets you follow the send live.
 
 ## The Campaigns page
 
-Open **Campaigns** in the sidebar. The list shows each campaign's status, progress, template and timing; narrow it with the status filter.
+Open **Campaigns** in the sidebar. The list shows each campaign's status, progress, delivered, read and reply rates, and timing, with the latest activity first; narrow it with the status filter.
 
 {{shot:campaigns|The campaigns list with status, progress, template and timing.}}
 
@@ -72,19 +72,19 @@ Fill each template variable with contact data or fixed text. As contact data you
 
 ### 4. Audience
 
-Choose who receives the campaign: **A segment**, **A group**, **A tag**, **All contacts** or **Not reached before** (re-targets the contacts a finished campaign did not reach, by reason). The approximate number of contacts appears under the choice. Duplicate numbers and contacts without consent are skipped when the campaign starts.
+Choose who receives the campaign: **A segment**, **A group**, **A tag**, **All contacts** or **Not reached before** (re-targets the contacts a finished campaign did not reach, by reason). The approximate number of contacts appears under the choice. Duplicate numbers and people who refused are always left out when the campaign starts. People without a recorded permission receive it unless you choose to send only to people with permission or your company's policy blocks them; the review step shows how many they are.
 
 ### 5. Review
 
 The last step shows everything together:
 
 - **Consent summary:** how many contacts are eligible, warned and blocked, and why.
-- **Pre-launch analysis:** estimated duration and finish, whether the send fits the messaging limit, the **Estimated Meta cost** and, when there is enough history, the expected delivery, read and reply rates. The forecast is fixed when the campaign starts.
+- **Pre-launch analysis:** estimated duration and finish, whether the send fits the messaging limit, the **Estimated Meta cost** (when no price is known for some recipients, the panel says so) and, when there is enough history, the expected delivery, read and reply rates. The forecast is fixed when the campaign starts.
 - **Positive / negative mapping:** label the template's quick reply buttons as positive, negative or neutral; the analysis counts recipients accordingly.
 - **Priority:** campaigns on the same number share its capacity by priority (**High**, **Normal**, **Low**).
-- **Advanced:** an optional rate cap (messages per second) and the number of messages in flight. Leave them empty if unsure.
+- **Advanced:** an optional rate cap (messages per second) and the number of messages sent at once. Leave them empty if unsure.
 
-Under **When** choose **Start now** or **Schedule**. When scheduling, the date and time are in the time zone of your profile. Then click **Save draft**, **Schedule campaign** or **Start campaign**. When starting at once, a confirmation shows how many contacts will receive the message.
+Under **When** choose **Start now** or **Schedule**. When scheduling, the date and time are in the time zone of your profile. Then click **Save draft**, **Schedule campaign** or **Start campaign**. Before it starts or is scheduled, a confirmation shows how many people will receive the message and the estimated cost.
 
 > **Note:** Users who cannot start campaigns can save the draft; someone allowed to start campaigns sends it. While your contact quota is exceeded, campaigns cannot start; see [Contacts and importing](/en/help/contacts-and-import).
 
@@ -94,8 +94,8 @@ The campaign's page shows the send live: recipients; sent, delivered, read, fail
 
 - **Pause:** no new messages go out; messages already handed to Meta still arrive, the rest are held.
 - **Resume:** consent is checked again for the remaining recipients and sending continues. You can also schedule the resume for later. Recipients already sent to are never sent to again.
-- **Cancel:** recipients not sent to yet are cancelled; this cannot be undone.
-- **Cancel schedule:** stops a scheduled campaign before it starts.
+- **Cancel campaign:** recipients not sent to yet are cancelled; this cannot be undone.
+- **Back to draft:** takes the schedule off a campaign that has not started; you can edit it and schedule it again.
 
 The **Pause history** shows each pause's reason and the figures at that moment.
 
@@ -106,10 +106,10 @@ The **Pause history** shows each pause's reason and the figures at that moment.
 | Setting | What it does |
 |---|---|
 | **Protect running campaigns** | Turns the protection on or off. |
-| **Stop at once on 131048 (spam rate limit)** | Stops when Meta returns the spam rate limit error. |
+| **Stop at once when Meta limits sending because of spam reports (131048)** | Stops as soon as Meta reports this limit. |
 | **Stop when Meta restricts the account** | Stops when an account restriction is reported. |
 | **Window** and **Minimum sends before rates count** | Which latest sends the rates are calculated over. |
-| **131049 + 131050 rate above (%)** and **Opt-out rate above (%)** | Stops when these rates are exceeded. |
+| **Share not reached because of too many or stopped marketing messages above (%)** and **Opt-out rate above (%)** | Stops when these rates are exceeded. |
 | **Stop when quality drops to** | **Red**, **Yellow or red** or **Never**. |
 | **Stop when Meta pauses or disables the template** | Stops when the template's status changes. |
 | **Attribution window (days)** | Decides which campaign replies and opt-outs are credited to. |
@@ -130,7 +130,7 @@ Meta does not report which customer blocked or reported you, so the **Spam & qua
 
 ## Meta charges
 
-Meta prices campaign messages by the recipient's country and the template's category. The **Estimated Meta cost** on the review step is calculated from the rate card on **Settings → Channels → Meta prices**; countries missing from the rate card are not guessed and are shown separately. The actual cost appears on the **Cost** tab.
+Meta prices campaign messages by the recipient's country and the template's category. The **Estimated Meta cost** on the review step is calculated from the rate card on **Settings → Channels → Meta prices**; countries missing from the rate card are not guessed: the panel says for how many recipients the price is unknown. The actual cost appears on the **Cost** tab.
 
 Meta charges you directly for messages, whichever way you are connected: the fees go to your WhatsApp Business Account and its payment method at Meta. Messora never deducts them from a balance; the estimate is only there to help you plan. For current prices: [Pricing](/en/pricing), [WhatsApp pricing 2026](/en/blog/whatsapp-pricing-2026-guide).
 

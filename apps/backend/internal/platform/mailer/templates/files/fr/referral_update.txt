@@ -1,0 +1,13 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} crédits IA{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} jours d’essai supplémentaires{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} pendant {{.D.Days}} jours{{else if eq .D.RewardKind "extension"}}{{if .D.Off}}{{.D.Off}} de réduction sur {{.D.FeatureIn "fr"}}{{else}}{{.D.FeatureIn "fr"}} sans frais{{end}}{{if gt .D.Months 0}} pendant {{.D.Months}} {{if eq .D.Months 1}}mois{{else}}mois{{end}}{{end}}{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}mois{{else}}mois{{end}} {{if eq .D.Months 1}}offert{{else}}offerts{{end}}{{else}}{{.D.Days}} jours offerts{{end}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "joined"}}Une entreprise que vous avez invitée a rejoint Messora{{else}}Vous avez obtenu une récompense de parrainage{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "joined"}}Elle comptera pour vos récompenses après son premier paiement.{{else}}{{template "reward" .}} pour {{.D.Referrals}} {{if eq .D.Referrals 1}}parrainage payant{{else}}parrainages payants{{end}}.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous êtes propriétaire {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}d’un espace de travail{{end}} sur Messora et que vous avez invité des entreprises avec son lien.{{end}}
+{{define "content"}}{{if eq .D.Stage "joined"}}Bonne nouvelle : une entreprise s’est inscrite avec le lien d’invitation {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}}.
+Elle comptera pour vos récompenses dès qu’elle aura payé sa première période{{if gt .D.HoldDays 0}} et que {{.D.HoldDays}} jours se seront écoulés{{end}}.
+{{template "rows" (rows "Entreprise invitée" .D.Company)}}
+{{else}}Merci de recommander Messora. {{.D.Referrals}} {{if eq .D.Referrals 1}}entreprise que vous avez invitée paie{{else}}entreprises que vous avez invitées paient{{end}} désormais pour Messora. {{with .C.TenantName}}L’espace de travail {{.}}{{else}}Votre espace de travail{{end}} obtient une récompense : {{template "reward" .}}.
+{{template "rows" (rows "Parrainages payants" (printf "%d" .D.Referrals) "Crédits valables jusqu’au" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Fonctionnalité active jusqu’au" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Votre période se termine le" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}Ouvrir les parrainages :
+{{.D.PanelURL}}
+{{end}}

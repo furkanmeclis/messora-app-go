@@ -380,7 +380,7 @@ const platform: Messages['platform'] = {
         forceReset: 'Richiedi una nuova password',
         forceResetTitle: 'Richiedere una nuova password?',
         forceResetBody:
-            'Ogni sessione termina e alla persona viene inviato un link di reimpostazione. L’accesso torna possibile dopo aver impostato una nuova password.',
+            'Tutte le sessioni terminano e la persona riceve un link di ripristino. L’accesso torna a funzionare con la nuova password. L’autenticazione a due fattori resta attiva: non aiuta chi ha perso il dispositivo di autenticazione.',
         done: 'Fatto.',
     },
     support: {

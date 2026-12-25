@@ -6,6 +6,7 @@ import FaqList from '../components/FaqList.astro';
 import CtaBand from '../components/CtaBand.astro';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
+import { numberAnswer } from '../data/number';
 import { pageDates } from '../data/dates';
 import { staticRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
@@ -23,7 +24,7 @@ const groups: { h: string; items: Faq[] }[] = T([
     { q: 'WhatsApp Business API nedir?', a: 'Meta’nın işletmeler için sunduğu, WhatsApp’ı bir yazılım üzerinden ekipçe ve ölçekli kullanmayı sağlayan arayüzdür. Uygulamadan farkı; birden çok kullanıcı, otomasyon, onaylı şablonlarla toplu gönderim ve entegrasyon imkânıdır. Ayrıntılar [rehberimizde](/what-is-whatsapp-business-api).' },
     { q: 'Messora bir BSP (Meta iş ortağı) mı?', a: 'Hayır. Messora, Meta’nın Cloud API’sine kendi Meta uygulamanız üzerinden bağlanan bir yazılımdır. Tek tıkla bağlantı (Embedded Signup) için Tech Provider başvurumuz sürüyor; onaylandığında duyuracağız.' },
     { q: 'Numaram engellenir mi?', a: 'Cloud API’de numaralar QR araçlarındaki gibi rastgele kapanmaz; ama Meta, şikâyet ve engellemelere göre kalite puanını düşürebilir ve gönderim limitini sınırlayabilir. Messora yalnızca izin verenlere gönderir, DUR yazanı hemen çıkarır ve kalite uyarısında kampanyayı durdurur.' },
-    { q: 'Mevcut numaramı taşıyabilir miyim?', a: 'Evet. Numara WhatsApp Business uygulamasındaysa önce oradan kaldırılması veya Meta’nın taşıma adımlarının izlenmesi gerekir. Sabit hatlar da sesli arama ile doğrulanarak kullanılabilir.' },
+    { q: 'Mevcut WhatsApp numaramı kullanabilir miyim?', a: numberAnswer.tr },
   ] },
   { h: 'Ücretler ve ödeme', items: [
     { q: 'Paket fiyatları neleri kapsıyor?', a: 'Messora’nın yazılım kullanımını: kullanıcı, numara, AI ajanı, aktif otomasyon ve API kotası paketinize göre. Meta’nın mesaj ücretleri ayrıdır. [Fiyatlar](/pricing)' },
@@ -46,7 +47,7 @@ const groups: { h: string; items: Faq[] }[] = T([
     { q: 'What is the WhatsApp Business API?', a: 'Meta’s interface that lets businesses use WhatsApp through software, as a team and at scale. Unlike the app, it supports many users, automation, broadcasts with approved templates and integrations. See [our guide](/en/what-is-whatsapp-business-api).' },
     { q: 'Is Messora a BSP (Meta partner)?', a: 'No. Messora is software that connects to Meta’s Cloud API through your own Meta app. Our Tech Provider application for one-click connection (Embedded Signup) is in progress; we will announce it when approved.' },
     { q: 'Will my number be banned?', a: 'On the Cloud API numbers aren’t shut down at random as with QR tools, but Meta can lower the quality rating and messaging limit based on complaints and blocks. Messora sends only to people who consented, removes anyone who replies STOP and stops a campaign on a quality warning.' },
-    { q: 'Can I move my existing number?', a: 'Yes. If it is in the WhatsApp Business app it has to be removed from there first or moved following Meta’s steps. Landlines can be used too, verified by voice call.' },
+    { q: 'Can I use my existing WhatsApp number?', a: numberAnswer.en },
   ] },
   { h: 'Fees and payment', items: [
     { q: 'What do plan prices cover?', a: 'Use of the Messora software: users, numbers, AI agents, active automations and API quota by plan. Meta’s message fees are separate. [Pricing](/en/pricing)' },

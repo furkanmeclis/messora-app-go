@@ -15,6 +15,20 @@ const common: Messages['common'] = {
     skip: 'Salta per ora',
     finish: 'Fine',
     continue: 'Continua',
+    guard: {
+        offline:
+            'Nessuna connessione, non ancora inviato. Quanto ha scritto resta qui e sarà inviato appena torna la connessione.',
+        offlinePage:
+            'Nessuna connessione. Quanto ha scritto resta; la pagina si aggiorna appena torna la connessione.',
+        onlinePage: 'Connessione ripristinata.',
+        online: 'Connessione ripristinata, invio in corso.',
+        title: 'La sessione è scaduta',
+        body: 'L’ultima azione non è stata salvata; quanto ha scritto è ancora in questa pagina. Acceda in una nuova scheda, poi torni qui e invii di nuovo.',
+        signIn: 'Accedi in una nuova scheda',
+        retry: 'Invia di nuovo',
+        discard: 'Rinuncia ed esci',
+        notYet: 'Non risulta ancora un accesso con lo stesso account.',
+    },
     delete: 'Elimina',
     remove: 'Rimuovi',
     edit: 'Modifica',
@@ -61,6 +75,7 @@ const common: Messages['common'] = {
     hour: 'Ora',
     minute: 'Minuto',
     selectDate: 'Scegli una data',
+    selectDateTime: 'Scegli data e ora',
     selectTime: 'Scegli un orario',
     managedByEnv: 'Impostato da una variabile d’ambiente',
     managedByEnvHint:
@@ -92,5 +107,20 @@ const common: Messages['common'] = {
     appDescription: 'Piattaforma per la WhatsApp Business Cloud API',
     previousMonth: 'Mese precedente',
     nextMonth: 'Mese successivo',
+    offline: {
+        title: 'Nessuna connessione',
+        body: 'Non si è perso nulla. Tenga aperta la pagina: la modifica verrà salvata appena torna la connessione.',
+    },
+    download: 'Scarica',
+    noAccess: {
+        title: 'Il Suo ruolo non include questa pagina',
+        description:
+            'Se Le serve per lavorare, si rivolga a un proprietario o amministratore della Sua azienda.',
+    },
+    signedOut: {
+        title: 'Lei è disconnesso',
+        body: 'Nulla è andato perso. Lasci aperta questa pagina e acceda di nuovo in una nuova scheda; la modifica verrà poi salvata.',
+        action: 'Accedi',
+    },
 };
 export default common;

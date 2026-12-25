@@ -21,7 +21,7 @@ export default async function TagsPage() {
             <PageHeading
                 title={t('contacts.nav.tags')}
                 description={t('contacts.tags.description')}
-                actions={canManage && <TagDialog />}
+                actions={canManage && <TagDialog tags={tags} />}
             />
             <TagTable tags={tags} canManage={canManage} />
         </>

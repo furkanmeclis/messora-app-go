@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: '3 plages par jour au maximum.',
             overlap: 'Les plages d’une journée se chevauchent.',
         },
+        always: 'À toute heure',
     },
     roles: {
         member: 'Membre',
@@ -93,6 +94,12 @@ const departments: Messages['departments'] = {
             'Seul un service qui n’a jamais eu de conversation ni de ticket peut être supprimé.',
         deleteConfirm: 'Supprimer {name} définitivement ?',
         deleted: 'Service supprimé.',
+        confirmTo:
+            'Les conversations et tickets ouverts passent à {target} ; leurs responsables ne changent pas. Vous pourrez restaurer le service plus tard, mais ce qui a été déplacé y reste.',
+        confirmEmpty:
+            'Vous n’avez pas choisi où déplacer le travail ouvert : cela ne fonctionne que si rien n’est ouvert ici. Vous pourrez restaurer le service plus tard.',
+        chooseTarget:
+            'Ce service a encore du travail ouvert. Choisissez sa destination dans la liste à côté du bouton, puis archivez de nouveau.',
     },
     settingsTitle: 'Paramètres de l’entreprise',
     defaultDepartment: 'Service par défaut',
@@ -361,6 +368,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} min',
         until: 'De retour à {time}',
         saved: 'Statut mis à jour.',
+        hint: 'Les nouvelles conversations ne vous sont attribuées automatiquement que lorsque vous êtes disponible.',
     },
     wizard: {
         steps: {
@@ -399,6 +407,14 @@ const departments: Messages['departments'] = {
         pending: '{pending} encore en cours d’attribution en arrière-plan.',
         done: 'Les services sont actifs.',
         openDepartments: 'Ouvrir les services',
+        notInIt: 'N’en fait pas partie',
+        missing: {
+            departments:
+                'Donnez à chaque service un nom et un code d’au moins deux caractères, ou retirez celui qui est vide.',
+            members:
+                'Choisissez un responsable pour chaque service afin de continuer.',
+            default: 'Choisissez le service par défaut pour continuer.',
+        },
     },
     newHint: 'Vous ajoutez ses membres à l’étape suivante.',
     noDepartmentsHint:
@@ -416,9 +432,10 @@ const departments: Messages['departments'] = {
     },
     assignmentHint: {
         pool: 'Les conversations attendent qu’un membre les prenne.',
-        round_robin: 'Chaque conversation va au prochain membre disponible.',
+        round_robin:
+            'Chaque conversation va au prochain membre disponible. « Disponible » est l’état que chacun choisit dans son menu de profil ; si personne ne l’est, les conversations attendent dans la file commune.',
         least_busy:
-            'Va au membre disponible qui a le moins de conversations ouvertes.',
+            'Va au membre disponible qui a le moins de conversations ouvertes. « Disponible » est l’état que chacun choisit dans son menu de profil ; si personne ne l’est, les conversations attendent dans la file commune.',
     },
     noMembers: 'Pas encore de membre',
     noMembersHint:

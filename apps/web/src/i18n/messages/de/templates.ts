@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'Der Vorlagen-Builder setzt diese Werte für jede neue Vorlage ein; dort können sie weiterhin geändert werden. Bestehende Vorlagen sind nicht betroffen.',
         language: 'Sprache',
-        languageHint: 'Meta-Sprachcode, z. B. tr oder en_US.',
         category: 'Kategorie',
         categoryHint:
             'Authentifizierungsvorlagen haben im Builder einen eigenen Typ.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Eine Zeile unter der Nachricht, höchstens 60 Zeichen, keine Variablen. Leer lassen für keine.',
         footerPlaceholder: 'Antworten Sie STOP, um sich abzumelden',
         saved: 'Vorlagen-Standards gespeichert.',
-        invalidLanguage: 'Verwenden Sie einen Sprachcode wie tr oder en_US.',
         openBuilder: 'Vorlage erstellen',
     },
     filters: {
@@ -48,7 +46,7 @@ const templates: Messages['templates'] = {
             'der Inhalt wurde als missbräuchlich oder irreführend eingestuft',
         INCORRECT_CATEGORY: 'die Kategorie passt nicht zum Inhalt',
         INVALID_FORMAT:
-            'das Format ist ungültig (prüfen Sie Variablen und Sonderzeichen)',
+            'das Format verstößt gegen eine Regel. Häufige Ursachen: Der Text beginnt oder endet mit einer Variablen, zwei Variablen stehen direkt nebeneinander, ein kurzer Text enthält zu viele Variablen oder die Variablen sind nicht der Reihe nach nummeriert',
         PROMOTIONAL:
             'der Inhalt ist werblich; verwenden Sie die Kategorie Marketing',
         SCAM: 'der Inhalt wirkt betrügerisch',
@@ -80,7 +78,7 @@ const templates: Messages['templates'] = {
             'Erstellen Sie hier eine Vorlage oder synchronisieren Sie das Konto, um die im Meta Business Suite erstellten zu importieren.',
         emptyNoAccounts:
             'Vorlagen erscheinen, sobald unter Kanäle ein WhatsApp-Konto verbunden ist.',
-        positional: 'positionell',
+        positional: 'nummeriert',
         named: 'benannt',
         rejected: 'Abgelehnt: {reason}',
         synced: 'Synchronisiert {time}',
@@ -93,6 +91,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'gelb',
             RED: 'rot',
         },
+        copy: 'Korrigieren und neu einreichen',
     },
     delete: {
         label: '{name} ({language}) löschen',
@@ -151,7 +150,8 @@ const templates: Messages['templates'] = {
         account: 'Konto',
         chooseAccount: 'Konto wählen',
         name: 'Name',
-        nameHint: 'Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
+        nameHint:
+            'Kleinbuchstaben (a–z), Ziffern und Unterstriche; andere Buchstaben werden beim Tippen umgewandelt.',
         namePlaceholder: 'order_update',
         language: 'Sprache',
         category: 'Kategorie',
@@ -168,7 +168,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Fügen Sie Variablen der Reihe nach als {{1}}, {{2}} … ein.',
         examples: 'Beispielwerte',
-        examplesHint: 'Meta prüft die Vorlage mit diesen Werten.',
+        examplesHint:
+            'Meta prüft die Vorlage mit diesen Werten. Was der Kunde erhält, wählen Sie beim Senden.',
         exampleHeader: 'Kopfzeile {variable}',
         exampleBody: 'Nachrichtentext {variable}',
         footer: 'Fußzeile (optional)',
@@ -327,14 +328,42 @@ const templates: Messages['templates'] = {
         previewNote: 'Beispielwerte ersetzen die Variablen.',
         ltoPreviewNote:
             'Der Countdown zeigt ein Beispielende; jede Nachricht enthält das echte.',
+        copied: 'Dies ist eine Kopie der abgelehnten Vorlage „{name}“. Korrigieren Sie, was Meta beanstandet hat, und reichen Sie sie unter dem neuen Namen ein; die alte Vorlage bleibt unverändert. Beispielbilder, -videos oder -dokumente müssen neu gewählt werden.',
+        variableHint:
+            'Wofür steht die Variable? Hier erhält sie ein Beispiel für die Prüfung durch Meta; den echten Wert wählen Sie beim Senden der Vorlage.',
+        variableKinds: {
+            customer_name: 'Name des Kunden',
+            order_number: 'Bestellnummer',
+            date: 'Datum',
+            amount: 'Betrag',
+            other: 'Etwas anderes',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25. März',
+            amount: '120 €',
+        },
     },
     validation: {
+        variableStart:
+            'Der Text darf nicht mit einer Variablen beginnen, Meta lehnt ihn sonst ab: Schreiben Sie vor {variable} ein paar Wörter, z. B. „Hallo“.',
+        variableEnd:
+            'Der Text darf nicht mit einer Variablen enden, Meta lehnt ihn sonst ab: Ergänzen Sie nach {variable} ein paar Wörter oder einen Punkt.',
+        variablesTogether:
+            '{first} und {second} stehen direkt nebeneinander, das kann Meta ablehnen: Schreiben Sie Text dazwischen.',
+        tooManyVariables:
+            'Der Text ist für {count} Variablen zu kurz; Meta lehnt ihn ab. Schreiben Sie mehr Text oder verwenden Sie weniger Variablen.',
+        nameTaken:
+            'Eine Vorlage mit diesem Namen und dieser Sprache gibt es schon. Wählen Sie einen anderen Namen.',
+        unchanged:
+            'Außer dem Namen wurde nichts geändert; Meta würde denselben Text wieder ablehnen. Korrigieren Sie zuerst, was abgelehnt wurde.',
         headerText: 'Geben Sie den Kopfzeilentext ein.',
         headerSample: 'Laden Sie eine Beispieldatei für die Kopfzeile hoch.',
         sampleUploading: 'Warten Sie, bis die Beispieldatei hochgeladen ist.',
         chooseAccount: 'Wählen Sie ein Konto.',
         name: 'Verwenden Sie Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
-        language: 'Sprachcode, z. B. en_US.',
+        language: 'Wählen Sie eine Sprache.',
         bodyRequired: 'Nachrichtentext ist erforderlich.',
         max1024: 'Höchstens 1024 Zeichen.',
         max60: 'Höchstens 60 Zeichen.',

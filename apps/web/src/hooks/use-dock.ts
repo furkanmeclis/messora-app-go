@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 /**
  * Panels that sit beside the page (side drawers, the pinned assistant)
@@ -50,12 +50,23 @@ function apply() {
 }
 
 /** Makes room for `el` beside the page while it is open and `active`. */
-export function useDock(dock: Dock, el: HTMLElement | null, active: boolean) {
+export function useDock(
+    dock: Dock,
+    el: HTMLElement | null,
+    active: boolean,
+    /** What the page needs next to it; with less the panel floats. */
+    min = MIN_PAGE,
+) {
     useEffect(() => {
         if (!el || !active) return;
         const measure = () => {
             // A closing panel gives its room back while it slides out.
-            if (el.dataset.state === 'closed') open[dock].delete(el);
+            const room =
+                document.querySelector<HTMLElement>(
+                    '[data-slot="sidebar-inset"]',
+                )?.offsetWidth ?? 0;
+            if (el.dataset.state === 'closed' || room - el.offsetWidth < min)
+                open[dock].delete(el);
             else open[dock].set(el, el.offsetWidth + GAP);
             apply();
         };
@@ -72,20 +83,26 @@ export function useDock(dock: Dock, el: HTMLElement | null, active: boolean) {
             open[dock].delete(el);
             apply();
         };
-    }, [dock, el, active]);
-}
-
-function subscribe(onChange: () => void) {
-    const mql = window.matchMedia(BESIDE_QUERY);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
+    }, [dock, el, active, min]);
 }
 
 /** True where panels open beside the page. Server render assumes so. */
-export function useBeside(): boolean {
+export function useBeside(
+    /** Another window width (px) for pages that need more room. */
+    from?: number,
+): boolean {
+    const query = from ? `(min-width: ${from}px)` : BESIDE_QUERY;
+    const subscribe = useCallback(
+        (onChange: () => void) => {
+            const mql = window.matchMedia(query);
+            mql.addEventListener('change', onChange);
+            return () => mql.removeEventListener('change', onChange);
+        },
+        [query],
+    );
     return useSyncExternalStore(
         subscribe,
-        () => window.matchMedia(BESIDE_QUERY).matches,
+        () => window.matchMedia(query).matches,
         () => true,
     );
 }

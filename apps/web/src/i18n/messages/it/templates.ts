@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'Il generatore di modelli compila questi valori per ogni nuovo modello; lì possono ancora essere modificati. I modelli esistenti non vengono toccati.',
         language: 'Lingua',
-        languageHint: 'Codice lingua Meta, es. tr o en_US.',
         category: 'Categoria',
         categoryHint:
             'I modelli di autenticazione hanno un proprio tipo nel generatore.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Una riga sotto il messaggio, al massimo 60 caratteri, senza variabili. Lasci vuoto per non averlo.',
         footerPlaceholder: 'Rispondi STOP per annullare l’iscrizione',
         saved: 'Valori predefiniti dei modelli salvati.',
-        invalidLanguage: 'Usi un codice lingua come tr o en_US.',
         openBuilder: 'Crea un modello',
     },
     filters: {
@@ -47,7 +45,7 @@ const templates: Messages['templates'] = {
         ABUSIVE_CONTENT: 'il contenuto è stato ritenuto offensivo o fuorviante',
         INCORRECT_CATEGORY: 'la categoria non corrisponde al contenuto',
         INVALID_FORMAT:
-            'il formato non è valido (controlli variabili e caratteri speciali)',
+            'il formato non rispetta una regola. Cause frequenti: il testo inizia o finisce con una variabile, due variabili sono una accanto all’altra, un testo breve contiene troppe variabili o le variabili non sono numerate in ordine',
         PROMOTIONAL: 'il contenuto è promozionale; usi la categoria Marketing',
         SCAM: 'il contenuto sembra una truffa',
         TAG_CONTENT_MISMATCH:
@@ -78,7 +76,7 @@ const templates: Messages['templates'] = {
             'Crei un modello qui oppure sincronizzi l’account per importare quelli creati in Meta Business Suite.',
         emptyNoAccounts:
             'I modelli compaiono quando un account WhatsApp viene collegato in Canali.',
-        positional: 'posizionali',
+        positional: 'numerate',
         named: 'con nome',
         rejected: 'Rifiutato: {reason}',
         synced: 'Sincronizzato {time}',
@@ -91,6 +89,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'gialla',
             RED: 'rossa',
         },
+        copy: 'Correggi e invia di nuovo',
     },
     delete: {
         label: 'Elimina {name} ({language})',
@@ -149,7 +148,8 @@ const templates: Messages['templates'] = {
         account: 'Account',
         chooseAccount: 'Scegli un account',
         name: 'Nome',
-        nameHint: 'Lettere minuscole (a–z), cifre e trattini bassi.',
+        nameHint:
+            'Lettere minuscole (a–z), cifre e trattini bassi; le altre lettere vengono convertite mentre scrive.',
         namePlaceholder: 'order_update',
         language: 'Lingua',
         category: 'Categoria',
@@ -166,7 +166,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Inserisca le variabili come {{1}}, {{2}} … in ordine.',
         examples: 'Valori di esempio',
-        examplesHint: 'Meta revisiona il modello con questi valori.',
+        examplesHint:
+            'Meta revisiona il modello con questi valori. Ciò che riceve il cliente lo sceglie all’invio.',
         exampleHeader: 'Intestazione {variable}',
         exampleBody: 'Corpo {variable}',
         footer: 'Piè di pagina (facoltativo)',
@@ -328,14 +329,42 @@ const templates: Messages['templates'] = {
         previewNote: 'I valori di esempio sostituiscono le variabili.',
         ltoPreviewNote:
             'Il conto alla rovescia mostra una fine di esempio; ogni messaggio porta quella reale.',
+        copied: 'Questa è una copia del modello rifiutato “{name}”. Corregga ciò che Meta ha contestato e la invii con il nuovo nome; il vecchio modello resta invariato. Immagini, video o documenti di esempio vanno scelti di nuovo.',
+        variableHint:
+            'Che cosa rappresenta la variabile? Qui riceve un esempio per la revisione di Meta; il valore reale lo sceglie quando invia il modello.',
+        variableKinds: {
+            customer_name: 'Nome del cliente',
+            order_number: 'Numero d’ordine',
+            date: 'Data',
+            amount: 'Importo',
+            other: 'Altro',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25 marzo',
+            amount: '120 €',
+        },
     },
     validation: {
+        variableStart:
+            'Il testo non può iniziare con una variabile, Meta lo rifiuta: scriva qualche parola prima di {variable}, ad esempio “Buongiorno”.',
+        variableEnd:
+            'Il testo non può finire con una variabile, Meta lo rifiuta: aggiunga qualche parola o un punto dopo {variable}.',
+        variablesTogether:
+            '{first} e {second} sono una accanto all’altra e Meta può rifiutarle: scriva del testo tra le due.',
+        tooManyVariables:
+            'Il testo è troppo breve per {count} variabili; Meta lo rifiuta. Scriva più testo o usi meno variabili.',
+        nameTaken:
+            'Esiste già un modello con questo nome in questa lingua. Scelga un altro nome.',
+        unchanged:
+            'È cambiato solo il nome; Meta rifiuterebbe di nuovo lo stesso testo. Corregga prima ciò che è stato rifiutato.',
         headerText: 'Digiti il testo dell’intestazione.',
         headerSample: 'Carichi un file di esempio per l’intestazione.',
         sampleUploading: 'Attendi che il file di esempio finisca di caricarsi.',
         chooseAccount: 'Scelga un account.',
         name: 'Usi lettere minuscole (a–z), cifre e trattini bassi.',
-        language: 'Codice lingua, es. en_US.',
+        language: 'Scelga una lingua.',
         bodyRequired: 'Il testo del corpo è obbligatorio.',
         max1024: 'Al massimo 1024 caratteri.',
         max60: 'Al massimo 60 caratteri.',

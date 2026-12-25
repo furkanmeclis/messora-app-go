@@ -367,7 +367,7 @@ export function FigureStrip(q: CardQuery) {
                         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                             <Icon aria-hidden className="size-3.5 shrink-0" />
                             <span
-                                className="truncate"
+                                className="line-clamp-2 leading-tight"
                                 title={t(FIGURE_LABEL[f.key])}
                             >
                                 {t(FIGURE_LABEL[f.key])}
@@ -591,11 +591,13 @@ export function TrendCard({
                     },
                 }}
                 className="aspect-auto h-64 w-full"
+                role="img"
+                aria-label={t('overview.home.dashboard.trend')}
             >
                 <ComposedChart
                     data={points}
                     margin={{ left: 0, right: 4, top: 8 }}
-                    accessibilityLayer
+                    accessibilityLayer={false}
                 >
                     <CartesianGrid vertical={false} />
                     <XAxis
@@ -724,6 +726,8 @@ export function NumbersCard(q: CardQuery) {
                     : `var(--series-${i + 1})`,
         }));
     const colour = new Map(ring.map((s) => [s.id, s.fill]));
+    // One number is no breakdown: the figures above say it all.
+    if (card.state === 'ready' && slices.length === 1) return null;
     return (
         <Panel
             icon={ChartPie}
@@ -741,8 +745,10 @@ export function NumbersCard(q: CardQuery) {
                         ]),
                     )}
                     className="aspect-square h-36"
+                    role="img"
+                    aria-label={t('overview.home.dashboard.channels')}
                 >
-                    <PieChart>
+                    <PieChart accessibilityLayer={false}>
                         <ChartTooltip
                             wrapperStyle={{ zIndex: 1 }}
                             content={
@@ -750,6 +756,7 @@ export function NumbersCard(q: CardQuery) {
                             }
                         />
                         <Pie
+                            rootTabIndex={-1}
                             data={ring}
                             dataKey="value"
                             nameKey="id"
@@ -772,7 +779,9 @@ export function NumbersCard(q: CardQuery) {
                         {number(total)}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                        {t('overview.home.dashboard.messages')}
+                        {t('overview.home.dashboard.messages', {
+                            count: total,
+                        })}
                     </span>
                 </div>
             </div>
@@ -853,7 +862,7 @@ export function CampaignsCard(q: CardQuery) {
         href: `/campaigns/${c.id}`,
         value: c.sent,
         line: t('overview.home.dashboard.campaignLine', {
-            rate: percent(c.sent ? c.read / c.sent : 0, 0),
+            rate: percent(c.delivered ? c.read / c.delivered : 0, 0),
         }),
     }));
     return (
@@ -861,6 +870,8 @@ export function CampaignsCard(q: CardQuery) {
             icon={Megaphone}
             title={t('overview.home.dashboard.campaigns')}
             testId="home-campaigns"
+            // Fills the row when the card by number is left out.
+            className="@5xl:[&:nth-child(4)]:col-span-2"
             card={waitingFor(card)}
             empty={!rows.length}
         >
@@ -880,6 +891,7 @@ export function PeopleCard(q: CardQuery) {
         value: p.messages,
         line: t('overview.home.dashboard.peopleLine', {
             conversations: number(p.conversations),
+            count: p.conversations,
         }),
     }));
     return (

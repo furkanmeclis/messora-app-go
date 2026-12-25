@@ -73,6 +73,8 @@ const market = {
             free: 'Free',
             manage: 'Manage in the Market',
         },
+        upgradePlans:
+            'Your plan does not include this extension. It comes with: {plans}.',
     },
     package: {
         count: '{count} parts',
@@ -203,6 +205,7 @@ const market = {
         confirm: 'Install',
         done: '{name} installed.',
         afterTitle: 'Installed',
+        afterAutomations: 'The automations stay off until you switch them on.',
         afterTemplates:
             'The WhatsApp templates are drafts: open each one, check it and submit it to Meta yourself. The automations are disabled until you switch them on.',
         language: 'Content language',
@@ -211,6 +214,10 @@ const market = {
         openItem: 'Open',
         missing: 'Removed',
         reused: 'existing',
+        introPlain:
+            'This feature is switched on for the whole workspace. It adds no records and sends nothing to anyone. You can remove it at any time.',
+        open: 'Go to {page}',
+        needs: 'This extension works together with {list}. Install that first, then come back here.',
     },
     uninstall: {
         button: 'Remove',

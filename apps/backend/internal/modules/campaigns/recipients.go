@@ -33,12 +33,14 @@ var recipientStatuses = map[string]string{
 	"unknown":   "campaign_recipient_outcome(r.state, r.msg_status) = 'unknown'",
 	"blocked":   "campaign_recipient_outcome(r.state, r.msg_status) = 'blocked'",
 	"cancelled": "campaign_recipient_outcome(r.state, r.msg_status) = 'cancelled'",
-	"rejected":  "r.msg_status = 'failed' AND r.error_code ~ '^[0-9]+$'",
-	"replied":   "r.replied_at IS NOT NULL",
-	"positive":  "r.reaction = 'positive'",
-	"negative":  "r.reaction = 'negative'",
-	"neutral":   "r.reaction = 'neutral'",
-	"opted_out": "r.opted_out_at IS NOT NULL",
+	// The usual follow-up: they saw it and said nothing.
+	"read_no_reply": "r.read_at IS NOT NULL AND r.replied_at IS NULL AND r.opted_out_at IS NULL",
+	"rejected":      "r.state <> 'retry' AND r.msg_status = 'failed' AND r.error_code ~ '^[0-9]+$'",
+	"replied":       "r.replied_at IS NOT NULL",
+	"positive":      "r.reaction = 'positive'",
+	"negative":      "r.reaction = 'negative'",
+	"neutral":       "r.reaction = 'neutral'",
+	"opted_out":     "r.opted_out_at IS NOT NULL",
 }
 
 // unreachedClasses can be filtered on as statuses.

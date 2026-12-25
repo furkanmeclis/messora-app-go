@@ -1,16 +1,21 @@
 import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { HardRedirect } from '@/components/hard-redirect';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
+import { ActionGuard } from '@/components/action-guard';
+import { FocusKeeper, SkipLink } from '@/components/focus-keeper';
 import { Shortcuts } from '@/components/shortcuts';
 import { ContextMenuProvider } from '@/components/context-menu';
 import { DisplayPreferences } from '@/components/display-preferences';
+import { api } from '@/lib/server/api';
 import { getAppearance } from '@/lib/server/appearance';
 import { requireMe } from '@/lib/server/auth';
 import { getCapabilities } from '@/lib/server/auth-context';
 import { HelpCenterProvider } from '@/components/help-link';
 import { RealtimeProvider } from '@/components/realtime';
 import { ReauthProvider } from '@/components/reauth';
+import { TabIdentity } from '@/components/tab-identity';
+import { UnsavedGuard } from '@/components/unsaved-guard';
 import { AppSidebar } from './app-sidebar';
 import { Topbar } from './topbar';
 import { SetupBanner } from './setup-banner';
@@ -37,7 +42,7 @@ export default async function PanelLayout({
     // Roles with mandatory two-factor authentication must enrol before
     // anything else; the API enforces the same rule.
     if (me.mfa_required && path !== '/account/security') {
-        redirect('/account/security?enroll=1');
+        return <HardRedirect to="/account/security?enroll=1" />;
     }
     // Name, logo and formats are public appearance settings (never fail:
     // getAppearance falls back to defaults).
@@ -52,6 +57,17 @@ export default async function PanelLayout({
     const helpCenter =
         caps.links.help !== caps.links.support ? caps.links.help : '';
     const isOwner = me.user.role.key === 'owner';
+    // Without a number nothing works: only then the setup asks on every
+    // page. The rest waits on the home's first steps.
+    const needsSetup =
+        isOwner &&
+        !me.support &&
+        !me.mfa_required &&
+        !appearance.setup_completed &&
+        (await api<unknown[]>('/channels/phone-numbers').then(
+            (r) => r.data.length === 0,
+            () => false,
+        ));
     // The person's other workspaces (the switcher); support sessions have none.
     const workspaces =
         me.support || me.mfa_required ? [] : await myMemberships();
@@ -84,6 +100,10 @@ export default async function PanelLayout({
         >
             <HelpCenterProvider url={helpCenter}>
                 <ContextMenuProvider>
+                    <TabIdentity identity={identity} />
+                    <SkipLink />
+                    <FocusKeeper />
+                    <ActionGuard identity={identity} />
                     <SidebarProvider
                         // As the person left it (ui/sidebar.tsx keeps it).
                         defaultOpen={
@@ -121,7 +141,11 @@ export default async function PanelLayout({
                             />
                             <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
                                 <ConfirmProvider>
-                                    <div className="w-full flex-1 p-4 md:p-6 xl:px-8">
+                                    <div
+                                        id="page"
+                                        tabIndex={-1}
+                                        className="w-full flex-1 p-4 outline-none md:p-6 xl:px-8"
+                                    >
                                         {me.support && (
                                             <SupportBanner
                                                 support={me.support}
@@ -143,26 +167,25 @@ export default async function PanelLayout({
                                             !me.mfa_required && (
                                                 <CreditsBanner />
                                             )}
-                                        {isOwner &&
-                                            !me.support &&
-                                            !appearance.setup_completed &&
-                                            !me.mfa_required && (
-                                                // The home has a setup row instead.
-                                                <HideOnHome>
-                                                    <SetupBanner
-                                                        organization={
-                                                            appearance.organization_name
-                                                        }
-                                                    />
-                                                </HideOnHome>
-                                            )}
+                                        {needsSetup && (
+                                            // The home has a setup row instead.
+                                            <HideOnHome>
+                                                <SetupBanner
+                                                    organization={
+                                                        appearance.organization_name
+                                                    }
+                                                />
+                                            </HideOnHome>
+                                        )}
                                         <DisplayPreferences
                                             timeZone={me.user.timezone}
                                             locale={me.user.locale}
                                             dateFormat={appearance.date_format}
                                             timeFormat={appearance.time_format}
                                         >
-                                            {children}
+                                            <UnsavedGuard>
+                                                {children}
+                                            </UnsavedGuard>
                                             {!me.mfa_required &&
                                                 !me.support && (
                                                     <AppPrompt

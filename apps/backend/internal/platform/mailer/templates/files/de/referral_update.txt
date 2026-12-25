@@ -1,0 +1,13 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} KI-Credits{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} zusätzliche Testtage{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} für {{.D.Days}} Tage{{else if eq .D.RewardKind "extension"}}{{if .D.Off}}{{.D.Off}} Rabatt auf {{.D.FeatureIn "de"}}{{else}}{{.D.FeatureIn "de"}} kostenlos{{end}}{{if gt .D.Months 0}} für {{.D.Months}} {{if eq .D.Months 1}}Monat{{else}}Monate{{end}}{{end}}{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}Monat{{else}}Monate{{end}} kostenlos{{else}}{{.D.Days}} Tage kostenlos{{end}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "joined"}}Ein von Ihnen eingeladenes Unternehmen ist jetzt bei Messora{{else}}Sie haben eine Empfehlungsprämie erhalten{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "joined"}}Nach seiner ersten Zahlung zählt es für Ihre Prämien.{{else}}{{template "reward" .}} für {{.D.Referrals}} zahlende {{if eq .D.Referrals 1}}Empfehlung{{else}}Empfehlungen{{end}}.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie bei Messora Inhaber {{with .C.TenantName}}des Workspace {{.}}{{else}}eines Workspace{{end}} sind und mit dessen Link Unternehmen eingeladen haben.{{end}}
+{{define "content"}}{{if eq .D.Stage "joined"}}Gute Nachrichten: Ein Unternehmen hat sich über den Einladungslink {{with .C.TenantName}}des Workspace {{.}}{{else}}Ihres Workspace{{end}} registriert.
+Es zählt für Ihre Prämien, sobald es seinen ersten Zeitraum bezahlt hat{{if gt .D.HoldDays 0}} und seitdem {{.D.HoldDays}} Tage vergangen sind{{end}}.
+{{template "rows" (rows "Eingeladenes Unternehmen" .D.Company)}}
+{{else}}Vielen Dank, dass Sie Messora empfehlen. {{.D.Referrals}} {{if eq .D.Referrals 1}}von Ihnen eingeladenes Unternehmen zahlt{{else}}von Ihnen eingeladene Unternehmen zahlen{{end}} jetzt für Messora. {{with .C.TenantName}}Der Workspace {{.}}{{else}}Ihr Workspace{{end}} erhält dafür eine Prämie: {{template "reward" .}}.
+{{template "rows" (rows "Zahlende Empfehlungen" (printf "%d" .D.Referrals) "Credits gültig bis" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Funktion aktiv bis" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Ihr Zeitraum endet jetzt am" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}Empfehlungen öffnen:
+{{.D.PanelURL}}
+{{end}}

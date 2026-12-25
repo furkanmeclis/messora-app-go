@@ -21,7 +21,7 @@ const tickets: Messages['tickets'] = {
         assignee: 'Atanan',
         contact: 'Müşteri',
         updated: 'Güncellendi',
-        nobody: 'Kimse',
+        nobody: 'Atanmamış',
         noDepartment: 'Departman yok',
         created: 'Açılış',
     },
@@ -89,7 +89,7 @@ const tickets: Messages['tickets'] = {
         department: 'Tüm departmanlar',
     },
     actions: {
-        resolve: 'Çözüldü yap',
+        resolve: 'Çözüldü olarak işaretle',
         close: 'Talebi kapat',
         reopen: 'Yeniden aç',
         editSubject: 'Konuyu düzenle',

@@ -2,12 +2,14 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -214,7 +216,7 @@ func (s *Service) invite(ctx context.Context, actor *principal.Principal, email,
 		inviter = "Messora"
 	}
 	sent := s.sendTo(ctx, w, email, locale, templates.Invitation, templates.InvitationData{
-		Common: w.common(""), InviterName: inviter, WorkspaceName: w.Name, Role: roleLabel(role, locale),
+		Common: w.common(""), InviterName: inviter, WorkspaceName: w.Name, Role: roleLabel(role, locale), RoleKey: role,
 		AcceptURL: link, ExpiresIn: invitationTTL,
 	})
 	var by *string
@@ -263,14 +265,15 @@ func (s *Service) ListInvitations(ctx context.Context) ([]api.Invitation, error)
 // RevokeInvitation cancels a pending invitation.
 func (s *Service) RevokeInvitation(ctx context.Context, id uuid.UUID) error {
 	return s.tx(ctx, func(q *db.Queries) error {
-		n, err := q.RevokeInvitation(ctx, id)
+		email, err := q.RevokeInvitation(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NotFound("Invitation not found")
+		}
 		if err != nil {
 			return err
 		}
-		if n == 0 {
-			return apperr.NotFound("Invitation not found")
-		}
-		return audit.Record(ctx, q, audit.Entry{Action: "invitation.revoke", EntityType: "invitation", EntityID: uuidPtr(id)})
+		return audit.Record(ctx, q, audit.Entry{Action: "invitation.revoke", EntityType: "invitation", EntityID: uuidPtr(id),
+			Changes: map[string]any{"email": email}})
 	})
 }
 

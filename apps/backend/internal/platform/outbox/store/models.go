@@ -715,6 +715,7 @@ type Contact struct {
 	AddressBookName        string
 	AddressBookAt          pgtype.Timestamptz
 	Counted                bool
+	ImportID               pgtype.UUID
 }
 
 type ContactFieldSource struct {
@@ -771,32 +772,33 @@ type ContactIdentityConflict struct {
 }
 
 type ContactImport struct {
-	ID              pgtype.UUID
-	Filename        string
-	StorageKey      string
-	SizeBytes       int64
-	Status          string
-	Headers         []byte
-	Preview         []byte
-	Mapping         []byte
-	DuplicatePolicy string
-	AddTags         []string
-	GroupID         pgtype.UUID
-	TotalRows       int64
-	ProcessedRows   int64
-	CreatedCount    int64
-	UpdatedCount    int64
-	SkippedCount    int64
-	FailedCount     int64
-	ErrorReportKey  *string
-	LastError       *string
-	CancelRequested bool
-	CreatedBy       pgtype.UUID
-	CreatedAt       pgtype.Timestamptz
-	StartedAt       pgtype.Timestamptz
-	FinishedAt      pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	TenantID        pgtype.UUID
+	ID               pgtype.UUID
+	Filename         string
+	StorageKey       string
+	SizeBytes        int64
+	Status           string
+	Headers          []byte
+	Preview          []byte
+	Mapping          []byte
+	DuplicatePolicy  string
+	AddTags          []string
+	GroupID          pgtype.UUID
+	TotalRows        int64
+	ProcessedRows    int64
+	CreatedCount     int64
+	UpdatedCount     int64
+	SkippedCount     int64
+	FailedCount      int64
+	ErrorReportKey   *string
+	LastError        *string
+	CancelRequested  bool
+	CreatedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	StartedAt        pgtype.Timestamptz
+	FinishedAt       pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	TenantID         pgtype.UUID
+	SkippedReportKey *string
 }
 
 type ContactMergeMove struct {
@@ -898,6 +900,7 @@ type Conversation struct {
 	RoutedAt           pgtype.Timestamptz
 	RoutingResumedAt   pgtype.Timestamptz
 	WindowWarnedAt     pgtype.Timestamptz
+	WaitingSince       pgtype.Timestamptz
 }
 
 type ConversationAccessGrant struct {
@@ -1527,6 +1530,87 @@ type IysStatus struct {
 	CallStatus    *string
 	Source        string
 	CheckedAt     pgtype.Timestamptz
+}
+
+type KnowledgeCitation struct {
+	AiUsageID      pgtype.UUID
+	DocumentID     pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
+type KnowledgeDocument struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	SourceID     pgtype.UUID
+	Position     int64
+	Url          *string
+	Title        string
+	Content      string
+	TextBytes    *int64
+	ContentHash  string
+	Status       string
+	Problem      *string
+	ListedRun    pgtype.UUID
+	PendingRun   pgtype.UUID
+	ReadAt       pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	WordsVersion int64
+}
+
+type KnowledgePassage struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	SourceID   pgtype.UUID
+	DocumentID pgtype.UUID
+	Position   int64
+	Heading    string
+	Content    string
+	Words      []string
+	WordCount  *int64
+}
+
+type KnowledgeProfile struct {
+	ProfileID pgtype.UUID
+	TenantID  pgtype.UUID
+	SourceIds []pgtype.UUID
+	UpdatedAt pgtype.Timestamptz
+}
+
+type KnowledgeQuestion struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	Question       string
+	Norm           string
+	AskedAt        pgtype.Timestamptz
+}
+
+type KnowledgeSource struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	Kind         string
+	Name         string
+	Status       string
+	Problem      *string
+	Url          *string
+	Scope        *string
+	PageLimit    *int64
+	RefreshEvery string
+	NextReadAt   pgtype.Timestamptz
+	FileName     *string
+	MimeType     *string
+	StorageKey   *string
+	SizeBytes    int64
+	RunID        pgtype.UUID
+	RunListed    bool
+	RunSeenAt    pgtype.Timestamptz
+	LastReadAt   pgtype.Timestamptz
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
 }
 
 type LinkPreview struct {
@@ -2873,6 +2957,17 @@ type StoreCustomer struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type StoreLookup struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	StoreID     pgtype.UUID
+	ExternalID  string
+	Number      string
+	Status      string
+	RequestedAt pgtype.Timestamptz
+	FinishedAt  pgtype.Timestamptz
+}
+
 type StoreOrder struct {
 	ID              pgtype.UUID
 	TenantID        pgtype.UUID
@@ -2941,6 +3036,27 @@ type StoreShipment struct {
 	OriginalStatus string
 	ShippedAt      pgtype.Timestamptz
 	DeliveredAt    pgtype.Timestamptz
+}
+
+type StoreSync struct {
+	StoreID       pgtype.UUID
+	Resource      string
+	TenantID      pgtype.UUID
+	Mode          string
+	RunStartedAt  pgtype.Timestamptz
+	ChangesSince  pgtype.Timestamptz
+	Cursor        string
+	Items         int64
+	Skipped       int64
+	NextRunAt     pgtype.Timestamptz
+	LockedUntil   pgtype.Timestamptz
+	FullRequested bool
+	SyncedTo      pgtype.Timestamptz
+	LastFullAt    pgtype.Timestamptz
+	LastSuccessAt pgtype.Timestamptz
+	Failures      int32
+	ErrorCode     string
+	ErrorMessage  string
 }
 
 type StoreVariant struct {

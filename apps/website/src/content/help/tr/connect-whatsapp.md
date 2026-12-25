@@ -4,7 +4,7 @@ seoTitle: "WhatsApp Business hesabını bağlama"
 description: "WhatsApp Business hesabınızı Meta ile bağlan ya da kendi Meta uygulamanızla Messora'ya bağlayın: Meta'nın istedikleri, PIN, test ve bağlantıyı kesme."
 category: "whatsapp"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-24
 howto:
   name: "WhatsApp Business hesabı Meta ile bağlan yöntemiyle nasıl bağlanır"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Meta ile bağlan seçeneği neden Yakında görünüyor?"
     a: "Bu yöntem Messora'nın Meta uygulaması üzerinden çalışır ve platformda açık olduğunda kullanılabilir. Kapalıysa kendi Meta uygulamanızla bağlanabilirsiniz; bu yöntem her zaman kullanılabilir."
   - q: "Numaram şu an WhatsApp Business uygulamasında. Bağlayabilir miyim?"
-    a: "WhatsApp Business uygulamasında kalmaya devam eden numaralar (coexistence) henüz desteklenmiyor. Cloud API ile kullanılacak bir numara seçin."
+    a: "Evet, ama numara artık telefonunuzdaki uygulamada çalışmaz: bir numara yalnızca tek yerde kullanılır. Numarayı Messora'ya bağlamak için önce telefonunuzdaki WhatsApp uygulamasında o numaranın hesabını silmeniz gerekir. Bundan sonra numara uygulamada çalışmaz; WhatsApp telefonunuzdaki sohbetleri ve yedeğini de siler. Size gereken sohbetleri önce dışa aktarın. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın: SMS ya da arama alabilen bir sabit hat veya yeni bir SIM yeterlidir. Aynı numarayı uygulamada ve Messora'da birlikte kullanma seçeneğini henüz sunmuyoruz."
   - q: "Bağlantıyı kesersem konuşmalarım silinir mi?"
     a: "Hayır. Meta ile bağlan yöntemiyle bağlı bir hesabın bağlantısını kestiğinizde konuşmalar ve geçmiş kalır; hesap yalnızca gönderim yapmaz ve olay almaz."
 ---
@@ -43,8 +43,10 @@ Bağlantı ayarları **Ayarlar → Kanallar → WhatsApp bağlantısı** sayfas�
 ## Başlamadan önce gerekenler
 
 - Meta'da bir **işletme portföyü** (Business Manager) ve içinde yönetici yetkiniz. Yoksa Meta penceresinde oluşturabilirsiniz.
-- WhatsApp ile kullanılacak bir **telefon numarası**. Numara SMS ya da sesli arama ile doğrulama kodu alabilmelidir.
+- WhatsApp ile kullanılacak bir **telefon numarası**. Numara SMS ya da sesli arama ile doğrulama kodu alabilmelidir; sabit hat da olur.
 - Müşterilerinizin göreceği bir **görünen ad**. Meta görünen adı ayrıca inceler; bkz. [Telefon numaraları ve görünen ad](/help/phone-numbers-and-display-name).
+
+> **Numaranız şu an WhatsApp uygulamasında mı?** Bir numara yalnızca tek yerde çalışır. Messora'ya bağlamak için önce uygulamadaki hesabı silmeniz gerekir; numara uygulamada artık çalışmaz, WhatsApp sohbetleri ve yedeğini de siler. Size gereken sohbetleri önce dışa aktarın (sohbette menü → **Sohbeti dışa aktar**); dışa aktarılan sohbet okunabilir ama geri yüklenemez. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın.
 
 ## Meta ile bağlan
 
@@ -57,7 +59,7 @@ Bağlantı ayarları **Ayarlar → Kanallar → WhatsApp bağlantısı** sayfas�
 5. Meta penceresinde Facebook ile giriş yapın, ardından:
    - işletme portföyünüzü seçin ya da oluşturun,
    - WhatsApp Business hesabınızı seçin ya da oluşturun,
-   - görünen adı ve numarayı girin ya da mevcut bir numarayı seçin,
+   - görünen adı ve numarayı girin ya da WhatsApp Business hesabınızda kayıtlı bir numarayı seçin (WhatsApp uygulamasında kullandığınız numarayı girmeden önce [yukarıdaki uyarıyı](#başlamadan-önce-gerekenler) okuyun),
    - numarayı SMS ya da sesli aramayla gelen kodla doğrulayın,
    - pencereyi tamamlayın.
 6. Messora adımları sırayla yapar ve ilerlemeyi gösterir: **Meta'nın verdiği izinleri kontrol et**, **Hesabı bu çalışma alanına ayır**, **Hesabın webhook'larını almaya başla**, **Numarayı kaydet**, **Hesabı etkinleştir**.

@@ -341,6 +341,8 @@ const support: Messages['support'] = {
             feedback: 'Creada a partir de un comentario',
             back: 'Bandeja de soporte',
             locale: 'Idioma del cliente: {locale}',
+            noteSaved: 'Nota guardada. El cliente no la ve.',
+            statusMail: 'El cliente recibe un correo cuando cambia el estado.',
         },
         feedback: {
             title: 'Comentarios',

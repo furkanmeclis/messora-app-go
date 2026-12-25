@@ -1,15 +1,15 @@
 ---
 title: "Unterauftragsverarbeiter"
 description: "Die Unterauftragsverarbeiter von Messora: Anbieter für Hosting, E-Mail, KI und Zahlung, ihre Standorte und wie wir Sie über Änderungen der Liste informieren."
-updated: 2026-12-08
-version: "1.5"
+updated: 2026-12-25
+version: "1.6"
 ---
 
 Diese Seite führt die Drittanbieter auf, die bei der Erbringung des Dienstes durch {{unvan}} („**{{marka}}**“) personenbezogene Daten verarbeiten. Die Liste wird nach Ziffer 8 des [Auftragsverarbeitungsvertrags](/de/legal/dpa) veröffentlicht.
 
 Diese deutsche Fassung dient nur der besseren Verständlichkeit; bei Abweichungen ist die türkische Fassung maßgeblich.
 
-**Letzte Aktualisierung:** 4. Dezember 2026
+**Letzte Aktualisierung:** 25. Dezember 2026
 
 ## 1. Infrastruktur des Dienstes
 
@@ -20,7 +20,7 @@ Diese deutsche Fassung dient nur der besseren Verständlichkeit; bei Abweichunge
 
 ## 2. Anbieter künstlicher Intelligenz
 
-Die folgenden Anbieter werden **nur dann** tätig, **wenn der Kunde die Funktionen der künstlichen Intelligenz aktiviert**, und nur, wenn diese Funktion genutzt wird. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus dieser Liste; DeepSeek wird nicht für {{marka}} AI verwendet. An den Anbieter werden der zur Erstellung einer Antwort benötigte Unterhaltungsinhalt und die Anweisungen des Kunden für den KI-Agenten gesendet. Unterhaltungen werden nicht zum Training von Modellen verwendet.
+Die folgenden Anbieter werden **nur dann** tätig, **wenn der Kunde die Funktionen der künstlichen Intelligenz aktiviert**, und nur, wenn diese Funktion genutzt wird. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus dieser Liste; DeepSeek wird nicht für {{marka}} AI verwendet. An den Anbieter werden der zur Erstellung einer Antwort benötigte Unterhaltungsinhalt, die Anweisungen des Kunden für den KI-Agenten und, wenn der Kunde die KI-Wissensdatenbank nutzt, die zur Frage passenden Abschnitte ihrer Inhalte gesendet. Unterhaltungen werden nicht zum Training von Modellen verwendet.
 
 | Unterauftragsverarbeiter | Standort | Leistung | Hinweis |
 |---|---|---|---|

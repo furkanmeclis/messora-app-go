@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Teklif silindi.',
     approval: {
         label: 'Meta onayı',
-        approved: 'Onaylandı',
-        pending: 'İncelemede',
-        rejected: 'Reddedildi',
-        paused: 'Duraklatıldı',
         none: 'Şablon yok',
     },
     startCampaign: 'Kampanya başlat',
@@ -132,7 +128,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Siz yazdıkça güncellenir. Geri sayım mesaj ulaştığında başlar.',
         category: 'Pazarlama şablonu · süreli teklif',
-        submit: 'Onaya gönder',
         create: 'Teklif oluştur',
         confirmTitle: 'Şablon Meta’ya gönderilsin mi?',
         confirmBody:
@@ -160,6 +155,8 @@ const offers: Messages['offers'] = {
             url: 'Tam bir web adresi girin (https://…).',
             body: 'Mesajı yazın.',
             bodyLong: 'En fazla 600 karakter.',
+            bodyEdges:
+                'Metin bir değişkenle başlayamaz ya da bitemez; önüne ve arkasına metin yazın.',
             example: 'Bir örnek verin: Meta mesajı bununla inceler.',
             button: 'Düğme metni gerekli (en fazla 25 karakter).',
             image: 'Bir görsel seçin veya görsel başlığı kaldırın.',

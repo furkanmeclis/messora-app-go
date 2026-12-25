@@ -17,7 +17,6 @@ import type {
     Note,
     QuickReply,
     Template,
-    User,
 } from '@/lib/types';
 import {
     activeFilters,
@@ -71,6 +70,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** Who a conversation can be given to. */
+export type Assignee = Schemas['ConversationAssignee'];
+
 export type ThreadData = {
     conversation: Conversation;
     messages: InboxMessage[];
@@ -86,12 +88,17 @@ export type ThreadData = {
     /** The pending escalation, when one waits for a person. */
     pendingHandoff?: ConversationHandoff;
     drafts: AIDraft[];
+    /** What the AI's answers and drafts rest on (the knowledge base). */
+    aiSources: Schemas['AIAnswerSource'][];
+    canOpenSources: boolean;
     activity: ConversationActivity[];
     activityCursor?: string;
     runs: ConversationAutomationRun[];
     /** null without the tickets extension or the right to see them. */
     tickets: Schemas['Ticket'][] | null;
     canManageTickets: boolean;
+    /** null without a connected store or the right to see orders. */
+    orders: Schemas['StoreOrder'][] | null;
     /** null while SLA is not active. */
     sla: Schemas['SLAStatus'] | null;
 };
@@ -111,7 +118,9 @@ async function loadThread(
             activity,
             runs,
             tickets,
+            orders,
             sla,
+            aiSources,
         ] = await Promise.all([
             api<Conversation>(`/conversations/${id}`),
             api<InboxMessage[]>(`/conversations/${id}/messages?limit=50`),
@@ -135,9 +144,17 @@ async function loadThread(
                       .then((r) => r.data)
                       .catch(() => null)
                 : null,
+            perms.includes('commerce.read')
+                ? api<Schemas['CustomerOrders']>(`/conversations/${id}/orders`)
+                      .then((r) => (r.data.connected ? r.data.orders : null))
+                      .catch(() => null)
+                : null,
             api<Schemas['SLAStatus']>(`/conversations/${id}/sla`)
                 .then((r) => r.data)
                 .catch(() => null),
+            api<Schemas['AIAnswerSource'][]>(`/conversations/${id}/ai-sources`)
+                .then((r) => r.data)
+                .catch(() => [] as Schemas['AIAnswerSource'][]),
         ]);
         const pendingId = conversation.data.pending_handoff_id;
         const pendingHandoff = pendingId
@@ -184,11 +201,14 @@ async function loadThread(
             convNotes,
             pendingHandoff,
             drafts,
+            aiSources,
+            canOpenSources: perms.includes('knowledge.read'),
             activity: activity.data,
             activityCursor:
                 'nextCursor' in activity ? activity.nextCursor : undefined,
             runs,
             tickets,
+            orders,
             canManageTickets: perms.includes('tickets.manage'),
             sla,
         };
@@ -209,21 +229,33 @@ export default async function InboxPage({
     }
     const t = await getT();
     const sp = await searchParams;
+    // "Open conversation" of a contact leads to the chat itself.
+    if (sp.contact && UUID.test(sp.contact)) {
+        const { data } = await api<Conversation[]>(
+            `/conversations?contact_id=${sp.contact}&limit=1`,
+        );
+        redirect(
+            data[0]
+                ? `/inbox?status=all&c=${data[0].id}`
+                : `/contacts/${sp.contact}`,
+        );
+    }
     const filters = parseInboxFilters(sp);
     const query = inboxApiQuery(filters);
     // Links in the page keep the UI's own parameters.
     const ui = inboxParams(filters);
     const backHref = ui.toString() ? `/inbox?${ui}` : '/inbox';
 
+    const now = new Date().getTime();
     const selected = sp.c && UUID.test(sp.c) ? sp.c : undefined;
     const [list, thread, users, inboxDepartments] = await Promise.all([
         api<Conversation[]>(`/conversations?${query}`),
         selected ? loadThread(selected, me.permissions) : Promise.resolve(null),
-        can(me, 'users.manage') && can(me, 'conversations.assign')
-            ? api<User[]>('/users')
-                  .then((r) => r.data.filter((u) => u.status === 'active'))
-                  .catch(() => [] as User[])
-            : Promise.resolve([] as User[]),
+        can(me, 'conversations.reply')
+            ? api<Assignee[]>('/conversations/assignees')
+                  .then((r) => r.data)
+                  .catch(() => [] as Assignee[])
+            : Promise.resolve([] as Assignee[]),
         loadInboxDepartments(me),
     ]);
     return (
@@ -231,7 +263,7 @@ export default async function InboxPage({
             <InboxRealtime selected={thread ? selected : undefined} />
             {/* Full-bleed: fills the content area below the top bar, edge to
                 edge (the panel's padding is cancelled). */}
-            <div className="-m-4 flex h-[calc(100svh-var(--topbar-h))] min-h-[28rem] flex-col overflow-hidden bg-card md:-m-6 xl:-mx-8">
+            <div className="-m-4 flex h-[calc(100dvh-var(--topbar-h))] min-h-72 flex-col overflow-hidden bg-card md:-m-6 xl:-mx-8">
                 <DisconnectedBanner
                     conversations={
                         thread ? [...list.data, thread.conversation] : list.data
@@ -248,10 +280,9 @@ export default async function InboxPage({
                     >
                         <InboxFilters
                             title={t('inbox.title')}
-                            unreadTotal={list.data.reduce(
-                                (n, c) => n + c.unread_count,
-                                0,
-                            )}
+                            people={
+                                can(me, 'conversations.read_all') ? users : []
+                            }
                             filters={filters}
                         />
                         <ConversationList
@@ -262,9 +293,21 @@ export default async function InboxPage({
                             filtered={
                                 !!filters.q ||
                                 !!filters.assignee ||
+                                filters.unread ||
+                                filters.waiting ||
                                 activeFilters(filters).length > 0
                             }
+                            search={filters.q}
+                            narrowed={
+                                !!filters.assignee ||
+                                filters.unread ||
+                                filters.waiting ||
+                                activeFilters({ ...filters, q: '' }).length > 0
+                            }
                             selected={selected}
+                            waiting={filters.waiting}
+                            me={me.user.id}
+                            now={now}
                         />
                     </section>
                     <section
@@ -279,14 +322,14 @@ export default async function InboxPage({
                             selected={selected}
                             data={thread}
                             me={me.user.id}
-                            users={users.map((u) => ({
-                                id: u.id,
-                                name: u.name,
-                            }))}
+                            meName={me.user.name}
+                            users={users}
+                            readAll={can(me, 'conversations.read_all')}
                             canReply={can(me, 'conversations.reply')}
                             canAssign={can(me, 'conversations.assign')}
                             canNote={can(me, 'contacts.update')}
                             backHref={backHref}
+                            focus={sp.m && UUID.test(sp.m) ? sp.m : undefined}
                         />
                     </section>
                 </div>

@@ -5,6 +5,7 @@ const nav = {
     account: 'Account',
     overview: 'Overview',
     departments: 'Departments',
+    stores: 'Stores',
     tickets: 'Tickets',
     inbox: 'Inbox',
     contacts: 'Contacts',
@@ -14,7 +15,7 @@ const nav = {
     channels: 'Channels',
     automations: 'Automations',
     market: 'Market',
-    users: 'Users',
+    users: 'Team',
     partner: 'My customers',
     apiKeys: 'API keys',
     audit: 'Audit log',
@@ -22,6 +23,7 @@ const nav = {
     settings: 'Settings',
     webhooks: 'Webhooks',
     aiProfiles: 'AI profiles',
+    knowledge: 'Knowledge base',
     assistant: 'AI assistant',
     profile: 'Profile',
     security: 'Security',
@@ -36,5 +38,6 @@ const nav = {
     sidebar: 'Menu',
     sidebarHint: 'The pages of the panel.',
     userMenu: 'Account menu: {name}',
+    main: 'Main menu',
 };
 export default nav;

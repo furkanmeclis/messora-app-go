@@ -76,6 +76,7 @@ const market: Messages['market'] = {
             free: 'Gratis',
             manage: 'Gestionar en el Market',
         },
+        upgradePlans: 'Su plan no incluye esta extensión. Viene con: {plans}.',
     },
     package: {
         count: '{count} partes',
@@ -207,6 +208,8 @@ const market: Messages['market'] = {
         confirm: 'Instalar',
         done: '{name} instalada.',
         afterTitle: 'Instalada',
+        afterAutomations:
+            'Las automatizaciones permanecen apagadas hasta que las active.',
         afterTemplates:
             'Las plantillas de WhatsApp son borradores: ábrelas, revísalas y envíalas tú mismo a Meta. Las automatizaciones siguen desactivadas hasta que las actives.',
         language: 'Idioma del contenido',
@@ -215,6 +218,10 @@ const market: Messages['market'] = {
         openItem: 'Abrir',
         missing: 'Eliminado',
         reused: 'existente',
+        introPlain:
+            'Esta función se activa para todo el espacio de trabajo. No añade registros ni envía nada a nadie. Puede quitarla en cualquier momento.',
+        open: 'Ir a {page}',
+        needs: 'Esta extensión funciona junto con {list}. Instálela primero y vuelva después aquí.',
     },
     uninstall: {
         button: 'Quitar',

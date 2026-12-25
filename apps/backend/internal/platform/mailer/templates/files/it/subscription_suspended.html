@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>A causa di una fattura non pagata, {{with .C.TenantName}}lo spazio di lavoro <strong>{{.}}</strong>{{else}}il Suo spazio di lavoro{{end}} è passato in sola lettura: {{datetime .D.SuspendedAt}}.</p>
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo da pagare" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+{{template "notice" (notice "danger" "Gli invii sono in pausa." "Messaggi, campagne e automazioni sono fermi. I Suoi dati sono al sicuro e non è stato eliminato nulla; può ancora consultare il pannello.")}}
+<p {{ui "p"}}>Dopo il pagamento, l’accesso completo torna di solito in pochi minuti. L’abbinamento di un bonifico può richiedere un giorno lavorativo.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Completa il pagamento")}}
+{{end}}

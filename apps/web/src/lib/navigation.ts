@@ -3,6 +3,7 @@ import {
     Bell,
     BellRing,
     BookUser,
+    BookOpenText,
     Bot,
     FileText,
     Handshake,
@@ -21,6 +22,7 @@ import {
     Settings,
     ShieldCheck,
     Sparkles,
+    Store,
     UserRound,
     Users,
     Webhook,
@@ -141,6 +143,17 @@ export const NAV: NavItem[] = [
         group: 'workspace',
     },
     {
+        // The connected online stores; an extension's connection and the
+        // orders in the inbox link to them.
+        id: 'stores',
+        href: '/stores',
+        label: 'nav.stores',
+        icon: Store,
+        permission: 'commerce.read',
+        group: 'workspace',
+        paletteOnly: true,
+    },
+    {
         // The extensions market (docs/EXTENSIONS.md): content packs today.
         id: 'market',
         href: '/market',
@@ -169,6 +182,16 @@ export const NAV: NavItem[] = [
         permission: 'ai.read',
         group: 'ai',
         extension: 'ai-agents',
+    },
+    {
+        // The AI knowledge base (docs/KNOWLEDGE.md).
+        id: 'ai-knowledge',
+        href: '/ai-knowledge',
+        label: 'nav.knowledge',
+        icon: BookOpenText,
+        permission: 'knowledge.read',
+        group: 'ai',
+        extension: 'ai-knowledge',
     },
     {
         // The provider programme's sub-customers (docs/PARTNERS.md "Panel").

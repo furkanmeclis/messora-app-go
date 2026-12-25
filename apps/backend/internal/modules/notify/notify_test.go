@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -101,7 +102,7 @@ func TestRender(t *testing.T) {
 	}
 	// Unknown locale falls back to English; missing params leave no braces.
 	d, _ = Lookup(SecurityNewLogin)
-	title, body = d.Render("de", map[string]string{"ip": "203.0.113.9"}, 1)
+	title, body = d.Render("ja", map[string]string{"ip": "203.0.113.9"}, 1)
 	if title != "New sign-in from another device" || body != "203.0.113.9" {
 		t.Fatalf("fallback: %q %q", title, body)
 	}
@@ -309,27 +310,36 @@ func TestConversationKinds(t *testing.T) {
 	}
 }
 
-// Every kind of SixLanguageKinds has its words in all six languages, and
-// a German locale reads German.
-func TestSixLanguageKindsComplete(t *testing.T) {
-	if len(SixLanguageKinds) == 0 {
-		t.Fatal("no six-language kinds")
+// Every kind has its words in all six languages, with the placeholders of
+// the English ones, and a German locale reads German.
+func TestEveryKindInSixLanguages(t *testing.T) {
+	placeholder := regexp.MustCompile(`\{\w+\}`)
+	names := func(s string) []string {
+		p := placeholder.FindAllString(s, -1)
+		slices.Sort(p)
+		return p
 	}
 	params := map[string]string{"actor": "Ayşe", "summary": "order_update (tr)", "status": "approved"}
-	for _, k := range SixLanguageKinds {
-		d, ok := Lookup(k)
-		if !ok {
-			t.Fatalf("%s not in the catalogue", k)
-		}
-		for lang, w := range map[string]Words{"tr": d.TR, "en": d.EN, "de": d.DE, "es": d.ES, "fr": d.FR, "it": d.IT} {
-			if w.Title == "" {
-				t.Fatalf("%s has no %s title", k, lang)
+	for _, d := range Defs() {
+		for _, lang := range Languages {
+			w, got := d.words(lang + "-XX")
+			if got != lang || w.Title == "" || w.Body == "" {
+				t.Errorf("%s: no %s words", d.Kind, lang)
+				continue
+			}
+			if (w.TitleMany == "") != (d.EN.TitleMany == "") {
+				t.Errorf("%s: %s title for many", d.Kind, lang)
+			}
+			for _, p := range [][2]string{{w.Title, d.EN.Title}, {w.TitleMany, d.EN.TitleMany}, {w.Body, d.EN.Body}} {
+				if !slices.Equal(names(p[0]), names(p[1])) {
+					t.Errorf("%s: %s placeholders of %q, English %q", d.Kind, lang, p[0], p[1])
+				}
 			}
 		}
 		de, _ := d.Render("de-DE", params, 1)
 		en, _ := d.Render("en", params, 1)
 		if de == en {
-			t.Fatalf("%s: German title is the English one: %q", k, de)
+			t.Errorf("%s: German title is the English one: %q", d.Kind, de)
 		}
 	}
 	if !slices.Contains(Categories, "approvals") {
@@ -337,17 +347,39 @@ func TestSixLanguageKindsComplete(t *testing.T) {
 	}
 }
 
-// A kind without words in a language renders in English.
+func TestImportFinishedInGerman(t *testing.T) {
+	d, _ := Lookup(ImportFinished)
+	title, body := d.Render("de", map[string]string{"file": "customers.csv", "created": "4", "updated": "0", "skipped": "2", "failed": "1"}, 1)
+	if title != "Kontaktimport abgeschlossen: customers.csv" || body != "4 neu, 0 aktualisiert, 2 bereits vorhanden, 1 fehlerhaft" {
+		t.Fatalf("%q %q", title, body)
+	}
+}
+
+// A language nobody has words in, and a parameter without the reader's
+// language, read English.
 func TestRenderFallsBackToEnglish(t *testing.T) {
 	d, _ := Lookup(CampaignFinished)
-	de, _ := d.Render("de", map[string]string{"campaign": "Black Friday"}, 1)
+	ja, _ := d.Render("ja", map[string]string{"campaign": "Black Friday"}, 1)
 	en, _ := d.Render("en", map[string]string{"campaign": "Black Friday"}, 1)
-	if de != en || de == "" {
-		t.Fatalf("de %q, en %q", de, en)
+	if ja != en || ja == "" {
+		t.Fatalf("ja %q, en %q", ja, en)
 	}
-	tr, _ := d.Render("tr-TR", map[string]string{"campaign": "Black Friday"}, 1)
-	if tr == en {
-		t.Fatalf("Turkish is English: %q", tr)
+	d, _ = Lookup(PaymentDue)
+	if _, body := d.Render("de", map[string]string{"summary.tr": "Fatura", "summary.en": "Invoice"}, 1); body != "Invoice" {
+		t.Fatalf("parameter fallback: %q", body)
+	}
+}
+
+func TestLimitNamesInSixLanguages(t *testing.T) {
+	for k, names := range limitNames {
+		for _, lang := range Languages {
+			if names[lang] == "" {
+				t.Errorf("%s: no %s name", k, lang)
+			}
+		}
+	}
+	if len(testPushBody) != len(Languages) {
+		t.Errorf("test push in %d languages", len(testPushBody))
 	}
 }
 

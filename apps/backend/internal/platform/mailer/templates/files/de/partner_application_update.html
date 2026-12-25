@@ -1,0 +1,12 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Wir haben Ihre Bewerbung für das Anbieterprogramm erhalten. Unser Team prüft sie und meldet sich an Werktagen per E-Mail bei Ihnen.</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Ihre Bewerbung ist genehmigt: <strong>{{.D.Company}}</strong> ist jetzt Messora-Anbieter. Mit der Partner-API verwalten Sie Ihre Unterkunden, deren Credits und Ihren Credit-Tarif für Vorlagen.</p>
+{{if .D.Invited}}<p {{ui "p"}}>Die Einladung zu Ihrem Anbieter-Workspace haben wir in einer separaten E-Mail gesendet. Sobald Sie sie angenommen und Ihr Konto erstellt haben, finden Sie Ihren API-Schlüssel unter Einstellungen → API-Schlüssel.</p>
+{{else}}<p {{ui "p"}}>Die Partner-API ist jetzt in Ihrem bestehenden Workspace eingeschaltet. Ihren API-Schlüssel erhalten Sie unter Einstellungen → API-Schlüssel.</p>
+{{end}}{{else}}<p {{ui "p"}}>Unser Team hat Ihre Bewerbung geprüft und kann sie derzeit nicht genehmigen.</p>
+{{end}}
+{{template "rows" (rows "Referenz" .D.Reference "Unternehmen" .D.Company "Grund" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}{{template "button" (dict "URL" .D.WorkspaceURL "Label" "Workspace öffnen")}}
+{{else if and (eq .D.Stage "approved") .D.DocsURL}}{{template "button" (dict "URL" .D.DocsURL "Label" "Dokumentation der Partner-API")}}
+{{end}}
+{{end}}

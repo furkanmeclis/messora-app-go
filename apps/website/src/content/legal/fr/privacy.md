@@ -1,8 +1,8 @@
 ---
 title: "Politique de confidentialité"
 description: "Protection des données à caractère personnel sur le site et dans le service Messora : nos rôles, les données collectées, les mesures de sécurité et vos droits."
-updated: 2026-12-08
-version: "1.6"
+updated: 2026-12-25
+version: "1.7"
 ---
 
 La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur la WhatsApp Business Cloud API (le « **Service** »).
@@ -55,7 +55,7 @@ Nous ne vendons pas vos données à caractère personnel. Nous n’utilisons pas
 
 ## 5. Fonctionnalités d’intelligence artificielle
 
-Les fonctionnalités d’intelligence artificielle du Service (agents IA qui répondent aux questions des clients, collecte d’informations, suggestions dans la boîte de réception) ne fonctionnent **que lorsque le Client les active**. Avec {{marka}} AI, {{marka}} détermine le fournisseur parmi ceux de la liste publiée des [Sous-traitants ultérieurs](/fr/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Lorsque le Client connecte sa propre clé de fournisseur (Offre Enterprise), il choisit lui-même le fournisseur (OpenAI, Anthropic, Google Gemini ou DeepSeek) et dispose de son propre contrat avec celui-ci. Lorsque ces fonctionnalités sont utilisées, le contenu de la conversation concernée est envoyé uniquement au fournisseur qui répond à la requête.
+Les fonctionnalités d’intelligence artificielle du Service (agents IA qui répondent aux questions des clients, collecte d’informations, suggestions dans la boîte de réception) ne fonctionnent **que lorsque le Client les active**. Avec {{marka}} AI, {{marka}} détermine le fournisseur parmi ceux de la liste publiée des [Sous-traitants ultérieurs](/fr/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Lorsque le Client connecte sa propre clé de fournisseur (Offre Enterprise), il choisit lui-même le fournisseur (OpenAI, Anthropic, Google Gemini ou DeepSeek) et dispose de son propre contrat avec celui-ci. Lorsque ces fonctionnalités sont utilisées, le contenu de la conversation concernée et, le cas échéant, les passages correspondants de la base de connaissances IA sont envoyés uniquement au fournisseur qui répond à la requête.
 
 - Les requêtes à OpenAI sont envoyées avec l’option `store: false` ; par défaut, OpenAI n’utilise pas les données de l’API pour l’entraînement de modèles.
 - Selon ses conditions commerciales, Anthropic n’utilise pas les données de l’API pour l’entraînement de modèles.

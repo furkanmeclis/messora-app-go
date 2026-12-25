@@ -1,0 +1,12 @@
+{{define "subject"}}Su código de inicio de sesión de Messora{{end}}
+{{define "preheader"}}Su código de un solo uso es válido durante {{dur .D.ExpiresIn}}.{{end}}
+{{define "title"}}Su código de inicio de sesión{{end}}
+{{define "reason"}}Recibe este correo porque al iniciar sesión en su cuenta se solicitó un código de verificación en dos pasos.{{end}}
+{{define "content"}}Introduzca este código de un solo uso para terminar de iniciar sesión:
+
+    {{.D.Code}}
+
+El código es válido durante {{dur .D.ExpiresIn}} y solo se puede usar una vez.
+
+No comparta este código con nadie; el equipo de Messora nunca se lo pedirá. Si no está intentando iniciar sesión, le recomendamos cambiar la contraseña.
+{{end}}

@@ -32,7 +32,11 @@ export async function loadCampaignsAction(
     cursor: string,
 ): Promise<ActionResult<{ items: Campaign[]; next?: string }>> {
     check(cursor);
-    const q = new URLSearchParams({ limit: '25', cursor });
+    const q = new URLSearchParams({
+        limit: '25',
+        sort: 'activity',
+        cursor,
+    });
     if (STATUSES.has(status)) q.set('status', status);
     return runAction(async () => {
         const r = await api<Campaign[]>(`/campaigns?${q}`);
@@ -69,6 +73,8 @@ export async function startCampaignAction(
     id: string,
     scheduledAt: string | null,
     idempotencyKey: string,
+    /** The state the person saw; a newer one is not sent. */
+    unchangedSince?: string,
 ): Promise<ActionResult<Campaign>> {
     check(id);
     const t = await getT();
@@ -86,7 +92,12 @@ export async function startCampaignAction(
             (
                 await api<Campaign>(`/campaigns/${id}/start`, {
                     method: 'POST',
-                    body: scheduledAt ? { scheduled_at: scheduledAt } : {},
+                    body: {
+                        ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+                        ...(unchangedSince
+                            ? { unchanged_since: unchangedSince }
+                            : {}),
+                    },
                     idempotencyKey,
                 })
             ).data,
@@ -102,6 +113,7 @@ const CONTROL_MESSAGES = {
     pause: 'campaigns.actions.paused',
     resume: 'campaigns.actions.resumed',
     cancel: 'campaigns.actions.cancelled',
+    unschedule: 'campaigns.actions.unscheduled',
 } as const;
 
 export async function controlCampaignAction(

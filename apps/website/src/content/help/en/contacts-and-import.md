@@ -4,7 +4,7 @@ seoTitle: "Contacts and CSV/Excel import"
 description: "Manage contacts, tags, groups and segments in Messora, track consent and opt-outs, import contacts from CSV or Excel, and understand the contact quota."
 category: "inbox"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-25
 howto:
   name: "How to import contacts from a CSV or Excel file"
   steps:
@@ -20,7 +20,7 @@ faq:
   - q: "If my contact quota is full, are customers who write to me lost?"
     a: "No. Customers who write to you are always stored. When the quota is full, only new contacts cannot be added in the panel, through the API or by import; while the quota is exceeded, campaigns cannot start."
   - q: "My file has consent information. Can I import it?"
-    a: "Importing does not change consent; contacts start with unknown consent. Mark the ones who agreed as subscribed on the contact page or with bulk actions."
+    a: "Importing does not change consent; contacts start with unknown consent. Record the consent of those who agreed on the contact page or with bulk actions, and write how they agreed. Bulk actions leave people who refused marketing messages as they are."
 ---
 
 **Contacts** is the list of everyone you can message, with their tags, groups, custom fields and consent. Customers who write to you on WhatsApp are added automatically; you can add others by hand or import them from a file.
@@ -31,17 +31,19 @@ Open **Contacts** in the sidebar. At the top there are five sections: **Contacts
 
 {{shot:contacts|The contacts list with search, filters and each contact's tags and consent.}}
 
-Search by name, phone or e-mail, and narrow the list with the **Tag**, **Group**, **Segment** and **Origin** filters. Selecting contacts opens **Bulk actions**: **Add tag**, **Remove tag**, **Add to group**, **Remove from group**, **Opt out**, **Subscribe** and **Delete**. **Export** downloads the list as a file.
+Search by name, phone or e-mail; results appear while you type, ignoring case and accents. The **Filters** button holds filters such as tag, group, segment, marketing and service consent; the ones you choose show above the list and can be removed there. Selecting contacts opens the bulk actions: **Add tag**, **Add to group** and, under **More**, **Remove tag**, **Remove from group**, **Record marketing consent**, **Opt out of all messages** and **Delete**. **Export** downloads the filtered list as a file, with consent, groups and custom fields.
+
+If a customer is saved twice, select both and choose **More → Merge**, or use **Merge with another contact** on the contact's page, and choose which one stays. Messages, tags, groups and notes end up on the contact that stays, and the stricter consent applies. From then on messages go only to the number of the contact that stays. Merging cannot be undone.
 
 ### Contact details
 
-When you add someone with **New contact**, enter the phone number in international format with the country code. On the contact's page you can edit:
+When you add someone with **New contact**, enter the phone number as you dial it in your country or with the country code (+44…). On the contact's page you can edit:
 
 | Field | What it is |
 |---|---|
-| **Name**, **Phone number**, **E-mail** | The basics. |
+| **Name**, **Phone number**, **E-mail** | The basics. A mistyped number can be corrected here. |
 | **Contact type** | e.g. individual, corporate; used in campaign breakdowns. |
-| **Variable 1–5** | Fill template placeholders in campaigns. |
+| **Variable 1–5** | Your own details about the person, e.g. an appointment date; they fill template placeholders in campaigns. |
 | **Custom fields** | Extra information as name and value, up to 50. |
 | **Tags** and **Groups** | To classify the contact and target campaigns. |
 | **Notes** | Notes only your team sees. |
@@ -50,9 +52,9 @@ The contact page also shows where the contact came from (wrote to you on WhatsAp
 
 ## Tags, groups and segments
 
-- **Tags:** coloured labels on contacts. Renaming a tag changes it on every contact that has it. Automations and segments can use tags too.
+- **Tags:** coloured labels on contacts. Renaming a tag changes it on every contact that has it. **Merge with another tag** in the row menu makes one tag of two. Automations and segments can use tags too.
 - **Groups:** hand-picked lists of contacts. Add contacts from the list, from a contact's page or while importing. Deleting a group does not delete its contacts.
-- **Segments:** saved filters that pick contacts by rules, such as "tagged VIP and wrote in the last 30 days". Rules can use the name, phone, e-mail, variables, date added, last message, tag, group and opt-out status, and can be nested in groups. A segment always reflects your current contacts.
+- **Segments:** saved filters that pick contacts by rules, such as "tagged VIP and wrote in the last 30 days". Rules can use marketing and service consent, tag, group, name, phone, e-mail, variables, custom fields, date added and last message, and can be nested in groups. A segment always reflects your current contacts.
 
 ## Consent and opt-out
 
@@ -68,7 +70,7 @@ Statuses: **Opted in**, **Unknown** (every contact starts here), **Opt-out reque
 - When a customer writes a stop word such as "STOP" or "İPTAL", marketing consent is turned off at once. Words such as "START" or "BAŞLAT" resubscribe them.
 - Customers who ask to stop in their own words (e.g. "I don't want messages") are marked **Opt-out requested**; no marketing goes out until an agent confirms.
 - If the customer chooses "Stop" for you in WhatsApp, the contact shows **Stopped in WhatsApp** and no marketing is sent.
-- Change consent by hand on the contact page with **Record opt-in** or **Record opt-out**. Every change is kept as a consent record.
+- Change consent by hand on the contact page with **Change consent**. Every change is kept as a consent record.
 
 Stop words, confirmation replies and whether marketing goes to contacts with unknown consent are set in **Settings → Messaging → Consent and opt-out**. The default is **Send with a warning**: the campaign summary shows how many contacts have no recorded consent.
 
@@ -80,16 +82,16 @@ On the **Contacts** page click **Import**. The **Import contacts** screen has th
 
 {{shot:contacts-import|The Import contacts screen with the file upload and column mapping steps.}}
 
-1. **Upload a file:** a CSV (.csv) or Excel (.xlsx) file of up to 50 MB. The first row must hold column names. Phone numbers need the country code (+44…, for example). In CSV files, columns separated by commas, semicolons or tabs are recognised. Click **Upload and continue**.
-2. **Choose what each column is:** for each column pick Phone number, Name, E-mail, Variable 1–5, Tags (separated by ; , or |) or Custom field under **Import as**; leave **Do not import** for columns you do not want. A phone number column is required.
+1. **Upload a file:** a CSV (.csv) or Excel (.xlsx) file of up to 50 MB. The first row must hold column names. Phone numbers can be written as dialled in your country or with the country code (+44…). In CSV files, columns separated by commas, semicolons or tabs are recognised. Click **Upload and continue**.
+2. **Choose what each column is:** for each column pick Phone number, Name, E-mail, Variable 1–5, Tags (separated by ; , or |) or Custom field under **Import as**; leave **Do not import** for columns you do not want. A phone number column is required. Below the mapping you see how many contacts are new, how many already exist and which rows are faulty.
 3. **Options:**
    - **When a phone number already exists:** **Skip the row** (existing contacts stay as they are) or **Update the contact** (filled cells replace the saved values; tags are added).
    - **Tag every imported contact:** up to 10 tags.
    - **Add every imported contact to a group.**
 
-Click **Start import**. You can leave the page; the import keeps running in the background and you are notified when it finishes. The result shows **Created**, **Updated**, **Skipped** and **Failed** row counts. **Download failed rows** gives you the problem rows with their reasons so you can fix and import them again. Past imports are listed under **Imports**.
+Click **Start import**. You can leave the page; the import keeps running in the background and you are notified when it finishes. The result shows **Created**, **Updated**, **Skipped** and **Failed** row counts. Rows are skipped when their number is already saved or repeats in the file; **Download skipped rows** shows which ones. **Download failed rows** gives you the problem rows with your own columns and the reasons, so you can fix and import them again. To undo a wrong file, open **Contacts added by this import**, select all and delete them. Past imports are listed under **Imports**.
 
-> **Tip:** Before importing a large list, try a file with a few rows; it is a quick way to check the column mapping and phone format.
+> **Tip:** If more rows are faulty than you expected, check the phone number column and the mapping before you start.
 
 ## Contact quota and the billing period
 

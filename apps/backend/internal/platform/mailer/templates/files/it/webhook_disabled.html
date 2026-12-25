@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Messora ha disattivato un endpoint webhook {{with .C.TenantName}}dello spazio di lavoro <strong>{{.}}</strong>{{else}}del Suo spazio di lavoro{{end}} perché {{if .D.Failures}}i tentativi di consegna continuavano a non riuscire{{else}}il destinatario ha risposto 410 Gone{{end}}. Data: {{datetime .D.DisabledAt}}.</p>
+{{template "rows" (rows "Endpoint" (mono .D.EndpointURL) "Descrizione" .D.Description "Tentativi falliti consecutivi" (opt (gt .D.Failures 0) (num .D.Failures)) "Errori dal" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Ultimo errore" (mono .D.LastError))}}
+{{template "notice" (notice "info" "" "Finché l’endpoint non viene riattivato, non riceve nuovi eventi. Gli eventi già registrati restano nel registro delle consegne per 30 giorni e possono essere inviati di nuovo.")}}
+<p {{ui "p"}}>Corregga il destinatario, invii un evento di prova e riattivi l’endpoint.</p>
+{{template "button" (dict "URL" .D.ManageURL "Label" "Apri le impostazioni dei webhook")}}
+{{end}}

@@ -1,0 +1,16 @@
+{{define "subject"}}{{if .D.Added}}Se ha añadido un nuevo método de inicio de sesión a su cuenta{{else}}Nuevo inicio de sesión en su cuenta{{end}}{{end}}
+{{define "preheader"}}{{datetime .D.At}} · {{with .D.Added}}{{.}}{{else}}{{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
+{{define "title"}}{{if .D.Added}}Nuevo método de inicio de sesión añadido{{else}}Nuevo inicio de sesión en su cuenta{{end}}{{end}}
+{{define "reason"}}{{if .D.Added}}Recibe este correo porque se añadió un método de inicio de sesión a su cuenta.{{else}}Recibe este correo porque se inició sesión en su cuenta desde un dispositivo o lugar nuevo.{{end}} Los avisos de seguridad no se pueden desactivar.{{end}}
+{{define "content"}}{{if .D.Added}}Se acaba de añadir un nuevo método de inicio de sesión a su cuenta de Messora.
+{{template "rows" (rows "Método de inicio de sesión" .D.Added "Fecha y hora" (datetime .D.At) "Dirección IP" .D.IP "Dispositivo" .D.Device)}}
+Si ha sido usted, no tiene que hacer nada.
+
+¿No ha sido usted? Cambie la contraseña ahora, quite el método de inicio de sesión y cierre las sesiones abiertas:
+{{else}}Se acaba de iniciar sesión en su cuenta de Messora.
+{{template "rows" (rows "Fecha y hora" (datetime .D.At) "Dirección IP" .D.IP "Ubicación aproximada" .D.Location "Dispositivo" .D.Device)}}
+Si ha sido usted, no tiene que hacer nada. La ubicación se estima a partir de la dirección IP.
+
+¿No ha sido usted? Cambie la contraseña ahora y cierre las sesiones abiertas:
+{{end}}{{.D.SecureURL}}
+{{end}}

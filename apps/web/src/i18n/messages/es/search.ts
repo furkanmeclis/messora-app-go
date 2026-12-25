@@ -8,6 +8,7 @@ const search: Messages['search'] = {
         'No se ha encontrado ese registro. Puede que se haya eliminado o que usted no tenga acceso.',
     sections: {
         recent: 'Búsquedas recientes',
+        best: 'Mejor resultado',
         contacts: 'Contactos',
         conversations: 'Conversaciones',
         messages: 'Mensajes',
@@ -30,6 +31,7 @@ const search: Messages['search'] = {
         actions: 'Acciones rápidas',
         pages: 'Páginas',
         settings: 'Configuración',
+        assistant: 'Asistente de IA',
     },
     quick: {
         askAssistant: 'Preguntar al asistente: «{q}»',
@@ -59,10 +61,13 @@ const search: Messages['search'] = {
         language: 'idioma lengua language locale',
         logout: 'cerrar sesión salir logout sign out exit',
         settingsPages: {
+            'quick-replies': 'respuesta guardada respuesta predefinida atajo',
             privacy:
                 'solicitud de datos exportar anonimizar eliminar borrar datos personales rgpd gdpr kvkk descargar privacidad',
             referrals:
                 'referidos invitación código enlace recompensa recomendar amigo programa',
+            billing:
+                'suscripción cancelar baja factura tarjeta pago renovar créditos precio',
         },
     },
     context: {
@@ -85,7 +90,7 @@ const search: Messages['search'] = {
         inactive: 'Inactiva',
         installed: 'Instalada',
     },
-    locked: 'No incluido en su plan',
+    locked: 'Aún no activo',
     copied: 'Copiado',
     loading: 'Buscando…',
     error: 'La búsqueda no está disponible en este momento. Las páginas y acciones siguen funcionando.',

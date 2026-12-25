@@ -1,0 +1,11 @@
+{{define "subject"}}Un endpoint webhook è stato disattivato{{end}}
+{{define "preheader"}}{{if .D.Failures}}{{num .D.Failures}} tentativi di consegna consecutivi non sono riusciti.{{else}}Il destinatario ha risposto 410 Gone.{{end}} Non vi vengono più inviati eventi.{{end}}
+{{define "title"}}Un endpoint webhook è stato disattivato{{end}}
+{{define "reason"}}Riceve questa e-mail perché è proprietario o admin{{with .C.TenantName}} dello spazio di lavoro {{.}}{{end}} su Messora.{{end}}
+{{define "content"}}Messora ha disattivato un endpoint webhook {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} perché {{if .D.Failures}}i tentativi di consegna continuavano a non riuscire{{else}}il destinatario ha risposto 410 Gone{{end}}. Data: {{datetime .D.DisabledAt}}.
+{{template "rows" (rows "Endpoint" .D.EndpointURL "Descrizione" .D.Description "Tentativi falliti consecutivi" (opt (gt .D.Failures 0) (num .D.Failures)) "Errori dal" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Ultimo errore" .D.LastError)}}
+Finché l’endpoint non viene riattivato, non riceve nuovi eventi. Gli eventi già registrati restano nel registro delle consegne per 30 giorni e possono essere inviati di nuovo.
+
+Corregga il destinatario, invii un evento di prova e riattivi l’endpoint:
+{{.D.ManageURL}}
+{{end}}

@@ -1,19 +1,10 @@
 /**
- * The setup wizard's steps for a workspace: the e-mail step
- * only when the plan includes the company's own SMTP server. Pure:
- * unit-tested.
+ * The setup wizard: the number first, because nothing works without it,
+ * then what makes the start easier. Name, language and formats come from
+ * the sign-up and are changed in the settings. Pure: unit-tested.
  */
 
-export const ALL_STEPS = [
-    'organization',
-    'industry',
-    'language',
-    'region',
-    'email',
-    'whatsapp',
-    'security',
-    'team',
-] as const;
+export const ALL_STEPS = ['whatsapp', 'industry', 'email', 'team'] as const;
 export type WizardStep = (typeof ALL_STEPS)[number];
 
 export type WizardFlags = {
@@ -26,17 +17,13 @@ export function wizardSteps(flags: WizardFlags): WizardStep[] {
     return ALL_STEPS.filter((s) => s !== 'email' || flags.customSmtp);
 }
 
-/**
- * Where the wizard opens: -1 (the welcome screen) when nothing was done,
- * the first step not done yet, or steps.length when every step is done.
- */
+/** Where the wizard opens: the first step not done yet, else the last. */
 export function startIndex(
     steps: readonly WizardStep[],
     done: readonly string[],
 ): number {
-    if (done.length === 0) return -1;
     const next = steps.findIndex((s) => !done.includes(s));
-    return next === -1 ? steps.length : next;
+    return next === -1 ? steps.length - 1 : next;
 }
 
 export type WhatsAppMethod = 'tech_provider' | 'own_app';

@@ -3,6 +3,12 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Italian (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+            'Il testo contiene un segnaposto sconosciuto. Ne scelga uno dal menu “Inserisci”, ad esempio {{first_name}}.',
+        'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+            'Come segnaposto si possono usare solo {{contact.name}} e {{agent.name}}.',
+        'Set the working hours: at least one day, each opening ending after it starts.':
+            'Imposti l’orario di lavoro: almeno un giorno, ogni fine dopo il suo inizio.',
         'Choose İleti Merkezi, NetGSM or direct İYS access':
             'Scegli İleti Merkezi, NetGSM o l’accesso diretto a İYS',
         "Use the İYS code's digits": 'Inserisci le cifre del codice İYS',
@@ -66,6 +72,9 @@ const apiTexts: ApiTexts = {
         'Search is limited to 100 characters.':
             'La ricerca può avere al massimo 100 caratteri.',
         'Enter your name': 'Inserisca il Suo nome',
+        'Enter a name.': 'Inserisca un nome.',
+        'Enter a valid phone number.':
+            'Inserisca un numero di telefono valido.',
         'Enter a valid e-mail address': 'Inserisca un indirizzo e-mail valido',
         'This is already your e-mail address':
             'Questo è già il Suo indirizzo e-mail',
@@ -162,8 +171,12 @@ const apiTexts: ApiTexts = {
         'Note is limited to 500 characters.':
             'La nota può avere al massimo 500 caratteri.',
         'E-mail address is not valid.': 'L’indirizzo e-mail non è valido.',
-        'Phone number must be in international format, e.g. +905551112233.':
-            'Il numero di telefono deve essere in formato internazionale, ad es. +905551112233.',
+        'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+            'Inserisca un numero di telefono valido: come si compone nel suo paese o con il prefisso internazionale, ad es. +905551112233.',
+        'A tag cannot be merged with itself.':
+            'Un tag non può essere unito a se stesso.',
+        'A contact cannot be merged with itself.':
+            'Un contatto non può essere unito a se stesso.',
         'At most 50 extra attributes.': 'Al massimo 50 attributi aggiuntivi.',
         'Attribute names are 1–60 characters, values up to 1000.':
             'I nomi degli attributi hanno da 1 a 60 caratteri, i valori fino a 1000.',
@@ -307,6 +320,8 @@ const apiTexts: ApiTexts = {
         'Unknown template.': 'Modello sconosciuto.',
         'Limited-time offer templates take coupon codes of at most 15 characters.':
             'I modelli di offerta a tempo limitato accettano codici coupon di al massimo 15 caratteri.',
+        'A template with this name and language exists already. Choose another name.':
+            'Esiste già un modello con questo nome e questa lingua. Scelga un altro nome.',
         'Use lowercase letters, digits and underscores.':
             'Usi lettere minuscole, cifre e trattini bassi.',
         'A BODY component is required.': 'È obbligatorio un componente BODY.',
@@ -333,6 +348,8 @@ const apiTexts: ApiTexts = {
             'Un piè di pagina richiede il suo testo (oppure rimuova il piè di pagina).',
         'The footer is at most %d characters.':
             'Il piè di pagina può avere al massimo {1} caratteri.',
+        'The body cannot start or end with a variable: write some text before and after it.':
+            'Il testo non può iniziare o finire con una variabile: scriva qualcosa prima e dopo.',
         'The footer cannot contain variables.':
             'Il piè di pagina non può contenere variabili.',
         'Add at least one button (or remove the buttons).':
@@ -1178,6 +1195,18 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Invito accettato',
         'invitation.create': 'Invito inviato',
         'invitation.revoke': 'Invito ritirato',
+        'knowledge.entry_create': 'Domanda aggiunta alla base di conoscenza',
+        'knowledge.entry_delete': 'Domanda della base di conoscenza eliminata',
+        'knowledge.entry_update': 'Domanda della base di conoscenza modificata',
+        'knowledge.import': 'Domande importate nella base di conoscenza',
+        'knowledge.profile_update':
+            'Fonti della base di conoscenza di un profilo IA modificate',
+        'knowledge.question_dismiss':
+            'Domanda senza risposta tolta dall’elenco',
+        'knowledge.source_create': 'Fonte aggiunta alla base di conoscenza',
+        'knowledge.source_delete': 'Fonte della base di conoscenza eliminata',
+        'knowledge.source_refresh': 'Fonte della base di conoscenza aggiornata',
+        'knowledge.source_update': 'Fonte della base di conoscenza modificata',
         'library.delete': 'File della libreria eliminato',
         'library.folder_create': 'Cartella della libreria creata',
         'library.folder_delete': 'Cartella della libreria rimossa',
@@ -1449,6 +1478,7 @@ const apiTexts: ApiTexts = {
         'billing.extension_trial': 'Prova dell’estensione iniziata',
         'contact.conflict_dismissed': 'Possibile duplicato ignorato',
         'contact.merged': 'Contatti uniti',
+        'tag.merged': 'Tag uniti',
         'contact.phone_changed': 'Numero di telefono del contatto modificato',
         'extension.admin_grant': 'Estensione concessa da Messora',
         'extension.admin_revoke': 'Estensione concessa da Messora terminata',
@@ -1515,6 +1545,8 @@ const apiTexts: ApiTexts = {
             'Inserisca una data valida.',
         'string doesn\'t match the format "date-time"%s':
             'Inserisca una data e un’ora valide.',
+        'value doesn\'t match any schema from "%s"':
+            'Questo valore non è valido.',
         "string doesn't match the %s": 'Il formato non è valido.',
         'value must be an integer': 'Inserisca un numero intero.',
         'value must be a number': 'Inserisca un numero.',

@@ -1,0 +1,11 @@
+{{define "subject"}}E-mail di prova: le impostazioni SMTP funzionano{{end}}
+{{define "preheader"}}E-mail inviata{{with .D.Server}} tramite {{.}}{{end}}: {{datetime .D.SentAt}}.{{end}}
+{{define "title"}}Le impostazioni SMTP funzionano{{end}}
+{{define "reason"}}Riceve questa e-mail perché dalle impostazioni e-mail {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}della piattaforma Messora{{end}} è stata inviata una prova a questo indirizzo.{{end}}
+{{define "content"}}Questa è un’e-mail di prova. Se L’ha ricevuta, le impostazioni e-mail {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}della piattaforma Messora{{end}} funzionano.
+{{template "rows" (rows "Server" .D.Server "Data di invio" (datetime .D.SentAt))}}
+Non deve fare altro; le e-mail saranno inviate con queste impostazioni.
+{{- with .D.SettingsURL}}
+
+Impostazioni e-mail: {{.}}{{end}}
+{{end}}

@@ -12,7 +12,8 @@ const editor = {
     },
     toolbar: {
         label: 'Text formatting',
-        focusHint: 'Alt+F10 opens the formatting toolbar.',
+        focusHint:
+            'Tab leaves the editor. In a list, press Escape first. Alt+F10 opens the formatting toolbar.',
         bold: 'Bold',
         italic: 'Italic',
         strikethrough: 'Strikethrough',

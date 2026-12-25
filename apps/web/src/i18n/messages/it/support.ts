@@ -338,6 +338,8 @@ const support: Messages['support'] = {
             feedback: 'Creata da un feedback',
             back: 'Posta in arrivo del supporto',
             locale: 'Lingua del cliente: {locale}',
+            noteSaved: 'Nota salvata. Il cliente non la vede.',
+            statusMail: 'Il cliente riceve un’e-mail quando cambia lo stato.',
         },
         feedback: {
             title: 'Feedback',

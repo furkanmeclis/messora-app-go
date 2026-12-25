@@ -1,0 +1,16 @@
+{
+  "name": "Base de conocimiento de IA",
+  "summary": "Dale a tu IA tu web, tus archivos y tus respuestas.",
+  "description": "Reúne en un solo lugar lo que tu IA debe saber: tu sitio web, archivos PDF, Word y de texto, y preguntas con las respuestas que quieres dar. Messora los lee, te muestra exactamente el texto leído y vuelve a leer los sitios con la frecuencia que quieras. Los perfiles de IA que elijas responden con él, tu equipo ve en qué fuente se basa cada respuesta y las preguntas sin respuesta esperan en una lista donde añades la respuesta en un paso. El número de fuentes y páginas y la cantidad de texto dependen de tu plan. Requiere Agentes de IA.",
+  "privacy.role": "Eres responsable de los datos de tu espacio de trabajo y Messora los trata por tu cuenta, igual que el resto del espacio.",
+  "privacy.purpose.read_websites": "Messora lee las páginas públicas de los sitios que añades, al momento y con la frecuencia que elijas, respetando las reglas de su robots.txt.",
+  "privacy.location.your_websites": "Solo los sitios que añades",
+  "privacy.purpose.stored": "Tus fuentes: direcciones web, el texto leído, tus archivos y tus preguntas con respuestas. Se conservan hasta que elimines la fuente o quites la extensión; al quitarla se elimina todo.",
+  "privacy.purpose.to_ai_provider": "Para responder a una pregunta, el proveedor de IA recibe, junto con la conversación (ver Agentes de IA), los pasajes de tus fuentes que encajan con ella. Tus archivos y textos completos nunca se envían para indexarlos.",
+  "privacy.purpose.unanswered": "Preguntas de clientes que la IA no supo responder, sin teléfonos, correos ni enlaces. Se guardan 180 días como máximo, o hasta que las respondas, las quites o se elimine la conversación.",
+  "privacy.location.platform_providers": "Con las claves de IA de Messora: los proveedores de IA que Messora indica como subencargados",
+  "privacy.location.own_provider": "Con su propia clave de IA: el proveedor de IA que usted eligió",
+  "privacy.not.sell": "Messora nunca vende tus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no usa tus datos para entrenar modelos de IA.",
+  "privacy.responsibility": "Añade solo contenido que puedas usar y que los clientes puedan ver: nada de datos personales, contraseñas ni documentos internos. Eres responsable de que sea correcto y esté actualizado."
+}

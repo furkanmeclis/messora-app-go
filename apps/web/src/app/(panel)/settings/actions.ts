@@ -19,8 +19,32 @@ export async function saveSettingsAction(
     patch: Patch,
     successKey:
         'settings.general.saved' | 'common.saved' = 'settings.general.saved',
+    /** The values the form was opened with, by the patch's names. */
+    seen?: Partial<Record<keyof Settings, unknown>>,
 ): Promise<ActionResult<Settings>> {
     const t = await getT();
+    // Never over a newer value from another tab or person.
+    if (seen) {
+        const now = await runAction(
+            async () => (await api<Settings>('/settings')).data,
+        );
+        if (!now.ok) return now;
+        const plain = (v: unknown) =>
+            JSON.stringify(Array.isArray(v) ? [...v].sort() : (v ?? null));
+        const moved = (Object.keys(patch) as (keyof Settings)[]).some(
+            (k) =>
+                k in seen &&
+                plain(now.data[k]) !== plain(seen[k]) &&
+                // Sent twice after a lost answer: already as wanted.
+                plain(now.data[k]) !== plain((patch as typeof seen)[k]),
+        );
+        if (moved)
+            return {
+                ok: false,
+                code: 'CHANGED_ELSEWHERE',
+                message: t('settings.changedElsewhere'),
+            };
+    }
     const res = await runAction(
         async () =>
             (await api<Settings>('/settings', { method: 'PATCH', body: patch }))

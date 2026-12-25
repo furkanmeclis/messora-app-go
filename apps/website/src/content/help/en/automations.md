@@ -41,7 +41,7 @@ The canvas has three parts:
 - **Canvas** (centre): the trigger is at the top. To connect two nodes, drag from a node's bottom handle to another node's top handle. Each node has exactly one incoming connection.
 - **Inspector** (right): the settings of the selected node, of the trigger, or of the automation itself (name, description, **Active**).
 
-The canvas controls offer **Zoom in**, **Zoom out**, **Fit to screen**, **Overview map**, **Tidy up the layout** (automatic arrangement) and **Full screen**. ⌘/Ctrl+Z undoes, ⇧⌘/Ctrl+Shift+Z redoes, Backspace or Delete removes the selection. If you delete a step between two nodes, the nodes before and after it are connected. A missing value, an unconnected node or a condition nested too deeply is shown on the node with a red outline and a message.
+The canvas controls offer **Zoom in**, **Zoom out**, **Fit to screen**, **Overview map**, **Tidy up the layout** (automatic arrangement) and **Full screen**. ⌘/Ctrl+Z undoes, ⇧⌘/Ctrl+Shift+Z redoes, ⌘/Ctrl+S saves, Backspace or Delete removes the selection. If you delete a step between two nodes, the nodes before and after it are connected. What a step you have just added still lacks is shown once you leave the field or the step. A missing value, an unconnected node or a condition nested too deeply is shown on the node with a red outline and a message.
 
 ## Triggers
 
@@ -59,7 +59,7 @@ The canvas controls offer **Zoom in**, **Zoom out**, **Fit to screen**, **Overvi
 | **Reaction** | The customer reacts positively or negatively (an emoji or a campaign reaction) |
 | **AI escalation** | The AI hands a conversation to a person |
 
-Every trigger has a **Cooldown per contact**: within that time, at most one run per contact.
+Every trigger has a **Cooldown per contact**: within that time, at most one run per contact. Runs that only checked a condition and did nothing do not count. A new automation that gives every message the same answer starts with 1 hour, so that customers do not get that answer again with every message they write; you can change it.
 
 > **Important:** On WhatsApp only a message from the customer reopens the 24-hour window. Use **Window closing** to give the customer a genuinely useful answer or to alert your team, never to send filler to "keep the window open".
 
@@ -72,11 +72,11 @@ Common steps:
 - **Add tag**, **Remove tag**, **Add to group**, **Set field**: update the contact.
 - **Assign conversation**, **Close conversation**, **Hand to a person**, **Internal note**: inbox workflow. An internal note is never sent to the customer.
 - **Wait**: pauses the run for 1 second to 30 days. Waits resume where they left off, even after a server restart.
-- **Condition**: splits the flow. One of the **Yes** and **No** paths runs; the steps on the **Then** output run afterwards in both cases. A condition can look at the message text, contact fields, tags, whether the window is open and more.
+- **Condition**: splits the flow. One of the **Yes** and **No** paths runs; the steps on the **Then** output run afterwards in both cases. A condition can look at the message text, whether the message came outside working hours, contact fields, tags, whether the window is open and more.
 - **Mute automations**: no automation starts for the contact for a set time.
 - **HTTP request** and **Send e-mail**: notify outside systems (e-mail needs SMTP to be configured).
 
-Text fields accept placeholders such as `{{name}}`, `{{first_name}}`, `{{phone}}`, `{{email}}`, `{{var1}}`–`{{var5}}`, and `{{message}}` for the triggering message.
+The **Insert** menu of a text field lists by name what can go into the text: the customer's name, the phone number, the customer's message and more. Your choice is written as a placeholder such as `{{name}}` or `{{message}}` and filled in when the message is sent.
 
 A step that cannot apply (window closed, contact opted out, empty template variable) is logged as **Skipped** and the run continues. A step that errors stops the run as **Failed**.
 
@@ -88,7 +88,7 @@ AI steps need AI to be switched on for the workspace; while it is off, the canva
 
 ## Ready-made automations and sector suggestions
 
-Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. Open **Market** in the sidebar and choose that category. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with AI need the AI agents extension installed and active.
+Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, an answer outside working hours, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. Open **Market** in the sidebar and choose that category. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with AI need the AI agents extension installed and active.
 
 If you chose your sector in the setup wizard or in the **Suggestions for your sector** card on the overview page, **Recommended automations** lists the ready automations that suit it; each opens its Market page.
 
@@ -100,4 +100,4 @@ A new automation is saved with **Create automation**, an existing one with **Sav
 
 ## Run history
 
-The editor's **Run history** link lists every run of the automation: the status (**Queued**, **Running**, **Waiting**, **Completed**, **Failed**, **Cancelled**), the contact, start and end time, and the error. **Details** shows the result of each step. **View on canvas** numbers the path the run took on the canvas; steps it did not reach are dimmed, and the step where it failed or waits is marked. Failed runs also reach the [notification centre](/en/help/notifications) if you have that notification switched on.
+The editor's **Run history** link lists every run of the automation: the status (**Queued**, **Running**, **Waiting**, **Completed**, **Failed**, **Cancelled**), the contact, start and end time, and the error. **Details** shows the result of each step. Steps that send a message show where it stands now: **On its way**, **Sent**, **Delivered**, **Read**, or **Not delivered** with the reason. A run with a message that was not delivered is marked **A message did not reach the customer** in the list. **View on canvas** numbers the path the run took on the canvas; steps it did not reach are dimmed, and the step where it failed or waits is marked. Failed runs also reach the [notification centre](/en/help/notifications) if you have that notification switched on.

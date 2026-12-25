@@ -609,7 +609,12 @@ function CreditDialog({
                     </Button>
                 )}
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent
+                onInteractOutside={(e) => {
+                    // A click beside it must not lose what was typed.
+                    if (amount !== null || reason) e.preventDefault();
+                }}
+            >
                 <DialogHeader>
                     <DialogTitle>{t(`${p}.title`)}</DialogTitle>
                     <DialogDescription>
@@ -705,10 +710,14 @@ function CreditDialog({
                                         : undefined
                                 }
                                 onChange={(e) => setReason(e.target.value)}
+                                aria-required
                                 aria-invalid={
                                     field(['reason']) ? true : undefined
                                 }
                             />
+                            <FieldDescription>
+                                {t('provider.detail.errors.reasonHint')}
+                            </FieldDescription>
                             {field(['reason']) && (
                                 <p
                                     role="alert"

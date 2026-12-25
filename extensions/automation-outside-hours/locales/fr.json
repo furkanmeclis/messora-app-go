@@ -1,0 +1,12 @@
+{
+  "name": "Réponse en dehors des heures d'ouverture",
+  "summary": "Dit aux clients qui écrivent après la fermeture quand vous leur répondrez.",
+  "description": "Répond aux clients qui écrivent en dehors de vos heures d'ouverture et leur dit quand vous reviendrez vers eux. Les horaires sont préremplis du lundi au vendredi, de 9 h à 18 h ; la même personne reçoit la réponse au plus une fois toutes les 4 heures. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations.",
+  "privacy.role": "Ce pack ajoute seulement une automatisation à votre espace Messora. Il ne se connecte à aucun autre service et n'a plus accès à vos données une fois installé.",
+  "privacy.purpose.items": "Les éléments ajoutés par le pack, pour que vous puissiez les utiliser et retirer ceux que vous n'avez pas modifiés en désinstallant le pack.",
+  "privacy.not.share": "Aucune donnée ne quitte Messora : le pack n'envoie rien aux fournisseurs de Messora ni à des tiers.",
+  "privacy.not.send": "Installer le pack n'envoie aucun message à vos contacts.",
+  "privacy.not.enable": "L'automatisation n'est pas activée ; vous la vérifiez et l'activez vous-même.",
+  "privacy.not.contacts": "L'installation ne lit ni ne modifie vos contacts ou conversations ; une fois activée, l'automatisation suit les étapes que vous voyez dans l'éditeur.",
+  "privacy.responsibility": "Dès que vous modifiez ou activez l'automatisation, elle vous appartient comme tout ce que vous créez dans Messora. Vérifiez que ses messages conviennent à votre activité et au consentement de vos clients."
+}

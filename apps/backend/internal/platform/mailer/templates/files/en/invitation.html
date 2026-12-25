@@ -1,5 +1,6 @@
+{{define "can"}}{{if eq .D.RoleKey "owner"}}You run the whole workspace, including billing and other owners.{{else if eq .D.RoleKey "admin"}}You manage users, channels, settings and every feature.{{else if eq .D.RoleKey "manager"}}You manage contacts, campaigns, automations and the inbox.{{else if eq .D.RoleKey "agent"}}You answer customers in the inbox.{{else}}Your team manages WhatsApp conversations, campaigns and automations there together.{{end}}{{end}}
 {{define "content"}}
-<p {{ui "p"}}><strong>{{.D.InviterName}}</strong> invited you to join the <strong>{{.D.WorkspaceName}}</strong> workspace on Messora as <strong>{{.D.Role}}</strong>. Your team manages WhatsApp conversations, campaigns and automations there together.</p>
+<p {{ui "p"}}><strong>{{.D.InviterName}}</strong> invited you to join the <strong>{{.D.WorkspaceName}}</strong> workspace on Messora as <strong>{{.D.Role}}</strong>. {{template "can" .}}</p>
 {{template "button" (dict "URL" .D.AcceptURL "Label" "Accept invitation")}}
 {{template "fallback" (dict "URL" .D.AcceptURL "L" .L)}}
 <p {{ui "small"}}>The invitation is valid for <strong>{{dur .D.ExpiresIn}}</strong>.</p>

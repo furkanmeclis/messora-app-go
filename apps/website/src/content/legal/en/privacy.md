@@ -2,8 +2,8 @@
 title: "Privacy Policy"
 seoTitle: "Privacy Policy: website and service"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-12-08
-version: "1.6"
+updated: 2026-12-25
+version: "1.7"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the WhatsApp Business Cloud API (the "**Service**").
@@ -56,7 +56,7 @@ We do not sell your personal data. We do not use customer data for our own marke
 
 ## 5. Artificial intelligence features
 
-The artificial intelligence features in the Service (AI agents that answer customer questions, information collection, inbox suggestions) run **only when the Customer enables them**. With {{marka}} AI, {{marka}} picks the provider from the published list of [Sub-processors](/en/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). When the Customer connects its own provider key (Enterprise Plan), it selects the provider (OpenAI, Anthropic, Google Gemini or DeepSeek) itself and has its own contract with that provider. When these features are used, the relevant conversation content is sent only to the provider that answers the request.
+The artificial intelligence features in the Service (AI agents that answer customer questions, information collection, inbox suggestions) run **only when the Customer enables them**. With {{marka}} AI, {{marka}} picks the provider from the published list of [Sub-processors](/en/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). When the Customer connects its own provider key (Enterprise Plan), it selects the provider (OpenAI, Anthropic, Google Gemini or DeepSeek) itself and has its own contract with that provider. When these features are used, the relevant conversation content and, where used, the related passages of the AI knowledge base are sent only to the provider that answers the request.
 
 - Requests to OpenAI are sent with the `store: false` option; by default, OpenAI does not use API data for model training.
 - Under its commercial terms, Anthropic does not use API data for model training.

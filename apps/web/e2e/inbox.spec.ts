@@ -109,6 +109,8 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
 
     // Reply with the keyboard shortcut.
     const box = page.getByLabel('Reply', { exact: true });
+    // Enter in the list took the keyboard into the conversation.
+    await expect(box).toBeFocused();
     await box.fill('Kargoya verildi, yarın elinizde.');
     await box.press('Control+Enter');
     const reply = page.locator(
@@ -370,9 +372,10 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     await page.getByRole('option', { name: /e2e_inbox_offer/ }).click();
     await page.getByRole('radio', { name: 'Link' }).click();
     await page.getByLabel('Link').fill('https://cdn.example.com/siparis.jpg');
+    // One person: typing comes first, a contact field is the other way.
+    await page.getByRole('radio', { name: 'Contact field' }).first().click();
     await page.getByRole('combobox', { name: 'Body {{1}}' }).click();
     await page.getByRole('option', { name: 'Full name' }).click();
-    await page.getByRole('radio', { name: 'Fixed text' }).nth(1).click();
     await page.getByRole('textbox', { name: 'Body {{2}}' }).fill('siparişiniz');
     await expect(page.getByTestId('template-preview')).toContainText(
         'Merhaba Deniz Müşteri, siparişiniz hazır.',
@@ -386,6 +389,11 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
             ),
         )
         .toContain('https://cdn.example.com/siparis.jpg');
+    // It is said, and the keyboard is back on the template choice.
+    await expect(page.getByText('Template sent')).toBeVisible();
+    await expect(
+        page.getByRole('combobox', { name: 'Template' }),
+    ).toBeFocused();
     const payload = sql(
         `SELECT payload::text FROM messages WHERE type = 'template' AND contact_id =
          (SELECT contact_id FROM conversations WHERE id = '${conversationId}')`,

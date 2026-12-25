@@ -40,6 +40,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -125,8 +126,10 @@ type (
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
 	ticketsHandler      = tickets.Handler
+	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
 	iysHandler          = iys.Handler
+	knowledgeHandler    = knowledge.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -172,8 +175,10 @@ type apiServer struct {
 	*approvalsHandler
 	*departmentsHandler
 	*ticketsHandler
+	*commerceHandler
 	*slaHandler
 	*iysHandler
+	*knowledgeHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -270,6 +275,7 @@ type services struct {
 	// members and leads, the package's settings).
 	departments *departments.Service
 	tickets     *tickets.Service
+	commerce    *commerce.Service
 	sla         *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
@@ -277,6 +283,8 @@ type services struct {
 	classifier *departments.Classifier
 	// iys is the İYS extension (docs/IYS.md).
 	iys *iys.Service
+	// knowledge is the AI knowledge base (docs/KNOWLEDGE.md).
+	knowledge *knowledge.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -438,6 +446,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	camp.SetScheduler(throttle)
 	ch.OnThroughputCap(throttle.LimitTo)
 	inbox := conversations.New(pool, msg, media, log)
+	msg.SetTemplateFiller(inbox.FillTemplate)
 	// Outgoing webhooks: https only outside development; private
 	// destinations are always refused (internal/platform/safehttp).
 	// Plans come from the plan table (tenants.plan_key, plans, overrides);
@@ -461,10 +470,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The AI reply loop: inbound messages of conversations the AI answers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
-	// What the AI may look up while it answers (docs/AI.md "Lookups").
-	if err := registerLookups(aiSvc, commerce.New(pool, log)); err != nil {
-		return nil, err
-	}
+	storeModel := commerce.New(pool, log)
 	msg.SetInboundHook(inbox.OnInbound)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)
@@ -506,13 +512,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Workspace quiet hours (docs/NOTIFICATIONS.md): campaign sends and
 	// automation messages wait for the window's end, in the workspace
 	// time zone.
-	quiet := quiethours.New(pool, func(ctx context.Context) string {
+	zone := func(ctx context.Context) string {
 		v, err := st.Get(ctx)
 		if err != nil {
 			return ""
 		}
 		return v.DefaultTimezone
-	}, log)
+	}
+	quiet := quiethours.New(pool, zone, log)
 	camp.SetQuietHours(quiet.Until)
 	msg.SetQuietHours(quiet.Until)
 	// Read receipts and the typing indicator follow the workspace setting.
@@ -521,6 +528,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return v.SendReadReceipts, err
 	})
 	auto.SetQuietHours(quiet.Until)
+	auto.SetZone(zone)
 	// Plan-limit notifications (docs/NOTIFICATIONS.md): refusals whose
 	// transaction rolled back are reported after it, in their own.
 	limits := notify.NewLimits(pool, log)
@@ -545,6 +553,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
 	out.tickets = tickets.New(pool, log)
+	out.commerce = storeModel
 	// Department leads create templates (through approval) while
 	// Departments mode runs.
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
@@ -761,6 +770,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	plat.SetTenantIYS(out.iys.TenantState)
 	consent.SetMarketingGuard(out.iys)
 	iys.InstallObservers()
+	// The AI knowledge base (docs/KNOWLEDGE.md): removing the extension
+	// deletes what it read.
+	out.knowledge = knowledge.New(pool, knowledge.Options{Plans: func() entitlements.Provider { return out.plans }, Stores: stores,
+		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+	out.knowledge.RegisterLifecycle(out.market)
+	inbox.SetCiter(out.knowledge)
+	// What the AI may look up while it answers (docs/AI.md "Lookups").
+	if err := registerLookups(aiSvc, storeModel, out.knowledge); err != nil {
+		return nil, err
+	}
 	// Webhook limits and the webhooks feature come from the tenant's plan;
 	// an endpoint switched off automatically is reported to the
 	// workspace's owners and admins by e-mail.
@@ -862,6 +881,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, log),
+		commerceHandler: commerce.NewHandler(svc.commerce, func(ctx context.Context, p *principal.Principal, id uuid.UUID) (uuid.UUID, error) {
+			c, _, err := svc.inbox.Get(ctx, p, id)
+			return c.ContactID, err
+		}, log),
 		slaHandler: sla.NewHandler(svc.sla, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, sla.Access{
@@ -874,7 +897,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 				return t.ConversationID, err
 			},
 		}, log),
-		iysHandler: iys.NewHandler(svc.iys, log),
+		iysHandler:       iys.NewHandler(svc.iys, log),
+		knowledgeHandler: knowledge.NewHandler(svc.knowledge, log),
 	}
 	// Templates of members without templates.manage wait for the
 	// company's approval; an approved one is submitted as its requester.

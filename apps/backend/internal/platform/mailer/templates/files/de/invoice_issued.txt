@@ -1,0 +1,13 @@
+{{define "subject"}}Ihre Rechnung ist da: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}{{money .D.Amount}} · fällig am {{date .D.DueDate}}{{end}}
+{{define "title"}}Ihre Rechnung ist da{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
+{{define "content"}}{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}Ihre Rechnung für {{.}}{{else}}Ihre neue Rechnung{{end}} ist da.
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Zeitraum" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Betrag" (money .D.Amount) "Fällig am" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Rechnung ansehen und herunterladen:
+{{.D.InvoiceURL}}
+
+Wir melden uns, sobald Ihre Zahlung eingegangen ist.
+{{end}}

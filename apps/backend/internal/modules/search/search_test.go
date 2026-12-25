@@ -189,7 +189,7 @@ func TestHitURLs(t *testing.T) {
 	want := map[Kind]string{
 		KindContacts:      "/contacts/" + id,
 		KindConversations: "/inbox?status=all&c=" + id,
-		KindMessages:      "/inbox?status=all&c=c1",
+		KindMessages:      "/inbox?status=all&c=c1&m=" + id,
 		KindCampaigns:     "/campaigns/" + id,
 		KindTemplates:     "/templates?id=" + id,
 		KindAutomations:   "/automations/" + id,
@@ -332,5 +332,13 @@ func TestPartnerQuickActions(t *testing.T) {
 	}
 	if got := keys(quickActions(user("contacts.read"), partner, "partner")); len(got) != 0 {
 		t.Fatal("the partner actions need partner.read:", got)
+	}
+}
+
+func TestPhonePart(t *testing.T) {
+	for q, want := range map[string]bool{"8905": true, "0532 411 28 78": true, "+90 (532)": true, "12": false, "order 8905": false, "ayse": false} {
+		if got := phonePart(q); got != want {
+			t.Errorf("%q: %v", q, got)
+		}
 	}
 }

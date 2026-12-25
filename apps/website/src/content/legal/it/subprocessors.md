@@ -1,15 +1,15 @@
 ---
 title: "Sub-responsabili del trattamento"
 description: "I sub-responsabili di cui Messora si avvale: fornitori di hosting, e-mail, AI e pagamento, dove si trovano e come vengono comunicati i cambiamenti."
-updated: 2026-12-08
-version: "1.5"
+updated: 2026-12-25
+version: "1.6"
 ---
 
 Questa pagina elenca i fornitori di servizi terzi che trattano dati personali nell’ambito della fornitura del Servizio da parte di {{unvan}} (“**{{marka}}**”). L’elenco è pubblicato ai sensi della clausola 8 dell’[Accordo sul trattamento dei dati](/it/legal/dpa).
 
 La presente versione italiana è fornita per comodità; in caso di discrepanze prevale la versione turca.
 
-**Ultimo aggiornamento:** 4 dicembre 2026
+**Ultimo aggiornamento:** 25 dicembre 2026
 
 ## 1. Infrastruttura del Servizio
 
@@ -20,7 +20,7 @@ La presente versione italiana è fornita per comodità; in caso di discrepanze p
 
 ## 2. Fornitori di intelligenza artificiale
 
-I seguenti fornitori intervengono **solo quando il Cliente attiva le funzionalità di intelligenza artificiale**, e solo quando tale funzionalità viene utilizzata. Con {{marka}} AI, {{marka}} determina il fornitore tra quelli di questo elenco; DeepSeek non è utilizzato per {{marka}} AI. Al fornitore sono inviati il contenuto della conversazione necessario per generare una risposta e le istruzioni dell’agente AI del Cliente. Le conversazioni non sono utilizzate per l’addestramento di modelli.
+I seguenti fornitori intervengono **solo quando il Cliente attiva le funzionalità di intelligenza artificiale**, e solo quando tale funzionalità viene utilizzata. Con {{marka}} AI, {{marka}} determina il fornitore tra quelli di questo elenco; DeepSeek non è utilizzato per {{marka}} AI. Al fornitore sono inviati il contenuto della conversazione necessario per generare una risposta, le istruzioni dell’agente AI del Cliente e, se il Cliente utilizza la base di conoscenza IA, i passaggi dei suoi contenuti attinenti alla domanda. Le conversazioni non sono utilizzate per l’addestramento di modelli.
 
 | Sub-responsabile | Ubicazione | Servizio | Nota |
 |---|---|---|---|

@@ -115,7 +115,8 @@ func limitsToAPI(p entitlements.Plan) api.PlanLimits {
 		ApiCallsPerMonth: p.APICallsPerMonth, WebhookEndpoints: int64(p.WebhookEndpoints), WebhookDeliveriesPerMinute: int64(p.WebhookDeliveriesPerMinute),
 		Contacts: p.Contacts, Users: int64(p.Users), PhoneNumbers: int64(p.PhoneNumbers), AiAgents: int64(p.AIAgents),
 		AutomationFlows: int64(p.AutomationFlows), AiCreditsPerMonth: p.AICreditsPerMonth, StorageBytes: p.StorageBytes,
-		CampaignMessagesPerSecond: int64(p.CampaignMessagesPerSecond)}
+		CampaignMessagesPerSecond: int64(p.CampaignMessagesPerSecond), KnowledgeSources: int64(p.KnowledgeSources),
+		KnowledgePages: int64(p.KnowledgePages), KnowledgeTextBytes: p.KnowledgeTextBytes}
 }
 
 // fixedFeatures are the features the API schema names; later ones travel
@@ -761,6 +762,7 @@ func validOverrides(m map[string]any) ([]byte, error) {
 	known := map[string]bool{}
 	b, _ := json.Marshal(api.PlanLimitsInput{AiAgents: ptr(int64(0)), AiCreditsPerMonth: ptr(int64(0)), ApiCallsPerMonth: ptr(int64(0)),
 		ApiKeyRequestsPerMinute: ptr(int64(0)), AutomationFlows: ptr(int64(0)), CampaignMessagesPerSecond: ptr(int64(0)), Contacts: ptr(int64(0)),
+		KnowledgePages: ptr(int64(0)), KnowledgeSources: ptr(int64(0)), KnowledgeTextBytes: ptr(int64(0)),
 		PhoneNumbers: ptr(int64(0)), SessionRequestsPerMinute: ptr(int64(0)), StorageBytes: ptr(int64(0)), Users: ptr(int64(0)),
 		WebhookDeliveriesPerMinute: ptr(int64(0)), WebhookEndpoints: ptr(int64(0))})
 	var all map[string]any

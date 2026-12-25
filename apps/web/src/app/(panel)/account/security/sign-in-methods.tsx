@@ -71,13 +71,15 @@ export function LinkedAccountsCard({
     if (shown.length === 0) return null;
 
     return (
-        <Card id="linked" className="scroll-mt-20">
+        <Card id="linked">
             <CardHeader className="flex flex-row items-start gap-4">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <Link2 className="size-5" />
                 </span>
                 <div className="min-w-0 space-y-1.5">
-                    <CardTitle>{t('signin.linked.title')}</CardTitle>
+                    <CardTitle role="heading" aria-level={2}>
+                        {t('signin.linked.title')}
+                    </CardTitle>
                     <CardDescription>
                         {t('signin.linked.description')}
                     </CardDescription>

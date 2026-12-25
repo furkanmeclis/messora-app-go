@@ -35,7 +35,6 @@ const overview: Messages['overview'] = {
             spam: '{count} errore di spam/qualità|{count} errori di spam/qualità',
             pause: 'Metti in pausa',
             scheduledFor: 'Inizia {at}',
-            perSecond: '{rate}/s',
         },
     },
     home: {
@@ -45,9 +44,43 @@ const overview: Messages['overview'] = {
             evening: 'Buonasera, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. {count} cosa La aspetta|{greeting}. {count} cose La aspettano',
+            waiting: '{greeting}, ci sono cose da fare',
             calm: '{greeting}. Nulla La aspetta',
+        },
+        start: {
+            title: 'Primi passi',
+            progress: '{done} di {total} completati',
+            hide: 'Nascondi',
+            done: 'completato',
+            trial: 'La Sua prova dura fino al {date}.',
+            trialLink: 'Il Suo piano',
+            steps: {
+                number: {
+                    title: 'Colleghi il Suo numero WhatsApp',
+                    hint: 'I messaggi arrivano al numero collegato e partono da esso.',
+                    action: 'Collega numero',
+                },
+                message: {
+                    title: 'Riceva il primo messaggio',
+                    hint: 'Scriva a {phone} su WhatsApp dal Suo telefono; il messaggio appare nella posta in arrivo, da dove può rispondere.',
+                    action: 'Apri posta in arrivo',
+                },
+                contacts: {
+                    title: 'Aggiunga i Suoi clienti',
+                    hint: 'Carichi il Suo elenco Excel o CSV.',
+                    action: 'Carica elenco',
+                },
+                team: {
+                    title: 'Inviti il Suo team',
+                    hint: 'Lavorate insieme nella stessa posta in arrivo.',
+                    action: 'Invita',
+                },
+                campaign: {
+                    title: 'Prepari la prima campagna',
+                    hint: 'Scelga un modello di messaggio; potrà inviarlo dopo l’approvazione di Meta.',
+                    action: 'Crea campagna',
+                },
+            },
         },
         list: {
             title: 'In attesa per Lei',
@@ -57,9 +90,9 @@ const overview: Messages['overview'] = {
             dismiss: 'Nascondi',
         },
         figures: {
-            firstResponse: 'Tempo di prima risposta',
+            firstResponse: 'Prima risposta',
             campaignSent: 'Messaggi campagne',
-            readRate: 'Tasso di lettura delle campagne',
+            readRate: 'Lettura campagne',
             aiOnly: 'Risposte solo dall’IA',
             closed: 'Conversazioni chiuse',
             points: '{points} punti',
@@ -90,12 +123,13 @@ const overview: Messages['overview'] = {
             current: 'Questo periodo',
             previous: 'Periodo precedente',
             channels: 'Per numero',
-            messages: 'messaggi',
+            messages: 'messaggio|messaggi',
             others: 'Altri',
             campaigns: 'Campagne più grandi',
             campaignLine: '{rate} letti',
             people: 'Più risposte',
-            peopleLine: '{conversations} conversazioni',
+            peopleLine:
+                '{conversations} conversazione|{conversations} conversazioni',
             empty: 'Nessun dato in questo periodo',
             emptyHint: 'Scegli un altro periodo.',
             failed: 'Caricamento non riuscito',
@@ -104,7 +138,7 @@ const overview: Messages['overview'] = {
             day: 'Data',
         },
         cards: {
-            sending: 'In invio ora',
+            sending: 'Campagne attuali',
             news: 'Novità da Meta',
             newsEmpty: 'Nessuna novità da Meta negli ultimi 7 giorni.',
             times: '{count} volta|{count} volte',
@@ -112,8 +146,9 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} cliente aspetta una persona|{count} clienti aspettano una persona',
-            unassigned:
-                '{count} conversazione non è assegnata a nessuno|{count} conversazioni non sono assegnate a nessuno',
+            waiting:
+                '{count} cliente attende una risposta|{count} clienti attendono una risposta',
+            unassignedOf: '{count} senza assegnatario',
             longest: 'Attesa più lunga: {age}',
             accountStatus: {
                 error: 'L’account WhatsApp “{name}” è in errore',
@@ -138,7 +173,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Apri la posta',
-            assign: 'Assegna',
+            assign: 'Rispondi',
             channels: 'Apri i canali',
             templates: 'Apri i modelli',
             aiUsage: 'Uso dell’IA',

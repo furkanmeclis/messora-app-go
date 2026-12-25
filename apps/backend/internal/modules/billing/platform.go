@@ -63,6 +63,21 @@ func digits(s string, n int) bool {
 	return true
 }
 
+// phoneLike reports whether v reads as a phone number: seven digits or more
+// and only the signs people write between them.
+func phoneLike(v string) bool {
+	digits := 0
+	for _, r := range v {
+		switch {
+		case r >= '0' && r <= '9':
+			digits++
+		case !strings.ContainsRune(" +()-./", r):
+			return false
+		}
+	}
+	return digits >= 7
+}
+
 // SetProfile stores the context tenant's invoice details.
 func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in api.BillingProfileInput) (api.BillingProfile, error) {
 	// The invoice country is the company's region; omitted, it is taken.
@@ -73,6 +88,9 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 	p := db.UpsertBillingProfileParams{Kind: string(in.Kind), Title: strings.TrimSpace(in.Title), TaxNumber: NormalizeTaxNumber(deref(in.TaxNumber, "")),
 		Address: strings.TrimSpace(in.Address), Email: strings.TrimSpace(string(in.Email)), Country: region, UpdatedBy: actorID(actor)}
 	p.TaxOffice, p.City, p.Phone = strings.TrimSpace(deref(in.TaxOffice, "")), strings.TrimSpace(deref(in.City, "")), strings.TrimSpace(deref(in.Phone, ""))
+	if p.Phone != "" && !phoneLike(p.Phone) {
+		return api.BillingProfile{}, apperr.Validation("phone", "Enter a valid phone number.")
+	}
 	if in.Country != nil {
 		p.Country = strings.ToUpper(strings.TrimSpace(*in.Country))
 	}
@@ -103,7 +121,7 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 	if len([]rune(p.Address)) < 5 {
 		return api.BillingProfile{}, apperr.Validation("address", "Enter the invoice address.")
 	}
-	if a, err := mail.ParseAddress(p.Email); err != nil || a.Address != p.Email {
+	if a, err := mail.ParseAddress(p.Email); err != nil || a.Address != p.Email || !strings.Contains(p.Email[strings.LastIndex(p.Email, "@")+1:], ".") {
 		return api.BillingProfile{}, apperr.Validation("email", "Enter the e-mail address invoices go to.")
 	}
 	var out db.BillingProfile
@@ -606,6 +624,10 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 		// active.
 		extend := func(to func(time.Time) time.Time) error {
 			base := now
+			// Free months follow the rest of a running trial.
+			if t.SubscriptionStatus == StatusTrial && t.TrialEndsAt != nil && t.TrialEndsAt.After(now) {
+				base = *t.TrialEndsAt
+			}
 			if sub.PeriodEnd != nil && sub.PeriodEnd.After(now) {
 				base = *sub.PeriodEnd
 			}
@@ -637,10 +659,20 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			if req.Days == nil || *req.Days < 1 {
 				return apperr.Validation("days", "How many days?")
 			}
+			ch["days"] = *req.Days
+			// A running trial stays a trial and ends later.
+			if t.SubscriptionStatus == StatusTrial && t.TrialEndsAt != nil && t.TrialEndsAt.After(now) {
+				end := t.TrialEndsAt.AddDate(0, 0, *req.Days)
+				ch["trial_ends_at"] = []any{t.TrialEndsAt, end}
+				if _, err := q.SetTenantTrialEnd(ctx, db.SetTenantTrialEndParams{ID: id, TrialEndsAt: &end}); err != nil {
+					return err
+				}
+				fx.invalidate = append(fx.invalidate, id)
+				break
+			}
 			if err := extend(func(b time.Time) time.Time { return b.AddDate(0, 0, *req.Days) }); err != nil {
 				return err
 			}
-			ch["days"] = *req.Days
 		case api.CompMonths:
 			if req.Months == nil || *req.Months < 1 {
 				return apperr.Validation("months", "How many months?")

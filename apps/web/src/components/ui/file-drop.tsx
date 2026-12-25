@@ -109,7 +109,11 @@ function FileDrop({
                     <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform group-hover:-translate-y-0.5">
                         <FileUp className="size-5" />
                     </span>
-                    <p className="text-sm">
+                    {/* Nothing can be dropped with a finger. */}
+                    <p className="hidden text-sm font-medium text-primary pointer-coarse:block">
+                        {t('common.chooseFile')}
+                    </p>
+                    <p className="text-sm pointer-coarse:hidden">
                         {t('common.dropFile', { action: '' }).replace(
                             /\s*$/,
                             ' ',

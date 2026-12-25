@@ -22,7 +22,6 @@ const templates = {
         description:
             'The template builder fills these in for every new template; they can still be changed there. Existing templates are not affected.',
         language: 'Language',
-        languageHint: 'Meta language code, e.g. tr or en_US.',
         category: 'Category',
         categoryHint:
             'Authentication templates have their own type in the builder.',
@@ -31,7 +30,6 @@ const templates = {
             'One line under the message, at most 60 characters, no variables. Leave empty for none.',
         footerPlaceholder: 'Reply STOP to unsubscribe',
         saved: 'Template defaults saved.',
-        invalidLanguage: 'Use a language code such as tr or en_US.',
         openBuilder: 'Create a template',
     },
     filters: {
@@ -45,7 +43,7 @@ const templates = {
         ABUSIVE_CONTENT: 'the content was found abusive or misleading',
         INCORRECT_CATEGORY: 'the category does not match the content',
         INVALID_FORMAT:
-            'the format is not valid (check variables and special characters)',
+            'the format breaks a rule. Common causes: the text starts or ends with a variable, two variables stand next to each other, a short text has too many variables, or the variables are not numbered in order',
         PROMOTIONAL: 'the content is promotional; use the Marketing category',
         SCAM: 'the content looks like a scam',
         TAG_CONTENT_MISMATCH:
@@ -76,7 +74,7 @@ const templates = {
             'Create a template here or sync the account to import the ones made in Meta Business Suite.',
         emptyNoAccounts:
             'Templates appear once a WhatsApp account is connected in Channels.',
-        positional: 'positional',
+        positional: 'numbered',
         named: 'named',
         rejected: 'Rejected: {reason}',
         synced: 'Synced {time}',
@@ -89,6 +87,7 @@ const templates = {
             YELLOW: 'yellow',
             RED: 'red',
         },
+        copy: 'Correct and resubmit',
     },
     delete: {
         label: 'Delete {name} ({language})',
@@ -146,7 +145,8 @@ const templates = {
         account: 'Account',
         chooseAccount: 'Choose an account',
         name: 'Name',
-        nameHint: 'Lowercase letters (a–z), digits and underscores.',
+        nameHint:
+            'Lower-case letters (a–z), digits and underscores; other letters are converted as you type.',
         namePlaceholder: 'order_update',
         language: 'Language',
         category: 'Category',
@@ -161,7 +161,8 @@ const templates = {
         bodyHintNamed: 'Insert variables as {{name}}.',
         bodyHintPositional: 'Insert variables as {{1}}, {{2}} … in order.',
         examples: 'Example values',
-        examplesHint: 'Meta reviews the template with these.',
+        examplesHint:
+            'Meta reviews the template with these. You choose what the customer gets when you send it.',
         exampleHeader: 'Header {variable}',
         exampleBody: 'Body {variable}',
         footer: 'Footer (optional)',
@@ -316,14 +317,42 @@ const templates = {
         previewNote: 'Example values stand in for the variables.',
         ltoPreviewNote:
             'The countdown shows a sample end; each message carries the real one.',
+        copied: 'This is a copy of the rejected template “{name}”. Correct what Meta objected to and submit it under the new name; the old template stays as it is. Sample images, videos or documents have to be chosen again.',
+        variableHint:
+            'What should the variable be? It gets an example for Meta’s review here; you choose the real value when you send the template.',
+        variableKinds: {
+            customer_name: 'Customer name',
+            order_number: 'Order number',
+            date: 'Date',
+            amount: 'Amount',
+            other: 'Something else',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25 March',
+            amount: '€120',
+        },
     },
     validation: {
+        variableStart:
+            'The text cannot start with a variable, Meta refuses it: write a few words before {variable}, e.g. “Hello”.',
+        variableEnd:
+            'The text cannot end with a variable, Meta refuses it: add a few words or a full stop after {variable}.',
+        variablesTogether:
+            '{first} and {second} stand next to each other, which Meta may refuse: write some text between them.',
+        tooManyVariables:
+            'The text is too short for {count} variables; Meta refuses it. Write more text or use fewer variables.',
+        nameTaken:
+            'A template with this name and language exists already. Choose another name.',
+        unchanged:
+            'Only the name has changed; Meta would reject the same text again. Correct what was rejected first.',
         headerText: 'Type the header text.',
         headerSample: 'Upload an example file for the header.',
         sampleUploading: 'Wait until the example file has finished uploading.',
         chooseAccount: 'Choose an account.',
         name: 'Use lowercase letters (a–z), digits and underscores.',
-        language: 'Language code, e.g. en_US.',
+        language: 'Choose a language.',
         bodyRequired: 'Body text is required.',
         max1024: 'At most 1024 characters.',
         max60: 'At most 60 characters.',

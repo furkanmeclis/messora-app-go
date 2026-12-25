@@ -282,6 +282,10 @@ type Reply struct {
 	EscalateReason  string             `json:"escalate_reason"`
 	ExtractedFields map[string]*string `json:"extracted_fields"`
 	Actions         []string           `json:"actions"`
+	// Sources are the refs of the passages it is based on (Cited).
+	Sources []string `json:"sources"`
+	// Unanswered is the question it could not answer ("" when none).
+	Unanswered string `json:"unanswered"`
 }
 
 // DecodeReply parses a structured reply and clamps the confidence to 0..1.

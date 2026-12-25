@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { FlaskConical, Play, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,6 +48,16 @@ export function TestConsole({
     const [result, setResult] = useState<Schemas['AITestResult'] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [pending, start] = useTransition();
+
+    // The answer comes below the fold on a phone.
+    const outcome = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (error || result)
+            outcome.current?.scrollIntoView({
+                block: 'nearest',
+                behavior: 'smooth',
+            });
+    }, [error, result]);
 
     const add = () => {
         if (!text.trim()) return;
@@ -105,7 +115,7 @@ export function TestConsole({
                                     <li
                                         key={i}
                                         className={cn(
-                                            'rounded-xl px-3 py-2 text-sm',
+                                            'rounded-xl px-3 py-2 text-sm wrap-anywhere',
                                             ROLE_STYLE[m.role],
                                         )}
                                     >
@@ -202,25 +212,27 @@ export function TestConsole({
                                 </p>
                             )}
                         </div>
-                        {error && (
-                            <p
-                                role="alert"
-                                className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-                            >
-                                {error}
-                            </p>
-                        )}
-                        {result && (
-                            <TestResult
-                                result={result}
-                                onUse={(r) =>
-                                    setMsgs([
-                                        ...msgs,
-                                        { role: 'assistant', text: r },
-                                    ])
-                                }
-                            />
-                        )}
+                        <div ref={outcome} className="space-y-4 empty:hidden">
+                            {error && (
+                                <p
+                                    role="alert"
+                                    className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                                >
+                                    {error}
+                                </p>
+                            )}
+                            {result && (
+                                <TestResult
+                                    result={result}
+                                    onUse={(r) =>
+                                        setMsgs([
+                                            ...msgs,
+                                            { role: 'assistant', text: r },
+                                        ])
+                                    }
+                                />
+                            )}
+                        </div>
                     </>
                 )}
             </div>
@@ -242,7 +254,7 @@ function TestResult({
     const fields = r ? Object.entries(r.extracted_fields) : [];
     return (
         <div
-            className="space-y-3 rounded-xl border p-3"
+            className="space-y-3 rounded-xl border p-3 wrap-anywhere"
             data-testid="ai-test-result"
         >
             {r ? (

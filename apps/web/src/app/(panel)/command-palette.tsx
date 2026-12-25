@@ -9,6 +9,8 @@ import {
     useState,
 } from 'react';
 import { useRouter } from 'next/navigation';
+import { mayLeave } from '@/components/unsaved-guard';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import {
@@ -60,11 +62,15 @@ import {
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
-import type { MessageKey } from '@/i18n/translate';
+import { leaveLayer, useBackCloses } from '@/hooks/use-back-closes';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useModKey } from '@/hooks/use-mod-key';
+import type { MessageKey, Translate } from '@/i18n/translate';
 import { visibleNav } from '@/lib/navigation';
 import {
     contextActions,
     flatten,
+    namedBy,
     initialState,
     isExternal,
     matchesQuery,
@@ -124,6 +130,20 @@ const TYPE_ICONS: Record<SearchType, LucideIcon> = {
     support_tickets: LifeBuoy,
     help_articles: CircleQuestionMark,
 };
+
+/** A record's status in the reader's language. */
+function statusText(t: Translate, st: string): string {
+    if (st === 'open' || st === 'closed') return t(`inbox.filters.${st}`);
+    for (const key of [
+        `search.status.${st}`,
+        `campaigns.statuses.${st}`,
+        `templates.statuses.${st.toUpperCase()}`,
+    ]) {
+        const text = t(key as MessageKey);
+        if (text !== key) return text;
+    }
+    return st;
+}
 
 /** Tile colours: one hue per kind of thing, the same wherever it shows. */
 const TINT = {
@@ -294,6 +314,7 @@ export function CommandPalette({
     features = [],
     extensions,
     userId = '',
+    initialQuery = '',
 }: {
     open: boolean;
     onOpenChange: (o: boolean) => void;
@@ -301,13 +322,18 @@ export function CommandPalette({
     restricted: boolean;
     /** Plan/programme features that show their own pages (partner). */
     features?: string[];
+    /** What the opening button already asks for. */
+    initialQuery?: string;
     /** The built-in extensions' states (/me tenant.plan.extensions):
      * pages of an extension that is not installed are left out. */
     extensions?: Readonly<Record<string, string>>;
     userId?: string;
 }) {
     const t = useT();
+    const mod = useModKey();
     const router = useRouter();
+    const isMobile = useIsMobile();
+    useBackCloses(isMobile && open, () => onOpenChange(false));
     const { resolvedTheme, setTheme } = useTheme();
     const [s, dispatch] = useReducer(reducer, initialState);
     const [recent, setRecent] = useState<string[]>([]);
@@ -319,6 +345,7 @@ export function CommandPalette({
         setWasOpen(open);
         if (open) {
             dispatch({ type: 'reset' });
+            if (initialQuery) dispatch({ type: 'query', query: initialQuery });
             setRecent(userId ? readRecent(userId) : []);
         }
     }
@@ -373,7 +400,7 @@ export function CommandPalette({
                 return;
             }
             onOpenChange(false);
-            router.push(href);
+            if (mayLeave(href)) leaveLayer(router, href);
         },
         [onOpenChange, router],
     );
@@ -445,7 +472,8 @@ export function CommandPalette({
                   payload: {
                       kind: 'link',
                       label: quickLabel(a),
-                      href: a.locked ? '/settings/plan' : a.url,
+                      // The page itself says whether to install or to upgrade.
+                      href: a.url,
                       icon: QUICK_ICONS[a.key] ?? Zap,
                       locked: a.locked,
                   },
@@ -506,8 +534,10 @@ export function CommandPalette({
                       },
                   },
               ];
-        add('actions', [
-            ...assistant,
+        const actions = [
+            // Without a query the assistant leads; what was typed looks for
+            // a page or a record first, so Enter must not ask the AI.
+            ...(q ? [] : assistant),
             ...server,
             ...client
                 .filter(
@@ -517,7 +547,9 @@ export function CommandPalette({
                         matchesQuery(q, c.payload.label, c.words),
                 )
                 .map(({ id, payload }) => ({ id, payload })),
-        ]);
+            ...(q ? assistant : []),
+        ];
+        if (!q) add('actions', actions);
 
         add(
             'pages',
@@ -560,6 +592,24 @@ export function CommandPalette({
                         },
                     })),
             );
+        if (q) add('actions', actions);
+        if (q) {
+            let best: { row: PaletteRow; score: number } | null = null;
+            for (const key of ['pages', 'settings', 'actions'])
+                for (const row of sections.find((x) => x.key === key)?.rows ??
+                    []) {
+                    const p = row.payload;
+                    if (p.kind !== 'link' && p.kind !== 'run') continue;
+                    const score = namedBy(q, p.label);
+                    if (score > (best?.score ?? 0)) best = { row, score };
+                }
+            if (best) {
+                const { row } = best;
+                for (const x of sections)
+                    x.rows = x.rows.filter((y) => y !== row);
+                add('best', [row]);
+            }
+        }
         return flatten(sections);
     }, [
         q,
@@ -680,12 +730,12 @@ export function CommandPalette({
     const sectionLabel = (k: SectionKey) =>
         t(`search.sections.${k}` as MessageKey);
     const loading = s.status === 'loading' && !!q;
-    const hitCount = rows.filter((r) => r.payload.kind === 'hit').length;
     const engineLimited = !!q && s.results?.engine === 'database';
     const showNoResults =
         !!q &&
         s.status === 'done' &&
-        hitCount === 0 &&
+        // The assistant is always offered; it is no result.
+        rows.every((r) => r.id === 'qa:assistant') &&
         s.results?.query.trim() === q;
     const optionId = (i: number) => `palette-option-${i}`;
     return (
@@ -900,11 +950,7 @@ export function CommandPalette({
                                             lockedLabel={t('search.locked')}
                                             moreLabel={t('search.context.more')}
                                             statusLabel={(st) =>
-                                                st === 'active' ||
-                                                st === 'inactive' ||
-                                                st === 'installed'
-                                                    ? t(`search.status.${st}`)
-                                                    : st
+                                                statusText(t, st)
                                             }
                                             onHover={() =>
                                                 dispatch({
@@ -943,7 +989,7 @@ export function CommandPalette({
                         <Kbd>↵</Kbd> {t('search.footer.open')}
                     </span>
                     <span className="flex items-center gap-1">
-                        <Kbd>⌘↵</Kbd> {t('search.footer.newTab')}
+                        <Kbd>{mod('↵')}</Kbd> {t('search.footer.newTab')}
                     </span>
                     <span className="flex items-center gap-1">
                         <Kbd>Tab</Kbd> {t('search.footer.groups')}
@@ -980,6 +1026,7 @@ function PaletteOption({
     onRun: (newTab: boolean) => void;
     onMore: () => void;
 }) {
+    const formatDateTime = useFormatDateTime();
     const p = row.payload;
     let Icon: LucideIcon;
     let title: React.ReactNode;
@@ -1001,7 +1048,13 @@ function PaletteOption({
                         ranges={p.hit.highlights.subtitle}
                     />
                 );
-            if (p.hit.status)
+            if (p.hit.type === 'messages' && p.hit.at)
+                badge = (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                        {formatDateTime(p.hit.at)}
+                    </span>
+                );
+            else if (p.hit.status)
                 badge = (
                     <span className="hidden shrink-0 rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">
                         {statusLabel(p.hit.status)}

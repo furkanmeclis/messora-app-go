@@ -13,7 +13,13 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useLocale, useT } from '@/i18n/client';
-import { formatIBAN, formatMoney, type Currency } from '@/lib/billing';
+import {
+    formatIBAN,
+    formatMoney,
+    hasTax,
+    taxLabel,
+    type Currency,
+} from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -139,20 +145,27 @@ function Line({
     value,
     copy,
     mono,
+    wrap,
     testId,
 }: {
     label: string;
     value: string;
     copy?: string;
     mono?: boolean;
+    /** Shown in full on as many lines as it needs (an IBAN, a company). */
+    wrap?: boolean;
     testId?: string;
 }) {
     return (
         <div className="flex items-center justify-between gap-3 py-1.5 text-sm">
-            <span className="text-muted-foreground">{label}</span>
+            <span className="shrink-0 text-muted-foreground">{label}</span>
             <span className="flex min-w-0 items-center gap-1">
                 <span
-                    className={cn('truncate font-medium', mono && 'font-mono')}
+                    className={cn(
+                        'font-medium',
+                        wrap ? 'text-right break-words' : 'truncate',
+                        mono && 'font-mono',
+                    )}
                     data-testid={testId}
                 >
                     {value}
@@ -186,7 +199,9 @@ export function ProformaPayCard({
     const t = useT();
     const format = useMoney();
     const money = (v: string) => format(v, f.currency);
-    const tr = useLocale() === 'tr';
+    const locale = useLocale();
+    const tr = locale === 'tr';
+    const taxed = hasTax({ rate_percent: f.vat_rate_percent });
     const fmtDate = useFormatDate();
     const banks = (
         (f.seller as { bank_accounts?: Bank[] }).bank_accounts ?? []
@@ -255,19 +270,27 @@ export function ProformaPayCard({
                                     testId="proforma-discount"
                                 />
                             ))}
+                        {taxed && (
+                            <>
+                                <Line
+                                    label={t('billing.proforma.net')}
+                                    value={money(f.net)}
+                                />
+                                <Line
+                                    label={t('billing.proforma.vat', {
+                                        tax: taxLabel(f.tax_name, locale),
+                                        rate: f.vat_rate_percent,
+                                    })}
+                                    value={money(f.vat)}
+                                />
+                            </>
+                        )}
                         <Line
-                            label={t('billing.proforma.net')}
-                            value={money(f.net)}
-                        />
-                        <Line
-                            label={t('billing.proforma.vat', {
-                                tax: f.tax_name,
-                                rate: f.vat_rate_percent,
-                            })}
-                            value={money(f.vat)}
-                        />
-                        <Line
-                            label={t('billing.proforma.total')}
+                            label={t(
+                                taxed
+                                    ? 'billing.proforma.total'
+                                    : 'billing.proforma.totalPlain',
+                            )}
                             value={money(f.total)}
                             testId="proforma-total"
                         />
@@ -316,12 +339,14 @@ export function ProformaPayCard({
                                 label={t('billing.proforma.holder')}
                                 value={b.account_holder || holderFallback}
                                 copy={b.account_holder || holderFallback}
+                                wrap
                             />
                             <Line
                                 label={t('billing.proforma.iban')}
                                 value={formatIBAN(b.iban ?? '')}
                                 copy={(b.iban ?? '').replace(/\s+/g, '')}
                                 mono
+                                wrap
                                 testId="bank-iban"
                             />
                         </div>

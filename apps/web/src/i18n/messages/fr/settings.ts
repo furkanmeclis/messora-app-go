@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Le pays où votre entreprise est enregistrée. Il détermine la devise et la taxe de vos factures ; la langue et le fuseau horaire de votre équipe restent indépendants.',
         country: 'Pays',
-        billingTry:
-            'Facturation : livres turques avec {tax}, par carte via PayTR ou par virement.',
+        billingTry: 'Facturation : livres turques, {tax} en sus.',
         billingUsd: 'Facturation : dollars américains.',
         locked: 'Votre entreprise a des documents de facturation : la région ne peut plus être modifiée ici.',
         contactSupport: 'Contacter le support Messora',
@@ -148,5 +147,11 @@ const settings: Messages['settings'] = {
             'Non concernés : les réponses de la boîte de réception, les réponses de l’IA dans les conversations, les confirmations de consentement et les messages envoyés via l’API.',
         saved: 'Heures de silence enregistrées',
     },
+    form: {
+        regionalHint:
+            'La langue et les formats sont des valeurs par défaut pour les nouveaux membres, qui peuvent choisir les leurs. Le fuseau horaire détermine aussi les heures calmes.',
+    },
+    changedElsewhere:
+        'Ce réglage a été modifié ailleurs après l’ouverture de la page ; rien n’a été enregistré. Rechargez la page pour voir la valeur actuelle.',
 };
 export default settings;

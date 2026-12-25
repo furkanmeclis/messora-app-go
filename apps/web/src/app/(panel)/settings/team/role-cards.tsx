@@ -10,7 +10,7 @@ import { getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
 import type { RolesAndPermissions } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { roleLabel } from '@/i18n/roles';
+import { roleLabel, roleSummary } from '@/i18n/roles';
 
 const ICON: Record<string, LucideIcon> = {
     owner: Crown,
@@ -63,11 +63,9 @@ export async function RoleCards({ data }: { data: RolesAndPermissions }) {
                                 style={{ width: `${pct}%` }}
                             />
                         </div>
-                        {/* Built-in roles only; a custom role has no summary. */}
-                        {t(`users.roleSummary.${r.key}` as MessageKey) !==
-                            `users.roleSummary.${r.key}` && (
+                        {roleSummary(t, r.key) && (
                             <p className="text-sm text-muted-foreground">
-                                {t(`users.roleSummary.${r.key}` as MessageKey)}
+                                {roleSummary(t, r.key)}
                             </p>
                         )}
                         <ul className="mt-auto flex flex-wrap gap-1.5">
@@ -80,11 +78,16 @@ export async function RoleCards({ data }: { data: RolesAndPermissions }) {
                                             'flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]',
                                             on
                                                 ? 'border-primary/20 bg-primary/5 text-foreground'
-                                                : 'text-muted-foreground/60 line-through decoration-muted-foreground/30',
+                                                : 'text-muted-foreground line-through decoration-muted-foreground/50',
                                         )}
                                     >
                                         {on && (
                                             <Check className="size-3 text-primary" />
+                                        )}
+                                        {!on && (
+                                            <span className="sr-only">
+                                                {t('users.noAccessTo')}{' '}
+                                            </span>
                                         )}
                                         {t(`users.areas.${a}` as MessageKey)}
                                     </li>

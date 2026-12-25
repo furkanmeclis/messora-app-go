@@ -2,6 +2,7 @@
 // fonts from this origin only).
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import { OfflineSaves } from '@/components/offline-saves';
 
 /**
  * The platform admin panel, served on admin.<base> only: the edge proxy
@@ -13,5 +14,10 @@ export default function PlatformLayout({
 }: {
     children: React.ReactNode;
 }) {
-    return children;
+    return (
+        <>
+            <OfflineSaves />
+            {children}
+        </>
+    );
 }

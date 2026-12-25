@@ -14,6 +14,21 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('contacts.nav.segments') };
 }
 
+/** The segments' sizes, a few at a time; null where it cannot be told. */
+async function countAll(ids: string[]): Promise<Record<string, number | null>> {
+    const out: Record<string, number | null> = {};
+    const queue = [...ids];
+    await Promise.all(
+        Array.from({ length: 4 }, async () => {
+            for (let id = queue.shift(); id; id = queue.shift())
+                out[id] = await api<Segment>(`/segments/${id}`)
+                    .then((r) => r.data.contact_count ?? null)
+                    .catch(() => null);
+        }),
+    );
+    return out;
+}
+
 export default async function SegmentsPage() {
     const me = await requirePermission('segments.read');
     const segments = (await api<Segment[]>('/segments')).data;
@@ -35,7 +50,12 @@ export default async function SegmentsPage() {
                     )
                 }
             />
-            <SegmentTable segments={segments} canContacts={canContacts} />
+            <SegmentTable
+                segments={segments}
+                counts={countAll(segments.map((s) => s.id))}
+                canContacts={canContacts}
+                canManage={canManage}
+            />
         </>
     );
 }

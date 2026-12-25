@@ -1,0 +1,20 @@
+{{define "subject"}}Confirmez votre adresse e-mail{{end}}
+{{define "preheader"}}{{if .D.Code}}Votre code de vérification est {{.D.Code}}. Il est valable {{dur .D.ExpiresIn}}.{{else}}Confirmez votre adresse pour activer votre compte. Le lien est valable {{dur .D.ExpiresIn}}.{{end}}{{end}}
+{{define "title"}}Confirmez votre adresse e-mail{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce qu’un compte Messora a été créé avec cette adresse.{{end}}
+{{define "content"}}Bienvenue sur Messora. Pour activer votre compte, il vous suffit de confirmer votre adresse e-mail.
+
+{{if .D.Code}}Votre code de vérification :
+
+    {{.D.Code}}
+
+Ou ouvrez ce lien :
+{{.D.VerifyURL}}
+
+Le code et le lien sont valables {{dur .D.ExpiresIn}}.{{else}}Ouvrez ce lien :
+{{.D.VerifyURL}}
+
+Le lien est valable {{dur .D.ExpiresIn}}.{{end}}
+
+Si vous n’avez pas créé ce compte, vous pouvez ignorer cet e-mail ; le compte reste inactif tant que l’adresse n’est pas confirmée.
+{{end}}

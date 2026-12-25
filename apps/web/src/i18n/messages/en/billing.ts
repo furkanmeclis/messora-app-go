@@ -20,8 +20,9 @@ const billing = {
         noPeriod: 'No paid period yet',
         nextRenewal: 'Renewal proforma on {date}',
         trialUntil: 'Trial until {date}',
-        graceUntil: 'Grace period until {date}',
-        pending: 'Changes to {plan} · {cycle} at the next renewal.',
+        graceUntil:
+            'Grace period until {date}; if no payment arrives, the workspace becomes read-only',
+        pending: 'Changes to {plan} · {cycle} on {date}.',
         pendingCancel: 'Keep the current plan',
         pendingCanceled: 'The scheduled change was dropped.',
         accountCredit: 'Account credit',
@@ -30,6 +31,11 @@ const billing = {
         priceIncluded: '{price} per {per}, {tax} included',
         accountCreditTry: 'Credit from payments in Turkish lira',
         accountCreditUsd: 'Credit from payments in US dollars',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'You do not have to cancel the trial: nothing is charged by itself. If you choose no plan, the workspace becomes read-only when the trial ends and your data is kept.',
+        stopPaid:
+            'To stop, turn automatic renewal off and leave the renewal unpaid. The workspace works until the paid period and the extra days end, then becomes read-only; your data is kept.',
     },
     alert: {
         readOnlyTitle: 'The workspace is read-only',
@@ -62,7 +68,7 @@ const billing = {
     choose: {
         title: 'Plans',
         description:
-            'Prices are in Turkish lira for invoice details in Türkiye (VAT added) and in US dollars elsewhere (no Turkish VAT: a service export). The tax is shown separately on the proforma. A higher plan applies as soon as its prorated proforma is paid, a lower plan or another cycle at the next renewal.',
+            'A higher plan applies as soon as its prorated proforma is paid, a lower plan or another cycle at the next renewal.',
         yearlyHint: 'Yearly: 12 months for the price of 10',
         net: '{price} + {tax}',
         gross: '{price} incl. {tax}',
@@ -71,9 +77,12 @@ const billing = {
         custom: 'Priced per offer',
         contact: 'Ask for an offer',
         proforma:
-            'Proforma {number} is ready: pay {total} with the reference below.',
+            'Proforma {number} is ready: {total}. You can pay it under “Open proformas”. Nothing changes until it is paid, and you can cancel it there.',
         scheduled: 'Saved: the change applies at the next renewal.',
         included: '{tax} included',
+        trying: 'On trial now',
+        planned: 'Planned',
+        compare: 'Compare what the plans include',
     },
     buy: {
         packs: 'AI credit packs',
@@ -94,6 +103,7 @@ const billing = {
         beforeDiscount: 'Price before the discount',
         vat: '{tax} {rate}%',
         total: 'Total incl. tax',
+        totalPlain: 'Total',
         paid: 'Paid',
         remaining: 'Left to pay',
         reference: 'Payment reference',
@@ -122,6 +132,7 @@ const billing = {
             paid: 'Paid',
             void: 'Cancelled',
         },
+        what: 'A proforma is a request for payment. The official invoice is issued after you pay.',
     },
     profile: {
         title: 'Invoice details',
@@ -161,6 +172,8 @@ const billing = {
         invoiceState: { pending: 'Being issued', issued: 'Issued' },
         official: 'Invoice no {number}',
         download: 'Download',
+        invoicesHint:
+            'We issue the official invoice after your payment. Once it is ready you can download it here.',
     },
     banner: {
         readOnly:
@@ -372,6 +385,22 @@ const billing = {
             rate: 'Rate (lira per dollar)',
             convertHint:
                 'The company’s whole lira credit is converted to dollars at this rate. Both amounts and the rate are written to its account entries; this is not undone.',
+            actionHints: {
+                extend_days:
+                    'A running trial ends later by these days and stays a trial. Otherwise the paid period ends later and the company becomes active.',
+                comp_months:
+                    'Free months as a paid period: the company becomes active at once and a running trial ends. The months follow the current trial or period.',
+                set_cycle:
+                    'From the next renewal on, the company pays monthly or yearly. The current period does not change.',
+                set_status:
+                    'Takes effect at once. In read-only state the company can look but not send; no data is deleted.',
+                set_custom_price:
+                    'The company’s own price from the next proforma invoice on. Leave it empty for the plan’s price.',
+                adjust_account_credit:
+                    'Adds to the company’s account credit, or takes from it with a minus sign. Open proforma invoices use it at once.',
+                convert_account_credit:
+                    'Turns the company’s account credit into the other currency at the rate you enter.',
+            },
         },
         tryRate: {
             title: 'TL price rate',

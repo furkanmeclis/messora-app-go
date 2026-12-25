@@ -55,6 +55,7 @@ import market from './market';
 import departments from './departments';
 import approvals from './approvals';
 import sla from './sla';
+import stores from './stores';
 import tickets from './tickets';
 import referrals from './referrals';
 import partners from './partners';
@@ -66,6 +67,7 @@ import settingsNav from './settings-nav';
 import emoji from './emoji';
 import mobileApp from './mobile-app';
 import iys from './iys';
+import knowledge from './knowledge';
 
 export const it: Messages = {
     common,
@@ -119,6 +121,7 @@ export const it: Messages = {
     departments,
     approvals,
     sla,
+    stores,
     tickets,
     referrals,
     partners,
@@ -130,6 +133,7 @@ export const it: Messages = {
     emoji,
     mobileApp,
     iys,
+    knowledge,
     auth,
     overview,
     inbox,

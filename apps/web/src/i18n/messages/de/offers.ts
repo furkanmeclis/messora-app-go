@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Angebot gelöscht.',
     approval: {
         label: 'Meta-Freigabe',
-        approved: 'Freigegeben',
-        pending: 'In Prüfung',
-        rejected: 'Abgelehnt',
-        paused: 'Pausiert',
         none: 'Keine Vorlage',
     },
     startCampaign: 'Kampagne starten',
@@ -133,7 +129,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Aktualisiert sich beim Tippen. Der Countdown beginnt, wenn die Nachricht ankommt.',
         category: 'Marketing-Vorlage · zeitlich begrenztes Angebot',
-        submit: 'Zur Freigabe einreichen',
         create: 'Angebot erstellen',
         confirmTitle: 'Vorlage bei Meta einreichen?',
         confirmBody:
@@ -163,6 +158,8 @@ const offers: Messages['offers'] = {
             url: 'Geben Sie eine vollständige Webadresse ein (https://…).',
             body: 'Schreiben Sie die Nachricht.',
             bodyLong: 'Höchstens 600 Zeichen.',
+            bodyEdges:
+                'Der Text darf nicht mit einer Variablen beginnen oder enden: Schreiben Sie davor und danach etwas.',
             example:
                 'Geben Sie ein Beispiel an: Meta prüft die Nachricht damit.',
             button: 'Schaltflächentext erforderlich (höchstens 25 Zeichen).',

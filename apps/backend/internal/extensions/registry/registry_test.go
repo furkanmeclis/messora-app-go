@@ -81,7 +81,7 @@ func TestRepositoryRegistryIsValid(t *testing.T) {
 	}
 }
 
-// The ready automations of the former library (11 presets) are bundled
+// The ready automations of the former library (11 presets) and the later ones are bundled
 // content packs of category automation-recipes: one disabled automation
 // each, free, six languages, texts and guide; the ones with an AI step
 // require ai-agents and nothing else does.
@@ -92,7 +92,8 @@ func TestPresetPacksLoad(t *testing.T) {
 	}
 	want := map[string]bool{"automation-welcome": false, "automation-follow-up": false, "automation-campaign-follow-up": false,
 		"automation-collect-info": true, "automation-handoff": false, "automation-ai-reply": true, "automation-positive": false,
-		"automation-negative": false, "automation-silent": false, "automation-unsubscribe": false, "automation-window-reminder": false}
+		"automation-negative": false, "automation-silent": false, "automation-unsubscribe": false, "automation-window-reminder": false,
+		"automation-outside-hours": false}
 	got := map[string]Extension{}
 	for _, e := range exts {
 		if slices.Contains(e.Categories, "automation-recipes") {

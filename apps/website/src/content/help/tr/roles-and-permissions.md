@@ -4,7 +4,7 @@ seoTitle: "Ekip, roller ve yetkiler | Messora"
 description: "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
 category: "workspace"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "Messora çalışma alanına ekip üyesi davet etme"
   steps:
@@ -66,7 +66,8 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Segmentler | Görüntüleme ve yönetme (`segments.read`, `segments.manage`) | Evet | Evet | – |
 | Kampanyalar | Görüntüleme, oluşturma, başlatma, duraklatma ve iptal, silme (`campaigns.*`) | Evet | Evet | – |
 | Gelen kutusu | Kendine atanan ve atanmamış konuşmaları görme (`conversations.read`), yanıt verme (`conversations.reply`) | Evet | Evet | Evet |
-| Gelen kutusu | Bütün konuşmaları görme (`conversations.read_all`), atama, kapatma ve yeniden açma (`conversations.assign`) | Evet | Evet | – |
+| Gelen kutusu | Gördüğü konuşmaları atama, kapatma ve yeniden açma (`conversations.assign`) | Evet | Evet | Evet |
+| Gelen kutusu | Bütün konuşmaları görme (`conversations.read_all`) | Evet | Evet | – |
 | Şablonlar | Görüntüleme (`templates.read`) | Evet | Evet | Evet |
 | Şablonlar | Şablon hazırlayıp onaya sunma (`templates.create`) | Evet | Evet | – |
 | Şablonlar | Oluşturma, silme ve Meta ile eşitleme (`templates.manage`) | Evet | – | – |
@@ -78,6 +79,7 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Departmanlar | Departmanları görme (`departments.read`), görüşme aktarma (`conversations.transfer`) | Evet | Evet | Evet |
 | Departmanlar | Departmanları ve yönlendirmeyi yönetme (`departments.manage`) | Evet | – | – |
 | Talepler | Görüntüleme ve yönetme (`tickets.read`, `tickets.manage`) | Evet | Evet | Evet |
+| Mağazalar | Bağlı mağazaları ve müşteri siparişlerini görme (`commerce.read`) | Evet | Evet | Evet |
 | Market | Eklenti kurma ve kaldırma (`extensions.manage`) | Evet | – | – |
 | Yapay zekâ | Görüntüleme (`ai.read`) | Evet | Evet | – |
 | Yapay zekâ | Ayar ve profil yönetimi (`ai.manage`) | Evet | – | – |

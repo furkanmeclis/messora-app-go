@@ -1,0 +1,27 @@
+Subject: Un point de terminaison webhook a été désactivé
+Preheader: 20 tentatives d’envoi consécutives ont échoué. Plus aucun événement n’y est envoyé.
+
+Messora · Acme Gıda
+========================================
+
+Un point de terminaison webhook a été désactivé
+
+Bonjour Ayşe,
+
+Messora a désactivé un point de terminaison webhook de l’espace de travail Acme Gıda le 27 novembre 2026 à 14:05 (UTC+03:00), car les tentatives d’envoi échouaient sans cesse.
+
+  Point de terminaison: https://crm.acmegida.com.tr/hooks/messora
+  Description: Synchronisation CRM
+  Échecs consécutifs: 20
+  En échec depuis le: 26 novembre 2026 à 12:05 (UTC+03:00)
+  Dernière erreur: HTTP 503
+
+Aucun nouvel événement n’est envoyé à ce point de terminaison tant qu’il n’est pas réactivé. Les événements déjà enregistrés restent 30 jours dans le journal des envois et peuvent être renvoyés.
+
+Corrigez le destinataire, envoyez un événement de test, puis réactivez le point de terminaison :
+https://acme.messora.tech/settings/webhooks
+
+----------------------------------------
+Vous recevez cet e-mail parce que vous êtes propriétaire ou admin de l’espace de travail Acme Gıda sur Messora.
+Une question ? Consultez notre centre d’aide: https://messora.tech/en/help
+Cet e-mail a été envoyé automatiquement. © Messora · https://messora.tech/fr

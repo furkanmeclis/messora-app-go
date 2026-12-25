@@ -26,7 +26,7 @@ Messora's MCP (Model Context Protocol) server lets AI apps such as Claude, ChatG
 
 ## The MCP address
 
-You find the address in the **MCP address** card on **Settings** → **Developer** → **Connected apps (MCP)**. Every member can open this page. For workspaces on the shared address, it is:
+You find the address in the **MCP address** card on **Settings** → **Integrations** → **Connected apps (MCP)**. Every member can open this page. For workspaces on the shared address, it is:
 
 ```text
 https://app.messora.tech/mcp

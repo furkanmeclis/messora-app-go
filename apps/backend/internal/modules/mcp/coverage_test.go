@@ -14,10 +14,12 @@ import (
 // TestEveryTenantTagHasAPackOrAReason until it gets a pack (see docs/MCP.md,
 // "Adding a module") or an entry here.
 var mcpExcludedTags = map[string]string{
+	"stores":            "customers' orders stay in the panel and the public API; giving them to connected AI apps is a decision of its own",
 	"api-keys":          "API keys are credentials; never a tool.",
 	"assistant":         "The in-panel assistant's own threads and approvals.",
 	"audit":             "Audit log and security reads stay with the owner in the panel.",
 	"iys":               "İYS credentials, reporting approvals and enforcement are a person's decision.",
+	"knowledge":         "What the company's AI answers from is chosen by a person in the panel.",
 	"auth":              "Sign-in, sessions and two-factor: security, never a tool.",
 	"billing":           "Plan, payments and checkout stay with people.",
 	"mcp":               "Managing connected apps and their consent is a person's decision.",

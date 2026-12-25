@@ -1,0 +1,12 @@
+{{define "subject"}}Ihr Anmeldecode für Messora{{end}}
+{{define "preheader"}}Ihr Einmalcode ist {{dur .D.ExpiresIn}} gültig.{{end}}
+{{define "title"}}Ihr Anmeldecode{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil bei der Anmeldung an Ihrem Konto ein Code für die Bestätigung in zwei Schritten angefordert wurde.{{end}}
+{{define "content"}}Geben Sie diesen Einmalcode ein, um die Anmeldung abzuschließen:
+
+    {{.D.Code}}
+
+Der Code ist {{dur .D.ExpiresIn}} gültig und kann nur einmal verwendet werden.
+
+Geben Sie diesen Code niemandem weiter; das Messora-Team wird Sie nie danach fragen. Falls Sie sich gerade nicht anmelden, ändern Sie am besten Ihr Passwort.
+{{end}}

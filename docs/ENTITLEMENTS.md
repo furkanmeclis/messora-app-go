@@ -369,7 +369,8 @@ read-only mode (docs/BILLING.md).
 | phone numbers | `channels.Connect` (all numbers of the WABA, numbers of disabled accounts do not count) and Tech Provider `StartOnboarding` (one number) | 409 `phone_numbers` |
 | AI agents | `ai.CreateProfile` (also needs `ai_agents`) | 409 `ai_agents` / 403 |
 | active flows | creating a flow switched on, switching a flow on (`PATCH active: true`); presets install switched off | 409 `automation_flows` |
-| storage | contact import upload, logo upload, media library upload (Phase 18 P9; content already stored is not counted again); the meter is `StorageBytesUsed` (stored media, import files, finished exports, library files once per stored object with their previews). Inbound customer media is always stored (never lose a customer's message) and counts | 409 `storage_bytes` |
+| storage | contact import upload, logo upload, AI knowledge base upload, media library upload (Phase 18 P9; content already stored is not counted again); the meter is `StorageBytesUsed` (stored media, import files, finished exports, knowledge base files, library files once per stored object with their previews). Inbound customer media is always stored (never lose a customer's message) and counts | 409 `storage_bytes` |
+| `knowledge_sources`, `knowledge_pages`, `knowledge_text_bytes` | adding a source, reading a website, keeping text (docs/KNOWLEDGE.md §5) | 409 `PLAN_LIMIT_REACHED` when adding; while reading, the problems `plan_pages` and `plan_text` |
 | campaign msg/s | `campaignCap` in `apps/backend/internal/app/server.go`: the lower of `platform_settings.fairness.tenant_campaign_mps` and the plan's `campaign_messages_per_second` | paced |
 | API calls / month | API guard; every API key call is now counted (the plan page shows it), only a plan with a quota refuses | 429 `QUOTA_EXCEEDED` |
 | `custom_smtp` | `PUT /settings/smtp`, `POST /settings/smtp/test` (`x-messora-feature`), `settings.Mail` | 403 |

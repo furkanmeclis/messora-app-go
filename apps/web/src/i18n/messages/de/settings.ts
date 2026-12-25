@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Das Land, in dem Ihr Unternehmen registriert ist. Es bestimmt Währung und Steuer Ihrer Rechnungen; Sprache und Zeitzone Ihres Teams bleiben davon getrennt.',
         country: 'Land',
-        billingTry:
-            'Abrechnung: türkische Lira mit {tax}, per Karte über PayTR oder per Überweisung.',
+        billingTry: 'Abrechnung: türkische Lira, zuzüglich {tax}.',
         billingUsd: 'Abrechnung: US-Dollar.',
         locked: 'Ihr Unternehmen hat bereits Abrechnungsbelege, daher kann die Region hier nicht mehr geändert werden.',
         contactSupport: 'Messora-Support fragen',
@@ -147,5 +146,11 @@ const settings: Messages['settings'] = {
             'Nicht betroffen: Antworten im Posteingang, Antworten der KI in Unterhaltungen, Einwilligungsbestätigungen und über die API gesendete Nachrichten.',
         saved: 'Ruhezeiten gespeichert',
     },
+    form: {
+        regionalHint:
+            'Sprache und Formate sind Vorgaben für neue Personen, die selbst wählen können. Die Zeitzone bestimmt auch, wann die Ruhezeiten gelten.',
+    },
+    changedElsewhere:
+        'Diese Einstellung wurde nach dem Öffnen der Seite anderswo geändert; es wurde nichts gespeichert. Laden Sie die Seite neu, um den aktuellen Wert zu sehen.',
 };
 export default settings;

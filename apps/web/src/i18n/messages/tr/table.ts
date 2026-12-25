@@ -10,6 +10,7 @@ const table: Messages['table'] = {
     selectAll: 'Bu sayfadakilerin tümünü seç',
     selectRow: 'Satırı seç',
     selected: '{count} seçili',
+    toActions: 'Seçilenler için işlemlere geç',
     selectedAll: '{count} kaydın tümü seçili',
     selectAllMatching: 'Eşleşen {count} kaydın tümünü seç',
     pageSelected: 'Bu sayfadaki {count} kaydın tümü seçili.',
@@ -42,5 +43,7 @@ const table: Messages['table'] = {
     bulkDone: '{count} kayıt güncellendi',
     bulkNothing: 'Değişecek bir şey yok: seçilen kayıtlar zaten bu durumda.',
     keyboard: 'Aralık seçmek için Shift ile tıklayın · Esc temizler',
+    selectNamed: '{name}: satırı seç',
+    actionsFor: '{name} için işlemler',
 };
 export default table;
