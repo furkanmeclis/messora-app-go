@@ -139,7 +139,7 @@ func TestBuiltinManifests(t *testing.T) {
 		if err := json.Unmarshal(e.Privacy, &p); err != nil {
 			t.Fatal(err)
 		}
-		if ai := key == "ai-agents" || key == "ai-assistant" || key == "departments"; p.Subprocessor != ai {
+		if ai := slices.Contains([]string{"ai-agents", "ai-assistant", "ai-knowledge", "departments"}, key); p.Subprocessor != ai {
 			t.Errorf("%s: subprocessor %v", key, p.Subprocessor)
 		}
 		for _, k := range []string{"privacy.not.train", "privacy.not.sell"} {
