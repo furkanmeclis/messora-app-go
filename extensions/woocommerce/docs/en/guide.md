@@ -53,9 +53,11 @@ Of an order Messora keeps the number, status, products, totals, payment method, 
 
 Changes between two checks need WooCommerce 5.8 or newer; with an older version every check reads the whole list.
 
+**Store page** on the connection shows how this goes: the last update, how many products and orders are stored, and any error. **Sync again** there reads everything again. In the inbox, the **Orders** tab beside a conversation shows that customer's orders.
+
 ### Answers from the AI
 
-An AI profile that may look things up in the store can answer questions such as "Where is my order?" or "Is this in stock in size M?":
+Turn on **Lookups → Online store** in the AI profile. The AI can then answer questions such as "Where is my order?" or "Is this in stock in size M?":
 
 - An order is given only when its phone number is the one the customer writes from. For any other order the AI says that it cannot share it and offers a person of your team.
 - The AI only reads. It cannot cancel, change or refund an order.

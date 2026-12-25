@@ -5,6 +5,7 @@ const nav = {
     account: 'Account',
     overview: 'Overview',
     departments: 'Departments',
+    stores: 'Stores',
     tickets: 'Tickets',
     inbox: 'Inbox',
     contacts: 'Contacts',

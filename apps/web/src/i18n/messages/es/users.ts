@@ -60,6 +60,7 @@ const users: Messages['users'] = {
         approvals: 'Aprobaciones',
         departments: 'Departamentos',
         quick_replies: 'Respuestas rápidas',
+        commerce: 'Tiendas y pedidos',
         tickets: 'Tickets',
         iys: 'İYS',
         ai: 'IA',

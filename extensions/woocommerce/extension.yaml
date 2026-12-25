@@ -5,7 +5,7 @@
 # automation steps write order notes and statuses back. Its products and
 # orders fill the common store model (docs/COMMERCE.md).
 key: woocommerce
-version: 1.1.0
+version: 1.1.1
 kind: integration
 publisher: messora
 partner:

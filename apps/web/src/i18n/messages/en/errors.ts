@@ -352,6 +352,8 @@ const errors = {
     CONNECTION_EXISTS: 'This address is connected already.',
     SINGLE_CONNECTION:
         'This extension connects one account; remove the current one first.',
+    STORE_NOT_CONNECTED:
+        'The store’s connection is not active. Check the connection first.',
     CONNECTION_PENDING:
         'The connection is waiting for approval on the other service.',
     TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',

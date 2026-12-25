@@ -4,7 +4,7 @@ seoTitle: "Ekip, roller ve yetkiler | Messora"
 description: "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
 category: "workspace"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "Messora çalışma alanına ekip üyesi davet etme"
   steps:
@@ -78,6 +78,7 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Departmanlar | Departmanları görme (`departments.read`), görüşme aktarma (`conversations.transfer`) | Evet | Evet | Evet |
 | Departmanlar | Departmanları ve yönlendirmeyi yönetme (`departments.manage`) | Evet | – | – |
 | Talepler | Görüntüleme ve yönetme (`tickets.read`, `tickets.manage`) | Evet | Evet | Evet |
+| Mağazalar | Bağlı mağazaları ve müşteri siparişlerini görme (`commerce.read`) | Evet | Evet | Evet |
 | Market | Eklenti kurma ve kaldırma (`extensions.manage`) | Evet | – | – |
 | Yapay zekâ | Görüntüleme (`ai.read`) | Evet | Evet | – |
 | Yapay zekâ | Ayar ve profil yönetimi (`ai.manage`) | Evet | – | – |

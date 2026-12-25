@@ -53,6 +53,9 @@ tags:
   - name: tickets
     x-displayName: Tickets
     description: "The departments-tickets extension: numbered tickets about a contact, with notes, linked messages and history."
+  - name: stores
+    x-displayName: Stores
+    description: "Online stores connected through an extension (WooCommerce): how their import goes, and customers' orders."
   - name: messages
     x-displayName: Messages
     description: Send WhatsApp messages and media, and follow their delivery.
@@ -6733,6 +6736,100 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SLAStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/orders:
+    get:
+      operationId: listConversationOrders
+      tags: [stores]
+      summary: The orders of the conversation's customer
+      description: >-
+        The customer's latest 20 orders in the connected stores, newest first, with products and shipments:
+        the orders placed with the contact's phone number and those of a store customer with that number.
+        They are what Messora last read from the store (`synced_at`). 404 when the caller may not read the
+        conversation. Amounts are exact decimals as text, empty when the store did not tell them.
+      security: [{ session: [commerce.read] }, { apiKey: [commerce.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerOrdersResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /stores:
+    get:
+      operationId: listStores
+      tags: [stores]
+      summary: The connected online stores
+      description: >-
+        Every store connected through an extension, with the state of its import and how much is stored. A
+        removed connection takes its store with it.
+      security: [{ session: [commerce.read] }, { apiKey: [commerce.read] }]
+      responses:
+        "200":
+          description: Stores
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /stores/{storeId}:
+    get:
+      operationId: getStore
+      tags: [stores]
+      summary: A connected online store
+      description: One connected store with the state of its import and how much is stored.
+      security: [{ session: [commerce.read] }, { apiKey: [commerce.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/StoreId" }
+      responses:
+        "200":
+          description: Store
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /stores/{storeId}/sync:
+    post:
+      operationId: syncStore
+      tags: [stores]
+      summary: Read a store again
+      description: >-
+        Queues reading all products and the orders of the last 180 days again, within the store's request
+        limit. A full reading that is under way goes on. 409 STORE_NOT_CONNECTED while the connection or the
+        extension is not active.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/StoreId" }
+      responses:
+        "202":
+          description: The store; the reading is queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreResponse" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -16391,6 +16488,11 @@ components:
       required: true
       description: The id `POST /partner/messages` returned.
       schema: { type: string, format: uuid }
+    StoreId:
+      name: storeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     TicketId:
       name: ticketId
       in: path
@@ -22701,12 +22803,22 @@ components:
         tr: { type: string, maxLength: 1000 }
         en: { type: string, maxLength: 1000 }
 
+    AILookupGroup:
+      type: object
+      required: [key, available]
+      properties:
+        key: { type: string, description: "The group, e.g. `store`." }
+        available: { type: boolean, description: "Whether the workspace has anything to look up (a connected store)." }
     AISettings:
       type: object
       required: [enabled, disclosure, data_sharing_notice, max_replies_per_hour, context_messages, classify_campaign_replies,
-                 system_ai_available, can_edit]
+                 system_ai_available, can_edit, lookup_groups]
       properties:
         enabled: { type: boolean, description: Master switch; while off no AI work runs. }
+        lookup_groups:
+          type: array
+          description: What a profile's `lookups` may name.
+          items: { $ref: "#/components/schemas/AILookupGroup" }
         system_ai_available: { type: boolean, description: "Whether Messora AI (paid with AI credits) can be used now." }
         can_edit: { type: boolean, description: "Whether the caller may change the settings (the owner and the people the owner chose)." }
         disclosure: { $ref: "#/components/schemas/AITexts" }
@@ -24482,6 +24594,187 @@ components:
         updated_at: "2026-12-22T09:30:00Z"
         resolved_at: null
         closed_at: null
+    StoreSync:
+      type: object
+      description: How reading one kind of data of a store goes.
+      required: [resource, state, mode, items, skipped, run_started_at, last_success_at, last_full_at, next_run_at, error_code, error_message]
+      properties:
+        resource: { type: string, enum: [products, orders] }
+        state:
+          type: string
+          enum: [waiting, running, ok, failing]
+          description: "`waiting`: not read yet. `running`: a run is under way. `ok`: read; the next run is at `next_run_at`. `failing`: the last page could not be read; it is tried again at `next_run_at`."
+        mode: { type: string, enum: [full, changes], description: "Whether the current or last run reads everything or only what changed." }
+        items: { type: integer, format: int64, description: Items read in the current or last run. }
+        skipped: { type: integer, format: int64, description: "Items of the current or last run that could not be used (no name, a price that is no number)." }
+        run_started_at: { type: [string, "null"], format: date-time, description: Set while a run is under way. }
+        last_success_at: { type: [string, "null"], format: date-time }
+        last_full_at: { type: [string, "null"], format: date-time, description: When everything was last read. }
+        next_run_at: { type: string, format: date-time }
+        error_code: { type: string, description: "Empty, or `auth`, `forbidden`, `unreachable`, `remote_error`, `invalid`, `rate_limited`." }
+        error_message: { type: string }
+    Store:
+      type: object
+      required: [id, extension_key, connection_id, name, url, currency, ai_lookups, state, connection_error, product_count, order_count, syncs, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        extension_key: { type: string }
+        connection_id: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string }
+        currency: { type: string, description: "ISO 4217; empty until the store told it." }
+        ai_lookups: { type: boolean, description: Whether the extension lets the AI look things up in this store. }
+        state:
+          type: string
+          enum: [importing, syncing, ok, failing, paused]
+          description: "`importing`: the first import is not finished. `syncing`: a later run is under way. `failing`: the connection or a run has a problem. `paused`: the extension or the connection is not active."
+        connection_error: { type: string, description: "The connection's error code while it is failing, else empty." }
+        product_count: { type: integer, format: int64, description: Products shown in the store. }
+        order_count: { type: integer, format: int64 }
+        syncs: { type: array, items: { $ref: "#/components/schemas/StoreSync" } }
+        created_at: { type: string, format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000601"
+        extension_key: woocommerce
+        connection_id: "019b2c3d-0000-7000-8000-000000000602"
+        name: "Example Shop"
+        url: "https://shop.example.com"
+        currency: TRY
+        ai_lookups: true
+        state: ok
+        connection_error: ""
+        product_count: 412
+        order_count: 1830
+        syncs:
+          - resource: orders
+            state: ok
+            mode: changes
+            items: 3
+            skipped: 0
+            run_started_at: null
+            last_success_at: "2026-12-22T09:30:00Z"
+            last_full_at: "2026-12-20T08:00:00Z"
+            next_run_at: "2026-12-22T09:45:00Z"
+            error_code: ""
+            error_message: ""
+        created_at: "2026-12-20T07:58:00Z"
+    StoreResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/Store" }, meta: { $ref: "#/components/schemas/Meta" } }
+    StoreListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Store" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    StoreOrderLine:
+      type: object
+      required: [name, options, sku, quantity, unit_price, total]
+      properties:
+        name: { type: string }
+        options: { type: string, description: "What makes the variant, e.g. `Red / L`." }
+        sku: { type: string }
+        quantity: { type: string }
+        unit_price: { type: string }
+        total: { type: string }
+    StoreShipment:
+      type: object
+      required: [carrier, tracking_number, tracking_url, status, original_status, shipped_at, delivered_at]
+      properties:
+        carrier: { type: string }
+        tracking_number: { type: string }
+        tracking_url: { type: string }
+        status: { type: string, enum: [preparing, shipped, out_for_delivery, delivered, returned, failed, unknown] }
+        original_status: { type: string, description: The store's own word. }
+        shipped_at: { type: [string, "null"], format: date-time }
+        delivered_at: { type: [string, "null"], format: date-time }
+    StoreOrder:
+      type: object
+      required: [id, store_id, store_name, number, status, original_status, payment_status, payment_method, payment_label, currency, total,
+        shipping_total, discount_total, placed_at, synced_at, lines, shipments]
+      properties:
+        id: { type: string, format: uuid }
+        store_id: { type: string, format: uuid }
+        store_name: { type: string }
+        number: { type: string, description: What the customer knows the order by. }
+        status: { type: string, enum: [awaiting_payment, on_hold, processing, shipped, delivered, completed, cancelled, refunded, failed, other] }
+        original_status: { type: string, description: The store's own word. }
+        payment_status: { type: string, enum: [paid, unpaid, refunded, partly_refunded, unknown] }
+        payment_method: { type: string, enum: [card, bank_transfer, cash_on_delivery, wallet, other, unknown] }
+        payment_label: { type: string, description: The store's name of the payment method. }
+        currency: { type: string }
+        total: { type: string }
+        shipping_total: { type: string }
+        discount_total: { type: string }
+        placed_at: { type: string, format: date-time }
+        synced_at: { type: string, format: date-time, description: When Messora last read the order. }
+        lines: { type: array, items: { $ref: "#/components/schemas/StoreOrderLine" } }
+        shipments: { type: array, items: { $ref: "#/components/schemas/StoreShipment" } }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000701"
+        store_id: "019b2c3d-0000-7000-8000-000000000601"
+        store_name: "Example Shop"
+        number: "1042"
+        status: shipped
+        original_status: shipped
+        payment_status: paid
+        payment_method: card
+        payment_label: "Credit card"
+        currency: TRY
+        total: "549.9"
+        shipping_total: "49.9"
+        discount_total: "0"
+        placed_at: "2026-12-20T10:15:00Z"
+        synced_at: "2026-12-22T09:30:00Z"
+        lines:
+          - { name: "Cotton T-shirt", options: "Black / L", sku: "TS-BLK-L", quantity: "2", unit_price: "250", total: "500" }
+        shipments:
+          - carrier: "Example Cargo"
+            tracking_number: "EX123456"
+            tracking_url: "https://tracking.example.com/EX123456"
+            status: shipped
+            original_status: ""
+            shipped_at: "2026-12-21T14:00:00Z"
+            delivered_at: null
+    CustomerOrders:
+      type: object
+      required: [connected, orders]
+      properties:
+        connected: { type: boolean, description: Whether a store is connected at all. }
+        orders: { type: array, items: { $ref: "#/components/schemas/StoreOrder" } }
+      example:
+        connected: true
+        orders:
+          - id: "019b2c3d-0000-7000-8000-000000000701"
+            store_id: "019b2c3d-0000-7000-8000-000000000601"
+            store_name: "Example Shop"
+            number: "1042"
+            status: shipped
+            original_status: shipped
+            payment_status: paid
+            payment_method: card
+            payment_label: "Credit card"
+            currency: TRY
+            total: "549.9"
+            shipping_total: "49.9"
+            discount_total: "0"
+            placed_at: "2026-12-20T10:15:00Z"
+            synced_at: "2026-12-22T09:30:00Z"
+            lines:
+              - { name: "Cotton T-shirt", options: "Black / L", sku: "TS-BLK-L", quantity: "2", unit_price: "250", total: "500" }
+            shipments:
+              - carrier: "Example Cargo"
+                tracking_number: "EX123456"
+                tracking_url: "https://tracking.example.com/EX123456"
+                status: shipped
+                original_status: ""
+                shipped_at: "2026-12-21T14:00:00Z"
+                delivered_at: null
+    CustomerOrdersResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CustomerOrders" }, meta: { $ref: "#/components/schemas/Meta" } }
     TicketResponse:
       type: object
       required: [data, meta]

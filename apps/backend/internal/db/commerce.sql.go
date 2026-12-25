@@ -326,6 +326,17 @@ func (q *Queries) HasLookupStores(ctx context.Context) (bool, error) {
 	return found, err
 }
 
+const hasStores = `-- name: HasStores :one
+SELECT EXISTS (SELECT 1 FROM stores s JOIN extension_connections c ON c.id = s.connection_id WHERE c.status <> 'removing') AS found
+`
+
+func (q *Queries) HasStores(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasStores)
+	var found bool
+	err := row.Scan(&found)
+	return found, err
+}
+
 const insertStoreOrderLine = `-- name: InsertStoreOrderLine :exec
 INSERT INTO store_order_lines (order_id, position, product_external_id, variant_external_id, name, options, sku, quantity, unit_price, total)
 VALUES ($1, $2, $3, $4, $5, $6, $7, ($8::text)::numeric,
@@ -426,6 +437,82 @@ func (q *Queries) InsertStoreVariant(ctx context.Context, arg InsertStoreVariant
 	return err
 }
 
+const listContactOrders = `-- name: ListContactOrders :many
+WITH mine AS (
+    SELECT o.id FROM store_orders o JOIN contacts k ON k.phone_e164 = o.phone_e164
+    WHERE k.id = $2 AND o.tenant_id = app_tenant_id() AND o.erased_at IS NULL
+    UNION
+    SELECT o.id FROM store_orders o JOIN store_customers u ON u.id = o.customer_id
+    WHERE u.contact_id = $2 AND o.erased_at IS NULL
+)
+SELECT o.id, o.store_id, s.name AS store_name, o.number, o.status, o.original_status, o.payment_status, o.payment_method, o.payment_label, o.currency,
+       COALESCE(trim_scale(o.total)::text, '')::text AS total, COALESCE(trim_scale(o.shipping_total)::text, '')::text AS shipping_total,
+       COALESCE(trim_scale(o.discount_total)::text, '')::text AS discount_total, o.placed_at, o.synced_at
+FROM mine JOIN store_orders o ON o.id = mine.id JOIN stores s ON s.id = o.store_id
+ORDER BY o.placed_at DESC, o.id DESC LIMIT $1
+`
+
+type ListContactOrdersParams struct {
+	MaxRows   int32
+	ContactID uuid.UUID
+}
+
+type ListContactOrdersRow struct {
+	ID             uuid.UUID
+	StoreID        uuid.UUID
+	StoreName      string
+	Number         string
+	Status         string
+	OriginalStatus string
+	PaymentStatus  string
+	PaymentMethod  string
+	PaymentLabel   string
+	Currency       string
+	Total          string
+	ShippingTotal  string
+	DiscountTotal  string
+	PlacedAt       time.Time
+	SyncedAt       time.Time
+}
+
+// A contact's latest orders for the team: those of their number and those
+// of the store customers linked to them.
+func (q *Queries) ListContactOrders(ctx context.Context, arg ListContactOrdersParams) ([]ListContactOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listContactOrders, arg.MaxRows, arg.ContactID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListContactOrdersRow{}
+	for rows.Next() {
+		var i ListContactOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StoreID,
+			&i.StoreName,
+			&i.Number,
+			&i.Status,
+			&i.OriginalStatus,
+			&i.PaymentStatus,
+			&i.PaymentMethod,
+			&i.PaymentLabel,
+			&i.Currency,
+			&i.Total,
+			&i.ShippingTotal,
+			&i.DiscountTotal,
+			&i.PlacedAt,
+			&i.SyncedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDueStoreSyncs = `-- name: ListDueStoreSyncs :many
 SELECT DISTINCT s.connection_id FROM store_syncs y
 JOIN stores s ON s.id = y.store_id
@@ -450,6 +537,50 @@ func (q *Queries) ListDueStoreSyncs(ctx context.Context) ([]uuid.UUID, error) {
 			return nil, err
 		}
 		items = append(items, connection_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLinesOfOrders = `-- name: ListLinesOfOrders :many
+SELECT order_id, name, options, sku, trim_scale(quantity)::text AS quantity, COALESCE(trim_scale(unit_price)::text, '')::text AS unit_price,
+       COALESCE(trim_scale(total)::text, '')::text AS total
+FROM store_order_lines WHERE order_id = ANY($1::uuid[]) ORDER BY order_id, position
+`
+
+type ListLinesOfOrdersRow struct {
+	OrderID   uuid.UUID
+	Name      string
+	Options   string
+	Sku       string
+	Quantity  string
+	UnitPrice string
+	Total     string
+}
+
+func (q *Queries) ListLinesOfOrders(ctx context.Context, orderIds []uuid.UUID) ([]ListLinesOfOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listLinesOfOrders, orderIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLinesOfOrdersRow{}
+	for rows.Next() {
+		var i ListLinesOfOrdersRow
+		if err := rows.Scan(
+			&i.OrderID,
+			&i.Name,
+			&i.Options,
+			&i.Sku,
+			&i.Quantity,
+			&i.UnitPrice,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -486,6 +617,41 @@ func (q *Queries) ListLiveStores(ctx context.Context) ([]Store, error) {
 			&i.AiLookups,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShipmentsOfOrders = `-- name: ListShipmentsOfOrders :many
+SELECT order_id, external_id, tenant_id, carrier, tracking_number, tracking_url, status, original_status, shipped_at, delivered_at FROM store_shipments WHERE order_id = ANY($1::uuid[]) ORDER BY order_id, shipped_at NULLS LAST, external_id
+`
+
+func (q *Queries) ListShipmentsOfOrders(ctx context.Context, orderIds []uuid.UUID) ([]StoreShipment, error) {
+	rows, err := q.db.Query(ctx, listShipmentsOfOrders, orderIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StoreShipment{}
+	for rows.Next() {
+		var i StoreShipment
+		if err := rows.Scan(
+			&i.OrderID,
+			&i.ExternalID,
+			&i.TenantID,
+			&i.Carrier,
+			&i.TrackingNumber,
+			&i.TrackingUrl,
+			&i.Status,
+			&i.OriginalStatus,
+			&i.ShippedAt,
+			&i.DeliveredAt,
 		); err != nil {
 			return nil, err
 		}
@@ -578,6 +744,49 @@ func (q *Queries) ListStoreShipments(ctx context.Context, orderID uuid.UUID) ([]
 	return items, nil
 }
 
+const listStoreSyncs = `-- name: ListStoreSyncs :many
+SELECT store_id, resource, tenant_id, mode, run_started_at, changes_since, cursor, items, skipped, next_run_at, locked_until, full_requested, synced_to, last_full_at, last_success_at, failures, error_code, error_message FROM store_syncs WHERE store_id = ANY($1::uuid[]) ORDER BY store_id, resource
+`
+
+func (q *Queries) ListStoreSyncs(ctx context.Context, storeIds []uuid.UUID) ([]StoreSync, error) {
+	rows, err := q.db.Query(ctx, listStoreSyncs, storeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StoreSync{}
+	for rows.Next() {
+		var i StoreSync
+		if err := rows.Scan(
+			&i.StoreID,
+			&i.Resource,
+			&i.TenantID,
+			&i.Mode,
+			&i.RunStartedAt,
+			&i.ChangesSince,
+			&i.Cursor,
+			&i.Items,
+			&i.Skipped,
+			&i.NextRunAt,
+			&i.LockedUntil,
+			&i.FullRequested,
+			&i.SyncedTo,
+			&i.LastFullAt,
+			&i.LastSuccessAt,
+			&i.Failures,
+			&i.ErrorCode,
+			&i.ErrorMessage,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStoreVariants = `-- name: ListStoreVariants :many
 SELECT external_id, options, sku, COALESCE(trim_scale(price)::text, '')::text AS price, COALESCE(trim_scale(regular_price)::text, '')::text AS regular_price, stock_status, stock_quantity
 FROM store_variants WHERE product_id = $1 ORDER BY position, external_id LIMIT $2
@@ -615,6 +824,63 @@ func (q *Queries) ListStoreVariants(ctx context.Context, arg ListStoreVariantsPa
 			&i.RegularPrice,
 			&i.StockStatus,
 			&i.StockQuantity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStoresForPanel = `-- name: ListStoresForPanel :many
+SELECT s.id, s.tenant_id, s.connection_id, s.extension_key, s.name, s.url, s.currency, s.ai_lookups, s.created_at, s.updated_at, c.status AS connection_status, c.error_code AS connection_error, i.status AS installation_status,
+       (SELECT count(*) FROM store_products p WHERE p.store_id = s.id AND p.active)::bigint AS products,
+       (SELECT count(*) FROM store_orders o WHERE o.store_id = s.id AND o.erased_at IS NULL)::bigint AS orders
+FROM stores s
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE c.status <> 'removing' AND ($1::uuid IS NULL OR s.id = $1::uuid)
+ORDER BY s.created_at, s.id
+`
+
+type ListStoresForPanelRow struct {
+	Store              Store
+	ConnectionStatus   string
+	ConnectionError    string
+	InstallationStatus string
+	Products           int64
+	Orders             int64
+}
+
+// The connected stores with what is stored of them; id narrows to one.
+func (q *Queries) ListStoresForPanel(ctx context.Context, id *uuid.UUID) ([]ListStoresForPanelRow, error) {
+	rows, err := q.db.Query(ctx, listStoresForPanel, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStoresForPanelRow{}
+	for rows.Next() {
+		var i ListStoresForPanelRow
+		if err := rows.Scan(
+			&i.Store.ID,
+			&i.Store.TenantID,
+			&i.Store.ConnectionID,
+			&i.Store.ExtensionKey,
+			&i.Store.Name,
+			&i.Store.Url,
+			&i.Store.Currency,
+			&i.Store.AiLookups,
+			&i.Store.CreatedAt,
+			&i.Store.UpdatedAt,
+			&i.ConnectionStatus,
+			&i.ConnectionError,
+			&i.InstallationStatus,
+			&i.Products,
+			&i.Orders,
 		); err != nil {
 			return nil, err
 		}
@@ -824,12 +1090,30 @@ func (q *Queries) RequestStoreLookup(ctx context.Context, arg RequestStoreLookup
 	return id, err
 }
 
+const requestStoreSync = `-- name: RequestStoreSync :execrows
+UPDATE store_syncs SET full_requested = full_requested OR NOT (mode = 'full' AND run_started_at IS NOT NULL),
+    next_run_at = CASE WHEN run_started_at IS NOT NULL AND failures = 0 THEN next_run_at ELSE now() END
+WHERE store_id = $1
+`
+
+// Reads the whole store again, at once. A full run that is under way goes
+// on, so asking twice does not start over.
+func (q *Queries) RequestStoreSync(ctx context.Context, storeID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, requestStoreSync, storeID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const saveStoreSync = `-- name: SaveStoreSync :exec
-UPDATE store_syncs SET mode = $1, run_started_at = $2, changes_since = $3, cursor = $4,
+UPDATE store_syncs SET mode = $1, run_started_at = $2::timestamptz, changes_since = $3, cursor = $4,
     items = $5, skipped = $6, synced_to = $7, last_full_at = $8,
-    last_success_at = $9, failures = $10, error_code = $11, error_message = $12,
+    last_success_at = $9, failures = $10::int, error_code = $11, error_message = $12,
     full_requested = store_syncs.full_requested AND NOT $13::boolean, locked_until = NULL,
-    next_run_at = now() + make_interval(secs => $14::float8)
+    -- A full run asked for while this one ran follows at once.
+    next_run_at = CASE WHEN store_syncs.full_requested AND NOT $13::boolean AND $2::timestamptz IS NULL AND $10::int = 0
+        THEN now() ELSE now() + make_interval(secs => $14::float8) END
 WHERE store_id = $15 AND resource = $16
 `
 

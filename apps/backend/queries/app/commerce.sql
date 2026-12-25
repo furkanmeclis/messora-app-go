@@ -215,11 +215,13 @@ RETURNING *;
 
 -- name: SaveStoreSync :exec
 -- After a page (or a failure): the lock is given back.
-UPDATE store_syncs SET mode = @mode, run_started_at = sqlc.narg(run_started_at), changes_since = sqlc.narg(changes_since), cursor = @cursor,
+UPDATE store_syncs SET mode = @mode, run_started_at = sqlc.narg(run_started_at)::timestamptz, changes_since = sqlc.narg(changes_since), cursor = @cursor,
     items = @items, skipped = @skipped, synced_to = sqlc.narg(synced_to), last_full_at = sqlc.narg(last_full_at),
-    last_success_at = sqlc.narg(last_success_at), failures = @failures, error_code = @error_code, error_message = @error_message,
+    last_success_at = sqlc.narg(last_success_at), failures = @failures::int, error_code = @error_code, error_message = @error_message,
     full_requested = store_syncs.full_requested AND NOT @full_started::boolean, locked_until = NULL,
-    next_run_at = now() + make_interval(secs => @wait_seconds::float8)
+    -- A full run asked for while this one ran follows at once.
+    next_run_at = CASE WHEN store_syncs.full_requested AND NOT @full_started::boolean AND sqlc.narg(run_started_at)::timestamptz IS NULL AND @failures::int = 0
+        THEN now() ELSE now() + make_interval(secs => @wait_seconds::float8) END
 WHERE store_id = @store_id AND resource = @resource;
 
 -- name: PaceStoreSyncs :exec
@@ -276,3 +278,51 @@ SELECT count(*) FROM store_lookups WHERE id = ANY(@ids::uuid[]) AND status = 'pe
 
 -- name: DeleteOldStoreLookups :execrows
 DELETE FROM store_lookups WHERE tenant_id = app_tenant_id() AND requested_at < now() - interval '1 day';
+
+-- name: ListStoresForPanel :many
+-- The connected stores with what is stored of them; id narrows to one.
+SELECT sqlc.embed(s), c.status AS connection_status, c.error_code AS connection_error, i.status AS installation_status,
+       (SELECT count(*) FROM store_products p WHERE p.store_id = s.id AND p.active)::bigint AS products,
+       (SELECT count(*) FROM store_orders o WHERE o.store_id = s.id AND o.erased_at IS NULL)::bigint AS orders
+FROM stores s
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE c.status <> 'removing' AND (sqlc.narg(id)::uuid IS NULL OR s.id = sqlc.narg(id)::uuid)
+ORDER BY s.created_at, s.id;
+
+-- name: ListStoreSyncs :many
+SELECT * FROM store_syncs WHERE store_id = ANY(@store_ids::uuid[]) ORDER BY store_id, resource;
+
+-- name: RequestStoreSync :execrows
+-- Reads the whole store again, at once. A full run that is under way goes
+-- on, so asking twice does not start over.
+UPDATE store_syncs SET full_requested = full_requested OR NOT (mode = 'full' AND run_started_at IS NOT NULL),
+    next_run_at = CASE WHEN run_started_at IS NOT NULL AND failures = 0 THEN next_run_at ELSE now() END
+WHERE store_id = @store_id;
+
+-- name: ListContactOrders :many
+-- A contact's latest orders for the team: those of their number and those
+-- of the store customers linked to them.
+WITH mine AS (
+    SELECT o.id FROM store_orders o JOIN contacts k ON k.phone_e164 = o.phone_e164
+    WHERE k.id = @contact_id AND o.tenant_id = app_tenant_id() AND o.erased_at IS NULL
+    UNION
+    SELECT o.id FROM store_orders o JOIN store_customers u ON u.id = o.customer_id
+    WHERE u.contact_id = @contact_id AND o.erased_at IS NULL
+)
+SELECT o.id, o.store_id, s.name AS store_name, o.number, o.status, o.original_status, o.payment_status, o.payment_method, o.payment_label, o.currency,
+       COALESCE(trim_scale(o.total)::text, '')::text AS total, COALESCE(trim_scale(o.shipping_total)::text, '')::text AS shipping_total,
+       COALESCE(trim_scale(o.discount_total)::text, '')::text AS discount_total, o.placed_at, o.synced_at
+FROM mine JOIN store_orders o ON o.id = mine.id JOIN stores s ON s.id = o.store_id
+ORDER BY o.placed_at DESC, o.id DESC LIMIT @max_rows;
+
+-- name: ListLinesOfOrders :many
+SELECT order_id, name, options, sku, trim_scale(quantity)::text AS quantity, COALESCE(trim_scale(unit_price)::text, '')::text AS unit_price,
+       COALESCE(trim_scale(total)::text, '')::text AS total
+FROM store_order_lines WHERE order_id = ANY(@order_ids::uuid[]) ORDER BY order_id, position;
+
+-- name: ListShipmentsOfOrders :many
+SELECT * FROM store_shipments WHERE order_id = ANY(@order_ids::uuid[]) ORDER BY order_id, shipped_at NULLS LAST, external_id;
+
+-- name: HasStores :one
+SELECT EXISTS (SELECT 1 FROM stores s JOIN extension_connections c ON c.id = s.connection_id WHERE c.status <> 'removing') AS found;

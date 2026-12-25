@@ -58,6 +58,7 @@ const users: Messages['users'] = {
         approvals: 'Onaylar',
         departments: 'Departmanlar',
         quick_replies: 'Hazır yanıtlar',
+        commerce: 'Mağazalar ve siparişler',
         tickets: 'Talepler',
         iys: 'İYS',
         ai: 'Yapay zekâ',

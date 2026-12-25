@@ -1075,6 +1075,7 @@ type Querier interface {
 	HasLookupStores(ctx context.Context) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
+	HasStores(ctx context.Context) (bool, error)
 	HasTurkishContacts(ctx context.Context) (bool, error)
 	// Whether the workspace has anybody who does not count yet: only imports
 	// from a phone make such contacts.
@@ -1532,6 +1533,9 @@ type Querier interface {
 	ListContactIdentities(ctx context.Context, contactID uuid.UUID) ([]ContactIdentity, error)
 	ListContactImports(ctx context.Context) ([]ContactImport, error)
 	ListContactNotes(ctx context.Context, contactID uuid.UUID) ([]ListContactNotesRow, error)
+	// A contact's latest orders for the team: those of their number and those
+	// of the store customers linked to them.
+	ListContactOrders(ctx context.Context, arg ListContactOrdersParams) ([]ListContactOrdersRow, error)
 	ListContactReferrals(ctx context.Context, contactID uuid.UUID) ([]ContactReferral, error)
 	ListContactTypes(ctx context.Context) ([]ListContactTypesRow, error)
 	// A page of the timeline, newest first, before the cursor item (the
@@ -1628,6 +1632,7 @@ type Querier interface {
 	ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time) ([]IysReport, error)
 	// ── Limit templates (a company's own limits, reusable) ──────────────────────
 	ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error)
+	ListLinesOfOrders(ctx context.Context, orderIds []uuid.UUID) ([]ListLinesOfOrdersRow, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
 	// The same versions in the same order, without their texts: the search asks
@@ -1825,6 +1830,7 @@ type Querier interface {
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)
 	// ── Segments ────────────────────────────────────────────────────────────────
 	ListSegments(ctx context.Context) ([]Segment, error)
+	ListShipmentsOfOrders(ctx context.Context, orderIds []uuid.UUID) ([]StoreShipment, error)
 	// The workspaces a person can sign in to at the shared app host, the one
 	// they signed in to most recently first (support sessions do not count).
 	ListSignInMemberships(ctx context.Context, userID uuid.UUID) ([]ListSignInMembershipsRow, error)
@@ -1835,7 +1841,10 @@ type Querier interface {
 	ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error)
 	ListStoreOrderLines(ctx context.Context, arg ListStoreOrderLinesParams) ([]ListStoreOrderLinesRow, error)
 	ListStoreShipments(ctx context.Context, orderID uuid.UUID) ([]StoreShipment, error)
+	ListStoreSyncs(ctx context.Context, storeIds []uuid.UUID) ([]StoreSync, error)
 	ListStoreVariants(ctx context.Context, arg ListStoreVariantsParams) ([]ListStoreVariantsRow, error)
+	// The connected stores with what is stored of them; id narrows to one.
+	ListStoresForPanel(ctx context.Context, id *uuid.UUID) ([]ListStoresForPanelRow, error)
 	// A ticket's files (internal ones only for the platform role).
 	ListSupportAttachments(ctx context.Context, ticketID *uuid.UUID) ([]SupportAttachment, error)
 	ListSupportCannedResponses(ctx context.Context) ([]SupportCannedResponse, error)
@@ -2459,6 +2468,9 @@ type Querier interface {
 	// No row when the same order was asked for within the last minute, or when
 	// the store has answered many lookups in it.
 	RequestStoreLookup(ctx context.Context, arg RequestStoreLookupParams) (uuid.UUID, error)
+	// Reads the whole store again, at once. A full run that is under way goes
+	// on, so asking twice does not start over.
+	RequestStoreSync(ctx context.Context, storeID uuid.UUID) (int64, error)
 	RequirePasswordReset(ctx context.Context, id uuid.UUID) error
 	// Manual redelivery: a fresh attempt budget, due now.
 	ResetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)

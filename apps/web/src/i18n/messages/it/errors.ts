@@ -379,6 +379,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Questo indirizzo è già collegato.',
     SINGLE_CONNECTION:
         'Questa estensione collega un solo account; rimuovi prima la connessione attuale.',
+    STORE_NOT_CONNECTED:
+        'La connessione del negozio non è attiva. Controllate prima la connessione.',
     CONNECTION_PENDING:
         "La connessione attende l'approvazione sull'altro servizio.",
     TOO_MANY_DRAFTS: 'Elimini prima alcune bozze di modelli (massimo 200).',

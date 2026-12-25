@@ -346,6 +346,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Bu adres zaten bağlı.',
     SINGLE_CONNECTION:
         'Bu eklenti tek bir hesap bağlar; önce mevcut bağlantıyı kaldırın.',
+    STORE_NOT_CONNECTED:
+        'Mağazanın bağlantısı etkin değil. Önce bağlantıyı denetleyin.',
     CONNECTION_PENDING: 'Bağlantı, diğer hizmette onay bekliyor.',
     TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
     UNEXPECTED_RESPONSE:

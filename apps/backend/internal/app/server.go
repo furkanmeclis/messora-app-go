@@ -125,6 +125,7 @@ type (
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
 	ticketsHandler      = tickets.Handler
+	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
 	iysHandler          = iys.Handler
 )
@@ -172,6 +173,7 @@ type apiServer struct {
 	*approvalsHandler
 	*departmentsHandler
 	*ticketsHandler
+	*commerceHandler
 	*slaHandler
 	*iysHandler
 }
@@ -270,6 +272,7 @@ type services struct {
 	// members and leads, the package's settings).
 	departments *departments.Service
 	tickets     *tickets.Service
+	commerce    *commerce.Service
 	sla         *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
@@ -462,7 +465,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
 	// What the AI may look up while it answers (docs/AI.md "Lookups").
-	if err := registerLookups(aiSvc, commerce.New(pool, log)); err != nil {
+	storeModel := commerce.New(pool, log)
+	if err := registerLookups(aiSvc, storeModel); err != nil {
 		return nil, err
 	}
 	msg.SetInboundHook(inbox.OnInbound)
@@ -545,6 +549,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
 	out.tickets = tickets.New(pool, log)
+	out.commerce = storeModel
 	// Department leads create templates (through approval) while
 	// Departments mode runs.
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
@@ -861,6 +866,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		departmentsHandler: departments.NewHandler(svc.departments, log),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
+		}, log),
+		commerceHandler: commerce.NewHandler(svc.commerce, func(ctx context.Context, p *principal.Principal, id uuid.UUID) (uuid.UUID, error) {
+			c, _, err := svc.inbox.Get(ctx, p, id)
+			return c.ContactID, err
 		}, log),
 		slaHandler: sla.NewHandler(svc.sla, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)

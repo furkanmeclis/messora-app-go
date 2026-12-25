@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-125 operations.
+128 operations.
 
 ## Messaging
 
@@ -208,6 +208,14 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/search` | Search the workspace | `search.read` | 300/min per key |
+
+### Stores
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/conversations/{conversationId}/orders` | The orders of the conversation's customer | `commerce.read` | 300/min per key |
+| GET | `/stores` | The connected online stores | `commerce.read` | 300/min per key |
+| GET | `/stores/{storeId}` | A connected online store | `commerce.read` | 300/min per key |
 
 ### Tickets
 

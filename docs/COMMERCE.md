@@ -209,6 +209,8 @@ These are enforced in code; the instructions to the model only repeat them.
    limit. `storetest.Shop` is an example that is nothing like WooCommerce:
    words as ids, amounts in cents, a token as cursor and no webhooks.
 
+Nothing in the model, the AI tools or the panel needs a change.
+
 ### WooCommerce
 
 | | |
@@ -221,4 +223,21 @@ These are enforced in code; the instructions to the model only repeat them.
 | Shipments | From the shipment tracking plugins' order data (`_wc_shipment_tracking_items`). |
 | Limits | The catch-up needs WooCommerce 5.8 (`modified_after`). A stock change that has no new modification time comes by webhook or with the weekly run. |
 
-Nothing in the model, the AI tools or the panel needs a change.
+## 6. Panel and API
+
+| | |
+|---|---|
+| `GET /stores`, `GET /stores/{id}` | The stores with the state of each import and the counts (`commerce.read`). |
+| `POST /stores/{id}/sync` | Reads everything again (`extensions.manage`). A full run under way goes on; one asked for during a catch-up follows it at once. |
+| `GET /conversations/{id}/orders` | The customer's latest 20 orders, for people who may read the conversation (`commerce.read`). `connected` is false without a store. |
+
+`commerce.read` (migration `00233`) belongs to every role that answers
+customers. The orders beside a conversation go by the conversation's
+visibility, so a department sees only its own customers' orders. The team
+also sees the orders of a store customer linked to the contact; the AI's
+tools go by the phone number of the order alone.
+
+The panel has the store page (`/stores/{id}`, linked from the extension's
+connection), the **Orders** tab in the inbox and the switch in the AI profile
+(`AISettings.lookup_groups` lists the groups a profile can turn on). They know
+no extension by name: a new store appears by itself.

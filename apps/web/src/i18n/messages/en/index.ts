@@ -55,6 +55,7 @@ import market from './market';
 import departments from './departments';
 import approvals from './approvals';
 import sla from './sla';
+import stores from './stores';
 import tickets from './tickets';
 import referrals from './referrals';
 import partners from './partners';
@@ -123,6 +124,7 @@ export const en = {
     departments,
     approvals,
     sla,
+    stores,
     tickets,
     referrals,
     partners,

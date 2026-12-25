@@ -4,7 +4,7 @@ seoTitle: "WooCommerce WhatsApp entegrasyonu: kurulum | Messora"
 description: "WooCommerce mağazanızı Messora'ya bağlayın: sipariş onayı, kargo, teslimat ve ödeme hatırlatması mesajlarını WhatsApp'tan otomatik gönderin."
 category: "developers"
 order: 3
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "WooCommerce mağazası Messora'ya nasıl bağlanır"
   steps:
@@ -18,6 +18,8 @@ faq:
     a: "Evet. Her mağaza için yeniden Bağla'ya tıklayın. Bir otomasyon tek bir mağaza için ya da bütün mağazalar için çalışabilir."
   - q: "Telefon numarası olmayan siparişlere mesaj gider mi?"
     a: "Hayır. Otomasyonlara yalnızca fatura telefonu olan siparişler ve müşteriler ulaşır."
+  - q: "Yapay zekâ başka birinin siparişini söyleyebilir mi?"
+    a: "Hayır. Sipariş bilgisi yalnızca siparişin verildiği telefon numarasından yazan müşteriye verilir. Diğer durumlarda yapay zekâ bilgiyi paylaşamayacağını söyler ve bir temsilci önerir."
   - q: "Mesajlar kurulumdan hemen sonra gitmeye başlar mı?"
     a: "Hayır. Otomasyonlar kapalı, şablonlar taslak gelir. Şablonu Meta onayladıktan ve siz otomasyonu açtıktan sonra mesaj gönderilir."
 ---
@@ -38,6 +40,22 @@ WooCommerce eklentisi mağazanızdaki siparişleri ve müşterileri WhatsApp oto
 4. Messora'ya dönersiniz; bağlantı birkaç saniye içinde **Bağlı** olur.
 
 Onay sayfası açılmıyorsa **Bunun yerine anahtarları elle gir**'i seçin. Anahtarı WooCommerce'te **Ayarlar → Gelişmiş → REST API → Anahtar ekle** ile, **Okuma/Yazma** izniyle oluşturun.
+
+## Ürünler ve siparişler
+
+Mağaza bağlanınca Messora ürünlerinizi ve son 180 günün siparişlerini okur. Sonraki değişiklikleri mağazanızın webhook'ları ve 15 dakikada bir yapılan kontrol getirir.
+
+Bağlantıdaki **Mağaza sayfası** düğmesi aktarımın durumunu gösterir: son güncelleme, ürün ve sipariş sayıları, varsa hata ve nedeni. **Yeniden eşitle** bütün ürünleri ve son siparişleri baştan okur. Sayfayı herkes görebilir; yeniden eşitlemek eklenti yönetme yetkisi ister.
+
+Bir konuşmayı açtığınızda sağdaki panelin **Siparişler** sekmesinde o müşterinin son 20 siparişi, ürünleri, ödemesi ve kargo takibi görünür.
+
+### Yapay zekâ mağazanıza bakabilir
+
+[AI profilinizde](/help/ai-agents) **Aramalar → İnternet mağazası** anahtarını açarsanız yapay zekâ "Siparişim nerede?" ya da "Bu ürünün L bedeni var mı?" gibi soruları mağazanızdaki bilgiyle yanıtlar.
+
+- Sipariş bilgisi yalnızca siparişin verildiği telefon numarasıyla paylaşılır.
+- Yapay zekâ yalnızca okur; sipariş iptal edemez, iade edemez ve değiştiremez.
+- Bilgiye ulaşamazsa tahmin yürütmez; konuşmayı ekibinize devreder.
 
 ## Hazır mesajlar
 
@@ -62,11 +80,11 @@ Pazarlama mesajları için müşterinin izni gerekir. Sipariş ve kargo bildirim
 
 ## Sorun giderme
 
-Messora her mağazayı beş dakikada bir kontrol eder. Bağlantı **Sorun var** gösteriyorsa nedeni yanında yazar: iptal edilmiş anahtar, ulaşılamayan mağaza ya da mağazanın döndürdüğü hata. Sorunu giderip **Kontrol et**'e tıklayın; eksik webhook'lar da yeniden oluşturulur.
+Messora her mağazayı beş dakikada bir kontrol eder. Bağlantı **Sorun var** gösteriyorsa nedeni yanında yazar: iptal edilmiş anahtar, ulaşılamayan mağaza ya da mağazanın döndürdüğü hata. Sorunu giderip **Kontrol et**'e tıklayın; eksik webhook'lar da yeniden oluşturulur. Ürün ya da sipariş aktarımıyla ilgili hatalar mağaza sayfasında yazar; Messora aktarımı kendiliğinden yeniden dener.
 
 ## Kaldırma
 
-Bağlantıyı kaldırınca Messora'nın webhook'ları mağazadan, saklanan anahtarlar Messora'dan silinir. WooCommerce anahtarı kendiniz silmelisiniz: **WooCommerce → Ayarlar → Gelişmiş → REST API**, adı "Messora" ile başlar. Siparişlerden oluşan kişiler çalışma alanınızda kalır.
+Bağlantıyı kaldırınca Messora'nın webhook'ları mağazadan, saklanan anahtarlar, ürünler ve siparişler Messora'dan silinir. WooCommerce anahtarı kendiniz silmelisiniz: **WooCommerce → Ayarlar → Gelişmiş → REST API**, adı "Messora" ile başlar. Siparişlerden oluşan kişiler çalışma alanınızda kalır.
 
 ## İlgili yazılar
 

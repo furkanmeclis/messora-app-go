@@ -115,6 +115,7 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.transfer': 'Konuşmaları departmanlar arasında aktarma',
         'conversations.route':
             'Bir konuşmanın departmanını belirleme (kendi sisteminiz)',
+        'commerce.read': 'Mağazaları ve müşteri siparişlerini görme',
         'tickets.read': 'Talepleri görme',
         'tickets.manage': 'Talep oluşturma ve değiştirme',
     },

@@ -22,6 +22,11 @@ All notable changes to this project are documented here. The format follows
   minutes and reads an order live before the AI answers about it. New manifest
   permission `stores.write` and extension point `store`. WooCommerce 1.1.0 is
   the first adapter; its data declaration is version 2.
+- **Stores in the panel** (docs/COMMERCE.md "Panel and API"): a page for each
+  connected store with its import's state, counts, errors and "Sync again";
+  the customer's orders beside a conversation; the AI profile's switch for
+  lookups. New endpoints `/stores`, `/stores/{id}`, `/stores/{id}/sync` and
+  `/conversations/{id}/orders`, and the permission `commerce.read`.
 - **Departments › Your own system** (before: "External classifier") leads a
   company's developer through connecting its own routing service: examples
   built from the form and the company's department codes, sample services in

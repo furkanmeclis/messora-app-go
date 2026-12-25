@@ -415,6 +415,13 @@ a module (a store fills the store model), and that module's tools read it.
 A profile's switch is `AIProfile.lookups`, a list of group keys. Leaving it
 out of an update keeps the stored value.
 
+The profile page shows a switch for every group in
+`AISettings.lookup_groups` (`key`, and `available`: whether the workspace has
+anything to look up). A new group needs a title and a hint in
+`LOOKUP_GROUPS` (`apps/web/src/app/(panel)/ai-profiles/profile-editor.tsx`)
+and in `ai.profiles.lookupGroups` of the six languages; without them its key
+is shown. Its tools' names go into `apps/web/src/lib/ai-lookup.ts`.
+
 ## Sohbet devri (conversation intelligence and AI handoff)
 
 > Phase 16C P6. Code: `apps/backend/internal/modules/conversations` (`ownership.go`

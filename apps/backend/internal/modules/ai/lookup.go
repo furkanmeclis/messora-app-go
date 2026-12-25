@@ -183,6 +183,30 @@ func (s *Service) LookupGroups() []string {
 	return out
 }
 
+// LookupGroupState is a registered group and whether the workspace has
+// anything to look up in it.
+type LookupGroupState struct {
+	Key       string
+	Available bool
+}
+
+// LookupGroupStates lists what a profile may use, for the panel.
+func (s *Service) LookupGroupStates(ctx context.Context) ([]LookupGroupState, error) {
+	out := make([]LookupGroupState, len(s.lookups))
+	for i, g := range s.lookups {
+		out[i] = LookupGroupState{Key: g.Key, Available: true}
+		if g.Available == nil {
+			continue
+		}
+		ok, err := g.Available(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out[i].Available = ok
+	}
+	return out, nil
+}
+
 // Lookups says which tools a turn may use and for whom.
 type Lookups struct {
 	Groups []string // Profile.Lookups

@@ -122,6 +122,7 @@ const apiKeys: Messages['apiKeys'] = {
             'Konversationen zwischen Abteilungen übergeben',
         'conversations.route':
             'Die Abteilung einer Konversation bestimmen (Ihr eigenes System)',
+        'commerce.read': 'Shops und Bestellungen der Kunden ansehen',
         'tickets.read': 'Tickets ansehen',
         'tickets.manage': 'Tickets erstellen und ändern',
     },

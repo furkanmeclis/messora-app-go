@@ -4190,6 +4190,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/orders': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The orders of the conversation's customer
+         * @description The customer's latest 20 orders in the connected stores, newest first, with products and shipments: the orders placed with the contact's phone number and those of a store customer with that number. They are what Messora last read from the store (`synced_at`). 404 when the caller may not read the conversation. Amounts are exact decimals as text, empty when the store did not tell them.
+         */
+        get: operations['listConversationOrders'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/stores': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The connected online stores
+         * @description Every store connected through an extension, with the state of its import and how much is stored. A removed connection takes its store with it.
+         */
+        get: operations['listStores'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/stores/{storeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A connected online store
+         * @description One connected store with the state of its import and how much is stored.
+         */
+        get: operations['getStore'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/stores/{storeId}/sync': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a store again
+         * @description Queues reading all products and the orders of the last 180 days again, within the store's request limit. A full reading that is under way goes on. 409 STORE_NOT_CONNECTED while the connection or the extension is not active.
+         */
+        post: operations['syncStore'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/tickets': {
         parameters: {
             query?: never;
@@ -18152,9 +18232,17 @@ export interface components {
             tr: string;
             en: string;
         };
+        AILookupGroup: {
+            /** @description The group, e.g. `store`. */
+            key: string;
+            /** @description Whether the workspace has anything to look up (a connected store). */
+            available: boolean;
+        };
         AISettings: {
             /** @description Master switch; while off no AI work runs. */
             enabled: boolean;
+            /** @description What a profile's `lookups` may name. */
+            lookup_groups: components['schemas']['AILookupGroup'][];
             /** @description Whether Messora AI (paid with AI credits) can be used now. */
             system_ai_available: boolean;
             /** @description Whether the caller may change the settings (the owner and the people the owner chose). */
@@ -20047,6 +20135,289 @@ export interface components {
             resolved_at: string | null;
             /** Format: date-time */
             closed_at: string | null;
+        };
+        /** @description How reading one kind of data of a store goes. */
+        StoreSync: {
+            /** @enum {string} */
+            resource: 'products' | 'orders';
+            /**
+             * @description `waiting`: not read yet. `running`: a run is under way. `ok`: read; the next run is at `next_run_at`. `failing`: the last page could not be read; it is tried again at `next_run_at`.
+             * @enum {string}
+             */
+            state: 'waiting' | 'running' | 'ok' | 'failing';
+            /**
+             * @description Whether the current or last run reads everything or only what changed.
+             * @enum {string}
+             */
+            mode: 'full' | 'changes';
+            /**
+             * Format: int64
+             * @description Items read in the current or last run.
+             */
+            items: number;
+            /**
+             * Format: int64
+             * @description Items of the current or last run that could not be used (no name, a price that is no number).
+             */
+            skipped: number;
+            /**
+             * Format: date-time
+             * @description Set while a run is under way.
+             */
+            run_started_at: string | null;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /**
+             * Format: date-time
+             * @description When everything was last read.
+             */
+            last_full_at: string | null;
+            /** Format: date-time */
+            next_run_at: string;
+            /** @description Empty, or `auth`, `forbidden`, `unreachable`, `remote_error`, `invalid`, `rate_limited`. */
+            error_code: string;
+            error_message: string;
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "extension_key": "woocommerce",
+         *       "connection_id": "019b2c3d-0000-7000-8000-000000000602",
+         *       "name": "Example Shop",
+         *       "url": "https://shop.example.com",
+         *       "currency": "TRY",
+         *       "ai_lookups": true,
+         *       "state": "ok",
+         *       "connection_error": "",
+         *       "product_count": 412,
+         *       "order_count": 1830,
+         *       "syncs": [
+         *         {
+         *           "resource": "orders",
+         *           "state": "ok",
+         *           "mode": "changes",
+         *           "items": 3,
+         *           "skipped": 0,
+         *           "run_started_at": null,
+         *           "last_success_at": "2026-12-22T09:30:00Z",
+         *           "last_full_at": "2026-12-20T08:00:00Z",
+         *           "next_run_at": "2026-12-22T09:45:00Z",
+         *           "error_code": "",
+         *           "error_message": ""
+         *         }
+         *       ],
+         *       "created_at": "2026-12-20T07:58:00Z"
+         *     }
+         */
+        Store: {
+            /** Format: uuid */
+            id: string;
+            extension_key: string;
+            /** Format: uuid */
+            connection_id: string;
+            name: string;
+            url: string;
+            /** @description ISO 4217; empty until the store told it. */
+            currency: string;
+            /** @description Whether the extension lets the AI look things up in this store. */
+            ai_lookups: boolean;
+            /**
+             * @description `importing`: the first import is not finished. `syncing`: a later run is under way. `failing`: the connection or a run has a problem. `paused`: the extension or the connection is not active.
+             * @enum {string}
+             */
+            state: 'importing' | 'syncing' | 'ok' | 'failing' | 'paused';
+            /** @description The connection's error code while it is failing, else empty. */
+            connection_error: string;
+            /**
+             * Format: int64
+             * @description Products shown in the store.
+             */
+            product_count: number;
+            /** Format: int64 */
+            order_count: number;
+            syncs: components['schemas']['StoreSync'][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        StoreResponse: {
+            data: components['schemas']['Store'];
+            meta: components['schemas']['Meta'];
+        };
+        StoreListResponse: {
+            data: components['schemas']['Store'][];
+            meta: components['schemas']['Meta'];
+        };
+        StoreOrderLine: {
+            name: string;
+            /** @description What makes the variant, e.g. `Red / L`. */
+            options: string;
+            sku: string;
+            quantity: string;
+            unit_price: string;
+            total: string;
+        };
+        StoreShipment: {
+            carrier: string;
+            tracking_number: string;
+            tracking_url: string;
+            /** @enum {string} */
+            status:
+                | 'preparing'
+                | 'shipped'
+                | 'out_for_delivery'
+                | 'delivered'
+                | 'returned'
+                | 'failed'
+                | 'unknown';
+            /** @description The store's own word. */
+            original_status: string;
+            /** Format: date-time */
+            shipped_at: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000701",
+         *       "store_id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "store_name": "Example Shop",
+         *       "number": "1042",
+         *       "status": "shipped",
+         *       "original_status": "shipped",
+         *       "payment_status": "paid",
+         *       "payment_method": "card",
+         *       "payment_label": "Credit card",
+         *       "currency": "TRY",
+         *       "total": "549.9",
+         *       "shipping_total": "49.9",
+         *       "discount_total": "0",
+         *       "placed_at": "2026-12-20T10:15:00Z",
+         *       "synced_at": "2026-12-22T09:30:00Z",
+         *       "lines": [
+         *         {
+         *           "name": "Cotton T-shirt",
+         *           "options": "Black / L",
+         *           "sku": "TS-BLK-L",
+         *           "quantity": "2",
+         *           "unit_price": "250",
+         *           "total": "500"
+         *         }
+         *       ],
+         *       "shipments": [
+         *         {
+         *           "carrier": "Example Cargo",
+         *           "tracking_number": "EX123456",
+         *           "tracking_url": "https://tracking.example.com/EX123456",
+         *           "status": "shipped",
+         *           "original_status": "",
+         *           "shipped_at": "2026-12-21T14:00:00Z",
+         *           "delivered_at": null
+         *         }
+         *       ]
+         *     }
+         */
+        StoreOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            store_id: string;
+            store_name: string;
+            /** @description What the customer knows the order by. */
+            number: string;
+            /** @enum {string} */
+            status:
+                | 'awaiting_payment'
+                | 'on_hold'
+                | 'processing'
+                | 'shipped'
+                | 'delivered'
+                | 'completed'
+                | 'cancelled'
+                | 'refunded'
+                | 'failed'
+                | 'other';
+            /** @description The store's own word. */
+            original_status: string;
+            /** @enum {string} */
+            payment_status:
+                'paid' | 'unpaid' | 'refunded' | 'partly_refunded' | 'unknown';
+            /** @enum {string} */
+            payment_method:
+                | 'card'
+                | 'bank_transfer'
+                | 'cash_on_delivery'
+                | 'wallet'
+                | 'other'
+                | 'unknown';
+            /** @description The store's name of the payment method. */
+            payment_label: string;
+            currency: string;
+            total: string;
+            shipping_total: string;
+            discount_total: string;
+            /** Format: date-time */
+            placed_at: string;
+            /**
+             * Format: date-time
+             * @description When Messora last read the order.
+             */
+            synced_at: string;
+            lines: components['schemas']['StoreOrderLine'][];
+            shipments: components['schemas']['StoreShipment'][];
+        };
+        /**
+         * @example {
+         *       "connected": true,
+         *       "orders": [
+         *         {
+         *           "id": "019b2c3d-0000-7000-8000-000000000701",
+         *           "store_id": "019b2c3d-0000-7000-8000-000000000601",
+         *           "store_name": "Example Shop",
+         *           "number": "1042",
+         *           "status": "shipped",
+         *           "original_status": "shipped",
+         *           "payment_status": "paid",
+         *           "payment_method": "card",
+         *           "payment_label": "Credit card",
+         *           "currency": "TRY",
+         *           "total": "549.9",
+         *           "shipping_total": "49.9",
+         *           "discount_total": "0",
+         *           "placed_at": "2026-12-20T10:15:00Z",
+         *           "synced_at": "2026-12-22T09:30:00Z",
+         *           "lines": [
+         *             {
+         *               "name": "Cotton T-shirt",
+         *               "options": "Black / L",
+         *               "sku": "TS-BLK-L",
+         *               "quantity": "2",
+         *               "unit_price": "250",
+         *               "total": "500"
+         *             }
+         *           ],
+         *           "shipments": [
+         *             {
+         *               "carrier": "Example Cargo",
+         *               "tracking_number": "EX123456",
+         *               "tracking_url": "https://tracking.example.com/EX123456",
+         *               "status": "shipped",
+         *               "original_status": "",
+         *               "shipped_at": "2026-12-21T14:00:00Z",
+         *               "delivered_at": null
+         *             }
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
+        CustomerOrders: {
+            /** @description Whether a store is connected at all. */
+            connected: boolean;
+            orders: components['schemas']['StoreOrder'][];
+        };
+        CustomerOrdersResponse: {
+            data: components['schemas']['CustomerOrders'];
+            meta: components['schemas']['Meta'];
         };
         TicketResponse: {
             data: components['schemas']['Ticket'];
@@ -29993,6 +30364,7 @@ export interface components {
         PartnerMessageIdempotencyKey: string;
         /** @description The id `POST /partner/messages` returned. */
         PartnerMessageId: string;
+        StoreId: string;
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
@@ -37463,6 +37835,115 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CustomerOrdersResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listStores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StoreListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components['parameters']['StoreId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StoreResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    syncStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components['parameters']['StoreId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The store; the reading is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['StoreResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

@@ -56,6 +56,7 @@ const users = {
         approvals: 'Approvals',
         departments: 'Departments',
         quick_replies: 'Quick replies',
+        commerce: 'Stores and orders',
         tickets: 'Tickets',
         iys: 'İYS',
         ai: 'AI',

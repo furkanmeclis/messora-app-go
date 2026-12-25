@@ -4,7 +4,7 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
@@ -78,13 +78,17 @@ With **Collect information from customers** on, the AI asks only for the fields 
 
 **Allowed actions** limit what the AI may do: **Create contacts**, **Update contact fields**, **Add tags**, **Assign conversations**, **Add internal notes**, and **Automations it may run**.
 
+### Lookups
+
+Under **Lookups** you choose what the AI may look at while it answers. With **Online store** on, it reads products, prices, stock and the customer's own orders in your connected store ([WooCommerce](/en/help/woocommerce)). It only reads, and it shares an order only with the phone number the order was placed with. Its lookups appear on the conversation's **Activity** tab. A reply that looked something up makes more than one AI request, so it uses more credits.
+
 ### Saying it is an AI
 
 **In the first message** (default), **When asked** or **Never**. With "Never" the panel warns you, because customers may think they are talking to a person.
 
 ### Test console
 
-Try the saved profile with sample messages in the **Test console**. You see the reply, the confidence, the intent, the handoff decision and the collected details. Nothing is sent to a customer.
+Try the saved profile with sample messages in the **Test console**. You see the reply, the confidence, the intent, the handoff decision and the collected details. Nothing is sent to a customer. With lookups on, the console uses sample store data.
 
 ## AI in the inbox
 

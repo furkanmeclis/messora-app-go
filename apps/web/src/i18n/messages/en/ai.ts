@@ -260,6 +260,17 @@ const ai = {
         customAttributes: 'Custom attributes',
         mayCreate: 'May create a contact for an unknown number',
         mayUpdate: 'May update existing contact fields',
+        lookups: 'Lookups',
+        lookupsHint:
+            'What the AI may look up while it answers a customer. It only reads, and it shares an order only with the phone number it was placed with.',
+        lookupGroups: {
+            store: {
+                title: 'Online store',
+                hint: 'Products, prices, stock and the customer’s own orders.',
+            },
+        },
+        lookupsNoStore:
+            'No store is connected yet; the AI starts using it once you connect one.',
         actions: 'Allowed actions',
         actionsHint: 'The AI may only take actions that are allowed here.',
         actionKinds: {

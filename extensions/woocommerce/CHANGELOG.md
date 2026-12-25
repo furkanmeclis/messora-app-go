@@ -1,5 +1,9 @@
 # WooCommerce
 
+## 1.1.1
+
+- The guide explains the store page, the orders beside a conversation and the AI profile's switch. Nothing else changes.
+
 ## 1.1.0
 
 - Products and orders: Messora reads your products and the orders of the last 180 days and keeps them up to date (webhooks and a check every 15 minutes).
