@@ -5031,6 +5031,11 @@ export interface components {
          *     }
          */
         AIDraft: {
+            /**
+             * Format: uuid
+             * @description The AI request that wrote it (see ai-sources).
+             */
+            ai_usage_id?: string;
             body: string;
             /** Format: double */
             confidence: number;
