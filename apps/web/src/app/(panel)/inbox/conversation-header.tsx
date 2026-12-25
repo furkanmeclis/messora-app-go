@@ -342,7 +342,11 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
                             <ChevronDown className="opacity-60" />
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-72 space-y-3">
+                    <PopoverContent
+                        align="start"
+                        className="w-72 space-y-3"
+                        aria-label={t('inbox.ai.mode.label')}
+                    >
                         <div className="text-sm font-medium">
                             {t('inbox.ai.mode.label')}
                         </div>

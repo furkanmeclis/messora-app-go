@@ -168,7 +168,9 @@ function previewText(t: Translate, type: string, body: string): string {
     if (type === 'revoked') return t('inbox.status.revoked');
     const name = type === 'template' ? legacyTemplateName(body) : undefined;
     if (name) return t('inbox.template.listLabel', { name });
-    return body || `[${kindLabel(t, type)}]`;
+    if (body) return body;
+    const kind = kindLabel(t, type);
+    return kind.charAt(0).toLocaleUpperCase() + kind.slice(1);
 }
 
 function inboxHref(query: string, extra: Record<string, string>): string {
@@ -1208,7 +1210,9 @@ function Bubble({
                                             ? t('inbox.status.revoked')
                                             : m.placeholder
                                               ? t('inbox.status.viewInApp')
-                                              : `[${kindLabel(t, m.type)}]`}
+                                              : t('inbox.media.missing', {
+                                                    type: kindLabel(t, m.type),
+                                                })}
                                     </p>
                                 )}
                                 {footer}
@@ -2306,7 +2310,11 @@ function ReplyBox({
                                     <Paperclip />
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent align="start" className="w-80 p-2">
+                            <PopoverContent
+                                align="start"
+                                className="w-80 p-2"
+                                aria-label={t('inbox.reply.attach')}
+                            >
                                 <MediaLibraryPicker
                                     kinds={[
                                         'image',

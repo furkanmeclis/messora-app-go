@@ -73,6 +73,7 @@ import {
 import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
+import { changedFields } from '@/lib/changed-fields';
 import { contactLabel } from '@/lib/contact-label';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type {

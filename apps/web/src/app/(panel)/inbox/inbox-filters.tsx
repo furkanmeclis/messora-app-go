@@ -163,6 +163,7 @@ export function InboxFilters({
                     <PopoverContent
                         align="end"
                         className="w-80 max-w-[calc(100vw-2rem)] space-y-4"
+                        aria-label={t('inbox.filters.button')}
                     >
                         <FilterFields
                             filters={filters}

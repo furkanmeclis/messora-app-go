@@ -332,6 +332,7 @@ export function NotificationCenter({
                 align="end"
                 className="w-[min(24rem,calc(100vw-2rem))] p-0"
                 data-testid="notification-panel"
+                aria-label={t('notifications.title')}
             >
                 <Tabs
                     value={tab}

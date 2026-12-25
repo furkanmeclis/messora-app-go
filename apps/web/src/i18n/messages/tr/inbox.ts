@@ -103,6 +103,7 @@ const inbox: Messages['inbox'] = {
         failed: 'Dosya WhatsApp’tan indirilemedi.',
         downloading: 'Dosya indiriliyor…',
         fromCustomer: 'Müşteriden gelen {type}',
+        missing: 'İçerik gösterilemiyor ({type})',
         voice: 'Sesli mesaj',
         download: 'Dosyayı indir',
     },

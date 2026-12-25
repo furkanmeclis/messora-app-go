@@ -101,6 +101,7 @@ const inbox = {
         failed: 'The file could not be downloaded from WhatsApp.',
         downloading: 'Downloading the file…',
         fromCustomer: '{type} from the customer',
+        missing: 'This content cannot be shown ({type})',
         voice: 'Voice message',
         download: 'Download file',
     },

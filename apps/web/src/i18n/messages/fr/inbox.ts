@@ -105,6 +105,7 @@ const inbox: Messages['inbox'] = {
         failed: 'Le fichier n’a pas pu être téléchargé depuis WhatsApp.',
         downloading: 'Téléchargement du fichier…',
         fromCustomer: '{type} du client',
+        missing: 'Ce contenu ne peut pas être affiché ({type})',
         voice: 'Message vocal',
         download: 'Télécharger le fichier',
     },
