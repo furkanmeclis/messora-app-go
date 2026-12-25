@@ -368,6 +368,8 @@ const campaigns = {
         saveChanges: 'Save changes',
         savedScheduled:
             'Saved. The campaign is still scheduled and goes out on {date}.',
+        resumed: 'Your unfinished campaign was restored.',
+        startOver: 'Start over',
         draftSaved: 'Draft saved.',
         noPhoneNumber: 'No phone number connected',
         notSaved: 'The campaign was not saved',

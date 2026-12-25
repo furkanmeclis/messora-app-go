@@ -63,6 +63,7 @@ const inbox: Messages['inbox'] = {
         loadMore: 'Daha fazla yükle',
         noMatch: 'Eşleşen konuşma yok.',
         searchAll: '“{q}” için bütün konuşmalarda ara',
+        searchMessages: 'Mesajların içinde “{q}” ara',
         filteredOut: 'Seçili filtrelerde “{q}” bulunamadı',
         nobodyWaits: 'Yanıt bekleyen kimse yok',
         draft: 'Taslak:',

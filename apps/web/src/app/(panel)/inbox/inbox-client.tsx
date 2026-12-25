@@ -329,6 +329,25 @@ export function ConversationList({
                                 {t('inbox.filters.clear')}
                             </Link>
                         )}
+                        {search && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-auto max-w-full py-1.5 whitespace-normal"
+                                onClick={() =>
+                                    window.dispatchEvent(
+                                        new CustomEvent(
+                                            'messora:palette-open',
+                                            {
+                                                detail: search,
+                                            },
+                                        ),
+                                    )
+                                }
+                            >
+                                {t('inbox.list.searchMessages', { q: search })}
+                            </Button>
+                        )}
                     </Button>
                 )}
             </Empty>

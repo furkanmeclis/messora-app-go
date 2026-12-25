@@ -833,18 +833,23 @@ export function ReactionMapEditor({
     value,
     canEdit,
     onChange,
+    onlyButtons = false,
 }: {
     campaignId?: string;
     buttons: string[];
     value: Record<string, Reaction>;
     canEdit: boolean;
     onChange?: (v: Record<string, Reaction>) => void;
+    /** Leaves out stored answers the template has no button for. */
+    onlyButtons?: boolean;
 }) {
     const t = useT();
     const { guard } = useReauth();
     const [map, setMap] = useState(value);
     const [pending, startTransition] = useTransition();
-    const keys = Array.from(new Set([...buttons, ...Object.keys(map)]));
+    const keys = Array.from(
+        new Set([...buttons, ...(onlyButtons ? [] : Object.keys(map))]),
+    );
     const set = (k: string, v: string) => {
         const next = { ...map };
         if (v === NONE) delete next[k];

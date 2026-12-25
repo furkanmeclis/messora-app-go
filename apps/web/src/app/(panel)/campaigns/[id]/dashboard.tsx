@@ -49,8 +49,15 @@ import {
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
+import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { formatInZone } from '@/lib/timezone';
-import type { ActionResult, Campaign, CampaignEventItem } from '@/lib/types';
+import { shapeOf, valuesFromParams } from '@/lib/templates';
+import type {
+    ActionResult,
+    Campaign,
+    CampaignEventItem,
+    Template,
+} from '@/lib/types';
 import {
     controlCampaignAction,
     deleteCampaignAction,
@@ -80,6 +87,7 @@ import { RecipientsPanel } from './recipients-panel';
 type Perms = { edit: boolean; start: boolean; pause: boolean; del: boolean };
 
 export function CampaignDashboard({
+    template,
     campaign,
     events,
     sender,
@@ -93,6 +101,8 @@ export function CampaignDashboard({
     names: Record<string, string>;
     /** The linked offer's title. */
     offer?: string;
+    /** The message of a campaign that has not started. */
+    template?: Template;
     campaign: Campaign;
     pauses: CampaignPause[];
     events: CampaignEventItem[];
@@ -272,53 +282,68 @@ export function CampaignDashboard({
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <EngineSummary campaign={c} canChange={perms.start} />
-                    <CampaignProgress
-                        counts={c.counts}
-                        total={c.total_recipients}
-                        label={t('campaigns.dashboard.campaignProgress')}
-                    />
-                    <dl
-                        className="flex flex-wrap gap-px overflow-hidden rounded-xl border bg-border"
-                        data-testid="campaign-counts"
-                    >
-                        <Stat id="recipients" value={s.recipients} />
-                        <Stat id="skipped" value={s.skipped} />
-                        <Stat id="waiting" value={s.waiting} />
-                        <Stat id="sent" value={s.sent} />
-                        <Stat id="delivered" value={s.delivered} />
-                        <Stat id="read" value={s.read} />
-                        <Stat id="failed" value={s.failed} tone="bad" />
-                        {/* States that need no place while nobody is in
+                    {notStarted ? (
+                        <PlannedMessage campaign={c} template={template} />
+                    ) : (
+                        <>
+                            <EngineSummary
+                                campaign={c}
+                                canChange={perms.start}
+                            />
+                            <CampaignProgress
+                                counts={c.counts}
+                                total={c.total_recipients}
+                                label={t(
+                                    'campaigns.dashboard.campaignProgress',
+                                )}
+                            />
+                            <dl
+                                className="flex flex-wrap gap-px overflow-hidden rounded-xl border bg-border"
+                                data-testid="campaign-counts"
+                            >
+                                <Stat id="recipients" value={s.recipients} />
+                                <Stat id="skipped" value={s.skipped} />
+                                <Stat id="waiting" value={s.waiting} />
+                                <Stat id="sent" value={s.sent} />
+                                <Stat id="delivered" value={s.delivered} />
+                                <Stat id="read" value={s.read} />
+                                <Stat id="failed" value={s.failed} tone="bad" />
+                                {/* States that need no place while nobody is in
                             them. */}
-                        <Stat
-                            optional
-                            id="sending"
-                            value={s.inFlight}
-                            help={t('campaigns.dashboard.sendingHelp')}
-                        />
-                        <Stat
-                            optional
-                            id="unknown"
-                            value={s.unknown}
-                            tone="warn"
-                            help={t('campaigns.dashboard.unknownHelp')}
-                        />
-                        <Stat
-                            optional
-                            id="held"
-                            value={s.held}
-                            help={t('campaigns.dashboard.heldHelp')}
-                        />
-                        <Stat
-                            optional
-                            id="deferred"
-                            value={s.deferred}
-                            tone="warn"
-                            help={t('campaigns.dashboard.deferredHelp')}
-                        />
-                        <Stat optional id="cancelled" value={s.cancelled} />
-                    </dl>
+                                <Stat
+                                    optional
+                                    id="sending"
+                                    value={s.inFlight}
+                                    help={t('campaigns.dashboard.sendingHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="unknown"
+                                    value={s.unknown}
+                                    tone="warn"
+                                    help={t('campaigns.dashboard.unknownHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="held"
+                                    value={s.held}
+                                    help={t('campaigns.dashboard.heldHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="deferred"
+                                    value={s.deferred}
+                                    tone="warn"
+                                    help={t('campaigns.dashboard.deferredHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="cancelled"
+                                    value={s.cancelled}
+                                />
+                            </dl>
+                        </>
+                    )}
                     <p className="text-xs text-muted-foreground">
                         {s.failed > 0 &&
                             `${t('campaigns.dashboard.sentNote')} `}
@@ -673,6 +698,33 @@ function Controls({
 }
 
 /** Recipients and cost of starting now, counted when the dialog opens. */
+/** What will be sent, to about how many, while nothing has been sent. */
+function PlannedMessage({
+    campaign: c,
+    template,
+}: {
+    campaign: Campaign;
+    template?: Template;
+}) {
+    const shape = template ? shapeOf(template) : null;
+    const params = shape ? valuesFromParams(c.template_params, shape) : null;
+    return (
+        <div className="grid items-start gap-6 md:grid-cols-2">
+            {template && params && (
+                <WhatsAppPreview
+                    components={template.components}
+                    params={params}
+                    category={template.category}
+                    mediaSrc={params.media?.link ?? shape?.exampleMedia}
+                    mediaName={params.media?.filename}
+                    coupon={params.coupon || undefined}
+                />
+            )}
+            <StartForecast campaign={c} />
+        </div>
+    );
+}
+
 function StartForecast({ campaign: c }: { campaign: Campaign }) {
     const result = useForecast({
         audience: c.audience,

@@ -312,6 +312,7 @@ export function CommandPalette({
     features = [],
     extensions,
     userId = '',
+    initialQuery = '',
 }: {
     open: boolean;
     onOpenChange: (o: boolean) => void;
@@ -319,6 +320,8 @@ export function CommandPalette({
     restricted: boolean;
     /** Plan/programme features that show their own pages (partner). */
     features?: string[];
+    /** What the opening button already asks for. */
+    initialQuery?: string;
     /** The built-in extensions' states (/me tenant.plan.extensions):
      * pages of an extension that is not installed are left out. */
     extensions?: Readonly<Record<string, string>>;
@@ -339,6 +342,7 @@ export function CommandPalette({
         setWasOpen(open);
         if (open) {
             dispatch({ type: 'reset' });
+            if (initialQuery) dispatch({ type: 'query', query: initialQuery });
             setRecent(userId ? readRecent(userId) : []);
         }
     }

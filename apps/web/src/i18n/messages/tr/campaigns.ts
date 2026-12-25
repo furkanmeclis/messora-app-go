@@ -372,6 +372,8 @@ const campaigns: Messages['campaigns'] = {
         saveChanges: 'Değişiklikleri kaydet',
         savedScheduled:
             'Kaydedildi. Kampanya zamanlanmış durumda, {date} tarihinde gönderilecek.',
+        resumed: 'Yarım kalan kampanyanız geri getirildi.',
+        startOver: 'Baştan başla',
         draftSaved: 'Taslak kaydedildi.',
         noPhoneNumber: 'Bağlı telefon numarası yok',
         notSaved: 'Kampanya kaydedilmedi',

@@ -137,6 +137,8 @@ export function Topbar({
     const state = useRealtimeState();
     const { resolvedTheme, setTheme } = useTheme();
     const [palette, setPalette] = useState(false);
+    /** What another page's button searches for. */
+    const [asked, setAsked] = useState('');
     const [feed, setFeed] = useState<FeedItem[]>([]);
     const [now, setNow] = useState(() => Date.now());
     const section = activeNav(pathname);
@@ -146,11 +148,15 @@ export function Topbar({
         const onKey = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
+                setAsked('');
                 setPalette((o) => !o);
             }
         };
         window.addEventListener('keydown', onKey);
-        const openPalette = () => setPalette(true);
+        const openPalette = (e: Event) => {
+            setAsked((e as CustomEvent<string | null>).detail ?? '');
+            setPalette(true);
+        };
         window.addEventListener('messora:palette-open', openPalette);
         const tick = setInterval(() => setNow(Date.now()), 30_000);
         return () => {
@@ -273,7 +279,10 @@ export function Topbar({
 
                 <button
                     type="button"
-                    onClick={() => setPalette(true)}
+                    onClick={() => {
+                        setAsked('');
+                        setPalette(true);
+                    }}
                     className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-xl border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted @2xl:flex"
                 >
                     <Search className="size-4" />
@@ -287,7 +296,10 @@ export function Topbar({
                     <button
                         type="button"
                         aria-label={t('topbar.search')}
-                        onClick={() => setPalette(true)}
+                        onClick={() => {
+                            setAsked('');
+                            setPalette(true);
+                        }}
                         className={cn(iconButton, '@2xl:hidden')}
                     >
                         <Search className="size-4" />
@@ -396,6 +408,7 @@ export function Topbar({
 
             <CommandPalette
                 open={palette}
+                initialQuery={asked}
                 onOpenChange={setPalette}
                 permissions={permissions}
                 restricted={restricted}

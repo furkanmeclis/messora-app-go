@@ -63,6 +63,7 @@ const inbox: Messages['inbox'] = {
         loadMore: 'Mehr laden',
         noMatch: 'Kein passendes Gespräch.',
         searchAll: 'In allen Konversationen nach „{q}“ suchen',
+        searchMessages: 'In Nachrichten nach „{q}“ suchen',
         filteredOut: 'Mit diesen Filtern kein Treffer für „{q}“',
         nobodyWaits: 'Niemand wartet auf eine Antwort',
         draft: 'Entwurf:',

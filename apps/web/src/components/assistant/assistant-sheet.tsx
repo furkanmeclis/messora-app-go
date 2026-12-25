@@ -35,7 +35,11 @@ export function AssistantSheet({
     const router = useRouter();
     const path = usePathname();
     const onPage = path === '/assistant';
-    const beside = useBeside();
+    // The inbox shows a list, a chat and the customer: there the panel only
+    // stays open beside them on very wide screens.
+    const wide = useBeside(1700);
+    const desktop = useBeside();
+    const beside = path.startsWith('/inbox') ? wide : desktop;
     const [pinned, setPinned] = useStoredFlag('messora:assistant-open', false);
     const [covering, setCovering] = useState(false);
     const [prompt, setPrompt] = useState<string | null>(null);
@@ -43,8 +47,7 @@ export function AssistantSheet({
     // page loads with it open.
     const [asked, setAsked] = useState(false);
     const [el, setEl] = useState<HTMLElement | null>(null);
-    // The inbox shows a list, a chat and the customer: too much to squeeze.
-    useDock('assistant', el, true, path.startsWith('/inbox') ? 960 : undefined);
+    useDock('assistant', el, true);
 
     // The full page has the assistant already.
     const open = !locked && !onPage && (beside ? pinned : covering);

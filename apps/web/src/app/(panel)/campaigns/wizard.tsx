@@ -6,7 +6,7 @@ import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Check, Info, Users } from 'lucide-react';
+import { AlertCircle, Check, Info, Users, History } from 'lucide-react';
 import { toast } from 'sonner';
 import { newIdempotencyKey } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
@@ -74,6 +74,7 @@ import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
 import { changedFields } from '@/lib/changed-fields';
+import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
 import { contactLabel } from '@/lib/contact-label';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type {
@@ -386,18 +387,45 @@ function Wizard({
             data.offers?.find((o) => o.id === initialOffer),
             initialAudience,
         );
-        return followUp
-            ? { ...init, template: '', params: emptyValues() }
-            : init;
+        if (followUp)
+            return {
+                ...init,
+                template: '',
+                params: emptyValues(),
+                reactionMap: {},
+            };
+        return startAtReview ? { ...init, when: 'schedule' as const } : init;
     });
     /** What is stored (or was opened): leaving with other values asks. */
     const [clean, setClean] = useState(() => JSON.stringify(s));
     useUnsaved(JSON.stringify(s) !== clean);
+    /** A campaign begun in this tab and left before it was saved. */
+    const [resumed, setResumed] = useState(false);
     const [step, setStep] = useState(startAtReview ? STEPS.length - 1 : 0);
     const [savedId, setSavedId] = useState<string | null>(campaign?.id ?? null);
     /** The state this page shows: a colleague's newer one is not started. */
     const [seen, setSeen] = useState(campaign?.updated_at);
     const scheduled = campaign?.status === 'scheduled';
+    const preset =
+        !!campaign ||
+        !!initialTemplate ||
+        !!initialContacts?.length ||
+        !!initialOffer ||
+        !!initialAudience;
+    useEffect(() => {
+        if (preset) return;
+        const kept = readCampaignDraft<State>(data.memberId);
+        if (!kept) return;
+        /* eslint-disable react-hooks/set-state-in-effect -- the tab's storage is not there while rendering on the server */
+        setS((v) => ({ ...v, ...kept }));
+        setResumed(true);
+        /* eslint-enable react-hooks/set-state-in-effect */
+    }, [preset, data.memberId]);
+    useEffect(() => {
+        if (savedId) return;
+        const now = JSON.stringify(s);
+        if (now !== clean) writeCampaignDraft(data.memberId, s);
+    }, [s, clean, savedId, data.memberId]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<Failure | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
@@ -647,7 +675,12 @@ function Wizard({
             audience,
             window_size: s.windowSize ? Number(s.windowSize) : 0,
             priority: s.priority,
-            reaction_map: s.reactionMap,
+            // Another template has other buttons.
+            reaction_map: Object.fromEntries(
+                Object.entries(s.reactionMap).filter(([k]) =>
+                    quickRepliesOf(template).includes(k),
+                ),
+            ),
             ...(s.maxMps
                 ? { max_mps: Number(s.maxMps) }
                 : savedId
@@ -731,6 +764,7 @@ function Wizard({
         setSeen(r.data.updated_at);
         if (!savedId) {
             setSavedId(r.data.id);
+            writeCampaignDraft(data.memberId, null);
             // Later saves edit this draft instead of creating another one.
             window.history.replaceState(
                 null,
@@ -745,12 +779,37 @@ function Wizard({
         startTransition(async () => {
             setFailure(null);
             const done = await save();
+            // A planned campaign keeps the time shown on this page.
+            const moved =
+                done &&
+                scheduled &&
+                data.canStart &&
+                s.when === 'schedule' &&
+                campaign?.scheduled_at &&
+                s.scheduledAt !==
+                    utcToZoned(campaign.scheduled_at, data.timezone)
+                    ? zonedToUtc(s.scheduledAt, data.timezone)
+                    : null;
+            if (done && moved) {
+                const r = await guard(() =>
+                    startCampaignAction(
+                        done.id,
+                        moved.toISOString(),
+                        newIdempotencyKey(),
+                        done.seen,
+                    ),
+                );
+                if (!r.ok) {
+                    showFailure(r);
+                    return;
+                }
+            }
             if (done) {
                 toast.success(
                     scheduled && campaign?.scheduled_at
                         ? t('campaigns.wizard.savedScheduled', {
                               date: formatInZone(
-                                  new Date(campaign.scheduled_at),
+                                  moved ?? new Date(campaign.scheduled_at),
                                   data.timezone,
                                   intlLocale(locale),
                               ),
@@ -915,6 +974,30 @@ function Wizard({
                     ))}
                 </ol>
             </nav>
+
+            {resumed && !savedId && (
+                <Alert data-testid="wizard-resumed">
+                    <History />
+                    <AlertTitle>{t('campaigns.wizard.resumed')}</AlertTitle>
+                    <AlertDescription>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="mt-1"
+                            onClick={() => {
+                                writeCampaignDraft(data.memberId, null);
+                                setS(JSON.parse(clean) as State);
+                                setResumed(false);
+                                setErrors({});
+                                goTo(0);
+                            }}
+                        >
+                            {t('campaigns.wizard.startOver')}
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            )}
 
             {failure &&
                 (failure.code !== 'VALIDATION_ERROR' ||
@@ -1570,6 +1653,8 @@ function Wizard({
 
                             {template && (
                                 <ReactionMapEditor
+                                    key={s.template}
+                                    onlyButtons
                                     buttons={quickRepliesOf(template)}
                                     value={s.reactionMap}
                                     canEdit

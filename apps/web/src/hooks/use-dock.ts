@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 /**
  * Panels that sit beside the page (side drawers, the pinned assistant)
@@ -86,17 +86,23 @@ export function useDock(
     }, [dock, el, active, min]);
 }
 
-function subscribe(onChange: () => void) {
-    const mql = window.matchMedia(BESIDE_QUERY);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-}
-
 /** True where panels open beside the page. Server render assumes so. */
-export function useBeside(): boolean {
+export function useBeside(
+    /** Another window width (px) for pages that need more room. */
+    from?: number,
+): boolean {
+    const query = from ? `(min-width: ${from}px)` : BESIDE_QUERY;
+    const subscribe = useCallback(
+        (onChange: () => void) => {
+            const mql = window.matchMedia(query);
+            mql.addEventListener('change', onChange);
+            return () => mql.removeEventListener('change', onChange);
+        },
+        [query],
+    );
     return useSyncExternalStore(
         subscribe,
-        () => window.matchMedia(BESIDE_QUERY).matches,
+        () => window.matchMedia(query).matches,
         () => true,
     );
 }

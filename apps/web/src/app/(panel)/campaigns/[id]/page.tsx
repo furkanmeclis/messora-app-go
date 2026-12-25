@@ -4,6 +4,7 @@ import { api, ApiError } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import { getT } from '@/i18n/server';
 import type {
+    Template,
     Campaign,
     CampaignEventItem,
     Offer,
@@ -80,6 +81,17 @@ export default async function CampaignPage({
             campaign.offer_id && `/offers/${campaign.offer_id}`,
         ),
     ]);
+    const planned =
+        campaign.status === 'draft' || campaign.status === 'scheduled';
+    const templates = planned
+        ? await named<Template[]>('templates.read', '/templates')
+        : undefined;
+    const template = templates?.find(
+        (x) =>
+            x.name === campaign.template_name &&
+            x.language === campaign.template_language &&
+            (!sender || x.account_id === sender.account_id),
+    );
     const source = [...(items ?? []), ...(previous ? [previous] : [])].find(
         (x) =>
             x.id ===
@@ -94,6 +106,7 @@ export default async function CampaignPage({
             campaign={campaign}
             names={source ? { [source.id]: source.name } : {}}
             offer={offer?.title}
+            template={template}
             pauses={pauses}
             events={events}
             sender={sender?.display_phone_number}

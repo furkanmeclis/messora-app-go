@@ -427,6 +427,8 @@ export function NoteComposer({
             )}
             <Textarea
                 id="conversation-note"
+                // Opened by a click on the tab: what is typed next is the note.
+                autoFocus
                 ref={box}
                 aria-autocomplete="list"
                 aria-controls={people.length > 0 ? 'mention-list' : undefined}

@@ -61,6 +61,7 @@ const inbox = {
         loadMore: 'Load more',
         noMatch: 'No conversation matches.',
         searchAll: 'Search all conversations for “{q}”',
+        searchMessages: 'Search messages for “{q}”',
         filteredOut: 'No match for “{q}” with these filters',
         nobodyWaits: 'Nobody is waiting for a reply',
         draft: 'Draft:',

@@ -376,6 +376,8 @@ const campaigns: Messages['campaigns'] = {
         saveChanges: 'Änderungen speichern',
         savedScheduled:
             'Gespeichert. Die Kampagne bleibt geplant und wird am {date} gesendet.',
+        resumed: 'Ihre angefangene Kampagne wurde wiederhergestellt.',
+        startOver: 'Neu beginnen',
         draftSaved: 'Entwurf gespeichert.',
         noPhoneNumber: 'Keine Telefonnummer verbunden',
         notSaved: 'Die Kampagne wurde nicht gespeichert',
