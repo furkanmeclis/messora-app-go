@@ -182,9 +182,15 @@ test('templates and campaigns start empty; the wizard needs a phone number', asy
     ).toBeVisible();
     if (count('SELECT count(*) FROM message_templates') === 0) {
         await expect(page.getByText('No templates yet')).toBeVisible();
+        // Nothing to filter yet: the filters come with the first template.
+        await expect(
+            page.getByRole('combobox', { name: 'Status' }),
+        ).toHaveCount(0);
+        await page.goto('/templates?status=REJECTED');
+    } else {
+        await page.getByRole('combobox', { name: 'Status' }).click();
+        await page.getByRole('option', { name: 'Rejected' }).click();
     }
-    await page.getByRole('combobox', { name: 'Status' }).click();
-    await page.getByRole('option', { name: 'Rejected' }).click();
     await expect(page).toHaveURL(/status=REJECTED/);
     if (
         count(
