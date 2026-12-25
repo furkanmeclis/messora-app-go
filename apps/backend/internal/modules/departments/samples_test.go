@@ -11,7 +11,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -127,6 +129,30 @@ func needs(t *testing.T, programs ...string) {
 	}
 }
 
+// samplePort is the last port given to a sample service. They come from below
+// the range the system hands out by itself (Linux from 32768, macOS from
+// 49152): a port from there could go to another test's server between
+// choosing it and the service listening on it.
+var samplePort atomic.Int64
+
+func init() { samplePort.Store(int64(20000 + os.Getpid()%10000)) }
+
+// sampleAddr returns a free address no other test is given.
+func sampleAddr(t *testing.T) string {
+	t.Helper()
+	var err error
+	for range 50 {
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(int(samplePort.Add(1))))
+		var l net.Listener
+		if l, err = net.Listen("tcp", addr); err == nil {
+			_ = l.Close()
+			return addr
+		}
+	}
+	t.Fatalf("no free port for a sample service: %v", err)
+	return ""
+}
+
 // startSample runs a sample service and returns its address.
 func startSample(t *testing.T, mode, file, api string) string {
 	t.Helper()
@@ -137,12 +163,7 @@ func startSample(t *testing.T, mode, file, api string) string {
 	if err := os.WriteFile(filepath.Join(dir, file), []byte(src), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	_ = l.Close()
+	addr := sampleAddr(t)
 	_, port, _ := net.SplitHostPort(addr)
 
 	args := []string{file}
