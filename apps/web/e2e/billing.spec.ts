@@ -224,7 +224,7 @@ test('a read-only company sees the banner', async ({ page, browser }) => {
         .getByRole('alertdialog')
         .getByRole('button', { name: 'Apply' })
         .click();
-    await expect(page.getByText('Done.')).toBeVisible();
+    await expect(page.getByText('Done.', { exact: true })).toBeVisible();
 
     const tenant = await (await browser.newContext()).newPage();
     await signIn(tenant);
