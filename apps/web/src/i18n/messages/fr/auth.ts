@@ -174,6 +174,7 @@ const auth: Messages['auth'] = {
             'Cette adresse est déjà vérifiée. Vous pouvez vous connecter.',
     },
     invite: {
+        code: 'Code (application d’authentification ou code de récupération)',
         metaTitle: 'Accepter l’invitation',
         title: 'Rejoindre Messora',
         titleWorkspace: 'Rejoindre {workspace}',

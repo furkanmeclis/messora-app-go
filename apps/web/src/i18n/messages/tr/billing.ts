@@ -35,8 +35,22 @@ const billing: Messages['billing'] = {
         priceUntaxed: '{price} / {per}',
         stopTrial:
             'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur, verileriniz korunur.',
-        stopPaid:
-            'Aboneliği bırakmak için otomatik yenilemeyi kapatın ve yenilemeyi ödemeyin. Çalışma alanı ödenen dönem ve ek süre bitene kadar çalışır, sonra salt okunur olur; verileriniz korunur.',
+    },
+    end: {
+        button: 'Aboneliği iptal et',
+        title: 'Abonelik iptal edilsin mi?',
+        keep: 'Aboneliği sürdür',
+        until: '{end} tarihine kadar her şey olduğu gibi çalışır. Yeni bir ödeme alınmaz.',
+        dates: 'Çalışma alanınız {readOnly} tarihinde salt okunur olur.',
+        datesGrace:
+            'Ardından ek süre başlar; çalışma alanınız {readOnly} tarihinde salt okunur olur.',
+        data: 'Bundan sonra gönderim ve yeni kayıt durur; verilerinizi en az 30 gün daha görüntüleyebilir ve dışa aktarabilirsiniz.',
+        back: 'Abonelik sona erene kadar iptali geri alabilirsiniz.',
+        ending: 'Aboneliğiniz iptal edildi ve {end} tarihinde sona eriyor.',
+        undo: 'İptali geri al',
+        ownerOnly: 'Aboneliği yalnızca çalışma alanının sahibi iptal edebilir.',
+        done: 'Abonelik iptal edildi. Onay e-postası gönderildi.',
+        undone: 'İptal geri alındı; aboneliğiniz devam ediyor.',
     },
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
@@ -177,6 +191,7 @@ const billing: Messages['billing'] = {
             'Resmî fatura ödemenizden sonra düzenlenir. Hazır olunca buradan indirebilirsiniz.',
     },
     banner: {
+        ending: 'Aboneliğiniz iptal edildi ve {date} tarihinde sona eriyor.',
         readOnly:
             'Çalışma alanı salt okunur: abonelik ödenene kadar gönderim ve yeni kayıt oluşturma duraklatıldı.',
         pastDue: 'Yenileme ödenmedi: ek süre {date} tarihinde bitiyor.',
@@ -351,6 +366,7 @@ const billing: Messages['billing'] = {
         tenant: {
             title: 'Faturalama',
             profile: 'Fatura bilgileri',
+            cancelled: 'İptal edildi: {date}',
             noProfile: 'Henüz fatura bilgisi yok.',
             payments: 'Ödemeler',
             entries: 'Hesap alacağı',

@@ -37,6 +37,7 @@ export default async function BillingSettingsPage() {
                     invoices={invoices}
                     redemptions={redemptions}
                     canManage={can(me, 'settings.update') && !me.support}
+                    isOwner={me.user.role.key === 'owner' && !me.support}
                     region={region.country}
                 />
             </div>

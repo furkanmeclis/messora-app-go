@@ -10,7 +10,7 @@ import type { ActionResult, Schemas } from '@/lib/types';
 
 /*
  * Server actions of the platform admins page: add and remove a platform
- * admin, each with a reason and a current code from the acting admin's
+ * admin, let one reset two-factor sign-in, each with a reason and a current code from the acting admin's
  * authenticator app.
  */
 
@@ -74,6 +74,23 @@ export async function revokePlatformAdminAction(
             method: 'POST',
             body: { reason: reason.trim(), code },
         }).then(() => undefined),
+    );
+    if (r.ok) refresh();
+    return r;
+}
+
+/** Gives or takes the permission to reset two-factor sign-in. */
+export async function setResetPermissionAction(
+    id: string,
+    allowed: boolean,
+    reason: string,
+    code: string,
+): Promise<ActionResult> {
+    const r = await runAction(() =>
+        papi(
+            `/platform/admins/${encodeURIComponent(id)}/two-factor-reset-permission`,
+            { method: 'PUT', body: { allowed, reason: reason.trim(), code } },
+        ).then(() => undefined),
     );
     if (r.ok) refresh();
     return r;

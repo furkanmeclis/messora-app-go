@@ -8,6 +8,33 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Cancel the subscription in the panel** (docs/BILLING.md "Cancelling"): an
+  owner sees the end date, the grace period and what happens to the data, then
+  confirms; until the end everything works and the cancellation can be taken
+  back. E-mails for each step, both audit logs, shown in the admin panel.
+- **E-mails about two-factor sign-in** (docs/SECURITY.md): turned on or off, a
+  recovery code used, recovery codes renewed, a passkey added or removed, with
+  the time and the device.
+- **Support can reset two-factor sign-in** of a person who lost their device
+  (docs/SECURITY.md): a permission of its own, the admin's own code, a reason
+  and a note of the identity check; never for platform admins. The person is
+  told, signed out everywhere and chooses a new password by e-mail.
+- **Export of one person's data** (docs/OPERATIONS.md "One person's data") in
+  Settings → Data and privacy: a readable report and a JSON file, with a link
+  that expires.
+- **The admin panel says what is not set up** (docs/OPERATIONS.md "Missing
+  setup"): AI key, alert recipients, backup check and company details, instead
+  of "Everything works".
+- **Warnings for notification providers** (docs/PARTNERS.md "Warnings"): low
+  credits and failed sends, in the panel and by e-mail, with thresholds of
+  their own.
+- **The trial has the limits of the plan chosen on the website**
+  (docs/BILLING.md). Without one, or with a plan that is not offered to the
+  public, it stays Growth.
+- **Account e-mails come from Messora** (docs/EMAIL.md "Sender"): password
+  resets, address confirmations, sign-in and security notices, also where a
+  company has its own sender name. A changed e-mail address is told to the
+  former one.
 - **AI knowledge base** (docs/KNOWLEDGE.md), a free Market extension for
   workspaces with AI agents: add websites (one page or a whole site, with a
   preview), PDF, DOCX, TXT and MD files, and questions with answers, typed or

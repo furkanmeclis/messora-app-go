@@ -106,6 +106,7 @@ export function OAuthButtons({
     next,
     workspace,
     invite,
+    plan,
     attribution,
 }: {
     providers: Provider[];
@@ -114,6 +115,8 @@ export function OAuthButtons({
     workspace?: string;
     /** The sign-up link's invitation code, kept through the provider. */
     invite?: string;
+    /** The plan chosen on the website, kept the same way. */
+    plan?: string;
     /** How the person reached the sign-up, kept the same way. */
     attribution?: SignupAttribution;
 }) {
@@ -126,6 +129,7 @@ export function OAuthButtons({
                 if (next) q.set('next', next);
                 if (workspace) q.set('workspace', workspace);
                 if (invite) q.set('invite', invite);
+                if (plan) q.set('plan', plan);
                 if (attribution)
                     q.set('attribution', JSON.stringify(attribution));
                 if (p === 'apple')

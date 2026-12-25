@@ -170,6 +170,7 @@ const auth: Messages['auth'] = {
         alreadyBody: 'Esta dirección ya está verificada. Puede iniciar sesión.',
     },
     invite: {
+        code: 'Código (aplicación de autenticación o código de recuperación)',
         metaTitle: 'Aceptar invitación',
         title: 'Únase a Messora',
         titleWorkspace: 'Únase a {workspace}',

@@ -107,6 +107,21 @@ const privacy: Messages['privacy'] = {
         warning:
             'Güvenli bir yerde saklayın. Dosyaya ve bu şifreye birlikte sahip olan herkes firmanızın verilerini okuyabilir.',
     },
+    person: {
+        title: 'Bir kişinin verileri',
+        description:
+            'Bir müşteriniz kendi verilerini istediğinde: profil, özel alanlar, etiketler, notlar, izin geçmişi, siparişler, talepler, kampanyalar ve mesajlar. Dosyada okunabilir bir rapor ve makineyle okunabilir bir JSON dosyası bulunur.',
+        review: 'Dosya şifresizdir ve ekibinizin iç notlarını da içerir. Kişiye göndermeden önce gözden geçirin.',
+        search: 'Kişi',
+        searchHint: 'Ad veya telefon numarasıyla arayın.',
+        change: 'Başka bir kişi seç',
+        start: 'Verileri dışa aktar',
+        started: 'Dosya hazırlanıyor. Hazır olunca burada indirebilirsiniz.',
+        asked: 'İstendi: {date}',
+        expires: 'Bağlantı {date} tarihine kadar geçerli',
+        downloads: '{count} kez indirildi',
+        deleted: 'Silinmiş kişi',
+    },
     download: 'İndir',
     cancel: {
         button: 'Talebi iptal et',

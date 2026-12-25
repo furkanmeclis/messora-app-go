@@ -456,5 +456,10 @@ func (s *Service) OnMessageState(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if err != nil {
 		return err
 	}
+	if state == "failed" {
+		if err := s.warnFailed(ctx, tx, q); err != nil {
+			return err
+		}
+	}
 	return emitMessage(ctx, tx, m, marked, state)
 }

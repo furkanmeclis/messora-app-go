@@ -153,6 +153,17 @@ func (q *Queries) CountSessionsFrom(ctx context.Context, arg CountSessionsFromPa
 	return i, err
 }
 
+const countUnusedRecoveryCodes = `-- name: CountUnusedRecoveryCodes :one
+SELECT count(*) FROM user_recovery_codes WHERE user_id = $1 AND used_at IS NULL
+`
+
+func (q *Queries) CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnusedRecoveryCodes, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createApiKey = `-- name: CreateApiKey :one
 
 INSERT INTO api_keys (name, prefix, key_hash, scopes, created_by, expires_at)
@@ -347,7 +358,7 @@ const createUser = `-- name: CreateUser :one
 
 INSERT INTO users (email, name, password_hash, locale, timezone, email_verified_at, country)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country
+RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country, platform_mfa_reset, mfa_setup_required_at, email_changed_at
 `
 
 type CreateUserParams struct {
@@ -392,6 +403,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
 		&i.Country,
+		&i.PlatformMfaReset,
+		&i.MfaSetupRequiredAt,
+		&i.EmailChangedAt,
 	)
 	return i, err
 }
@@ -592,7 +606,7 @@ func (q *Queries) GetRoleByKey(ctx context.Context, key string) (Role, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country FROM users WHERE email = $1
+SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country, platform_mfa_reset, mfa_setup_required_at, email_changed_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -618,12 +632,15 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
 		&i.Country,
+		&i.PlatformMfaReset,
+		&i.MfaSetupRequiredAt,
+		&i.EmailChangedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country FROM users WHERE id = $1
+SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country, platform_mfa_reset, mfa_setup_required_at, email_changed_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -649,12 +666,15 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
 		&i.Country,
+		&i.PlatformMfaReset,
+		&i.MfaSetupRequiredAt,
+		&i.EmailChangedAt,
 	)
 	return i, err
 }
 
 const getUserForUpdate = `-- name: GetUserForUpdate :one
-SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country FROM users WHERE id = $1 FOR UPDATE
+SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country, platform_mfa_reset, mfa_setup_required_at, email_changed_at FROM users WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetUserForUpdate(ctx context.Context, id uuid.UUID) (User, error) {
@@ -680,6 +700,9 @@ func (q *Queries) GetUserForUpdate(ctx context.Context, id uuid.UUID) (User, err
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
 		&i.Country,
+		&i.PlatformMfaReset,
+		&i.MfaSetupRequiredAt,
+		&i.EmailChangedAt,
 	)
 	return i, err
 }
@@ -1105,6 +1128,21 @@ func (q *Queries) RecordLoginSuccess(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const rehashPassword = `-- name: RehashPassword :exec
+UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2
+`
+
+type RehashPasswordParams struct {
+	PasswordHash string
+	ID           uuid.UUID
+}
+
+// The same password with newer hash parameters.
+func (q *Queries) RehashPassword(ctx context.Context, arg RehashPasswordParams) error {
+	_, err := q.db.Exec(ctx, rehashPassword, arg.PasswordHash, arg.ID)
+	return err
+}
+
 const releaseIdempotencyKey = `-- name: ReleaseIdempotencyKey :exec
 DELETE FROM idempotency_keys WHERE principal = $1 AND key = $2 AND status = 'in_progress'
 `
@@ -1234,7 +1272,8 @@ func (q *Queries) SetMembershipStatus(ctx context.Context, arg SetMembershipStat
 }
 
 const setTotpSecret = `-- name: SetTotpSecret :exec
-UPDATE users SET totp_secret_enc = $1, totp_confirmed_at = $2, updated_at = now()
+UPDATE users SET totp_secret_enc = $1, totp_confirmed_at = $2,
+    mfa_setup_required_at = CASE WHEN $2::timestamptz IS NULL THEN mfa_setup_required_at END, updated_at = now()
 WHERE id = $3
 `
 
@@ -1244,6 +1283,7 @@ type SetTotpSecretParams struct {
 	ID              uuid.UUID
 }
 
+// Confirming it is the set-up a reset by support asked for.
 func (q *Queries) SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error {
 	_, err := q.db.Exec(ctx, setTotpSecret, arg.TotpSecretEnc, arg.TotpConfirmedAt, arg.ID)
 	return err
@@ -1291,7 +1331,7 @@ UPDATE users SET
     country = coalesce($4, country),
     updated_at = now()
 WHERE id = $5
-RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country
+RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country, platform_mfa_reset, mfa_setup_required_at, email_changed_at
 `
 
 type UpdateProfileParams struct {
@@ -1331,12 +1371,15 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
 		&i.Country,
+		&i.PlatformMfaReset,
+		&i.MfaSetupRequiredAt,
+		&i.EmailChangedAt,
 	)
 	return i, err
 }
 
 const updateUserEmail = `-- name: UpdateUserEmail :exec
-UPDATE users SET email = $1, email_verified_at = now(), updated_at = now() WHERE id = $2
+UPDATE users SET email = $1, email_verified_at = now(), email_changed_at = now(), updated_at = now() WHERE id = $2
 `
 
 type UpdateUserEmailParams struct {

@@ -4,7 +4,7 @@ seoTitle: "Account security and two-factor | Messora"
 description: "Protect your Messora account: your password, two-factor authentication, recovery codes, passkeys, linked accounts, active sessions and sign-in alerts."
 category: "account"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-25
 howto:
   name: "How to turn on two-factor authentication for a Messora account"
   steps:
@@ -15,7 +15,7 @@ howto:
     - "Save the recovery codes shown in a safe place and click I saved them."
 faq:
   - q: "I lost my phone. How do I sign in?"
-    a: "Use one of the recovery codes you got when you turned on two-factor authentication; each code works once. After signing in, get new recovery codes on the Security page and set up your authenticator app again."
+    a: "Use one of the recovery codes you got when you turned on two-factor authentication; each code works once. After signing in, get new recovery codes on the Security page and set up your authenticator app again. If you have lost the codes too, write to Messora support: once we have checked your identity, we can reset two-factor authentication."
   - q: "If I add a passkey, do I still need to enter a code?"
     a: "No. Signing in with a passkey counts as two-factor authentication, so no code is asked. Your authenticator app can stay as a recovery method."
   - q: "I think someone signed in to my account from somewhere I don't know. What should I do?"
@@ -51,6 +51,10 @@ With two-factor authentication on, signing in also asks for a code from an authe
 
 To turn two-factor authentication off, click **Turn off**. Sensitive actions such as turning it off or getting new recovery codes open the **Confirm it is you** dialog, where you enter your password or a code from your authenticator app. The confirmation stays valid for 10 minutes.
 
+### If you lose your device and your recovery codes
+
+Write to Messora support. We check your identity in another way than the message you sent, then reset two-factor authentication. You get an e-mail about it, you are signed out on every device and your passkeys are removed. With the link in a second e-mail you choose a new password; after signing in, set up two-factor authentication again. Support never asks you for a password or a code.
+
 ## Passkeys
 
 A passkey lets you sign in with your fingerprint, face or device PIN, with no password and no code. A passkey counts as two-factor authentication.
@@ -59,7 +63,7 @@ A passkey lets you sign in with your fingerprint, face or device PIN, with no pa
 2. Confirm in your browser's or device's prompt.
 3. Type a name you will recognise in **Device name** (for example MacBook, iPhone) and click **Save**.
 
-The list shows when each passkey was added and last used; manage them with **Rename** and **Remove**. On the sign-in screen, use the **Use a passkey** button. When a new sign-in method is added, a security notice is sent to your account's e-mail address.
+The list shows when each passkey was added and last used; manage them with **Rename** and **Remove**. On the sign-in screen, use the **Use a passkey** button. When a passkey is added or removed, a security notice is sent to your account's e-mail address.
 
 > **Note:** Passkeys work at the Messora addresses (`app.messora.tech` and your company's Messora sub-domain), not on custom domains. There you sign in with your password and authenticator app.
 
@@ -80,6 +84,10 @@ The **Active sessions** card lists the devices currently signed in to your accou
 - To sign out everywhere except the device you are using, click **Sign out all other sessions**.
 
 How long sessions stay open is set by your workspace's administrators (**Settings** → **Two-factor and sessions**).
+
+## Security e-mails
+
+Messora sends you an e-mail when two-factor authentication is turned on or off, when a recovery code is used, when recovery codes are renewed and when a passkey is added or removed. It gives the time, the IP address and the approximate device, never a code or password. If it was not you, change your password and sign out the other sessions. E-mails about your account always come from the sender name **Messora**, even if your company uses its own sender name.
 
 ## Sign-in alerts
 

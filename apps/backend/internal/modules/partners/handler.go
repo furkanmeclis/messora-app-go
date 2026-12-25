@@ -259,11 +259,17 @@ func (h *Handler) GetPartnerSettings(w http.ResponseWriter, r *http.Request) {
 
 // UpdatePartnerSettings implements api.ServerInterface.
 func (h *Handler) UpdatePartnerSettings(w http.ResponseWriter, r *http.Request) {
-	req, ok := decode[api.PartnerSettings](h, w, r)
+	req, ok := decode[api.UpdatePartnerSettings](h, w, r)
 	if !ok {
 		return
 	}
 	v, err := h.svc.UpdateSettings(r.Context(), req)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPartnerWarnings implements api.ServerInterface.
+func (h *Handler) GetPartnerWarnings(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Warnings(r.Context())
 	respond(h, w, r, http.StatusOK, v, err)
 }
 

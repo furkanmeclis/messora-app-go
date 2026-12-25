@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>{{t "title"}}</title>
+<style>
+:root{color-scheme:light dark}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:56rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+h1{font-size:1.5rem;margin:0 0 .25rem}
+h2{font-size:1.1rem;margin:2rem 0 .5rem;border-bottom:1px solid #8886;padding-bottom:.25rem}
+dl{display:grid;grid-template-columns:minmax(8rem,14rem) 1fr;gap:.25rem 1rem;margin:0}
+dt,.muted{opacity:.7}
+dd{margin:0;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0}
+li{padding:.5rem 0;border-bottom:1px solid #8883;break-inside:avoid}
+p{margin:.15rem 0;overflow-wrap:anywhere}
+.text{white-space:pre-wrap}
+.muted{font-size:.85rem}
+@media (max-width:34rem){dl{grid-template-columns:1fr}dd{margin-bottom:.5rem}}
+</style>
+</head>
+<body>
+<h1>{{t "title"}}</h1>
+<p>{{intro}}</p>
+<p class="muted">{{t "generated"}}: {{at .GeneratedAt}}</p>
+<p class="muted">{{t "machine"}}</p>
+
+<h2>{{t "person"}}</h2>
+<dl>
+{{with .Person}}
+<dt>{{t "name"}}</dt><dd>{{or .Name "–"}}</dd>
+<dt>{{t "profile"}}</dt><dd>{{or .ProfileName "–"}}</dd>
+{{if .AddressBookName}}<dt>{{t "addressbook"}}</dt><dd>{{.AddressBookName}}</dd>{{end}}
+<dt>{{t "phone"}}</dt><dd>{{if .Phone}}{{.Phone}}{{else}}–{{end}}</dd>
+<dt>{{t "email"}}</dt><dd>{{if .Email}}{{.Email}}{{else}}–{{end}}</dd>
+<dt>{{t "created"}}</dt><dd>{{at .CreatedAt}}</dd>
+<dt>{{t "lastinbound"}}</dt><dd>{{at .LastInboundAt}}</dd>
+<dt>{{t "marketing"}}</dt><dd>{{v "consent" .Marketing}}</dd>
+<dt>{{t "service"}}</dt><dd>{{v "consent" .Service}}</dd>
+{{end}}
+<dt>{{t "tags"}}</dt><dd>{{range $i, $x := .Tags}}{{if $i}}, {{end}}{{$x}}{{else}}–{{end}}</dd>
+<dt>{{t "groups"}}</dt><dd>{{range $i, $x := .Groups}}{{if $i}}, {{end}}{{$x}}{{else}}–{{end}}</dd>
+</dl>
+
+<h2>{{t "fields"}}</h2>
+{{if .Person.Fields}}<dl>{{range $k, $x := .Person.Fields}}<dt>{{$k}}</dt><dd>{{$x}}</dd>{{end}}</dl>{{else}}<p class="muted">{{t "none"}}</p>{{end}}
+
+{{if .Identities}}<h2>{{t "identities"}}</h2>
+<dl>{{range .Identities}}<dt>{{.Kind}}</dt><dd>{{.Value}} <span class="muted">{{at .CreatedAt}}</span></dd>{{end}}</dl>{{end}}
+
+<h2>{{t "consents"}}</h2>
+<ul>{{range .Consents}}<li><p>{{v "consent" .Kind}}{{if .Category}} · {{v "category" .Category}}{{end}}</p>{{if .Note}}<p class="text">{{.Note}}</p>{{end}}<p class="muted">{{at .At}} · {{.Source}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
+
+<h2>{{t "notes"}}</h2>
+<ul>{{range .Notes}}<li><p class="text">{{.Body}}</p><p class="muted">{{at .At}} · {{v "on" .On}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
+
+<h2>{{t "orders"}}</h2>
+<ul>{{range .Orders}}<li><p>{{.Store}} · {{.Number}} · {{v "order" .Status}} · {{.Total}} {{.Currency}}</p>{{range .Lines}}<p>{{.Quantity}} × {{.Name}}{{if .Options}} ({{.Options}}){{end}} {{.Total}}</p>{{end}}{{range .Shipments}}<p class="muted">{{.Carrier}} {{.Tracking}}</p>{{end}}<p class="muted">{{at .PlacedAt}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
+
+<h2>{{t "tickets"}}</h2>
+<ul>{{range .Tickets}}<li><p>#{{.Number}} · {{.Subject}} · {{v "ticket" .Status}}</p><p class="muted">{{at .CreatedAt}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
+
+{{if .Campaigns}}<h2>{{t "campaigns"}}</h2>
+<ul>{{range .Campaigns}}<li><p>{{.Name}}</p><p class="muted">{{at .SentAt}}</p></li>{{end}}</ul>{{end}}
+
+{{if .Referrals}}<h2>{{t "referrals"}}</h2>
+<ul>{{range .Referrals}}<li><p>{{.Headline}}</p><p class="muted">{{at .At}} · {{.URL}}</p></li>{{end}}</ul>{{end}}
+
+<h2>{{t "messages"}}</h2>
+<ul>{{range .Messages}}<li><p class="muted">{{at .At}} · {{v "dir" .Direction}}{{if ne .Type "text"}} · {{.Type}}{{end}}{{if .ReadAt}} · {{t "read"}} {{at .ReadAt}}{{end}}</p>{{if .Body}}<p class="text">{{.Body}}</p>{{end}}{{range .Files}}<p>{{t "file"}}: {{if .Path}}<a href="{{.Path}}">{{or .Name .Path}}</a> <span class="muted">{{kb .Size}}</span>{{else}}{{or .Name .Type}} <span class="muted">({{if .LeftOut}}{{t "fileleft"}}{{else}}{{t "filegone"}}{{end}})</span>{{end}}</p>{{end}}</li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
+</body>
+</html>

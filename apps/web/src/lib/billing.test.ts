@@ -118,6 +118,23 @@ test('the most urgent billing banner wins', () => {
         null,
     );
     assert.equal(billingBanner({ subscription_status: 'active' }), null);
+    // A cancelled subscription: only in its last week, instead of the trial's.
+    const ending = {
+        subscription_status: 'trial',
+        trial_ends_at: '2026-12-01T12:00:00Z',
+        subscription_ends_at: '2026-12-01T12:00:00Z',
+    };
+    assert.deepEqual(billingBanner(ending, now), {
+        kind: 'ending',
+        until: '2026-12-01T12:00:00Z',
+    });
+    assert.equal(
+        billingBanner(
+            { ...ending, subscription_ends_at: '2027-01-20T12:00:00Z' },
+            now,
+        ),
+        null,
+    );
     assert.equal(isBillingError('SUBSCRIPTION_READ_ONLY'), true);
     assert.equal(isBillingError('NOT_FOUND'), false);
 });

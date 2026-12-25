@@ -126,6 +126,28 @@ const errors = {
         'This address is for workspaces on the Enterprise plan. Use the shared address instead.',
     PLAN_REQUEST_OPEN: 'A plan change request is already open.',
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
+    SUBSCRIPTION_ENDING:
+        'The subscription is cancelled. Take the cancellation back before you change the plan.',
+    SUBSCRIPTION_OWNER_ONLY:
+        'Only an owner of the workspace can cancel the subscription or take that back.',
+    SUBSCRIPTION_NOT_RUNNING: 'There is no running subscription to cancel.',
+    SUBSCRIPTION_NOT_ENDING: 'There is no cancellation to take back.',
+    CARD_CHARGE_RUNNING:
+        'A card payment is being processed. Try again in a few minutes.',
+    CONTACT_EXPORT_OPEN: 'This person’s export is already being prepared.',
+    TWO_FACTOR_RESET_NOT_ALLOWED:
+        'You do not have the permission to reset two-factor sign-in.',
+    MFA_CODE_REQUIRED:
+        'Enter the code from your authenticator app, or a recovery code.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Sign in with your password first to set up two-factor sign-in again.',
+    TWO_FACTOR_RESET_NEW_ADDRESS:
+        'The account’s e-mail address was changed in the last 14 days; two-factor sign-in cannot be reset now.',
+    TWO_FACTOR_RESET_MAIL_FAILED:
+        'Two-factor sign-in was reset, but the e-mail could not be sent. Require a new password to send the link again.',
+    TWO_FACTOR_RESET_ADMIN:
+        'The two-factor sign-in of a platform admin cannot be reset here.',
+    NO_ACTIVE_WORKSPACE: 'The person has no active workspace to sign in to.',
     SUBSCRIPTION_READ_ONLY:
         'The workspace is read-only until its subscription is paid: reading and exports work, sending and creating do not.',
     TRY_RATE_REQUIRED:

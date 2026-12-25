@@ -97,6 +97,16 @@ func (h *Handler) CancelBillingPlanChange(w http.ResponseWriter, r *http.Request
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// cancelStep runs a cancellation step and answers with the subscription.
+func (h *Handler) cancelStep(w http.ResponseWriter, r *http.Request, step func(context.Context, *principal.Principal) error) {
+	if err := step(r.Context(), principal.From(r.Context())); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	v, err := h.svc.Subscription(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
 // ListBillingProformas implements api.ServerInterface.
 func (h *Handler) ListBillingProformas(w http.ResponseWriter, r *http.Request) {
 	v, err := h.svc.Proformas(r.Context())

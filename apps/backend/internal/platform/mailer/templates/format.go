@@ -66,6 +66,8 @@ var categories = map[Kind]category{
 	ReferralUpdate:           catReferral,
 	PartnerApplicationUpdate: catPartner,
 	ExtensionPauseNotice:     catBilling,
+	AccountSecurity:          catSecurity,
+	SubscriptionCancelled:    catBilling,
 }
 
 var chromes = map[string]chrome{

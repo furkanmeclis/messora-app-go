@@ -57,6 +57,29 @@ const adminHome = {
         outbound: 'Sent',
         failed: 'Not delivered',
     },
+    setup: {
+        title: 'The set-up is not complete',
+        ai_key: {
+            title: 'The default AI key is missing',
+            hint: 'AI does not work for companies without their own key.',
+        },
+        alert_recipients: {
+            title: 'Nobody receives alerts',
+            hint: 'No one gets an e-mail when something fails.',
+        },
+        backup_check: {
+            title: 'Backups are not checked',
+            hint: 'It is not known when the last backup was made.',
+        },
+        backup_overdue: {
+            title: 'The backup is overdue',
+            hint: 'The last backup is older than it should be.',
+        },
+        company_details: {
+            title: 'The company details are incomplete',
+            hint: 'Proformas are issued without complete seller details.',
+        },
+    },
     system: {
         ok: 'Everything works',
         problem: 'Problem: {names}',

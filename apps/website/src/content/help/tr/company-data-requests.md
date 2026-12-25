@@ -4,7 +4,7 @@ seoTitle: "Firma verileri: dışa aktarma ve silme | Messora"
 description: "Çalışma alanı sahibi firmanın verilerini şifreli bir ZIP olarak nasıl dışa aktarır, anonimleştirilmesini ya da silinmesini nasıl ister."
 category: "account"
 order: 4
-updated: 2026-11-30
+updated: 2026-12-25
 howto:
   name: "Messora panelinde firma verilerinin dışa aktarılmasını isteme"
   steps:
@@ -18,6 +18,8 @@ faq:
     a: "Yalnızca çalışma alanının sahipleri. Diğer roller Veri ve gizlilik sayfasını görmez."
   - q: "ZIP şifresi e-postayla gönderilir mi?"
     a: "Hayır. Şifre yalnızca Veri ve gizlilik sayfasında, hesap şifrenizi yeniden girdikten sonra görünür. E-postalar yalnızca dışa aktarmanın hazır olduğunu bildirir."
+  - q: "Bir müşterim kendi verilerini istiyor, ne yapmalıyım?"
+    a: "Ayarlar → Veri ve gizlilik sayfasında Bir kişinin verileri bölümünde kişiyi bulun ve Verileri dışa aktar'a basın. ZIP dosyasında okunabilir bir rapor ve bir JSON dosyası bulunur. Göndermeden önce gözden geçirin: ekibinizin iç notlarını da içerir."
   - q: "Faturalar da silinir mi?"
     a: "Hayır. Faturalar, proformalar ve ödemeler hiçbir zaman silinmez: vergi mevzuatı gereği 10 yıl saklanmaları gerekir, bu yüzden anonimleştirilmiş hâlde saklanır."
   - q: "Vazgeçebilir miyim?"
@@ -68,6 +70,18 @@ Dışa aktarma hazır olunca yalnızca bunu bildiren bir e-posta alırsınız; d
 ZIP dosyası **AES-256** ile şifrelenir. 7-Zip, WinZip, The Unarchiver ve benzeri araçlar şifreyle açar. İndirme bağlantısı varsayılan olarak **7 gün** geçerlidir; sonra dosya kaldırılır ve yeni talep gerekir. Her indirme ve şifrenin her gösterilişi denetim kaydına geçer.
 
 > **Önemli:** Beyanları kabul ederek, dışa aktarılan dosyanın ve şifresinin güvenliğinin sorumluluğunu firmanız üstlenir. İkisine birden sahip olan herkes firmanızın verilerini okuyabilir.
+
+## Bir kişinin verilerini dışa aktarma
+
+Bir müşteriniz hakkında hangi verileri tuttuğunuzu sorduğunda, aynı sayfadaki **Bir kişinin verileri** bölümünden yalnızca onun verilerini dışa aktarın:
+
+1. Kişiyi ad ya da telefon numarasıyla arayıp seçin.
+2. **Verileri dışa aktar**'a basın; istenirse hesap şifrenizi onaylayın.
+3. Dosya hazır olunca **İndir**'e basın.
+
+ZIP dosyasında tarayıcıda açılan bir rapor (`report.html`), aynı verilerin makineyle okunabilir hâli (`data.json`) ve paylaşılan dosyalar bulunur: profil, özel alanlar, etiketler, notlar, izin geçmişi, siparişler, talepler, kampanyalar ve mesajlar. Kişinin açabilmesi için dosya şifresizdir. Bağlantının süresi firma dışa aktarmasındaki gibi dolar; talep ve her indirme denetim kaydına geçer.
+
+> **Önemli:** Dosya ekibinizin iç notlarını da içerir ve başka kişilerden söz edebilir. Göndermeden önce gözden geçirin.
 
 ## Yedekler
 

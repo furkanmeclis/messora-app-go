@@ -4,7 +4,7 @@ seoTitle: "Veri silme ve KVKK başvuruları | Messora"
 description: "Messora'da bir kişinin verilerini silme, KVKK başvurusu yapma, WhatsApp veri silme talepleri, sözleşme sonunda veriler ve verilerin barındırıldığı yer."
 category: "account"
 order: 3
-updated: 2026-12-04
+updated: 2026-12-25
 howto:
   name: "Messora panelinde bir kişinin verilerini kalıcı olarak silme"
   steps:
@@ -46,7 +46,7 @@ Kişi silme yetkisi varsayılan olarak **Sahip**, **Yönetici** ve **Müdür** r
 
 ### Erişim taleplerinde dışa aktarma
 
-Bir müşteriniz hakkında hangi verileri tuttuğunuzu öğrenmek isterse, **Kişiler** sayfasındaki **Dışa aktar** ile eşleşen kişileri CSV ya da Excel olarak indirebilirsiniz (kişileri dışa aktarma yetkisi gerekir). Konuşma geçmişini kişinin gelen kutusundaki konuşmasından inceleyebilirsiniz.
+Bir müşteriniz hakkında hangi verileri tuttuğunuzu öğrenmek isterse, çalışma alanının sahibi **Ayarlar → Veri ve gizlilik** sayfasındaki **Bir kişinin verileri** bölümünden o kişiyle ilgili her şeyi dışa aktarabilir: profil, notlar, etiketler, izin geçmişi, siparişler, talepler ve mesajlar, okunabilir bir rapor ve bir JSON dosyası olarak. Bkz. [Firmanızın verilerini dışa aktarma, anonimleştirme veya silme](/help/company-data-requests). **Kişiler** sayfasındaki **Dışa aktar** ise kişi listelerini CSV ya da Excel olarak indirir.
 
 ## Messora'ya KVKK başvurusu
 

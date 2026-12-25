@@ -4,7 +4,7 @@ seoTitle: "Billing, plans and payment | Messora"
 description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
 category: "account"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "How to pay for a Messora subscription by card"
   steps:
@@ -19,6 +19,8 @@ faq:
     a: "Not at once. If nothing is paid, the workspace turns read-only: you can view and export everything, while sending and creating new records pause. Once a payment is made, the workspace is back to normal at once. If you don't move to a paid plan, your data is deleted 30 days after the trial ends, under the Terms of Service."
   - q: "Are WhatsApp message fees included in the plan price?"
     a: "No. Meta's per-message fees are separate from the plan. Meta bills them to your own WhatsApp Business Account, through the payment method you add at Meta, whichever way you connect. Messora never charges, collects or deducts them."
+  - q: "How do I cancel my subscription?"
+    a: "As an owner of the workspace, open Settings → Billing and click Cancel subscription. Before you confirm you see the end date and when the workspace becomes read-only. Until then everything works, and you can take the cancellation back."
   - q: "Is my card stored?"
     a: "Your card number and CVV are never stored at Messora. If you choose to save the card, only PayTR's card token, the last four digits, the brand and the expiry date are kept."
 ---
@@ -31,7 +33,7 @@ You manage your subscription, payments and documents on **Settings** → **Billi
 
 Messora has four plans: **Starter**, **Growth**, **Pro** and **Enterprise**. They differ in limits such as users, WhatsApp numbers, AI agents, active automations, monthly AI credits, API calls and storage, and in features such as API access or the MCP server. Enterprise is priced per offer (**Ask for an offer**).
 
-A new workspace starts with a 14-day trial with the Growth plan's limits. In the last 3 days you see a reminder in the panel. If you choose and pay for a plan before the trial ends, the remaining trial days are kept.
+A new workspace starts with a 14-day trial. It has the limits of the plan you clicked on the Pricing page; if you did not choose one there, those of the Growth plan. In the last 3 days you see a reminder in the panel. If you choose and pay for a plan before the trial ends, the remaining trial days are kept.
 
 Moving to a lower plan never deletes or switches anything off: what exists keeps working; only adding more beyond the limit is refused.
 
@@ -105,6 +107,17 @@ For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-prici
 
 In read-only mode you can view and export everything, but sending, campaigns, automations, AI replies and creating new records pause. Messages from your customers are not lost and keep arriving, and no data is deleted. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only; without a paid plan its data is deleted after 30 days, under the [Terms of Service](/en/legal/terms).
 
-## Cancellation and refunds
+## Cancelling the subscription
 
-Cancellation, refund and withdrawal terms are on the [Cancellation and refunds](/en/legal/cancellation-refund) page. To cancel your subscription or ask for a refund, open a support ticket; see [Support and feedback](/en/help/support-and-feedback). Refunds of card payments go back to the card used, through PayTR.
+An **owner** of the workspace can end the subscription at any time:
+
+1. Open **Settings** → **Billing** and click **Cancel subscription** on the plan at the top.
+2. Read the end date, the end of the grace period and what happens to your data, then confirm.
+
+Everything keeps working until the paid period (or the trial) and its grace period end. No renewal is created and your card is not charged; an unpaid renewal proforma is cancelled. Afterwards the workspace turns read-only, and you can still view and export your data for at least 30 days. The owners get a confirmation by e-mail, and the audit log records it.
+
+Changed your mind? Until the end, click **Take back cancellation** on the same page. After the end, choose and pay for a plan to start again.
+
+## Refunds
+
+Refund and withdrawal terms are on the [Cancellation and refunds](/en/legal/cancellation-refund) page. To ask for a refund, open a support ticket; see [Support and feedback](/en/help/support-and-feedback). Refunds of card payments go back to the card used, through PayTR.

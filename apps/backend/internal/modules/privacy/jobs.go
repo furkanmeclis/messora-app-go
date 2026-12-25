@@ -21,6 +21,8 @@ type TickResult struct {
 	Accounts AccountTickResult
 	// Purges are the purge runs started, LostPurges the ones given up.
 	Purges, LostPurges int
+	// ContactExports are the files of one person's data removed.
+	ContactExports int
 }
 
 // Tick is the platform job: lost jobs are started again (or fail), due
@@ -82,6 +84,9 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			return res, err
 		}
 		res.Alerted++
+	}
+	if res.ContactExports, err = s.contactExportTick(ctx); err != nil {
+		return res, err
 	}
 	if res.Accounts, err = s.AccountTick(ctx); err != nil {
 		return res, err

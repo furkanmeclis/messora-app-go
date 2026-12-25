@@ -303,6 +303,18 @@ const admin: Messages['admin'] = {
         removedTitle: 'Admin entfernt',
         removedBody:
             '{email} kann sich hier nicht mehr anmelden. Offene Sitzungen wurden beendet.',
+        canReset: 'Darf 2FA zurücksetzen',
+        allowReset: 'Zurücksetzen erlauben',
+        denyReset: 'Berechtigung entziehen',
+        allowResetTitle: 'Darf {email} die Zwei-Faktor-Anmeldung zurücksetzen?',
+        denyResetTitle: '{email} die Berechtigung zum Zurücksetzen entziehen?',
+        resetPermissionBody:
+            'Mit dieser Berechtigung kann die Zwei-Faktor-Anmeldung von Benutzern zurückgesetzt werden, die ihr Gerät verloren haben. Die von Plattform-Admins nie.',
+        permissionSaved: 'Berechtigung gespeichert',
+        allowResetDone:
+            '{email} kann jetzt die Zwei-Faktor-Anmeldung von Benutzern zurücksetzen.',
+        denyResetDone:
+            '{email} kann die Zwei-Faktor-Anmeldung nicht mehr zurücksetzen.',
     },
     stepUp: {
         step: 'Schritt {n} von 2',

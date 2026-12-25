@@ -336,8 +336,21 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 	case err == nil:
 		// The account's own password proves it is them; the shared
 		// lockout and rate limits apply.
-		if _, err := s.checkPassword(ctx, inv.Email, req.Password); err != nil {
+		u, err := s.checkPassword(ctx, inv.Email, req.Password)
+		if err != nil {
 			return api.SessionCreated{}, err
+		}
+		if u.PasswordResetRequired {
+			return api.SessionCreated{}, errResetRequired
+		}
+		if u.TotpConfirmedAt != nil {
+			code := ""
+			if req.Code != nil {
+				code = strings.TrimSpace(*req.Code)
+			}
+			if err := s.checkInviteCode(ctx, u, code); err != nil {
+				return api.SessionCreated{}, err
+			}
 		}
 	case isNoRows(err):
 		if req.Name == nil || strings.TrimSpace(*req.Name) == "" {
@@ -418,6 +431,34 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 		s.signedIn(ctx, out.User.Id)
 	}
 	return out, err
+}
+
+// checkInviteCode asks an existing account that accepts an invitation for
+// its second factor: an authenticator code, else a recovery code.
+func (s *Service) checkInviteCode(ctx context.Context, u db.User, code string) error {
+	if code == "" {
+		return apperr.Forbidden("MFA_CODE_REQUIRED", "Enter the code from your authenticator app, or a recovery code.")
+	}
+	var totp, recovery *string
+	if len(code) == 6 && strings.Trim(code, "0123456789") == "" {
+		totp = &code
+	} else {
+		recovery = &code
+	}
+	ok, err := s.checkSecondFactor(ctx, s.q, u, totp, recovery)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		if err := s.loginFailed(ctx, u, "mfa"); !errors.Is(err, errInvalidCredentials) {
+			return err // locked
+		}
+		return errMFAInvalid
+	}
+	if recovery != nil {
+		s.notifyRecoveryCodeUsed(ctx, u)
+	}
+	return nil
 }
 
 // ── Roles ──────────────────────────────────────────────────────────────────

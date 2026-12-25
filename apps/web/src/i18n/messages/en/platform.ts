@@ -369,6 +369,23 @@ const platform = {
         disableTitle: 'Disable {email}?',
         disableBody:
             'The person is signed out everywhere and cannot sign in to any company until you enable the account.',
+        resetMfa: 'Reset two-factor sign-in',
+        resetMfaTitle: 'Reset two-factor sign-in of {email}?',
+        resetMfaBody:
+            'Only for someone who lost their device and their recovery codes. First check who they are, on another channel than the one the request came from.',
+        resetMfaCheck: 'How was the identity checked?',
+        resetMfaCheckExample:
+            'E.g. called back on the company’s registered number, tax number compared',
+        resetMfaCheckHint:
+            'At least 10 characters. Visible in the platform audit log only. Do not write ID numbers or the content of documents.',
+        resetMfaReasonExample: 'E.g. lost their phone and recovery codes',
+        resetMfaReasonHint:
+            'At least 10 characters. The person’s company sees it in its audit log too.',
+        resetMfaSummary:
+            '{email}: every session ends, a link for a new password goes to the person by e-mail, and two-factor sign-in is set up again at the next sign-in.',
+        resetMfaDoneTitle: 'Two-factor sign-in was reset',
+        resetMfaDone:
+            'An e-mail went to {email}. With the link in it the person sets a new password and signs in.',
         forceReset: 'Require a new password',
         forceResetTitle: 'Require a new password?',
         forceResetBody:

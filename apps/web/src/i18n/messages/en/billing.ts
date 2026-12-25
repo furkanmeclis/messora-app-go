@@ -34,8 +34,23 @@ const billing = {
         priceUntaxed: '{price} / {per}',
         stopTrial:
             'You do not have to cancel the trial: nothing is charged by itself. If you choose no plan, the workspace becomes read-only when the trial ends and your data is kept.',
-        stopPaid:
-            'To stop, turn automatic renewal off and leave the renewal unpaid. The workspace works until the paid period and the extra days end, then becomes read-only; your data is kept.',
+    },
+    end: {
+        button: 'Cancel subscription',
+        title: 'Cancel the subscription?',
+        keep: 'Keep subscription',
+        until: 'Everything keeps working until {end}. No further payment is taken.',
+        dates: 'Your workspace becomes read-only on {readOnly}.',
+        datesGrace:
+            'The grace period follows; your workspace becomes read-only on {readOnly}.',
+        data: 'After that, sending and creating stop; you can still view and export your data for at least 30 days.',
+        back: 'You can take the cancellation back until the subscription ends.',
+        ending: 'Your subscription is cancelled and ends on {end}.',
+        undo: 'Take back cancellation',
+        ownerOnly:
+            'Only an owner of the workspace can cancel the subscription.',
+        done: 'The subscription was cancelled. A confirmation is on its way by e-mail.',
+        undone: 'The cancellation was taken back; your subscription continues.',
     },
     alert: {
         readOnlyTitle: 'The workspace is read-only',
@@ -176,6 +191,7 @@ const billing = {
             'We issue the official invoice after your payment. Once it is ready you can download it here.',
     },
     banner: {
+        ending: 'Your subscription is cancelled and ends on {date}.',
         readOnly:
             'The workspace is read-only: sending and creating are paused until the subscription is paid.',
         pastDue: 'The renewal is not paid: the grace period ends on {date}.',
@@ -349,6 +365,7 @@ const billing = {
         tenant: {
             title: 'Billing',
             profile: 'Invoice details',
+            cancelled: 'Cancelled on {date}',
             noProfile: 'No invoice details yet.',
             payments: 'Payments',
             entries: 'Account credit',

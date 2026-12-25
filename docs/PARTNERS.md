@@ -480,6 +480,23 @@ the next fall fires again. Every ledger operation (reserve, consume,
 release, grant, adjustment, expiry, a new threshold) checks it in its
 transaction, under the customer's row lock.
 
+## Warnings
+
+The provider's own team is warned in the panel, by push and by e-mail
+(`partners/warnings.go`; members with `partner.manage`, who can switch each
+kind off in their notification settings):
+
+- `partner.credit_low`: a customer's credits fell below its threshold (the
+  crossing of `credit.low`), at most once a day per customer.
+- `partner.sends_failed`: at least `failed_alert_threshold` sends failed in
+  the last 24 hours, at most once in 24 hours.
+
+Both thresholds are in `PATCH /partner/settings`: `credit_low_threshold` as
+before, and `failed_alert_threshold` (1 to 1,000,000; `0` is off; a request
+without it keeps it). Nothing is sent until a threshold is set. `GET
+/partner/warnings` (panel sessions only) gives the current counts, which
+**Customers** shows above the list.
+
 ## Unlimited credits
 
 `unlimited_credits: true` on a sub-customer (`POST /partner/customers`,
@@ -606,7 +623,7 @@ the panel's sidebar (hidden otherwise):
 - **Usage** (`/partner/usage`): charts by period, the per-customer
   breakdown and the CSV.
 - **Settings** (`/partner/settings`): the template credit tariff and the
-  company-name variable, the default low-credit threshold, the numbers'
+  company-name variable, the thresholds of the warnings, the numbers'
   notification mode, and links to API keys and Webhooks (the Partner API
   events are a group of the endpoint form).
 

@@ -36,8 +36,23 @@ const billing: Messages['billing'] = {
         priceUntaxed: '{price} / {per}',
         stopTrial:
             'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura e i Suoi dati restano.',
-        stopPaid:
-            'Per interrompere, disattivi il rinnovo automatico e non paghi il rinnovo. Lo spazio di lavoro funziona fino alla fine del periodo pagato e dei giorni extra, poi diventa di sola lettura; i Suoi dati restano.',
+    },
+    end: {
+        button: 'Disdici l’abbonamento',
+        title: 'Disdire l’abbonamento?',
+        keep: 'Mantieni l’abbonamento',
+        until: 'Fino al {end} tutto funziona come sempre. Non viene addebitato altro.',
+        dates: 'Il {readOnly} il Suo spazio di lavoro diventa di sola lettura.',
+        datesGrace:
+            'Segue il periodo di tolleranza; il {readOnly} il Suo spazio di lavoro diventa di sola lettura.',
+        data: 'Dopo si fermano gli invii e la creazione; può ancora consultare ed esportare i Suoi dati per almeno 30 giorni.',
+        back: 'Può annullare la disdetta finché l’abbonamento non è terminato.',
+        ending: 'Il Suo abbonamento è stato disdetto e termina il {end}.',
+        undo: 'Annulla la disdetta',
+        ownerOnly:
+            'Solo un proprietario dello spazio di lavoro può disdire l’abbonamento.',
+        done: 'L’abbonamento è stato disdetto. Riceverà una conferma via e-mail.',
+        undone: 'La disdetta è stata annullata; il Suo abbonamento continua.',
     },
     alert: {
         readOnlyTitle: 'Lo spazio di lavoro è in sola lettura',
@@ -180,6 +195,7 @@ const billing: Messages['billing'] = {
             'Emettiamo la fattura ufficiale dopo il pagamento. Appena è pronta può scaricarla qui.',
     },
     banner: {
+        ending: 'Il Suo abbonamento è stato disdetto e termina il {date}.',
         readOnly:
             'Lo spazio di lavoro è in sola lettura: invii e creazione sono sospesi finché l’abbonamento non viene pagato.',
         pastDue:
@@ -355,6 +371,7 @@ const billing: Messages['billing'] = {
         tenant: {
             title: 'Fatturazione',
             profile: 'Dati di fatturazione',
+            cancelled: 'Disdetto il {date}',
             noProfile: 'Nessun dato di fatturazione.',
             payments: 'Pagamenti',
             entries: 'Credito sul conto',

@@ -125,8 +125,8 @@ func (q *Queries) DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) 
 	return i, err
 }
 
-const deletePasskey = `-- name: DeletePasskey :execrows
-DELETE FROM webauthn_credentials WHERE id = $1 AND user_id = $2
+const deletePasskey = `-- name: DeletePasskey :one
+DELETE FROM webauthn_credentials WHERE id = $1 AND user_id = $2 RETURNING name
 `
 
 type DeletePasskeyParams struct {
@@ -134,8 +134,19 @@ type DeletePasskeyParams struct {
 	UserID uuid.UUID
 }
 
-func (q *Queries) DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deletePasskey, arg.ID, arg.UserID)
+func (q *Queries) DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (string, error) {
+	row := q.db.QueryRow(ctx, deletePasskey, arg.ID, arg.UserID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
+const deletePasskeysOfUser = `-- name: DeletePasskeysOfUser :execrows
+DELETE FROM webauthn_credentials WHERE user_id = $1
+`
+
+func (q *Queries) DeletePasskeysOfUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePasskeysOfUser, userID)
 	if err != nil {
 		return 0, err
 	}

@@ -321,7 +321,7 @@ export function pricingCards(plans, lang, contactHref) {
     const pop = p.key === POPULAR;
     const cta = p.custom
       ? `<a class="btn btn-ghost" href="${esc(contactHref)}">${T('Teklif isteyin', 'Get a quote')}</a>`
-      : `<a class="btn${pop ? '' : ' btn-ghost'}" href="${panelUrl('/signup', lang)}" data-signup>${T('14 gün ücretsiz deneyin', 'Try free for 14 days')}</a>`;
+      : `<a class="btn${pop ? '' : ' btn-ghost'}" href="${panelUrl('/signup', lang)}&amp;plan=${encodeURIComponent(p.key)}" data-signup>${T('14 gün ücretsiz deneyin', 'Try free for 14 days')}</a>`;
     return `<div class="plan card rv${pop ? ' pop' : ''}" style="--rd:${i * 70}ms">${pop ? `<span class="badge">${T('Önerilen', 'Recommended')}</span>` : ''}<h2>${esc(planName(p, lang))}</h2><p class="bl">${esc(planDesc(p, lang))}</p><div class="pbox"><div class="mo">${mPrice}<p class="per">${mPer}</p></div><div class="yr">${yPrice}<p class="per">${yPer}</p></div></div><ul class="checks">${keyPoints(p, lang).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${cta}</div>`;
   }).join('')}</div>`;
 }

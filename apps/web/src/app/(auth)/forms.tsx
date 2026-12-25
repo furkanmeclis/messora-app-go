@@ -326,6 +326,11 @@ export function AcceptInvitationForm({
             : { name: r.required, password: r.newPassword },
     );
     const [name, setName] = useState('');
+    // An account with two-factor sign-in gives its code as well.
+    const askCode =
+        f.answer?.ok === false &&
+        (f.answer.code === 'MFA_CODE_REQUIRED' ||
+            f.answer.code === 'MFA_INVALID');
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
             <input type="hidden" name="token" value={token} />
@@ -369,6 +374,15 @@ export function AcceptInvitationForm({
                         autoFocus
                         error={f.errorFor('password')}
                     />
+                    {askCode && (
+                        <AuthField
+                            label={t('auth.invite.code')}
+                            name="code"
+                            autoComplete="one-time-code"
+                            required
+                            maxLength={40}
+                        />
+                    )}
                     <AuthSubmit>{t('auth.invite.submitExisting')}</AuthSubmit>
                 </>
             ) : (
@@ -553,6 +567,7 @@ export function SignupForm({
     legal: adminLegal,
     attribution,
     invite,
+    plan,
     oauth,
     draft,
     turnstileSitekey,
@@ -567,6 +582,8 @@ export function SignupForm({
     contactUrl: string;
     /** The invitation code of the sign-up link (?invite=), sent with it. */
     invite?: string;
+    /** The plan chosen on the website (?plan=), sent with it. */
+    plan?: string;
     /** A sign-up that started with GitHub or Google: its verified address. */
     oauth?: { email: string; name: string };
     /** The platform setting signup_enabled is off. */
@@ -700,6 +717,7 @@ export function SignupForm({
             {invite && (
                 <input type="hidden" name="referral_code" value={invite} />
             )}
+            {plan && <input type="hidden" name="plan" value={plan} />}
             <ErrorSummary
                 title={t('auth.validation.summary', {
                     count: Object.values(f.summaryErrors).filter(Boolean)

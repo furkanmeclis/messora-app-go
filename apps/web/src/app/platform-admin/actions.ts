@@ -382,6 +382,30 @@ export async function userAction(
     return r;
 }
 
+/**
+ * Removes the two-factor sign-in of a person who lost their device; the
+ * API decides who may, and for whom.
+ */
+export async function resetTwoFactorAction(
+    id: string,
+    reason: string,
+    identityCheck: string,
+    code: string,
+): Promise<ActionResult> {
+    const r = await runAction(() =>
+        papi(`/platform/users/${encodeURIComponent(id)}/reset-two-factor`, {
+            method: 'POST',
+            body: {
+                reason: reason.trim(),
+                identity_check: identityCheck.trim(),
+                code,
+            },
+        }).then(() => undefined),
+    );
+    if (r.ok) refresh();
+    return r;
+}
+
 // ── Settings ─────────────────────────────────────────────────────────────
 
 export async function updatePlatformSettingsAction(

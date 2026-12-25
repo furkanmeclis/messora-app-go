@@ -193,6 +193,16 @@ const ACTIONS: [string, string, string][] = [
         'Subscription status changed',
         'Abonelik durumu değişti',
     ],
+    [
+        'billing.subscription_cancel',
+        'Subscription cancelled',
+        'Abonelik iptal edildi',
+    ],
+    [
+        'billing.subscription_cancel_undo',
+        'Cancellation taken back',
+        'Abonelik iptali geri alındı',
+    ],
     ['billing.upgrade', 'Plan upgraded', 'Plan yükseltildi'],
     ['campaign.cancelled', 'Campaign cancelled', 'Kampanya iptal edildi'],
     ['campaign.create', 'Campaign created', 'Kampanya oluşturuldu'],
@@ -369,6 +379,16 @@ const ACTIONS: [string, string, string][] = [
         'Kişinin izni değiştirildi',
     ],
     ['contact.create', 'Contact created', 'Kişi oluşturuldu'],
+    [
+        'contact.data_export',
+        'One person’s data exported',
+        'Bir kişinin verileri dışa aktarıldı',
+    ],
+    [
+        'contact.data_export_download',
+        'One person’s data downloaded',
+        'Bir kişinin verileri indirildi',
+    ],
     ['contact.delete', 'Contact deleted', 'Kişi silindi'],
     ['contact.export', 'Contacts exported', 'Kişiler dışa aktarıldı'],
     ['contact.import_upload', 'Contact file uploaded', 'Kişi dosyası yüklendi'],
@@ -665,6 +685,11 @@ const ACTIONS: [string, string, string][] = [
     ['offer.create', 'Offer created', 'Teklif oluşturuldu'],
     ['offer.delete', 'Offer deleted', 'Teklif silindi'],
     ['offer.update', 'Offer changed', 'Teklif değiştirildi'],
+    [
+        'platform.admin_permission',
+        'Platform admin’s permission changed',
+        'Platform yöneticisinin izni değiştirildi',
+    ],
     ['quick_reply.create', 'Quick reply created', 'Hazır yanıt oluşturuldu'],
     ['quick_reply.delete', 'Quick reply deleted', 'Hazır yanıt silindi'],
     ['quick_reply.update', 'Quick reply changed', 'Hazır yanıt değiştirildi'],
@@ -1277,6 +1302,16 @@ const ACTIONS: [string, string, string][] = [
         'Firmanın alt alan adı değiştirildi',
     ],
     [
+        'tenant.subscription_cancel',
+        'Company cancelled its subscription',
+        'Firma aboneliğini iptal etti',
+    ],
+    [
+        'tenant.subscription_cancel_undo',
+        'Company took its cancellation back',
+        'Firma abonelik iptalini geri aldı',
+    ],
+    [
         'tenant.subscription_status',
         'Company’s subscription status changed',
         'Firmanın abonelik durumu değişti',
@@ -1354,6 +1389,11 @@ const ACTIONS: [string, string, string][] = [
         'Giriş hesabının bağlantısı kaldırıldı',
     ],
     ['user.login', 'Signed in', 'Giriş yapıldı'],
+    [
+        'user.mfa_reset',
+        'Two-factor sign-in reset by support',
+        'İki adımlı doğrulama destek tarafından sıfırlandı',
+    ],
     [
         'user.owner_transferred',
         'Workspace ownership transferred',

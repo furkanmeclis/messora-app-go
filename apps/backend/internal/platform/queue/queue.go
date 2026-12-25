@@ -108,6 +108,7 @@ var policies = map[string]Policy{
 	"campaign:reaper":              {Default, periodicMaxRetry},
 	"campaign:analytics_reconcile": {Default, periodicMaxRetry},
 	"campaign:export":              {Bulk, 3},
+	"privacy:contact_export":       {Bulk, 3},
 	"offers:tick":                  {Default, periodicMaxRetry},
 	"automation:evaluate":          {Critical, 10},
 	"automation:run":               {Default, 10},

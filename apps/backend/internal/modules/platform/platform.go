@@ -76,6 +76,9 @@ type Options struct {
 	AccountDeletion func(ctx context.Context, userID uuid.UUID) (*api.AccountDeletion, error)
 	// TenantIYS is a company's İYS state (the İYS module; nil = not shown).
 	TenantIYS func(ctx context.Context, tenantID uuid.UUID) (api.PlatformTenantIys, error)
+	// AIReady reports whether the platform has a default AI key and model
+	// that can be used (the ai module; nil = not checked).
+	AIReady func(ctx context.Context) (bool, error)
 }
 
 // SetTenantIYS sets Options.TenantIYS.

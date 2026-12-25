@@ -138,6 +138,17 @@ export function moneyMetrics(
     return usd.value || usd.previous ? [usd, lira] : [lira];
 }
 
+type SetupKind = Schemas['PlatformSetupItem']['kind'];
+
+/** Where each part of the installation that is missing is set up. */
+export const SETUP_LINKS: Record<SetupKind, string> = {
+    ai_key: '/settings/ai',
+    alert_recipients: '/settings/alerts',
+    backup_check: '/system',
+    backup_overdue: '/system',
+    company_details: '/settings/billing',
+};
+
 /**
  * The system line's state: red (down) only when a component fails; unknown
  * when the health could not be read.

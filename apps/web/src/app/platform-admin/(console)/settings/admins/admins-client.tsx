@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
+import {
+    KeyRound,
+    ShieldCheck,
+    ShieldOff,
+    UserMinus,
+    UserPlus,
+} from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +28,7 @@ import {
     checkNewAdminAction,
     grantPlatformAdminAction,
     revokePlatformAdminAction,
+    setResetPermissionAction,
 } from '../../../admins-actions';
 import { ReasonField, StepUpDialog } from '../../step-up-dialog';
 
@@ -37,6 +44,9 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
     const fmt = useFormatDateTime();
     const [adding, setAdding] = useState(false);
     const [removing, setRemoving] = useState<Admin | null>(null);
+    const [permitting, setPermitting] = useState<Admin | null>(null);
+    // Only who has the permission gives or takes it, never one's own.
+    const mayPermit = admins.some((a) => a.is_self && a.can_reset_two_factor);
     return (
         <>
             <Card>
@@ -75,6 +85,15 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                                             {a.status === 'disabled' && (
                                                 <Badge variant="outline">
                                                     {t('admin.admins.disabled')}
+                                                </Badge>
+                                            )}
+                                            {a.can_reset_two_factor && (
+                                                <Badge
+                                                    variant="outline"
+                                                    data-testid="platform-admin-can-reset"
+                                                >
+                                                    <KeyRound />
+                                                    {t('admin.admins.canReset')}
                                                 </Badge>
                                             )}
                                         </div>
@@ -121,7 +140,22 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                                             {fmt(a.admin_since ?? a.created_at)}
                                         </Fact>
                                     </dl>
-                                    <div className="flex w-full justify-end sm:w-24">
+                                    <div className="flex w-full flex-wrap justify-end gap-1 sm:w-auto sm:min-w-24">
+                                        {mayPermit && !a.is_self && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setPermitting(a)}
+                                                data-testid="platform-admin-permit"
+                                            >
+                                                <KeyRound />{' '}
+                                                {t(
+                                                    a.can_reset_two_factor
+                                                        ? 'admin.admins.denyReset'
+                                                        : 'admin.admins.allowReset',
+                                                )}
+                                            </Button>
+                                        )}
                                         {!block && (
                                             <Button
                                                 variant="ghost"
@@ -146,6 +180,12 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                 <RemoveAdmin
                     admin={removing}
                     onClose={() => setRemoving(null)}
+                />
+            )}
+            {permitting && (
+                <ResetPermission
+                    admin={permitting}
+                    onClose={() => setPermitting(null)}
                 />
             )}
         </>
@@ -278,6 +318,66 @@ function RemoveAdmin({
             done={{
                 title: t('admin.admins.removedTitle'),
                 body: t('admin.admins.removedBody', { email: admin.email }),
+            }}
+        />
+    );
+}
+
+/** Gives or takes the permission to reset two-factor sign-in. */
+function ResetPermission({
+    admin,
+    onClose,
+}: {
+    admin: Admin;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const router = useRouter();
+    const [reason, setReason] = useState('');
+    const allow = !admin.can_reset_two_factor;
+    const vars = { email: admin.email };
+    return (
+        <StepUpDialog
+            open
+            onOpenChange={(o) => {
+                if (o) return;
+                onClose();
+                router.refresh();
+            }}
+            testId="admin-permit"
+            title={t(
+                allow
+                    ? 'admin.admins.allowResetTitle'
+                    : 'admin.admins.denyResetTitle',
+                vars,
+            )}
+            description={t('admin.admins.resetPermissionBody')}
+            details={{
+                content: (
+                    <ReasonField
+                        id="admin-permit-reason"
+                        value={reason}
+                        onChange={setReason}
+                        autoFocus
+                    />
+                ),
+                ready: isReason(reason),
+            }}
+            confirmLabel={t(
+                allow ? 'admin.admins.allowReset' : 'admin.admins.denyReset',
+            )}
+            destructive={!allow}
+            onConfirm={(code) =>
+                setResetPermissionAction(admin.id, allow, reason, code)
+            }
+            done={{
+                title: t('admin.admins.permissionSaved'),
+                body: t(
+                    allow
+                        ? 'admin.admins.allowResetDone'
+                        : 'admin.admins.denyResetDone',
+                    vars,
+                ),
             }}
         />
     );

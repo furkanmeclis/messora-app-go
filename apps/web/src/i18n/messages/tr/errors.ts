@@ -163,6 +163,29 @@ const errors: Messages['errors'] = {
         "Messora'nın Tech Provider ayarlarını yalnızca platform yöneticisi değiştirebilir.",
     PLAN_REQUEST_OPEN: 'Açık bir plan değişikliği talebiniz zaten var.',
     AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
+    SUBSCRIPTION_ENDING:
+        'Abonelik iptal edildi. Plan değiştirmek için önce iptali geri alın.',
+    SUBSCRIPTION_OWNER_ONLY:
+        'Aboneliği yalnızca çalışma alanının sahibi iptal edebilir veya iptali geri alabilir.',
+    SUBSCRIPTION_NOT_RUNNING: 'İptal edilecek etkin bir abonelik yok.',
+    SUBSCRIPTION_NOT_ENDING: 'Geri alınacak bir iptal yok.',
+    CARD_CHARGE_RUNNING:
+        'Şu anda bir kart ödemesi işleniyor. Birkaç dakika sonra yeniden deneyin.',
+    CONTACT_EXPORT_OPEN: 'Bu kişinin verileri zaten hazırlanıyor.',
+    TWO_FACTOR_RESET_NOT_ALLOWED:
+        'İki adımlı doğrulamayı sıfırlama izniniz yok.',
+    MFA_CODE_REQUIRED:
+        'Doğrulama uygulamanızdaki kodu ya da bir kurtarma kodunu girin.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'İki adımlı doğrulamayı yeniden kurmak için önce şifrenizle giriş yapın.',
+    TWO_FACTOR_RESET_NEW_ADDRESS:
+        'Hesabın e-posta adresi son 14 gün içinde değişti; iki adımlı doğrulama şu anda sıfırlanamaz.',
+    TWO_FACTOR_RESET_MAIL_FAILED:
+        'İki adımlı doğrulama sıfırlandı ancak e-posta gönderilemedi. Yeni şifre isteyerek bağlantıyı yeniden gönderin.',
+    TWO_FACTOR_RESET_ADMIN:
+        'Platform yöneticilerinin iki adımlı doğrulaması buradan sıfırlanamaz.',
+    NO_ACTIVE_WORKSPACE:
+        'Kişinin giriş yapabileceği etkin bir çalışma alanı yok.',
     SUBSCRIPTION_READ_ONLY:
         'Çalışma alanı abonelik ödenene kadar salt okunur: görüntüleme ve dışa aktarma çalışır, gönderim ve yeni kayıt oluşturma çalışmaz.',
     TRY_RATE_REQUIRED:

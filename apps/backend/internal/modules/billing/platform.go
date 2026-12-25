@@ -229,7 +229,7 @@ func paying(r db.ListBillingSubscriptionsRow) bool {
 func subscriptionRowToAPI(r db.ListBillingSubscriptionsRow, p Pricing, now time.Time) api.PlatformSubscription {
 	out := api.PlatformSubscription{Tenant: api.TenantRef{Id: r.ID, Slug: r.Slug, Name: r.Name}, Status: api.SubscriptionStatus(r.SubscriptionStatus),
 		PlanKey: r.PlanKey, PlanNameTr: r.PlanNameTr, PlanNameEn: r.PlanNameEn, BillingCycle: cyclePtr(r.BillingCycle), PeriodEnd: r.PeriodEnd,
-		GraceEndsAt: r.GraceEndsAt, ReadOnlySince: r.ReadOnlySince, TrialEndsAt: r.TrialEndsAt, StatusReason: deref(r.StatusReason, ""),
+		GraceEndsAt: r.GraceEndsAt, ReadOnlySince: r.ReadOnlySince, TrialEndsAt: r.TrialEndsAt, StatusReason: deref(r.StatusReason, ""), CancelRequestedAt: r.CancelRequestedAt,
 		OpenAmount: FormatKurus(r.OpenCents), OpenAmountTry: FormatKurus(r.OpenKurus), AccountCredit: FormatKurus(0), AccountCreditTry: FormatKurus(0), MonthlyValue: FormatKurus(0),
 		Currency: api.BillingCurrency(rowCurrency(r))}
 	if r.AccountCreditKurus != nil {
@@ -698,6 +698,7 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			switch to {
 			case StatusActive:
 				sub.GraceEndsAt, sub.ReadOnlySince, sub.StatusReason = nil, nil, ""
+				sub.CancelRequestedAt, sub.CancelRequestedBy = nil, nil
 			case StatusReadOnly:
 				sub.ReadOnlySince, sub.StatusReason = &now, "admin: "+truncate(reason, 400)
 			case StatusCanceled:

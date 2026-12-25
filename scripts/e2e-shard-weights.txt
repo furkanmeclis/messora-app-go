@@ -1,5 +1,6 @@
 # Seconds per browser spec file (one CI worker), the weights of
 # scripts/e2e-shard.sh. Refresh as docs/TESTING.md describes.
+account-console.spec.ts 45
 account-deletion.spec.ts 7
 admin-panel.spec.ts 99
 admin.spec.ts 35

@@ -11225,6 +11225,13 @@ components:
           description: 'The subscription is read-only: sending, AI, automations and
             creating answer 402.'
           type: boolean
+        subscription_ends_at:
+          description: 'The owner cancelled the subscription: the workspace is read-only
+            from this time on.'
+          format: date-time
+          type:
+            - string
+            - "null"
         subscription_status:
           $ref: '#/components/schemas/SubscriptionStatus'
         trial_ends_at:

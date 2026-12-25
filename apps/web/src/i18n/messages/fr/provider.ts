@@ -300,6 +300,11 @@ const provider: Messages['provider'] = {
         rangeHint:
             'Jours du fuseau horaire de l’espace de travail ({timezone}).',
     },
+    warnings: {
+        credit: 'Les crédits d’un client sont sous le seuil.|Les crédits de {count} clients sont sous le seuil.',
+        failed: 'Envois échoués au cours des dernières 24 heures : {count}.',
+        usage: 'Voir l’utilisation',
+    },
     settings: {
         title: 'Paramètres fournisseur',
         description:
@@ -341,13 +346,16 @@ const provider: Messages['provider'] = {
             saved: 'Le modèle a été enregistré.',
         },
         threshold: {
-            title: 'Seuil de crédit bas par défaut',
+            title: 'Avertissements',
             description:
-                'L’événement webhook credit.low est envoyé lorsque les crédits disponibles d’un client passent sous ce seuil, sauf si le client a son propre seuil.',
-            label: 'Seuil',
-            hint: 'Laissez vide pour n’envoyer aucun avertissement.',
+                'Quand un seuil est franchi, les membres qui gèrent l’espace fournisseur sont prévenus dans le panneau et par e-mail. Pour les crédits bas, l’événement webhook credit.low est aussi envoyé.',
+            label: 'Seuil de crédit bas',
+            hint: 'Un avertissement par jour au plus pour chaque client dont les crédits disponibles passent sous ce seuil. Le seuil propre au client est prioritaire. Laissez vide pour ne pas être averti.',
+            failedLabel: 'Seuil d’envois échoués',
+            failedHint:
+                'Vous êtes averti quand ce nombre d’envois a échoué au cours des dernières 24 heures, une fois par 24 heures au plus. Laissez vide pour ne pas être averti.',
             save: 'Enregistrer',
-            saved: 'Le seuil a été enregistré.',
+            saved: 'Les avertissements ont été enregistrés.',
         },
         numbers: {
             title: 'Numéros de notification',

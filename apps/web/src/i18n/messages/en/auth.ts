@@ -162,6 +162,7 @@ const auth = {
         alreadyBody: 'This address is already verified. You can sign in.',
     },
     invite: {
+        code: 'Code (authenticator app or recovery code)',
         metaTitle: 'Accept invitation',
         title: 'Join Messora',
         titleWorkspace: 'Join {workspace}',

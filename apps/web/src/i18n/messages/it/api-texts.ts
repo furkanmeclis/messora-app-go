@@ -1412,6 +1412,15 @@ const apiTexts: ApiTexts = {
         'user.login': 'Accesso effettuato',
         'user.login_failed': 'Accesso non riuscito',
         'user.logout': 'Disconnessione effettuata',
+        'billing.subscription_cancel': 'Abbonamento disdetto',
+        'billing.subscription_cancel_undo': 'Disdetta annullata',
+        'contact.data_export': 'Dati di una persona esportati',
+        'contact.data_export_download': 'Dati di una persona scaricati',
+        'platform.admin_permission':
+            'Permesso di un amministratore della piattaforma modificato',
+        'tenant.subscription_cancel': 'L’azienda ha disdetto l’abbonamento',
+        'tenant.subscription_cancel_undo': 'L’azienda ha annullato la disdetta',
+        'user.mfa_reset': 'Accesso in due passaggi reimpostato dal supporto',
         'user.mfa_disable': 'Accesso in due passaggi disattivato',
         'user.mfa_enable': 'Accesso in due passaggi attivato',
         'user.mobile_refresh_reuse':

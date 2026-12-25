@@ -173,6 +173,12 @@ func Sample(kind Kind, locale string) Data {
 			Body: pick("Mehmet Yılmaz: Siparişim ne zaman gelir?", "Mehmet Yılmaz: When will my order arrive?",
 				"Mehmet Yılmaz: Wann kommt meine Bestellung?", "Mehmet Yılmaz : Quand ma commande arrivera-t-elle ?", "Mehmet Yılmaz: Quando arriva il mio ordine?", "Mehmet Yılmaz: ¿Cuándo llega mi pedido?"),
 			Count: 1, At: at, URL: app + "/inbox?c=0193a6c4-7f2e-7b3c-9d1e-4a5b6c7d8e9f"}}
+	case AccountSecurity:
+		return AccountSecurityData{Common: Common{Name: "Ayşe"}, Event: SecurityRecoveryUsed, At: at, IP: "88.230.14.7",
+			Device: "Safari, macOS", CodesLeft: 9, SecureURL: app + "/forgot-password"}
+	case SubscriptionCancelled:
+		return SubscriptionCancelledData{Common: tenant, Stage: SubscriptionCancelScheduled, At: at, EndsAt: at.AddDate(0, 0, 14),
+			ReadOnlyAt: at.AddDate(0, 0, 21), BillingURL: app + "/settings/billing"}
 	case NotificationDigest:
 		c := tenant
 		c.UnsubscribeURL = app + "/account/notifications"

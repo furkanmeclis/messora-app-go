@@ -100,6 +100,14 @@ func firstName(name string) string {
 	return ""
 }
 
+// accountMail are the e-mails about a person's own Messora account and its
+// security: they come from Messora, not from the workspace (docs/EMAIL.md
+// "Sender").
+var accountMail = map[templates.Kind]bool{
+	templates.VerifyEmail: true, templates.EmailChangeConfirm: true, templates.PasswordReset: true, templates.PasswordChanged: true,
+	templates.LoginAlert: true, templates.TwoFactorCode: true, templates.AccountSecurity: true, templates.AccountDeletionUpdate: true,
+}
+
 // sendTo renders kind for to and sends it through the sender of the
 // workspace (the platform sender unless the company has its own SMTP
 // server). It reports whether the e-mail went out; failures are logged,
@@ -118,6 +126,16 @@ func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, ki
 		return false
 	}
 	msg.ReplyTo = s.replyTo(ctx)
+	if accountMail[kind] {
+		// About the person's Messora account, not about the company: Messora
+		// is the sender, whatever name, reply-to address or SMTP server the
+		// company has. Without a platform sender the company's server is the
+		// only way out; the name stays Messora's.
+		msg.FromName = s.runtime(ctx).Branding.ProductName
+		if sys := tenant.System(ctx); s.mail.Enabled(sys) {
+			mctx, msg.ReplyTo = sys, s.replyTo(sys)
+		}
+	}
 	if err := s.mail.Send(mctx, msg); err != nil {
 		s.o.Logger.ErrorContext(ctx, "send e-mail", "kind", kind, "tenant_id", logger.Safe(w.ID.String()), "err", logger.SafeErr(err))
 		return false
@@ -138,8 +156,10 @@ func (s *Service) sendToUser(ctx context.Context, id uuid.UUID, u db.User, kind 
 // replyTo is the workspace's reply-to address (its e-mail settings), else
 // the platform's (platform setting), or "".
 func (s *Service) replyTo(ctx context.Context) string {
-	if v := settings.TenantReplyTo(ctx, s.q); v != "" {
-		return v
+	if !tenant.IsSystem(ctx) {
+		if v := settings.TenantReplyTo(ctx, s.q); v != "" {
+			return v
+		}
 	}
 	raw, err := s.q.GetPlatformSetting(tenant.System(ctx), SettingReplyTo)
 	if err != nil {

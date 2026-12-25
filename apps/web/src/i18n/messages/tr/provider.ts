@@ -297,6 +297,11 @@ const provider: Messages['provider'] = {
         noData: 'Bu dönemde gönderim yok.',
         rangeHint: 'Çalışma alanının saat dilimindeki günler ({timezone}).',
     },
+    warnings: {
+        credit: '{count} müşterinin kredisi eşiğin altında.',
+        failed: 'Son 24 saatte {count} gönderim başarısız oldu.',
+        usage: 'Kullanıma bak',
+    },
     settings: {
         title: 'Sağlayıcı ayarları',
         description:
@@ -338,13 +343,16 @@ const provider: Messages['provider'] = {
             saved: 'Şablon kaydedildi.',
         },
         threshold: {
-            title: 'Varsayılan düşük kredi eşiği',
+            title: 'Uyarılar',
             description:
-                'Müşterinin kendi eşiği yoksa, kullanılabilir kredisi bunun altına düştüğünde credit.low webhook olayı gönderilir.',
-            label: 'Eşik',
-            hint: 'Uyarı istemiyorsanız boş bırakın.',
+                'Bir eşik aşıldığında ekibinizdeki sağlayıcı yöneticilerine panelde ve e-postayla haber verilir. Düşük kredide credit.low webhook olayı da gönderilir.',
+            label: 'Düşük kredi eşiği',
+            hint: 'Kullanılabilir kredisi bunun altına düşen her müşteri için günde en fazla bir uyarı. Müşterinin kendi eşiği varsa o geçerlidir. Uyarı istemiyorsanız boş bırakın.',
+            failedLabel: 'Başarısız gönderim eşiği',
+            failedHint:
+                'Son 24 saatte bu kadar gönderim başarısız olursa uyarılırsınız; 24 saatte en fazla bir kez. Uyarı istemiyorsanız boş bırakın.',
             save: 'Kaydet',
-            saved: 'Eşik kaydedildi.',
+            saved: 'Uyarı ayarları kaydedildi.',
         },
         numbers: {
             title: 'Bildirim numaraları',

@@ -23,8 +23,11 @@ WHERE id = @id;
 -- name: RenamePasskey :one
 UPDATE webauthn_credentials SET name = @name WHERE id = @id AND user_id = @user_id RETURNING *;
 
--- name: DeletePasskey :execrows
-DELETE FROM webauthn_credentials WHERE id = @id AND user_id = @user_id;
+-- name: DeletePasskey :one
+DELETE FROM webauthn_credentials WHERE id = @id AND user_id = @user_id RETURNING name;
+
+-- name: DeletePasskeysOfUser :execrows
+DELETE FROM webauthn_credentials WHERE user_id = @user_id;
 
 -- name: ListIdentitiesOfUser :many
 SELECT * FROM user_identities WHERE user_id = @user_id ORDER BY provider;

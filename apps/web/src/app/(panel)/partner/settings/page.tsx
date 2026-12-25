@@ -42,8 +42,9 @@ export default async function PartnerSettingsPage() {
                 <TariffCard templates={templates} manage={manage} />
                 <div className="grid gap-6 xl:grid-cols-2">
                     <ThresholdCard
-                        key={String(settings.credit_low_threshold)}
+                        key={`${settings.credit_low_threshold}-${settings.failed_alert_threshold}`}
                         threshold={settings.credit_low_threshold ?? null}
+                        failed={settings.failed_alert_threshold ?? null}
                         manage={manage}
                     />
                     <NumbersCard

@@ -4,7 +4,7 @@ seoTitle: "Company data: export and deletion | Messora"
 description: "How a workspace owner exports all of the company's data as an encrypted ZIP file, or asks for it to be anonymized or deleted, and what happens at each step."
 category: "account"
 order: 4
-updated: 2026-11-30
+updated: 2026-12-25
 howto:
   name: "How to request an export of your company's data in the Messora panel"
   steps:
@@ -18,6 +18,8 @@ faq:
     a: "Only the workspace's owners. Other roles do not see the Data and privacy page."
   - q: "Is the ZIP password sent by e-mail?"
     a: "No. The password is shown only on the Data and privacy page, after you enter your account password again. E-mails only tell you that the export is ready."
+  - q: "One of my customers asks for their data. What do I do?"
+    a: "On Settings → Data and privacy, find the person under One person's data and click Export data. The ZIP file holds a readable report and a JSON file. Review it before you send it: it also contains your team's internal notes."
   - q: "Are invoices deleted too?"
     a: "No. Invoices, proformas and payments are never deleted: tax law requires them to be kept for 10 years, so they are kept anonymized."
   - q: "Can I change my mind?"
@@ -68,6 +70,18 @@ When the export is ready you get an e-mail that only says so; the file and its p
 The ZIP file is encrypted with **AES-256**. 7-Zip, WinZip, The Unarchiver and similar tools open it with the password. The download link works for **7 days** by default; afterwards the file is removed and you need a new request. Every download and every time the password is shown is recorded in the audit log.
 
 > **Important:** By accepting the declarations, your company takes responsibility for keeping the exported file and its password safe. Anyone with both can read your company's data.
+
+## Exporting one person's data
+
+When a customer asks which data you keep about them, export only their data under **One person's data** on the same page:
+
+1. Search for the contact by name or phone number and choose it.
+2. Click **Export data** and confirm your account password if you are asked.
+3. When the file is ready, click **Download**.
+
+The ZIP file contains a report that opens in any browser (`report.html`), the same data for computers (`data.json`) and the files that were exchanged: profile, custom fields, tags, notes, consent history, orders, tickets, campaigns and messages. The file is not encrypted, so that the person can open it. The link expires like that of a company export, and the request and every download are recorded in the audit log.
+
+> **Important:** The file also contains your team's internal notes and may mention other people. Review it before you send it.
 
 ## Backups
 

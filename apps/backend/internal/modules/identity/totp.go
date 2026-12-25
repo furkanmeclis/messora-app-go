@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -136,7 +137,11 @@ func (s *Service) ConfirmTOTP(ctx context.Context, p *principal.Principal, code 
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.mfa_enable", EntityType: "user", EntityID: uuidPtr(u.ID)})
 	})
-	return codes, err
+	if err != nil {
+		return nil, err
+	}
+	s.notifySecurity(ctx, u, templates.AccountSecurityData{Event: templates.SecurityMFAEnabled})
+	return codes, nil
 }
 
 // DisableTOTP turns two-factor authentication off.
@@ -151,14 +156,15 @@ func (s *Service) DisableTOTP(ctx context.Context, p *principal.Principal) error
 	if st.MFARequired(p.RoleKey) {
 		return apperr.Forbidden("MFA_REQUIRED_BY_POLICY", "Your role requires two-factor authentication")
 	}
-	// The second factor belongs to the person: a platform admin keeps it.
-	if u, err := s.q.GetUserByID(ctx, p.ID); err != nil || u.IsPlatformAdmin {
-		if err == nil {
-			err = apperr.Forbidden("MFA_REQUIRED_BY_POLICY", "Platform admins must keep two-factor authentication")
-		}
+	u, err := s.q.GetUserByID(ctx, p.ID)
+	if err != nil {
 		return err
 	}
-	return s.tx(ctx, func(q *db.Queries) error {
+	// The second factor belongs to the person: a platform admin keeps it.
+	if u.IsPlatformAdmin {
+		return apperr.Forbidden("MFA_REQUIRED_BY_POLICY", "Platform admins must keep two-factor authentication")
+	}
+	err = s.tx(ctx, func(q *db.Queries) error {
 		if err := q.SetTotpSecret(ctx, db.SetTotpSecretParams{ID: p.ID}); err != nil {
 			return err
 		}
@@ -167,6 +173,10 @@ func (s *Service) DisableTOTP(ctx context.Context, p *principal.Principal) error
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.mfa_disable", EntityType: "user", EntityID: uuidPtr(p.ID)})
 	})
+	if err == nil && u.TotpConfirmedAt != nil {
+		s.notifySecurity(ctx, u, templates.AccountSecurityData{Event: templates.SecurityMFADisabled})
+	}
+	return err
 }
 
 // RegenerateRecoveryCodes replaces every recovery code.
@@ -189,7 +199,11 @@ func (s *Service) RegenerateRecoveryCodes(ctx context.Context, p *principal.Prin
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.recovery_codes_regenerate", EntityType: "user", EntityID: uuidPtr(u.ID)})
 	})
-	return codes, err
+	if err != nil {
+		return nil, err
+	}
+	s.notifySecurity(ctx, u, templates.AccountSecurityData{Event: templates.SecurityRecoveryRenewed})
+	return codes, nil
 }
 
 func (s *Service) replaceRecoveryCodes(ctx context.Context, q *db.Queries, userID uuid.UUID) ([]string, error) {

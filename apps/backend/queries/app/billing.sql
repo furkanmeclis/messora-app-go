@@ -26,7 +26,8 @@ UPDATE subscriptions SET
     custom_price_kurus = sqlc.narg(custom_price_kurus), custom_price_cents = sqlc.narg(custom_price_cents), grace_ends_at = sqlc.narg(grace_ends_at),
     read_only_since = sqlc.narg(read_only_since), status_reason = @status_reason,
     account_credit_kurus = @account_credit_kurus, account_credit_cents = @account_credit_cents, contact_tier = sqlc.narg(contact_tier),
-    pending_contact_tier = sqlc.narg(pending_contact_tier), auto_renew = @auto_renew, updated_at = now()
+    pending_contact_tier = sqlc.narg(pending_contact_tier), auto_renew = @auto_renew,
+    cancel_requested_at = sqlc.narg(cancel_requested_at), cancel_requested_by = sqlc.narg(cancel_requested_by), updated_at = now()
 WHERE tenant_id = app_tenant_id()
 RETURNING *;
 
@@ -64,6 +65,7 @@ SELECT t.id, t.slug, t.name, t.status, t.subscription_status, t.trial_ends_at, t
        s.billing_cycle, s.period_start, s.period_end, s.grace_ends_at, s.read_only_since, s.status_reason,
        t.country AS buyer_country,
        s.custom_price_cents, s.custom_price_kurus, s.account_credit_cents, s.account_credit_kurus, s.pending_plan_key, s.pending_cycle,
+       s.cancel_requested_at,
        (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
         WHERE f.tenant_id = t.id AND f.currency = 'USD' AND f.status IN ('open', 'partially_paid'))::bigint AS open_cents,
        (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
@@ -258,6 +260,13 @@ UPDATE invoices SET pdf_key = @pdf_key, updated_at = now() WHERE id = @id AND te
 INSERT INTO billing_events (kind, key, proforma_id) VALUES (@kind, @key, sqlc.narg(proforma_id))
 ON CONFLICT (tenant_id, kind, key) DO NOTHING;
 
+-- name: ReopenRenewalEvent :exec
+-- The renewal of the period key was voided because the owner ended the
+-- subscription: its once-only event gets another key (@voided), so taking
+-- the cancellation back issues the renewal again.
+UPDATE billing_events SET key = @voided::text
+WHERE tenant_id = app_tenant_id() AND kind = 'renewal' AND key = @key::text;
+
 -- name: CountBillingEvents :one
 SELECT count(*) FROM billing_events WHERE kind = @kind;
 
@@ -361,3 +370,7 @@ DELETE FROM try_price_rates WHERE id = @id AND valid_from > now();
 -- named: the change runs as the platform role, which sees every company.
 SELECT (EXISTS (SELECT 1 FROM proformas WHERE tenant_id = app_tenant_id())
      OR EXISTS (SELECT 1 FROM invoices WHERE tenant_id = app_tenant_id()))::bool AS has_documents;
+
+-- name: CountRecentCancellations :one
+-- How often the subscription was cancelled in the last hour.
+SELECT count(*) FROM audit_logs WHERE action = 'billing.subscription_cancel' AND occurred_at > now() - interval '1 hour';

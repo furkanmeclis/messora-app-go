@@ -16,8 +16,9 @@ import {
 import { AlertCircle, BadgeCheck, Gift } from 'lucide-react';
 import { api } from '@/lib/server/api';
 import { serverConfig } from '@/lib/server/config';
-import { getInviteCookie } from '@/lib/server/invite';
+import { getInviteCookie, getPlanCookie } from '@/lib/server/invite';
 import { cleanInvite, INVITE_PARAM } from '@/lib/referrals';
+import { cleanPlan, PLAN_PARAM } from '@/lib/signup-plan';
 import type { Schemas } from '@/lib/types';
 import { InviteNote } from './invite-note';
 
@@ -57,6 +58,10 @@ export default async function SignupPage({
     // An invitation link (?invite=CODE), or one kept through the provider.
     const invite =
         cleanInvite(query[INVITE_PARAM]) ?? (await getInviteCookie());
+    // The plan chosen on the website (?plan=KEY): the trial gets its limits.
+    const plan =
+        cleanPlan(query[PLAN_PARAM]) ??
+        (oauth ? await getPlanCookie() : undefined);
     const invitation =
         invite && caps.signup_enabled
             ? await api<Schemas['SignupInvite']>(
@@ -120,6 +125,7 @@ export default async function SignupPage({
                             providers={providers}
                             intent="signup"
                             invite={invite}
+                            plan={plan}
                             attribution={attribution}
                         />
                         <OrDivider />
@@ -132,6 +138,7 @@ export default async function SignupPage({
                     attribution={attribution}
                     turnstileSitekey={serverConfig().turnstileSitekey}
                     invite={invitation?.valid ? invite : undefined}
+                    plan={plan}
                     draft={draft ?? undefined}
                     oauth={
                         oauth

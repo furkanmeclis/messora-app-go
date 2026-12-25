@@ -89,6 +89,12 @@ opens a WP2 support access grant whose reason is
 `/platform/tenants/{id}/support-sessions`) and adds an internal note to the
 thread; the panel opens the company's panel in a new tab.
 
+**A person who lost their second factor.** Check who they are on another
+channel than the request came from (call the number on the company's file),
+then *Reset two-factor sign-in* on the person's page (`/users/<id>`; needs the
+permission, see [SECURITY.md](SECURITY.md)). The note says how the identity
+was checked, without ID numbers or document contents.
+
 **Ticket numbers.** One platform-wide sequence: `MSR-T-000123`. The inbox
 search accepts the number with or without the prefix and zeros.
 

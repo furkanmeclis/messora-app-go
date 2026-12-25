@@ -80,7 +80,7 @@ func TestPasskeys(t *testing.T) {
 		if len(list) != 1 || list[0].(map[string]any)["name"] != "MacBook" || list[0].(map[string]any)["last_used_at"] != nil {
 			t.Fatalf("passkeys %v", list)
 		}
-		if m, _ := h.mailTo("ada@passkey.test"); !strings.Contains(m.Subject, "giriş yöntemi") && !strings.Contains(m.Subject, "sign-in method") {
+		if m, _ := h.mailTo("ada@passkey.test"); !strings.Contains(m.Subject, "passkey") {
 			t.Fatalf("notice %q", m.Subject)
 		}
 		// A ceremony is used once; an answer without user verification or

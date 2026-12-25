@@ -80,6 +80,8 @@ const notifications = {
         'sla.breached': 'A response or resolution target was missed',
         'conversation.window_closing': "A customer's 24-hour window is closing",
         'note.department_mention': 'A note mentions my department',
+        'partner.credit_low': 'A customer’s credits run low (provider)',
+        'partner.sends_failed': 'Many sends fail (provider)',
     },
     channels: {
         in_app: 'In the panel',

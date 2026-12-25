@@ -90,6 +90,11 @@ func (h *Handler) RevealDataRequestPassword(w http.ResponseWriter, r *http.Reque
 // DownloadDataRequest implements api.ServerInterface.
 func (h *Handler) DownloadDataRequest(w http.ResponseWriter, r *http.Request, id api.DataRequestId) {
 	key, name, err := h.svc.OpenDownload(r.Context(), id)
+	h.serveZip(w, r, key, name, err)
+}
+
+// serveZip sends an export file, or err.
+func (h *Handler) serveZip(w http.ResponseWriter, r *http.Request, key, name string, err error) {
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
@@ -105,6 +110,28 @@ func (h *Handler) DownloadDataRequest(w http.ResponseWriter, r *http.Request, id
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 	}
+}
+
+// ListContactDataExports implements api.ServerInterface.
+func (h *Handler) ListContactDataExports(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.ContactExports(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// CreateContactDataExport implements api.ServerInterface.
+func (h *Handler) CreateContactDataExport(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.CreateContactDataExport](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.CreateContactExport(r.Context(), req.ContactId)
+	respond(h, w, r, http.StatusCreated, v, err)
+}
+
+// DownloadContactDataExport implements api.ServerInterface.
+func (h *Handler) DownloadContactDataExport(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	key, name, err := h.svc.OpenContactExport(r.Context(), id)
+	h.serveZip(w, r, key, name, err)
 }
 
 // ListPlatformDataRequests implements api.ServerInterface.

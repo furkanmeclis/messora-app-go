@@ -126,7 +126,10 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason, PendingPlanKey: sub.PendingPlanKey,
 		PendingCycle: cyclePtr(sub.PendingCycle), Currency: api.BillingCurrency(pr.Currency), AccountCredit: FormatKurus(sub.AccountCreditCents),
 		AccountCreditTry:   FormatKurus(sub.AccountCreditKurus),
-		PendingContactTier: sub.PendingContactTier, AutoRenew: sub.AutoRenew}
+		PendingContactTier: sub.PendingContactTier, AutoRenew: sub.AutoRenew, CancelRequestedAt: sub.CancelRequestedAt}
+	if d, ok := cancelDatesOf(t, sub, pricing.API.GraceDays); ok {
+		out.EndDates = &api.BillingEndDates{EndsAt: d.Ends, ReadOnlyAt: d.ReadOnly}
+	}
 	out.ReadOnly, _ = s.readOnly(ctx, id, s.now())
 	if p, err := planOf(ctx, q, t.PlanKey); err != nil {
 		return out, err
@@ -148,7 +151,7 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 	if rated {
 		out.CustomPrice = amountPtr(pr.custom(sub))
 	}
-	if sub.PeriodEnd != nil && (t.SubscriptionStatus == StatusActive || t.SubscriptionStatus == StatusPastDue) {
+	if sub.CancelRequestedAt == nil && sub.PeriodEnd != nil && (t.SubscriptionStatus == StatusActive || t.SubscriptionStatus == StatusPastDue) {
 		at := sub.PeriodEnd.AddDate(0, 0, -pricing.API.RenewalLeadDays)
 		out.NextRenewalAt = &at
 	}
@@ -321,6 +324,9 @@ type MeBilling struct {
 	ReadOnly    bool
 	TrialEndsAt *time.Time
 	GraceEndsAt *time.Time
+	// EndsAt is when the workspace turns read-only because its owner ended
+	// the subscription (nil: not ended, or over already).
+	EndsAt *time.Time
 	// TrialPausing are the installed extensions that pause when the plan
 	// chosen in the trial (its open proforma) is paid, in the trial's last
 	// three days (trialPausing).
@@ -342,6 +348,13 @@ func (s *Service) Me(ctx context.Context, id uuid.UUID) MeBilling {
 	out.ReadOnly = s.ReadOnlyTenant(ctx, id)
 	if sub, err := s.q.GetSubscription(ctx); err == nil {
 		out.GraceEndsAt = sub.GraceEndsAt
+		if sub.CancelRequestedAt != nil {
+			if _, pricing, err := s.settings(ctx); err == nil {
+				if d, ok := cancelDatesOf(t, sub, pricing.API.GraceDays); ok {
+					out.EndsAt = &d.ReadOnly
+				}
+			}
+		}
 	}
 	if t.SubscriptionStatus == StatusTrial && t.TrialEndsAt != nil && !s.now().Before(t.TrialEndsAt.AddDate(0, 0, -TrialPauseBannerDays)) {
 		p, err := s.trialPausing(ctx, id)

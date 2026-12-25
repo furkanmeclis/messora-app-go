@@ -300,6 +300,18 @@ const admin: Messages['admin'] = {
         removedTitle: 'Yönetici çıkarıldı',
         removedBody:
             '{email} artık bu panele giremez. Açık oturumları kapatıldı.',
+        canReset: 'Doğrulama sıfırlayabilir',
+        allowReset: 'Sıfırlama izni ver',
+        denyReset: 'Sıfırlama iznini kaldır',
+        allowResetTitle: '{email} iki adımlı doğrulamayı sıfırlayabilsin mi?',
+        denyResetTitle:
+            '{email} artık iki adımlı doğrulamayı sıfırlayamasın mı?',
+        resetPermissionBody:
+            'Bu izinle, doğrulama cihazını kaybeden kullanıcıların iki adımlı doğrulaması sıfırlanabilir. Platform yöneticilerininki hiçbir zaman sıfırlanamaz.',
+        permissionSaved: 'İzin kaydedildi',
+        allowResetDone:
+            '{email} artık kullanıcıların iki adımlı doğrulamasını sıfırlayabilir.',
+        denyResetDone: '{email} artık iki adımlı doğrulamayı sıfırlayamaz.',
     },
     stepUp: {
         step: 'Adım {n} / 2',

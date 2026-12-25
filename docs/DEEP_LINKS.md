@@ -123,6 +123,8 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 | `iys.opt_out`, `iys.report_due`, `iys.report_failed`, `iys.connection_failed` | `/settings/iys`, `/settings/iys#reports` | browser (İYS is managed in the panel). Push opens the notification center. |
 | `plan.limit_approaching`, `plan.limit_reached` | `/settings/plan` | browser from e-mail. Push opens the notification center. |
 | `billing.payment_due`, `billing.payment_failed` | `/settings/billing` | browser from e-mail. Push opens the notification center. |
+| `partner.credit_low` | `/partner/customers/<id>` | browser from e-mail. Push opens the notification center. |
+| `partner.sends_failed` | `/partner/usage` | browser from e-mail. Push opens the notification center. |
 | (no link) | `/notifications` | `/notifications` |
 
 ### Transactional e-mails (`apps/backend/internal/platform/mailer/templates`)

@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * The subscription's state on every page: read-only (red),
- * an unpaid renewal in its grace period (amber), a trial ending within
+ * an unpaid renewal in its grace period or a cancelled subscription in its
+ * last week (amber), a trial ending within
  * three days (info), with the extensions the chosen plan pauses.
  */
 export async function BillingBanner({
@@ -43,9 +44,11 @@ export async function BillingBanner({
               ? b.until
                   ? t('billing.banner.pastDue', { date: dateLabel(b.until) })
                   : t('billing.banner.pastDueNoDate')
-              : b.days === 0
-                ? t('billing.banner.trialToday')
-                : t('billing.banner.trial', { days: b.days });
+              : b.kind === 'ending'
+                ? t('billing.banner.ending', { date: dateLabel(b.until) })
+                : b.days === 0
+                  ? t('billing.banner.trialToday')
+                  : t('billing.banner.trial', { days: b.days });
     return (
         <div
             role={b.kind === 'read_only' ? 'alert' : 'status'}

@@ -315,10 +315,14 @@ func (s *Service) ConfirmEmailChange(ctx context.Context, token string) error {
 	if err := json.Unmarshal(raw, &c); err != nil || c.TenantID != tenant.ID(ctx) {
 		return errEmailChangeInvalid
 	}
+	var before db.User
 	err = s.tx(ctx, func(q *db.Queries) error {
-		before, err := q.GetUserByID(ctx, c.UserID)
-		if err != nil {
+		if before, err = q.GetUserForUpdate(ctx, c.UserID); err != nil {
 			return err
+		}
+		// Not between a forced new password and its set-up.
+		if before.PasswordResetRequired || before.MfaSetupRequiredAt != nil {
+			return errEmailChangeInvalid
 		}
 		if err := q.UpdateUserEmail(ctx, db.UpdateUserEmailParams{ID: c.UserID, Email: c.Email}); err != nil {
 			if strings.Contains(err.Error(), "users_email_key") {
@@ -332,5 +336,7 @@ func (s *Service) ConfirmEmailChange(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
+	// The former address learns of it.
+	s.notifyToSupport(ctx, c.TenantID, before, templates.SecurityEmailChanged)
 	return s.revokeEverywhere(ctx, c.UserID, nil)
 }

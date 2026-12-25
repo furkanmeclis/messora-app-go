@@ -25,6 +25,7 @@ import (
 var (
 	errInvalidCredentials = apperr.Unauthorized("INVALID_CREDENTIALS", "E-mail or password is incorrect")
 	errNotVerified        = apperr.Forbidden("EMAIL_NOT_VERIFIED", "Confirm your e-mail address first: open the link we sent you, or request a new one.")
+	errPasswordFirst      = apperr.Forbidden("PASSWORD_SIGN_IN_REQUIRED", "Sign in with your password once to set up two-factor sign-in again.")
 	errResetRequired      = apperr.Forbidden("PASSWORD_RESET_REQUIRED", "Choose a new password with \"Forgot password\" to continue.")
 )
 
@@ -82,7 +83,7 @@ func (s *Service) checkPassword(ctx context.Context, rawEmail, password string) 
 	}
 	if needsRehash {
 		if h, err := crypto.HashPassword(password, s.o.Argon2); err == nil {
-			_ = s.q.UpdatePasswordHash(ctx, db.UpdatePasswordHashParams{ID: u.ID, PasswordHash: h})
+			_ = s.q.RehashPassword(ctx, db.RehashPasswordParams{ID: u.ID, PasswordHash: h})
 		}
 	}
 	_ = s.rdb.Del(ctx, rateKey("login:email:"+email)).Err()
@@ -298,6 +299,14 @@ func (s *Service) passMFAChallenge(ctx context.Context, scope string, req api.Lo
 		b, _ := json.Marshal(ch)
 		s.rdb.Set(ctx, key, b, goredisKeepTTL)
 		return db.User{}, mfaChallenge{}, errMFAInvalid
+	}
+	if req.RecoveryCode != nil {
+		// Used up, whatever happens to the sign-in from here on.
+		nctx := ctx
+		if ch.TenantID != uuid.Nil {
+			nctx = tenant.Enter(ctx, ch.TenantID)
+		}
+		s.notifyRecoveryCodeUsed(nctx, u)
 	}
 	// Single use: a concurrent second request with the same token fails.
 	if n, err := s.rdb.Del(ctx, key).Result(); err != nil || n == 0 {
@@ -643,16 +652,17 @@ func (s *Service) RequestPasswordReset(ctx context.Context, req api.ForgotPasswo
 		}
 		return err
 	}
+	// Silently dropped beyond the limit.
+	if n, err := s.q.CountRecentPasswordResets(ctx, u.ID); err != nil || n >= maxResetsPerHour {
+		return err
+	}
 	_, err = s.sendPasswordReset(ctx, u)
 	return err
 }
 
 // sendPasswordReset creates a reset token in the connection's workspace and
-// e-mails its link (at most three per account and hour).
+// e-mails its link. It reports whether the e-mail went out.
 func (s *Service) sendPasswordReset(ctx context.Context, u db.User) (bool, error) {
-	if n, err := s.q.CountRecentPasswordResets(ctx, u.ID); err != nil || n >= maxResetsPerHour {
-		return false, err // silently drop: at most 3 e-mails per hour per account
-	}
 	token, err := crypto.NewToken(resetTokenPrefix)
 	if err != nil {
 		return false, err

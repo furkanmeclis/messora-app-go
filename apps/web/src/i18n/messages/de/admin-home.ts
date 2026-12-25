@@ -59,6 +59,29 @@ const adminHome: Messages['adminHome'] = {
         outbound: 'Gesendet',
         failed: 'Nicht zugestellt',
     },
+    setup: {
+        title: 'Die Einrichtung ist noch nicht vollständig',
+        ai_key: {
+            title: 'Der Standard-KI-Schlüssel fehlt',
+            hint: 'Die KI funktioniert nicht für Unternehmen ohne eigenen Schlüssel.',
+        },
+        alert_recipients: {
+            title: 'Niemand erhält Warnungen',
+            hint: 'Bei einer Störung wird niemand per E-Mail informiert.',
+        },
+        backup_check: {
+            title: 'Backups werden nicht geprüft',
+            hint: 'Es ist nicht bekannt, wann das letzte Backup erstellt wurde.',
+        },
+        backup_overdue: {
+            title: 'Das Backup ist überfällig',
+            hint: 'Das letzte Backup ist älter, als es sein sollte.',
+        },
+        company_details: {
+            title: 'Die Unternehmensdaten sind unvollständig',
+            hint: 'Proformarechnungen enthalten keine vollständigen Verkäuferangaben.',
+        },
+    },
     system: {
         ok: 'Alles funktioniert',
         problem: 'Problem: {names}',

@@ -825,13 +825,22 @@ func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool
 		}
 		return svc.RunPurge(ctx, p.RunID)
 	})
+	mux.HandleFunc(privacy.TypeContactExport, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			ExportID uuid.UUID `json:"export_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.RunContactExport(ctx, p.ExportID)
+	})
 	mux.HandleFunc(privacy.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.Tick(ctx)
 		if res != (privacy.TickResult{}) {
 			log.InfoContext(ctx, "data requests", "started", res.Started, "retried", res.Retried, "failed", res.Failed,
 				"expired", res.Expired, "deadline_alerts", res.Alerted, "accounts_erased", res.Accounts.Erased,
 				"accounts_retried", res.Accounts.Retried, "accounts_failed", res.Accounts.Failed,
-				"purges", res.Purges, "purges_lost", res.LostPurges)
+				"person_exports_removed", res.ContactExports, "purges", res.Purges, "purges_lost", res.LostPurges)
 		}
 		return err
 	})

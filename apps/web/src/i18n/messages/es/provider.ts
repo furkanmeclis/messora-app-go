@@ -303,6 +303,11 @@ const provider: Messages['provider'] = {
         rangeHint:
             'Días de la zona horaria del espacio de trabajo ({timezone}).',
     },
+    warnings: {
+        credit: 'Los créditos de 1 cliente están por debajo del umbral.|Los créditos de {count} clientes están por debajo del umbral.',
+        failed: 'Envíos fallidos en las últimas 24 horas: {count}.',
+        usage: 'Ver el uso',
+    },
     settings: {
         title: 'Configuración del proveedor',
         description:
@@ -344,13 +349,16 @@ const provider: Messages['provider'] = {
             saved: 'Se ha guardado la plantilla.',
         },
         threshold: {
-            title: 'Umbral predeterminado de créditos bajos',
+            title: 'Avisos',
             description:
-                'El evento de webhook credit.low se envía cuando los créditos disponibles de un cliente bajan de este valor, salvo que el cliente tenga su propio umbral.',
-            label: 'Umbral',
-            hint: 'Déjelo vacío para no enviar ningún aviso.',
+                'Cuando se cruza un umbral, los miembros que gestionan el área de proveedor reciben un aviso en el panel y por correo. Con créditos bajos se envía además el evento de webhook credit.low.',
+            label: 'Umbral de créditos bajos',
+            hint: 'Como máximo un aviso al día por cada cliente cuyos créditos disponibles bajen de este valor. El umbral propio del cliente tiene prioridad. Déjelo vacío para no recibir avisos.',
+            failedLabel: 'Umbral de envíos fallidos',
+            failedHint:
+                'Recibe un aviso cuando fallan tantos envíos en las últimas 24 horas, como máximo una vez cada 24 horas. Déjelo vacío para no recibir avisos.',
             save: 'Guardar',
-            saved: 'Se ha guardado el umbral.',
+            saved: 'Se han guardado los avisos.',
         },
         numbers: {
             title: 'Números de notificación',

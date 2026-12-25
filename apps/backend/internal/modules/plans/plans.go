@@ -72,6 +72,9 @@ type MeBilling struct {
 	ReadOnly    bool
 	TrialEndsAt *time.Time
 	GraceEndsAt *time.Time
+	// EndsAt: read-only from then on, because the owner ended the
+	// subscription.
+	EndsAt *time.Time
 	// TrialPausing: the extensions the chosen plan pauses (the trial's
 	// last days).
 	TrialPausing []string
@@ -340,7 +343,7 @@ func (s *Service) MePlan(ctx context.Context, id uuid.UUID) *api.MePlan {
 	if s.meBilling != nil {
 		b := s.meBilling(ctx, id)
 		out.SubscriptionStatus, out.ReadOnly, out.TrialEndsAt = api.SubscriptionStatus(b.Status), b.ReadOnly, b.TrialEndsAt
-		out.GraceEndsAt = b.GraceEndsAt
+		out.GraceEndsAt, out.SubscriptionEndsAt = b.GraceEndsAt, b.EndsAt
 		if len(b.TrialPausing) > 0 {
 			keys, names := b.TrialPausing, b.TrialPausingNames
 			out.TrialPausingExtensions, out.TrialPausingExtensionNames = &keys, &names

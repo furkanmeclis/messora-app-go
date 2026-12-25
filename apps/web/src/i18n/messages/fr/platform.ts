@@ -377,6 +377,24 @@ const platform: Messages['platform'] = {
         disableTitle: 'Désactiver {email} ?',
         disableBody:
             'La personne est déconnectée partout et ne peut se connecter à aucune entreprise tant que vous n’avez pas réactivé le compte.',
+        resetMfa: 'Réinitialiser la double authentification',
+        resetMfaTitle: 'Réinitialiser la double authentification de {email} ?',
+        resetMfaBody:
+            'Uniquement pour une personne qui a perdu son appareil et ses codes de récupération. Vérifiez d’abord son identité par un autre canal que celui de la demande.',
+        resetMfaCheck: 'Comment l’identité a-t-elle été vérifiée ?',
+        resetMfaCheckExample:
+            'P. ex. rappel au numéro enregistré de l’entreprise, numéro fiscal comparé',
+        resetMfaCheckHint:
+            'Au moins 10 caractères. Visible uniquement dans le journal d’audit de la plateforme. N’écrivez ni numéro d’identité ni contenu de document.',
+        resetMfaReasonExample:
+            'P. ex. téléphone et codes de récupération perdus',
+        resetMfaReasonHint:
+            'Au moins 10 caractères. L’entreprise de la personne la voit aussi dans son journal d’audit.',
+        resetMfaSummary:
+            '{email} : toutes les sessions se ferment, la personne reçoit par e-mail un lien pour un nouveau mot de passe et reconfigure la double authentification à la prochaine connexion.',
+        resetMfaDoneTitle: 'Double authentification réinitialisée',
+        resetMfaDone:
+            'Un e-mail a été envoyé à {email}. Avec le lien, la personne définit un nouveau mot de passe et se connecte.',
         forceReset: 'Exiger un nouveau mot de passe',
         forceResetTitle: 'Exiger un nouveau mot de passe ?',
         forceResetBody:

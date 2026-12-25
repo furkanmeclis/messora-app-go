@@ -302,6 +302,19 @@ const admin: Messages['admin'] = {
         removedTitle: 'Administrateur retiré',
         removedBody:
             '{email} ne peut plus se connecter ici. Ses sessions ouvertes ont pris fin.',
+        canReset: 'Peut réinitialiser la 2FA',
+        allowReset: 'Autoriser la réinitialisation',
+        denyReset: 'Retirer l’autorisation',
+        allowResetTitle:
+            'Autoriser {email} à réinitialiser la double authentification ?',
+        denyResetTitle: 'Retirer à {email} l’autorisation de réinitialiser ?',
+        resetPermissionBody:
+            'Cette autorisation permet de réinitialiser la double authentification des utilisateurs qui ont perdu leur appareil. Celle des administrateurs de la plateforme ne peut jamais l’être.',
+        permissionSaved: 'Autorisation enregistrée',
+        allowResetDone:
+            '{email} peut maintenant réinitialiser la double authentification des utilisateurs.',
+        denyResetDone:
+            '{email} ne peut plus réinitialiser la double authentification.',
     },
     stepUp: {
         step: 'Étape {n} sur 2',

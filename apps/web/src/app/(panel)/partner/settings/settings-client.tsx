@@ -335,13 +335,17 @@ function TemplateDialog({
 
 export function ThresholdCard({
     threshold,
+    failed,
     manage,
 }: {
     threshold: number | null;
+    /** Failed sends within 24 hours that cause a warning. */
+    failed: number | null;
     manage: boolean;
 }) {
     const t = useT();
     const [value, setValue] = useState<number | null>(threshold);
+    const [failures, setFailures] = useState<number | null>(failed);
     const [pending, startTransition] = useTransition();
     return (
         <Card>
@@ -353,11 +357,11 @@ export function ThresholdCard({
             </CardHeader>
             <CardContent>
                 <form
-                    className="max-w-md"
+                    className="grid max-w-md gap-5"
                     onSubmit={(e) => {
                         e.preventDefault();
                         startTransition(async () => {
-                            notify(await saveThresholdAction(value));
+                            notify(await saveThresholdAction(value, failures));
                         });
                     }}
                 >
@@ -365,28 +369,48 @@ export function ThresholdCard({
                         <FieldLabel htmlFor="partner-default-threshold">
                             {t('provider.settings.threshold.label')}
                         </FieldLabel>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <NumberField
-                                id="partner-default-threshold"
-                                value={value}
-                                onValueChange={setValue}
-                                min={1}
-                                max={1_000_000_000}
-                                allowEmpty
-                                disabled={!manage}
-                                className="w-48"
-                            />
-                            {manage && (
-                                <Button type="submit" disabled={pending}>
-                                    {pending && <Spinner />}
-                                    {t('provider.settings.threshold.save')}
-                                </Button>
-                            )}
-                        </div>
+                        <NumberField
+                            id="partner-default-threshold"
+                            value={value}
+                            onValueChange={setValue}
+                            min={1}
+                            max={1_000_000_000}
+                            allowEmpty
+                            disabled={!manage}
+                            className="w-48"
+                        />
                         <FieldDescription>
                             {t('provider.settings.threshold.hint')}
                         </FieldDescription>
                     </Field>
+                    <Field>
+                        <FieldLabel htmlFor="partner-failed-threshold">
+                            {t('provider.settings.threshold.failedLabel')}
+                        </FieldLabel>
+                        <NumberField
+                            id="partner-failed-threshold"
+                            value={failures}
+                            onValueChange={setFailures}
+                            min={1}
+                            max={1_000_000}
+                            allowEmpty
+                            disabled={!manage}
+                            className="w-48"
+                        />
+                        <FieldDescription>
+                            {t('provider.settings.threshold.failedHint')}
+                        </FieldDescription>
+                    </Field>
+                    {manage && (
+                        <Button
+                            type="submit"
+                            disabled={pending}
+                            className="justify-self-start"
+                        >
+                            {pending && <Spinner />}
+                            {t('provider.settings.threshold.save')}
+                        </Button>
+                    )}
                 </form>
             </CardContent>
         </Card>

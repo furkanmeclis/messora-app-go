@@ -1,0 +1,11 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Ihr Abonnement wurde gekündigt{{else if eq .D.Stage "undone"}}Ihre Kündigung wurde zurückgenommen{{else if eq .D.Stage "ended"}}Ihr Abonnement ist beendet{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Bis {{date .D.ReadOnlyAt}} funktioniert alles weiter.{{else if eq .D.Stage "undone"}}Ihr Abonnement läuft wie bisher weiter.{{else if eq .D.Stage "ended"}}Ihr Workspace ist schreibgeschützt; Ihre Daten können Sie weiter exportieren.{{end}}{{end}}
+{{define "title"}}{{if eq .D.Stage "scheduled"}}Ihr Abonnement wurde gekündigt{{else if eq .D.Stage "undone"}}Ihre Kündigung wurde zurückgenommen{{else if eq .D.Stage "ended"}}Ihr Abonnement ist beendet{{end}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}Das Abonnement {{with .C.TenantName}}für den Workspace {{.}}{{else}}für Ihren Workspace{{end}} wurde gekündigt. Bis zum Ende des Zeitraums ändert sich nichts; es wird keine Verlängerung ausgestellt und Ihre Karte nicht belastet.{{else if eq .D.Stage "undone"}}Die Kündigung des Abonnements {{with .C.TenantName}}für den Workspace {{.}}{{else}}für Ihren Workspace{{end}} wurde zurückgenommen. Es verlängert sich wie gewohnt am Ende des Zeitraums. Ist die Verlängerung schon fällig, finden Sie die Proforma auf der Abrechnungsseite.{{else if eq .D.Stage "ended"}}Das Abonnement {{with .C.TenantName}}für den Workspace {{.}}{{else}}für Ihren Workspace{{end}} ist beendet, weil ein Inhaber es gekündigt hat. Der Workspace ist jetzt schreibgeschützt.{{end}}
+{{if eq .D.Stage "scheduled"}}{{template "rows" (rows "Ende des Zeitraums" (datetime .D.EndsAt) "Schreibgeschützt ab" (datetime .D.ReadOnlyAt))}}{{end}}
+{{if eq .D.Stage "scheduled"}}Danach ist der Workspace schreibgeschützt: Versand, Kampagnen und Automatisierungen stoppen. Ihre Daten können Sie noch mindestens 30 Tage einsehen und exportieren. Bis dahin können Sie die Kündigung auf der Abrechnungsseite zurücknehmen.{{else if eq .D.Stage "ended"}}Ihre Daten können Sie noch mindestens 30 Tage einsehen und exportieren. Für einen Neustart wählen Sie einfach einen Tarif.{{end}}
+
+Abrechnungsseite öffnen:
+{{.D.BillingURL}}
+{{end}}

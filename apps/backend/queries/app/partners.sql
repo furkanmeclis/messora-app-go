@@ -198,9 +198,27 @@ UPDATE partner_customers SET credit_low_notified = @notified WHERE id = @id;
 SELECT * FROM partner_settings;
 
 -- name: UpsertPartnerSettings :one
-INSERT INTO partner_settings (credit_low_threshold) VALUES (sqlc.narg(credit_low_threshold))
-ON CONFLICT (tenant_id) DO UPDATE SET credit_low_threshold = EXCLUDED.credit_low_threshold, updated_at = now()
+INSERT INTO partner_settings (credit_low_threshold, failed_alert_threshold)
+VALUES (sqlc.narg(credit_low_threshold), sqlc.narg(failed_alert_threshold))
+ON CONFLICT (tenant_id) DO UPDATE SET credit_low_threshold = EXCLUDED.credit_low_threshold,
+    failed_alert_threshold = EXCLUDED.failed_alert_threshold, updated_at = now()
 RETURNING *;
+
+-- name: CountFailedPartnerSends :one
+-- The provider's sends since a time that failed.
+SELECT count(*)::bigint FROM partner_messages
+WHERE tenant_id = app_tenant_id() AND created_at >= @since AND 'failed' = ANY (events);
+
+-- name: ClaimPartnerFailedAlert :execrows
+-- Takes the right to warn about failed sends: one transaction gets it, once
+-- until @before has passed.
+UPDATE partner_settings SET failed_alerted_at = @now
+WHERE failed_alert_threshold IS NOT NULL AND (failed_alerted_at IS NULL OR failed_alerted_at <= @before);
+
+-- name: CountLowPartnerCustomers :one
+-- The active customers whose credits are below their threshold.
+SELECT count(*)::bigint FROM partner_customers
+WHERE credit_low_notified AND NOT unlimited_credits AND status = 'active';
 
 -- name: InsertPartnerMessage :one
 INSERT INTO partner_messages (message_id, customer_id, reservation_id, credits, settlement, idempotency_key, request_hash,

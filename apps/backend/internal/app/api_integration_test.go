@@ -50,13 +50,17 @@ const testBaseDomain = "saas.test"
 type capturingMailer struct {
 	mu   sync.Mutex
 	sent []mailer.Message
+	to   mailer.Sender // also sends for real, when set
 }
 
 func (m *capturingMailer) Enabled(context.Context) bool { return true }
-func (m *capturingMailer) Send(_ context.Context, msg mailer.Message) error {
+func (m *capturingMailer) Send(ctx context.Context, msg mailer.Message) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sent = append(m.sent, msg)
+	if m.to != nil {
+		return m.to.Send(ctx, msg)
+	}
 	return nil
 }
 func (m *capturingMailer) last() mailer.Message {
