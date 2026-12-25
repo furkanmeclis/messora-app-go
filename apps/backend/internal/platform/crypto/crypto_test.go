@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 var fast = Argon2Params{MemoryKiB: 8 * 1024, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}
@@ -111,5 +112,29 @@ func TestSealerBindsAssociatedDataAndRotates(t *testing.T) {
 	}
 	if _, err := NewSealer(make([]byte, 16), nil); err == nil {
 		t.Fatal("short key accepted")
+	}
+}
+
+// A burst of sign-ins must not hold the memory of all its hashes at once.
+func TestPasswordHashesTakeTurns(t *testing.T) {
+	p := Argon2Params{MemoryKiB: 8 * 1024, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}
+	for range cap(hashSlots) {
+		hashSlots <- struct{}{}
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := HashPassword("correct horse battery staple", p)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("a hash was computed while every slot was taken (%v)", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	for range cap(hashSlots) {
+		<-hashSlots
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }

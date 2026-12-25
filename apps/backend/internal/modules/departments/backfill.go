@@ -107,6 +107,21 @@ func (r *Router) backfillOne(ctx context.Context, methods []Method, id uuid.UUID
 		}
 		d, _ := chain(ctx, q, methods, in, def, "")
 		d.Detail["backfill"] = true
+		if c.AssigneeID != nil {
+			// Setting up never takes a conversation away from who has it:
+			// without a rule it goes to a department of theirs, if any.
+			d.KeepAssignee = true
+			if d.Reason == ReasonDefault {
+				own, err := q.PreferredDepartmentOfMember(ctx, db.PreferredDepartmentOfMemberParams{UserID: *c.AssigneeID, PreferredID: d.DepartmentID})
+				switch {
+				case errors.Is(err, pgx.ErrNoRows):
+				case err != nil:
+					return err
+				case own != d.DepartmentID:
+					d.DepartmentID, d.Reason = own, "manual"
+				}
+			}
+		}
 		if _, err := r.place(ctx, tx, q, c, d); err != nil {
 			return err
 		}

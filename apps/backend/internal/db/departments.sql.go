@@ -1289,6 +1289,27 @@ func (q *Queries) PooledConversations(ctx context.Context, arg PooledConversatio
 	return items, nil
 }
 
+const preferredDepartmentOfMember = `-- name: PreferredDepartmentOfMember :one
+SELECT d.id FROM department_members m JOIN departments d ON d.id = m.department_id
+WHERE m.user_id = $1 AND d.status = 'active'
+ORDER BY (d.id = $2) DESC, m.created_at, d.id
+LIMIT 1
+`
+
+type PreferredDepartmentOfMemberParams struct {
+	UserID      uuid.UUID
+	PreferredID uuid.UUID
+}
+
+// An active department of a member: the given one if it is theirs, else
+// the one they joined first.
+func (q *Queries) PreferredDepartmentOfMember(ctx context.Context, arg PreferredDepartmentOfMemberParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, preferredDepartmentOfMember, arg.UserID, arg.PreferredID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const replaceDepartmentMembers = `-- name: ReplaceDepartmentMembers :exec
 WITH wanted AS (
     SELECT (e.value ->> 'user_id')::uuid AS user_id, e.value ->> 'role' AS role

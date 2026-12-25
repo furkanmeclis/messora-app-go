@@ -413,13 +413,37 @@ func (s *Service) List(ctx context.Context, p *principal.Principal, f Filter, cu
 			f.Q = nil
 		}
 	}
+	// A number is found however it is written: 0555 101 51 03.
+	var phone *string
+	if f.Q != nil {
+		phone = phoneDigits(*f.Q)
+	}
 	deps := v.Departments
 	if deps == nil {
 		deps = []uuid.UUID{}
 	}
 	return s.q.ListTickets(ctx, db.ListTicketsParams{Cursor: cursor, SeesAll: v.SeesAll, Viewer: &v.UserID, Departments: deps,
 		Status: f.Status, Priority: f.Priority, DepartmentID: f.DepartmentID, AssigneeID: f.AssigneeID, Unassigned: f.Unassigned,
-		ContactID: f.ContactID, ConversationID: f.ConversationID, Q: f.Q, Lim: int32(min(max(limit, 1), 100))})
+		ContactID: f.ContactID, ConversationID: f.ConversationID, Q: f.Q, Phone: phone, Lim: int32(min(max(limit, 1), 100))})
+}
+
+// phoneDigits returns the digits of a search that looks like (part of) a
+// phone number, without the leading zeros of a national or 00 prefix; nil
+// for anything else.
+func phoneDigits(q string) *string {
+	if strings.Trim(q, "0123456789 +-()./") != "" {
+		return nil
+	}
+	d := strings.TrimLeft(strings.Map(func(r rune) rune {
+		if r < '0' || r > '9' {
+			return -1
+		}
+		return r
+	}, q), "0")
+	if len(d) < 4 {
+		return nil
+	}
+	return &d
 }
 
 // LinkMessages links messages of the ticket's contact to it (422 for a

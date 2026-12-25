@@ -203,7 +203,7 @@ func TestSegmentsPreviewAndExport(t *testing.T) {
 			t.Fatalf("formula not neutralised: %q", row[1])
 		}
 	}
-	if h.count("SELECT count(*) FROM audit_logs WHERE action = 'contact.export'") != 1 {
+	if h.count("SELECT count(*) FROM audit_logs WHERE action = 'contact.export' AND (changes->>'contacts')::int > 0 AND changes->>'filtered' = 'false'") != 1 {
 		t.Fatal("export not audited")
 	}
 }

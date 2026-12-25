@@ -31,6 +31,15 @@ func TestTicketWithoutConversationStartsOne(t *testing.T) {
 		t.Fatalf("ticket: %v", tk)
 	}
 	id := tk["id"].(string)
+	// The list finds a ticket by its customer's name and number too.
+	h.ownerExec(`UPDATE contacts SET name = 'Zerrin Aksoy' WHERE id = $1`, contact)
+	for q, want := range map[string]int{"zerrin": 1, "5321234500": 1, "nobody": 0} {
+		r := h.do(call{method: "GET", path: "/api/v1/tickets?q=" + q, token: owner})
+		h.expect(r, 200, "")
+		if len(r.list()) != want {
+			t.Fatalf("search %q: %s", q, r.raw)
+		}
+	}
 	path := "/api/v1/tickets/" + id + "/messages"
 	h.expect(h.do(call{method: "POST", path: path, token: owner, body: map[string]any{"message": orderUpdate}}), 422, "VALIDATION_ERROR")
 	r := h.do(call{method: "POST", path: path, token: owner, body: map[string]any{"message": orderUpdate, "phone_number_id": phoneID}})

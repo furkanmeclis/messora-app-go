@@ -239,7 +239,7 @@ Paragraphs are `<p {{ui "p"}}>` (16/24 body) and `<p {{ui "small"}}>`
 **Voice.** Warm, short, "siz" in Turkish. Customer mail says "çalışma alanı"
 (the app's term); the platform admin mail (`plan_change_request`) says
 "firma", like the admin panel. Subjects are sentence case, no full stop, an
-identifier after a colon ("Faturanız hazır: MSR-2026-0142"). Security mail
+identifier after a colon ("Proformanız hazır: MSR-2026-0142"). Security mail
 always says what to do if it wasn't you; codes never go into a subject.
 
 ## Adding a template

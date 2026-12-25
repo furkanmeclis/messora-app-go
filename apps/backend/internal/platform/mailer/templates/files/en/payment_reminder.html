@@ -1,7 +1,7 @@
 {{define "content"}}
 {{if .D.Overdue}}<p {{ui "p"}}>Invoice <strong>{{.D.InvoiceNo}}</strong> was due on {{date .D.DueDate}} and we haven't seen the payment yet.</p>
 {{template "notice" (notice "warning" "Your workspace is working normally for now." (printf "If the payment doesn't arrive by %s, it will switch to read-only mode." (date .D.GraceEndsAt)))}}{{else}}<p {{ui "p"}}>A friendly reminder: invoice <strong>{{.D.InvoiceNo}}</strong> is due on <strong>{{date .D.DueDate}}</strong>.</p>{{end}}
-{{template "rows" (rows "Invoice no." .D.InvoiceNo "Amount" (money .D.Amount) "Due date" (date .D.DueDate) "Grace period ends" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{template "rows" (rows "Proforma no." .D.InvoiceNo "Amount" (money .D.Amount) "Due date" (date .D.DueDate) "Grace period ends" (opt .D.Overdue (date .D.GraceEndsAt)))}}
 {{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
 {{template "button" (dict "URL" .D.PayURL "Label" "Pay now")}}
 <p {{ui "small"}}>Already paid? Thank you; bank transfers can take a business day to match.</p>

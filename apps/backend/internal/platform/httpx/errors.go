@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -88,6 +89,10 @@ func Decode(r *http.Request, v any) error {
 		var mbe *http.MaxBytesError
 		if errors.As(err, &mbe) {
 			return err
+		}
+		// encoding/json has no typed error for it.
+		if name, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
+			return apperr.Validation(strings.Trim(name, `"`), "This operation has no such field")
 		}
 		return apperr.Validation("", "Request body is not valid JSON for this operation")
 	}

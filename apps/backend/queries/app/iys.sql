@@ -2,7 +2,9 @@
 -- reports and the evidence export.
 
 -- name: GetIysSettings :one
-SELECT * FROM iys_settings;
+-- The tenant is named: the platform admin reads it as the platform role,
+-- which sees every company.
+SELECT * FROM iys_settings WHERE tenant_id = app_tenant_id();
 
 -- name: UpsertIysSettings :one
 -- Every non-secret field; credentials have their own queries. A provider

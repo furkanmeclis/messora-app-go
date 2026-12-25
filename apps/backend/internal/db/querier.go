@@ -878,6 +878,8 @@ type Querier interface {
 	GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysReport, error)
 	// İYS (docs/IYS.md): the company's settings, the status cache, the opt-out
 	// reports and the evidence export.
+	// The tenant is named: the platform admin reads it as the platform role,
+	// which sees every company.
 	GetIysSettings(ctx context.Context) (IysSetting, error)
 	GetIysStatuses(ctx context.Context, phones []string) ([]IysStatus, error)
 	GetLinkPreview(ctx context.Context, id uuid.UUID) (LinkPreview, error)
@@ -2295,6 +2297,9 @@ type Querier interface {
 	// Unique customers the account messaged outside their window in the last
 	// 24 hours, and when the oldest of them stops counting.
 	PortfolioUsage(ctx context.Context, accountID uuid.UUID) (PortfolioUsageRow, error)
+	// An active department of a member: the given one if it is theirs, else
+	// the one they joined first.
+	PreferredDepartmentOfMember(ctx context.Context, arg PreferredDepartmentOfMemberParams) (uuid.UUID, error)
 	// Seconds each member spent in each status between @from_at and @until_at (only
 	// the members in @user_ids, all when empty).
 	PresenceReport(ctx context.Context, arg PresenceReportParams) ([]PresenceReportRow, error)
@@ -2451,7 +2456,7 @@ type Querier interface {
 	RevenueParts(ctx context.Context, arg RevenuePartsParams) ([]RevenuePartsRow, error)
 	RevokeAccessGrants(ctx context.Context, conversationID uuid.UUID) (int64, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
-	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
+	RevokeInvitation(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
 	RevokeOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
 	RevokeOAuthToken(ctx context.Context, id uuid.UUID) error
@@ -2767,8 +2772,9 @@ type Querier interface {
 	TemplateInDepartment(ctx context.Context, arg TemplateInDepartmentParams) (bool, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
 	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
-	// Whether the connection's tenant has a proforma or an invoice: after the
-	// first one the company's region is locked for the owner.
+	// Whether the transaction's tenant has a proforma or an invoice: after the
+	// first one the company's region is locked for the owner. The tenant is
+	// named: the change runs as the platform role, which sees every company.
 	TenantHasBillingDocuments(ctx context.Context) (bool, error)
 	TenantLastMessageDay(ctx context.Context, tenantID uuid.UUID) (pgtype.Date, error)
 	TenantMCPConnections(ctx context.Context, tenantID uuid.UUID) (TenantMCPConnectionsRow, error)

@@ -677,6 +677,19 @@ func TestBillingSubscriptions(t *testing.T) {
 		h.expect(h.adminDo(call{method: "GET", path: "/billing/invoices?status=pending"}), 200, "")
 		h.expect(h.adminDo(call{method: "GET", path: "/billing/transfers?status=unmatched"}), 200, "")
 		id := hb.tenantID.String()
+		// A running trial that gets more days stays a trial.
+		var was string
+		var wasEnd *time.Time
+		if err := h.owner.QueryRow(context.Background(), "SELECT subscription_status, trial_ends_at FROM tenants WHERE id = $1", hb.tenantID).Scan(&was, &wasEnd); err != nil {
+			t.Fatal(err)
+		}
+		trialEnd := time.Now().UTC().AddDate(0, 0, 5).Truncate(time.Second)
+		h.ownerExec("UPDATE tenants SET subscription_status = 'trial', trial_ends_at = $2 WHERE id = $1", hb.tenantID, trialEnd)
+		h.expect(h.adminDo(call{method: "POST", path: "/tenants/" + hb.tenantID.String() + "/billing/actions", body: map[string]any{"action": "extend_days", "days": 7, "reason": "needs more time"}}), 200, "")
+		if n := h.count("SELECT count(*) FROM tenants WHERE id = $1 AND subscription_status = 'trial' AND trial_ends_at = $2", hb.tenantID, trialEnd.AddDate(0, 0, 7)); n != 1 {
+			t.Fatal("extending a trial must move its end and keep it a trial")
+		}
+		h.ownerExec("UPDATE tenants SET subscription_status = $2, trial_ends_at = $3 WHERE id = $1", hb.tenantID, was, wasEnd)
 		// Every action needs a reason and lands in both audit logs.
 		h.expect(h.adminDo(call{method: "POST", path: "/tenants/" + id + "/billing/actions", body: map[string]any{"action": "comp_months", "months": 1, "reason": "x"}}),
 			422, "VALIDATION_ERROR")

@@ -633,3 +633,20 @@ func TestIysEvidenceAndTemplates(t *testing.T) {
 		t.Fatalf("preflight findings: %s", r.raw)
 	}
 }
+
+// The console shows a company's own İYS state, not another company's.
+func TestPlatformIysStateIsPerCompany(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	h.iysFake()
+	h.iysConfigure(owner)
+	other := h.tenant("iys-other")
+	admin := h.platformAdmin("ops@messora.test")
+	for id, want := range map[uuid.UUID]bool{h.tenantID: true, other.tenantID: false} {
+		r := h.admin(admin, "GET", "/tenants/"+id.String(), nil)
+		h.expect(r, 200, "")
+		if state, _ := r.data()["iys"].(map[string]any); state["configured"] != want {
+			t.Fatalf("%s: configured, want %v: %s", id, want, r.raw)
+		}
+	}
+}

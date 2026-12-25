@@ -148,11 +148,13 @@ func (q *Queries) GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysR
 
 const getIysSettings = `-- name: GetIysSettings :one
 
-SELECT tenant_id, provider, iys_code, brand_code, sender_kind, trade_name, mersis, sole_trader_name, sole_trader_id_enc, recipient_type, report_mode, notify_user_ids, credentials_enc, credentials_hint, webhook_token_enc, verified_at, updated_by, created_at, updated_at FROM iys_settings
+SELECT tenant_id, provider, iys_code, brand_code, sender_kind, trade_name, mersis, sole_trader_name, sole_trader_id_enc, recipient_type, report_mode, notify_user_ids, credentials_enc, credentials_hint, webhook_token_enc, verified_at, updated_by, created_at, updated_at FROM iys_settings WHERE tenant_id = app_tenant_id()
 `
 
 // İYS (docs/IYS.md): the company's settings, the status cache, the opt-out
 // reports and the evidence export.
+// The tenant is named: the platform admin reads it as the platform role,
+// which sees every company.
 func (q *Queries) GetIysSettings(ctx context.Context) (IysSetting, error) {
 	row := q.db.QueryRow(ctx, getIysSettings)
 	var i IysSetting

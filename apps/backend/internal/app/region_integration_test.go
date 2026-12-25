@@ -342,3 +342,20 @@ func (h *harness) setRegion(country string) {
 		h.t.Fatal(err)
 	}
 }
+
+// Another company's documents do not lock this company's region.
+func TestRegionNotLockedByAnotherCompany(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	h.openProforma(owner)
+	other := h.tenant("region-other")
+	token := other.ownerSession("owner@region-other.test", "Other Owner")
+	r := other.do(call{method: "GET", path: "/api/v1/settings/region", token: token})
+	h.expect(r, 200, "")
+	if r.data()["locked"] != false {
+		t.Fatalf("locked by another company: %s", r.raw)
+	}
+	admin := h.platformAdmin("ops@messora.test")
+	r = h.admin(admin, "PATCH", "/tenants/"+other.tenantID.String(), map[string]any{"country": "DE", "country_reason": "Moved HQ"})
+	h.expect(r, 200, "")
+}
