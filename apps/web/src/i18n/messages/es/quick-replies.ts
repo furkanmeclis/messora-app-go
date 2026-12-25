@@ -37,6 +37,8 @@ const quickReplies: Messages['quickReplies'] = {
     truncated:
         'La respuesta se acortó a 1024 caracteres porque se envía con un archivo.',
     pickerHint: 'Intro para usar',
+    unknownVariable:
+        '{names} llegaría al cliente tal cual. Solo se pueden usar {{contact.name}} y {{agent.name}}; añádalos con los botones de arriba.',
 };
 
 export default quickReplies;

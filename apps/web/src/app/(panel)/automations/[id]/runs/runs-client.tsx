@@ -30,12 +30,14 @@ import {
 } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
 import type { Translate } from '@/i18n/translate';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { AutomationRun, AutomationRunStep } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { contactAddress } from '@/lib/contact-label';
+import { contactAddress, contactLabel } from '@/lib/contact-label';
+import { validationMessage } from '@/i18n/validation';
 import { getRunAction, moreRunsAction } from '../../actions';
-import { formatDuration, mk, stepLabel } from '../../model';
+import { formatDuration, mk, stepLabel, triggerLabel } from '../../model';
+import { outcomeOf, readable, type StepOutcome } from './run-view';
 
 const STATUS_CLASS: Record<AutomationRun['status'], string> = {
     queued: 'bg-muted text-muted-foreground',
@@ -46,18 +48,20 @@ const STATUS_CLASS: Record<AutomationRun['status'], string> = {
     cancelled: 'bg-muted text-muted-foreground line-through',
 };
 
-const OUTCOME: Record<
-    AutomationRunStep['outcome'],
-    { className: string; dot: string }
-> = {
+const DONE = {
+    className: 'bg-muted text-muted-foreground',
+    dot: 'bg-muted-foreground',
+};
+
+const OUTCOME: Record<StepOutcome, { className: string; dot: string }> = {
+    waited: DONE,
+    retried: DONE,
+    stopped: DONE,
     ok: {
         className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
         dot: 'bg-emerald-500',
     },
-    skipped: {
-        className: 'bg-muted text-muted-foreground',
-        dot: 'bg-muted-foreground',
-    },
+    skipped: DONE,
     failed: {
         className: 'bg-destructive/10 text-destructive',
         dot: 'bg-destructive',
@@ -83,6 +87,17 @@ const REASONS = [
     'already_owner',
     'empty_note',
     'no_groups',
+    'assignee_not_in_department',
+    'extension_inactive',
+    'department_archived',
+    'same_department',
+    'quiet_hours',
+    'replied_from_phone',
+    'template_params',
+    'window_closed',
+    'already_with_ai',
+    'no_connection',
+    'connection_removed',
 ];
 
 /** Failure codes of a run (automation_runs.error_code). */
@@ -162,7 +177,7 @@ export function RunList({
                 storageKey="automation-runs"
                 rowTestId="run-row"
                 searchText={(r) =>
-                    `${contactAddress(r)} ${r.error ?? ''} ${t(
+                    `${r.contact_name ?? ''} ${contactAddress(r)} ${r.error ?? ''} ${t(
                         mk(`automations.runs.status.${r.status}`),
                     )}`
                 }
@@ -193,22 +208,9 @@ export function RunList({
                     {
                         id: 'contact',
                         header: t('automations.runs.columns.contact'),
-                        sortValue: (r) => contactAddress(r) || null,
-                        cell: (r) => (
-                            <span className="font-mono text-sm">
-                                {r.contact_id ? (
-                                    <Link
-                                        href={`/contacts/${r.contact_id}`}
-                                        className="underline-offset-4 hover:underline"
-                                    >
-                                        {contactAddress(r) ||
-                                            t('contacts.whatsappUser')}
-                                    </Link>
-                                ) : (
-                                    contactAddress(r) || '—'
-                                )}
-                            </span>
-                        ),
+                        sortValue: (r) =>
+                            r.contact_name || contactAddress(r) || null,
+                        cell: (r) => <RunContact run={r} />,
                     },
                     {
                         id: 'started',
@@ -386,6 +388,28 @@ function RunDetail({
     );
 }
 
+/** The customer of a run: name (to the contact) and number. */
+function RunContact({ run }: { run: AutomationRun }) {
+    const t = useT();
+    const address = contactAddress(run);
+    if (!run.contact_id) return <span>{address || '—'}</span>;
+    return (
+        <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <Link
+                href={`/contacts/${run.contact_id}`}
+                className="font-medium underline-offset-4 hover:underline"
+            >
+                {contactLabel(t, { ...run, name: run.contact_name })}
+            </Link>
+            {run.contact_name && address && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                    {address}
+                </span>
+            )}
+        </span>
+    );
+}
+
 /** Status, contact, times and error of a run. */
 export function RunSummary({ run }: { run: AutomationRun }) {
     const t = useT();
@@ -398,12 +422,14 @@ export function RunSummary({ run }: { run: AutomationRun }) {
             <dd>
                 <StatusBadge status={run.status} />
             </dd>
-            {contactAddress(run) && (
+            {(run.contact_id || contactAddress(run)) && (
                 <>
                     <dt className="text-muted-foreground">
                         {t('automations.runs.columns.contact')}
                     </dt>
-                    <dd className="font-mono">{contactAddress(run)}</dd>
+                    <dd>
+                        <RunContact run={run} />
+                    </dd>
                 </>
             )}
             <dt className="text-muted-foreground">
@@ -485,7 +511,7 @@ function RunBody({
                 <h3 id="run-event" className="mb-2 text-sm font-medium">
                     {t('automations.runs.event')}
                 </h3>
-                <Detail data={run.event} />
+                <RunEvent event={run.event} />
             </section>
 
             <section aria-labelledby="run-steps">
@@ -499,7 +525,11 @@ function RunBody({
                 ) : (
                     <ol className="relative space-y-4 border-l pl-5">
                         {steps.map((s, i) => (
-                            <TimelineItem key={`${s.pc}-${i}`} step={s} />
+                            <TimelineItem
+                                key={`${s.pc}-${i}`}
+                                step={s}
+                                outcome={outcomeOf(steps, i, run.status)}
+                            />
                         ))}
                     </ol>
                 )}
@@ -508,17 +538,59 @@ function RunBody({
     );
 }
 
+/** What started a run, in words: the trigger and what the customer did. */
+function RunEvent({ event }: { event: AutomationRun['event'] }) {
+    const t = useT();
+    const s = (k: string) =>
+        typeof event[k] === 'string' ? (event[k] as string) : '';
+    // Values with a wording of their own; anything else is shown as it is.
+    const word = (prefix: string, v: string) => {
+        const key = `automations.${prefix}.${v}`;
+        const text = t(mk(key));
+        return text === key ? v : text;
+    };
+    const rows: [string, unknown][] = [
+        [t('automations.runs.startedBy'), triggerLabel(s('type'), t)],
+        [t('automations.runs.fields.body'), s('body')],
+        [t('automations.runs.fields.tag'), s('tag')],
+        [
+            t('automations.runs.fields.status'),
+            s('status') && word('messageStatus', s('status')),
+        ],
+        [
+            t('automations.trigger.subscription'),
+            s('subscription') && word('subscription', s('subscription')),
+        ],
+        [
+            t('automations.trigger.reaction'),
+            s('reaction') && word('reactions', s('reaction')),
+        ],
+        [
+            t('automations.runs.reason'),
+            s('reason') && word('escalationReasons', s('reason')),
+        ],
+        ...readable(event.data as Record<string, unknown> | undefined).map(
+            ([k, v]): [string, unknown] => [fieldLabel(k, t), v],
+        ),
+    ];
+    return <DetailList rows={rows.filter(([, v]) => v !== '')} />;
+}
+
 /** One executed step of a run, with its outcome and details. */
 export function TimelineItem({
     step,
+    outcome,
     onSelect,
 }: {
     step: AutomationRunStep;
+    /** What the step came to by now (outcomeOf). */
+    outcome: StepOutcome;
     onSelect?: () => void;
 }) {
     const t = useT();
     const formatPrecise = useFormatPrecise();
-    const o = OUTCOME[step.outcome] ?? OUTCOME.ok;
+    const locale = useLocale();
+    const o = OUTCOME[outcome] ?? OUTCOME.ok;
     const isBranch = step.action === 'branch';
     const detail = { ...step.detail };
     let note: string | undefined;
@@ -530,7 +602,7 @@ export function TimelineItem({
     }
     if (step.action === 'delay' && typeof detail.seconds === 'number') {
         note = t(
-            step.outcome === 'waiting'
+            outcome === 'waiting' || outcome === 'stopped'
                 ? 'automations.runs.waiting'
                 : 'automations.runs.waited',
             { duration: formatDuration(detail.seconds, t) },
@@ -574,12 +646,27 @@ export function TimelineItem({
             ? t(mk(`automations.runs.reasons.${r}`))
             : r.startsWith('missing_')
               ? t('automations.runs.reasons.missing', { name: r.slice(8) })
-              : undefined;
-        if (note) delete detail.reason;
+              : r.startsWith('ai_unavailable')
+                ? t('automations.runs.reasons.ai_unavailable')
+                : errorText(r, detail.message, t, locale);
+        if (note) {
+            delete detail.reason;
+            delete detail.message;
+        }
     }
+    // A note that says how long or why already covers the raw time.
+    if (outcome !== 'waiting') delete detail.until;
+    if (typeof detail.until === 'string')
+        detail.until = formatPrecise(detail.until);
+    const rows = readable(detail).map(([k, v]): [string, unknown] => [
+        fieldLabel(k, t),
+        v,
+    ]);
+    if (step.message_text)
+        rows.unshift([t('automations.runs.sentMessage'), step.message_text]);
     const label = stepLabel(step.action, t);
     return (
-        <li data-testid="run-step" data-outcome={step.outcome}>
+        <li data-testid="run-step" data-outcome={outcome}>
             <span
                 className={cn(
                     'absolute -left-[5px] mt-1.5 size-2.5 rounded-full',
@@ -603,16 +690,16 @@ export function TimelineItem({
                     variant="outline"
                     className={cn('border-0', o.className)}
                 >
-                    {t(mk(`automations.runs.outcome.${step.outcome}`))}
+                    {t(mk(`automations.runs.outcome.${outcome}`))}
                 </Badge>
                 <span className="ml-auto text-xs text-muted-foreground">
                     {formatPrecise(step.created_at)}
                 </span>
             </div>
             {note && <p className="mt-1 text-sm">{note}</p>}
-            {Object.keys(detail).length > 0 && (
+            {rows.length > 0 && (
                 <div className="mt-2">
-                    <Detail data={detail} />
+                    <DetailList rows={rows} />
                 </div>
             )}
         </li>
@@ -628,34 +715,41 @@ function fieldLabel(key: string, t: Translate): string {
     return s[0]!.toUpperCase() + s.slice(1);
 }
 
-/** A JSON object as a readable list of key/value pairs. */
-function Detail({ data }: { data: Record<string, unknown> }) {
+/** Why a message was refused, by the API's error code or its text. */
+function errorText(
+    code: string,
+    message: unknown,
+    t: Translate,
+    locale: Parameters<typeof validationMessage>[0],
+): string | undefined {
+    const key = `errors.${code}`;
+    const text = t(mk(key));
+    if (text !== key) return text;
+    return typeof message === 'string'
+        ? validationMessage(locale, message)
+        : undefined;
+}
+
+/** Labelled values of a run or step. */
+function DetailList({ rows }: { rows: [string, unknown][] }) {
     const t = useT();
-    const entries = Object.entries(data ?? {});
-    if (entries.length === 0) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                {t('automations.runs.noDetails')}
-            </p>
-        );
-    }
+    const show = (v: unknown): string =>
+        typeof v === 'boolean'
+            ? t(v ? 'automations.outputs.yes' : 'automations.outputs.no')
+            : Array.isArray(v)
+              ? v.map(show).join(', ')
+              : typeof v === 'object' && v !== null
+                ? Object.entries(v)
+                      .map(([k, x]) => `${fieldLabel(k, t)}: ${show(x)}`)
+                      .join('\n')
+                : String(v);
     return (
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 rounded-md bg-muted/50 p-3 text-xs">
-            {entries.map(([k, v]) => (
-                <div key={k} className="contents">
-                    <dt className="text-muted-foreground">
-                        {fieldLabel(k, t)}
-                    </dt>
-                    <dd className="min-w-0 font-mono break-words">
-                        {v === null || v === undefined ? (
-                            '—'
-                        ) : typeof v === 'object' ? (
-                            <pre className="whitespace-pre-wrap">
-                                {JSON.stringify(v, null, 2)}
-                            </pre>
-                        ) : (
-                            String(v)
-                        )}
+            {rows.map(([label, v]) => (
+                <div key={label} className="contents">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="min-w-0 break-words whitespace-pre-wrap">
+                        {show(v)}
                     </dd>
                 </div>
             ))}

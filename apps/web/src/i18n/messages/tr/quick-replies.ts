@@ -35,6 +35,8 @@ const quickReplies: Messages['quickReplies'] = {
     pickerManage: 'Hazır yanıtları yönet',
     truncated: 'Yanıt dosyayla gönderildiği için 1024 karaktere kısaltıldı.',
     pickerHint: 'Kullanmak için Enter',
+    unknownVariable:
+        '{names} müşteriye olduğu gibi gider. Yalnızca {{contact.name}} ve {{agent.name}} kullanılabilir; yukarıdaki düğmelerle ekleyin.',
 };
 
 export default quickReplies;

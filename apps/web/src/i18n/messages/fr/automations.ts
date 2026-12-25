@@ -23,6 +23,9 @@ const automations: Messages['automations'] = {
         edit: 'Modifier {name}',
         view: 'Afficher {name}',
         activeLabel: 'Active : {name}',
+        readyMade: 'Automatisations prêtes à l’emploi',
+        readyMadeHint:
+            'Inutile de partir de zéro : le Market propose des automatisations prêtes à installer et à adapter.',
     },
     new: {
         title: 'Nouvelle automatisation',
@@ -51,7 +54,7 @@ const automations: Messages['automations'] = {
         readOnly:
             'Vous pouvez consulter cette automatisation mais pas la modifier.',
         redefineWarning:
-            'Enregistrer un déclencheur ou des étapes modifiés annule les exécutions en cours.',
+            'Vous avez modifié le déclencheur ou les étapes. À l’enregistrement, cette automatisation s’arrête pour les clients qui sont en plein parcours (par exemple à une étape d’attente) : ils ne recevront pas les messages restants. Les nouveaux clients suivront le parcours modifié.',
         runHistory: 'Historique des exécutions',
         save: 'Enregistrer les modifications',
         create: 'Créer l’automatisation',
@@ -65,15 +68,15 @@ const automations: Messages['automations'] = {
         fullscreen: 'Plein écran',
         exitFullscreen: 'Quitter le plein écran',
         deleteEdge: 'Supprimer cette connexion',
-        controls: 'Commandes du canevas',
+        controls: 'Commandes de la vue du parcours',
         zoomIn: 'Zoom avant',
         zoomOut: 'Zoom arrière',
         fitView: 'Ajuster à l’écran',
         minimap: 'Vue d’ensemble',
     },
     palette: {
-        title: 'Nœuds',
-        hint: 'Faites glisser sur le canevas, ou cliquez pour ajouter après le nœud sélectionné.',
+        title: 'Étapes',
+        hint: 'Cliquez pour ajouter après l’étape sélectionnée, ou faites glisser dans le parcours.',
         add: 'Ajouter {step}',
         addStep: 'Ajouter une étape',
         locked: 'Nécessite l’extension {extension}',
@@ -84,24 +87,26 @@ const automations: Messages['automations'] = {
         back: 'Retour à l’automatisation',
         trigger: 'Déclencheur',
         details: 'Automatisation',
-        detailsHint: 'Sélectionnez un nœud sur le canevas pour le modifier.',
+        detailsHint: 'Cliquez sur une étape du parcours pour la modifier.',
         name: 'Nom',
         namePlaceholder: 'Question sur le prix',
         description: 'Description',
         active: 'Active',
         activeHint: 'Les automatisations inactives ne démarrent jamais.',
-        duplicate: 'Dupliquer le nœud',
-        delete: 'Supprimer le nœud',
-        many: '{count} nœud sélectionné.|{count} nœuds sélectionnés. Appuyez sur Suppr pour les supprimer.',
+        duplicate: 'Dupliquer l’étape',
+        delete: 'Supprimer l’étape',
+        many: '{count} étape sélectionnée.|{count} étapes sélectionnées. Appuyez sur Suppr pour les supprimer.',
         howTo: 'Fonctionnement',
-        tipAdd: 'Faites glisser un nœud depuis la gauche sur le canevas, ou cliquez dessus pour l’ajouter après le nœud sélectionné.',
+        tipAdd: 'Cliquez sur une étape de la liste « Étapes » pour l’ajouter après celle sélectionnée, ou faites-la glisser dans le parcours.',
         tipConnect:
-            'Faites glisser du point inférieur d’un nœud vers le point supérieur d’un autre nœud pour les connecter. Chaque nœud a une seule connexion entrante.',
+            'Pour relier deux étapes, faites glisser du point sous l’une vers le point au-dessus de l’autre. Chaque étape n’est atteinte que depuis un seul endroit.',
         tipBranch:
-            'Une condition continue sur « oui » ou « non » ; « ensuite » s’exécute après dans les deux cas.',
+            'Une condition continue sur « oui » ou « non » ; ce qui est relié à « dans tous les cas » s’exécute après les deux.',
         tipKeys:
             '⌘/Ctrl+Z annule, ⇧⌘/Ctrl+Shift+Z rétablit, Backspace ou Delete supprime la sélection.',
         count: '{count} étapes utilisées sur {max}.',
+        onAfterSave: 'S’activera à l’enregistrement',
+        offAfterSave: 'Se désactivera à l’enregistrement',
     },
     node: {
         trigger: 'Déclencheur',
@@ -121,7 +126,12 @@ const automations: Messages['automations'] = {
         aiSettings: 'Paramètres IA',
         setupNeeded: 'Configuration requise',
     },
-    outputs: { out: 'Suivant', yes: 'Oui', no: 'Non', next: 'Ensuite' },
+    outputs: {
+        out: 'Suivant',
+        yes: 'Oui',
+        no: 'Non',
+        next: 'Dans tous les cas',
+    },
     categories: {
         trigger: 'Déclencheur',
         message: 'Message',
@@ -327,11 +337,11 @@ const automations: Messages['automations'] = {
         },
         add_tag: {
             label: 'Ajouter une étiquette',
-            hint: 'Étiqueter le contact.',
+            hint: 'Ajoute une étiquette au client.',
         },
         remove_tag: {
             label: 'Retirer une étiquette',
-            hint: 'Retirer l’étiquette du contact.',
+            hint: 'Retire une étiquette du client.',
         },
         add_to_group: {
             label: 'Ajouter à un groupe',
@@ -342,8 +352,8 @@ const automations: Messages['automations'] = {
             hint: 'Modifier le nom, l’e-mail ou une variable personnalisée.',
         },
         http_request: {
-            label: 'Requête HTTP',
-            hint: 'Appeler un point de terminaison https:// (délai de 15 s).',
+            label: 'Requête web (HTTP)',
+            hint: 'Envoie des informations à un autre logiciel (adresse https://, 15 s d’attente au plus).',
         },
         send_email: {
             label: 'Envoyer un e-mail',
@@ -422,14 +432,14 @@ const automations: Messages['automations'] = {
             hint: 'Une extension installée agit dans l’application connectée, par exemple en ajoutant une note à une commande.',
         },
     },
-    contactFields: { name: 'Nom', email: 'E-mail' },
+    contactFields: { name: 'Nom', email: 'E-mail', var: 'Variable {n}' },
     conditionFields: {
         message_body: 'Texte du message',
         message_type: 'Type de message',
         contact_name: 'Nom du contact',
         contact_email: 'E-mail du contact',
         contact_phone: 'Téléphone du contact',
-        var: 'var{n} du contact',
+        var: 'Champ « Variable {n} » du contact',
         contact_tag: 'Étiquettes du contact',
         contact_opted_out: 'Contact désinscrit',
         contact_came_from_ad: "Venu d'une publicité",
@@ -443,10 +453,11 @@ const automations: Messages['automations'] = {
         event_subscription: 'Demande d’abonnement (déclencheur)',
         event_reaction: 'Réaction (déclencheur)',
         event_reason: 'Motif d’escalade (déclencheur)',
-        runVar: 'Variable d’exécution {name}',
-        runVarOption: 'Variable d’exécution (résultat IA)',
+        runVar: 'Résultat de l’IA : {name}',
+        runVarOption: 'Résultat d’une étape IA précédente',
         eventData: 'Valeur d’événement {name}',
         eventVar: '{label} (événement)',
+        message_outside_hours: 'Heure d’arrivée du message',
     },
     operators: {
         contains: 'contient',
@@ -460,6 +471,8 @@ const automations: Messages['automations'] = {
         is_false: 'est faux',
         has_tag: 'a l’étiquette',
         not_has_tag: 'n’a pas l’étiquette',
+        outside_hours: 'en dehors des heures d’ouverture',
+        inside_hours: 'pendant les heures d’ouverture',
     },
     fields: {
         transferTo: 'Service',
@@ -472,7 +485,7 @@ const automations: Messages['automations'] = {
             'Envoyé uniquement dans la fenêtre de 24 heures ; sinon, l’étape est ignorée.',
         tag: 'Étiquette',
         addTagHint:
-            'Une nouvelle étiquette est créée si elle n’existe pas encore.',
+            'L’étiquette que reçoit le client. Choisissez l’une des vôtres ou saisissez un nouveau nom ; elle est créée au besoin.',
         group: 'Groupe',
         chooseGroup: 'Choisir un groupe',
         noGroups: 'Aucun groupe disponible',
@@ -510,7 +523,7 @@ const automations: Messages['automations'] = {
             'Oui : les étapes connectées ici s’exécutent lorsque la condition est vraie.',
         noHint: 'Non : les étapes connectées ici s’exécutent lorsqu’elle est fausse.',
         nextHint:
-            'Ensuite : les étapes connectées ici s’exécutent après, quelle que soit la branche exécutée.',
+            'Dans tous les cas : les étapes reliées ici s’exécutent ensuite, que la réponse soit oui ou non.',
         method: 'Méthode',
         url: 'URL',
         urlHint:
@@ -601,6 +614,11 @@ const automations: Messages['automations'] = {
             '0 = aucune nouvelle tentative. L’attente double à chaque tentative (1 heure au maximum). Les messages ne sont jamais envoyés deux fois.',
         conditionVarHint:
             'Une variable qu’une étape IA a écrite plus tôt dans cette exécution (p. ex. intent, sentiment).',
+        workingHours: 'Heures d’ouverture',
+        workingHoursHint:
+            'Dans le fuseau horaire de votre espace de travail. Pendant les heures calmes, la réponse part à leur fin.',
+        opensAt: '{day}, ouverture',
+        closesAt: '{day}, fermeture',
     },
     picker: {
         change: 'Modifier',
@@ -660,7 +678,7 @@ const automations: Messages['automations'] = {
         intentName:
             'Une intention se compose de lettres minuscules, de chiffres et de _ (40 au maximum) ; « other » est implicite.',
         extractFields:
-            'Choisissez de 1 à 20 champs : name, e-mail, var1–var5 ou attr:<key>.',
+            'Choisissez de 1 à 20 champs : name, email, var1–var5 (Variable 1–5) ou attr:<nom> (champ personnalisé).',
         segment:
             'Indiquez de 1 à 20 étiquettes ou groupes parmi lesquels choisir (pas les deux).',
         attribute:
@@ -670,6 +688,8 @@ const automations: Messages['automations'] = {
         paramRequired: 'Cette option est obligatoire.',
         paramTooLong: '{max} caractères au maximum.',
         paramPlaceholders: 'Cette option n’accepte pas de variables.',
+        workingHours:
+            'Choisissez au moins un jour et écrivez les heures comme 09:00 ; la fermeture doit suivre l’ouverture.',
     },
     extension: {
         event: 'Événement',
@@ -734,14 +754,15 @@ const automations: Messages['automations'] = {
             failed: 'Échec',
             waiting: 'En attente',
             retrying: 'Nouvelle tentative',
+            waited: 'A attendu',
+            retried: 'Nouvel essai fait',
+            stopped: 'Arrêtée',
         },
         fields: {
             error: 'Erreur',
             status: 'Statut',
             tag: 'Étiquette',
             to: 'À',
-            summary_source: 'Source du résumé',
-            duration_ms: 'Durée (ms)',
             sentiment: 'Sentiment',
             segment: 'Segment',
             seconds: 'Secondes',
@@ -749,23 +770,20 @@ const automations: Messages['automations'] = {
             reason: 'Motif',
             message: 'Message',
             until: 'Jusqu’à',
-            note_id: 'ID de la note',
-            message_id: 'ID du message',
-            deduplicated: 'Déjà envoyé',
             intent: 'Intention',
             confidence: 'Confiance',
             variable: 'Variable',
-            group_id: 'ID du groupe',
             attribute: 'Champ',
             added: 'Ajouté',
             retry_in_seconds: 'Nouvelle tentative dans (s)',
             attempt: 'Tentative',
             max_retries: 'Tentatives max.',
             escalated: 'Transférée',
-            ai_usage_id: 'ID d’utilisation IA',
             fields: 'Champs',
             kept: 'Conservé',
-            source: 'Source',
+            body: 'Message du client',
+            extension: 'Extension',
+            state: 'État de l’extension',
         },
         reason: 'Motif',
         errorCodes: {
@@ -784,8 +802,8 @@ const automations: Messages['automations'] = {
         until: 'jusqu’à {time}',
         details: 'Détails',
         detailsOf: 'Détails de l’exécution démarrée {time}',
-        viewOnCanvas: 'Afficher sur le canevas',
-        viewOnCanvasOf: 'Afficher sur le canevas l’exécution démarrée {time}',
+        viewOnCanvas: 'Afficher dans le parcours',
+        viewOnCanvasOf: 'Afficher dans le parcours l’exécution démarrée {time}',
         loadError: 'L’exécution n’a pas pu être chargée.',
         loading: 'Chargement de l’exécution…',
         detailTitle: 'Détails de l’exécution',
@@ -795,7 +813,6 @@ const automations: Messages['automations'] = {
         event: 'Événement déclencheur',
         executedSteps: 'Étapes exécutées',
         noStepYet: 'Aucune étape ne s’est encore exécutée.',
-        noDetails: 'Aucun détail.',
         conditionTrue:
             'La condition était vraie : suite avec les étapes « alors ».',
         conditionFalse:
@@ -820,10 +837,20 @@ const automations: Messages['automations'] = {
             empty_note: 'La note était vide.',
             no_groups: 'Aucun des groupes n’existe plus.',
             missing: 'Une variable du modèle n’a donné aucune valeur ({name}).',
+            quiet_hours: 'Heures calmes : le message part à leur fin.',
+            replied_from_phone:
+                'Le client avait déjà reçu une réponse depuis le téléphone.',
+            template_params: 'Des variables ou un média du modèle manquent.',
+            window_closed: 'La fenêtre de 24 heures était fermée.',
+            already_with_ai: 'L’IA a déjà la conversation.',
+            no_connection: 'L’extension n’a pas de connexion.',
+            connection_removed: 'La connexion de l’extension a été supprimée.',
         },
+        startedBy: 'Déclenchée par',
+        sentMessage: 'Message envoyé',
     },
     trace: {
-        metaTitle: 'Exécution sur le canevas',
+        metaTitle: 'Exécution dans le parcours',
         title: 'Exécution · {name}',
         description: 'Le chemin suivi par cette exécution ({status}).',
         backToRuns: 'Toutes les exécutions',

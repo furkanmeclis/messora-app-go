@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { History, Pencil, Trash2, Workflow } from 'lucide-react';
+import { History, Pencil, Store, Trash2, Workflow } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
@@ -38,12 +38,15 @@ export function AutomationTable({
     campaigns,
     extensions,
     canManage,
+    readyMade,
 }: {
     automations: Automation[];
     phones: Option[];
     campaigns: Option[];
     extensions: ExtensionPoints[];
     canManage: boolean;
+    /** The Market's shelf of ready-made automations, when reachable. */
+    readyMade?: string;
 }) {
     const t = useT();
     const { number: fmt } = useNumbers();
@@ -69,11 +72,29 @@ export function AutomationTable({
                 <HelpLink article="automations" />
                 {canManage && (
                     <EmptyContent>
-                        <Button asChild>
-                            <Link href="/automations/new">
-                                {t('automations.list.createFirst')}
-                            </Link>
-                        </Button>
+                        {readyMade && (
+                            <p className="text-sm text-muted-foreground">
+                                {t('automations.list.readyMadeHint')}
+                            </p>
+                        )}
+                        <div className="flex flex-wrap justify-center gap-2">
+                            {readyMade && (
+                                <Button asChild>
+                                    <Link href={readyMade}>
+                                        <Store />{' '}
+                                        {t('automations.list.readyMade')}
+                                    </Link>
+                                </Button>
+                            )}
+                            <Button
+                                asChild
+                                variant={readyMade ? 'outline' : 'default'}
+                            >
+                                <Link href="/automations/new">
+                                    {t('automations.list.createFirst')}
+                                </Link>
+                            </Button>
+                        </div>
                     </EmptyContent>
                 )}
             </Empty>

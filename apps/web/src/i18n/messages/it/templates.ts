@@ -78,7 +78,7 @@ const templates: Messages['templates'] = {
             'Crei un modello qui oppure sincronizzi l’account per importare quelli creati in Meta Business Suite.',
         emptyNoAccounts:
             'I modelli compaiono quando un account WhatsApp viene collegato in Canali.',
-        positional: 'posizionali',
+        positional: 'numerate',
         named: 'con nome',
         rejected: 'Rifiutato: {reason}',
         synced: 'Sincronizzato {time}',
@@ -91,6 +91,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'gialla',
             RED: 'rossa',
         },
+        copy: 'Correggi e invia di nuovo',
     },
     delete: {
         label: 'Elimina {name} ({language})',
@@ -149,7 +150,8 @@ const templates: Messages['templates'] = {
         account: 'Account',
         chooseAccount: 'Scegli un account',
         name: 'Nome',
-        nameHint: 'Lettere minuscole (a–z), cifre e trattini bassi.',
+        nameHint:
+            'Lettere minuscole (a–z), cifre e trattini bassi; le altre lettere vengono convertite mentre scrive.',
         namePlaceholder: 'order_update',
         language: 'Lingua',
         category: 'Categoria',
@@ -166,7 +168,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Inserisca le variabili come {{1}}, {{2}} … in ordine.',
         examples: 'Valori di esempio',
-        examplesHint: 'Meta revisiona il modello con questi valori.',
+        examplesHint:
+            'Meta revisiona il modello con questi valori. Ciò che riceve il cliente lo sceglie all’invio.',
         exampleHeader: 'Intestazione {variable}',
         exampleBody: 'Corpo {variable}',
         footer: 'Piè di pagina (facoltativo)',
@@ -328,6 +331,22 @@ const templates: Messages['templates'] = {
         previewNote: 'I valori di esempio sostituiscono le variabili.',
         ltoPreviewNote:
             'Il conto alla rovescia mostra una fine di esempio; ogni messaggio porta quella reale.',
+        copied: 'Questa è una copia del modello rifiutato “{name}”. Corregga ciò che Meta ha contestato e la invii con il nuovo nome; il vecchio modello resta invariato. Immagini, video o documenti di esempio vanno scelti di nuovo.',
+        variableHint:
+            'Che cosa rappresenta la variabile? Qui riceve un esempio per la revisione di Meta; il valore reale lo sceglie quando invia il modello.',
+        variableKinds: {
+            customer_name: 'Nome del cliente',
+            order_number: 'Numero d’ordine',
+            date: 'Data',
+            amount: 'Importo',
+            other: 'Altro',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25 marzo',
+            amount: '120 €',
+        },
     },
     validation: {
         headerText: 'Digiti il testo dell’intestazione.',

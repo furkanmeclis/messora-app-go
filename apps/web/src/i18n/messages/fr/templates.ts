@@ -79,7 +79,7 @@ const templates: Messages['templates'] = {
             'Créez un modèle ici ou synchronisez le compte pour importer ceux créés dans Meta Business Suite.',
         emptyNoAccounts:
             'Les modèles apparaissent dès qu’un compte WhatsApp est connecté dans Canaux.',
-        positional: 'positionnelles',
+        positional: 'numérotées',
         named: 'nommées',
         rejected: 'Refusé : {reason}',
         synced: 'Synchronisé {time}',
@@ -92,6 +92,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'jaune',
             RED: 'rouge',
         },
+        copy: 'Corriger et soumettre à nouveau',
     },
     delete: {
         label: 'Supprimer {name} ({language})',
@@ -150,7 +151,8 @@ const templates: Messages['templates'] = {
         account: 'Compte',
         chooseAccount: 'Choisir un compte',
         name: 'Nom',
-        nameHint: 'Lettres minuscules (a–z), chiffres et tirets bas.',
+        nameHint:
+            'Lettres minuscules (a–z), chiffres et tirets bas ; les autres lettres sont converties pendant la saisie.',
         namePlaceholder: 'order_update',
         language: 'Langue',
         category: 'Catégorie',
@@ -167,7 +169,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Insérez les variables sous la forme {{1}}, {{2}} … dans l’ordre.',
         examples: 'Valeurs d’exemple',
-        examplesHint: 'Meta vérifie le modèle avec ces valeurs.',
+        examplesHint:
+            'Meta vérifie le modèle avec ces valeurs. Vous choisissez ce que reçoit le client à l’envoi.',
         exampleHeader: 'En-tête {variable}',
         exampleBody: 'Corps {variable}',
         footer: 'Pied de page (facultatif)',
@@ -326,6 +329,22 @@ const templates: Messages['templates'] = {
         previewNote: 'Des valeurs d’exemple remplacent les variables.',
         ltoPreviewNote:
             'Le compte à rebours affiche une fin d’exemple ; chaque message transporte la vraie.',
+        copied: 'Ceci est une copie du modèle refusé « {name} ». Corrigez ce que Meta a refusé et soumettez-la sous le nouveau nom ; l’ancien modèle reste inchangé. Les images, vidéos ou documents d’exemple sont à choisir de nouveau.',
+        variableHint:
+            'Que représente la variable ? Elle reçoit ici un exemple pour la vérification de Meta ; vous choisissez la vraie valeur à l’envoi du modèle.',
+        variableKinds: {
+            customer_name: 'Nom du client',
+            order_number: 'Numéro de commande',
+            date: 'Date',
+            amount: 'Montant',
+            other: 'Autre chose',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25 mars',
+            amount: '120 €',
+        },
     },
     validation: {
         headerText: 'Saisissez le texte d’en-tête.',

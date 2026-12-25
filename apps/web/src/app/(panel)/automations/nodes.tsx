@@ -549,8 +549,12 @@ export const FlowEdgeView = memo(function FlowEdgeView({
         !!trace &&
         (source === 'trigger' || trace.order.has(source)) &&
         trace.order.has(target);
+    // "Either way" runs between the two branches, where a label has no room:
+    // it is told by its dashes and the label at the step.
     const label =
-        output === 'out' ? '' : t(mk(`automations.outputs.${output}`));
+        output === 'yes' || output === 'no'
+            ? t(mk(`automations.outputs.${output}`))
+            : '';
     return (
         <>
             <BaseEdge

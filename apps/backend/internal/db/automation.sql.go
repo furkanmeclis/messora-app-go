@@ -231,6 +231,53 @@ func (q *Queries) GetAutomationRun(ctx context.Context, id uuid.UUID) (Automatio
 	return i, err
 }
 
+const getAutomationRunView = `-- name: GetAutomationRunView :one
+SELECT r.id, r.automation_id, r.automation_version, r.event_key, r.event, r.contact_id, r.status, r.pc, r.steps_executed, r.resume_at, r.error, r.created_at, r.updated_at, r.finished_at, r.visited, r.conversation_id, r.started_by, r.vars, r.attempt, r.error_code, r.tenant_id, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username,
+    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name
+FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
+WHERE r.id = $1
+`
+
+type GetAutomationRunViewRow struct {
+	AutomationRun AutomationRun
+	Phone         string
+	WaUsername    string
+	ContactName   string
+}
+
+// A run with its contact, as shown in the panel.
+func (q *Queries) GetAutomationRunView(ctx context.Context, id uuid.UUID) (GetAutomationRunViewRow, error) {
+	row := q.db.QueryRow(ctx, getAutomationRunView, id)
+	var i GetAutomationRunViewRow
+	err := row.Scan(
+		&i.AutomationRun.ID,
+		&i.AutomationRun.AutomationID,
+		&i.AutomationRun.AutomationVersion,
+		&i.AutomationRun.EventKey,
+		&i.AutomationRun.Event,
+		&i.AutomationRun.ContactID,
+		&i.AutomationRun.Status,
+		&i.AutomationRun.Pc,
+		&i.AutomationRun.StepsExecuted,
+		&i.AutomationRun.ResumeAt,
+		&i.AutomationRun.Error,
+		&i.AutomationRun.CreatedAt,
+		&i.AutomationRun.UpdatedAt,
+		&i.AutomationRun.FinishedAt,
+		&i.AutomationRun.Visited,
+		&i.AutomationRun.ConversationID,
+		&i.AutomationRun.StartedBy,
+		&i.AutomationRun.Vars,
+		&i.AutomationRun.Attempt,
+		&i.AutomationRun.ErrorCode,
+		&i.AutomationRun.TenantID,
+		&i.Phone,
+		&i.WaUsername,
+		&i.ContactName,
+	)
+	return i, err
+}
+
 const getAutomationSend = `-- name: GetAutomationSend :one
 SELECT message_id FROM automation_sends WHERE run_id = $1 AND pc = $2
 `
@@ -482,8 +529,40 @@ func (q *Queries) ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) (
 	return items, nil
 }
 
+const listAutomationRunTexts = `-- name: ListAutomationRunTexts :many
+SELECT s.pc, m.body FROM automation_sends s JOIN messages m ON m.id = s.message_id
+WHERE s.run_id = $1
+`
+
+type ListAutomationRunTextsRow struct {
+	Pc   int32
+	Body string
+}
+
+// The messages a run sent, by step.
+func (q *Queries) ListAutomationRunTexts(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunTextsRow, error) {
+	rows, err := q.db.Query(ctx, listAutomationRunTexts, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAutomationRunTextsRow{}
+	for rows.Next() {
+		var i ListAutomationRunTextsRow
+		if err := rows.Scan(&i.Pc, &i.Body); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAutomationRuns = `-- name: ListAutomationRuns :many
-SELECT r.id, r.automation_id, r.automation_version, r.event_key, r.event, r.contact_id, r.status, r.pc, r.steps_executed, r.resume_at, r.error, r.created_at, r.updated_at, r.finished_at, r.visited, r.conversation_id, r.started_by, r.vars, r.attempt, r.error_code, r.tenant_id, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username
+SELECT r.id, r.automation_id, r.automation_version, r.event_key, r.event, r.contact_id, r.status, r.pc, r.steps_executed, r.resume_at, r.error, r.created_at, r.updated_at, r.finished_at, r.visited, r.conversation_id, r.started_by, r.vars, r.attempt, r.error_code, r.tenant_id, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username,
+    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name
 FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
 WHERE r.automation_id = $1
   AND ($2::uuid IS NULL OR r.id < $2::uuid)
@@ -520,6 +599,7 @@ type ListAutomationRunsRow struct {
 	TenantID          uuid.UUID
 	Phone             string
 	WaUsername        string
+	ContactName       string
 }
 
 func (q *Queries) ListAutomationRuns(ctx context.Context, arg ListAutomationRunsParams) ([]ListAutomationRunsRow, error) {
@@ -555,6 +635,7 @@ func (q *Queries) ListAutomationRuns(ctx context.Context, arg ListAutomationRuns
 			&i.TenantID,
 			&i.Phone,
 			&i.WaUsername,
+			&i.ContactName,
 		); err != nil {
 			return nil, err
 		}

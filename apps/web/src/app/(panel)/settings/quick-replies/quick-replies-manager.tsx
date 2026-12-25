@@ -40,7 +40,9 @@ import { useT } from '@/i18n/client';
 import {
     QUICK_REPLY_VARIABLES,
     normalizeShortcut,
+    quickReplyParts,
     renderQuickReply,
+    unknownVariables,
 } from '@/lib/quick-replies';
 import type { QuickReply } from '@/lib/types';
 import {
@@ -126,7 +128,11 @@ export function QuickRepliesManager({
                 : await createQuickReplyAction(form);
             if (notify(r)) setEditing(false);
         });
-    const canSave = form.shortcut.trim() !== '' && form.body.trim() !== '';
+    const unknown = unknownVariables(form.body);
+    const canSave =
+        form.shortcut.trim() !== '' &&
+        form.body.trim() !== '' &&
+        unknown.length === 0;
 
     return (
         <>
@@ -225,6 +231,32 @@ export function QuickRepliesManager({
                         ),
                     },
                 ]}
+                rowActions={
+                    canManage
+                        ? (r) => (
+                              <div className="flex justify-end gap-1">
+                                  <Button
+                                      type="button"
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      aria-label={`${t('quickReplies.edit')}: /${r.shortcut}`}
+                                      onClick={() => open(r)}
+                                  >
+                                      <Pencil />
+                                  </Button>
+                                  <Button
+                                      type="button"
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      aria-label={`${t('quickReplies.remove')}: /${r.shortcut}`}
+                                      onClick={() => setConfirm(r)}
+                                  >
+                                      <Trash2 />
+                                  </Button>
+                              </div>
+                          )
+                        : undefined
+                }
                 rowMenu={
                     canManage
                         ? (r) => [
@@ -250,7 +282,7 @@ export function QuickRepliesManager({
                 }
             />
 
-            <Sheet open={editing} onOpenChange={setEditing}>
+            <Sheet modal open={editing} onOpenChange={setEditing}>
                 <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
                     <SheetHeader className="border-b pr-12">
                         <SheetTitle className="text-lg font-semibold">
@@ -348,10 +380,29 @@ export function QuickRepliesManager({
                                     rows={7}
                                     value={form.body}
                                     maxLength={MAX_BODY}
+                                    aria-invalid={
+                                        unknown.length > 0 || undefined
+                                    }
+                                    aria-describedby={
+                                        unknown.length > 0
+                                            ? 'quick-reply-body-error'
+                                            : undefined
+                                    }
                                     onChange={(e) =>
                                         set('body', e.target.value)
                                     }
                                 />
+                                {unknown.length > 0 && (
+                                    <p
+                                        id="quick-reply-body-error"
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {t('quickReplies.unknownVariable', {
+                                            names: unknown.join(', '),
+                                        })}
+                                    </p>
+                                )}
                                 <p className="text-right text-xs text-muted-foreground tabular-nums">
                                     {form.body.length} / {MAX_BODY}
                                 </p>
@@ -409,11 +460,24 @@ export function QuickRepliesManager({
                                                     t('quickReplies.attached')}
                                             </span>
                                         )}
-                                        {renderQuickReply(
-                                            form.body,
-                                            t('quickReplies.sampleContact'),
-                                            agentName,
-                                        ) || '…'}
+                                        {quickReplyParts(
+                                            renderQuickReply(
+                                                form.body,
+                                                t('quickReplies.sampleContact'),
+                                                agentName,
+                                            ) || '…',
+                                        ).map((p, i) =>
+                                            p.unknown ? (
+                                                <mark
+                                                    key={i}
+                                                    className="rounded-sm bg-destructive/15 px-0.5 text-destructive"
+                                                >
+                                                    {p.text}
+                                                </mark>
+                                            ) : (
+                                                p.text
+                                            ),
+                                        )}
                                     </div>
                                 </div>
                             </div>

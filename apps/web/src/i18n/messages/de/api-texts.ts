@@ -3,6 +3,10 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+            'Als Platzhalter sind nur {{contact.name}} und {{agent.name}} möglich.',
+        'Set the working hours: at least one day, each opening ending after it starts.':
+            'Legen Sie die Arbeitszeiten fest: mindestens ein Tag, jedes Ende nach seinem Beginn.',
         'Choose İleti Merkezi, NetGSM or direct İYS access':
             'Wählen Sie İleti Merkezi, NetGSM oder den direkten İYS-Zugang',
         "Use the İYS code's digits": 'Geben Sie die Ziffern des İYS-Codes ein',
@@ -106,7 +110,7 @@ const apiTexts: ApiTexts = {
         'The upload could not be read.':
             'Der Upload konnte nicht gelesen werden.',
         'The media library is not available.':
-            'Die Medienbibliothek ist nicht verfügbar.',
+            'Die Bibliothek ist nicht verfügbar.',
         'A file name is required.': 'Ein Dateiname ist erforderlich.',
         'The logo must be a PNG, JPEG, WebP or SVG image.':
             'Das Logo muss ein PNG-, JPEG-, WebP- oder SVG-Bild sein.',

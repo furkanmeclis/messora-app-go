@@ -108,6 +108,9 @@ func TestAutomationRunsOncePerWebhookAndBranches(t *testing.T) {
 	if len(steps) != 4 { // add_tag, branch, reply, set_field
 		t.Fatalf("logged steps: %s", r.raw)
 	}
+	if r.data()["contact_name"] != "Ayşe Kaya" || steps[2].(map[string]any)["message_text"] != "Fiyat listemiz: Fiyat nedir?" {
+		t.Fatalf("contact and sent text: %s", r.raw)
+	}
 }
 
 func TestAutomationsCannotTriggerEachOther(t *testing.T) {

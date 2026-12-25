@@ -5892,6 +5892,8 @@ export interface components {
             automation_id: string;
             /** Format: uuid */
             contact_id?: string | null;
+            /** @description The contact's saved name, else the WhatsApp profile name; left out when there is neither. */
+            contact_name?: string;
             /** Format: date-time */
             created_at: string;
             error?: string | null;
@@ -5937,6 +5939,8 @@ export interface components {
             detail: {
                 [key: string]: unknown;
             };
+            /** @description The text of the message the step sent. */
+            message_text?: string;
             /**
              * @description retrying: the attempt failed and the step runs again after detail.retry_in_seconds.
              * @enum {string}
@@ -5957,7 +5961,7 @@ export interface components {
             label: string;
             step_id: string;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code). */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
         AutomationStep: {
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
             id?: string;
@@ -12376,7 +12380,7 @@ export interface components {
          *     }
          */
         QuickReply: {
-            /** @description The reply text; may hold {{contact.name}} and {{agent.name}}. */
+            /** @description The reply text; may hold {{contact.name}} and {{agent.name}} (other placeholders are refused). */
             body: string;
             /** Format: date-time */
             created_at: string;

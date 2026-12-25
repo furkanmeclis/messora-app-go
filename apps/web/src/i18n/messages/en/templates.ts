@@ -76,7 +76,7 @@ const templates = {
             'Create a template here or sync the account to import the ones made in Meta Business Suite.',
         emptyNoAccounts:
             'Templates appear once a WhatsApp account is connected in Channels.',
-        positional: 'positional',
+        positional: 'numbered',
         named: 'named',
         rejected: 'Rejected: {reason}',
         synced: 'Synced {time}',
@@ -89,6 +89,7 @@ const templates = {
             YELLOW: 'yellow',
             RED: 'red',
         },
+        copy: 'Correct and resubmit',
     },
     delete: {
         label: 'Delete {name} ({language})',
@@ -146,7 +147,8 @@ const templates = {
         account: 'Account',
         chooseAccount: 'Choose an account',
         name: 'Name',
-        nameHint: 'Lowercase letters (a–z), digits and underscores.',
+        nameHint:
+            'Lower-case letters (a–z), digits and underscores; other letters are converted as you type.',
         namePlaceholder: 'order_update',
         language: 'Language',
         category: 'Category',
@@ -161,7 +163,8 @@ const templates = {
         bodyHintNamed: 'Insert variables as {{name}}.',
         bodyHintPositional: 'Insert variables as {{1}}, {{2}} … in order.',
         examples: 'Example values',
-        examplesHint: 'Meta reviews the template with these.',
+        examplesHint:
+            'Meta reviews the template with these. You choose what the customer gets when you send it.',
         exampleHeader: 'Header {variable}',
         exampleBody: 'Body {variable}',
         footer: 'Footer (optional)',
@@ -316,6 +319,22 @@ const templates = {
         previewNote: 'Example values stand in for the variables.',
         ltoPreviewNote:
             'The countdown shows a sample end; each message carries the real one.',
+        copied: 'This is a copy of the rejected template “{name}”. Correct what Meta objected to and submit it under the new name; the old template stays as it is. Sample images, videos or documents have to be chosen again.',
+        variableHint:
+            'What should the variable be? It gets an example for Meta’s review here; you choose the real value when you send the template.',
+        variableKinds: {
+            customer_name: 'Customer name',
+            order_number: 'Order number',
+            date: 'Date',
+            amount: 'Amount',
+            other: 'Something else',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25 March',
+            amount: '€120',
+        },
     },
     validation: {
         headerText: 'Type the header text.',

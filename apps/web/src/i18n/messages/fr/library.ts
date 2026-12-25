@@ -11,7 +11,6 @@ const library: Messages['library'] = {
     uploaded:
         '1 fichier ajouté à la bibliothèque.|{count} fichiers ajoutés à la bibliothèque.',
     uploadedOne: '« {name} » ajouté à la bibliothèque.',
-    alreadyThere: '« {name} » est déjà dans la bibliothèque.',
     uploadFailed: '« {name} » n’a pas pu être importé : {message}',
     shareNew: 'Partager les nouveaux imports avec l’équipe',
     usage: {
@@ -225,5 +224,9 @@ const library: Messages['library'] = {
         resized: 'Redimensionnée pour WhatsApp lors de l’envoi.',
         gif: 'WhatsApp n’accepte pas les images GIF (un GIF animé n’afficherait qu’une image fixe). Envoyez-le en vidéo MP4 ou enregistrez-le en JPEG ou PNG.',
     },
+    existsIn:
+        '« {name} » est déjà dans la bibliothèque, dans le dossier « {folder} ».',
+    moveHere: 'Déplacer ici',
+    openFolder: 'Ouvrir le dossier',
 };
 export default library;

@@ -802,6 +802,8 @@ type Querier interface {
 	GetAutomation(ctx context.Context, id uuid.UUID) (Automation, error)
 	GetAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	GetAutomationRunSummary(ctx context.Context, id uuid.UUID) (GetAutomationRunSummaryRow, error)
+	// A run with its contact, as shown in the panel.
+	GetAutomationRunView(ctx context.Context, id uuid.UUID) (GetAutomationRunViewRow, error)
 	GetAutomationSend(ctx context.Context, arg GetAutomationSendParams) (uuid.UUID, error)
 	GetAutomationWithStats(ctx context.Context, id uuid.UUID) (GetAutomationWithStatsRow, error)
 	GetBankTransfer(ctx context.Context, id uuid.UUID) (BankTransfer, error)
@@ -1462,6 +1464,8 @@ type Querier interface {
 	ListAssistantThreads(ctx context.Context, arg ListAssistantThreadsParams) ([]AssistantThread, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error)
 	ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) ([]AutomationRunStep, error)
+	// The messages a run sent, by step.
+	ListAutomationRunTexts(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunTextsRow, error)
 	ListAutomationRuns(ctx context.Context, arg ListAutomationRunsParams) ([]ListAutomationRunsRow, error)
 	// The LEFT JOIN makes run statistics nullable: an automation may never
 	// have run.

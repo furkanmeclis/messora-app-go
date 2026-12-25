@@ -61,6 +61,13 @@ function conditionText(t: Translate, step: Step): string {
     const operator = tagged
         ? known(t, `automations.operators.${tagged}`, tagged)
         : '';
+    // Its value is the hours of the whole week: too much for one line.
+    if (c.field === 'message.outside_hours')
+        return `${field} ${t(
+            c.operator === 'is_false'
+                ? 'automations.operators.inside_hours'
+                : 'automations.operators.outside_hours',
+        )}`;
     const value = Array.isArray(c.value)
         ? c.value.join(', ')
         : String(c.value ?? '');

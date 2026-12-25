@@ -30,6 +30,9 @@ const (
 	maxBody     = 4096
 )
 
+// placeholder is any {{…}} of a text; only variable ones are filled in.
+var placeholder = regexp.MustCompile(`\{\{[^{}]*\}\}`)
+
 var variable = regexp.MustCompile(`\{\{\s*(contact|agent)\.name\s*\}\}`)
 
 // Render fills {{contact.name}} and {{agent.name}} of body. A missing name
@@ -104,6 +107,12 @@ func (s *Service) tx(ctx context.Context, fn func(*db.Queries) error) error {
 func checkBody(body string) error {
 	if strings.TrimSpace(body) == "" || utf8.RuneCountInString(body) > maxBody {
 		return apperr.Validation("body", "The reply text is required (at most 4096 characters).")
+	}
+	// Anything else would reach the customer as it is typed.
+	for _, p := range placeholder.FindAllString(body, -1) {
+		if !variable.MatchString(p) {
+			return apperr.Validation("body", "Only {{contact.name}} and {{agent.name}} can be used as placeholders.")
+		}
 	}
 	return nil
 }

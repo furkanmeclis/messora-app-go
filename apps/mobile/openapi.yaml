@@ -2414,6 +2414,10 @@ components:
           type:
             - string
             - "null"
+        contact_name:
+          description: The contact's saved name, else the WhatsApp profile name; left
+            out when there is neither.
+          type: string
         created_at:
           format: date-time
           type: string
@@ -2525,6 +2529,9 @@ components:
         detail:
           additionalProperties: true
           type: object
+        message_text:
+          description: The text of the message the step sent.
+          type: string
         outcome:
           description: 'retrying: the attempt failed and the step runs again after
             detail.retry_in_seconds.'
@@ -2580,7 +2587,11 @@ components:
         See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody
         outside the conversation''s department fails with assignee_not_in_department
         and changes nothing; conditions can test conversation.department (equals /
-        not_equals a department code).'
+        not_equals a department code) and message.outside_hours (is_true / is_false):
+        whether the customer''s message came outside the working hours given in value,
+        a JSON object of days (mon … sun), each a list of up to 3 {start, end} times
+        as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace''s
+        time zone; days left out are closed.'
       properties:
         id:
           description: 'Stable id of the step (unique within the automation; "trigger"
@@ -15065,7 +15076,8 @@ components:
         updated_at: "2026-12-13T10:00:00Z"
       properties:
         body:
-          description: The reply text; may hold {{contact.name}} and {{agent.name}}.
+          description: The reply text; may hold {{contact.name}} and {{agent.name}}
+            (other placeholders are refused).
           type: string
         created_at:
           format: date-time

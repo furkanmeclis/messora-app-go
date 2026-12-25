@@ -165,7 +165,8 @@ WHERE id = @id;
 INSERT INTO automation_run_steps (run_id, pc, action, outcome, detail) VALUES (@run_id, @pc, @action, @outcome, @detail);
 
 -- name: ListAutomationRuns :many
-SELECT r.*, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username
+SELECT r.*, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username,
+    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name
 FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
 WHERE r.automation_id = @automation_id
   AND (sqlc.narg(before_id)::uuid IS NULL OR r.id < sqlc.narg(before_id)::uuid)
@@ -176,6 +177,18 @@ SELECT * FROM automation_run_steps WHERE run_id = @run_id ORDER BY id;
 
 -- name: GetAutomationRun :one
 SELECT * FROM automation_runs WHERE id = @id;
+
+-- name: GetAutomationRunView :one
+-- A run with its contact, as shown in the panel.
+SELECT sqlc.embed(r), coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username,
+    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name
+FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
+WHERE r.id = @id;
+
+-- name: ListAutomationRunTexts :many
+-- The messages a run sent, by step.
+SELECT s.pc, m.body FROM automation_sends s JOIN messages m ON m.id = s.message_id
+WHERE s.run_id = @run_id;
 
 -- name: OverdueWaitingRuns :many
 -- Waiting runs whose resume task may have been lost.

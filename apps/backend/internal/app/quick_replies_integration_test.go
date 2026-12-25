@@ -45,6 +45,7 @@ func TestQuickReplyCRUD(t *testing.T) {
 		t.Fatalf("list after delete: %s", l.raw)
 	}
 	h.quickReply(owner, map[string]any{"shortcut": "", "body": "x"}, 422, "")
+	h.quickReply(owner, map[string]any{"shortcut": "typo", "body": "Merhaba {{first_name}}"}, 422, "")
 }
 
 func TestQuickReplyShortcutUniqueCaseInsensitive(t *testing.T) {

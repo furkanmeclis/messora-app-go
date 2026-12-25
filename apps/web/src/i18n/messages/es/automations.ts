@@ -23,6 +23,9 @@ const automations: Messages['automations'] = {
         edit: 'Editar {name}',
         view: 'Ver {name}',
         activeLabel: 'Activa: {name}',
+        readyMade: 'Automatizaciones listas para usar',
+        readyMadeHint:
+            'No tiene que empezar de cero: el Market ofrece automatizaciones listas para instalar y adaptar.',
     },
     new: {
         title: 'Nueva automatización',
@@ -50,7 +53,7 @@ const automations: Messages['automations'] = {
         untitled: 'Automatización sin título',
         readOnly: 'Puede ver esta automatización, pero no modificarla.',
         redefineWarning:
-            'Si guarda cambios en el disparador o los pasos, se cancelan las ejecuciones en curso.',
+            'Ha cambiado el disparador o los pasos. Al guardar, esta automatización se detiene para los clientes que están a mitad de ella (por ejemplo, en un paso de espera): no recibirán los mensajes restantes. Los nuevos clientes seguirán el flujo modificado.',
         runHistory: 'Historial de ejecuciones',
         save: 'Guardar cambios',
         create: 'Crear automatización',
@@ -64,15 +67,15 @@ const automations: Messages['automations'] = {
         fullscreen: 'Pantalla completa',
         exitFullscreen: 'Salir de pantalla completa',
         deleteEdge: 'Quitar esta conexión',
-        controls: 'Controles del lienzo',
+        controls: 'Controles de la vista del flujo',
         zoomIn: 'Acercar',
         zoomOut: 'Alejar',
         fitView: 'Ajustar a la pantalla',
         minimap: 'Mapa general',
     },
     palette: {
-        title: 'Nodos',
-        hint: 'Arrástrelos al lienzo o haga clic para añadirlos tras el nodo seleccionado.',
+        title: 'Pasos',
+        hint: 'Haga clic para añadir tras el paso seleccionado o arrastre al flujo.',
         add: 'Añadir {step}',
         addStep: 'Añadir paso',
         locked: 'Necesita la extensión {extension}',
@@ -83,24 +86,26 @@ const automations: Messages['automations'] = {
         back: 'Volver a la automatización',
         trigger: 'Disparador',
         details: 'Automatización',
-        detailsHint: 'Seleccione un nodo en el lienzo para editarlo.',
+        detailsHint: 'Haga clic en un paso del flujo para editarlo.',
         name: 'Nombre',
         namePlaceholder: 'Consulta de precio',
         description: 'Descripción',
         active: 'Activa',
         activeHint: 'Las automatizaciones inactivas nunca se inician.',
-        duplicate: 'Duplicar nodo',
-        delete: 'Eliminar nodo',
-        many: '{count} nodo seleccionado.|{count} nodos seleccionados. Pulse Suprimir para quitarlos.',
+        duplicate: 'Duplicar paso',
+        delete: 'Eliminar paso',
+        many: '{count} paso seleccionado.|{count} pasos seleccionados. Pulse Suprimir para quitarlos.',
         howTo: 'Cómo funciona',
-        tipAdd: 'Arrastre un nodo desde la izquierda al lienzo o haga clic en él para añadirlo tras el nodo seleccionado.',
+        tipAdd: 'Haga clic en un paso de la lista «Pasos» para añadirlo tras el seleccionado o arrástrelo al flujo.',
         tipConnect:
-            'Arrastre desde el punto inferior de un nodo hasta el punto superior de otro para conectarlos. Cada nodo tiene una conexión de entrada.',
+            'Para conectar dos pasos, arrastre desde el punto inferior de uno hasta el punto superior del otro. A cada paso se llega desde un único lugar.',
         tipBranch:
-            'Una condición continúa por «sí» o «no»; «después» se ejecuta a continuación en ambos casos.',
+            'Una condición continúa por «sí» o «no»; lo conectado a «en ambos casos» se ejecuta después de los dos.',
         tipKeys:
             '⌘/Ctrl+Z deshace, ⇧⌘/Ctrl+Shift+Z rehace, Retroceso o Suprimir quita la selección.',
         count: '{count} de {max} pasos usados.',
+        onAfterSave: 'Se activará al guardar',
+        offAfterSave: 'Se desactivará al guardar',
     },
     node: {
         trigger: 'Disparador',
@@ -120,7 +125,7 @@ const automations: Messages['automations'] = {
         aiSettings: 'Configuración de IA',
         setupNeeded: 'Requiere configuración',
     },
-    outputs: { out: 'Siguiente', yes: 'Sí', no: 'No', next: 'Después' },
+    outputs: { out: 'Siguiente', yes: 'Sí', no: 'No', next: 'En ambos casos' },
     categories: {
         trigger: 'Disparador',
         message: 'Mensaje',
@@ -324,10 +329,13 @@ const automations: Messages['automations'] = {
             label: 'Enviar plantilla',
             hint: 'Un mensaje de plantilla aprobada.',
         },
-        add_tag: { label: 'Añadir etiqueta', hint: 'Etiquetar el contacto.' },
+        add_tag: {
+            label: 'Añadir etiqueta',
+            hint: 'Añade una etiqueta al cliente.',
+        },
         remove_tag: {
             label: 'Quitar etiqueta',
-            hint: 'Quitar la etiqueta al contacto.',
+            hint: 'Quita una etiqueta del cliente.',
         },
         add_to_group: {
             label: 'Añadir al grupo',
@@ -338,8 +346,8 @@ const automations: Messages['automations'] = {
             hint: 'Cambiar el nombre, el correo electrónico o una variable personalizada.',
         },
         http_request: {
-            label: 'Solicitud HTTP',
-            hint: 'Llamar a un endpoint https:// (tiempo límite de 15 s).',
+            label: 'Solicitud web (HTTP)',
+            hint: 'Envía información a otro programa (dirección https://, espera 15 s como máximo).',
         },
         send_email: {
             label: 'Enviar correo electrónico',
@@ -418,14 +426,18 @@ const automations: Messages['automations'] = {
             hint: 'Una extensión instalada actúa en la aplicación conectada, por ejemplo añadiendo una nota a un pedido.',
         },
     },
-    contactFields: { name: 'Nombre', email: 'Correo electrónico' },
+    contactFields: {
+        name: 'Nombre',
+        email: 'Correo electrónico',
+        var: 'Variable {n}',
+    },
     conditionFields: {
         message_body: 'Texto del mensaje',
         message_type: 'Tipo de mensaje',
         contact_name: 'Nombre del contacto',
         contact_email: 'Correo electrónico del contacto',
         contact_phone: 'Teléfono del contacto',
-        var: 'var{n} del contacto',
+        var: 'Campo «Variable {n}» del contacto',
         contact_tag: 'Etiquetas del contacto',
         contact_opted_out: 'El contacto se ha dado de baja',
         contact_came_from_ad: 'Llegó desde un anuncio',
@@ -439,10 +451,11 @@ const automations: Messages['automations'] = {
         event_subscription: 'Solicitud de suscripción (disparador)',
         event_reaction: 'Reacción (disparador)',
         event_reason: 'Motivo de escalado (disparador)',
-        runVar: 'Variable de ejecución {name}',
-        runVarOption: 'Variable de ejecución (resultado de la IA)',
+        runVar: 'Resultado de la IA: {name}',
+        runVarOption: 'Resultado de un paso de IA anterior',
         eventData: 'Valor del evento {name}',
         eventVar: '{label} (evento)',
+        message_outside_hours: 'Hora de llegada del mensaje',
     },
     operators: {
         contains: 'contiene',
@@ -456,6 +469,8 @@ const automations: Messages['automations'] = {
         is_false: 'es falso',
         has_tag: 'tiene la etiqueta',
         not_has_tag: 'no tiene la etiqueta',
+        outside_hours: 'fuera del horario laboral',
+        inside_hours: 'dentro del horario laboral',
     },
     fields: {
         transferTo: 'Departamento',
@@ -467,7 +482,8 @@ const automations: Messages['automations'] = {
         replyHint:
             'Solo se envía dentro de la ventana de 24 horas; si no, se omite el paso.',
         tag: 'Etiqueta',
-        addTagHint: 'Si la etiqueta no existe, se crea.',
+        addTagHint:
+            'La etiqueta que recibe el cliente. Elija una de las suyas o escriba un nombre nuevo; se crea si hace falta.',
         group: 'Grupo',
         chooseGroup: 'Elija un grupo',
         noGroups: 'No hay grupos disponibles',
@@ -506,7 +522,7 @@ const automations: Messages['automations'] = {
             'Sí: los pasos conectados aquí se ejecutan cuando la condición es verdadera.',
         noHint: 'No: los pasos conectados aquí se ejecutan cuando es falsa.',
         nextHint:
-            'Después: los pasos conectados aquí se ejecutan a continuación, sea cual sea la rama ejecutada.',
+            'En ambos casos: los pasos conectados aquí se ejecutan después, tanto si la respuesta fue sí como no.',
         method: 'Método',
         url: 'URL',
         urlHint:
@@ -595,6 +611,11 @@ const automations: Messages['automations'] = {
             '0 = sin reintentos. La espera se duplica en cada reintento (como máximo 1 hora). Los mensajes nunca se envían dos veces.',
         conditionVarHint:
             'Una variable que un paso de IA escribió antes en esta ejecución (p. ej. intent, sentiment).',
+        workingHours: 'Horario laboral',
+        workingHoursHint:
+            'En la zona horaria de su espacio de trabajo. Durante las horas de silencio, la respuesta se envía cuando terminan.',
+        opensAt: '{day}, apertura',
+        closesAt: '{day}, cierre',
     },
     picker: {
         change: 'Cambiar',
@@ -651,7 +672,7 @@ const automations: Messages['automations'] = {
         intentName:
             'Una intención consta de letras minúsculas, dígitos y _ (hasta 40); «other» va implícito.',
         extractFields:
-            'Elija de 1 a 20 campos: name, email, var1–var5 o attr:<key>.',
+            'Elija de 1 a 20 campos: name, email, var1–var5 (Variable 1–5) o attr:<nombre> (campo personalizado).',
         segment:
             'Indique de 1 a 20 etiquetas o grupos entre los que elegir (no ambos).',
         attribute:
@@ -661,6 +682,8 @@ const automations: Messages['automations'] = {
         paramRequired: 'Esta opción es obligatoria.',
         paramTooLong: 'Como máximo {max} caracteres.',
         paramPlaceholders: 'Esta opción no admite marcadores.',
+        workingHours:
+            'Elija al menos un día y escriba las horas como 09:00; el cierre debe ser posterior a la apertura.',
     },
     extension: {
         event: 'Evento',
@@ -725,14 +748,15 @@ const automations: Messages['automations'] = {
             failed: 'Fallido',
             waiting: 'En espera',
             retrying: 'Reintentando',
+            waited: 'Esperó',
+            retried: 'Reintentado',
+            stopped: 'Detenido',
         },
         fields: {
             error: 'Error',
             status: 'Estado',
             tag: 'Etiqueta',
             to: 'Para',
-            summary_source: 'Origen del resumen',
-            duration_ms: 'Duración (ms)',
             sentiment: 'Sentimiento',
             segment: 'Segmento',
             seconds: 'Segundos',
@@ -740,23 +764,20 @@ const automations: Messages['automations'] = {
             reason: 'Motivo',
             message: 'Mensaje',
             until: 'Hasta',
-            note_id: 'ID de la nota',
-            message_id: 'ID del mensaje',
-            deduplicated: 'Ya enviado',
             intent: 'Intención',
             confidence: 'Confianza',
             variable: 'Variable',
-            group_id: 'ID del grupo',
             attribute: 'Campo',
             added: 'Añadido',
             retry_in_seconds: 'Reintento en (s)',
             attempt: 'Intento',
             max_retries: 'Máx. reintentos',
             escalated: 'Transferida',
-            ai_usage_id: 'ID de uso de IA',
             fields: 'Campos',
             kept: 'Conservado',
-            source: 'Origen',
+            body: 'Mensaje del cliente',
+            extension: 'Extensión',
+            state: 'Estado de la extensión',
         },
         reason: 'Motivo',
         errorCodes: {
@@ -775,8 +796,8 @@ const automations: Messages['automations'] = {
         until: 'hasta {time}',
         details: 'Detalles',
         detailsOf: 'Detalles de la ejecución iniciada {time}',
-        viewOnCanvas: 'Ver en el lienzo',
-        viewOnCanvasOf: 'Ver en el lienzo la ejecución iniciada {time}',
+        viewOnCanvas: 'Mostrar en el flujo',
+        viewOnCanvasOf: 'Mostrar en el flujo la ejecución iniciada {time}',
         loadError: 'No se ha podido cargar la ejecución.',
         loading: 'Cargando la ejecución…',
         detailTitle: 'Detalles de la ejecución',
@@ -786,7 +807,6 @@ const automations: Messages['automations'] = {
         event: 'Evento desencadenante',
         executedSteps: 'Pasos ejecutados',
         noStepYet: 'Aún no se ha ejecutado ningún paso.',
-        noDetails: 'Sin detalles.',
         conditionTrue:
             'La condición era verdadera: se continuó con los pasos del «sí».',
         conditionFalse:
@@ -812,10 +832,22 @@ const automations: Messages['automations'] = {
             no_groups: 'Ya no existe ninguno de los grupos.',
             missing:
                 'Una variable de la plantilla no ha dado ningún valor ({name}).',
+            quiet_hours:
+                'Horas de silencio: el mensaje se envía cuando terminan.',
+            replied_from_phone:
+                'Ya se había respondido al cliente desde el teléfono.',
+            template_params:
+                'Faltan variables o el archivo multimedia de la plantilla.',
+            window_closed: 'La ventana de 24 horas estaba cerrada.',
+            already_with_ai: 'La IA ya tiene la conversación.',
+            no_connection: 'La extensión no tiene conexión.',
+            connection_removed: 'Se eliminó la conexión de la extensión.',
         },
+        startedBy: 'Iniciada por',
+        sentMessage: 'Mensaje enviado',
     },
     trace: {
-        metaTitle: 'Ejecución en el lienzo',
+        metaTitle: 'Ejecución en el flujo',
         title: 'Ejecución · {name}',
         description: 'El recorrido de esta ejecución ({status}).',
         backToRuns: 'Todas las ejecuciones',

@@ -26,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/businesshours"
 )
 
 // Limits.
@@ -255,7 +256,7 @@ var EscalationReasons = []string{"customer_request", "no_answer", "low_confidenc
 
 var (
 	fields        = map[string]bool{"name": true, "email": true, "var1": true, "var2": true, "var3": true, "var4": true, "var5": true}
-	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out|came_from_ad|ad_source_id)|conversation\.(window_open|replied_from_phone|department)|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
+	condFields    = regexp.MustCompile(`^(message\.(body|type|outside_hours)|contact\.(name|email|phone|var[1-5]|tag|opted_out|came_from_ad|ad_source_id)|conversation\.(window_open|replied_from_phone|department)|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
 	condOperators = map[string]bool{"contains": true, "not_contains": true, "equals": true, "not_equals": true, "starts_with": true, "is_set": true, "is_not_set": true, "is_true": true, "is_false": true}
 	actionTypes   = map[string]bool{"reply": true, "send_template": true, "add_tag": true, "remove_tag": true, "add_to_group": true, "set_field": true,
 		"http_request": true, "send_email": true, "delay": true, "assign": true, "close_conversation": true, "mute": true,
@@ -438,12 +439,34 @@ func validateCondition(c *Condition, p string) error {
 	if c.Field == "contact.ad_source_id" && c.Operator != "equals" && c.Operator != "not_equals" {
 		return bad(p+".operator", "Ad conditions are came from (equals) or never came from (not_equals) the ad.")
 	}
+	if c.Field == "message.outside_hours" {
+		return validateHours(c, p)
+	}
 	needsValue := c.Operator != "is_set" && c.Operator != "is_not_set" && c.Operator != "is_true" && c.Operator != "is_false"
 	if needsValue && c.Value == "" {
 		return bad(p+".value", "The condition needs a value.")
 	}
 	if len(c.Value) > 500 {
 		return bad(p+".value", "Value is too long.")
+	}
+	return nil
+}
+
+// maxHoursLen fits three openings on every day of the week.
+const maxHoursLen = 1000
+
+// validateHours checks a "message came outside working hours" condition:
+// its value is the working hours themselves (businesshours.Hours as JSON),
+// read in the workspace's time zone.
+func validateHours(c *Condition, p string) error {
+	if c.Operator != "is_true" && c.Operator != "is_false" {
+		return bad(p+".operator", "Working hours conditions are is_true (outside) or is_false (inside).")
+	}
+	if len(c.Value) > maxHoursLen {
+		return bad(p+".value", "Value is too long.")
+	}
+	if h, err := businesshours.ParseHours([]byte(c.Value)); err != nil || h == nil {
+		return bad(p+".value", "Set the working hours: at least one day, each opening ending after it starts.")
 	}
 	return nil
 }

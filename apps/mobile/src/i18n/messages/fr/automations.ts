@@ -150,6 +150,7 @@ const automations: Messages['automations'] = {
     conditionFields: {
         message_body: 'Texte du message',
         message_type: 'Type de message',
+        message_outside_hours: 'Heure d’arrivée du message',
         contact_name: 'Nom du contact',
         contact_email: 'E-mail du contact',
         contact_phone: 'Téléphone du contact',
@@ -178,6 +179,8 @@ const automations: Messages['automations'] = {
         is_not_set: 'n’est pas défini',
         is_true: 'est vrai',
         is_false: 'est faux',
+        outside_hours: 'en dehors des heures d’ouverture',
+        inside_hours: 'pendant les heures d’ouverture',
         has_tag: 'a l’étiquette',
         not_has_tag: 'n’a pas l’étiquette',
     },

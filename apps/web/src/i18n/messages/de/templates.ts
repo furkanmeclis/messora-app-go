@@ -80,7 +80,7 @@ const templates: Messages['templates'] = {
             'Erstellen Sie hier eine Vorlage oder synchronisieren Sie das Konto, um die im Meta Business Suite erstellten zu importieren.',
         emptyNoAccounts:
             'Vorlagen erscheinen, sobald unter Kanäle ein WhatsApp-Konto verbunden ist.',
-        positional: 'positionell',
+        positional: 'nummeriert',
         named: 'benannt',
         rejected: 'Abgelehnt: {reason}',
         synced: 'Synchronisiert {time}',
@@ -93,6 +93,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'gelb',
             RED: 'rot',
         },
+        copy: 'Korrigieren und neu einreichen',
     },
     delete: {
         label: '{name} ({language}) löschen',
@@ -151,7 +152,8 @@ const templates: Messages['templates'] = {
         account: 'Konto',
         chooseAccount: 'Konto wählen',
         name: 'Name',
-        nameHint: 'Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
+        nameHint:
+            'Kleinbuchstaben (a–z), Ziffern und Unterstriche; andere Buchstaben werden beim Tippen umgewandelt.',
         namePlaceholder: 'order_update',
         language: 'Sprache',
         category: 'Kategorie',
@@ -168,7 +170,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Fügen Sie Variablen der Reihe nach als {{1}}, {{2}} … ein.',
         examples: 'Beispielwerte',
-        examplesHint: 'Meta prüft die Vorlage mit diesen Werten.',
+        examplesHint:
+            'Meta prüft die Vorlage mit diesen Werten. Was der Kunde erhält, wählen Sie beim Senden.',
         exampleHeader: 'Kopfzeile {variable}',
         exampleBody: 'Nachrichtentext {variable}',
         footer: 'Fußzeile (optional)',
@@ -327,6 +330,22 @@ const templates: Messages['templates'] = {
         previewNote: 'Beispielwerte ersetzen die Variablen.',
         ltoPreviewNote:
             'Der Countdown zeigt ein Beispielende; jede Nachricht enthält das echte.',
+        copied: 'Dies ist eine Kopie der abgelehnten Vorlage „{name}“. Korrigieren Sie, was Meta beanstandet hat, und reichen Sie sie unter dem neuen Namen ein; die alte Vorlage bleibt unverändert. Beispielbilder, -videos oder -dokumente müssen neu gewählt werden.',
+        variableHint:
+            'Wofür steht die Variable? Hier erhält sie ein Beispiel für die Prüfung durch Meta; den echten Wert wählen Sie beim Senden der Vorlage.',
+        variableKinds: {
+            customer_name: 'Name des Kunden',
+            order_number: 'Bestellnummer',
+            date: 'Datum',
+            amount: 'Betrag',
+            other: 'Etwas anderes',
+        },
+        variableSamples: {
+            customer_name: 'Anna',
+            order_number: '48213',
+            date: '25. März',
+            amount: '120 €',
+        },
     },
     validation: {
         headerText: 'Geben Sie den Kopfzeilentext ein.',

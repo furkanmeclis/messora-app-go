@@ -23,6 +23,14 @@ import {
     SuggestInput,
 } from './inputs';
 import { TriggerPicker } from './trigger-picker';
+import {
+    DEFAULT_HOURS,
+    OUTSIDE_HOURS,
+    parseHours,
+    setTime,
+    toggleDay,
+} from './hours';
+import { WEEKDAYS } from '@/lib/departments';
 import { ExtensionIcon } from '@/components/extension-icon';
 import {
     CONDITION_FIELDS,
@@ -557,6 +565,13 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
                         operator: next.includes(cond.operator)
                             ? cond.operator
                             : next[0]!,
+                        // Working hours are the value of their condition;
+                        // elsewhere they would be nonsense.
+                        ...(field === OUTSIDE_HOURS
+                            ? { value: DEFAULT_HOURS }
+                            : cond.field === OUTSIDE_HOURS
+                              ? { value: '' }
+                              : {}),
                     });
                 }}
                 options={[
@@ -607,6 +622,14 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
                 }))}
                 error={err('if.operator')}
             />
+            {cond.field === OUTSIDE_HOURS && (
+                <WorkingHours
+                    value={cond.value ?? ''}
+                    onChange={(value) => setIf({ value }, 'if.value')}
+                    error={err('if.value')}
+                    readOnly={readOnly}
+                />
+            )}
             {operatorNeedsValue(cond.operator) &&
                 (cond.field === 'contact.tag' ? (
                     <SuggestInput
@@ -644,9 +667,11 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
                         )}
                     </Field>
                 ))}
-            <p className="text-xs text-muted-foreground">
-                {t('automations.fields.caseHint')}
-            </p>
+            {operatorNeedsValue(cond.operator) && (
+                <p className="text-xs text-muted-foreground">
+                    {t('automations.fields.caseHint')}
+                </p>
+            )}
             {(err('then') || err('else')) && (
                 <p role="alert" className="text-sm text-destructive">
                     {err('then') ?? err('else')}
@@ -667,6 +692,92 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
                 </li>
             </ul>
         </div>
+    );
+}
+
+/** The openings of each day: a switch, and from when to when. */
+function WorkingHours({
+    value,
+    onChange,
+    error,
+    readOnly,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+    readOnly: boolean;
+}) {
+    const t = useT();
+    const hours = parseHours(value);
+    return (
+        <fieldset disabled={readOnly} className="min-w-0 space-y-2">
+            <legend className="text-sm font-medium">
+                {t('automations.fields.workingHours')}
+            </legend>
+            <ul className="divide-y rounded-lg border" data-testid="hours">
+                {WEEKDAYS.map((day) => {
+                    const name = t(`departments.hours.days.${day}`);
+                    const spans = hours[day] ?? [];
+                    return (
+                        <li
+                            key={day}
+                            className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-sm"
+                        >
+                            <label className="flex flex-1 items-center gap-2">
+                                <Switch
+                                    checked={spans.length > 0}
+                                    onCheckedChange={(open) =>
+                                        onChange(toggleDay(value, day, open))
+                                    }
+                                />
+                                {name}
+                            </label>
+                            {spans.length === 0 && (
+                                <span className="text-muted-foreground">
+                                    {t('departments.hours.closed')}
+                                </span>
+                            )}
+                            {spans.map((s, i) => (
+                                <span
+                                    key={i}
+                                    className="flex items-center gap-1"
+                                >
+                                    {(['start', 'end'] as const).map((edge) => (
+                                        <Input
+                                            key={edge}
+                                            className="h-8 w-16 px-2 tabular-nums"
+                                            maxLength={5}
+                                            aria-label={t(
+                                                edge === 'start'
+                                                    ? 'automations.fields.opensAt'
+                                                    : 'automations.fields.closesAt',
+                                                { day: name },
+                                            )}
+                                            value={s[edge]}
+                                            onChange={(e) =>
+                                                onChange(
+                                                    setTime(
+                                                        value,
+                                                        day,
+                                                        i,
+                                                        edge,
+                                                        e.target.value,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                    ))}
+                                </span>
+                            ))}
+                        </li>
+                    );
+                })}
+            </ul>
+            <FieldMessage id="working-hours" error={error} />
+            <p className="text-xs text-muted-foreground">
+                {t('automations.fields.workingHoursHint')}
+            </p>
+        </fieldset>
     );
 }
 

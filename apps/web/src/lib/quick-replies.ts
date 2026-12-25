@@ -1,3 +1,4 @@
+import { fold } from '../i18n/text.ts';
 import type { QuickReply } from './types';
 
 /** The variables a quick reply may hold (filled in when it is used). */
@@ -28,13 +29,12 @@ export function matchQuickReplies(
     list: readonly QuickReply[],
     query: string,
 ): QuickReply[] {
-    const q = query.toLowerCase();
+    const q = fold(query);
     return list.filter(
         (r) =>
-            r.shortcut.startsWith(q) ||
+            fold(r.shortcut).startsWith(q) ||
             (q.length >= 2 &&
-                (r.title.toLowerCase().includes(q) ||
-                    r.body.toLowerCase().includes(q))),
+                (fold(r.title).includes(q) || fold(r.body).includes(q))),
     );
 }
 
@@ -54,4 +54,30 @@ export function renderQuickReply(
             (who === 'contact' ? contactName : agentName).trim(),
         )
         .trim();
+}
+
+/** A text's parts: plain text, and "{{…}}" that will not be filled in. */
+export function quickReplyParts(
+    body: string,
+): { text: string; unknown: boolean }[] {
+    return body
+        .split(/(\{\{[^{}]*\}\})/)
+        .filter(Boolean)
+        .map((text) => ({
+            text,
+            unknown:
+                /^\{\{[^{}]*\}\}$/.test(text) &&
+                !/^\{\{\s*(contact|agent)\.name\s*\}\}$/.test(text),
+        }));
+}
+
+/** The placeholders the server refuses, each once: "{{first_name}}". */
+export function unknownVariables(body: string): string[] {
+    return [
+        ...new Set(
+            quickReplyParts(body)
+                .filter((p) => p.unknown)
+                .map((p) => p.text),
+        ),
+    ];
 }

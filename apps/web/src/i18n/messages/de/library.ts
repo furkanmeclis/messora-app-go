@@ -1,7 +1,7 @@
 import type { Messages } from '../en';
 
 const library: Messages['library'] = {
-    title: 'Medienbibliothek',
+    title: 'Bibliothek',
     description:
         'Bilder, Videos und Dokumente des ganzen Teams: einmal hochladen und in Kampagnen, Vorlagen, im Posteingang und in Automatisierungen verwenden.',
     upload: 'Dateien hochladen',
@@ -11,7 +11,6 @@ const library: Messages['library'] = {
     uploaded:
         '1 Datei zur Bibliothek hinzugefügt.|{count} Dateien zur Bibliothek hinzugefügt.',
     uploadedOne: '„{name}“ zur Bibliothek hinzugefügt.',
-    alreadyThere: '„{name}“ ist bereits in der Bibliothek.',
     uploadFailed: '„{name}“ konnte nicht hochgeladen werden: {message}',
     shareNew: 'Neue Uploads mit dem Team teilen',
     usage: {
@@ -188,7 +187,7 @@ const library: Messages['library'] = {
         shareHint: 'Alle im Workspace können sie auswählen.',
         search: 'Bibliothek durchsuchen …',
         empty: 'Noch kein {kind} in der Bibliothek.',
-        noAccess: 'Sie können die Medienbibliothek nicht öffnen.',
+        noAccess: 'Sie können die Bibliothek nicht öffnen.',
         choose: 'Diese Datei verwenden',
         chosen: 'Aus der Bibliothek: {name}',
         loading: 'Bibliothek wird geladen …',
@@ -221,5 +220,8 @@ const library: Messages['library'] = {
         resized: 'Wird beim Senden für WhatsApp verkleinert.',
         gif: 'WhatsApp nimmt keine GIF-Bilder an (ein animiertes zeigte nur ein Standbild). Senden Sie es als MP4-Video oder speichern Sie es als JPEG oder PNG.',
     },
+    existsIn: '„{name}“ ist bereits in der Bibliothek, im Ordner „{folder}“.',
+    moveHere: 'Hierher verschieben',
+    openFolder: 'Ordner öffnen',
 };
 export default library;

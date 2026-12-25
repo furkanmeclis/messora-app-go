@@ -5,6 +5,7 @@
  * The step tree itself lives in graph.ts (the canvas).
  */
 import type { MessageKey, Translate } from '@/i18n/translate';
+import { hoursValid, OUTSIDE_HOURS } from './hours.ts';
 import type {
     AutomationStep,
     AutomationTrigger,
@@ -887,7 +888,8 @@ export const CONTACT_FIELDS = [
 export function contactFieldLabel(f: string, t: Translate): string {
     if (f === 'name') return t('automations.contactFields.name');
     if (f === 'email') return t('automations.contactFields.email');
-    return f;
+    const n = /^var([1-5])$/.exec(f)?.[1];
+    return n ? t('automations.contactFields.var', { n }) : f;
 }
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
@@ -1174,13 +1176,14 @@ function baseToApi(s: EditorStep): AutomationStep {
             return {
                 id,
                 type,
-                if: operatorNeedsValue(c.operator)
-                    ? {
-                          field: c.field,
-                          operator: c.operator,
-                          value: c.value ?? '',
-                      }
-                    : { field: c.field, operator: c.operator },
+                if:
+                    operatorNeedsValue(c.operator) || c.field === OUTSIDE_HOURS
+                        ? {
+                              field: c.field,
+                              operator: c.operator,
+                              value: c.value ?? '',
+                          }
+                        : { field: c.field, operator: c.operator },
             };
         }
         case 'http_request': {
@@ -1598,6 +1601,9 @@ export function stepProblems(
             ) {
                 add('if.value', 'automations.problems.conditionValue');
             }
+            if (s.if?.field === OUTSIDE_HOURS && !hoursValid(s.if.value)) {
+                add('if.value', 'automations.problems.workingHours');
+            }
             break;
     }
     return out;
@@ -1819,6 +1825,7 @@ const TAG_OPS = ['equals', 'not_equals'];
 export const CONDITION_FIELDS: { value: string; ops: string[] }[] = [
     { value: 'message.body', ops: TEXT_OPS },
     { value: 'message.type', ops: TEXT_OPS },
+    { value: OUTSIDE_HOURS, ops: BOOL_OPS },
     { value: 'contact.name', ops: TEXT_OPS },
     { value: 'contact.email', ops: TEXT_OPS },
     { value: 'contact.phone', ops: TEXT_OPS },
@@ -1875,6 +1882,11 @@ export function operatorLabel(field: string, op: string, t: Translate): string {
         return op === 'not_equals' || op === 'not_contains'
             ? t('automations.operators.not_has_tag')
             : t('automations.operators.has_tag');
+    }
+    if (field === OUTSIDE_HOURS) {
+        return op === 'is_false'
+            ? t('automations.operators.inside_hours')
+            : t('automations.operators.outside_hours');
     }
     return [...TEXT_OPS, ...BOOL_OPS].includes(op)
         ? t(mk(`automations.operators.${op}`))

@@ -98,6 +98,7 @@ export default async function TemplatesPage({
                 <TemplateList
                     templates={templates}
                     manage={manage}
+                    canCopy={manage && !!accounts && accounts.length > 0}
                     canCampaign={can(me, 'campaigns.create')}
                     filtered={!!(account || status)}
                     hasAccounts={accountOptions.length > 0 || !!account}
