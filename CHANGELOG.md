@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Everyday screens, reviewed and repaired** (docs/reviews/2026-12-daily-work.md):
+  agents take, hand over and close the conversations they see
+  (`conversations.assign`), the inbox shows who waits longest and who wrote
+  each message, contacts and tags can be merged, an import is checked before
+  it starts and its skipped rows can be downloaded, search ignores capitals
+  and accents, a planned campaign shows what goes to whom and keeps a changed
+  time, and an automation's history shows whether the message arrived.
 - **AI lookups** (docs/AI.md "Lookups"): while the AI answers a customer it can
   call read-only tools that modules register. At most four rounds and eight
   calls a turn; every round has its own usage row and credits; the timeline
