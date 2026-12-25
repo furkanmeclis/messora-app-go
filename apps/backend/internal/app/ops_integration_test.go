@@ -383,7 +383,7 @@ func TestOpsDashboard(t *testing.T) {
 	msg(busy, "outbound", "panel", "read", "user", 2)
 	msg(busy, "outbound", "panel", "failed", "user", 2) // never sent
 	msg(busy, "outbound", "campaign", "read", "system", 3)
-	msg(busy, "outbound", "campaign", "sent", "system", 3)
+	msg(busy, "outbound", "campaign", "delivered", "system", 3)
 	msg(quiet, "inbound", "webhook", "received", "", 1)
 	msg(busy, "inbound", "history", "received", "", 1) // imported
 	msg(busy, "inbound", "webhook", "received", "", 9) // the period before

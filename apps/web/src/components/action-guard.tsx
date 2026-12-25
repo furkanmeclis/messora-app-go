@@ -90,7 +90,10 @@ export function ActionGuard({ identity }: { identity: string }) {
 
     return (
         <AlertDialog open={open}>
-            <AlertDialogContent data-testid="session-ended">
+            <AlertDialogContent
+                className="data-[size=default]:sm:max-w-lg"
+                data-testid="session-ended"
+            >
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {t('common.guard.title')}
