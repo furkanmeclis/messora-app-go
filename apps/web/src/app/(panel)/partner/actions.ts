@@ -217,7 +217,8 @@ export async function saveTemplateAction(
 }
 
 export async function saveThresholdAction(
-    threshold: number | null,
+    creditLow: number | null,
+    failed: number | null,
 ): Promise<ActionResult<Schemas['PartnerSettings']>> {
     const t = await getT();
     const res = await runAction(
@@ -225,7 +226,11 @@ export async function saveThresholdAction(
             (
                 await api<Schemas['PartnerSettings']>('/partner/settings', {
                     method: 'PATCH',
-                    body: { credit_low_threshold: threshold },
+                    body: {
+                        credit_low_threshold: creditLow,
+                        // 0 switches the warning off.
+                        failed_alert_threshold: failed ?? 0,
+                    },
                 })
             ).data,
         t('provider.settings.threshold.saved'),

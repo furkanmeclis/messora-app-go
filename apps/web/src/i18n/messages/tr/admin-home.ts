@@ -59,6 +59,29 @@ const adminHome: Messages['adminHome'] = {
         outbound: 'Giden',
         failed: 'İletilemeyen',
     },
+    setup: {
+        title: 'Kurulum henüz tamamlanmadı',
+        ai_key: {
+            title: 'Varsayılan AI anahtarı eksik',
+            hint: 'Kendi anahtarı olmayan firmalarda AI çalışmaz.',
+        },
+        alert_recipients: {
+            title: 'Uyarı alıcısı yok',
+            hint: 'Bir sorun olduğunda kimseye e-posta gitmez.',
+        },
+        backup_check: {
+            title: 'Yedekleme denetlenmiyor',
+            hint: 'Son yedeğin ne zaman alındığı bilinmiyor.',
+        },
+        backup_overdue: {
+            title: 'Yedekleme gecikti',
+            hint: 'Son yedek olması gerekenden eski.',
+        },
+        company_details: {
+            title: 'Şirket bilgileri eksik',
+            hint: 'Proformalarda satıcı bilgileri eksik görünür.',
+        },
+    },
     system: {
         ok: 'Her şey çalışıyor',
         problem: 'Sorun var: {names}',

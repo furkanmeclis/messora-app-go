@@ -1449,6 +1449,17 @@ const apiTexts: ApiTexts = {
         'user.login': 'Connexion',
         'user.login_failed': 'Échec de connexion',
         'user.logout': 'Déconnexion',
+        'billing.subscription_cancel': 'Abonnement résilié',
+        'billing.subscription_cancel_undo': 'Résiliation annulée',
+        'contact.data_export': 'Données d’une personne exportées',
+        'contact.data_export_download': 'Données d’une personne téléchargées',
+        'platform.admin_permission':
+            'Autorisation d’un administrateur de la plateforme modifiée',
+        'tenant.subscription_cancel': 'L’entreprise a résilié son abonnement',
+        'tenant.subscription_cancel_undo':
+            'L’entreprise a annulé sa résiliation',
+        'user.mfa_reset':
+            'Connexion à deux facteurs réinitialisée par le support',
         'user.mfa_disable': 'Connexion à deux facteurs désactivée',
         'user.mfa_enable': 'Connexion à deux facteurs activée',
         'user.mobile_refresh_reuse':

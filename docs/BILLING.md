@@ -113,7 +113,8 @@ any ──(proforma paid)──▶ active
   latest stage. They stop once the proforma is paid.
 - **Paying the renewal** continues the periods (the next period starts
   where the last ended) while the company is active or past due. A
-  read-only company that pays starts a new period on the payment day.
+  read-only company that pays starts a new period on the payment day. A plan
+  chosen and paid in the grace days continues them the same way.
 - **First purchase** (trial or a company without a period): the period
   starts on payment; paid during the trial, it ends one cycle after the
   trial's end (the remaining trial days are kept).
@@ -146,6 +147,35 @@ invoice details, branded, in each person's language.
 
 Yearly costs ten monthly prices (12 months for 10) unless the plan has
 its own yearly list price.
+
+## Cancelling
+
+`POST /billing/cancellation` ends the subscription, `DELETE` takes that back
+(`billing/cancel.go`). Only a signed-in owner may: no other role, support
+session, API key, connected app or the assistant (`403
+SUBSCRIPTION_OWNER_ONLY`). It works in a trial, a paid period and the grace
+days (`409 SUBSCRIPTION_NOT_RUNNING` otherwise).
+
+- **Before confirming** the panel shows `end_dates`: `ends_at` (the paid
+  period or the trial) and `read_only_at` (the grace days later; the same
+  moment for a trial).
+- **At once**: unpaid renewal and plan proformas are voided and a scheduled
+  change is dropped, so nothing is reminded, charged or paid by accident. A
+  proforma that is partly paid stays open: paying the rest renews the
+  subscription. While a card charge runs the answer is `409
+  CARD_CHARGE_RUNNING`. A plan change is refused (`409 SUBSCRIPTION_ENDING`).
+- **Until `read_only_at`** everything works and bought extensions run on; the
+  status stays `active` in the grace days. Then the status is `canceled` and
+  the workspace read-only. Choosing and paying a plan starts it again;
+  paid in the grace days, the new period continues the old one.
+- **Taking back** issues the renewal at once when its time has come, also
+  while past due. A company can cancel five times per hour. A
+  trial's voided proforma is not issued again: choose the plan anew.
+
+The owners and the billing address get `subscription_cancelled` for each step
+(scheduled, undone, ended). Both audit logs have `…subscription_cancel` and
+`…subscription_cancel_undo`; the company's billing in the admin panel shows
+the date. Prices and refunds are not touched.
 
 ## Money
 

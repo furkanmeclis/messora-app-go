@@ -6671,6 +6671,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/overview/setup': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings of the installation that are missing, never their values */
+        get: operations['getPlatformSetup'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/overview/recent': {
         parameters: {
             query?: never;
@@ -7122,6 +7139,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/users/{userId}/reset-two-factor': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components['parameters']['UserId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset the two-factor sign-in of a person who lost their device (confirmed with a current TOTP code)
+         * @description Needs the permission `can_reset_two_factor` (`TWO_FACTOR_RESET_NOT_ALLOWED`), a reason and a note of how the person's identity was checked. Never for a platform admin or an account that was one in the last 30 days (`TWO_FACTOR_RESET_ADMIN`), nor within 14 days of a change of the account's e-mail address (`TWO_FACTOR_RESET_NEW_ADDRESS`). Removes the authenticator, the recovery codes and the passkeys, ends every session, requires a new password through an e-mailed link and a new set-up of two-factor sign-in at the next sign-in, and tells the person by e-mail. Recorded as `user.mfa_reset` in the platform audit log and, without the admin, in the audit log of every company the person works in; the identity note is only in the platform's. With `TWO_FACTOR_RESET_MAIL_FAILED` it was reset but an e-mail was not sent.
+         */
+        post: operations['resetPlatformUserTwoFactor'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/admins': {
         parameters: {
             query?: never;
@@ -7159,6 +7198,28 @@ export interface paths {
          * @description Never your own role (`SELF_MODIFICATION`) and never the last active admin (`LAST_PLATFORM_ADMIN`). Ends the account's admin panel sessions; its workspace access is unchanged. Recorded in the platform audit log as `platform.admin_revoke`.
          */
         post: operations['revokePlatformAdmin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/admins/{userId}/two-factor-reset-permission': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components['parameters']['UserId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let a platform admin reset people's two-factor sign-in, or stop it (confirmed with a current TOTP code)
+         * @description Only an admin who has the permission gives or takes it, never for themselves (`SELF_MODIFICATION`). Recorded in the platform audit log as `platform.admin_permission`.
+         */
+        put: operations['setPlatformAdminTwoFactorReset'];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8484,6 +8545,30 @@ export interface paths {
         post: operations['changeBillingPlan'];
         /** Drop a scheduled plan or cycle change */
         delete: operations['cancelBillingPlanChange'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/cancellation': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the subscription with its paid period
+         * @description For the workspace's owners only (403 SUBSCRIPTION_OWNER_ONLY; not in a support session). The paid period (or the trial) and its grace days run on (end_dates), no renewal is issued or charged, and then the workspace turns read-only with its data kept. Open proformas nothing was paid on are voided. The owners are told by e-mail. 409 SUBSCRIPTION_NOT_RUNNING without a trial or paid period, 409 CARD_CHARGE_RUNNING while an automatic card payment is processed. Repeating it changes nothing.
+         */
+        post: operations['cancelBillingSubscription'];
+        /**
+         * Take the cancellation of the subscription back
+         * @description For the workspace's owners only, until the workspace turns read-only (409 SUBSCRIPTION_NOT_ENDING afterwards, or when nothing was cancelled). A renewal that is due by then is issued right away.
+         */
+        delete: operations['resumeBillingSubscription'];
         options?: never;
         head?: never;
         patch?: never;
@@ -10293,7 +10378,7 @@ export interface paths {
         };
         /**
          * Get the settings
-         * @description Your defaults for every sub-customer: `credit_low_threshold` is the threshold below which `credit.low` fires for a sub-customer without its own (`null`: off).
+         * @description Your defaults for every sub-customer: `credit_low_threshold` is the threshold below which `credit.low` fires for a sub-customer without its own (`null`: off), and `failed_alert_threshold` how many failed messages in 24 hours warn your team (`null`: off).
          */
         get: operations['getPartnerSettings'];
         put?: never;
@@ -10303,9 +10388,26 @@ export interface paths {
         head?: never;
         /**
          * Update the settings
-         * @description `credit_low_threshold`: `credit.low` fires once when a sub-customer's available credits fall below it (a customer's own threshold wins); `null` switches the default off.
+         * @description `credit_low_threshold`: `credit.low` fires once when a sub-customer's available credits fall below it (a customer's own threshold wins); `null` switches the default off. `failed_alert_threshold`: your team is warned in the panel and by e-mail, at most once in 24 hours, when this many messages of the last 24 hours failed; `0` switches it off, and leaving it out keeps it as it is.
          */
         patch: operations['updatePartnerSettings'];
+        trace?: never;
+    };
+    '/partner/warnings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the provider panel warns about now */
+        get: operations['getPartnerWarnings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/partner/numbers': {
@@ -11845,6 +11947,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/privacy/contact-exports': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest exports of one person's data, newest first (at most 50) */
+        get: operations['listContactDataExports'];
+        put?: never;
+        /**
+         * Export everything the company keeps about one contact
+         * @description For a data protection request of that person: profile, custom fields, tags, notes, consent history, orders, tickets, campaigns and messages with their files, as a ZIP with a readable report and a JSON file. Needs a recent re-authentication (`REAUTH_REQUIRED`). Built in the background; one at a time per contact (`CONTACT_EXPORT_OPEN`). The request and every download are recorded in the audit log.
+         */
+        post: operations['createContactDataExport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/privacy/contact-exports/{contactExportId}/download': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactExportId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Download the ZIP file of one person's data
+         * @description Until the link expires or the contact is deleted; each download is recorded in the audit log.
+         */
+        get: operations['downloadContactDataExport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/account-deletions': {
         parameters: {
             query?: never;
@@ -12173,6 +12318,38 @@ export interface components {
             data: components['schemas']['DataRequestOptions'];
             meta: components['schemas']['Meta'];
         };
+        CreateContactDataExport: {
+            /** Format: uuid */
+            contact_id: string;
+        };
+        ContactDataExportContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string | null;
+        };
+        ContactDataExport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
+            /** @description Null once the contact was deleted; its file is removed too. */
+            contact: components['schemas']['ContactDataExportContact'] | null;
+            /** @description The name of the member who asked. */
+            requested_by: string | null;
+            /** Format: int64 */
+            size_bytes: number | null;
+            downloads: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description The end of the download link.
+             */
+            expires_at: string | null;
+        };
         CreateDataRequest: {
             kind: components['schemas']['DataRequestKind'];
             /** @description The account password. */
@@ -12285,6 +12462,14 @@ export interface components {
         };
         DataRequestResponse: {
             data: components['schemas']['DataRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        ContactDataExportResponse: {
+            data: components['schemas']['ContactDataExport'];
+            meta: components['schemas']['Meta'];
+        };
+        ContactDataExportListResponse: {
+            data: components['schemas']['ContactDataExport'][];
             meta: components['schemas']['Meta'];
         };
         DataRequestListResponse: {
@@ -14253,12 +14438,51 @@ export interface components {
         };
         /**
          * @example {
-         *       "credit_low_threshold": 100
+         *       "credit_low_threshold": 100,
+         *       "failed_alert_threshold": 20
          *     }
          */
         PartnerSettings: {
             /** Format: int64 */
             credit_low_threshold: number | null;
+            /**
+             * Format: int64
+             * @description Failed messages in 24 hours that warn your team; null is off.
+             */
+            failed_alert_threshold?: number | null;
+        };
+        /**
+         * @example {
+         *       "credit_low_threshold": 100,
+         *       "failed_alert_threshold": 20
+         *     }
+         */
+        UpdatePartnerSettings: {
+            /** Format: int64 */
+            credit_low_threshold: number | null;
+            /**
+             * Format: int64
+             * @description 0 switches the warning off; left out, it stays as it is.
+             */
+            failed_alert_threshold?: number;
+        };
+        PartnerWarnings: {
+            /**
+             * Format: int64
+             * @description Active sub-customers whose credits are below their threshold.
+             */
+            low_credit_customers: number;
+            /**
+             * Format: int64
+             * @description Messages of the last 24 hours that failed.
+             */
+            failed_messages: number;
+            /** @description They reach failed_alert_threshold. */
+            failed_over_threshold: boolean;
+        };
+        PartnerWarningsResponse: {
+            data: components['schemas']['PartnerWarnings'];
+            meta: components['schemas']['Meta'];
         };
         PartnerSettingsResponse: {
             data: components['schemas']['PartnerSettings'];
@@ -14877,6 +15101,8 @@ export interface components {
             name?: components['schemas']['PersonName'];
             /** @description The new account's password (at least 12 characters), or the existing account's password. */
             password: string;
+            /** @description An existing account with two-factor sign-in also gives a code of its authenticator app or a recovery code (`MFA_CODE_REQUIRED` without one). */
+            code?: string;
         };
         Role: {
             key: components['schemas']['RoleKey'];
@@ -25271,6 +25497,8 @@ export interface components {
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
             referral_code?: string;
+            /** @description The key of the plan chosen on the website (the sign-up link's plan parameter): the trial has that plan's limits. A plan that is unknown, not public, not active or priced on request is ignored and the trial gets the default plan. */
+            plan?: string;
             /** @description The person's IANA time zone ("Europe/London"). It becomes the company's and theirs when it lies in `country`; otherwise the country's own is taken. */
             timezone?: string;
             /** @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed: TL with KDV in Türkiye, US dollars elsewhere. When omitted it is derived from `locale` and flagged for the platform admin. */
@@ -25625,6 +25853,8 @@ export interface components {
             };
             /** @description Two-factor authentication is not set up yet; only enrolment works until it is. */
             mfa_required: boolean;
+            /** @description May reset the two-factor sign-in of people who lost their device. */
+            can_reset_two_factor: boolean;
         };
         PlatformOverview: {
             /** Format: int64 */
@@ -25811,6 +26041,22 @@ export interface components {
             previous_amount: string;
             /** Format: int64 */
             payments: number;
+        };
+        PlatformSetupItem: {
+            /**
+             * @description ai_key: no default AI key and model that can be used. alert_recipients: nobody receives the alerts. backup_check: the monitor sees no database backup. backup_overdue: the last backup is too old. company_details: the seller's name, tax number, address or e-mail address is missing.
+             * @enum {string}
+             */
+            kind:
+                | 'ai_key'
+                | 'alert_recipients'
+                | 'backup_check'
+                | 'backup_overdue'
+                | 'company_details';
+        };
+        PlatformSetupResponse: {
+            data: components['schemas']['PlatformSetupItem'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformAttentionResponse: {
             data: components['schemas']['PlatformAttention'][];
@@ -26399,6 +26645,8 @@ export interface components {
             status: 'active' | 'disabled';
             /** @description Two-factor authentication set up. */
             mfa_enabled: boolean;
+            /** @description May reset the two-factor sign-in of people who lost their device. */
+            can_reset_two_factor: boolean;
             /** Format: date-time */
             last_login_at: string | null;
             /**
@@ -26415,6 +26663,21 @@ export interface components {
             email: components['schemas']['Email'];
             /** @description Why; recorded in the platform audit log. */
             reason: string;
+            /** @description A current code from the acting admin's authenticator app. */
+            code: string;
+        };
+        SetTwoFactorResetPermissionRequest: {
+            allowed: boolean;
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
+            /** @description A current code from the acting admin's authenticator app. */
+            code: string;
+        };
+        ResetTwoFactorRequest: {
+            /** @description Why; recorded in both audit logs. The person's company can read it. */
+            reason: string;
+            /** @description How the person's identity was checked; recorded in the platform audit log only. */
+            identity_check: string;
             /** @description A current code from the acting admin's authenticator app. */
             code: string;
         };
@@ -27299,6 +27562,11 @@ export interface components {
             trial_ends_at: string | null;
             /** Format: date-time */
             grace_ends_at: string | null;
+            /**
+             * Format: date-time
+             * @description The owner cancelled the subscription: the workspace is read-only from this time on.
+             */
+            subscription_ends_at?: string | null;
             /** @description The state of each built-in Market extension in the workspace (the features that became extensions), so a locked module can say what to do in the Market. active: usable; not_installed; not_entitled: the plan does not include it and no purchase or grant gives it; paused; requires_inactive: an extension it needs is not active. Absent while the workspace has no extension system. */
             extensions?: {
                 [key: string]:
@@ -27970,6 +28238,25 @@ export interface components {
             pending_contact_tier: string | null;
             /** @description The default stored card pays the renewal. */
             auto_renew: boolean;
+            /**
+             * Format: date-time
+             * @description When an owner cancelled the subscription; null while it renews.
+             */
+            cancel_requested_at: string | null;
+            /** @description When a cancelled subscription ends (or would, if it were cancelled now); null when nothing is running that could end. */
+            end_dates: components['schemas']['BillingEndDates'] | null;
+        };
+        BillingEndDates: {
+            /**
+             * Format: date-time
+             * @description The end of the paid period or the trial.
+             */
+            ends_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the grace days; the workspace is read-only from then on.
+             */
+            read_only_at: string;
         };
         BillingSubscriptionResponse: {
             data: components['schemas']['BillingSubscription'];
@@ -29143,6 +29430,11 @@ export interface components {
             created_at: string;
         };
         PlatformSubscription: {
+            /**
+             * Format: date-time
+             * @description When an owner cancelled the subscription.
+             */
+            cancel_requested_at: string | null;
             tenant: components['schemas']['TenantRef'];
             status: components['schemas']['SubscriptionStatus'];
             plan_key: string | null;
@@ -44063,6 +44355,27 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is missing (empty when everything is set up) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformSetupResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformRecentEvents: {
         parameters: {
             query?: never;
@@ -44740,6 +45053,33 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    resetPlatformUserTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components['parameters']['UserId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ResetTwoFactorRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformUserDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformAdmins: {
         parameters: {
             query?: never;
@@ -44807,6 +45147,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformAdminTwoFactorReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components['parameters']['UserId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetTwoFactorResetPermissionRequest'];
+            };
+        };
+        responses: {
+            /** @description The admin */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAdminAccountResponse'];
+                };
             };
             default: components['responses']['Error'];
         };
@@ -46872,6 +47239,48 @@ export interface operations {
         };
     };
     cancelBillingPlanChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['BillingSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    cancelBillingSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['BillingSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    resumeBillingSubscription: {
         parameters: {
             query?: never;
             header?: never;
@@ -49902,7 +50311,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                'application/json': components['schemas']['PartnerSettings'];
+                'application/json': components['schemas']['UpdatePartnerSettings'];
             };
         };
         responses: {
@@ -49919,6 +50328,27 @@ export interface operations {
             403: components['responses']['PartnerForbidden'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPartnerWarnings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Warnings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PartnerWarningsResponse'];
+                };
+            };
             default: components['responses']['Error'];
         };
     };
@@ -52240,6 +52670,75 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The ZIP file (AES-256) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/zip': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listContactDataExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactDataExportListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createContactDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateContactDataExport'];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactDataExportResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    downloadContactDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactExportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ZIP file */
             200: {
                 headers: {
                     [name: string]: unknown;

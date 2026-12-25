@@ -10390,6 +10390,21 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformAttentionResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/overview/setup:
+    get:
+      operationId: getPlatformSetup
+      tags: [platform]
+      summary: Settings of the installation that are missing, never their values
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What is missing (empty when everything is set up)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformSetupResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/overview/recent:
     get:
       operationId: listPlatformRecentEvents
@@ -10921,6 +10936,43 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformUserDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/users/{userId}/reset-two-factor:
+    parameters: [{ $ref: "#/components/parameters/UserId" }]
+    post:
+      operationId: resetPlatformUserTwoFactor
+      x-messora-step-up: true
+      tags: [platform]
+      summary: Reset the two-factor sign-in of a person who lost their device (confirmed with a current TOTP code)
+      description: >-
+        Needs the permission `can_reset_two_factor`
+        (`TWO_FACTOR_RESET_NOT_ALLOWED`), a reason and a note of how the
+        person's identity was checked. Never for a platform admin or an
+        account that was one in the last 30 days (`TWO_FACTOR_RESET_ADMIN`),
+        nor within 14 days of a change of the account's e-mail address
+        (`TWO_FACTOR_RESET_NEW_ADDRESS`).
+        Removes the authenticator, the recovery codes and the passkeys, ends
+        every session, requires a new password through an e-mailed link and
+        a new set-up of two-factor sign-in at the next sign-in, and tells the
+        person by e-mail. Recorded as `user.mfa_reset` in the platform audit
+        log and, without the admin, in the audit log of every company the
+        person works in; the identity note is only in the platform's. With
+        `TWO_FACTOR_RESET_MAIL_FAILED` it was reset but an e-mail was not
+        sent.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetTwoFactorRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformUserDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/admins:
     get:
       operationId: listPlatformAdmins
@@ -10982,6 +11034,32 @@ paths:
             schema: { $ref: "#/components/schemas/RevokePlatformAdminRequest" }
       responses:
         "204": { description: Removed }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/admins/{userId}/two-factor-reset-permission:
+    parameters: [{ $ref: "#/components/parameters/UserId" }]
+    put:
+      operationId: setPlatformAdminTwoFactorReset
+      x-messora-step-up: true
+      tags: [platform]
+      summary: Let a platform admin reset people's two-factor sign-in, or stop it (confirmed with a current TOTP code)
+      description: >-
+        Only an admin who has the permission gives or takes it, never for
+        themselves (`SELF_MODIFICATION`). Recorded in the platform audit log
+        as `platform.admin_permission`.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetTwoFactorResetPermissionRequest" }
+      responses:
+        "200":
+          description: The admin
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAdminAccountResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/support-sessions:
@@ -12685,6 +12763,47 @@ paths:
       operationId: cancelBillingPlanChange
       tags: [billing]
       summary: Drop a scheduled plan or cycle change
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      responses:
+        "200":
+          description: The subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingSubscriptionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /billing/cancellation:
+    post:
+      operationId: cancelBillingSubscription
+      tags: [billing]
+      summary: End the subscription with its paid period
+      description: >-
+        For the workspace's owners only (403 SUBSCRIPTION_OWNER_ONLY; not in
+        a support session). The paid period (or the trial) and its grace days
+        run on (end_dates), no renewal is issued or charged, and then the
+        workspace turns read-only with its data kept. Open proformas nothing
+        was paid on are voided. The owners are told by e-mail. 409
+        SUBSCRIPTION_NOT_RUNNING without a trial or paid period, 409
+        CARD_CHARGE_RUNNING while an automatic card payment is processed.
+        Repeating it changes nothing.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      responses:
+        "200":
+          description: The subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingSubscriptionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: resumeBillingSubscription
+      tags: [billing]
+      summary: Take the cancellation of the subscription back
+      description: >-
+        For the workspace's owners only, until the workspace turns read-only
+        (409 SUBSCRIPTION_NOT_ENDING afterwards, or when nothing was
+        cancelled). A renewal that is due by then is issued right away.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       responses:
@@ -15172,7 +15291,8 @@ paths:
       description: >-
         Your defaults for every sub-customer: `credit_low_threshold` is the
         threshold below which `credit.low` fires for a sub-customer without
-        its own (`null`: off).
+        its own (`null`: off), and `failed_alert_threshold` how many failed
+        messages in 24 hours warn your team (`null`: off).
       security: [{ session: [partner.read] }, { apiKey: [partner.read] }, { session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       responses:
@@ -15192,14 +15312,17 @@ paths:
       description: >-
         `credit_low_threshold`: `credit.low` fires once when a sub-customer's
         available credits fall below it (a customer's own threshold wins);
-        `null` switches the default off.
+        `null` switches the default off. `failed_alert_threshold`: your team
+        is warned in the panel and by e-mail, at most once in 24 hours, when
+        this many messages of the last 24 hours failed; `0` switches it off,
+        and leaving it out keeps it as it is.
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }]
       x-messora-feature: partner
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/PartnerSettings" }
+            schema: { $ref: "#/components/schemas/UpdatePartnerSettings" }
       responses:
         "200":
           description: Changed
@@ -15210,6 +15333,21 @@ paths:
         "403": { $ref: "#/components/responses/PartnerForbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /partner/warnings:
+    get:
+      operationId: getPartnerWarnings
+      tags: [partner-settings]
+      summary: What the provider panel warns about now
+      security: [{ session: [partner.read] }, { session: [partner.manage] }]
+      x-messora-feature: partner
+      responses:
+        "200":
+          description: Warnings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerWarningsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /partner/numbers:
@@ -17206,6 +17344,64 @@ paths:
               schema: { type: string, format: binary }
         default: { $ref: "#/components/responses/Error" }
 
+  /privacy/contact-exports:
+    get:
+      operationId: listContactDataExports
+      tags: [privacy]
+      summary: The latest exports of one person's data, newest first (at most 50)
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: Exports
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactDataExportListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createContactDataExport
+      x-messora-read-only: allow
+      tags: [privacy]
+      summary: Export everything the company keeps about one contact
+      description: >-
+        For a data protection request of that person: profile, custom fields, tags, notes, consent
+        history, orders, tickets, campaigns and messages with their files, as a ZIP with a readable
+        report and a JSON file. Needs a recent re-authentication (`REAUTH_REQUIRED`). Built in the
+        background; one at a time per contact (`CONTACT_EXPORT_OPEN`). The request and every
+        download are recorded in the audit log.
+      security: [{ session: [privacy.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateContactDataExport" }
+      responses:
+        "201":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactDataExportResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /privacy/contact-exports/{contactExportId}/download:
+    parameters:
+      - name: contactExportId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: downloadContactDataExport
+      tags: [privacy]
+      summary: Download the ZIP file of one person's data
+      description: Until the link expires or the contact is deleted; each download is recorded in the audit log.
+      security: [{ session: [privacy.manage] }]
+      responses:
+        "200":
+          description: The ZIP file
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/account-deletions:
     get:
       operationId: listPlatformAccountDeletions
@@ -18099,6 +18295,37 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/DataRequestOptions" }, meta: { $ref: "#/components/schemas/Meta" } }
+    CreateContactDataExport:
+      type: object
+      additionalProperties: false
+      required: [contact_id]
+      properties:
+        contact_id: { type: string, format: uuid }
+
+    ContactDataExportContact:
+      type: object
+      required: [id, name, phone]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: [string, "null"] }
+
+    ContactDataExport:
+      type: object
+      required: [id, status, contact, requested_by, size_bytes, downloads, created_at, finished_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, ready, failed, expired] }
+        contact:
+          description: Null once the contact was deleted; its file is removed too.
+          oneOf: [{ $ref: "#/components/schemas/ContactDataExportContact" }, { type: "null" }]
+        requested_by: { type: [string, "null"], description: The name of the member who asked. }
+        size_bytes: { type: [integer, "null"], format: int64 }
+        downloads: { type: integer }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        expires_at: { type: [string, "null"], format: date-time, description: The end of the download link. }
+
     CreateDataRequest:
       type: object
       additionalProperties: false
@@ -18192,6 +18419,18 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/DataRequest" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ContactDataExportResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ContactDataExport" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ContactDataExportListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ContactDataExport" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     DataRequestListResponse:
       type: object
       required: [data, meta]
@@ -19790,7 +20029,26 @@ components:
       required: [credit_low_threshold]
       properties:
         credit_low_threshold: { type: [integer, "null"], format: int64, minimum: 1, maximum: 1000000000 }
-      example: {"credit_low_threshold": 100}
+        failed_alert_threshold: { type: [integer, "null"], format: int64, minimum: 1, maximum: 1000000, description: "Failed messages in 24 hours that warn your team; null is off." }
+      example: {"credit_low_threshold": 100, "failed_alert_threshold": 20}
+    UpdatePartnerSettings:
+      type: object
+      required: [credit_low_threshold]
+      properties:
+        credit_low_threshold: { type: [integer, "null"], format: int64, minimum: 1, maximum: 1000000000 }
+        failed_alert_threshold: { type: integer, format: int64, minimum: 0, maximum: 1000000, description: "0 switches the warning off; left out, it stays as it is." }
+      example: {"credit_low_threshold": 100, "failed_alert_threshold": 20}
+    PartnerWarnings:
+      type: object
+      required: [low_credit_customers, failed_messages, failed_over_threshold]
+      properties:
+        low_credit_customers: { type: integer, format: int64, description: Active sub-customers whose credits are below their threshold. }
+        failed_messages: { type: integer, format: int64, description: Messages of the last 24 hours that failed. }
+        failed_over_threshold: { type: boolean, description: They reach failed_alert_threshold. }
+    PartnerWarningsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PartnerWarnings" }, meta: { $ref: "#/components/schemas/Meta" } }
     PartnerSettingsResponse:
       type: object
       required: [data, meta]
@@ -20468,6 +20726,13 @@ components:
           minLength: 1
           maxLength: 256
           description: The new account's password (at least 12 characters), or the existing account's password.
+        code:
+          type: string
+          maxLength: 40
+          description: >-
+            An existing account with two-factor sign-in also gives a code of
+            its authenticator app or a recovery code (`MFA_CODE_REQUIRED`
+            without one).
 
     Role:
       type: object
@@ -29080,6 +29345,14 @@ components:
             code makes the new company a referral of the inviting one and gives
             it the programme's advantage; an unknown or switched-off code is
             ignored (the sign-up goes on).
+        plan:
+          type: string
+          maxLength: 60
+          description: >-
+            The key of the plan chosen on the website (the sign-up link's
+            plan parameter): the trial has that plan's limits. A plan that is
+            unknown, not public, not active or priced on request is ignored
+            and the trial gets the default plan.
         timezone:
           type: string
           maxLength: 64
@@ -29583,7 +29856,7 @@ components:
 
     PlatformMe:
       type: object
-      required: [admin, session, mfa_required]
+      required: [admin, session, mfa_required, can_reset_two_factor]
       properties:
         admin: { $ref: "#/components/schemas/PlatformAdmin" }
         session:
@@ -29595,6 +29868,9 @@ components:
         mfa_required:
           type: boolean
           description: Two-factor authentication is not set up yet; only enrolment works until it is.
+        can_reset_two_factor:
+          type: boolean
+          description: May reset the two-factor sign-in of people who lost their device.
 
     PlatformOverview:
       type: object
@@ -29736,6 +30012,23 @@ components:
         amount: { type: string }
         previous_amount: { type: string }
         payments: { type: integer, format: int64 }
+    PlatformSetupItem:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [ai_key, alert_recipients, backup_check, backup_overdue, company_details]
+          description: >-
+            ai_key: no default AI key and model that can be used.
+            alert_recipients: nobody receives the alerts. backup_check: the
+            monitor sees no database backup. backup_overdue: the last backup
+            is too old. company_details: the seller's name, tax number,
+            address or e-mail address is missing.
+    PlatformSetupResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformSetupItem" } }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformAttentionResponse:
       type: object
       required: [data, meta]
@@ -30315,13 +30608,14 @@ components:
 
     PlatformAdminAccount:
       type: object
-      required: [id, email, name, status, mfa_enabled, last_login_at, admin_since, created_at, is_self]
+      required: [id, email, name, status, mfa_enabled, can_reset_two_factor, last_login_at, admin_since, created_at, is_self]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         name: { type: string }
         status: { type: string, enum: [active, disabled] }
         mfa_enabled: { type: boolean, description: Two-factor authentication set up. }
+        can_reset_two_factor: { type: boolean, description: May reset the two-factor sign-in of people who lost their device. }
         last_login_at: { type: [string, "null"], format: date-time }
         admin_since: { type: [string, "null"], format: date-time, description: When the account became a platform admin. }
         created_at: { type: string, format: date-time }
@@ -30334,6 +30628,24 @@ components:
       properties:
         email: { $ref: "#/components/schemas/Email" }
         reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
+        code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
+
+    SetTwoFactorResetPermissionRequest:
+      type: object
+      additionalProperties: false
+      required: [allowed, reason, code]
+      properties:
+        allowed: { type: boolean }
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
+        code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
+
+    ResetTwoFactorRequest:
+      type: object
+      additionalProperties: false
+      required: [reason, identity_check, code]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 500, description: Why; recorded in both audit logs. The person's company can read it. }
+        identity_check: { type: string, minLength: 10, maxLength: 1000, description: "How the person's identity was checked; recorded in the platform audit log only." }
         code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
 
     RevokePlatformAdminRequest:
@@ -30964,6 +31276,7 @@ components:
         read_only: { type: boolean, description: "The subscription is read-only: sending, AI, automations and creating answer 402." }
         trial_ends_at: { type: [string, "null"], format: date-time }
         grace_ends_at: { type: [string, "null"], format: date-time }
+        subscription_ends_at: { type: [string, "null"], format: date-time, description: "The owner cancelled the subscription: the workspace is read-only from this time on." }
         extensions:
           type: object
           description: >-
@@ -31648,7 +31961,7 @@ components:
       type: object
       required: [status, read_only, code, plan_key, plan_name_tr, plan_name_en, billing_cycle, period_start, period_end, next_renewal_at,
                  trial_ends_at, grace_ends_at, read_only_since, status_reason, pending_plan_key, pending_cycle, account_credit, account_credit_try, custom_price, price, currency,
-                 contact_tier, pending_contact_tier, auto_renew]
+                 contact_tier, pending_contact_tier, auto_renew, cancel_requested_at, end_dates]
       properties:
         status: { $ref: "#/components/schemas/SubscriptionStatus" }
         read_only: { type: boolean, description: "Sending, AI, automations and creating are blocked (402 SUBSCRIPTION_READ_ONLY)." }
@@ -31687,6 +32000,18 @@ components:
             - { type: "null" }
         pending_contact_tier: { type: [string, "null"], description: A lower contact tier the next renewal switches to. }
         auto_renew: { type: boolean, description: The default stored card pays the renewal. }
+        cancel_requested_at: { type: [string, "null"], format: date-time, description: When an owner cancelled the subscription; null while it renews. }
+        end_dates:
+          oneOf:
+            - { $ref: "#/components/schemas/BillingEndDates" }
+            - { type: "null" }
+          description: When a cancelled subscription ends (or would, if it were cancelled now); null when nothing is running that could end.
+    BillingEndDates:
+      type: object
+      required: [ends_at, read_only_at]
+      properties:
+        ends_at: { type: string, format: date-time, description: The end of the paid period or the trial. }
+        read_only_at: { type: string, format: date-time, description: The end of the grace days; the workspace is read-only from then on. }
     BillingSubscriptionResponse:
       type: object
       required: [data, meta]
@@ -32911,8 +33236,9 @@ components:
     PlatformSubscription:
       type: object
       required: [tenant, status, plan_key, plan_name_tr, plan_name_en, billing_cycle, period_end, grace_ends_at, read_only_since, trial_ends_at,
-                 status_reason, open_amount, open_amount_try, account_credit, account_credit_try, monthly_value, currency]
+                 status_reason, open_amount, open_amount_try, account_credit, account_credit_try, monthly_value, currency, cancel_requested_at]
       properties:
+        cancel_requested_at: { type: [string, "null"], format: date-time, description: When an owner cancelled the subscription. }
         tenant: { $ref: "#/components/schemas/TenantRef" }
         status: { $ref: "#/components/schemas/SubscriptionStatus" }
         plan_key: { type: [string, "null"] }

@@ -1439,6 +1439,18 @@ const apiTexts: ApiTexts = {
         'user.login': 'Angemeldet',
         'user.login_failed': 'Anmeldung fehlgeschlagen',
         'user.logout': 'Abgemeldet',
+        'billing.subscription_cancel': 'Abonnement gekündigt',
+        'billing.subscription_cancel_undo': 'Kündigung zurückgenommen',
+        'contact.data_export': 'Daten einer Person exportiert',
+        'contact.data_export_download': 'Daten einer Person heruntergeladen',
+        'platform.admin_permission':
+            'Berechtigung eines Plattform-Admins geändert',
+        'tenant.subscription_cancel':
+            'Unternehmen hat sein Abonnement gekündigt',
+        'tenant.subscription_cancel_undo':
+            'Unternehmen hat seine Kündigung zurückgenommen',
+        'user.mfa_reset':
+            'Zwei-Faktor-Anmeldung durch den Support zurückgesetzt',
         'user.mfa_disable': 'Zwei-Faktor-Anmeldung ausgeschaltet',
         'user.mfa_enable': 'Zwei-Faktor-Anmeldung eingeschaltet',
         'user.mobile_refresh_reuse':

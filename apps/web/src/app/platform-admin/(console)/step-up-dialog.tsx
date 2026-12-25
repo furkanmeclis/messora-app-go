@@ -254,12 +254,15 @@ export function ReasonField({
     id,
     value,
     placeholder,
+    hint,
     onChange,
     autoFocus,
 }: {
     id: string;
     value: string;
     placeholder?: string;
+    /** Instead of the usual rule (3 characters, audit log). */
+    hint?: string;
     onChange: (reason: string) => void;
     autoFocus?: boolean;
 }) {
@@ -278,7 +281,7 @@ export function ReasonField({
                 onChange={(e) => onChange(e.target.value)}
             />
             <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-                {t('admin.stepUp.reasonHint')}
+                {hint ?? t('admin.stepUp.reasonHint')}
             </p>
         </div>
     );

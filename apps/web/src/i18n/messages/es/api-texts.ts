@@ -1453,6 +1453,15 @@ const apiTexts: ApiTexts = {
         'user.login': 'Sesión iniciada',
         'user.login_failed': 'Inicio de sesión fallido',
         'user.logout': 'Sesión cerrada',
+        'billing.subscription_cancel': 'Suscripción cancelada',
+        'billing.subscription_cancel_undo': 'Cancelación deshecha',
+        'contact.data_export': 'Datos de una persona exportados',
+        'contact.data_export_download': 'Datos de una persona descargados',
+        'platform.admin_permission':
+            'Permiso de un administrador de la plataforma cambiado',
+        'tenant.subscription_cancel': 'La empresa canceló su suscripción',
+        'tenant.subscription_cancel_undo': 'La empresa deshizo la cancelación',
+        'user.mfa_reset': 'Verificación en dos pasos restablecida por soporte',
         'user.mfa_disable': 'Verificación en dos pasos desactivada',
         'user.mfa_enable': 'Verificación en dos pasos activada',
         'user.mobile_refresh_reuse':

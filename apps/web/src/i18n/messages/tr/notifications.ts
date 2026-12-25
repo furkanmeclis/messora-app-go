@@ -100,6 +100,9 @@ const notifications: Messages['notifications'] = {
         'conversation.window_closing':
             'Bir müşterinin 24 saatlik penceresi kapanıyor',
         'note.department_mention': 'Bir not departmanımdan bahseder',
+        'partner.credit_low': 'Bir müşterinin kredisi azaldığında (sağlayıcı)',
+        'partner.sends_failed':
+            'Birçok gönderim başarısız olduğunda (sağlayıcı)',
     },
     channels: {
         in_app: 'Panelde',

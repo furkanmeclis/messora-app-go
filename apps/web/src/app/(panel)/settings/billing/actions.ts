@@ -68,6 +68,44 @@ export async function cancelBillingChangeAction(): Promise<
     return r;
 }
 
+/** Ends the subscription at the end of what is paid (or of the trial). */
+export async function cancelSubscriptionAction(): Promise<
+    ActionResult<Schemas['BillingSubscription']>
+> {
+    const t = await getT();
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['BillingSubscription']>(
+                    '/billing/cancellation',
+                    { method: 'POST' },
+                )
+            ).data,
+        t('billing.end.done'),
+    );
+    refresh();
+    return r;
+}
+
+/** Takes the cancellation back while the subscription still runs. */
+export async function resumeSubscriptionAction(): Promise<
+    ActionResult<Schemas['BillingSubscription']>
+> {
+    const t = await getT();
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['BillingSubscription']>(
+                    '/billing/cancellation',
+                    { method: 'DELETE' },
+                )
+            ).data,
+        t('billing.end.undone'),
+    );
+    refresh();
+    return r;
+}
+
 export async function createBillingProformaAction(
     body: Schemas['CreateBillingProformaRequest'],
 ): Promise<ActionResult<Schemas['Proforma']>> {

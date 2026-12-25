@@ -12,6 +12,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -57,6 +58,12 @@ func respond[T any](h *Handler, w http.ResponseWriter, r *http.Request, status i
 // GetPlatformOverview implements api.ServerInterface.
 func (h *Handler) GetPlatformOverview(w http.ResponseWriter, r *http.Request) {
 	v, err := h.svc.Overview(r.Context(), principal.From(r.Context()).ID)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPlatformSetup implements api.ServerInterface.
+func (h *Handler) GetPlatformSetup(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Setup(r.Context())
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
@@ -231,6 +238,31 @@ func (h *Handler) EnablePlatformUser(w http.ResponseWriter, r *http.Request, id 
 // ForcePlatformUserPasswordReset implements api.ServerInterface.
 func (h *Handler) ForcePlatformUserPasswordReset(w http.ResponseWriter, r *http.Request, id api.UserId) {
 	v, err := h.svc.ForcePasswordReset(r.Context(), id)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ResetPlatformUserTwoFactor implements api.ServerInterface.
+func (h *Handler) ResetPlatformUserTwoFactor(w http.ResponseWriter, r *http.Request, id api.UserId) {
+	req, ok := decode[api.ResetTwoFactorRequest](h, w, r)
+	if !ok {
+		return
+	}
+	if err := h.svc.id.ResetTwoFactor(r.Context(), principal.From(r.Context()), id,
+		identity.TwoFactorReset{Reason: req.Reason, IdentityCheck: req.IdentityCheck, Code: req.Code}); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	v, err := h.svc.User(r.Context(), id)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// SetPlatformAdminTwoFactorReset implements api.ServerInterface.
+func (h *Handler) SetPlatformAdminTwoFactorReset(w http.ResponseWriter, r *http.Request, id api.UserId) {
+	req, ok := decode[api.SetTwoFactorResetPermissionRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.SetTwoFactorResetPermission(r.Context(), principal.From(r.Context()), id, req)
 	respond(h, w, r, http.StatusOK, v, err)
 }
 

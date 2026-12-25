@@ -167,6 +167,7 @@ const auth: Messages['auth'] = {
         alreadyBody: 'Bu adres zaten doğrulanmış. Giriş yapabilirsiniz.',
     },
     invite: {
+        code: 'Kod (doğrulama uygulaması ya da kurtarma kodu)',
         metaTitle: 'Daveti kabul et',
         title: 'Messora’ya katılın',
         titleWorkspace: '{workspace} ekibine katılın',

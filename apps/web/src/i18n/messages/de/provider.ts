@@ -302,6 +302,11 @@ const provider: Messages['provider'] = {
         noData: 'Keine Sendungen in diesem Zeitraum.',
         rangeHint: 'Tage in der Zeitzone des Workspace ({timezone}).',
     },
+    warnings: {
+        credit: 'Die Credits von 1 Kunden liegen unter dem Schwellenwert.|Die Credits von {count} Kunden liegen unter dem Schwellenwert.',
+        failed: 'Fehlgeschlagene Sendungen in den letzten 24 Stunden: {count}.',
+        usage: 'Nutzung ansehen',
+    },
     settings: {
         title: 'Anbietereinstellungen',
         description:
@@ -343,13 +348,16 @@ const provider: Messages['provider'] = {
             saved: 'Die Vorlage wurde gespeichert.',
         },
         threshold: {
-            title: 'Standard-Schwellenwert für niedrige Credits',
+            title: 'Warnungen',
             description:
-                'Das Webhook-Ereignis credit.low wird gesendet, wenn die verfügbaren Credits eines Kunden darunter fallen, sofern der Kunde keinen eigenen Schwellenwert hat.',
-            label: 'Schwellenwert',
-            hint: 'Leer lassen, um keine Warnung zu senden.',
+                'Wird ein Schwellenwert überschritten, werden die Mitglieder, die den Anbieterbereich verwalten, im Panel und per E-Mail informiert. Bei niedrigen Credits wird zusätzlich das Webhook-Ereignis credit.low gesendet.',
+            label: 'Schwellenwert für niedrige Credits',
+            hint: 'Höchstens eine Warnung pro Tag und Kunde, dessen verfügbare Credits darunter fallen. Ein eigener Schwellenwert des Kunden geht vor. Leer lassen für keine Warnung.',
+            failedLabel: 'Schwellenwert für fehlgeschlagene Sendungen',
+            failedHint:
+                'Sie werden gewarnt, wenn in den letzten 24 Stunden so viele Sendungen fehlgeschlagen sind, höchstens einmal in 24 Stunden. Leer lassen für keine Warnung.',
             save: 'Speichern',
-            saved: 'Der Schwellenwert wurde gespeichert.',
+            saved: 'Die Warnungen wurden gespeichert.',
         },
         numbers: {
             title: 'Benachrichtigungsnummern',

@@ -375,6 +375,24 @@ const platform: Messages['platform'] = {
         disableTitle: '{email} deaktivieren?',
         disableBody:
             'Die Person wird überall abgemeldet und kann sich bei keinem Unternehmen anmelden, bis Sie das Konto aktivieren.',
+        resetMfa: 'Zwei-Faktor-Anmeldung zurücksetzen',
+        resetMfaTitle: 'Zwei-Faktor-Anmeldung von {email} zurücksetzen?',
+        resetMfaBody:
+            'Nur für Personen, die ihr Gerät und ihre Wiederherstellungscodes verloren haben. Prüfen Sie zuerst die Identität, und zwar auf einem anderen Weg als dem der Anfrage.',
+        resetMfaCheck: 'Wie wurde die Identität geprüft?',
+        resetMfaCheckExample:
+            'Z. B. Rückruf unter der hinterlegten Firmennummer, Steuernummer verglichen',
+        resetMfaCheckHint:
+            'Mindestens 10 Zeichen. Nur im Plattform-Audit-Log sichtbar. Schreiben Sie keine Ausweisnummern oder Dokumentinhalte.',
+        resetMfaReasonExample:
+            'Z. B. Telefon und Wiederherstellungscodes verloren',
+        resetMfaReasonHint:
+            'Mindestens 10 Zeichen. Auch das Unternehmen der Person sieht ihn im Audit-Log.',
+        resetMfaSummary:
+            '{email}: Alle Sitzungen enden, die Person erhält per E-Mail einen Link für ein neues Passwort und richtet bei der nächsten Anmeldung die Zwei-Faktor-Anmeldung neu ein.',
+        resetMfaDoneTitle: 'Zwei-Faktor-Anmeldung zurückgesetzt',
+        resetMfaDone:
+            'Eine E-Mail ging an {email}. Mit dem Link darin legt die Person ein neues Passwort fest und meldet sich an.',
         forceReset: 'Neues Passwort verlangen',
         forceResetTitle: 'Neues Passwort verlangen?',
         forceResetBody:

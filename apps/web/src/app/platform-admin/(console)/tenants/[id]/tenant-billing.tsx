@@ -64,6 +64,16 @@ export function TenantBilling({
                     {t('billing.admin.tenant.title')}
                 </h2>
                 <BillingStatusBadge status={s.status} />
+                {s.cancel_requested_at && (
+                    <Badge
+                        variant="destructive"
+                        data-testid="tenant-subscription-ending"
+                    >
+                        {t('billing.admin.tenant.cancelled', {
+                            date: fmtDate(s.cancel_requested_at),
+                        })}
+                    </Badge>
+                )}
                 <Badge variant="outline">
                     {planName(s.plan_key)} ·{' '}
                     {t(`billing.cycle.${s.billing_cycle}`)}

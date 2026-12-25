@@ -376,6 +376,24 @@ const platform: Messages['platform'] = {
         disableTitle: '¿Desactivar {email}?',
         disableBody:
             'Se cierra la sesión de la persona en todas partes y no puede iniciar sesión en ninguna empresa hasta que active la cuenta.',
+        resetMfa: 'Restablecer la verificación en dos pasos',
+        resetMfaTitle: '¿Restablecer la verificación en dos pasos de {email}?',
+        resetMfaBody:
+            'Solo para quien perdió su dispositivo y sus códigos de recuperación. Primero compruebe su identidad por un canal distinto al de la solicitud.',
+        resetMfaCheck: '¿Cómo se comprobó la identidad?',
+        resetMfaCheckExample:
+            'P. ej. llamada al número registrado de la empresa, número fiscal comparado',
+        resetMfaCheckHint:
+            'Al menos 10 caracteres. Solo se ve en el registro de auditoría de la plataforma. No escriba números de identidad ni el contenido de documentos.',
+        resetMfaReasonExample:
+            'P. ej. perdió el teléfono y los códigos de recuperación',
+        resetMfaReasonHint:
+            'Al menos 10 caracteres. La empresa de la persona también lo ve en su registro de auditoría.',
+        resetMfaSummary:
+            '{email}: se cierran todas las sesiones, la persona recibe por correo un enlace para una contraseña nueva y vuelve a configurar la verificación en dos pasos al iniciar sesión.',
+        resetMfaDoneTitle: 'Verificación en dos pasos restablecida',
+        resetMfaDone:
+            'Se envió un correo a {email}. Con el enlace, la persona define una contraseña nueva e inicia sesión.',
         forceReset: 'Exigir una contraseña nueva',
         forceResetTitle: '¿Exigir una contraseña nueva?',
         forceResetBody:

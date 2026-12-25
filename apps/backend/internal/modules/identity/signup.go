@@ -124,6 +124,23 @@ type NewTenant struct {
 	// Trial is the trial length; 0 opens the workspace with an active
 	// subscription.
 	Trial time.Duration
+	// TrialPlan is the plan the person chose on the website ("" or one that
+	// is not offered: entitlements.TrialPlan). Only for a trial.
+	TrialPlan string
+}
+
+// trialPlan is the plan a trial starts with: key when the public can
+// choose it (active, public and with a price of its own; the website's
+// plan cards), else the default. A sign-up never fails over it.
+func trialPlan(ctx context.Context, q *db.Queries, key string) (string, error) {
+	if key == "" {
+		return entitlements.TrialPlan, nil
+	}
+	p, err := q.GetPlan(ctx, key)
+	if isNoRows(err) || (err == nil && (!p.Active || !p.Public || p.CustomPricing)) {
+		return entitlements.TrialPlan, nil
+	}
+	return p.Key, err
 }
 
 // createTenant opens a workspace in a platform transaction: the tenant and
@@ -151,13 +168,16 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 		return db.Tenant{}, errSlugTaken
 	}
 	// A new company's plan: during its trial the trial plan
-	// (growth); without a trial the starter plan until the platform admin
+	// (the one chosen on the website, growth otherwise); without a trial the starter plan until the platform admin
 	// assigns another. What happens when the trial ends is billing's.
 	plan := entitlements.PlanStarter
 	params := db.CreateTenantParams{Slug: nt.Slug, Name: nt.Name, SubscriptionStatus: "active", PlanKey: &plan, Country: nt.Country, CountrySource: nt.CountrySource}
 	if nt.Trial > 0 {
 		end := s.now().Add(nt.Trial)
-		trial := entitlements.TrialPlan
+		trial, err := trialPlan(ctx, q, nt.TrialPlan)
+		if err != nil {
+			return db.Tenant{}, err
+		}
 		params.SubscriptionStatus, params.TrialEndsAt, params.PlanKey = "trial", &end, &trial
 	}
 	t, err := q.CreateTenant(ctx, params)
@@ -319,6 +339,10 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		// e-mail).
 		referralDone func(ctx context.Context)
 	)
+	chosen := ""
+	if req.Plan != nil {
+		chosen = *req.Plan
+	}
 	pctx := tenant.Platform(ctx)
 	signup := func(q *db.Queries) error {
 		if _, err := q.GetUserByEmail(pctx, email); err == nil {
@@ -357,7 +381,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		if err != nil {
 			return err
 		}
-		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx),
+		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx), TrialPlan: chosen,
 			Country: country, CountrySource: countrySource, Timezone: timezone}, &u.ID); err != nil {
 			return err
 		}
@@ -395,7 +419,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			return err
 		}
 		return audit.Record(pctx, q, audit.Entry{Action: "tenant.signup", EntityType: "tenant", EntityID: &t.ID, Tenant: &t.ID, Actor: actor,
-			Changes: map[string]any{"slug": t.Slug, "trial_ends_at": t.TrialEndsAt}})
+			Changes: map[string]any{"slug": t.Slug, "trial_ends_at": t.TrialEndsAt, "plan_key": t.PlanKey}})
 	}
 	// Two sign-ups racing for the same generated slug: the loser tries
 	// again with another one.

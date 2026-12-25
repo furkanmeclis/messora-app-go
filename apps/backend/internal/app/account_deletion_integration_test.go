@@ -33,11 +33,12 @@ func TestAccountDeletionFlow(t *testing.T) {
 	jobs := h.runPrivacy()
 	ctx := context.Background()
 	admin := h.platformAdmin("deletion-admin@messora.test")
-	owner, secret := h.setupOwner()
-	_, agentID := h.invite(owner, "agent@example.com", "agent")
+	owner := h.ownerSession("Owner@Example.com", "Ayşe Owner")
 	// A second workspace the owner is alone in.
 	beta := h.tenant("beta")
 	beta.ownerSession("owner@example.com", "Ayşe Owner")
+	secret := h.enrolTOTP(owner)
+	_, agentID := h.invite(owner, "agent@example.com", "agent")
 	var ownerID uuid.UUID
 	if err := h.owner.QueryRow(ctx, `SELECT id FROM users WHERE email = 'owner@example.com'`).Scan(&ownerID); err != nil {
 		t.Fatal(err)

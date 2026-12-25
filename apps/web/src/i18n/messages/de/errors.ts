@@ -156,6 +156,31 @@ const errors: Messages['errors'] = {
         'Diese Adresse ist für Workspaces im Enterprise-Tarif. Verwenden Sie stattdessen die gemeinsame Adresse.',
     PLAN_REQUEST_OPEN: 'Es ist bereits eine Anfrage zum Tarifwechsel offen.',
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
+    SUBSCRIPTION_ENDING:
+        'Das Abonnement ist gekündigt. Nehmen Sie die Kündigung zurück, bevor Sie den Tarif wechseln.',
+    SUBSCRIPTION_OWNER_ONLY:
+        'Nur ein Inhaber des Workspace kann das Abonnement kündigen oder die Kündigung zurücknehmen.',
+    SUBSCRIPTION_NOT_RUNNING:
+        'Es gibt kein laufendes Abonnement, das gekündigt werden kann.',
+    SUBSCRIPTION_NOT_ENDING:
+        'Es gibt keine Kündigung, die zurückgenommen werden kann.',
+    CARD_CHARGE_RUNNING:
+        'Eine Kartenzahlung wird gerade verarbeitet. Versuchen Sie es in einigen Minuten erneut.',
+    CONTACT_EXPORT_OPEN: 'Der Export dieser Person wird bereits erstellt.',
+    TWO_FACTOR_RESET_NOT_ALLOWED:
+        'Sie dürfen die Zwei-Faktor-Anmeldung nicht zurücksetzen.',
+    MFA_CODE_REQUIRED:
+        'Geben Sie den Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Melden Sie sich zuerst mit Ihrem Passwort an, um die Zwei-Faktor-Anmeldung neu einzurichten.',
+    TWO_FACTOR_RESET_NEW_ADDRESS:
+        'Die E-Mail-Adresse des Kontos wurde in den letzten 14 Tagen geändert; die Zwei-Faktor-Anmeldung kann jetzt nicht zurückgesetzt werden.',
+    TWO_FACTOR_RESET_MAIL_FAILED:
+        'Die Zwei-Faktor-Anmeldung wurde zurückgesetzt, aber die E-Mail konnte nicht gesendet werden. Verlangen Sie ein neues Passwort, um den Link erneut zu senden.',
+    TWO_FACTOR_RESET_ADMIN:
+        'Die Zwei-Faktor-Anmeldung eines Plattform-Admins kann hier nicht zurückgesetzt werden.',
+    NO_ACTIVE_WORKSPACE:
+        'Die Person hat keinen aktiven Workspace, bei dem sie sich anmelden kann.',
     SUBSCRIPTION_READ_ONLY:
         'Der Workspace ist schreibgeschützt, bis das Abonnement bezahlt ist: Lesen und Exporte funktionieren, Senden und Erstellen nicht.',
     TRY_RATE_REQUIRED:

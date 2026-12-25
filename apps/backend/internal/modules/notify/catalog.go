@@ -71,6 +71,10 @@ const (
 	IYSReportDue        Kind = "iys.report_due"
 	IYSReportFailed     Kind = "iys.report_failed"
 	IYSConnectionFailed Kind = "iys.connection_failed"
+	// Warnings of a provider's team (docs/PARTNERS.md "Warnings"): a
+	// sub-customer is low on credits; many sends failed.
+	PartnerCreditLow   Kind = "partner.credit_low"
+	PartnerSendsFailed Kind = "partner.sends_failed"
 )
 
 // Languages are the languages of the panel and the app. Every kind has its
@@ -286,6 +290,14 @@ var defs = []Def{
 		ES: Words{Title: "No se transfirieron los datos de WhatsApp: {account}", Body: "No se han podido obtener {what} de la aplicación WhatsApp Business y el plazo ha terminado. {state} Para volver a intentarlo, desconecte en la aplicación del teléfono y conecte el número de nuevo."},
 		FR: Words{Title: "Les données WhatsApp n’ont pas été transférées : {account}", Body: "Impossible de récupérer {what} depuis l’application WhatsApp Business, et le délai est écoulé. {state} Pour réessayer, déconnectez dans l’application du téléphone, puis reconnectez le numéro."},
 		IT: Words{Title: "I dati di WhatsApp non sono stati trasferiti: {account}", Body: "Non è stato possibile acquisire {what} dall’app WhatsApp Business e il tempo a disposizione è scaduto. {state} Per riprovare, scolleghi nell’app sul telefono e poi colleghi di nuovo il numero."}}, //nolint:misspell // Italian "possibile"
+	// A provider's sends; at most once in 24 hours (partners).
+	{Kind: PartnerSendsFailed, Category: "channels", Defaults: Channels{true, false, true, true}, Urgency: "high",
+		TR: Words{Title: "Müşterileriniz adına gönderilen mesajlar iletilemiyor", Body: "Son 24 saatte {failed} mesaj gönderilemedi. Nedenlerini kullanım raporunda görebilirsiniz."},
+		EN: Words{Title: "Messages for your customers are failing", Body: "{failed} messages failed in the last 24 hours. The usage report shows why."},
+		DE: Words{Title: "Nachrichten für Ihre Kunden schlagen fehl", Body: "In den letzten 24 Stunden sind {failed} Nachrichten fehlgeschlagen. Die Gründe finden Sie im Nutzungsbericht."},
+		ES: Words{Title: "Fallan los mensajes enviados para sus clientes", Body: "En las últimas 24 horas han fallado {failed} mensajes. El informe de uso muestra los motivos."}, //nolint:misspell // Spanish
+		FR: Words{Title: "Des messages envoyés pour vos clients échouent", Body: "{failed} messages ont échoué au cours des dernières 24 heures. Le rapport d’utilisation en indique les raisons."},
+		IT: Words{Title: "I messaggi inviati per i Suoi clienti non arrivano", Body: "Nelle ultime 24 ore {failed} messaggi non sono stati inviati. Il rapporto di utilizzo ne mostra i motivi."}},
 	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Plan limitine yaklaştınız: {resource}", Body: "{used} / {limit}"},
 		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"},
@@ -315,6 +327,14 @@ var defs = []Def{
 		ES: Words{Title: "Ha fallado un pago", Body: "{summary}"},
 		FR: Words{Title: "Un paiement a échoué", Body: "{summary}"},
 		IT: Words{Title: "Un pagamento non è riuscito", Body: "{summary}"}},
+	// A provider's sub-customer; once per customer and day (partners).
+	{Kind: PartnerCreditLow, Category: "billing", Defaults: Channels{true, false, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "{customer} müşterinizin kredisi azaldı", Body: "Kalan kredi: {available}, uyarı sınırı: {threshold}. Kredi bitince bu müşteri adına mesaj gönderilemez."},
+		EN: Words{Title: "{customer} is low on credits", Body: "{available} credits left, your warning level is {threshold}. Without credits, no messages are sent for this customer."},
+		DE: Words{Title: "{customer} hat nur noch wenig Guthaben", Body: "Verbleibende Credits: {available}, Ihre Warnschwelle: {threshold}. Ohne Credits werden für diesen Kunden keine Nachrichten gesendet."},
+		ES: Words{Title: "A {customer} le quedan pocos créditos", Body: "Créditos restantes: {available}; su umbral de aviso: {threshold}. Sin créditos no se envían mensajes para este cliente."},
+		FR: Words{Title: "{customer} n’a presque plus de crédits", Body: "Crédits restants : {available}, votre seuil d’alerte : {threshold}. Sans crédits, aucun message n’est envoyé pour ce client."},
+		IT: Words{Title: "{customer} ha pochi crediti", Body: "Crediti rimasti: {available}, la Sua soglia di avviso: {threshold}. Senza crediti non vengono inviati messaggi per questo cliente."}},
 	// The extension_pause_notice e-mail goes out from the billing module.
 	{Kind: ExtensionPause, Category: "billing", Defaults: Channels{true, false, false, false}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Bazı eklentiler duraklatılacak", Body: "{summary}"},

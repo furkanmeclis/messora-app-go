@@ -4,7 +4,7 @@ import { UserRound } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
-import { papi } from '@/lib/server/platform';
+import { papi, requirePlatformMe } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import {
     AccountDeletionBadge,
@@ -35,8 +35,9 @@ export default async function UserPage({
     params: Promise<{ id: string }>;
 }) {
     const { id } = await params;
-    const [t, detail, history] = await Promise.all([
+    const [t, me, detail, history] = await Promise.all([
         getT(),
+        requirePlatformMe(),
         papi<Schemas['PlatformUserDetail']>(`/platform/users/${id}`)
             .then((r) => r.data)
             .catch((err) => {
@@ -63,7 +64,12 @@ export default async function UserPage({
             title={u.name}
             description={u.email}
             status={<UserBadges user={u} t={t} />}
-            actions={<UserActions user={u} />}
+            actions={
+                <UserActions
+                    user={u}
+                    canResetTwoFactor={me.can_reset_two_factor}
+                />
+            }
             facts={
                 <>
                     <UserFacts detail={detail} />

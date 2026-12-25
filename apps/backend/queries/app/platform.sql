@@ -184,15 +184,44 @@ UPDATE users SET password_reset_required = true, updated_at = now() WHERE id = @
 -- nothing) and is cleared on revocation.
 UPDATE users SET is_platform_admin = @is_platform_admin,
     platform_admin_since = CASE WHEN @is_platform_admin::boolean THEN coalesce(platform_admin_since, now()) END,
+    platform_mfa_reset = platform_mfa_reset AND @is_platform_admin::boolean,
     updated_at = now()
 WHERE id = @id;
+
+-- name: SetPlatformMFAReset :exec
+-- Whether a platform admin may reset two-factor sign-in.
+UPDATE users SET platform_mfa_reset = @allowed::boolean, updated_at = now() WHERE id = @id AND is_platform_admin;
+
+-- name: GiveFirstPlatformMFAReset :exec
+-- The first platform admin (bootstrap, or created on the server) may reset
+-- two-factor sign-in while no other active admin may.
+UPDATE users u SET platform_mfa_reset = true
+WHERE u.id = @id AND u.is_platform_admin
+  AND NOT EXISTS (SELECT 1 FROM users o WHERE o.is_platform_admin AND o.status = 'active' AND o.platform_mfa_reset);
+
+-- name: ResetSecondFactor :exec
+-- Removes the person's authenticator and asks for a new set-up and a new
+-- password at the next sign-in.
+UPDATE users SET totp_secret_enc = NULL, totp_confirmed_at = NULL, mfa_setup_required_at = @at::timestamptz,
+    password_reset_required = true, updated_at = now()
+WHERE id = @id;
+
+-- name: RevokeOAuthGrantsOfUser :execrows
+-- The person's connected apps in every company (platform role policy).
+UPDATE oauth_grants SET revoked_at = now(), revoked_by = 'platform', updated_at = now()
+WHERE user_id = @user_id AND revoked_at IS NULL;
+
+-- name: WasPlatformAdminSince :one
+-- Whether the account's platform admin role was removed at or after @since.
+SELECT EXISTS (SELECT 1 FROM platform_audit_logs
+    WHERE action = 'platform.admin_revoke' AND entity_id = @id::uuid AND occurred_at >= @since::timestamptz)::boolean;
 
 -- name: CountPlatformAdmins :one
 SELECT count(*) FROM users WHERE is_platform_admin AND status = 'active';
 
 -- name: ListPlatformAdminAccounts :many
 -- Every platform admin, disabled accounts included (the panel's list).
-SELECT id, email, name, status, totp_confirmed_at, last_login_at, platform_admin_since, created_at
+SELECT id, email, name, status, totp_confirmed_at, last_login_at, platform_admin_since, created_at, platform_mfa_reset
 FROM users WHERE is_platform_admin
 ORDER BY platform_admin_since NULLS FIRST, created_at, id;
 
@@ -360,3 +389,7 @@ ORDER BY created_at LIMIT 1;
 -- name: RenameTenantDomain :one
 UPDATE tenant_domains SET hostname = @hostname, verified_at = coalesce(verified_at, now())
 WHERE id = @id RETURNING *;
+
+-- name: GetBackupProbe :one
+-- What the monitor last saw of the database backup.
+SELECT level FROM status_probes WHERE key = 'backup';

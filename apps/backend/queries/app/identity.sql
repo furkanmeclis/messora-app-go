@@ -91,6 +91,10 @@ RETURNING users.failed_logins, users.locked_until;
 UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now(), updated_at = now()
 WHERE id = @id;
 
+-- name: RehashPassword :exec
+-- The same password with newer hash parameters.
+UPDATE users SET password_hash = @password_hash, updated_at = now() WHERE id = @id;
+
 -- name: UpdatePasswordHash :exec
 UPDATE users SET password_hash = @password_hash, password_reset_required = false, updated_at = now() WHERE id = @id;
 
@@ -105,11 +109,13 @@ WHERE id = @id
 RETURNING *;
 
 -- name: SetTotpSecret :exec
-UPDATE users SET totp_secret_enc = @totp_secret_enc, totp_confirmed_at = sqlc.narg(totp_confirmed_at), updated_at = now()
+-- Confirming it is the set-up a reset by support asked for.
+UPDATE users SET totp_secret_enc = @totp_secret_enc, totp_confirmed_at = sqlc.narg(totp_confirmed_at),
+    mfa_setup_required_at = CASE WHEN sqlc.narg(totp_confirmed_at)::timestamptz IS NULL THEN mfa_setup_required_at END, updated_at = now()
 WHERE id = @id;
 
 -- name: UpdateUserEmail :exec
-UPDATE users SET email = @email, email_verified_at = now(), updated_at = now() WHERE id = @id;
+UPDATE users SET email = @email, email_verified_at = now(), email_changed_at = now(), updated_at = now() WHERE id = @id;
 
 -- name: MarkEmailVerified :execrows
 UPDATE users SET email_verified_at = now(), updated_at = now() WHERE id = @id AND email_verified_at IS NULL;
@@ -178,6 +184,9 @@ DELETE FROM user_sessions WHERE expires_at < now() - interval '7 days' OR revoke
 
 -- name: DeleteRecoveryCodes :exec
 DELETE FROM user_recovery_codes WHERE user_id = @user_id;
+
+-- name: CountUnusedRecoveryCodes :one
+SELECT count(*) FROM user_recovery_codes WHERE user_id = @user_id AND used_at IS NULL;
 
 -- name: InsertRecoveryCode :exec
 INSERT INTO user_recovery_codes (user_id, code_hash) VALUES (@user_id, @code_hash);

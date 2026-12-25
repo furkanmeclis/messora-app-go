@@ -7,7 +7,7 @@ import { safeNext } from '@/lib/server/actions';
 import { workspaceId } from '@/lib/workspace-link';
 import { parseAttribution } from '@/lib/attribution';
 import { startOAuthBrowser } from '@/lib/server/oauth';
-import { setInviteCookie } from '@/lib/server/invite';
+import { setInviteCookie, setPlanCookie } from '@/lib/server/invite';
 import type { Schemas } from '@/lib/types';
 
 /**
@@ -29,6 +29,7 @@ export async function GET(
     // A sign-up from an invitation link keeps its code through the provider.
     const invite = intent === 'signup' ? sp.get('invite') : null;
     if (invite) await setInviteCookie(invite);
+    if (intent === 'signup') await setPlanCookie(sp.get('plan'));
     try {
         const r = await api<Schemas['OAuthStart']>(
             `/auth/oauth/${provider}/start`,

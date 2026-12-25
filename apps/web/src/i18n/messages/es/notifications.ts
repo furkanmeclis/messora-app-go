@@ -101,6 +101,9 @@ const notifications: Messages['notifications'] = {
         'conversation.window_closing':
             'La ventana de 24 horas de un cliente se está cerrando',
         'note.department_mention': 'Una nota menciona a mi departamento',
+        'partner.credit_low':
+            'Los créditos de un cliente se agotan (proveedor)',
+        'partner.sends_failed': 'Fallan muchos envíos (proveedor)',
     },
     channels: {
         in_app: 'En el panel',

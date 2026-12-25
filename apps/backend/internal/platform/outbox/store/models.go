@@ -729,6 +729,22 @@ type Contact struct {
 	DeletedBy              pgtype.UUID
 }
 
+type ContactExport struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	ContactID     pgtype.UUID
+	Status        string
+	Locale        string
+	RequestedBy   pgtype.UUID
+	FileKey       *string
+	FileSize      *int64
+	DownloadCount int32
+	CreatedAt     pgtype.Timestamptz
+	StartedAt     pgtype.Timestamptz
+	FinishedAt    pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+}
+
 type ContactFieldSource struct {
 	ContactID      pgtype.UUID
 	Field          string
@@ -2336,9 +2352,11 @@ type PartnerOptOut struct {
 }
 
 type PartnerSetting struct {
-	TenantID           pgtype.UUID
-	CreditLowThreshold *int64
-	UpdatedAt          pgtype.Timestamptz
+	TenantID             pgtype.UUID
+	CreditLowThreshold   *int64
+	UpdatedAt            pgtype.Timestamptz
+	FailedAlertThreshold *int64
+	FailedAlertedAt      pgtype.Timestamptz
 }
 
 type PartnerTemplateCost struct {
@@ -3111,6 +3129,8 @@ type Subscription struct {
 	CustomPriceCents   *int64
 	AccountCreditCents int64
 	PendingExtensions  []string
+	CancelRequestedAt  pgtype.Timestamptz
+	CancelRequestedBy  pgtype.UUID
 }
 
 type SupportAccessGrant struct {
@@ -3474,6 +3494,9 @@ type User struct {
 	PasswordResetRequired bool
 	PlatformAdminSince    pgtype.Timestamptz
 	Country               string
+	PlatformMfaReset      bool
+	MfaSetupRequiredAt    pgtype.Timestamptz
+	EmailChangedAt        pgtype.Timestamptz
 }
 
 type UserIdentity struct {

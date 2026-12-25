@@ -453,6 +453,30 @@ Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı ür
   message, no customer of the company, of a webhook only the host. To see
   more, open a support session (recorded in the company's audit log).
 
+### Missing setup
+
+`GET /platform/overview/setup` lists what is not set up, by kind and never
+with a value: `backup_check` (no result of the backup probe), `backup_overdue`
+(the last backup is too old), `alert_recipients`, `ai_key` (no usable
+platform key for the default AI provider) and `company_details` (name, tax
+number, address or e-mail of the seller). While the list is not empty the
+overview shows it with links instead of "Everything works"; a component that
+is down is shown as well.
+
+### One person's data
+
+Owners export what their company keeps about one contact in **Settings → Data
+and privacy** (`/privacy/contact-exports`, `privacy.manage`, after confirming
+the password): profile, custom fields, tags, notes, consent history, orders,
+tickets, campaigns and messages with their files. The job builds a ZIP with
+`report.html`, `data.json` and `files/`; it is not encrypted, because the
+person must be able to open it, and it holds the team's notes, so the owner
+reviews it first. One export per contact at a time. The link works as long as
+that of a company export (`export_link_days`); then the file is deleted, also
+when the contact is deleted before. While the contact is in the trash, no
+export can be made and a finished one cannot be downloaded. The request and each download are in the
+audit log (`contact.data_export`, `contact.data_export_download`).
+
 ## 5. Troubleshooting
 
 | Symptom | Cause and fix |

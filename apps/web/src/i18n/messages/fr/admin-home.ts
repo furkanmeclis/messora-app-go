@@ -59,6 +59,29 @@ const adminHome: Messages['adminHome'] = {
         outbound: 'Envoyés',
         failed: 'Non distribués',
     },
+    setup: {
+        title: 'La configuration n’est pas terminée',
+        ai_key: {
+            title: 'La clé IA par défaut manque',
+            hint: 'L’IA ne fonctionne pas pour les entreprises sans clé propre.',
+        },
+        alert_recipients: {
+            title: 'Personne ne reçoit les alertes',
+            hint: 'Personne ne reçoit d’e-mail en cas de panne.',
+        },
+        backup_check: {
+            title: 'Les sauvegardes ne sont pas vérifiées',
+            hint: 'On ne sait pas quand la dernière sauvegarde a été faite.',
+        },
+        backup_overdue: {
+            title: 'La sauvegarde est en retard',
+            hint: 'La dernière sauvegarde est plus ancienne que prévu.',
+        },
+        company_details: {
+            title: 'Les informations de l’entreprise sont incomplètes',
+            hint: 'Les proformas sont émises sans les informations complètes du vendeur.',
+        },
+    },
     system: {
         ok: 'Tout fonctionne',
         problem: 'Problème : {names}',

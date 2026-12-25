@@ -419,6 +419,19 @@ func TestMobileGoogleSignIn(t *testing.T) {
 		h.expect(google(idToken(android, "", n, "ada@google.test"), n), 401, "OAUTH_NONCE_INVALID")
 	})
 
+	t.Run("after a two-factor reset the password comes first", func(t *testing.T) {
+		mark := func(v string) {
+			t.Helper()
+			if _, err := h.owner.Exec(context.Background(), `UPDATE users SET mfa_setup_required_at = `+v+` WHERE email = 'ada@google.test'`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		mark("now()")
+		n := nonce()
+		h.expect(google(idToken(android, "", n, "ada@google.test"), n), 403, "PASSWORD_SIGN_IN_REQUIRED")
+		mark("NULL")
+	})
+
 	t.Run("the web client as audience with the Android client as authorized party", func(t *testing.T) {
 		n := nonce()
 		h.expect(google(idToken(gClient, android, n, "ada@google.test"), n), 200, "")

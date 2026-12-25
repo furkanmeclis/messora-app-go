@@ -108,6 +108,22 @@ const privacy: Messages['privacy'] = {
         warning:
             'Bewahren Sie es sicher auf. Wer sowohl die Datei als auch dieses Passwort hat, kann die Daten Ihres Unternehmens lesen.',
     },
+    person: {
+        title: 'Daten einer Person',
+        description:
+            'Für den Fall, dass ein Kunde seine Daten verlangt: Profil, eigene Felder, Tags, Notizen, Einwilligungsverlauf, Bestellungen, Tickets, Kampagnen und Nachrichten. Die Datei enthält einen lesbaren Bericht und eine maschinenlesbare JSON-Datei.',
+        review: 'Die Datei ist nicht verschlüsselt und enthält auch interne Notizen Ihres Teams. Prüfen Sie sie, bevor Sie sie der Person senden.',
+        search: 'Kontakt',
+        searchHint: 'Suchen Sie nach Name oder Telefonnummer.',
+        change: 'Anderen Kontakt wählen',
+        start: 'Daten exportieren',
+        started:
+            'Die Datei wird erstellt. Sobald sie fertig ist, können Sie sie hier herunterladen.',
+        asked: 'Angefordert: {date}',
+        expires: 'Link gültig bis {date}',
+        downloads: 'Einmal heruntergeladen|{count}-mal heruntergeladen',
+        deleted: 'Gelöschter Kontakt',
+    },
     download: 'Herunterladen',
     cancel: {
         button: 'Antrag zurückziehen',

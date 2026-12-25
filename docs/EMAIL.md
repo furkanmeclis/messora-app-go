@@ -49,6 +49,16 @@ primary address (`https://<slug>.<base>` or its custom domain):
 | `login_alert` | a sign-in from an IP the person never used in that workspace (not the first sign-in) | `<workspace>/forgot-password` |
 | `email_change_confirm` | an address change, sent to the new address | `<workspace>/confirm-email?token=mse_…` (24 h) |
 
+| `account_security` | two-factor sign-in turned on or off, a recovery code used, recovery codes renewed, a passkey added or removed, a reset by support, the e-mail address changed (to the former one) | `<workspace>/account/security`; after a reset or a changed address Messora's support page |
+
+**Sender.** E-mails about the person's own Messora account (verification,
+password, address change, sign-in and security notices, account deletion) come
+from **Messora** through the platform sender, even when the company has its own
+sender name, reply-to address or SMTP server (`accountMail` in
+`identity/emails.go`). Only without a platform sender does the company's
+server send them, still under Messora's name. E-mails about the company
+(invitations, notifications) keep the company's sender.
+
 `two_factor_code` is not used: the second factor is TOTP. E-mail is best
 effort: a failed send is logged and the action still succeeds (the
 invitation link is also returned once in the API response).
@@ -105,6 +115,7 @@ triggered them, once each (`billing_events`). Links go to the workspace's
 | --- | --- | --- |
 | `invoice_issued` | a proforma is issued (a renewal 10 days before the period ends, a plan choice, an upgrade, an AI credit pack) | `InvoiceNo` is the proforma number; `PeriodStart`/`PeriodEnd` (Istanbul days) are written in the recipient's language ("1 – 31 Aralık 2026", "1 – 31 December 2026"); the bank block carries the first IBAN and the payment reference |
 | `payment_reminder` | 7 and 3 days before a renewal's due date and on the due day; `Overdue` with `GraceEndsAt` when the period ended unpaid | |
+| `subscription_cancelled` | an owner cancels the subscription, takes that back, or it ends ([BILLING.md](BILLING.md#cancelling)) | `Stage`: `scheduled`, `undone`, `ended`; the end of the period and of the grace days |
 | `payment_received` | a proforma is paid in full (matched transfer, account credit or card) | `Method`: `templates.MethodBankTransfer` ("Havale / EFT", "Bank transfer") or `templates.MethodCard` ("Kredi / banka kartı", "Card") |
 | `card_payment_failed` | an automatic renewal charge of the saved card failed (Phase 18 P1) | the card ("Visa •••• 4358"), the bank's reason, the due date, `NextAttempt` (zero after the last retry: pay by hand) and the bank transfer block |
 | `subscription_suspended` | the workspace turns read-only (trial ended, grace ended) | the unpaid renewal and its open amount when there is one |

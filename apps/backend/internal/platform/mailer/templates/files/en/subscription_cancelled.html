@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>{{if eq .D.Stage "scheduled"}}The subscription of {{with .C.TenantName}}{{.}}{{else}}your workspace{{end}} was cancelled. Nothing changes until the period ends; no renewal is issued and your card is not charged.{{else if eq .D.Stage "undone"}}The cancellation of the subscription of {{with .C.TenantName}}{{.}}{{else}}your workspace{{end}} was taken back. It renews at the end of the period as usual. If the renewal is due already, you will find its proforma on the billing page.{{else if eq .D.Stage "ended"}}The subscription of {{with .C.TenantName}}{{.}}{{else}}your workspace{{end}} has ended because an owner cancelled it. The workspace is now read-only.{{end}}</p>
+{{if eq .D.Stage "scheduled"}}{{template "rows" (rows "End of the period" (datetime .D.EndsAt) "Read-only from" (datetime .D.ReadOnlyAt))}}{{end}}
+{{if ne .D.Stage "undone"}}<p {{ui "p"}}>{{if eq .D.Stage "scheduled"}}From then on the workspace is read-only: sending, campaigns and automations stop. You can still view and export your data for at least 30 days. Until that date you can take the cancellation back on the billing page.{{else if eq .D.Stage "ended"}}You can still view and export your data for at least 30 days. To start again, just choose a plan.{{end}}</p>{{end}}
+{{template "button" (dict "URL" .D.BillingURL "Label" "Open the billing page")}}
+{{end}}

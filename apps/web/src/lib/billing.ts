@@ -169,6 +169,7 @@ type BillingMe = {
     read_only?: boolean;
     trial_ends_at?: string | null;
     grace_ends_at?: string | null;
+    subscription_ends_at?: string | null;
     trial_pausing_extensions?: string[];
     trial_pausing_extension_names?: Record<string, Record<string, string>>;
 };
@@ -194,10 +195,18 @@ export function billingBanner(
 ):
     | { kind: 'read_only' }
     | { kind: 'past_due'; until: string | null }
+    | { kind: 'ending'; until: string }
     | { kind: 'trial'; until: string; days: number }
     | null {
     if (!plan) return null;
     if (plan.read_only) return { kind: 'read_only' };
+    if (plan.subscription_ends_at) {
+        // Cancelled: a reminder in the last week, also through the grace days.
+        const d = daysUntil(plan.subscription_ends_at, now);
+        return d !== null && d <= 7
+            ? { kind: 'ending', until: plan.subscription_ends_at }
+            : null;
+    }
     if (plan.subscription_status === 'past_due') {
         return { kind: 'past_due', until: plan.grace_ends_at ?? null };
     }

@@ -144,6 +144,30 @@ const errors: Messages['errors'] = {
         'Questo indirizzo è riservato agli spazi di lavoro con piano Enterprise. Usi invece l’indirizzo condiviso.',
     PLAN_REQUEST_OPEN: 'È già aperta una richiesta di cambio piano.',
     AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
+    SUBSCRIPTION_ENDING:
+        'L’abbonamento è stato disdetto. Annulli la disdetta prima di cambiare piano.',
+    SUBSCRIPTION_OWNER_ONLY:
+        'Solo un proprietario dello spazio di lavoro può disdire l’abbonamento o annullare la disdetta.',
+    SUBSCRIPTION_NOT_RUNNING: 'Non c’è alcun abbonamento attivo da disdire.',
+    SUBSCRIPTION_NOT_ENDING: 'Non c’è alcuna disdetta da annullare.',
+    CARD_CHARGE_RUNNING:
+        'È in corso un pagamento con carta. Riprovi tra qualche minuto.',
+    CONTACT_EXPORT_OPEN:
+        'L’esportazione di questa persona è già in preparazione.',
+    TWO_FACTOR_RESET_NOT_ALLOWED:
+        'Non ha il permesso di reimpostare l’autenticazione a due fattori.',
+    MFA_CODE_REQUIRED:
+        'Inserisca il codice della Sua app di autenticazione o un codice di recupero.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Acceda prima con la password per configurare di nuovo l’accesso a due fattori.',
+    TWO_FACTOR_RESET_NEW_ADDRESS:
+        'L’indirizzo e-mail dell’account è stato modificato negli ultimi 14 giorni; al momento l’accesso a due fattori non può essere reimpostato.',
+    TWO_FACTOR_RESET_MAIL_FAILED:
+        'L’accesso a due fattori è stato reimpostato, ma non è stato possibile inviare l’e-mail. Richieda una nuova password per inviare di nuovo il link.',
+    TWO_FACTOR_RESET_ADMIN:
+        'L’autenticazione a due fattori di un amministratore della piattaforma non si può reimpostare qui.',
+    NO_ACTIVE_WORKSPACE:
+        'La persona non ha uno spazio di lavoro attivo a cui accedere.',
     SUBSCRIPTION_READ_ONLY:
         'Lo spazio di lavoro è in sola lettura finché l’abbonamento non viene pagato: lettura ed esportazioni funzionano, invii e creazione no.',
     TRY_RATE_REQUIRED:

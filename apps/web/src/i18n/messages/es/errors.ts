@@ -156,6 +156,30 @@ const errors: Messages['errors'] = {
         'Esta dirección es para espacios de trabajo con el plan Enterprise. Use la dirección compartida.',
     PLAN_REQUEST_OPEN: 'Ya hay una solicitud de cambio de plan abierta.',
     AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de IA de este mes.',
+    SUBSCRIPTION_ENDING:
+        'La suscripción está cancelada. Deshaga la cancelación antes de cambiar de plan.',
+    SUBSCRIPTION_OWNER_ONLY:
+        'Solo un propietario del espacio de trabajo puede cancelar la suscripción o deshacer la cancelación.',
+    SUBSCRIPTION_NOT_RUNNING: 'No hay ninguna suscripción activa que cancelar.',
+    SUBSCRIPTION_NOT_ENDING: 'No hay ninguna cancelación que deshacer.',
+    CARD_CHARGE_RUNNING:
+        'Se está procesando un pago con tarjeta. Inténtelo de nuevo en unos minutos.',
+    CONTACT_EXPORT_OPEN:
+        'La exportación de esta persona ya se está preparando.',
+    TWO_FACTOR_RESET_NOT_ALLOWED:
+        'No tiene permiso para restablecer la verificación en dos pasos.',
+    MFA_CODE_REQUIRED:
+        'Introduzca el código de su aplicación de autenticación o un código de recuperación.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Inicie sesión primero con su contraseña para configurar de nuevo el inicio de sesión en dos pasos.',
+    TWO_FACTOR_RESET_NEW_ADDRESS:
+        'El correo electrónico de la cuenta se cambió en los últimos 14 días; ahora no se puede restablecer el inicio de sesión en dos pasos.',
+    TWO_FACTOR_RESET_MAIL_FAILED:
+        'Se ha restablecido el inicio de sesión en dos pasos, pero no se ha podido enviar el correo. Exija una contraseña nueva para volver a enviar el enlace.',
+    TWO_FACTOR_RESET_ADMIN:
+        'La verificación en dos pasos de un administrador de la plataforma no se puede restablecer aquí.',
+    NO_ACTIVE_WORKSPACE:
+        'La persona no tiene ningún espacio de trabajo activo en el que iniciar sesión.',
     SUBSCRIPTION_READ_ONLY:
         'El espacio de trabajo está en solo lectura hasta que se pague su suscripción: la consulta y las exportaciones funcionan; los envíos y la creación, no.',
     TRY_RATE_REQUIRED:

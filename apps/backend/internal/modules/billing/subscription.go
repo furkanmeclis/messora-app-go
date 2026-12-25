@@ -125,7 +125,7 @@ func subParams(sub db.Subscription) db.UpdateSubscriptionParams {
 		PendingPlanKey: sub.PendingPlanKey, PendingCycle: sub.PendingCycle, CustomPriceKurus: sub.CustomPriceKurus, CustomPriceCents: sub.CustomPriceCents,
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason,
 		AccountCreditKurus: sub.AccountCreditKurus, AccountCreditCents: sub.AccountCreditCents, ContactTier: sub.ContactTier, PendingContactTier: sub.PendingContactTier,
-		AutoRenew: sub.AutoRenew}
+		AutoRenew: sub.AutoRenew, CancelRequestedAt: sub.CancelRequestedAt, CancelRequestedBy: sub.CancelRequestedBy}
 }
 
 func (s *Service) save(ctx context.Context, q *db.Queries, sub *db.Subscription) error {
@@ -277,6 +277,9 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 		}
 		if code != "" {
 			return errNotApplicable("A code entered with a plan choice is for a new period; during a paid period redeem it under Billing → Redeem a code to apply it to the renewals.")
+		}
+		if sub.CancelRequestedAt != nil {
+			return apperr.Conflict(CodeSubscriptionEnding, "The subscription was cancelled and ends with the paid period; take the cancellation back to change the plan.")
 		}
 		if t.SubscriptionStatus == StatusPastDue {
 			return apperr.Conflict("RENEWAL_DUE", "Pay the open renewal first; the plan can be changed afterwards.")
@@ -558,7 +561,12 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			// A first purchase, or a lapsed company coming back: the period
 			// starts now (a trial's remaining days are kept).
 			start = now
-			base := now
+			// Paid in the grace days, it continues the period that ended.
+			if sub.PeriodEnd != nil && sub.PeriodEnd.Before(now) &&
+				(t.SubscriptionStatus == StatusActive || t.SubscriptionStatus == StatusPastDue) {
+				start = *sub.PeriodEnd
+			}
+			base := start
 			if t.SubscriptionStatus == StatusTrial && t.TrialEndsAt != nil && t.TrialEndsAt.After(now) {
 				base = *t.TrialEndsAt
 			}
@@ -567,6 +575,8 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		sub.PeriodStart, sub.PeriodEnd, sub.BillingCycle = &start, &end, cycle
 		sub.PendingPlanKey, sub.PendingCycle, sub.GraceEndsAt, sub.ReadOnlySince, sub.StatusReason = nil, nil, nil, nil, ""
 		sub.ContactTier, sub.PendingContactTier = f.ContactTier, nil
+		// Paying for a period is staying.
+		sub.CancelRequestedAt, sub.CancelRequestedBy = nil, nil
 		if f.PlanKey != nil && (t.PlanKey == nil || *t.PlanKey != *f.PlanKey) {
 			sub.CustomPriceKurus, sub.CustomPriceCents = nil, nil
 			if _, err := q.SetTenantPlanKey(ctx, db.SetTenantPlanKeyParams{ID: id, PlanKey: f.PlanKey}); err != nil {
@@ -737,6 +747,9 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			if t.TrialEndsAt == nil || now.Before(*t.TrialEndsAt) {
 				return nil
 			}
+			if sub.CancelRequestedAt != nil {
+				return s.endCancelled(ctx, q, id, &sub, t.SubscriptionStatus, *t.TrialEndsAt, now, fx, &res)
+			}
 			sub.ReadOnlySince, sub.StatusReason = &now, "trial_ended"
 			if err := s.save(ctx, q, &sub); err != nil {
 				return err
@@ -767,6 +780,9 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		if sub.PeriodEnd == nil {
 			return nil // a company without a period is not renewed automatically
 		}
+		if sub.CancelRequestedAt != nil {
+			return s.tickCancelled(ctx, q, id, &sub, t.SubscriptionStatus, pricing.API.GraceDays, now, fx, &res)
+		}
 		end := *sub.PeriodEnd
 		periodKey := end.UTC().Format(time.RFC3339)
 		// Issue the renewal once per period, renewal_lead_days before its
@@ -776,7 +792,13 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if !hasRenewal && t.SubscriptionStatus == StatusActive && !now.Before(end.AddDate(0, 0, -pricing.API.RenewalLeadDays)) {
+		// A plan chosen in the grace days is the open plan proforma then.
+		chosen, err := q.GetOpenPlanProforma(ctx)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		planOpen := err == nil && chosen.Kind == KindSubscription
+		if !hasRenewal && !planOpen && !now.Before(end.AddDate(0, 0, -pricing.API.RenewalLeadDays)) {
 			_, profileErr := q.GetBillingProfile(ctx)
 			if profileErr != nil && !errors.Is(profileErr, pgx.ErrNoRows) {
 				return profileErr

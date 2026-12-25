@@ -4,7 +4,7 @@ seoTitle: "Faturalama, planlar ve ödeme | Messora"
 description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
 category: "account"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "Messora aboneliğini kartla ödeme"
   steps:
@@ -19,6 +19,8 @@ faq:
     a: "Hemen silinmez. Ödeme yapılmazsa çalışma alanı salt okunur olur: her şeyi görüntüleyip dışa aktarabilirsiniz, gönderim ve yeni kayıt oluşturma duraklar. Ödeme yapıldığında çalışma alanı hemen eski hâline döner. Ücretli plana geçmezseniz verileriniz, Kullanım Koşulları uyarınca deneme bittikten 30 gün sonra silinir."
   - q: "WhatsApp mesaj ücretleri plan fiyatına dahil mi?"
     a: "Hayır. Meta'nın mesaj başı ücretleri plandan ayrıdır. Hangi yöntemle bağlanırsanız bağlanın Meta bu ücretleri kendi WhatsApp Business hesabınıza, Meta'da eklediğiniz ödeme yöntemiyle faturalar. Messora bu ücretleri tahsil etmez ve hiçbir bakiyeden düşmez."
+  - q: "Aboneliğimi nasıl iptal ederim?"
+    a: "Çalışma alanının sahibi olarak Ayarlar → Faturalama sayfasında Aboneliği iptal et'e basın. Onaylamadan önce bitiş tarihini ve çalışma alanının ne zaman salt okunur olacağını görürsünüz. O zamana kadar her şey çalışır ve iptali geri alabilirsiniz."
   - q: "Kartım saklanıyor mu?"
     a: "Kart numaranız ve CVV hiçbir zaman Messora'da saklanmaz. Kartı kaydetmeyi seçerseniz yalnızca PayTR'nin kart anahtarı, son dört hane, marka ve son kullanma tarihi tutulur."
 ---
@@ -31,7 +33,7 @@ Aboneliğinizi, ödemelerinizi ve belgelerinizi **Ayarlar** → **Faturalama** s
 
 Messora'da dört plan vardır: **Başlangıç**, **Büyüme**, **Pro** ve **Kurumsal**. Planlar; kullanıcı, WhatsApp numarası, AI ajanı, aktif otomasyon, aylık AI kredisi, API çağrısı ve depolama gibi limitlerle, API erişimi ya da MCP sunucusu gibi özelliklerle birbirinden ayrılır. Kurumsal plan teklifle fiyatlandırılır (**Teklif isteyin**).
 
-Yeni bir çalışma alanı 14 günlük deneme süresiyle, Büyüme planının limitleriyle açılır. Son 3 günde panelde bir hatırlatma görürsünüz. Deneme bitmeden bir plan seçip ödediğinizde kalan deneme günleri korunur.
+Yeni bir çalışma alanı 14 günlük deneme süresiyle açılır. Deneme, Fiyatlandırma sayfasında tıkladığınız planın limitlerini kullanır; orada plan seçmediyseniz Büyüme planının limitleri geçerlidir. Son 3 günde panelde bir hatırlatma görürsünüz. Deneme bitmeden bir plan seçip ödediğinizde kalan deneme günleri korunur.
 
 Daha düşük bir plana geçtiğinizde hiçbir şey silinmez ya da kapatılmaz: var olanlar çalışmaya devam eder, yalnızca limitin üstünde yenisi eklenemez.
 
@@ -105,6 +107,17 @@ Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messor
 
 Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder ve hiçbir veri silinmez. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir.
 
-## İptal ve iade
+## Aboneliği iptal etme
 
-İptal, iade ve cayma koşulları [İptal, iade ve cayma koşulları](/legal/cancellation-refund) sayfasında yer alır. Aboneliğinizi iptal etmek ya da iade istemek için bir destek talebi açın; bkz. [Destek ve geri bildirim](/help/support-and-feedback). Kartla yapılan ödemelerin iadesi PayTR üzerinden ödemenin yapıldığı karta yapılır.
+Çalışma alanının **sahibi** aboneliği istediği zaman sonlandırabilir:
+
+1. **Ayarlar** → **Faturalama** sayfasını açın ve üstteki plan bölümünde **Aboneliği iptal et**'e basın.
+2. Bitiş tarihini, ek sürenin sonunu ve verilerinize ne olacağını okuyup onaylayın.
+
+Ödenen dönem (ya da deneme) ve ek süre bitene kadar her şey çalışmaya devam eder. Yenileme oluşturulmaz ve kartınızdan ödeme alınmaz; ödenmemiş yenileme proforması iptal edilir. Sonrasında çalışma alanı salt okunur olur; verilerinizi en az 30 gün daha görüntüleyebilir ve dışa aktarabilirsiniz. Sahiplere onay e-postası gider ve işlem denetim kaydına yazılır.
+
+Vazgeçerseniz, abonelik sona erene kadar aynı sayfada **İptali geri al**'a basın. Sona erdikten sonra yeniden başlamak için bir plan seçip ödeyin.
+
+## İade
+
+İade ve cayma koşulları [İptal, iade ve cayma koşulları](/legal/cancellation-refund) sayfasında yer alır. İade istemek için bir destek talebi açın; bkz. [Destek ve geri bildirim](/help/support-and-feedback). Kartla yapılan ödemelerin iadesi PayTR üzerinden ödemenin yapıldığı karta yapılır.

@@ -1,0 +1,11 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Il Suo abbonamento è stato disdetto{{else if eq .D.Stage "undone"}}La disdetta è stata annullata{{else if eq .D.Stage "ended"}}Il Suo abbonamento è terminato{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Tutto continua a funzionare fino a questa data: {{date .D.ReadOnlyAt}}.{{else if eq .D.Stage "undone"}}Il Suo abbonamento prosegue come prima.{{else if eq .D.Stage "ended"}}Il Suo spazio di lavoro è in sola lettura; può ancora esportare i dati.{{end}}{{end}}
+{{define "title"}}{{if eq .D.Stage "scheduled"}}Il Suo abbonamento è stato disdetto{{else if eq .D.Stage "undone"}}La disdetta è stata annullata{{else if eq .D.Stage "ended"}}Il Suo abbonamento è terminato{{end}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}L’abbonamento {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} è stato disdetto. Fino alla fine del periodo non cambia nulla; non viene emesso alcun rinnovo e la Sua carta non viene addebitata.{{else if eq .D.Stage "undone"}}La disdetta dell’abbonamento {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} è stata annullata. Si rinnova come di consueto alla fine del periodo. Se il rinnovo è già dovuto, trova la proforma nella pagina di fatturazione.{{else if eq .D.Stage "ended"}}L’abbonamento {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} è terminato perché un proprietario lo ha disdetto. Lo spazio di lavoro è ora in sola lettura.{{end}}
+{{if eq .D.Stage "scheduled"}}{{template "rows" (rows "Fine del periodo" (datetime .D.EndsAt) "In sola lettura dal" (datetime .D.ReadOnlyAt))}}{{end}}
+{{if eq .D.Stage "scheduled"}}Da quel momento lo spazio di lavoro è in sola lettura: invii, campagne e automazioni si fermano. Può ancora consultare ed esportare i Suoi dati per almeno 30 giorni. Fino a quella data può annullare la disdetta nella pagina di fatturazione.{{else if eq .D.Stage "ended"}}Può ancora consultare ed esportare i Suoi dati per almeno 30 giorni. Per ricominciare basta scegliere un piano.{{end}}
+
+Apri la pagina di fatturazione:
+{{.D.BillingURL}}
+{{end}}

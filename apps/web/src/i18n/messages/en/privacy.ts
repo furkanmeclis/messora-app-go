@@ -104,6 +104,22 @@ const privacy = {
         warning:
             'Keep it somewhere safe. Anyone with both the file and this password can read your company’s data.',
     },
+    person: {
+        title: 'One person’s data',
+        description:
+            'For when a customer asks for their data: profile, custom fields, tags, notes, consent history, orders, tickets, campaigns and messages. The file has a readable report and a machine-readable JSON file.',
+        review: 'The file is not encrypted and includes your team’s internal notes. Review it before you send it to the person.',
+        search: 'Contact',
+        searchHint: 'Search by name or phone number.',
+        change: 'Choose another contact',
+        start: 'Export data',
+        started:
+            'The file is being prepared. You can download it here when it is ready.',
+        asked: 'Requested {date}',
+        expires: 'Link expires {date}',
+        downloads: 'Downloaded once|Downloaded {count} times',
+        deleted: 'Deleted contact',
+    },
     download: 'Download',
     cancel: {
         button: 'Cancel request',

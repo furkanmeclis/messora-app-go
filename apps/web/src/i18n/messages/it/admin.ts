@@ -303,6 +303,19 @@ const admin: Messages['admin'] = {
         removedTitle: 'Amministratore rimosso',
         removedBody:
             '{email} non può più accedere qui. Le sessioni aperte sono state chiuse.',
+        canReset: 'Può reimpostare la 2FA',
+        allowReset: 'Consenti reimpostazioni',
+        denyReset: 'Rimuovi il permesso',
+        allowResetTitle:
+            'Consentire a {email} di reimpostare l’autenticazione a due fattori?',
+        denyResetTitle: 'Togliere a {email} il permesso di reimpostare?',
+        resetPermissionBody:
+            'Con questo permesso si può reimpostare l’autenticazione a due fattori di chi ha perso il dispositivo. Quella degli amministratori della piattaforma mai.',
+        permissionSaved: 'Permesso salvato',
+        allowResetDone:
+            '{email} ora può reimpostare l’autenticazione a due fattori degli utenti.',
+        denyResetDone:
+            '{email} non può più reimpostare l’autenticazione a due fattori.',
     },
     stepUp: {
         step: 'Passaggio {n} di 2',

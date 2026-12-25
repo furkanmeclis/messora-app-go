@@ -369,6 +369,23 @@ const platform: Messages['platform'] = {
         disableTitle: '{email} devre dışı bırakılsın mı?',
         disableBody:
             'Kişinin tüm oturumları kapanır ve hesabı etkinleştirene kadar hiçbir firmaya giriş yapamaz.',
+        resetMfa: 'İki adımlı doğrulamayı sıfırla',
+        resetMfaTitle: '{email} için iki adımlı doğrulama sıfırlansın mı?',
+        resetMfaBody:
+            'Yalnızca doğrulama cihazını ve kurtarma kodlarını kaybeden kişiler için. Önce kişinin kimliğini, talebin geldiği kanaldan başka bir yolla doğrulayın.',
+        resetMfaCheck: 'Kimlik nasıl doğrulandı?',
+        resetMfaCheckExample:
+            'Örn. kayıtlı şirket numarasından geri arandı, vergi numarası sorulup karşılaştırıldı',
+        resetMfaCheckHint:
+            'En az 10 karakter. Yalnızca platform denetim kaydında görünür. Kimlik numarası veya belge içeriği yazmayın.',
+        resetMfaReasonExample: 'Örn. telefonunu ve kurtarma kodlarını kaybetti',
+        resetMfaReasonHint:
+            'En az 10 karakter. Kişinin firması da denetim kaydında görür.',
+        resetMfaSummary:
+            '{email}: tüm oturumlar kapanır, kişiye yeni şifre bağlantısı e-postayla gider ve ilk girişte iki adımlı doğrulama yeniden kurulur.',
+        resetMfaDoneTitle: 'İki adımlı doğrulama sıfırlandı',
+        resetMfaDone:
+            '{email} adresine bir e-posta gönderildi. Kişi oradaki bağlantıyla yeni şifresini belirleyip giriş yapabilir.',
         forceReset: 'Yeni şifre iste',
         forceResetTitle: 'Yeni şifre istensin mi?',
         forceResetBody:

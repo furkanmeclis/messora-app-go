@@ -36,8 +36,23 @@ const billing: Messages['billing'] = {
         priceUntaxed: '{price} / {per}',
         stopTrial:
             'No hace falta cancelar la prueba: no se cobra nada por sí solo. Si no elige un plan, el espacio de trabajo pasa a solo lectura al terminar la prueba y sus datos se conservan.',
-        stopPaid:
-            'Para dejarlo, desactive la renovación automática y no pague la renovación. El espacio de trabajo funciona hasta que terminen el periodo pagado y los días adicionales; después pasa a solo lectura y sus datos se conservan.',
+    },
+    end: {
+        button: 'Cancelar la suscripción',
+        title: '¿Cancelar la suscripción?',
+        keep: 'Mantener la suscripción',
+        until: 'Todo sigue funcionando hasta el {end}. No se cobra ningún pago más.',
+        dates: 'Su espacio de trabajo pasa a solo lectura el {readOnly}.',
+        datesGrace:
+            'Después empieza el periodo de gracia; su espacio de trabajo pasa a solo lectura el {readOnly}.',
+        data: 'Después se detienen los envíos y la creación; podrá seguir viendo y exportando sus datos durante al menos 30 días.',
+        back: 'Puede deshacer la cancelación hasta que termine la suscripción.',
+        ending: 'Su suscripción está cancelada y termina el {end}.',
+        undo: 'Deshacer la cancelación',
+        ownerOnly:
+            'Solo un propietario del espacio de trabajo puede cancelar la suscripción.',
+        done: 'Se ha cancelado la suscripción. Recibirá una confirmación por correo.',
+        undone: 'Se ha deshecho la cancelación; su suscripción continúa.',
     },
     alert: {
         readOnlyTitle: 'El espacio de trabajo está en solo lectura',
@@ -179,6 +194,7 @@ const billing: Messages['billing'] = {
             'Emitimos la factura oficial después de su pago. Cuando esté lista, podrá descargarla aquí.',
     },
     banner: {
+        ending: 'Su suscripción está cancelada y termina el {date}.',
         readOnly:
             'El espacio de trabajo está en solo lectura: los envíos y la creación están en pausa hasta que se pague la suscripción.',
         pastDue:
@@ -354,6 +370,7 @@ const billing: Messages['billing'] = {
         tenant: {
             title: 'Facturación',
             profile: 'Datos de facturación',
+            cancelled: 'Cancelada el {date}',
             noProfile: 'Aún no hay datos de facturación.',
             payments: 'Pagos',
             entries: 'Saldo a favor',

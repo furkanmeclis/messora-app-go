@@ -45,11 +45,31 @@ type newSignIn struct {
 	ua   string
 }
 
+// signInAccount reads and locks the account a session is about to open for.
+// Every way of signing in ends here: a disabled account and one that must
+// choose a new password first get no session.
+func signInAccount(ctx context.Context, q *db.Queries, id uuid.UUID) (db.User, error) {
+	u, err := q.GetUserForUpdate(ctx, id)
+	if err != nil {
+		return u, err
+	}
+	if u.Status != "active" {
+		return u, errInvalidCredentials
+	}
+	if u.PasswordResetRequired {
+		return u, errResetRequired
+	}
+	return u, nil
+}
+
 // createSession issues a session token for u in the connection's tenant
 // within q's transaction. The user must be an active member.
 func (s *Service) createSession(ctx context.Context, q *db.Queries, u db.User) (api.SessionCreated, *newSignIn, error) {
 	st, err := s.settings.Get(ctx)
 	if err != nil {
+		return api.SessionCreated{}, nil, err
+	}
+	if u, err = signInAccount(ctx, q, u.ID); err != nil {
 		return api.SessionCreated{}, nil, err
 	}
 	token, err := crypto.NewToken(SessionTokenPrefix)
@@ -215,7 +235,7 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*princ
 		return nil, err
 	}
 	p.RoleKey, p.RoleRank, p.Permissions = role.RoleKey, int(role.RoleRank), perms
-	p.MFAPending = st.MFARequired(role.RoleKey) && u.TotpConfirmedAt == nil
+	p.MFAPending = mfaPending(st, role.RoleKey, u)
 	return p, nil
 }
 
@@ -360,6 +380,9 @@ func (s *Service) RevokeEverywhere(ctx context.Context, userID uuid.UUID) error 
 	return s.revokeEverywhere(ctx, userID, nil)
 }
 
+// RequireReauth is requireReauth for sensitive actions of other modules.
+func (s *Service) RequireReauth(p *principal.Principal) error { return s.requireReauth(p) }
+
 // requireReauth fails unless the user confirmed their identity recently.
 func (s *Service) requireReauth(p *principal.Principal) error {
 	if p.Kind != principal.KindUser || !p.ReauthValid(ReauthWindow, s.now()) {
@@ -398,7 +421,7 @@ func (s *Service) MemberPrincipal(ctx context.Context, userID uuid.UUID) (*princ
 	if err != nil {
 		return nil, err
 	}
-	if st.MFARequired(role.RoleKey) && u.TotpConfirmedAt == nil {
+	if mfaPending(st, role.RoleKey, u) {
 		return nil, apperr.Forbidden("MFA_SETUP_REQUIRED", "Set up two-factor authentication to continue")
 	}
 	perms, err := s.q.UserPermissions(ctx, userID)

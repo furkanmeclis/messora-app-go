@@ -26,7 +26,8 @@ const (
 	PlanPro        = "pro"
 	PlanEnterprise = "enterprise"
 	// TrialPlan is the plan of a company during its trial (the growth
-	// plan's limits). What happens at the trial's end is billing's.
+	// plan's limits) unless the person chose another offered plan on the
+	// website (identity.trialPlan). What happens at the trial's end is billing's.
 	TrialPlan = PlanGrowth
 	// DefaultKey is the key of a tenant without a plan (the platform's
 	// default plan, Default overlaid with platform_settings.default_plan).

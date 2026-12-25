@@ -166,6 +166,7 @@ const auth: Messages['auth'] = {
         alreadyBody: 'Questo indirizzo è già verificato. Può accedere.',
     },
     invite: {
+        code: 'Codice (app di autenticazione o codice di recupero)',
         metaTitle: 'Accetta invito',
         title: 'Unisciti a Messora',
         titleWorkspace: 'Unisciti a {workspace}',

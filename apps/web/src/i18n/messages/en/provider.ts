@@ -296,6 +296,11 @@ const provider = {
         noData: 'No sends in this period.',
         rangeHint: 'Days of the workspace’s time zone ({timezone}).',
     },
+    warnings: {
+        credit: '1 customer’s credits are below the threshold.|{count} customers’ credits are below the threshold.',
+        failed: '{count} sends failed in the last 24 hours.',
+        usage: 'See usage',
+    },
     settings: {
         title: 'Provider settings',
         description:
@@ -337,13 +342,16 @@ const provider = {
             saved: 'The template was saved.',
         },
         threshold: {
-            title: 'Default low credit threshold',
+            title: 'Warnings',
             description:
-                'The credit.low webhook event is sent when a customer’s available credits fall below it, unless the customer has its own threshold.',
-            label: 'Threshold',
-            hint: 'Leave empty to send no warning.',
+                'When a threshold is crossed, the members who manage the provider area are told in the panel and by e-mail. For low credits the credit.low webhook event is sent as well.',
+            label: 'Low credit threshold',
+            hint: 'At most one warning a day for each customer whose available credits fall below it. A customer’s own threshold comes first. Leave empty for no warning.',
+            failedLabel: 'Failed sends threshold',
+            failedHint:
+                'You are warned when this many sends failed in the last 24 hours, at most once in 24 hours. Leave empty for no warning.',
             save: 'Save',
-            saved: 'The threshold was saved.',
+            saved: 'The warning settings were saved.',
         },
         numbers: {
             title: 'Notification numbers',

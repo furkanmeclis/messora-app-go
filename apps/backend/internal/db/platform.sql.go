@@ -435,6 +435,18 @@ func (q *Queries) GetActivePlatformSession(ctx context.Context, tokenHash []byte
 	return i, err
 }
 
+const getBackupProbe = `-- name: GetBackupProbe :one
+SELECT level FROM status_probes WHERE key = 'backup'
+`
+
+// What the monitor last saw of the database backup.
+func (q *Queries) GetBackupProbe(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, getBackupProbe)
+	var level string
+	err := row.Scan(&level)
+	return level, err
+}
+
 const getEmailVerification = `-- name: GetEmailVerification :one
 SELECT v.id, v.user_id, v.tenant_id, v.token_hash, v.created_at, v.expires_at, v.used_at, u.email, u.email_verified_at, u.name AS user_name, u.locale, t.slug, t.name AS tenant_name
 FROM email_verification_tokens v
@@ -685,6 +697,19 @@ func (q *Queries) GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant,
 	return i, err
 }
 
+const giveFirstPlatformMFAReset = `-- name: GiveFirstPlatformMFAReset :exec
+UPDATE users u SET platform_mfa_reset = true
+WHERE u.id = $1 AND u.is_platform_admin
+  AND NOT EXISTS (SELECT 1 FROM users o WHERE o.is_platform_admin AND o.status = 'active' AND o.platform_mfa_reset)
+`
+
+// The first platform admin (bootstrap, or created on the server) may reset
+// two-factor sign-in while no other active admin may.
+func (q *Queries) GiveFirstPlatformMFAReset(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, giveFirstPlatformMFAReset, id)
+	return err
+}
+
 const insertPlatformAuditLog = `-- name: InsertPlatformAuditLog :exec
 INSERT INTO platform_audit_logs (actor_id, actor_email, action, entity_type, entity_id, tenant_id, request_id, ip, user_agent, changes,
                                  via, via_client)
@@ -824,7 +849,7 @@ func (q *Queries) ListMembershipsOfUser(ctx context.Context, userID uuid.UUID) (
 }
 
 const listPlatformAdminAccounts = `-- name: ListPlatformAdminAccounts :many
-SELECT id, email, name, status, totp_confirmed_at, last_login_at, platform_admin_since, created_at
+SELECT id, email, name, status, totp_confirmed_at, last_login_at, platform_admin_since, created_at, platform_mfa_reset
 FROM users WHERE is_platform_admin
 ORDER BY platform_admin_since NULLS FIRST, created_at, id
 `
@@ -838,6 +863,7 @@ type ListPlatformAdminAccountsRow struct {
 	LastLoginAt        *time.Time
 	PlatformAdminSince *time.Time
 	CreatedAt          time.Time
+	PlatformMfaReset   bool
 }
 
 // Every platform admin, disabled accounts included (the panel's list).
@@ -859,6 +885,7 @@ func (q *Queries) ListPlatformAdminAccounts(ctx context.Context) ([]ListPlatform
 			&i.LastLoginAt,
 			&i.PlatformAdminSince,
 			&i.CreatedAt,
+			&i.PlatformMfaReset,
 		); err != nil {
 			return nil, err
 		}
@@ -1337,6 +1364,38 @@ func (q *Queries) RequirePasswordReset(ctx context.Context, id uuid.UUID) error 
 	return err
 }
 
+const resetSecondFactor = `-- name: ResetSecondFactor :exec
+UPDATE users SET totp_secret_enc = NULL, totp_confirmed_at = NULL, mfa_setup_required_at = $1::timestamptz,
+    password_reset_required = true, updated_at = now()
+WHERE id = $2
+`
+
+type ResetSecondFactorParams struct {
+	At time.Time
+	ID uuid.UUID
+}
+
+// Removes the person's authenticator and asks for a new set-up and a new
+// password at the next sign-in.
+func (q *Queries) ResetSecondFactor(ctx context.Context, arg ResetSecondFactorParams) error {
+	_, err := q.db.Exec(ctx, resetSecondFactor, arg.At, arg.ID)
+	return err
+}
+
+const revokeOAuthGrantsOfUser = `-- name: RevokeOAuthGrantsOfUser :execrows
+UPDATE oauth_grants SET revoked_at = now(), revoked_by = 'platform', updated_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL
+`
+
+// The person's connected apps in every company (platform role policy).
+func (q *Queries) RevokeOAuthGrantsOfUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeOAuthGrantsOfUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokePlatformSession = `-- name: RevokePlatformSession :execrows
 UPDATE platform_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL
 `
@@ -1400,7 +1459,7 @@ func (q *Queries) RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUs
 
 const searchUsers = `-- name: SearchUsers :many
 
-SELECT u.id, u.email, u.name, u.password_hash, u.status, u.totp_secret_enc, u.totp_confirmed_at, u.locale, u.timezone, u.failed_logins, u.locked_until, u.last_login_at, u.created_at, u.updated_at, u.email_verified_at, u.is_platform_admin, u.password_reset_required, u.platform_admin_since, u.country,
+SELECT u.id, u.email, u.name, u.password_hash, u.status, u.totp_secret_enc, u.totp_confirmed_at, u.locale, u.timezone, u.failed_logins, u.locked_until, u.last_login_at, u.created_at, u.updated_at, u.email_verified_at, u.is_platform_admin, u.password_reset_required, u.platform_admin_since, u.country, u.platform_mfa_reset, u.mfa_setup_required_at, u.email_changed_at,
        (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id) AS membership_count
 FROM users u
 WHERE ($1::text IS NULL
@@ -1437,6 +1496,9 @@ type SearchUsersRow struct {
 	PasswordResetRequired bool
 	PlatformAdminSince    *time.Time
 	Country               string
+	PlatformMfaReset      bool
+	MfaSetupRequiredAt    *time.Time
+	EmailChangedAt        *time.Time
 	MembershipCount       int64
 }
 
@@ -1470,6 +1532,9 @@ func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]Sea
 			&i.PasswordResetRequired,
 			&i.PlatformAdminSince,
 			&i.Country,
+			&i.PlatformMfaReset,
+			&i.MfaSetupRequiredAt,
+			&i.EmailChangedAt,
 			&i.MembershipCount,
 		); err != nil {
 			return nil, err
@@ -1499,6 +1564,7 @@ func (q *Queries) SessionTenantByHash(ctx context.Context, tokenHash []byte) (uu
 const setPlatformAdmin = `-- name: SetPlatformAdmin :exec
 UPDATE users SET is_platform_admin = $1,
     platform_admin_since = CASE WHEN $1::boolean THEN coalesce(platform_admin_since, now()) END,
+    platform_mfa_reset = platform_mfa_reset AND $1::boolean,
     updated_at = now()
 WHERE id = $2
 `
@@ -1512,6 +1578,21 @@ type SetPlatformAdminParams struct {
 // nothing) and is cleared on revocation.
 func (q *Queries) SetPlatformAdmin(ctx context.Context, arg SetPlatformAdminParams) error {
 	_, err := q.db.Exec(ctx, setPlatformAdmin, arg.IsPlatformAdmin, arg.ID)
+	return err
+}
+
+const setPlatformMFAReset = `-- name: SetPlatformMFAReset :exec
+UPDATE users SET platform_mfa_reset = $1::boolean, updated_at = now() WHERE id = $2 AND is_platform_admin
+`
+
+type SetPlatformMFAResetParams struct {
+	Allowed bool
+	ID      uuid.UUID
+}
+
+// Whether a platform admin may reset two-factor sign-in.
+func (q *Queries) SetPlatformMFAReset(ctx context.Context, arg SetPlatformMFAResetParams) error {
+	_, err := q.db.Exec(ctx, setPlatformMFAReset, arg.Allowed, arg.ID)
 	return err
 }
 
@@ -1853,4 +1934,22 @@ UPDATE email_verification_tokens SET used_at = now() WHERE user_id = $1 AND used
 func (q *Queries) UseEmailVerification(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, useEmailVerification, userID)
 	return err
+}
+
+const wasPlatformAdminSince = `-- name: WasPlatformAdminSince :one
+SELECT EXISTS (SELECT 1 FROM platform_audit_logs
+    WHERE action = 'platform.admin_revoke' AND entity_id = $1::uuid AND occurred_at >= $2::timestamptz)::boolean
+`
+
+type WasPlatformAdminSinceParams struct {
+	ID    uuid.UUID
+	Since time.Time
+}
+
+// Whether the account's platform admin role was removed at or after @since.
+func (q *Queries) WasPlatformAdminSince(ctx context.Context, arg WasPlatformAdminSinceParams) (bool, error) {
+	row := q.db.QueryRow(ctx, wasPlatformAdminSince, arg.ID, arg.Since)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }

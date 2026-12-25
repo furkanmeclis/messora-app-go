@@ -95,6 +95,7 @@ func TestPartnerApplications(t *testing.T) {
 	bad = providerApplication("not-an-address", "EasyTrade")
 	h.expect(h.apply(bad), 422, "")
 
+	adminMails := h.countMailTo("platform-admin@messora.test", "")
 	r := h.apply(providerApplication("Ayse@EasyTrade.com.tr", "EasyTrade Yazılım A.Ş."))
 	h.expect(r, 202, "")
 	ref := r.data()["reference"].(string)
@@ -107,8 +108,8 @@ func TestPartnerApplications(t *testing.T) {
 	}
 	// The platform admins are not e-mailed: the queue in the admin panel
 	// is where applications wait.
-	if n := h.countMailTo("platform-admin@messora.test", ""); n != 0 {
-		t.Fatalf("admins got %d e-mails", n)
+	if n := h.countMailTo("platform-admin@messora.test", ""); n != adminMails {
+		t.Fatalf("admins got %d e-mails", n-adminMails)
 	}
 	// The same address again while it is open: the same reference, no
 	// second e-mail.

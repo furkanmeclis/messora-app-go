@@ -299,6 +299,11 @@ const provider: Messages['provider'] = {
         rangeHint:
             'Giorni nel fuso orario dello spazio di lavoro ({timezone}).',
     },
+    warnings: {
+        credit: 'I crediti di 1 cliente sono sotto la soglia.|I crediti di {count} clienti sono sotto la soglia.',
+        failed: 'Invii non riusciti nelle ultime 24 ore: {count}.',
+        usage: 'Vedi l’utilizzo',
+    },
     settings: {
         title: 'Impostazioni fornitore',
         description:
@@ -340,13 +345,16 @@ const provider: Messages['provider'] = {
             saved: 'Il modello è stato salvato.',
         },
         threshold: {
-            title: 'Soglia predefinita di credito basso',
+            title: 'Avvisi',
             description:
-                'L’evento webhook credit.low viene inviato quando i crediti disponibili di un cliente scendono sotto questa soglia, a meno che il cliente non abbia una soglia propria.',
-            label: 'Soglia',
-            hint: 'Lasci vuoto per non inviare avvisi.',
+                'Quando si supera una soglia, i membri che gestiscono l’area fornitore vengono avvisati nel pannello e via e-mail. Per i crediti bassi viene inviato anche l’evento webhook credit.low.',
+            label: 'Soglia di credito basso',
+            hint: 'Al massimo un avviso al giorno per ogni cliente i cui crediti disponibili scendono sotto la soglia. La soglia propria del cliente ha la precedenza. Lasci vuoto per nessun avviso.',
+            failedLabel: 'Soglia di invii non riusciti',
+            failedHint:
+                'Riceve un avviso quando nelle ultime 24 ore non sono riusciti così tanti invii, al massimo una volta ogni 24 ore. Lasci vuoto per nessun avviso.',
             save: 'Salva',
-            saved: 'La soglia è stata salvata.',
+            saved: 'Gli avvisi sono stati salvati.',
         },
         numbers: {
             title: 'Numeri di notifica',

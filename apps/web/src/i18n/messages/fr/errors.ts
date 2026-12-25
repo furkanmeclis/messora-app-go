@@ -154,6 +154,29 @@ const errors: Messages['errors'] = {
         'Cette adresse est réservée aux espaces de travail du forfait Enterprise. Utilisez plutôt l’adresse partagée.',
     PLAN_REQUEST_OPEN: 'Une demande de changement de forfait est déjà ouverte.',
     AI_CREDITS_EXHAUSTED: 'Les crédits IA de ce mois sont épuisés.',
+    SUBSCRIPTION_ENDING:
+        'L’abonnement est résilié. Annulez la résiliation avant de changer de forfait.',
+    SUBSCRIPTION_OWNER_ONLY:
+        'Seul un propriétaire de l’espace de travail peut résilier l’abonnement ou annuler la résiliation.',
+    SUBSCRIPTION_NOT_RUNNING: 'Aucun abonnement en cours à résilier.',
+    SUBSCRIPTION_NOT_ENDING: 'Aucune résiliation à annuler.',
+    CARD_CHARGE_RUNNING:
+        'Un paiement par carte est en cours. Réessayez dans quelques minutes.',
+    CONTACT_EXPORT_OPEN: 'L’export de cette personne est déjà en préparation.',
+    TWO_FACTOR_RESET_NOT_ALLOWED:
+        'Vous n’êtes pas autorisé à réinitialiser la double authentification.',
+    MFA_CODE_REQUIRED:
+        'Saisissez le code de votre application d’authentification ou un code de récupération.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Connectez-vous d’abord avec votre mot de passe pour configurer à nouveau la connexion à deux facteurs.',
+    TWO_FACTOR_RESET_NEW_ADDRESS:
+        'L’adresse e-mail du compte a été modifiée au cours des 14 derniers jours ; la connexion à deux facteurs ne peut pas être réinitialisée pour le moment.',
+    TWO_FACTOR_RESET_MAIL_FAILED:
+        'La connexion à deux facteurs a été réinitialisée, mais l’e-mail n’a pas pu être envoyé. Exigez un nouveau mot de passe pour renvoyer le lien.',
+    TWO_FACTOR_RESET_ADMIN:
+        'La double authentification d’un administrateur de la plateforme ne peut pas être réinitialisée ici.',
+    NO_ACTIVE_WORKSPACE:
+        'La personne n’a aucun espace de travail actif auquel se connecter.',
     SUBSCRIPTION_READ_ONLY:
         'L’espace de travail est en lecture seule jusqu’au paiement de son abonnement : la consultation et les exports fonctionnent, l’envoi et la création non.',
     TRY_RATE_REQUIRED:

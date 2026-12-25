@@ -302,6 +302,19 @@ const admin: Messages['admin'] = {
         removedTitle: 'Administrador quitado',
         removedBody:
             '{email} ya no puede iniciar sesión aquí. Sus sesiones abiertas se han cerrado.',
+        canReset: 'Puede restablecer la 2FA',
+        allowReset: 'Permitir restablecer',
+        denyReset: 'Quitar el permiso',
+        allowResetTitle:
+            '¿Permitir que {email} restablezca la verificación en dos pasos?',
+        denyResetTitle: '¿Quitar a {email} el permiso para restablecer?',
+        resetPermissionBody:
+            'Con este permiso se puede restablecer la verificación en dos pasos de quien perdió su dispositivo. La de los administradores de la plataforma, nunca.',
+        permissionSaved: 'Permiso guardado',
+        allowResetDone:
+            '{email} ya puede restablecer la verificación en dos pasos de los usuarios.',
+        denyResetDone:
+            '{email} ya no puede restablecer la verificación en dos pasos.',
     },
     stepUp: {
         step: 'Paso {n} de 2',

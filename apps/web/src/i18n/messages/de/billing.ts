@@ -36,8 +36,23 @@ const billing: Messages['billing'] = {
         priceUntaxed: '{price} / {per}',
         stopTrial:
             'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Ihre Daten bleiben erhalten.',
-        stopPaid:
-            'Zum Beenden schalten Sie die automatische Verlängerung aus und bezahlen die Verlängerung nicht. Der Workspace läuft bis zum Ende des bezahlten Zeitraums und der Nachfrist und ist danach schreibgeschützt; Ihre Daten bleiben erhalten.',
+    },
+    end: {
+        button: 'Abonnement kündigen',
+        title: 'Abonnement kündigen?',
+        keep: 'Abonnement behalten',
+        until: 'Bis zum {end} funktioniert alles wie gewohnt. Es wird nichts mehr abgebucht.',
+        dates: 'Am {readOnly} wird Ihr Workspace schreibgeschützt.',
+        datesGrace:
+            'Danach folgt die Kulanzfrist; am {readOnly} wird Ihr Workspace schreibgeschützt.',
+        data: 'Danach sind Senden und Erstellen nicht mehr möglich; Ihre Daten können Sie noch mindestens 30 Tage ansehen und exportieren.',
+        back: 'Bis zum Ende des Abonnements können Sie die Kündigung zurücknehmen.',
+        ending: 'Ihr Abonnement ist gekündigt und endet am {end}.',
+        undo: 'Kündigung zurücknehmen',
+        ownerOnly:
+            'Nur ein Inhaber des Workspace kann das Abonnement kündigen.',
+        done: 'Das Abonnement wurde gekündigt. Eine Bestätigung kommt per E-Mail.',
+        undone: 'Die Kündigung wurde zurückgenommen; Ihr Abonnement läuft weiter.',
     },
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
@@ -182,6 +197,7 @@ const billing: Messages['billing'] = {
             'Die offizielle Rechnung stellen wir nach Ihrer Zahlung aus. Sobald sie fertig ist, können Sie sie hier herunterladen.',
     },
     banner: {
+        ending: 'Ihr Abonnement ist gekündigt und endet am {date}.',
         readOnly:
             'Der Workspace ist schreibgeschützt: Senden und Erstellen sind pausiert, bis das Abonnement bezahlt ist.',
         pastDue:
@@ -358,6 +374,7 @@ const billing: Messages['billing'] = {
         tenant: {
             title: 'Abrechnung',
             profile: 'Rechnungsdaten',
+            cancelled: 'Gekündigt am {date}',
             noProfile: 'Noch keine Rechnungsdaten.',
             payments: 'Zahlungen',
             entries: 'Kontoguthaben',

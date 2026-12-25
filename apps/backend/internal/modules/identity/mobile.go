@@ -261,6 +261,10 @@ func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice
 		return api.MobileSession{}, err
 	}
 	err = s.tx(ctx, func(q *db.Queries) error {
+		u, err := signInAccount(ctx, q, u.ID)
+		if err != nil {
+			return err
+		}
 		seen, err := q.CountSessionsFrom(ctx, db.CountSessionsFromParams{UserID: u.ID})
 		if err != nil {
 			return err
@@ -573,7 +577,7 @@ func (s *Service) SwitchMobileWorkspace(ctx context.Context, p *principal.Princi
 	if err != nil || u.Status != "active" {
 		return api.MobileSession{}, errInvalidSession
 	}
-	if st, err := s.settings.Get(tctx); err == nil && st.MFARequired(m.RoleKey) && u.TotpConfirmedAt == nil {
+	if st, err := s.settings.Get(tctx); err == nil && mfaPending(st, m.RoleKey, u) {
 		return api.MobileSession{}, apperr.Forbidden("MFA_SETUP_REQUIRED", "Set up two-factor authentication to continue")
 	}
 	if err := s.tx(ctx, func(q *db.Queries) error {
@@ -823,6 +827,9 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 		if u, err = s.q.GetUserByID(ctx, row.UserID); err != nil {
 			return db.User{}, err
 		}
+		if u.MfaSetupRequiredAt != nil {
+			return db.User{}, errPasswordFirst
+		}
 	case !isNoRows(err):
 		return db.User{}, err
 	default:
@@ -835,6 +842,9 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 		}
 		if u.EmailVerifiedAt == nil {
 			return db.User{}, errOAuthAccountNew
+		}
+		if u.MfaSetupRequiredAt != nil {
+			return db.User{}, errPasswordFirst
 		}
 		if row, err = s.q.CreateIdentity(ctx, db.CreateIdentityParams{UserID: u.ID, Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email, PrivateEmail: ident.PrivateEmail}); err != nil {
 			if strings.Contains(err.Error(), "user_identities_user_id_provider_key") {
@@ -884,5 +894,5 @@ func (s *Service) recordMobileLink(ctx context.Context, u db.User, ident externa
 	}); err != nil {
 		s.o.Logger.WarnContext(ctx, "audit mobile identity link", "err", err)
 	}
-	s.notifySignInMethodAdded(tctx, nil, u, providerLabel(ident.Provider)+" · "+ident.Email)
+	s.notifySignInMethodAdded(tctx, u, providerLabel(ident.Provider)+" · "+ident.Email)
 }

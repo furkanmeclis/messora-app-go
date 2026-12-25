@@ -34,7 +34,8 @@ import {
 } from '@/lib/auth/contracts';
 import { parseAttribution } from '@/lib/attribution';
 import { cleanInvite } from '@/lib/referrals';
-import { clearInviteCookie } from '@/lib/server/invite';
+import { clearInviteCookie, clearPlanCookie } from '@/lib/server/invite';
+import { cleanPlan } from '@/lib/signup-plan';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
 import { workspaceId, workspaceOfPath } from '@/lib/workspace-link';
 
@@ -137,6 +138,7 @@ export async function acceptInvitationAction(
                         token: field(form, 'token'),
                         name: field(form, 'name') || undefined,
                         password: String(form.get('password') ?? ''),
+                        code: field(form, 'code') || undefined,
                     },
                 })
             ).data,
@@ -207,6 +209,9 @@ export async function signupAction(
     const timezone = field(form, 'timezone').slice(0, 64);
     if (timezone) body.timezone = timezone;
     if (invite) body.referral_code = invite;
+    // The plan chosen on the website: the API decides whether it is offered.
+    const plan = cleanPlan(form.get('plan'));
+    if (plan) body.plan = plan;
     // A sign-up that started with GitHub or Google (HttpOnly cookie).
     const oauth = await getOAuthSignup();
     if (oauth) body.oauth_ticket = oauth.ticket;
@@ -256,6 +261,7 @@ export async function signupAction(
     }
     if (oauth) await clearOAuthSignup();
     if (invite) await clearInviteCookie();
+    if (plan) await clearPlanCookie();
     // The provider verified the address: sign in right away.
     if (!created.verification_required) redirect('/login?verified=1');
     await rememberSignup({

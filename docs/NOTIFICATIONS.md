@@ -79,6 +79,8 @@ push or e-mail) but the notification center does not list it.
 | `iys.report_due` | compliance | on / on / on | 24 h | reports awaiting approval one business day before their deadline, once per report |
 | `iys.report_failed` | compliance | on / on / on | — | a report failed three times |
 | `iys.connection_failed` | compliance | on / on / on | 24 h | the integrator refused the credentials; the connection is unverified |
+| `partner.credit_low` | billing | on / off·on / on | once a day per customer | a provider's customer fell below its credit threshold ([PARTNERS.md](PARTNERS.md#warnings)), to `partner.manage`. Six languages |
+| `partner.sends_failed` | channels | on / off·on / on | at most once in 24 h | a provider's failed sends reached its threshold ([PARTNERS.md](PARTNERS.md#warnings)), to `partner.manage`. Six languages |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, words
 in all six languages with `{param}` placeholders and `{count}`; a sentence

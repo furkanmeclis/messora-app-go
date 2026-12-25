@@ -48,7 +48,7 @@ By default the **Owner**, **Admin** and **Manager** roles can delete contacts. D
 
 ### Exports for access requests
 
-If a customer wants to know what data you hold about them, **Export** on the **Contacts** page downloads the matching contacts as CSV or Excel (you need the permission to export contacts). You can review the conversation history in the contact's conversation in the inbox.
+If a customer wants to know what data you hold about them, a workspace owner can export everything about that person on **Settings → Data and privacy**, under **One person's data**: profile, notes, tags, consent history, orders, tickets and messages, as a readable report and a JSON file. See [Exporting, anonymizing or deleting your company's data](/en/help/company-data-requests). **Export** on the **Contacts** page downloads lists of contacts as CSV or Excel.
 
 ## Making a KVKK request to Messora
 

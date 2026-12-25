@@ -18,8 +18,8 @@ import {
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getT } from '@/i18n/server';
-import type { MessageKey } from '@/i18n/translate';
-import { healthState, moneyMetrics } from '@/lib/admin-home';
+import type { MessageKey, Translate } from '@/i18n/translate';
+import { healthState, moneyMetrics, SETUP_LINKS } from '@/lib/admin-home';
 import { trendPoints } from '@/lib/admin-period';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -253,15 +253,28 @@ export default async function OverviewPage({
     );
 }
 
-/** The system in one sentence: red only when a component is down. */
+/**
+ * The system in one sentence: red only when a component is down. While a
+ * part of the installation is not set up, a list says which, with the way
+ * there, instead of "Everything works".
+ */
 async function SystemLine() {
-    const [t, h] = await Promise.all([
+    const [t, h, setup] = await Promise.all([
         getT(),
         cardRead('/platform/system/health') as Promise<
             Schemas['PlatformSystemHealth'] | null
         >,
+        cardRead('/platform/overview/setup') as Promise<
+            Schemas['PlatformSetupItem'][] | null
+        >,
     ]);
-    const { state, failing } = healthState(h);
+    const { state: health, failing } = healthState(h);
+    // What could not be read is not called fine.
+    const state = health === 'ok' && !setup ? 'unknown' : health;
+    const missing = setup && setup.length > 0 && (
+        <SetupCard items={setup} t={t} />
+    );
+    if (missing && state !== 'down') return missing;
     const Icon =
         state === 'ok'
             ? CheckCircle2
@@ -280,7 +293,7 @@ async function SystemLine() {
                         .join(', '),
                 })
               : t('adminHome.system.unknown');
-    return (
+    const line = (
         <Link
             href="/system"
             className={cn(
@@ -316,5 +329,65 @@ async function SystemLine() {
                 aria-hidden
             />
         </Link>
+    );
+    return missing ? (
+        <div className="grid gap-4">
+            {line}
+            {missing}
+        </div>
+    ) : (
+        line
+    );
+}
+
+/** What is still to be set up, one link each. */
+function SetupCard({
+    items,
+    t,
+}: {
+    items: Schemas['PlatformSetupItem'][];
+    t: Translate;
+}) {
+    return (
+        <section
+            aria-labelledby="setup-missing"
+            className="rounded-xl bg-warning/5 px-4 py-3 text-sm ring-1 ring-warning/40"
+            data-testid="overview-setup"
+        >
+            <h2
+                id="setup-missing"
+                className="flex items-center gap-2.5 font-medium"
+            >
+                <CircleAlert
+                    className="size-4 shrink-0 text-warning"
+                    aria-hidden
+                />
+                {t('adminHome.setup.title')}
+            </h2>
+            <ul className="mt-1 grid gap-0.5">
+                {items.map(({ kind }) => (
+                    <li key={kind}>
+                        <Link
+                            href={SETUP_LINKS[kind]}
+                            className="group -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                            data-testid={`setup-${kind}`}
+                        >
+                            <span className="min-w-0 flex-1 pl-6.5">
+                                <span className="block">
+                                    {t(`adminHome.setup.${kind}.title`)}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {t(`adminHome.setup.${kind}.hint`)}
+                                </span>
+                            </span>
+                            <ChevronRight
+                                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                                aria-hidden
+                            />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

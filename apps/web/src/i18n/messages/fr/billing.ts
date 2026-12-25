@@ -36,8 +36,23 @@ const billing: Messages['billing'] = {
         priceUntaxed: '{price} / {per}',
         stopTrial:
             'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai et vos données sont conservées.',
-        stopPaid:
-            'Pour arrêter, désactivez le renouvellement automatique et ne payez pas le renouvellement. L’espace de travail fonctionne jusqu’à la fin de la période payée et du délai supplémentaire, puis passe en lecture seule ; vos données sont conservées.',
+    },
+    end: {
+        button: 'Résilier l’abonnement',
+        title: 'Résilier l’abonnement ?',
+        keep: 'Garder l’abonnement',
+        until: 'Tout fonctionne comme d’habitude jusqu’au {end}. Aucun autre paiement n’est prélevé.',
+        dates: 'Votre espace de travail passe en lecture seule le {readOnly}.',
+        datesGrace:
+            'Un délai de grâce suit ; votre espace de travail passe en lecture seule le {readOnly}.',
+        data: 'Ensuite, l’envoi et la création s’arrêtent ; vous pouvez encore consulter et exporter vos données pendant au moins 30 jours.',
+        back: 'Vous pouvez annuler la résiliation tant que l’abonnement n’a pas pris fin.',
+        ending: 'Votre abonnement est résilié et prend fin le {end}.',
+        undo: 'Annuler la résiliation',
+        ownerOnly:
+            'Seul un propriétaire de l’espace de travail peut résilier l’abonnement.',
+        done: 'L’abonnement a été résilié. Une confirmation arrive par e-mail.',
+        undone: 'La résiliation a été annulée ; votre abonnement continue.',
     },
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
@@ -182,6 +197,7 @@ const billing: Messages['billing'] = {
             'Nous émettons la facture officielle après votre paiement. Dès qu’elle est prête, vous pouvez la télécharger ici.',
     },
     banner: {
+        ending: 'Votre abonnement est résilié et prend fin le {date}.',
         readOnly:
             'L’espace de travail est en lecture seule : l’envoi et la création sont suspendus jusqu’au paiement de l’abonnement.',
         pastDue:
@@ -360,6 +376,7 @@ const billing: Messages['billing'] = {
         tenant: {
             title: 'Facturation',
             profile: 'Informations de facturation',
+            cancelled: 'Résilié le {date}',
             noProfile: 'Aucune information de facturation pour le moment.',
             payments: 'Paiements',
             entries: 'Avoir du compte',

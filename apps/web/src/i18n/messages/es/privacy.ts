@@ -109,6 +109,22 @@ const privacy: Messages['privacy'] = {
         warning:
             'Guárdela en un lugar seguro. Cualquiera que tenga el archivo y esta contraseña puede leer los datos de su empresa.',
     },
+    person: {
+        title: 'Datos de una persona',
+        description:
+            'Para cuando un cliente pide sus datos: perfil, campos personalizados, etiquetas, notas, historial de consentimientos, pedidos, tickets, campañas y mensajes. El archivo contiene un informe legible y un archivo JSON legible por máquina.',
+        review: 'El archivo no está cifrado e incluye las notas internas de su equipo. Revíselo antes de enviarlo a la persona.',
+        search: 'Contacto',
+        searchHint: 'Busque por nombre o número de teléfono.',
+        change: 'Elegir otro contacto',
+        start: 'Exportar los datos',
+        started:
+            'Se está preparando el archivo. Podrá descargarlo aquí cuando esté listo.',
+        asked: 'Solicitado: {date}',
+        expires: 'Enlace válido hasta {date}',
+        downloads: 'Descargado una vez|Descargado {count} veces',
+        deleted: 'Contacto eliminado',
+    },
     download: 'Descargar',
     cancel: {
         button: 'Cancelar solicitud',

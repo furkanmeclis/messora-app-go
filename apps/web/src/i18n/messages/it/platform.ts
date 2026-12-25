@@ -377,6 +377,23 @@ const platform: Messages['platform'] = {
         disableTitle: 'Disattivare {email}?',
         disableBody:
             'La persona viene disconnessa ovunque e non può accedere ad alcuna azienda finché non riattiva l’account.',
+        resetMfa: 'Reimposta l’autenticazione a due fattori',
+        resetMfaTitle: 'Reimpostare l’autenticazione a due fattori di {email}?',
+        resetMfaBody:
+            'Solo per chi ha perso il dispositivo e i codici di recupero. Prima verifichi l’identità, con un canale diverso da quello della richiesta.',
+        resetMfaCheck: 'Come è stata verificata l’identità?',
+        resetMfaCheckExample:
+            'Ad es. richiamata al numero registrato dell’azienda, partita IVA confrontata',
+        resetMfaCheckHint:
+            'Almeno 10 caratteri. Visibile solo nel registro di audit della piattaforma. Non scriva numeri di documento né il contenuto di documenti.',
+        resetMfaReasonExample: 'Ad es. telefono e codici di recupero persi',
+        resetMfaReasonHint:
+            'Almeno 10 caratteri. Lo vede anche l’azienda della persona nel registro di audit.',
+        resetMfaSummary:
+            '{email}: tutte le sessioni terminano, la persona riceve via e-mail un link per una nuova password e riconfigura l’autenticazione a due fattori al prossimo accesso.',
+        resetMfaDoneTitle: 'Autenticazione a due fattori reimpostata',
+        resetMfaDone:
+            'È stata inviata un’e-mail a {email}. Con il link la persona imposta una nuova password e accede.',
         forceReset: 'Richiedi una nuova password',
         forceResetTitle: 'Richiedere una nuova password?',
         forceResetBody:

@@ -113,6 +113,7 @@ var kinds = []Kind{
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 	DataRequestUpdate, DataRequestReview, ReferralUpdate,
 	PartnerApplicationUpdate, AccountDeletionUpdate, ExtensionPauseNotice,
+	AccountSecurity, SubscriptionCancelled,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

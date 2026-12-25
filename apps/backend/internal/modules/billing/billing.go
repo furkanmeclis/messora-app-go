@@ -63,6 +63,12 @@ const (
 	// CodeCountryMismatch: the invoice country is not the company's region.
 	CodeCountryMismatch = "BILLING_COUNTRY_MISMATCH"
 	CodeNotConfigured   = "BILLING_NOT_CONFIGURED"
+	// Cancelling (cancel.go).
+	CodeSubscriptionEnding     = "SUBSCRIPTION_ENDING"
+	CodeSubscriptionOwnerOnly  = "SUBSCRIPTION_OWNER_ONLY"
+	CodeSubscriptionNotRunning = "SUBSCRIPTION_NOT_RUNNING"
+	CodeSubscriptionNotEnding  = "SUBSCRIPTION_NOT_ENDING"
+	CodeCardChargeRunning      = "CARD_CHARGE_RUNNING"
 )
 
 // ErrReadOnly is the API answer while the subscription is read-only.

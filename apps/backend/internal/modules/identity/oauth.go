@@ -857,6 +857,11 @@ func (s *Service) finishOAuthLogin(ctx context.Context, st oauthState, ident ext
 	if u.PasswordResetRequired {
 		return api.OAuthResult{}, errResetRequired
 	}
+	// After a reset by support the password, chosen through the mailbox,
+	// comes first.
+	if u.MfaSetupRequiredAt != nil {
+		return api.OAuthResult{}, errPasswordFirst
+	}
 	if u.EmailVerifiedAt == nil {
 		return api.OAuthResult{}, errNotVerified
 	}
@@ -885,7 +890,7 @@ func (s *Service) finishOAuthLogin(ctx context.Context, st oauthState, ident ext
 			s.o.Logger.WarnContext(ctx, "audit provider sign-in", "err", err)
 		}
 		if linked {
-			s.notifySignInMethodAdded(tctx, nil, u, providerLabel(ident.Provider)+" · "+ident.Email)
+			s.notifySignInMethodAdded(tctx, u, providerLabel(ident.Provider)+" · "+ident.Email)
 		}
 	}
 	// Started at a Kurumsal address: the session opens there, through the
@@ -1017,7 +1022,7 @@ func (s *Service) finishLink(ctx context.Context, st oauthState, ident externalI
 		}); err != nil {
 			s.o.Logger.WarnContext(ctx, "audit identity link", "err", err)
 		}
-		s.notifySignInMethodAdded(tctx, nil, u, providerLabel(ident.Provider)+" · "+ident.Email)
+		s.notifySignInMethodAdded(tctx, u, providerLabel(ident.Provider)+" · "+ident.Email)
 	}
 	to := st.ReturnOrigin + "/account/security?linked=" + ident.Provider
 	return api.OAuthResult{Status: api.OAuthResultStatusLinked, RedirectUrl: &to}, nil

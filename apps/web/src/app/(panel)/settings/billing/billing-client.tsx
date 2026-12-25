@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
     AlertTriangle,
+    CalendarX,
     CreditCard,
     FileDown,
     Lock,
@@ -59,9 +60,11 @@ import { type AppliedCode, CheckoutCode, RedeemCodes } from './codes';
 import {
     cancelBillingChangeAction,
     cancelBillingProformaAction,
+    cancelSubscriptionAction,
     changeBillingPlanAction,
     createBillingProformaAction,
     previewCodeAction,
+    resumeSubscriptionAction,
     saveBillingProfileAction,
 } from './actions';
 
@@ -78,6 +81,7 @@ export function BillingPage({
     invoices,
     redemptions,
     canManage,
+    isOwner,
     region,
 }: {
     overview: Overview;
@@ -85,6 +89,8 @@ export function BillingPage({
     invoices: Schemas['Invoice'][];
     redemptions: Schemas['PromoRedemption'][];
     canManage: boolean;
+    /** Only an owner ends the subscription. */
+    isOwner: boolean;
     /** The company's region: the invoice country. */
     region: string;
 }) {
@@ -103,7 +109,11 @@ export function BillingPage({
             className="grid grid-cols-[minmax(0,1fr)] gap-6"
             data-testid="billing-page"
         >
-            <SubscriptionCard overview={o} canManage={canManage} />
+            <SubscriptionCard
+                overview={o}
+                canManage={canManage}
+                isOwner={isOwner}
+            />
             {s.read_only && (
                 <Alert variant="destructive" data-testid="billing-read-only">
                     <Lock />
@@ -205,9 +215,11 @@ function showOpenProformas() {
 function SubscriptionCard({
     overview: o,
     canManage,
+    isOwner,
 }: {
     overview: Overview;
     canManage: boolean;
+    isOwner: boolean;
 }) {
     const t = useT();
     const money = useMoney();
@@ -303,19 +315,13 @@ function SubscriptionCard({
                                     date: fmtDate(s.next_renewal_at),
                                 })}
                     </p>
-                    {canManage &&
-                        (s.status === 'active' || s.status === 'trial') && (
-                            <p
-                                className="max-w-2xl text-xs text-muted-foreground"
-                                data-testid="billing-how-to-stop"
-                            >
-                                {t(
-                                    s.status === 'trial'
-                                        ? 'billing.plan.stopTrial'
-                                        : 'billing.plan.stopPaid',
-                                )}
-                            </p>
-                        )}
+                    {s.end_dates && (
+                        <EndSubscription
+                            subscription={s}
+                            canManage={canManage}
+                            isOwner={isOwner}
+                        />
+                    )}
                     {(s.pending_plan_key || s.pending_cycle) && (
                         <div
                             className="flex flex-wrap items-center gap-2 text-sm"
@@ -392,6 +398,117 @@ function SubscriptionCard({
                 <dd className="font-mono">{s.code}</dd>
             </dl>
         </section>
+    );
+}
+
+/**
+ * Ending the subscription: what happens and when, before it is confirmed;
+ * then until when everything works, and the way back.
+ */
+function EndSubscription({
+    subscription: s,
+    canManage,
+    isOwner,
+}: {
+    subscription: Overview['subscription'];
+    canManage: boolean;
+    isOwner: boolean;
+}) {
+    const t = useT();
+    const fmtDate = useFormatDate();
+    const router = useRouter();
+    const ask = useConfirm();
+    const [pending, start] = useTransition();
+    const d = s.end_dates;
+    if (!d) return null;
+    const end = fmtDate(d.ends_at);
+    const readOnly = fmtDate(d.read_only_at);
+    const grace = d.ends_at !== d.read_only_at;
+    const dates = t(grace ? 'billing.end.datesGrace' : 'billing.end.dates', {
+        end,
+        readOnly,
+    });
+    const run = (action: typeof cancelSubscriptionAction) =>
+        start(async () => {
+            if (notify(await action())) router.refresh();
+        });
+
+    if (s.cancel_requested_at)
+        return (
+            <div
+                className="mt-1 grid max-w-2xl gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm"
+                data-testid="subscription-ending"
+            >
+                <p className="flex items-start gap-2 font-medium">
+                    <CalendarX
+                        className="mt-0.5 size-4 shrink-0 text-warning"
+                        aria-hidden
+                    />
+                    {t('billing.end.ending', { end })}
+                </p>
+                <p className="text-muted-foreground">
+                    {dates} {t('billing.end.data')}
+                </p>
+                {isOwner && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="justify-self-start"
+                        disabled={pending}
+                        onClick={() => run(resumeSubscriptionAction)}
+                        data-testid="subscription-resume"
+                    >
+                        {t('billing.end.undo')}
+                    </Button>
+                )}
+            </div>
+        );
+    if (!canManage && !isOwner) return null;
+    return (
+        <div className="grid max-w-2xl justify-items-start gap-2">
+            {s.status === 'trial' && (
+                <p className="text-xs text-muted-foreground">
+                    {t('billing.plan.stopTrial')}
+                </p>
+            )}
+            {isOwner ? (
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    className="-ml-2.5 text-muted-foreground"
+                    disabled={pending}
+                    data-testid="subscription-cancel"
+                    onClick={async () => {
+                        const ok = await ask({
+                            title: t('billing.end.title'),
+                            description: (
+                                <span
+                                    className="grid gap-2"
+                                    data-testid="subscription-cancel-facts"
+                                >
+                                    <span>
+                                        {t('billing.end.until', { end })}
+                                    </span>
+                                    <span>{dates}</span>
+                                    <span>{t('billing.end.data')}</span>
+                                    <span>{t('billing.end.back')}</span>
+                                </span>
+                            ),
+                            confirmLabel: t('billing.end.button'),
+                            cancelLabel: t('billing.end.keep'),
+                            destructive: true,
+                        });
+                        if (ok) run(cancelSubscriptionAction);
+                    }}
+                >
+                    {t('billing.end.button')}
+                </Button>
+            ) : (
+                <p className="text-xs text-muted-foreground">
+                    {t('billing.end.ownerOnly')}
+                </p>
+            )}
+        </div>
     );
 }
 

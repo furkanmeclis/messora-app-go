@@ -58,7 +58,7 @@ async function publicStatus(page: Page) {
     };
 }
 
-test('Today lists the tickets assigned to me and a calm system line', async ({
+test('Today lists the tickets assigned to me and no system problem', async ({
     page,
 }) => {
     // An open ticket of the default workspace, assigned to this admin.
@@ -93,11 +93,15 @@ test('Today lists the tickets assigned to me and a calm system line', async ({
         // The worker's and scheduler's checks may report a moment late.
         await expect(async () => {
             await page.reload();
-            const system = page.getByTestId('overview-system');
-            await expect(system).toBeVisible({ timeout: 2_000 });
-            await expect(system).not.toHaveAttribute('data-state', 'down', {
-                timeout: 1_000,
+            // The stack has no backup probe: that takes the calm line's place.
+            await expect(page.getByTestId('overview-setup')).toBeVisible({
+                timeout: 2_000,
             });
+            await expect(
+                page.locator(
+                    '[data-testid="overview-system"][data-state="down"]',
+                ),
+            ).toHaveCount(0, { timeout: 1_000 });
         }).toPass({ timeout: 90_000, intervals: [2_000, 5_000, 10_000] });
         await shoot(page, 'admin-today');
 

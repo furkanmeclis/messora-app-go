@@ -1,0 +1,11 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Aboneliğiniz iptal edildi{{else if eq .D.Stage "undone"}}Abonelik iptaliniz geri alındı{{else if eq .D.Stage "ended"}}Aboneliğiniz sona erdi{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}{{date .D.ReadOnlyAt}} tarihine kadar her şey çalışmaya devam eder.{{else if eq .D.Stage "undone"}}Aboneliğiniz eskisi gibi sürüyor.{{else if eq .D.Stage "ended"}}Çalışma alanınız salt okunur; verilerinizi hâlâ dışa aktarabilirsiniz.{{end}}{{end}}
+{{define "title"}}{{if eq .D.Stage "scheduled"}}Aboneliğiniz iptal edildi{{else if eq .D.Stage "undone"}}Abonelik iptaliniz geri alındı{{else if eq .D.Stage "ended"}}Aboneliğiniz sona erdi{{end}}{{end}}
+{{define "reason"}}Bu e-postayı, Messora aboneliğinizin fatura bildirimleri bu adrese gönderildiği için aldınız.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}{{with .C.TenantName}}{{.}} çalışma alanının{{else}}Çalışma alanınızın{{end}} aboneliği iptal edildi. Dönem sonuna kadar hiçbir şey değişmez; yenileme düzenlenmez ve kartınızdan ödeme alınmaz.{{else if eq .D.Stage "undone"}}{{with .C.TenantName}}{{.}} çalışma alanının{{else}}Çalışma alanınızın{{end}} abonelik iptali geri alındı. Abonelik, dönem sonunda her zamanki gibi yenilenir. Yenileme zamanı geldiyse proformasını faturalandırma sayfasında bulabilirsiniz.{{else if eq .D.Stage "ended"}}{{with .C.TenantName}}{{.}} çalışma alanının{{else}}Çalışma alanınızın{{end}} aboneliği, bir hesap sahibinin iptali üzerine sona erdi. Çalışma alanı artık salt okunur.{{end}}
+{{if eq .D.Stage "scheduled"}}{{template "rows" (rows "Dönem sonu" (datetime .D.EndsAt) "Salt okunur olacağı tarih" (datetime .D.ReadOnlyAt))}}{{end}}
+{{if eq .D.Stage "scheduled"}}Bu tarihten sonra çalışma alanı salt okunur olur: mesaj gönderimi, kampanyalar ve otomasyonlar durur. Verilerinizi en az 30 gün daha görüntüleyebilir ve dışa aktarabilirsiniz. O tarihe kadar iptali faturalandırma sayfasından geri alabilirsiniz.{{else if eq .D.Stage "ended"}}Verilerinizi en az 30 gün daha görüntüleyebilir ve dışa aktarabilirsiniz. Yeniden başlamak için bir plan seçmeniz yeterli.{{end}}
+
+Faturalandırma sayfasını aç:
+{{.D.BillingURL}}
+{{end}}

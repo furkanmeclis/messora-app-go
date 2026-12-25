@@ -774,6 +774,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// integrator and the marketing guard of every send path.
 	out.iys = iys.New(pool, iys.Options{Sealer: sealer, Plans: func() entitlements.Provider { return out.plans }, Runtime: rt,
 		PlatformTx: idsvc.PlatformTx, InvalidateRuntime: rt.Invalidate, WebhookBaseURL: cfg.Meta.WebhookBaseURL, Logger: log})
+	plat.SetAIReady(aiSvc.SystemAvailable)
 	plat.SetTenantIYS(out.iys.TenantState)
 	consent.SetMarketingGuard(out.iys)
 	iys.InstallObservers()

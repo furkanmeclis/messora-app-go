@@ -1,0 +1,11 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Su suscripción se ha cancelado{{else if eq .D.Stage "undone"}}Se ha anulado la cancelación{{else if eq .D.Stage "ended"}}Su suscripción ha terminado{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Todo sigue funcionando hasta el {{date .D.ReadOnlyAt}}.{{else if eq .D.Stage "undone"}}Su suscripción continúa como antes.{{else if eq .D.Stage "ended"}}Su espacio de trabajo está en solo lectura; todavía puede exportar sus datos.{{end}}{{end}}
+{{define "title"}}{{if eq .D.Stage "scheduled"}}Su suscripción se ha cancelado{{else if eq .D.Stage "undone"}}Se ha anulado la cancelación{{else if eq .D.Stage "ended"}}Su suscripción ha terminado{{end}}{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}La suscripción {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} se ha cancelado. No cambia nada hasta que termine el periodo; no se emite ninguna renovación ni se cobra en su tarjeta.{{else if eq .D.Stage "undone"}}Se ha anulado la cancelación de la suscripción {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}}. Se renueva como siempre al final del periodo. Si la renovación ya toca, encontrará su proforma en la página de facturación.{{else if eq .D.Stage "ended"}}La suscripción {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} ha terminado porque un propietario la canceló. El espacio de trabajo está ahora en solo lectura.{{end}}
+{{if eq .D.Stage "scheduled"}}{{template "rows" (rows "Fin del periodo" (datetime .D.EndsAt) "En solo lectura desde el" (datetime .D.ReadOnlyAt))}}{{end}}
+{{if eq .D.Stage "scheduled"}}A partir de entonces el espacio de trabajo queda en solo lectura: se detienen los envíos, las campañas y las automatizaciones. Podrá seguir consultando y exportando sus datos durante al menos 30 días. Hasta esa fecha puede anular la cancelación en la página de facturación.{{else if eq .D.Stage "ended"}}Podrá seguir consultando y exportando sus datos durante al menos 30 días. Para volver a empezar, solo tiene que elegir un plan.{{end}}
+
+Abrir la página de facturación:
+{{.D.BillingURL}}
+{{end}}

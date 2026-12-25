@@ -34,12 +34,14 @@ var (
 	errAdminExists   = apperr.Conflict("PLATFORM_ADMIN_EXISTS", "This account is already a platform admin")
 	errAdminDisabled = apperr.Conflict("PLATFORM_ADMIN_ACCOUNT_DISABLED", "This account is disabled. Enable it first.")
 	errAdminSelf     = apperr.Forbidden("SELF_MODIFICATION", "You cannot remove your own platform admin role")
+	errPermissionOwn = apperr.Forbidden("SELF_MODIFICATION", "You cannot change your own permission")
+	errNoPermission  = apperr.Forbidden("TWO_FACTOR_RESET_NOT_ALLOWED", "Only an admin who may reset two-factor sign-in gives or takes this permission")
 	errLastAdmin     = apperr.Conflict("LAST_PLATFORM_ADMIN", "The platform needs at least one active admin")
 )
 
 func adminAccountView(u db.ListPlatformAdminAccountsRow, self uuid.UUID) api.PlatformAdminAccount {
 	return api.PlatformAdminAccount{Id: u.ID, Email: u.Email, Name: u.Name, Status: api.PlatformAdminAccountStatus(u.Status),
-		MfaEnabled: u.TotpConfirmedAt != nil, LastLoginAt: u.LastLoginAt, AdminSince: u.PlatformAdminSince,
+		MfaEnabled: u.TotpConfirmedAt != nil, CanResetTwoFactor: u.PlatformMfaReset, LastLoginAt: u.LastLoginAt, AdminSince: u.PlatformAdminSince,
 		CreatedAt: u.CreatedAt, IsSelf: u.ID == self}
 }
 
@@ -169,4 +171,63 @@ func (s *Service) RevokeAdmin(ctx context.Context, admin *principal.Principal, i
 		return audit.Record(ctx, q, audit.Entry{Action: "platform.admin_revoke", EntityType: "user", EntityID: &id,
 			Changes: map[string]any{"email": u.Email, "is_platform_admin": []bool{true, false}, "sessions_ended": n, "reason": reason}})
 	})
+}
+
+// SetTwoFactorResetPermission lets the platform admin id reset people's
+// two-factor sign-in, or stops it. Only an admin who has the permission
+// gives or takes it, and never for themselves, so nobody widens what they
+// may do on their own.
+func (s *Service) SetTwoFactorResetPermission(ctx context.Context, admin *principal.Principal, id uuid.UUID, req api.SetTwoFactorResetPermissionRequest) (api.PlatformAdminAccount, error) {
+	if id == admin.ID {
+		return api.PlatformAdminAccount{}, errPermissionOwn
+	}
+	reason, err := adminReason(req.Reason)
+	if err != nil {
+		return api.PlatformAdminAccount{}, err
+	}
+	me, err := s.q.GetUserByID(pctx(ctx), admin.ID)
+	if err != nil {
+		return api.PlatformAdminAccount{}, err
+	}
+	if !me.PlatformMfaReset {
+		return api.PlatformAdminAccount{}, errNoPermission
+	}
+	if err := s.id.ConfirmPlatformStepUp(ctx, admin, &req.Code); err != nil {
+		return api.PlatformAdminAccount{}, err
+	}
+	err = s.tx(ctx, func(q *db.Queries) error {
+		ctx := pctx(ctx) // platform work
+		// The active admins first, in a fixed order (see RevokeAdmin): two
+		// admins taking it from each other cannot both succeed, so one
+		// always keeps it.
+		if _, err := q.LockActivePlatformAdmins(ctx); err != nil {
+			return err
+		}
+		me, err := q.GetUserForUpdate(ctx, admin.ID)
+		if err != nil {
+			return err
+		}
+		if me.Status != "active" || !me.IsPlatformAdmin || !me.PlatformMfaReset {
+			return errNoPermission
+		}
+		u, err := q.GetUserForUpdate(ctx, id)
+		if isNoRows(err) || (err == nil && !u.IsPlatformAdmin) {
+			return errAdminNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if u.PlatformMfaReset == req.Allowed {
+			return nil
+		}
+		if err := q.SetPlatformMFAReset(ctx, db.SetPlatformMFAResetParams{ID: id, Allowed: req.Allowed}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, audit.Entry{Action: "platform.admin_permission", EntityType: "user", EntityID: &id,
+			Changes: map[string]any{"email": u.Email, "can_reset_two_factor": []bool{u.PlatformMfaReset, req.Allowed}, "reason": reason}})
+	})
+	if err != nil {
+		return api.PlatformAdminAccount{}, err
+	}
+	return s.admin(ctx, admin.ID, id)
 }

@@ -78,6 +78,9 @@ func (s *Service) balanceChanged(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if !fire {
 		return nil
 	}
+	if err := s.warnLowCredit(ctx, tx, c, bal.Available, *th); err != nil {
+		return err
+	}
 	return webhooks.Emit(ctx, tx, webhooks.TypeCreditLow, func(*db.Queries) (any, error) {
 		return CreditLowData{Customer: refOf(c), Threshold: *th, Balance: balanceData(bal)}, nil
 	})
@@ -106,23 +109,39 @@ func (s *Service) Settings(ctx context.Context) (api.PartnerSettings, error) {
 	if noRows(err) {
 		return api.PartnerSettings{}, nil
 	}
-	return api.PartnerSettings{CreditLowThreshold: set.CreditLowThreshold}, err
+	return api.PartnerSettings{CreditLowThreshold: set.CreditLowThreshold, FailedAlertThreshold: set.FailedAlertThreshold}, err
 }
 
-// UpdateSettings stores the provider's defaults.
-func (s *Service) UpdateSettings(ctx context.Context, in api.PartnerSettings) (api.PartnerSettings, error) {
+// UpdateSettings stores the provider's defaults. A request without
+// failed_alert_threshold (an integration of before it existed) keeps it; 0
+// switches the warning off.
+func (s *Service) UpdateSettings(ctx context.Context, in api.UpdatePartnerSettings) (api.PartnerSettings, error) {
 	if t := in.CreditLowThreshold; t != nil && (*t < 1 || *t > MaxThreshold) {
 		return api.PartnerSettings{}, apperr.Validation("credit_low_threshold", "Between 1 and 1,000,000,000 credits, or null")
 	}
+	if t := in.FailedAlertThreshold; t != nil && (*t < 0 || *t > MaxFailedThreshold) {
+		return api.PartnerSettings{}, apperr.Validation("failed_alert_threshold", "Between 1 and 1,000,000 failed messages, or 0 for off")
+	}
 	var out api.PartnerSettings
 	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
-		set, err := q.UpsertPartnerSettings(ctx, in.CreditLowThreshold)
+		failed := in.FailedAlertThreshold
+		switch {
+		case failed == nil:
+			old, err := q.GetPartnerSettings(ctx)
+			if err != nil && !noRows(err) {
+				return err
+			}
+			failed = old.FailedAlertThreshold
+		case *failed == 0:
+			failed = nil
+		}
+		set, err := q.UpsertPartnerSettings(ctx, db.UpsertPartnerSettingsParams{CreditLowThreshold: in.CreditLowThreshold, FailedAlertThreshold: failed})
 		if err != nil {
 			return err
 		}
-		out.CreditLowThreshold = set.CreditLowThreshold
+		out.CreditLowThreshold, out.FailedAlertThreshold = set.CreditLowThreshold, set.FailedAlertThreshold
 		return audit.Record(ctx, q, audit.Entry{Action: "partner_settings.update", EntityType: "partner_settings",
-			Changes: map[string]any{"credit_low_threshold": set.CreditLowThreshold}})
+			Changes: map[string]any{"credit_low_threshold": set.CreditLowThreshold, "failed_alert_threshold": set.FailedAlertThreshold}})
 	})
 	return out, err
 }

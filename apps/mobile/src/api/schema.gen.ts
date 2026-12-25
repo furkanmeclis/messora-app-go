@@ -10493,6 +10493,11 @@ export interface components {
             name_tr: string;
             /** @description The subscription is read-only: sending, AI, automations and creating answer 402. */
             read_only: boolean;
+            /**
+             * Format: date-time
+             * @description The owner cancelled the subscription: the workspace is read-only from this time on.
+             */
+            subscription_ends_at?: string | null;
             subscription_status: components["schemas"]["SubscriptionStatus"];
             /** Format: date-time */
             trial_ends_at: string | null;

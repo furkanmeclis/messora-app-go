@@ -300,6 +300,16 @@ const admin = {
         removedTitle: 'Admin removed',
         removedBody:
             '{email} can no longer sign in here. Their open sessions were ended.',
+        canReset: 'May reset two-factor',
+        allowReset: 'Allow resets',
+        denyReset: 'Remove reset permission',
+        allowResetTitle: 'Let {email} reset two-factor sign-in?',
+        denyResetTitle: 'Stop {email} from resetting two-factor sign-in?',
+        resetPermissionBody:
+            'With this permission an admin can reset two-factor sign-in for users who lost their device. That of platform admins can never be reset.',
+        permissionSaved: 'Permission saved',
+        allowResetDone: '{email} can now reset two-factor sign-in of users.',
+        denyResetDone: '{email} can no longer reset two-factor sign-in.',
     },
     stepUp: {
         step: 'Step {n} of 2',

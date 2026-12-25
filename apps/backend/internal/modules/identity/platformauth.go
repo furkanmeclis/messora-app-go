@@ -154,7 +154,8 @@ func (s *Service) PlatformMe(ctx context.Context, p *principal.Principal) (api.P
 	if err != nil {
 		return api.PlatformMe{}, err
 	}
-	me := api.PlatformMe{Admin: platformAdminView(u), MfaRequired: u.TotpConfirmedAt == nil}
+	me := api.PlatformMe{Admin: platformAdminView(u), MfaRequired: u.TotpConfirmedAt == nil,
+		CanResetTwoFactor: u.PlatformMfaReset}
 	me.Session.Id, me.Session.ExpiresAt = p.SessionID, p.ExpiresAt
 	return me, nil
 }
@@ -293,6 +294,9 @@ func (s *Service) Bootstrap(ctx context.Context, req api.PlatformBootstrapReques
 		if err := q.SetPlatformAdmin(ctx, db.SetPlatformAdminParams{ID: u.ID, IsPlatformAdmin: true}); err != nil {
 			return err
 		}
+		if err := q.GiveFirstPlatformMFAReset(ctx, u.ID); err != nil {
+			return err
+		}
 		u.IsPlatformAdmin = true
 		if err := audit.Record(ctx, q, audit.Entry{Action: "platform.bootstrap", EntityType: "user", EntityID: &u.ID,
 			Actor: &principal.Principal{Kind: principal.KindUser, ID: u.ID, Email: u.Email}}); err != nil {
@@ -352,6 +356,9 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, email, name, password
 		}
 		id = u.ID
 		if err := q.SetPlatformAdmin(ctx, db.SetPlatformAdminParams{ID: u.ID, IsPlatformAdmin: true}); err != nil {
+			return err
+		}
+		if err := q.GiveFirstPlatformMFAReset(ctx, u.ID); err != nil {
 			return err
 		}
 		if err := q.DeletePlatformSetting(ctx, settingBootstrap); err != nil {

@@ -13,6 +13,52 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimPartnerFailedAlert = `-- name: ClaimPartnerFailedAlert :execrows
+UPDATE partner_settings SET failed_alerted_at = $1
+WHERE failed_alert_threshold IS NOT NULL AND (failed_alerted_at IS NULL OR failed_alerted_at <= $2)
+`
+
+type ClaimPartnerFailedAlertParams struct {
+	Now    *time.Time
+	Before *time.Time
+}
+
+// Takes the right to warn about failed sends: one transaction gets it, once
+// until @before has passed.
+func (q *Queries) ClaimPartnerFailedAlert(ctx context.Context, arg ClaimPartnerFailedAlertParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimPartnerFailedAlert, arg.Now, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const countFailedPartnerSends = `-- name: CountFailedPartnerSends :one
+SELECT count(*)::bigint FROM partner_messages
+WHERE tenant_id = app_tenant_id() AND created_at >= $1 AND 'failed' = ANY (events)
+`
+
+// The provider's sends since a time that failed.
+func (q *Queries) CountFailedPartnerSends(ctx context.Context, since time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, countFailedPartnerSends, since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countLowPartnerCustomers = `-- name: CountLowPartnerCustomers :one
+SELECT count(*)::bigint FROM partner_customers
+WHERE credit_low_notified AND NOT unlimited_credits AND status = 'active'
+`
+
+// The active customers whose credits are below their threshold.
+func (q *Queries) CountLowPartnerCustomers(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countLowPartnerCustomers)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countPartnerApplicationsByStatus = `-- name: CountPartnerApplicationsByStatus :many
 SELECT status, count(*) AS n FROM partner_applications GROUP BY status
 `
@@ -473,13 +519,19 @@ func (q *Queries) GetPartnerOptOut(ctx context.Context, arg GetPartnerOptOutPara
 }
 
 const getPartnerSettings = `-- name: GetPartnerSettings :one
-SELECT tenant_id, credit_low_threshold, updated_at FROM partner_settings
+SELECT tenant_id, credit_low_threshold, updated_at, failed_alert_threshold, failed_alerted_at FROM partner_settings
 `
 
 func (q *Queries) GetPartnerSettings(ctx context.Context) (PartnerSetting, error) {
 	row := q.db.QueryRow(ctx, getPartnerSettings)
 	var i PartnerSetting
-	err := row.Scan(&i.TenantID, &i.CreditLowThreshold, &i.UpdatedAt)
+	err := row.Scan(
+		&i.TenantID,
+		&i.CreditLowThreshold,
+		&i.UpdatedAt,
+		&i.FailedAlertThreshold,
+		&i.FailedAlertedAt,
+	)
 	return i, err
 }
 
@@ -2097,15 +2149,28 @@ func (q *Queries) UpdatePartnerCustomer(ctx context.Context, arg UpdatePartnerCu
 }
 
 const upsertPartnerSettings = `-- name: UpsertPartnerSettings :one
-INSERT INTO partner_settings (credit_low_threshold) VALUES ($1)
-ON CONFLICT (tenant_id) DO UPDATE SET credit_low_threshold = EXCLUDED.credit_low_threshold, updated_at = now()
-RETURNING tenant_id, credit_low_threshold, updated_at
+INSERT INTO partner_settings (credit_low_threshold, failed_alert_threshold)
+VALUES ($1, $2)
+ON CONFLICT (tenant_id) DO UPDATE SET credit_low_threshold = EXCLUDED.credit_low_threshold,
+    failed_alert_threshold = EXCLUDED.failed_alert_threshold, updated_at = now()
+RETURNING tenant_id, credit_low_threshold, updated_at, failed_alert_threshold, failed_alerted_at
 `
 
-func (q *Queries) UpsertPartnerSettings(ctx context.Context, creditLowThreshold *int64) (PartnerSetting, error) {
-	row := q.db.QueryRow(ctx, upsertPartnerSettings, creditLowThreshold)
+type UpsertPartnerSettingsParams struct {
+	CreditLowThreshold   *int64
+	FailedAlertThreshold *int64
+}
+
+func (q *Queries) UpsertPartnerSettings(ctx context.Context, arg UpsertPartnerSettingsParams) (PartnerSetting, error) {
+	row := q.db.QueryRow(ctx, upsertPartnerSettings, arg.CreditLowThreshold, arg.FailedAlertThreshold)
 	var i PartnerSetting
-	err := row.Scan(&i.TenantID, &i.CreditLowThreshold, &i.UpdatedAt)
+	err := row.Scan(
+		&i.TenantID,
+		&i.CreditLowThreshold,
+		&i.UpdatedAt,
+		&i.FailedAlertThreshold,
+		&i.FailedAlertedAt,
+	)
 	return i, err
 }
 

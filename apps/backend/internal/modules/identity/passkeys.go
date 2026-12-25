@@ -315,13 +315,13 @@ func (s *Service) RegisterPasskey(ctx context.Context, p *principal.Principal, r
 	if err != nil {
 		return api.Passkey{}, err
 	}
-	s.notifySignInMethodAdded(ctx, p, u, "Passkey · "+name)
+	s.notifySecurity(ctx, u, templates.AccountSecurityData{Event: templates.SecurityPasskeyAdded, Passkey: name})
 	return passkeyView(row), nil
 }
 
 // notifySignInMethodAdded sends the login_alert notice for a new way to
-// sign in (a passkey or a linked account).
-func (s *Service) notifySignInMethodAdded(ctx context.Context, p *principal.Principal, u db.User, method string) {
+// sign in (a linked account).
+func (s *Service) notifySignInMethodAdded(ctx context.Context, u db.User, method string) {
 	ip, ua := requestOrigin(ctx)
 	build := func(w workspace) templates.Data {
 		d := templates.LoginAlertData{Common: w.common(u.Name), At: s.now(), Added: method, IP: "-", SecureURL: w.link("/forgot-password")}
@@ -332,14 +332,6 @@ func (s *Service) notifySignInMethodAdded(ctx context.Context, p *principal.Prin
 			d.Device = deviceOf(*ua)
 		}
 		return d
-	}
-	if p != nil && p.Platform {
-		// The admin panel: Messora's own branding, links to the admin host.
-		w := workspace{Name: "Messora", URL: s.o.Hosts.AdminURL()}
-		d := build(w).(templates.LoginAlertData)
-		d.SecureURL = w.URL + "/login"
-		s.sendTo(ctx, w, u.Email, u.Locale, templates.LoginAlert, d)
-		return
 	}
 	s.sendToUser(ctx, tenant.ID(ctx), u, templates.LoginAlert, build)
 }
@@ -397,17 +389,28 @@ func (s *Service) DeletePasskey(ctx context.Context, p *principal.Principal, id 
 	} else if err := s.requireReauth(p); err != nil {
 		return err
 	}
-	return s.tx(ctx, func(q *db.Queries) error {
-		n, err := q.DeletePasskey(ctx, db.DeletePasskeyParams{ID: id, UserID: p.ID})
+	u, err := s.q.GetUserByID(ctx, p.ID)
+	if err != nil {
+		return err
+	}
+	name := ""
+	err = s.tx(ctx, func(q *db.Queries) error {
+		var err error
+		name, err = q.DeletePasskey(ctx, db.DeletePasskeyParams{ID: id, UserID: p.ID})
+		if isNoRows(err) {
+			return apperr.NotFound("Passkey not found")
+		}
 		if err != nil {
 			return err
-		}
-		if n == 0 {
-			return apperr.NotFound("Passkey not found")
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.passkey_delete", EntityType: "user", EntityID: uuidPtr(p.ID),
 			Changes: map[string]any{"passkey_id": id}})
 	})
+	if err != nil {
+		return err
+	}
+	s.notifySecurity(ctx, u, templates.AccountSecurityData{Event: templates.SecurityPasskeyRemoved, Passkey: name})
+	return nil
 }
 
 // ── Sign-in ────────────────────────────────────────────────────────────────

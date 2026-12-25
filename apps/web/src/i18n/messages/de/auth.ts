@@ -175,6 +175,7 @@ const auth: Messages['auth'] = {
             'Diese Adresse ist bereits bestätigt. Sie können sich anmelden.',
     },
     invite: {
+        code: 'Code (Authenticator-App oder Wiederherstellungscode)',
         metaTitle: 'Einladung annehmen',
         title: 'Messora beitreten',
         titleWorkspace: '{workspace} beitreten',
