@@ -8635,9 +8635,14 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         ConversationLastMessage: {
+            author?: components["schemas"]["UserRef"];
             body: string;
             /** @enum {string} */
             direction: "inbound" | "outbound";
+            /** @description Who sent it, as in Message.sent_by. */
+            sent_by?: string | null;
+            /** @description What created an outbound message, as in Message.source. */
+            source?: string;
             status: string;
             type: string;
         };

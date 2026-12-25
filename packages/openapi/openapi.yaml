@@ -24234,6 +24234,9 @@ components:
         type: { type: string }
         body: { type: string }
         status: { type: string }
+        source: { type: string, description: "What created an outbound message, as in Message.source." }
+        sent_by: { type: [string, "null"], description: "Who sent it, as in Message.sent_by." }
+        author: { $ref: "#/components/schemas/UserRef" }
     Conversation:
       example:
         id: 019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e

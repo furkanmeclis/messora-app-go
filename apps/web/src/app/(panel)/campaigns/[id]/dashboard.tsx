@@ -625,10 +625,15 @@ function Controls({
                     <StartForecast campaign={c} />
                 </ConfirmButton>
             )}
-            {c.status === 'draft' && perms.edit && perms.start && (
+            {editable && perms.edit && perms.start && (
                 <Button variant="outline" asChild>
                     <Link href={`/campaigns/${c.id}/edit?step=review`}>
-                        <CalendarClock /> {t('campaigns.wizard.schedule')}
+                        <CalendarClock />{' '}
+                        {t(
+                            c.status === 'scheduled'
+                                ? 'campaigns.dashboard.changeTime'
+                                : 'campaigns.wizard.schedule',
+                        )}
                     </Link>
                 </Button>
             )}

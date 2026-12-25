@@ -524,8 +524,11 @@ const targetLabel = (t: Translate, target: Target) =>
 function CheckResult({
     imp,
     mapping,
+    policy,
 }: {
     imp: ContactImport;
+    /** What becomes of people who are in the list already. */
+    policy: 'skip' | 'update';
     /** null while the mapping is incomplete. */
     mapping: string | null;
 }) {
@@ -592,10 +595,13 @@ function CheckResult({
                                                 'text-destructive',
                                         )}
                                     >
-                                        {t(`contacts.imports.check.${k}`, {
-                                            count: check[k],
-                                            formatted: number(check[k]),
-                                        })}
+                                        {t(
+                                            `contacts.imports.check.${k === 'existing' ? (policy === 'update' ? 'existingUpdate' : 'existingSkip') : k}`,
+                                            {
+                                                count: check[k],
+                                                formatted: number(check[k]),
+                                            },
+                                        )}
                                     </span>
                                 ),
                         )}
@@ -1052,6 +1058,7 @@ function MappingStep({
                 <CardFooter className="flex-col items-stretch gap-3">
                     <CheckResult
                         imp={imp}
+                        policy={policy}
                         mapping={
                             typeof mapped === 'string'
                                 ? null

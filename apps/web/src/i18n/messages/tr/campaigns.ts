@@ -188,6 +188,7 @@ const campaigns: Messages['campaigns'] = {
         sentNote:
             '“Gönderildi”, Meta’nın kabul ettiği mesajlardır. Meta’nın sonradan teslim edemedikleri hem “Gönderildi” hem “Başarısız” içinde sayılır.',
         unschedule: 'Taslağa al',
+        changeTime: 'Zamanı değiştir',
         unscheduleTitle: 'Zamanlama kaldırılsın mı?',
         unscheduleDescription:
             'Kampanya taslak olarak kalır ve kendiliğinden başlamaz. Dilediğiniz zaman yeniden zamanlayabilir ya da başlatabilirsiniz.',
@@ -373,6 +374,8 @@ const campaigns: Messages['campaigns'] = {
         savedScheduled:
             'Kaydedildi. Kampanya zamanlanmış durumda, {date} tarihinde gönderilecek.',
         resumed: 'Yarım kalan kampanyanız geri getirildi.',
+        keptHere:
+            'Yarım kalan kampanyanız bu sekmede saklandı. “Yeni kampanya” ile kaldığınız yerden devam edersiniz.',
         startOver: 'Baştan başla',
         draftSaved: 'Taslak kaydedildi.',
         noPhoneNumber: 'Bağlı telefon numarası yok',

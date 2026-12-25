@@ -57,7 +57,6 @@ const inbox: Messages['inbox'] = {
     list: {
         empty: 'Konuşma yok',
         emptyHint: 'Müşterilerinizden gelen mesajlar burada görünür.',
-        you: 'Siz: ',
         unread: '{count} okunmamış',
         assignedTo: 'Atanan: {name}',
         loadMore: 'Daha fazla yükle',

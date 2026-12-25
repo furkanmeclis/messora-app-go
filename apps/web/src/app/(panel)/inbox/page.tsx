@@ -211,6 +211,17 @@ export default async function InboxPage({
     }
     const t = await getT();
     const sp = await searchParams;
+    // "Open conversation" of a contact leads to the chat itself.
+    if (sp.contact && UUID.test(sp.contact)) {
+        const { data } = await api<Conversation[]>(
+            `/conversations?contact_id=${sp.contact}&limit=1`,
+        );
+        redirect(
+            data[0]
+                ? `/inbox?status=all&c=${data[0].id}`
+                : `/contacts/${sp.contact}`,
+        );
+    }
     const filters = parseInboxFilters(sp);
     const query = inboxApiQuery(filters);
     // Links in the page keep the UI's own parameters.

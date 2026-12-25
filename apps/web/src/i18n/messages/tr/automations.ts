@@ -873,6 +873,8 @@ const automations: Messages['automations'] = {
             'Bu çalışma, çalışmalar izlenmeye başlamadan önce başladı; yolu gösterilemiyor.',
         changed:
             'Otomasyon bu çalışmadan sonra değiştirildi; artık var olmayan adımlar gösterilmiyor.',
+        changedText:
+            'Otomasyon bu çalışmadan sonra değişti: akış bugünkü hâlini gösterir, gönderilen metin çalışma ayrıntısında yazar.',
         showAll: 'Tümünü göster',
         notReached: 'Çalışma bu adıma ulaşmadı.',
         stop: {

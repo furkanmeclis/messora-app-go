@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { mayLeave } from '@/components/unsaved-guard';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import {
@@ -1024,6 +1025,7 @@ function PaletteOption({
     onRun: (newTab: boolean) => void;
     onMore: () => void;
 }) {
+    const formatDateTime = useFormatDateTime();
     const p = row.payload;
     let Icon: LucideIcon;
     let title: React.ReactNode;
@@ -1045,7 +1047,13 @@ function PaletteOption({
                         ranges={p.hit.highlights.subtitle}
                     />
                 );
-            if (p.hit.status)
+            if (p.hit.type === 'messages' && p.hit.at)
+                badge = (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                        {formatDateTime(p.hit.at)}
+                    </span>
+                );
+            else if (p.hit.status)
                 badge = (
                     <span className="hidden shrink-0 rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">
                         {statusLabel(p.hit.status)}

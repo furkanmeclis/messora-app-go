@@ -57,7 +57,11 @@ func conversationToAPI(c db.ListConversationsRow, now time.Time, v Viewer, a Acc
 	}
 	if c.LastDirection != nil {
 		out.LastMessage = &api.ConversationLastMessage{Direction: api.ConversationLastMessageDirection(*c.LastDirection),
-			Type: deref(c.LastType), Body: preview(deref(c.LastBody)), Status: deref(c.LastStatus)}
+			Type: deref(c.LastType), Body: preview(deref(c.LastBody)), Status: deref(c.LastStatus),
+			Source: c.LastSource, SentBy: c.LastSentBy}
+		if c.LastAuthorID != nil && c.LastAuthorName != nil && writtenByPerson(*c.LastDirection, deref(c.LastSource), c.LastSentBy) {
+			out.LastMessage.Author = &api.UserRef{Id: *c.LastAuthorID, Name: *c.LastAuthorName}
+		}
 	}
 	if v.DeptMode {
 		if c.DepartmentID != nil {

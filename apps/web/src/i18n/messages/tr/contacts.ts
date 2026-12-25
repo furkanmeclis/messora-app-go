@@ -533,7 +533,8 @@ const contacts: Messages['contacts'] = {
         check: {
             running: 'Dosya kontrol ediliyor…',
             new: '{formatted} yeni kişi',
-            existing: '{formatted} kişi zaten kayıtlı',
+            existingSkip: '{formatted} kayıtlı kişi atlanacak',
+            existingUpdate: '{formatted} kayıtlı kişi güncellenecek',
             duplicates: '{formatted} satır dosyada tekrar ediyor',
             faulty: '{formatted} hatalı satır',
             line: '{line}. satır: {reason}',
@@ -596,6 +597,8 @@ const contacts: Messages['contacts'] = {
         keepHint: 'Hangi kaydın kalacağını seçin.',
         consequences:
             '{keep} adı ve numarasıyla kalır. {drop} kaydının mesajları, etiketleri, grupları ve notları ona taşınır; boş alanlar doldurulur, daha kısıtlayıcı olan izin geçerli olur. {drop} silinir. Bu işlem geri alınamaz.',
+        permissionLost:
+            'Pazarlama izni kaybolur: diğer kaydın izni bilinmediği için kalan kaydın izni de “Bilinmiyor” olur. İzin geçerliyse birleştirdikten sonra yeniden kaydedin.',
         otherNumber:
             'Mesajlar yalnızca {phone} numarasına gider. {other} kişide görünmez ve oraya yazamazsınız; o numaradan yazarsa mesajı yine bu kişiye gelir.',
     },

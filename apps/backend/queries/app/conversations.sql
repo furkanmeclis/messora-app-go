@@ -67,13 +67,14 @@ SELECT * FROM conversations WHERE id = @id;
 -- name: GetConversationRow :one
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
 LEFT JOIN users u ON u.id = c.assignee_id
 LEFT JOIN departments d ON d.id = c.department_id
 WHERE c.id = @id;
@@ -82,13 +83,14 @@ WHERE c.id = @id;
 -- What the viewer may read: the one visibility rule (migration 00183).
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
 LEFT JOIN users u ON u.id = c.assignee_id
 LEFT JOIN departments d ON d.id = c.department_id
 WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
@@ -134,13 +136,14 @@ LIMIT @lim;
 -- longest wait first. Same columns, same filters.
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
 LEFT JOIN users u ON u.id = c.assignee_id
 LEFT JOIN departments d ON d.id = c.department_id
 WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid

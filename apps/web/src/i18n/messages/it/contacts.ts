@@ -555,7 +555,8 @@ const contacts: Messages['contacts'] = {
         check: {
             running: 'Controllo del file…',
             new: '{formatted} nuovo contatto|{formatted} nuovi contatti',
-            existing: '{formatted} già salvati',
+            existingSkip: '{formatted} già salvati: saltati',
+            existingUpdate: '{formatted} già salvati: aggiornati',
             duplicates: '{formatted} doppi nel file',
             faulty: '{formatted} riga errata|{formatted} righe errate',
             line: 'Riga {line}: {reason}',
@@ -620,6 +621,8 @@ const contacts: Messages['contacts'] = {
         keepHint: 'Scelga il contatto che resta.',
         consequences:
             '{keep} resta, con nome e numero. Messaggi, tag, gruppi e note di {drop} vengono spostati lì; i campi vuoti vengono completati e vale il consenso più restrittivo. {drop} viene eliminato. L’operazione non può essere annullata.',
+        permissionLost:
+            'Il consenso marketing va perso: quello dell’altra scheda è sconosciuto, quindi anche quello della scheda che resta diventa “Sconosciuto”. Se è valido, lo registri di nuovo dopo l’unione.',
         otherNumber:
             'I messaggi vanno solo al {phone}. Il {other} non viene più mostrato e non può più scrivergli; ciò che arriva da lì resta in questo contatto.',
     },

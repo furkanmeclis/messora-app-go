@@ -7270,12 +7270,22 @@ components:
       type: object
     ConversationLastMessage:
       properties:
+        author:
+          $ref: '#/components/schemas/UserRef'
         body:
           type: string
         direction:
           enum:
             - inbound
             - outbound
+          type: string
+        sent_by:
+          description: Who sent it, as in Message.sent_by.
+          type:
+            - string
+            - "null"
+        source:
+          description: What created an outbound message, as in Message.source.
           type: string
         status:
           type: string

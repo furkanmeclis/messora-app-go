@@ -191,6 +191,7 @@ const campaigns: Messages['campaigns'] = {
         sentNote:
             '« Envoyés » correspond à ce que Meta a accepté. Un message que Meta n’a ensuite pas pu distribuer compte dans « Envoyés » et dans « En échec ».',
         unschedule: 'Remettre en brouillon',
+        changeTime: 'Modifier l’heure',
         unscheduleTitle: 'Retirer la programmation ?',
         unscheduleDescription:
             'La campagne reste en brouillon et ne démarre pas d’elle-même. Vous pouvez la reprogrammer ou la démarrer à tout moment.',
@@ -380,6 +381,8 @@ const campaigns: Messages['campaigns'] = {
         savedScheduled:
             'Enregistré. La campagne reste programmée et partira le {date}.',
         resumed: 'Votre campagne inachevée a été restaurée.',
+        keptHere:
+            'Votre campagne inachevée est conservée dans cet onglet. « Nouvelle campagne » vous y ramène.',
         startOver: 'Recommencer',
         draftSaved: 'Brouillon enregistré.',
         noPhoneNumber: 'Aucun numéro connecté',

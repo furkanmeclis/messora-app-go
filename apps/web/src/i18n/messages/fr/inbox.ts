@@ -58,7 +58,6 @@ const inbox: Messages['inbox'] = {
     list: {
         empty: 'Aucune conversation',
         emptyHint: 'Les messages de vos clients apparaissent ici.',
-        you: 'Vous : ',
         unread: '{count} non lus',
         assignedTo: 'Attribuée à {name}',
         loadMore: 'Charger plus',

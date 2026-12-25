@@ -19650,6 +19650,11 @@ export interface components {
             type: string;
             body: string;
             status: string;
+            /** @description What created an outbound message, as in Message.source. */
+            source?: string;
+            /** @description Who sent it, as in Message.sent_by. */
+            sent_by?: string | null;
+            author?: components['schemas']['UserRef'];
         };
         /**
          * @example {

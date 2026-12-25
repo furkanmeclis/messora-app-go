@@ -19,6 +19,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"golang.org/x/text/encoding/charmap"
+
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
@@ -88,6 +90,55 @@ func (s *ImportStore) putFile(ctx context.Context, key, path string) error {
 
 func newKey(ctx context.Context, kind string) (string, error) {
 	return storage.Key(storage.TenantKey(ctx), kind, "csv")
+}
+
+// turkishToUTF8 rewrites a file in the Windows encoding of Turkish Excel
+// ("CSV (comma separated)") as UTF-8. A UTF-8 file with a few faulty rows
+// stays as it is: those rows are reported.
+func turkishToUTF8(path string) error {
+	src, err := os.Open(path) //nolint:gosec // the service's own scratch file
+	if err != nil {
+		return err
+	}
+	defer func() { _ = src.Close() }()
+	good, bad := 0, 0
+	br := bufio.NewReader(src)
+	for {
+		r, n, err := br.ReadRune()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		switch {
+		case r == 0:
+			return nil // not text in either encoding
+		case r == utf8.RuneError && n == 1:
+			bad++
+		case n > 1:
+			good++
+		}
+	}
+	if bad <= good {
+		return nil
+	}
+	if _, err := src.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	out, err := os.Create(path + ".utf8") //nolint:gosec // beside the scratch file
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(out.Name()) }()
+	_, err = io.Copy(out, charmap.Windows1254.NewDecoder().Reader(src))
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(out.Name(), path)
 }
 
 // newCSVReader detects the delimiter (comma, semicolon or tab, as exported
@@ -160,6 +211,8 @@ func (s *Service) Upload(ctx context.Context, filename string, body io.Reader, a
 		csvPath = src + ".csv"
 		defer func() { _ = os.Remove(csvPath) }()
 		err = s.imp.convertXLSX(src, csvPath)
+	} else if err == nil {
+		err = turkishToUTF8(src)
 	}
 	if err != nil {
 		return db.ContactImport{}, err

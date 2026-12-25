@@ -379,7 +379,7 @@ export function contextActions(
             if (inbox)
                 out.push({
                     key: 'openConversation',
-                    href: `/inbox?status=all&q=${encodeURIComponent(phone || hit.title)}`,
+                    href: `/inbox?contact=${encodeURIComponent(hit.id)}`,
                 });
             if (has('campaigns.create'))
                 out.push({

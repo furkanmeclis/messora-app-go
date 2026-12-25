@@ -57,7 +57,6 @@ const inbox: Messages['inbox'] = {
     list: {
         empty: 'Keine Unterhaltungen',
         emptyHint: 'Nachrichten Ihrer Kunden erscheinen hier.',
-        you: 'Sie: ',
         unread: '{count} ungelesen',
         assignedTo: 'Zugewiesen an {name}',
         loadMore: 'Mehr laden',

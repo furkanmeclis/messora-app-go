@@ -1,7 +1,12 @@
 import type { MessageKey, Translate } from '../i18n/translate.ts';
 import type { InboxMessage } from './types.ts';
 
-type Written = Pick<InboxMessage, 'source' | 'sent_by' | 'author'>;
+/** The conversation list and the activity give plain words for these. */
+type Written = {
+    source?: string;
+    sent_by?: string | null;
+    author?: InboxMessage['author'];
+};
 
 /** Who wrote one of our messages: a person, or what sent it by itself. */
 export type Sender =

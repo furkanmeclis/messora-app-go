@@ -339,14 +339,19 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	return rows, x, err
 }
 
+// writtenByPerson reports whether a member (or their API key) wrote it.
+func writtenByPerson(direction, source string, sentBy *string) bool {
+	return direction == "outbound" && (source == "panel" || source == "api") &&
+		(sentBy == nil || *sentBy == activity.ActorUser)
+}
+
 // authors names the people who wrote messages themselves, by message. What a
 // campaign, an automation or the AI wrote has no author, whoever set it up.
 func (s *Service) authors(ctx context.Context, rows []db.Message) (map[uuid.UUID]api.UserRef, error) {
 	of := map[uuid.UUID]uuid.UUID{}
 	var ids []uuid.UUID
 	for _, m := range rows {
-		if m.CreatedBy == nil || m.Direction != "outbound" || (m.Source != "panel" && m.Source != "api") ||
-			(m.SentBy != nil && *m.SentBy != activity.ActorUser) {
+		if m.CreatedBy == nil || !writtenByPerson(m.Direction, m.Source, m.SentBy) {
 			continue
 		}
 		of[m.ID] = *m.CreatedBy

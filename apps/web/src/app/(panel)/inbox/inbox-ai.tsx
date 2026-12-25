@@ -30,6 +30,7 @@ import {
 import { aiExtensionText, collapseExtensionErrors } from '@/lib/ai-extension';
 import { lookupText } from '@/lib/ai-lookup';
 import { formatTime } from '@/lib/format';
+import { senderName, senderOf } from '@/lib/sender';
 import { matchMentions, mentionQuery } from '@/lib/mentions';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
@@ -556,6 +557,13 @@ export function aiDetail(
 }
 
 /** A readable line for one timeline item. */
+/** The name the automation editor gives a step. */
+function stepLabel(t: Translate, action: string): string {
+    const key = `automations.steps.${action}.label`;
+    const label = t(key as MessageKey);
+    return label === key ? action : label;
+}
+
 export function activityText(t: Translate, a: ConversationActivity): string {
     const d = a.data ?? {};
     const k = 'inbox.ai.activity.';
@@ -671,7 +679,7 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             });
         case 'message_sent':
             return t('inbox.ai.activity.message_sent', {
-                source: str(d.source),
+                source: senderName(t, senderOf({ source: str(d.source) }, '')),
             });
         case 'message_failed':
             return t('inbox.ai.activity.message_failed', {
@@ -913,7 +921,7 @@ export function AutomationRuns({
                                     count: r.steps_done,
                                 })}
                                 {r.last_action
-                                    ? ` · ${t('inbox.ai.run.last', { action: r.last_action })}`
+                                    ? ` · ${t('inbox.ai.run.last', { action: stepLabel(t, r.last_action) })}`
                                     : ''}
                             </p>
                             <p className="text-xs text-muted-foreground">

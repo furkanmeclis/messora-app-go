@@ -894,6 +894,8 @@ const automations: Messages['automations'] = {
             'Diese Ausführung startete, bevor Ausführungen aufgezeichnet wurden, daher kann ihr Weg nicht angezeigt werden.',
         changed:
             'Die Automatisierung wurde nach dieser Ausführung geändert; durchlaufene Schritte, die nicht mehr existieren, werden nicht angezeigt.',
+        changedText:
+            'Die Automatisierung wurde nach diesem Lauf geändert: Der Ablauf zeigt den heutigen Stand, der gesendete Text steht in den Details.',
         showAll: 'Alle anzeigen',
         notReached: 'Die Ausführung hat diesen Schritt nicht erreicht.',
         stop: { failed: 'Fehlgeschlagen', waiting: 'Wartet', running: 'Läuft' },

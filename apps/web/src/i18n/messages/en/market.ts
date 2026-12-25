@@ -203,6 +203,7 @@ const market = {
         confirm: 'Install',
         done: '{name} installed.',
         afterTitle: 'Installed',
+        afterAutomations: 'The automations stay off until you switch them on.',
         afterTemplates:
             'The WhatsApp templates are drafts: open each one, check it and submit it to Meta yourself. The automations are disabled until you switch them on.',
         language: 'Content language',

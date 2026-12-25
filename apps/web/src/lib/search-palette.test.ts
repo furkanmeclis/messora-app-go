@@ -230,7 +230,7 @@ test('contextual actions follow the hit type and the permissions', () => {
             'openNewTab',
         ],
     );
-    assert.equal(all[1]?.href, '/inbox?status=all&q=%2B905551234567');
+    assert.equal(all[1]?.href, '/inbox?contact=11111111-1111-4111-8111-111111111111');
     assert.equal(all[2]?.href, `/campaigns/new?contacts=${contact.id}`);
     assert.equal(all[3]?.copy, '+905551234567');
     assert.deepEqual(

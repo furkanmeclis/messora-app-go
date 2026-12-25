@@ -862,6 +862,8 @@ const automations = {
             'This run started before runs were traced, so its path cannot be shown.',
         changed:
             'The automation was changed after this run; steps it went through that no longer exist are not shown.',
+        changedText:
+            'The automation changed after this run: the flow shows it as it is today, the run’s details have the text that was sent.',
         showAll: 'Show all',
         notReached: 'The run did not reach this step.',
         stop: { failed: 'Failed', waiting: 'Waiting', running: 'Running' },

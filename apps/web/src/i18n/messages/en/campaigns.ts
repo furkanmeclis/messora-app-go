@@ -184,6 +184,7 @@ const campaigns = {
         sentNote:
             '“Sent” is what Meta accepted. A message Meta could not deliver afterwards counts under both “Sent” and “Failed”.',
         unschedule: 'Back to draft',
+        changeTime: 'Change the time',
         unscheduleTitle: 'Remove the schedule?',
         unscheduleDescription:
             'The campaign stays as a draft and does not start by itself. You can schedule or start it again at any time.',
@@ -369,6 +370,8 @@ const campaigns = {
         savedScheduled:
             'Saved. The campaign is still scheduled and goes out on {date}.',
         resumed: 'Your unfinished campaign was restored.',
+        keptHere:
+            'Your unfinished campaign is kept in this tab. “New campaign” takes you back to it.',
         startOver: 'Start over',
         draftSaved: 'Draft saved.',
         noPhoneNumber: 'No phone number connected',

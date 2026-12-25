@@ -189,6 +189,7 @@ const campaigns: Messages['campaigns'] = {
         sentNote:
             '“Inviati” è ciò che Meta ha accettato. Un messaggio che Meta non è poi riuscita a consegnare conta sia in “Inviati” sia in “Non riusciti”.',
         unschedule: 'Riporta in bozza',
+        changeTime: 'Cambia orario',
         unscheduleTitle: 'Rimuovere la programmazione?',
         unscheduleDescription:
             'La campagna resta in bozza e non si avvia da sola. Può riprogrammarla o avviarla in qualsiasi momento.',
@@ -377,6 +378,8 @@ const campaigns: Messages['campaigns'] = {
         savedScheduled:
             'Salvato. La campagna resta programmata e partirà il {date}.',
         resumed: 'La sua campagna incompleta è stata ripristinata.',
+        keptHere:
+            'La sua campagna incompleta resta in questa scheda. Con “Nuova campagna” riprende da dove era.',
         startOver: 'Ricomincia',
         draftSaved: 'Bozza salvata.',
         noPhoneNumber: 'Nessun numero di telefono collegato',

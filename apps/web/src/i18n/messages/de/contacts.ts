@@ -561,7 +561,8 @@ const contacts: Messages['contacts'] = {
         check: {
             running: 'Datei wird geprüft…',
             new: '{formatted} neuer Kontakt|{formatted} neue Kontakte',
-            existing: '{formatted} bereits gespeichert',
+            existingSkip: '{formatted} bereits gespeichert: übersprungen',
+            existingUpdate: '{formatted} bereits gespeichert: aktualisiert',
             duplicates: '{formatted} doppelt in der Datei',
             faulty: '{formatted} fehlerhafte Zeile|{formatted} fehlerhafte Zeilen',
             line: 'Zeile {line}: {reason}',
@@ -626,6 +627,8 @@ const contacts: Messages['contacts'] = {
         keepHint: 'Wählen Sie den Kontakt, der bleibt.',
         consequences:
             '{keep} bleibt mit Name und Nummer. Nachrichten, Tags, Gruppen und Notizen von {drop} werden dorthin verschoben; leere Felder werden ergänzt und die strengere Einwilligung gilt. {drop} wird gelöscht. Das lässt sich nicht rückgängig machen.',
+        permissionLost:
+            'Die Marketing-Einwilligung geht verloren: Die des anderen Kontakts ist unbekannt, daher wird auch die des verbleibenden „Unbekannt“. Ist sie gültig, tragen Sie sie nach dem Zusammenführen erneut ein.',
         otherNumber:
             'Nachrichten gehen nur an {phone}. {other} wird nicht mehr angezeigt und Sie können nicht mehr dorthin schreiben; was von dort kommt, landet weiter bei diesem Kontakt.',
     },

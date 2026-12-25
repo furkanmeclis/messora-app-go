@@ -893,6 +893,8 @@ const automations: Messages['automations'] = {
             'Questa esecuzione è iniziata prima che le esecuzioni venissero tracciate, quindi il suo percorso non può essere mostrato.',
         changed:
             'L’automazione è stata modificata dopo questa esecuzione; i passaggi attraversati che non esistono più non vengono mostrati.',
+        changedText:
+            'L’automazione è cambiata dopo questa esecuzione: lo schema mostra lo stato di oggi, il testo inviato è nei dettagli.',
         showAll: 'Mostra tutto',
         notReached: 'L’esecuzione non ha raggiunto questo passaggio.',
         stop: {

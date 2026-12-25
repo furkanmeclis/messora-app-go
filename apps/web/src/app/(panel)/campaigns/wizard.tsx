@@ -73,6 +73,7 @@ import {
 import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
+import { cn } from '@/lib/utils';
 import { changedFields } from '@/lib/changed-fields';
 import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
 import { contactLabel } from '@/lib/contact-label';
@@ -398,7 +399,6 @@ function Wizard({
     });
     /** What is stored (or was opened): leaving with other values asks. */
     const [clean, setClean] = useState(() => JSON.stringify(s));
-    useUnsaved(JSON.stringify(s) !== clean);
     /** A campaign begun in this tab and left before it was saved. */
     const [resumed, setResumed] = useState(false);
     const [step, setStep] = useState(startAtReview ? STEPS.length - 1 : 0);
@@ -406,6 +406,32 @@ function Wizard({
     /** The state this page shows: a colleague's newer one is not started. */
     const [seen, setSeen] = useState(campaign?.updated_at);
     const scheduled = campaign?.status === 'scheduled';
+    // A new campaign is kept in the tab, so only an existing one asks.
+    const dirty = JSON.stringify(s) !== clean;
+    const kept = !savedId && dirty;
+    useUnsaved(!!savedId && dirty);
+    const keptNow = useRef(false);
+    useEffect(() => {
+        keptNow.current = kept;
+        if (!kept) return;
+        const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+        window.addEventListener('beforeunload', ask);
+        return () => window.removeEventListener('beforeunload', ask);
+    }, [kept]);
+    useEffect(
+        () => () => {
+            if (keptNow.current) toast.info(t('campaigns.wizard.keptHere'));
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on leaving the page
+        [],
+    );
+    // "Change the time" leads to the time, not to the top of the check.
+    useEffect(() => {
+        if (startAtReview)
+            document
+                .getElementById('cw-at')
+                ?.scrollIntoView({ block: 'center' });
+    }, [startAtReview]);
     const preset =
         !!campaign ||
         !!initialTemplate ||
@@ -414,18 +440,21 @@ function Wizard({
         !!initialAudience;
     useEffect(() => {
         if (preset) return;
-        const kept = readCampaignDraft<State>(data.memberId);
-        if (!kept) return;
+        const found = readCampaignDraft<State & { step: number }>(
+            data.memberId,
+        );
+        if (!found) return;
+        const { step: at = 0, ...values } = found;
         /* eslint-disable react-hooks/set-state-in-effect -- the tab's storage is not there while rendering on the server */
-        setS((v) => ({ ...v, ...kept }));
+        setS((v) => ({ ...v, ...values }));
+        setStep(at);
         setResumed(true);
         /* eslint-enable react-hooks/set-state-in-effect */
     }, [preset, data.memberId]);
     useEffect(() => {
         if (savedId) return;
-        const now = JSON.stringify(s);
-        if (now !== clean) writeCampaignDraft(data.memberId, s);
-    }, [s, clean, savedId, data.memberId]);
+        if (dirty) writeCampaignDraft(data.memberId, { ...s, step });
+    }, [s, step, dirty, savedId, data.memberId]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<Failure | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
@@ -1822,17 +1851,18 @@ function Wizard({
                                                     set('scheduledAt', v)
                                                 }
                                             />
-                                            {isNight(s.scheduledAt) && (
-                                                <p
-                                                    role="status"
-                                                    className="text-warning-foreground text-sm"
-                                                    data-testid="night-hint"
-                                                >
-                                                    {t(
-                                                        'campaigns.wizard.night',
-                                                    )}
-                                                </p>
-                                            )}
+                                            {/* Keeps its place: the open picker must not
+                                                move under the pointer. */}
+                                            <p
+                                                role="status"
+                                                className={cn(
+                                                    'text-warning-foreground text-sm',
+                                                    !isNight(s.scheduledAt) &&
+                                                        'invisible',
+                                                )}
+                                            >
+                                                {t('campaigns.wizard.night')}
+                                            </p>
                                             {err('scheduled_at') ?? (
                                                 <FieldDescription>
                                                     {t(
@@ -1895,7 +1925,11 @@ function Wizard({
                         <>
                             <Button
                                 type="button"
-                                variant="outline"
+                                variant={
+                                    scheduled && s.when === 'schedule'
+                                        ? 'default'
+                                        : 'outline'
+                                }
                                 onClick={saveDraft}
                                 disabled={pending}
                             >
@@ -1906,35 +1940,41 @@ function Wizard({
                                         : 'campaigns.wizard.saveDraft',
                                 )}
                             </Button>
-                            {data.canStart && (
-                                <Button
-                                    type="button"
-                                    disabled={pending}
-                                    onClick={() => {
-                                        const e = validateStep(4);
-                                        setErrors(e);
-                                        if (Object.keys(e).length > 0) {
-                                            // It may be above the visible part.
-                                            requestAnimationFrame(() =>
-                                                document
-                                                    .querySelector(
-                                                        '[id^="cw-"][role="alert"]',
-                                                    )
-                                                    ?.scrollIntoView({
-                                                        block: 'center',
-                                                    }),
-                                            );
-                                            return;
-                                        }
-                                        setConfirmOpen(true);
-                                    }}
-                                >
-                                    {pending && <Spinner />}
-                                    {s.when === 'schedule'
-                                        ? t('campaigns.wizard.scheduleCampaign')
-                                        : t('campaigns.wizard.startCampaign')}
-                                </Button>
-                            )}
+                            {/* Saving a planned campaign keeps its time too. */}
+                            {data.canStart &&
+                                !(scheduled && s.when === 'schedule') && (
+                                    <Button
+                                        type="button"
+                                        disabled={pending}
+                                        onClick={() => {
+                                            const e = validateStep(4);
+                                            setErrors(e);
+                                            if (Object.keys(e).length > 0) {
+                                                // It may be above the visible part.
+                                                requestAnimationFrame(() =>
+                                                    document
+                                                        .querySelector(
+                                                            '[id^="cw-"][role="alert"]',
+                                                        )
+                                                        ?.scrollIntoView({
+                                                            block: 'center',
+                                                        }),
+                                                );
+                                                return;
+                                            }
+                                            setConfirmOpen(true);
+                                        }}
+                                    >
+                                        {pending && <Spinner />}
+                                        {s.when === 'schedule'
+                                            ? t(
+                                                  'campaigns.wizard.scheduleCampaign',
+                                              )
+                                            : t(
+                                                  'campaigns.wizard.startCampaign',
+                                              )}
+                                    </Button>
+                                )}
                         </>
                     )}
                 </div>

@@ -892,6 +892,8 @@ const automations: Messages['automations'] = {
             'Esta ejecución empezó antes de que se registraran los recorridos, así que no se puede mostrar.',
         changed:
             'La automatización se modificó después de esta ejecución; no se muestran los pasos recorridos que ya no existen.',
+        changedText:
+            'La automatización cambió después de esta ejecución: el flujo muestra su estado actual; el texto enviado está en los detalles.',
         showAll: 'Mostrar todo',
         notReached: 'La ejecución no llegó a este paso.',
         stop: {

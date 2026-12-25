@@ -126,13 +126,14 @@ func (q *Queries) GetConversationByThread(ctx context.Context, arg GetConversati
 const getConversationRow = `-- name: GetConversationRow :one
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
 LEFT JOIN users u ON u.id = c.assignee_id
 LEFT JOIN departments d ON d.id = c.department_id
 WHERE c.id = $1
@@ -185,6 +186,10 @@ type GetConversationRowRow struct {
 	LastType           *string
 	LastBody           *string
 	LastStatus         *string
+	LastSource         *string
+	LastSentBy         *string
+	LastAuthorID       *uuid.UUID
+	LastAuthorName     *string
 	AssigneeName       *string
 	DepartmentName     *string
 	DepartmentCode     *string
@@ -240,6 +245,10 @@ func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConv
 		&i.LastType,
 		&i.LastBody,
 		&i.LastStatus,
+		&i.LastSource,
+		&i.LastSentBy,
+		&i.LastAuthorID,
+		&i.LastAuthorName,
 		&i.AssigneeName,
 		&i.DepartmentName,
 		&i.DepartmentCode,
@@ -465,13 +474,14 @@ func (q *Queries) ListConversationEvents(ctx context.Context, arg ListConversati
 const listConversations = `-- name: ListConversations :many
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
 LEFT JOIN users u ON u.id = c.assignee_id
 LEFT JOIN departments d ON d.id = c.department_id
 WHERE ($1::bool OR c.assignee_id = $2::uuid
@@ -587,6 +597,10 @@ type ListConversationsRow struct {
 	LastType           *string
 	LastBody           *string
 	LastStatus         *string
+	LastSource         *string
+	LastSentBy         *string
+	LastAuthorID       *uuid.UUID
+	LastAuthorName     *string
 	AssigneeName       *string
 	DepartmentName     *string
 	DepartmentCode     *string
@@ -674,6 +688,10 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.LastType,
 			&i.LastBody,
 			&i.LastStatus,
+			&i.LastSource,
+			&i.LastSentBy,
+			&i.LastAuthorID,
+			&i.LastAuthorName,
 			&i.AssigneeName,
 			&i.DepartmentName,
 			&i.DepartmentCode,
@@ -1031,13 +1049,14 @@ func (q *Queries) ListThreadMessages(ctx context.Context, arg ListThreadMessages
 const listWaitingConversations = `-- name: ListWaitingConversations :many
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
 LEFT JOIN users u ON u.id = c.assignee_id
 LEFT JOIN departments d ON d.id = c.department_id
 WHERE ($1::bool OR c.assignee_id = $2::uuid
@@ -1154,6 +1173,10 @@ type ListWaitingConversationsRow struct {
 	LastType           *string
 	LastBody           *string
 	LastStatus         *string
+	LastSource         *string
+	LastSentBy         *string
+	LastAuthorID       *uuid.UUID
+	LastAuthorName     *string
 	AssigneeName       *string
 	DepartmentName     *string
 	DepartmentCode     *string
@@ -1242,6 +1265,10 @@ func (q *Queries) ListWaitingConversations(ctx context.Context, arg ListWaitingC
 			&i.LastType,
 			&i.LastBody,
 			&i.LastStatus,
+			&i.LastSource,
+			&i.LastSentBy,
+			&i.LastAuthorID,
+			&i.LastAuthorName,
 			&i.AssigneeName,
 			&i.DepartmentName,
 			&i.DepartmentCode,

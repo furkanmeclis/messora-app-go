@@ -189,6 +189,7 @@ const campaigns: Messages['campaigns'] = {
         sentNote:
             '„Gesendet“ ist, was Meta angenommen hat. Konnte Meta eine Nachricht danach nicht zustellen, zählt sie bei „Gesendet“ und bei „Fehlgeschlagen“.',
         unschedule: 'Zurück zum Entwurf',
+        changeTime: 'Zeit ändern',
         unscheduleTitle: 'Planung entfernen?',
         unscheduleDescription:
             'Die Kampagne bleibt als Entwurf erhalten und startet nicht von selbst. Sie können sie jederzeit neu planen oder starten.',
@@ -377,6 +378,8 @@ const campaigns: Messages['campaigns'] = {
         savedScheduled:
             'Gespeichert. Die Kampagne bleibt geplant und wird am {date} gesendet.',
         resumed: 'Ihre angefangene Kampagne wurde wiederhergestellt.',
+        keptHere:
+            'Ihre angefangene Kampagne bleibt in diesem Tab erhalten. Über „Neue Kampagne“ machen Sie weiter.',
         startOver: 'Neu beginnen',
         draftSaved: 'Entwurf gespeichert.',
         noPhoneNumber: 'Keine Telefonnummer verbunden',

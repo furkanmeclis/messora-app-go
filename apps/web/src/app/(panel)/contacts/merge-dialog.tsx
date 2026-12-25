@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
+import { statusTone } from '@/lib/consent';
 import { contactAddress } from '@/lib/contact-label';
 import type { Contact } from '@/lib/types';
 import {
@@ -26,6 +27,7 @@ import {
     loadContactsAction,
     mergeContactsAction,
 } from './actions';
+import { ConsentBadge } from './consent-badges';
 import { FormButtons } from './form-buttons';
 import { contactName } from './shared';
 
@@ -46,6 +48,12 @@ function ContactChoice({ contact }: { contact: Contact }) {
             <span className="block text-xs text-muted-foreground">
                 {t('contacts.detail.lastInbound')}:{' '}
                 {formatDateTime(contact.last_inbound_at)}
+            </span>
+            <span className="mt-1 block">
+                <ConsentBadge
+                    category="marketing"
+                    status={contact.consent.marketing.status}
+                />
             </span>
         </RadioCard>
     );
@@ -93,6 +101,15 @@ function KeepChoice({
                             drop: label(drop),
                         })}
                     </p>
+                    {statusTone(keep.consent.marketing.status) === 'ok' &&
+                        drop.consent.marketing.status === 'unknown' && (
+                            <p
+                                className="font-medium text-destructive"
+                                data-testid="merge-permission-lost"
+                            >
+                                {t('contacts.merge.permissionLost')}
+                            </p>
+                        )}
                     {keep.phone && drop.phone && (
                         <p className="font-medium">
                             {t('contacts.merge.otherNumber', {

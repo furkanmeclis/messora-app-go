@@ -558,7 +558,8 @@ const contacts: Messages['contacts'] = {
         check: {
             running: 'Vérification du fichier…',
             new: '{formatted} nouveau contact|{formatted} nouveaux contacts',
-            existing: '{formatted} déjà enregistré(s)',
+            existingSkip: '{formatted} déjà enregistré(s) : ignoré(s)',
+            existingUpdate: '{formatted} déjà enregistré(s) : mis à jour',
             duplicates: '{formatted} en double dans le fichier',
             faulty: '{formatted} ligne erronée|{formatted} lignes erronées',
             line: 'Ligne {line} : {reason}',
@@ -623,6 +624,8 @@ const contacts: Messages['contacts'] = {
         keepHint: 'Choisissez le contact à conserver.',
         consequences:
             '{keep} est conservé, avec son nom et son numéro. Les messages, étiquettes, groupes et notes de {drop} y sont transférés ; les champs vides sont complétés et le consentement le plus strict s’applique. {drop} est supprimé. Cette action est irréversible.',
+        permissionLost:
+            'Le consentement marketing est perdu : celui de l’autre fiche est inconnu, celui de la fiche conservée devient donc aussi « Inconnu ». S’il est valable, enregistrez-le de nouveau après la fusion.',
         otherNumber:
             'Les messages vont uniquement au {phone}. Le {other} n’est plus affiché et vous ne pouvez plus y écrire ; ce qui en vient arrive toujours chez ce contact.',
     },

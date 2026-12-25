@@ -541,7 +541,8 @@ const contacts = {
         check: {
             running: 'Checking the file…',
             new: '{formatted} new contact|{formatted} new contacts',
-            existing: '{formatted} already saved',
+            existingSkip: '{formatted} already saved: skipped',
+            existingUpdate: '{formatted} already saved: updated',
             duplicates: '{formatted} twice in the file',
             faulty: '{formatted} faulty row|{formatted} faulty rows',
             line: 'Line {line}: {reason}',
@@ -605,6 +606,8 @@ const contacts = {
         keepHint: 'Choose the contact that stays.',
         consequences:
             '{keep} stays, with its name and number. Messages, tags, groups and notes of {drop} move there; empty fields are filled in and the stricter consent applies. {drop} is deleted. This cannot be undone.',
+        permissionLost:
+            'The marketing permission is lost: the other record’s permission is unknown, so the one that stays becomes “Unknown” too. If the permission is valid, record it again after merging.',
         otherNumber:
             'Messages go only to {phone}. {other} is no longer shown and you cannot write to it; what they send from it still arrives with this contact.',
     },

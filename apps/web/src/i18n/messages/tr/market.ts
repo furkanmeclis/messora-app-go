@@ -206,6 +206,7 @@ const market: Messages['market'] = {
         confirm: 'Kur',
         done: '{name} kuruldu.',
         afterTitle: 'Kuruldu',
+        afterAutomations: 'Otomasyonlar siz açana kadar kapalı kalır.',
         afterTemplates:
             "WhatsApp şablonları taslak olarak eklendi: her birini açıp kontrol edin ve Meta'ya onaya kendiniz gönderin. Otomasyonlar siz açana kadar kapalı kalır.",
         language: 'İçerik dili',

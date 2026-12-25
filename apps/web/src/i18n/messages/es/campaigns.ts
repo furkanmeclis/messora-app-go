@@ -189,6 +189,7 @@ const campaigns: Messages['campaigns'] = {
         sentNote:
             '«Enviados» es lo que Meta aceptó. Un mensaje que Meta no pudo entregar después cuenta en «Enviados» y en «Fallidos».',
         unschedule: 'Volver a borrador',
+        changeTime: 'Cambiar la hora',
         unscheduleTitle: '¿Quitar la programación?',
         unscheduleDescription:
             'La campaña queda como borrador y no se inicia sola. Puede volver a programarla o iniciarla cuando quiera.',
@@ -377,6 +378,8 @@ const campaigns: Messages['campaigns'] = {
         savedScheduled:
             'Guardado. La campaña sigue programmada y se enviará el {date}.',
         resumed: 'Se ha recuperado su campaña sin terminar.',
+        keptHere:
+            'Su campaña sin terminar se guarda en esta pestaña. Con «Nueva campaña» la retoma.',
         startOver: 'Empezar de nuevo',
         draftSaved: 'Borrador guardado.',
         noPhoneNumber: 'No hay ningún número de teléfono conectado',

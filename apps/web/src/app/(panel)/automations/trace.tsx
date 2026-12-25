@@ -141,6 +141,14 @@ function Trace({
                     </AlertDescription>
                 </Alert>
             )}
+            {!missing && automation.updated_at > run.created_at && (
+                <Alert>
+                    <Info />
+                    <AlertDescription>
+                        {t('automations.trace.changedText')}
+                    </AlertDescription>
+                </Alert>
+            )}
             {missing && (
                 <Alert>
                     <AlertTriangle />

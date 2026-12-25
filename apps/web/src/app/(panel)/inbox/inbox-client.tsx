@@ -331,25 +331,22 @@ export function ConversationList({
                                 {t('inbox.filters.clear')}
                             </Link>
                         )}
-                        {search && (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-auto max-w-full py-1.5 whitespace-normal"
-                                onClick={() =>
-                                    window.dispatchEvent(
-                                        new CustomEvent(
-                                            'messora:palette-open',
-                                            {
-                                                detail: search,
-                                            },
-                                        ),
-                                    )
-                                }
-                            >
-                                {t('inbox.list.searchMessages', { q: search })}
-                            </Button>
-                        )}
+                    </Button>
+                )}
+                {search && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-auto max-w-full py-1.5 whitespace-normal"
+                        onClick={() =>
+                            window.dispatchEvent(
+                                new CustomEvent('messora:palette-open', {
+                                    detail: search,
+                                }),
+                            )
+                        }
+                    >
+                        {t('inbox.list.searchMessages', { q: search })}
                     </Button>
                 )}
             </Empty>
@@ -465,9 +462,7 @@ export function ConversationList({
                                                     : last
                                                       ? (last.direction ===
                                                         'outbound'
-                                                            ? t(
-                                                                  'inbox.list.you',
-                                                              )
+                                                            ? `${senderName(t, senderOf(last, me))}: `
                                                             : '') +
                                                         previewText(
                                                             t,

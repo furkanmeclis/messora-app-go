@@ -895,6 +895,8 @@ const automations: Messages['automations'] = {
             'Cette exécution a démarré avant le traçage des exécutions ; son chemin ne peut donc pas être affiché.',
         changed:
             'L’automatisation a été modifiée après cette exécution ; les étapes parcourues qui n’existent plus ne sont pas affichées.',
+        changedText:
+            'L’automatisation a changé après cette exécution : le schéma montre l’état actuel, le texte envoyé figure dans les détails.',
         showAll: 'Tout afficher',
         notReached: 'L’exécution n’a pas atteint cette étape.',
         stop: { failed: 'Échec', waiting: 'En attente', running: 'En cours' },
