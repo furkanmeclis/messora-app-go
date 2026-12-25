@@ -562,6 +562,9 @@ const automations: Messages['automations'] = {
             'Vous ne pouvez pas lister les modèles ; saisissez le nom et la langue exacts.',
         headerVariables: 'Variables de l’en-tête',
         bodyVariables: 'Variables du corps',
+        includeUnknown: 'Envoyer aussi si le consentement est inconnu',
+        includeUnknownHint:
+            'Sans cette option, un modèle marketing n’est envoyé qu’aux personnes ayant consenti ; l’étape est ignorée pour les autres. Les personnes qui ont refusé ne le reçoivent jamais.',
         templateHint:
             'Un modèle est ignoré lorsqu’une variable donne une valeur vide ou que le contact s’est désinscrit.',
         aiMode: 'L’IA',
@@ -785,6 +788,7 @@ const automations: Messages['automations'] = {
             cancelled: 'Annulée',
         },
         outcome: {
+            not_run: 'Non exécutée',
             ok: 'OK',
             skipped: 'Ignorée',
             failed: 'Échec',
@@ -905,6 +909,80 @@ const automations: Messages['automations'] = {
             skipped: 'Non atteinte',
             waiting: 'En attente',
             failed: 'Échec',
+        },
+    },
+    try: {
+        button: 'Essayer',
+        title: 'Essayer cette automatisation',
+        close: 'Fermer l’essai',
+        intro: 'Voyez étape par étape ce que ferait l’automatisation, enregistrée ou non. Rien n’est envoyé, aucun contact n’est modifié et aucun crédit IA n’est dépensé.',
+        with: 'Essayer avec',
+        sample: 'Données d’exemple',
+        contact: 'Un contact',
+        chooseContact: 'Choisissez d’abord un contact.',
+        searchContact: 'Rechercher un contact',
+        otherContact: 'Changer',
+        tags: 'Étiquettes',
+        more: 'Plus d’informations',
+        customerMessage: 'Ce qu’écrit le client',
+        customerMessageHint:
+            'Si ce champ est vide, un message qui déclenche l’automatisation est supposé.',
+        reaction: 'La réaction du client',
+        reactions: {
+            positive: 'Positive',
+            negative: 'Négative',
+        },
+        run: 'Lancer l’essai',
+        stale: 'L’automatisation ou les données ont changé. Relancez l’essai pour voir le nouveau chemin.',
+        result: 'Ce qui se passerait',
+        notMatched:
+            'L’automatisation ne démarrerait pas : le déclencheur ne correspond pas.',
+        noSteps: 'Il n’y a pas encore d’étapes.',
+        message: 'Message',
+        performed: 'Réellement exécutée',
+        notRun: 'Non exécutée ici, car elle nécessite un service extérieur à l’essai.',
+        uncertain:
+            'Incertain : cela dépend de la réponse d’une étape non exécutée.',
+        sampleNote:
+            'Les messages ne peuvent être réellement envoyés qu’à un contact, pas à des données d’exemple.',
+        ended: {
+            completed: 'L’automatisation irait jusqu’au bout.',
+            failed: 'L’automatisation s’arrêterait à l’étape en échec.',
+        },
+        notices: {
+            muted: 'Les automatisations sont désactivées pour ce contact pendant un temps ; elle ne démarrerait pas maintenant.',
+            cooldown:
+                'Elle s’est exécutée récemment pour ce contact ; elle ne redémarrerait pas encore.',
+            read_only:
+                'L’espace de travail est en lecture seule jusqu’au paiement de l’abonnement ; les automatisations ne s’exécutent pas.',
+            quiet_hours:
+                'C’est l’heure de silence : les messages attendraient la fin.',
+        },
+        perform: {
+            ai: {
+                button: 'Interroger réellement l’IA',
+                title: 'Interroger l’IA une fois ?',
+                body: 'Seule cette étape est exécutée et consomme du crédit IA. La réponse n’est affichée qu’ici : rien n’est envoyé et aucun contact n’est modifié.',
+                confirm: 'Interroger l’IA',
+            },
+            http: {
+                button: 'Envoyer réellement la requête',
+                title: 'Envoyer cette requête ?',
+                body: 'L’autre système reçoit une vraie requête avec les données affichées et peut agir en conséquence.',
+                confirm: 'Envoyer la requête',
+            },
+            email: {
+                button: 'Envoyer réellement l’e-mail',
+                title: 'Envoyer cet e-mail ?',
+                body: 'L’adresse affichée reçoit un vrai e-mail.',
+                confirm: 'Envoyer l’e-mail',
+            },
+            message: {
+                button: 'Envoyer réellement ce message',
+                title: 'Envoyer ce message ?',
+                body: '{name} le reçoit réellement sur WhatsApp. Meta peut facturer des frais.',
+                confirm: 'Envoyer le message',
+            },
         },
     },
 };

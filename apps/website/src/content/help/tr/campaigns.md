@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -13,7 +13,7 @@ howto:
     - "Şablon adımında onaylı bir şablon seçin."
     - "Değişkenler adımında her değişkeni kişi bilgisiyle ya da sabit bir metinle doldurun ve yedek değerleri belirleyin."
     - "Hedef kitle adımında bir segment, grup, etiket ya da tüm kişileri seçin."
-    - "Kontrol adımında izin özetini ve ön analizi inceleyin."
+    - "Kontrol adımında izin özetini ve ön analizi inceleyin; kendinize bir test gönderin."
     - "Hemen başlat'ı ya da Zamanla'yı seçip kampanyayı başlatın, zamanlayın veya taslak olarak kaydedin."
 faq:
   - q: "Abonelikten çıkan kişilere kampanya gider mi?"
@@ -72,19 +72,29 @@ Yalnızca gönderen numaranın hesabında Meta'nın onayladığı şablonlar lis
 
 ### 4. Hedef kitle
 
-Kampanyayı kimlerin alacağını seçin: **Bir segment**, **Bir grup**, **Bir etiket**, **Tüm kişiler** ya da **Daha önce ulaşılamayanlar** (biten bir kampanyada ulaşılamayan kişileri sebebe göre yeniden hedefler). Yaklaşık kişi sayısı seçimin altında görünür. Yinelenen numaralar ve reddeden kişiler kampanya başladığında her zaman dışarıda bırakılır. İzin kaydı olmayan kişilere, yalnızca izni olanlara göndermeyi seçmediyseniz ve şirketinizin kuralı engellemiyorsa kampanya gider; kaç kişi olduklarını kontrol adımı gösterir.
+Kampanyayı kimlerin alacağını seçin: **Bir segment**, **Bir grup**, **Bir etiket**, **Tüm kişiler** ya da **Daha önce ulaşılamayanlar** (biten bir kampanyada ulaşılamayan kişileri sebebe göre yeniden hedefler). Yaklaşık kişi sayısı seçimin altında görünür. Yinelenen numaralar ve reddeden kişiler kampanya başladığında her zaman dışarıda bırakılır. Pazarlama kampanyaları yalnızca izin veren kişilere gider; kontrol adımı kaç kişinin izninin bilinmediğini gösterir ve isterseniz onları da bilerek dahil etmenizi sağlar.
 
 ### 5. Kontrol
 
 Son adımda her şeyi birlikte görürsünüz:
 
 - **İzin özeti:** Gönderime uygun, uyarılı ve engellenen kişi sayıları ve engelleme nedenleri.
+- **Bu pazarlama mesajını kim alsın?** Pazarlama şablonlarında, bazı kişilerin izni bilinmiyorsa görünür. **Yalnızca izin verenler** seçili gelir. Diğer seçenek kaç kişi ekleyeceğini yazar; bunu yalnızca izinlerini başka bir yerde aldıysanız seçin. Reddeden kişilere hiçbir zaman gönderilmez; şirket ayarlarınız bu seçeneği tümüyle kapatabilir: [Kişiler ve içe aktarma](/help/contacts-and-import).
 - **Ön analiz:** Tahmini süre ve bitiş, mesajlaşma limitine sığıp sığmadığı, **Tahmini Meta maliyeti** (bazı alıcılar için fiyat bilinmiyorsa panel bunu belirtir) ve yeterli geçmiş varsa beklenen teslim, okunma ve yanıt oranları. Tahmin kampanya başladığında sabitlenir.
 - **Olumlu / olumsuz eşleme:** Şablonun hızlı yanıt butonlarını olumlu, olumsuz ya da nötr olarak etiketleyin; analizde alıcılar buna göre sayılır.
 - **Öncelik:** Aynı numaradaki kampanyalar kapasiteyi önceliğe göre paylaşır (**Yüksek**, **Normal**, **Düşük**).
 - **Gelişmiş:** İsteğe bağlı hız sınırı (mesaj/saniye) ve aynı anda gönderilen mesaj sayısı. Emin değilseniz boş bırakın.
 
 **Zaman** bölümünde **Hemen başlat** ya da **Zamanla**'yı seçin. Zamanlarken tarih ve saat profilinizdeki saat dilimine göre girilir. Ardından **Taslağı kaydet**, **Kampanyayı zamanla** ya da **Kampanyayı başlat**'a tıklayın. Başlatmadan ya da zamanlamadan önce bir onay penceresi kaç kişinin mesajı alacağını ve tahmini maliyeti gösterir.
+
+### Kendinize test gönderin
+
+Kontrol adımında ya da henüz başlamamış bir kampanyanın sayfasında **Bana test gönder**'e tıklayın. WhatsApp numaranızı yazıp **Testi gönder**'e tıklayın: kampanyanın gerçek mesajı; görseli, videosu ya da belgesi, butonları ve kitledeki bir kişinin değerleriyle gelir. Numaranız bir sonraki test için hatırlanır.
+
+- Göndermeden önce tahmini Meta ücreti gösterilir; Meta testi de diğer mesajlar gibi ücretlendirir.
+- Testler listede **Test** olarak işaretlenir ve kampanya sonuçlarına dahil edilmez.
+- Gönderim kuralları testte de geçerlidir: mesajlarınızı reddetmiş bir numaraya test gönderilmez.
+- Kampanya başlatma yetkiniz olmalıdır; saatte en çok 20 test gönderebilirsiniz.
 
 > **Not:** Kampanya başlatma yetkisi olmayan kullanıcılar taslağı kaydedebilir; kampanyayı başlatma yetkisi olan biri gönderir. Kişi kotanız aşılmışsa kampanya başlatılamaz; bkz. [Kişiler ve içe aktarma](/help/contacts-and-import).
 

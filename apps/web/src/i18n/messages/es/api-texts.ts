@@ -3,6 +3,18 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Spanish (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
+            'Este paso no puede realizarse aquí: el flujo no llega a él o no puede ejecutarse con este contacto y estos datos.',
+        'This number belongs to one of your contacts: choose the contact instead.':
+            'Este número pertenece a uno de sus contactos: elija el contacto en su lugar.',
+        'Enter a phone number for the sample contact.':
+            'Introduzca un número de teléfono para el contacto de ejemplo.',
+        'Choose a contact or sample data, not both.':
+            'Elija un contacto o datos de ejemplo, no ambos.',
+        'Name a campaign, or a template and its language.':
+            'Indique una campaña, o una plantilla y su idioma.',
+        'Nobody to take the sample from has a value for {{%s}}: choose another sample or add a fallback.':
+            'Ninguna de las personas que sirven de ejemplo tiene un valor para {{{1}}}: elija otro ejemplo o añada un valor alternativo.',
         'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
             'El texto contiene un marcador desconocido. Elija uno del menú «Insertar», por ejemplo {{first_name}}.',
         'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
@@ -1077,6 +1089,8 @@ const apiTexts: ApiTexts = {
         'assistant.tool_denied': 'Acción del asistente de IA rechazada',
         'automation.create': 'Automatización creada',
         'automation.delete': 'Automatización eliminada',
+        'automation.try_step':
+            'Paso de automatización realizado de verdad en una prueba',
         'automation.update': 'Automatización modificada',
         'billing.admin_adjust_account_credit':
             'Messora ha modificado el crédito de la cuenta',
@@ -1132,6 +1146,7 @@ const apiTexts: ApiTexts = {
         'campaign.scheduled': 'Campaña programada',
         'campaign.settings_update': 'Configuración de la campaña modificada',
         'campaign.started': 'Campaña iniciada',
+        'campaign.test': 'Mensaje de prueba de campaña enviado',
         'channel.attention': 'El canal requiere atención',
         'channel.connect': 'Canal conectado',
         'channel.default_number': 'Número predeterminado cambiado',

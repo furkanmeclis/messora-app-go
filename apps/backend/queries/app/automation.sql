@@ -226,3 +226,23 @@ WHERE ct.tag_id = t.id AND ct.contact_id = @contact_id AND fold_text(t.name) = f
 -- name: ContactHasTag :one
 SELECT EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
                WHERE ct.contact_id = @contact_id AND fold_text(t.name) = fold_text(@name::text));
+
+-- ── Trying a flow (automation/try.go): rows that are always rolled back ─────
+
+-- name: InsertTryContact :exec
+INSERT INTO contacts (id, phone_e164, name, email, var1, var2, var3, var4, var5, marketing_consent)
+VALUES (@id, @phone_e164::text, @name, sqlc.narg(email), sqlc.narg(var1), sqlc.narg(var2), sqlc.narg(var3), sqlc.narg(var4),
+        sqlc.narg(var5), @marketing_consent);
+
+-- name: InsertTryAutomation :exec
+INSERT INTO automations (id, name, active, trigger_type, trigger, steps, program)
+VALUES (@id, 'try', false, @trigger_type, @trigger, @steps, @program);
+
+-- name: InsertTryRun :exec
+INSERT INTO automation_runs (id, automation_id, automation_version, event_key, event, contact_id, conversation_id, started_by)
+VALUES (@id, @automation_id, 1, 'try', @event, @contact_id, sqlc.narg(conversation_id), 'system');
+
+-- name: AgeTryWindow :exec
+-- A waiting step passed over: the customer's last message is that much older.
+UPDATE conversations SET last_inbound_at = last_inbound_at - make_interval(secs => @seconds::double precision)
+WHERE contact_id = @contact_id AND last_inbound_at IS NOT NULL;

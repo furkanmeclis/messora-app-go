@@ -586,6 +586,15 @@ type CampaignReplyClassification struct {
 	TenantID       pgtype.UUID
 }
 
+type CampaignTest struct {
+	MessageID       pgtype.UUID
+	TenantID        pgtype.UUID
+	CampaignID      pgtype.UUID
+	SampleContactID pgtype.UUID
+	SentBy          pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
+}
+
 type CardPayment struct {
 	ID               pgtype.UUID
 	TenantID         pgtype.UUID

@@ -4,7 +4,12 @@ import type { AutomationRun, AutomationRunStep } from '@/lib/types';
  * engine's log a person is shown. */
 
 export type StepOutcome =
-    AutomationRunStep['outcome'] | 'waited' | 'retried' | 'stopped';
+    | AutomationRunStep['outcome']
+    | 'waited'
+    | 'retried'
+    | 'stopped'
+    // Only in a try: it needs the outside world.
+    | 'not_run';
 
 /**
  * The outcome of step index as it stands now. The log keeps "waiting" and

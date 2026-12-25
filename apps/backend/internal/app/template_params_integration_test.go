@@ -43,7 +43,7 @@ func TestMediaTemplateCampaign(t *testing.T) {
 	token, _ := h.connect()
 	h.mediaTemplate(token)
 	h.svc.campaigns.TickInterval = 0
-	tag := h.seedContacts(3, "+90552")
+	tag := h.seedConsenting(3, "+90552")
 	create := func(params map[string]any) string {
 		r := h.do(call{method: "POST", path: "/api/v1/campaigns", token: token, body: map[string]any{"name": "Foto " + time.Now().Format("150405.000"),
 			"template_name": "photo_offer", "template_language": "tr", "audience": map[string]any{"tag_id": tag}, "template_params": params}})

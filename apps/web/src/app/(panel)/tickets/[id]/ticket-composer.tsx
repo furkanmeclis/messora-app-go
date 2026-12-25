@@ -255,6 +255,7 @@ function MessageForm({
                         optedOut={optedOut}
                         templates={templates[sender.account_id] ?? []}
                         contact={sample}
+                        contactId={contact?.id}
                         pending={busy}
                         onSend={(template, done) =>
                             send({ type: 'template', template }, done)

@@ -195,7 +195,7 @@ test('a manager writes first, and everything of theirs is handed over', async ({
     const dialog = page.getByTestId('hand-over-dialog');
     await expect(dialog).toContainText('2 open conversations');
     await dialog.getByRole('combobox', { name: 'Person' }).click();
-    await page.getByRole('option', { name: /^Me/ }).click();
+    await page.getByRole('option', { name: /^Me\b/ }).click();
     await dialog.getByTestId('hand-over-confirm').click();
     await expect(dialog).toBeHidden();
     await expect(person).toContainText('0 open conversations');

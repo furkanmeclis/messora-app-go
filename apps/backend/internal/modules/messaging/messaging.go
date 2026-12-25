@@ -322,6 +322,14 @@ type SendInput struct {
 	// AIUsageID the AI request that wrote it.
 	SentBy    string
 	AIUsageID *uuid.UUID
+	// IncludeUnknownConsent lets a marketing template go to a contact whose
+	// marketing consent is unknown: a person writing to one contact by hand,
+	// or a deliberate choice of an API caller or automation. Without it only
+	// recorded consent is enough. Refusals stay refusals either way.
+	IncludeUnknownConsent bool
+	// DryRun is a send the caller rolls back (trying an automation):
+	// nothing outside the transaction changes and İYS is not asked.
+	DryRun bool
 }
 
 // TemplateFiller fills in.Template from params in the campaign format, for
@@ -454,6 +462,10 @@ func (s *Service) Queue(ctx context.Context, in SendInput) (db.Message, error) {
 	return out, err
 }
 
+// ReportRefusal sends the notification of a contact quota refusal in err
+// (nil: none), after the caller's transaction with QueueTx rolled back.
+func (s *Service) ReportRefusal(ctx context.Context, err error) { s.limits.ReportRefusal(ctx, err) }
+
 // QueueTx is Queue inside the caller's transaction, so callers such as the
 // automation runner can record "message queued" and their own progress
 // atomically. A contact quota refusal (entitlements.Refusal) is the
@@ -536,7 +548,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 		// Consent applies to every source alike (inbox, API, automations);
 		// hard blocks cannot be bypassed.
-		if err := s.checkConsent(ctx, q, c, category, lastInbound); err != nil {
+		if err := s.checkConsent(ctx, q, c, category, lastInbound, in); err != nil {
 			return err
 		}
 		addr, reason, err := AddressOf(ctx, q, c, pn.AccountID, needsPhone)
@@ -578,7 +590,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 		return s.outboundHook(ctx, tx, q, conv, out)
 	}()
-	if err == nil && s.assets != nil {
+	if err == nil && s.assets != nil && !in.DryRun {
 		for _, id := range used {
 			s.assets.MarkUsed(ctx, id)
 		}

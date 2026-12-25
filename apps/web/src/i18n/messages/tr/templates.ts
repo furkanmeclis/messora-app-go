@@ -386,5 +386,19 @@ const templates: Messages['templates'] = {
         namedChars:
             'Adlandırılmış değişkenlerde küçük harf, rakam ve alt çizgi kullanılır: {variable} kullanılamaz.',
     },
+    fee: {
+        label: 'Tahmini Meta ücreti:',
+        free: 'şu an ücretsiz',
+        unknown: 'bilinmiyor',
+        hint: 'Bu ücreti Meta, WhatsApp hesabınızdan alır; Messora planınıza dahil değildir.',
+        reasons: {
+            no_country:
+                'Telefon numarası olmadığı için ülke, dolayısıyla fiyat belirlenemiyor.',
+            no_currency:
+                'Meta, WhatsApp hesabınızın para birimini henüz bildirmedi.',
+            no_rate:
+                'Bu ülke ve mesaj kategorisi için henüz fiyat bilgisi yok. Meta yine de ücret alabilir.',
+        },
+    },
 };
 export default templates;

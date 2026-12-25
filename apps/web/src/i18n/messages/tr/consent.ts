@@ -152,7 +152,7 @@ const consent: Messages['consent'] = {
         hard: 'Her zaman engelli',
         category: {
             marketing:
-                'Bu bir pazarlama şablonu: pazarlama mesajı istemeyenlere gönderilmez.',
+                'Bu bir pazarlama şablonudur: pazarlama izni verenlere gönderilir, ret bildirenlere hiçbir zaman gönderilmez.',
             utility:
                 'Bu bir hizmet şablonu: hizmet mesajı istemeyenlere gönderilmez; pazarlama izni aranmaz.',
             authentication:
@@ -160,9 +160,16 @@ const consent: Messages['consent'] = {
         },
         hardNote:
             'Abonelikten çıkanlara, WhatsApp’ta pazarlamanızı durduranlara ve ulaşılamayan numaralara asla mesaj gönderilmez: hiçbir ayar, API çağrısı ya da otomasyon bunu değiştiremez.',
-        unknownPolicy: {
-            allow: 'İzni kayıtlı olmayanlara da gönderilir; ret bildirmedikleri için atlanmazlar.',
-            block: 'İzin ayarlarınız gereği, izni kayıtlı olmayanlara gönderilmez.',
+        unknownChoice: {
+            title: 'Bu pazarlama mesajını kim alsın?',
+            only: 'Yalnızca izin verenler',
+            onlyHint: 'Önerilir. Kitledeki diğer kişilere gönderilmez.',
+            include: 'İzni bilinmeyen {n} kişi de alsın',
+            includeHint:
+                'Pazarlama izni verdiklerine dair bir kayıt yok. Yalnızca izinlerini başka bir yerde aldıysanız gönderin.',
+            blocked:
+                'İzin ayarlarınız, izni bilinmeyen kişilere pazarlama mesajı gönderilmesine izin vermiyor.',
+            confirm: 'Buna, pazarlama izni bilinmeyen {n} kişi de dahildir.',
         },
         changePolicy: 'İzin ayarlarından değiştir',
         newContacts:
@@ -180,10 +187,10 @@ const consent: Messages['consent'] = {
         unknownDescription:
             'Elle eklenen, içe aktarılan ya da size ilk kez yazan kişilerin çoğunun kayıtlı pazarlama izni yoktur.',
         unknown: {
-            allow: 'Uyarıyla gönder',
+            allow: 'Yalnızca bilinçli bir seçimle',
             allowHint:
-                'Başlangıç için önerilir. Kampanya özetinde kaç kişinin kayıtlı izni olmadığı gösterilir.',
-            block: 'Gönderme',
+                'Kampanya ve otomasyonlar, biri özellikle dahil etmedikçe bu kişilere gönderim yapmaz; kampanyada kaç kişi oldukları gösterilir.',
+            block: 'Hiçbir zaman',
             blockHint:
                 'Pazarlama mesajlarını yalnızca izin veren ya da yeniden abone olan kişiler alır.',
         },

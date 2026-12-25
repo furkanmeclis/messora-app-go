@@ -544,6 +544,9 @@ const automations = {
             'You cannot list templates; enter the exact name and language.',
         headerVariables: 'Header variables',
         bodyVariables: 'Body variables',
+        includeUnknown: 'Also send when consent is unknown',
+        includeUnknownHint:
+            'Without this, a marketing template goes only to people who gave consent; the step is skipped for everyone else. People who refused never get it.',
         templateHint:
             'A template is skipped when a variable resolves to an empty value or the contact opted out.',
         aiMode: 'The AI',
@@ -757,6 +760,7 @@ const automations = {
             cancelled: 'Cancelled',
         },
         outcome: {
+            not_run: 'Not carried out',
             ok: 'OK',
             skipped: 'Skipped',
             failed: 'Failed',
@@ -872,6 +876,80 @@ const automations = {
             skipped: 'Not reached',
             waiting: 'Waiting',
             failed: 'Failed',
+        },
+    },
+    try: {
+        button: 'Try',
+        title: 'Try this automation',
+        close: 'Close the trial',
+        intro: 'See step by step what the automation would do, saved or not. Nothing is sent, no contact changes and no AI credit is spent.',
+        with: 'Try it with',
+        sample: 'Sample data',
+        contact: 'A contact',
+        chooseContact: 'Choose a contact first.',
+        searchContact: 'Find a contact',
+        otherContact: 'Change',
+        tags: 'Tags',
+        more: 'More details',
+        customerMessage: 'What the customer writes',
+        customerMessageHint:
+            'Left empty, a message that starts the automation is assumed.',
+        reaction: 'The customer’s reaction',
+        reactions: {
+            positive: 'Positive',
+            negative: 'Negative',
+        },
+        run: 'Try it',
+        stale: 'The automation or the data changed. Try again to see the new path.',
+        result: 'What would happen',
+        notMatched:
+            'The automation would not start: the trigger does not match.',
+        noSteps: 'There are no steps yet.',
+        message: 'Message',
+        performed: 'Really carried out',
+        notRun: 'Not carried out here, because it needs a service outside this trial.',
+        uncertain:
+            'Not certain: it depends on the answer of a step that was not carried out.',
+        sampleNote:
+            'Messages can really be sent only to a contact, not to sample data.',
+        ended: {
+            completed: 'The automation would run to its end.',
+            failed: 'The automation would stop at the failed step.',
+        },
+        notices: {
+            muted: 'Automations are switched off for this contact for a while, so it would not start now.',
+            cooldown:
+                'It ran for this contact recently, so it would not start again yet.',
+            read_only:
+                'The workspace is read-only until its subscription is paid; automations do not run.',
+            quiet_hours:
+                'It is quiet hours now: messages would wait until they end.',
+        },
+        perform: {
+            ai: {
+                button: 'Really ask the AI',
+                title: 'Ask the AI once?',
+                body: 'This one step is carried out and spends AI credit. Its answer is only shown here: nothing is sent and no contact changes.',
+                confirm: 'Ask the AI',
+            },
+            http: {
+                button: 'Really make the request',
+                title: 'Make this request?',
+                body: 'The other system gets a real request with the data shown and may act on it.',
+                confirm: 'Make the request',
+            },
+            email: {
+                button: 'Really send the e-mail',
+                title: 'Send this e-mail?',
+                body: 'The address shown gets a real e-mail.',
+                confirm: 'Send the e-mail',
+            },
+            message: {
+                button: 'Really send this message',
+                title: 'Send this message?',
+                body: '{name} really gets it on WhatsApp. Meta may charge for it.',
+                confirm: 'Send the message',
+            },
         },
     },
 };

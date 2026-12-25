@@ -173,8 +173,8 @@ func nullIfEmpty(p *string) *string {
 
 var errContactExists = apperr.Conflict("CONTACT_EXISTS", "A contact with this phone number already exists.")
 
-// localPhone reads a number typed by the team, in the company's country.
-func (s *Service) localPhone(ctx context.Context, phone string) (string, error) {
+// LocalPhone reads a number typed by the team, in the company's country.
+func (s *Service) LocalPhone(ctx context.Context, phone string) (string, error) {
 	country, err := s.q.GetTenantCountry(ctx)
 	if err != nil {
 		return "", err
@@ -188,7 +188,7 @@ func (s *Service) localPhone(ctx context.Context, phone string) (string, error) 
 
 // Create adds a contact. A duplicate phone number is a conflict.
 func (s *Service) Create(ctx context.Context, phone string, f Fields, source string) (db.Contact, error) {
-	e, err := s.localPhone(ctx, phone)
+	e, err := s.LocalPhone(ctx, phone)
 	if err != nil {
 		return db.Contact{}, err
 	}
@@ -268,7 +268,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contac
 	var phone string
 	if f.Phone != nil {
 		var err error
-		if phone, err = s.localPhone(ctx, *f.Phone); err != nil {
+		if phone, err = s.LocalPhone(ctx, *f.Phone); err != nil {
 			return db.Contact{}, err
 		}
 	}

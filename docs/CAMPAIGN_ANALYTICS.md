@@ -155,6 +155,26 @@ in `campaign_forecasts` when the campaign starts materialising:
 actual figures (live while running, `final` once ended) with differences
 (`delta = actual − forecast`, `delta_pct` relative to the forecast).
 
+## Test messages
+
+`POST /campaigns/test-messages` (`campaigns.start`) sends the message of a
+stored campaign, or of the wizard's unsaved input, to one number. The
+variables come from a sample person of the audience, the header media and
+buttons are the campaign's. The message is an ordinary single message under
+the usual rules (consent, İYS, limits); its row in `campaign_tests`
+is the only link to the campaign, so recipients, counters, attribution,
+costs and reports never see it. At most 20 an hour per member (429
+`CAMPAIGN_TEST_LIMIT`). `GET /campaigns/test-messages` lists them with their
+delivery state and the number the member used last.
+
+## Fee of one template message
+
+`GET /templates/fee` answers what Meta would likely charge for one template
+to one contact or number, by the forecast's calculation above. `status` is
+`charged`, `free` or `unknown` with a `reason` (`no_country`,
+`no_currency`, `no_rate`); an unknown fee is never shown as 0. The panel
+shows it wherever a template goes to one person and for campaign tests.
+
 ## Recipients table, bulk actions, exports
 
 `POST /campaigns/{id}/recipients/search`: server-side pages with total,

@@ -4,7 +4,7 @@ seoTitle: "WhatsApp otomasyonları nasıl kurulur | Messora"
 description: "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, AI adımları, hazır otomasyonlar ve çalışma geçmişi."
 category: "messaging"
 order: 3
-updated: 2026-12-23
+updated: 2026-12-25
 howto:
   name: "Messora'da bir otomasyon nasıl kurulur"
   steps:
@@ -13,6 +13,7 @@ howto:
     - "Soldaki Düğümler panelinden adımları tuvale sürükleyin ve düğümleri birbirine bağlayın."
     - "Her düğümü seçip sağdaki Özellikler panelinde alanlarını doldurun."
     - "Otomasyona bir ad verip Otomasyonu oluştur ya da Değişiklikleri kaydet ile kaydedin."
+    - "Hiçbir şey göndermeden ne yapacağını adım adım görmek için Dene'ye tıklayın."
     - "Hazır olduğunuzda Etkin anahtarını açın ve sonuçları Çalışma geçmişi'nden izleyin."
 faq:
   - q: "Yeni oluşturduğum otomasyon neden çalışmıyor?"
@@ -68,7 +69,7 @@ Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre iç
 Sık kullanılan adımlar:
 
 - **Yanıtla**: serbest metin mesajı; yalnızca 24 saatlik pencere içinde gönderilir.
-- **Şablon gönder**: onaylı bir şablon mesajı ve değişkenleri. Görsel başlıklı şablonlarda görseli [medya kütüphanesinden](/help/media-library) seçebilirsiniz. Şablonlar için bkz. [Mesaj şablonları](/help/message-templates).
+- **Şablon gönder**: onaylı bir şablon mesajı ve değişkenleri. Görsel başlıklı şablonlarda görseli [medya kütüphanesinden](/help/media-library) seçebilirsiniz. Şablonlar için bkz. [Mesaj şablonları](/help/message-templates). Pazarlama şablonu yalnızca izin veren kişilere gider; diğerlerinde adım atlanır. **İzni bilinmeyenlere de gönder** seçeneği, şirket ayarlarınız izin veriyorsa izni bilinmeyen kişileri de dahil eder. Reddeden kişilere hiçbir zaman gönderilmez.
 - **Etiket ekle**, **Etiketi kaldır**, **Gruba ekle**, **Alanı ayarla**: kişi bilgilerini günceller.
 - **Görüşmeyi ata**, **Görüşmeyi kapat**, **Bir kişiye devret**, **İç not**: gelen kutusunda iş akışı. İç not müşteriye asla gönderilmez.
 - **Bekle**: çalışmayı 1 saniye ile 30 gün arasında duraklatır. Beklemeler sunucu yeniden başlasa da kaldığı yerden devam eder.
@@ -97,6 +98,18 @@ Kurulum sihirbazında ya da genel bakış sayfasındaki **Sektörünüz için ö
 Yeni bir otomasyon **Otomasyonu oluştur** ile, var olan bir otomasyon **Değişiklikleri kaydet** ile kaydedilir. Otomasyonu çalıştırmak için **Etkin** anahtarını açın; kapalı otomasyonlar hiç başlamaz. Aynı anda etkin olabilecek otomasyon sayısı planınıza bağlıdır ([Fiyatlandırma](/pricing)).
 
 > **İpucu:** Tetikleyiciyi ya da adımları değiştirip kaydetmek, o otomasyonun süren çalışmalarını iptal eder. Yalnızca düğümlerin yerini değiştirmek çalışmaları etkilemez.
+
+## Otomasyonu deneme
+
+Otomasyonun yayına girmeden önce ne yapacağını görmek için tuvalin üstündeki **Dene**'ye tıklayın. Deneme, kaydedilmiş olsun olmasın, tuvaldeki akışı kullanır.
+
+1. **Örnek veri**'yi (uydurma bir ad, etiketler ve izin durumu) ya da listenizden **Bir kişi**'yi seçin.
+2. Tetikleyici bir mesajsa müşterinin yazdığını girin. Boş bırakırsanız otomasyonu başlatan bir mesaj varsayılır.
+3. **Dene**'ye tıklayın.
+
+İzlenen yol tuvalde numaralanır ve her adım sonucuyla listelenir: koşulun hangi yola gittiği, hangi mesajın gönderileceği ve bir adımın neden atlanacağı. Beklemeler geçilir. **Mesaj gönderilmez, kişilerde değişiklik yapılmaz, dış adresler çağrılmaz ve AI kredisi harcanmaz.**
+
+Dışarıya bağlı adımlar (AI, HTTP isteği, e-posta) **Yapılmadı** olarak görünür; bunların yanıtına bağlı sonuçlar kesin değil diye işaretlenir. Bu adımlardan birini altındaki düğmeyle gerçekten çalıştırabilir ya da bir mesajı seçtiğiniz kişiye gerçekten gönderebilirsiniz. Önce ne olacağını söyleyen bir onay penceresi açılır.
 
 ## Çalışma geçmişi
 

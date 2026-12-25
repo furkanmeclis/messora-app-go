@@ -407,6 +407,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// service, inside the webhook's transaction.
 	msg.SetContactMerger(cts)
 	camp := campaigns.New(pool, cts, log)
+	camp.SetMessages(msg)
 	msg.SetCampaignProgress(camp.PublishProgress)
 	msg.SetCampaignWithheld(camp.ScheduleResend)
 	// Campaign analytics: replies, quick replies, opt-outs and spam signals

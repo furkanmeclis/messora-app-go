@@ -86,6 +86,7 @@ export function WriteToContact({
                         optedOut={optedOut}
                         templates={templates}
                         contact={contact}
+                        contactId={contactId}
                         pending={pending}
                         onSend={(reply, done) =>
                             start(async () => {

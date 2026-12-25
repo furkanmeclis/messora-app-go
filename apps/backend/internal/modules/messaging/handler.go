@@ -86,6 +86,7 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request, _ api.Send
 	} else {
 		in.CreatedBy = &p.ID
 	}
+	in.IncludeUnknownConsent = p.InPerson() || (req.IncludeUnknownConsent != nil && *req.IncludeUnknownConsent)
 	if req.ReplyTo != nil {
 		in.ReplyTo = *req.ReplyTo
 	}

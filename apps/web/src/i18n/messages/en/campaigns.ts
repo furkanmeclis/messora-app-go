@@ -484,5 +484,18 @@ const campaigns = {
         failed: 'Failed',
         skipped: 'Skipped',
     },
+    test: {
+        button: 'Send me a test',
+        title: 'Send a test message',
+        description:
+            'The campaign’s real message goes to one number, with the values of a person from the audience. It does not count in the campaign’s results.',
+        to: 'Your WhatsApp number',
+        toHint: 'As you dial it, or with the country code. It is remembered for your next test.',
+        send: 'Send test',
+        sent: 'The test message is on its way.',
+        list: 'Tests sent',
+        badge: 'Test',
+        sample: 'With the values of {name}',
+    },
 };
 export default campaigns;

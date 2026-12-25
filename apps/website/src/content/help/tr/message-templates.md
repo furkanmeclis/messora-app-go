@@ -4,7 +4,7 @@ seoTitle: "WhatsApp mesaj şablonu oluşturma"
 description: "Messora şablon oluşturucusuyla WhatsApp şablonu hazırlayın: kategoriler, bileşenler, değişken örnekleri, kütüphaneden medya başlığı ve Meta onay durumları."
 category: "messaging"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-25
 howto:
   name: "Messora'da WhatsApp mesaj şablonu nasıl oluşturulur ve onaya gönderilir"
   steps:
@@ -115,7 +115,7 @@ Kategoriler, ret nedenleri ve Türkçe şablon örnekleri için blog yazımıza 
 
 ## Onaylı şablonu kullanma
 
-- **Gelen kutusunda:** 24 saatlik pencere kapalıyken **Şablon** sekmesinden gönderin: [Ekip gelen kutusu](/help/team-inbox).
+- **Gelen kutusunda:** 24 saatlik pencere kapalıyken **Şablon** sekmesinden gönderin: [Ekip gelen kutusu](/help/team-inbox). Burada ve kişi sayfasında, göndermeden önce tahmini Meta ücreti gösterilir; fiyat bilinmiyorsa panel bunu açıkça söyler.
 - **Kampanyalarda:** Bir segmente, gruba ya da etikete toplu gönderin: [Kampanyalar](/help/campaigns).
 - **Otomasyonlarda:** Bir tetikleyiciyle kendiliğinden gönderin: [Otomasyonlar](/help/automations).
 - **Tekliflerde:** Süreli teklif şablonlarını bir teklife bağlayın: [Teklifler](/help/offers).

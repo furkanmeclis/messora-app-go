@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT } from '@/i18n/client';
 import { refusedCount, sortReasons } from '@/lib/consent';
@@ -26,6 +27,8 @@ export function PreflightPanel({
     canManageSettings,
     consentedOnly = false,
     onConsentedOnly,
+    includeUnknown = false,
+    onIncludeUnknown,
     onGate,
 }: {
     /** undefined while checking. */
@@ -34,6 +37,9 @@ export function PreflightPanel({
     /** The audience skips Turkish numbers without recorded consent. */
     consentedOnly?: boolean;
     onConsentedOnly?: (v: boolean) => void;
+    /** The audience also gets marketing without recorded consent. */
+    includeUnknown?: boolean;
+    onIncludeUnknown?: (v: boolean) => void;
     /** Opens the İYS dialog. */
     onGate?: () => void;
 }) {
@@ -69,9 +75,7 @@ export function PreflightPanel({
     }
     const p = result.data;
     const refused = refusedCount(p.blocked_reasons);
-    const hasUnknown = [...p.blocked_reasons, ...p.warned_reasons].some(
-        (r) => r.reason === 'consent_unknown',
-    );
+    const unknown = p.unknown_consent ?? 0;
     const limit = p.contact_limit ?? null;
     const used = p.contacts_used ?? 0;
     const added = p.new_contacts ?? 0;
@@ -163,6 +167,16 @@ export function PreflightPanel({
                 </Alert>
             )}
 
+            {p.category === 'marketing' && (unknown > 0 || includeUnknown) && (
+                <UnknownConsent
+                    count={unknown}
+                    blocked={p.unknown_marketing === 'block'}
+                    include={includeUnknown}
+                    onInclude={onIncludeUnknown}
+                    canManageSettings={canManageSettings}
+                />
+            )}
+
             {p.iys && p.iys.in_scope > 0 && (
                 <IysBlock
                     iys={p.iys}
@@ -200,15 +214,73 @@ export function PreflightPanel({
                     {t('consent.preflight.hardNote')}
                 </p>
             )}
-            {hasUnknown && (
+        </section>
+    );
+}
+
+/**
+ * Marketing goes to people with recorded consent; writing to those whose
+ * consent is unknown too is a choice made here, knowing how many they are.
+ */
+function UnknownConsent({
+    count,
+    blocked,
+    include,
+    onInclude,
+    canManageSettings,
+}: {
+    count: number;
+    /** The company's consent settings rule it out. */
+    blocked: boolean;
+    include: boolean;
+    onInclude?: (v: boolean) => void;
+    canManageSettings: boolean;
+}) {
+    const t = useT();
+    const { number: fmt } = useNumbers();
+    return (
+        <div className="space-y-2" data-testid="preflight-unknown">
+            <h4 id="preflight-unknown-title" className="text-sm font-medium">
+                {t('consent.preflight.unknownChoice.title')}
+            </h4>
+            <RadioCards
+                aria-labelledby="preflight-unknown-title"
+                className="sm:grid-cols-2"
+                value={include && !blocked ? 'include' : 'only'}
+                onValueChange={(v) => onInclude?.(v === 'include')}
+                disabled={!onInclude}
+            >
+                <RadioCard value="only" data-testid="consent-only">
+                    <span className="block font-medium">
+                        {t('consent.preflight.unknownChoice.only')}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                        {t('consent.preflight.unknownChoice.onlyHint')}
+                    </span>
+                </RadioCard>
+                <RadioCard
+                    value="include"
+                    disabled={blocked || !onInclude}
+                    data-testid="consent-include-unknown"
+                    data-count={count}
+                >
+                    <span className="block font-medium">
+                        {t('consent.preflight.unknownChoice.include', {
+                            count,
+                            n: fmt(count),
+                        })}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                        {t('consent.preflight.unknownChoice.includeHint')}
+                    </span>
+                </RadioCard>
+            </RadioCards>
+            {blocked && (
                 <p
                     className="text-xs text-muted-foreground"
                     data-testid="preflight-policy"
-                    data-policy={p.unknown_marketing}
                 >
-                    {t(
-                        `consent.preflight.unknownPolicy.${p.unknown_marketing}`,
-                    )}{' '}
+                    {t('consent.preflight.unknownChoice.blocked')}{' '}
                     {canManageSettings && (
                         <Link
                             href="/settings/consent"
@@ -219,7 +291,7 @@ export function PreflightPanel({
                     )}
                 </p>
             )}
-        </section>
+        </div>
     );
 }
 

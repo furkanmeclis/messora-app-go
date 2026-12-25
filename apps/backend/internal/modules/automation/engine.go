@@ -307,6 +307,9 @@ type runCtx struct {
 	ev      trigger.Event
 	contact db.Contact
 	vars    map[string]string
+	// trial is a try (try.go): sends are dry, AI requests name no run, and
+	// a made-up contact (sample) is not named either.
+	trial, sample bool
 }
 
 // textVars are the placeholder values of a run: {{message}} and
@@ -645,6 +648,7 @@ func (s *Service) sendOnce(ctx context.Context, tx pgx.Tx, q *db.Queries, rc run
 	if err != nil {
 		return stepResult{err: err}
 	}
+	in.DryRun = rc.trial
 	m, err := s.msg.QueueTx(ctx, sp, in)
 	var ae *apperr.Error
 	if errors.As(err, &ae) {
@@ -694,21 +698,9 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 	res := stepResult{outcome: "ok", next: next}
 	switch st.Type {
 	case "reply", "send_template":
-		in := messaging.SendInput{PhoneNumberID: ev.PhoneNumberID, ContactID: &c.ID, Source: "automation"}
-		if st.Type == "reply" {
-			in.Type, in.Text = "text", &whatsapp.Text{Body: rc.fill(st.Text)}
-		} else {
-			// A template whose header media or variables are not filled
-			// would fail at Meta; skip it with the reason instead.
-			sh, err := checkTemplateStep(ctx, q, ev.PhoneNumberID, *st.Template)
-			if err != nil {
-				return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "template_params", "message": err.Error()}}
-			}
-			tpl, missing := campaigns.Render(sh, rc.templateParams(*st.Template), c, st.Template.Name, st.Template.Language)
-			if missing != "" {
-				return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "missing_" + missing}}
-			}
-			in.Type, in.Template = "template", &tpl
+		in, skip := stepMessage(ctx, q, st, rc)
+		if skip != nil {
+			return *skip
 		}
 		return s.sendOnce(ctx, tx, q, rc, in)
 	case ExtensionAction:
@@ -812,6 +804,29 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 		res.err = fmt.Errorf("unsupported step %q", st.Type)
 	}
 	return res
+}
+
+// stepMessage is the message of a reply or send_template step, or why it is
+// skipped.
+func stepMessage(ctx context.Context, q *db.Queries, st *Step, rc runCtx) (messaging.SendInput, *stepResult) {
+	next := rc.pc + 1
+	in := messaging.SendInput{PhoneNumberID: rc.ev.PhoneNumberID, ContactID: &rc.contact.ID, Source: "automation"}
+	if st.Type == "reply" {
+		in.Type, in.Text = "text", &whatsapp.Text{Body: rc.fill(st.Text)}
+		return in, nil
+	}
+	// A template whose header media or variables are not filled would fail
+	// at Meta; skip it with the reason instead.
+	sh, err := checkTemplateStep(ctx, q, rc.ev.PhoneNumberID, *st.Template)
+	if err != nil {
+		return in, &stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "template_params", "message": err.Error()}}
+	}
+	tpl, missing := campaigns.Render(sh, rc.templateParams(*st.Template), rc.contact, st.Template.Name, st.Template.Language)
+	if missing != "" {
+		return in, &stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "missing_" + missing}}
+	}
+	in.Type, in.Template, in.IncludeUnknownConsent = "template", &tpl, st.IncludeUnknownConsent
+	return in, nil
 }
 
 // inboxStep runs a step that changes the conversation through the

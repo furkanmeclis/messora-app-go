@@ -70,6 +70,7 @@ const OUTCOME: Record<StepOutcome, { className: string; dot: string }> = {
         dot: 'bg-emerald-500',
     },
     skipped: DONE,
+    not_run: DONE,
     failed: {
         className: 'bg-destructive/10 text-destructive',
         dot: 'bg-destructive',
@@ -158,8 +159,11 @@ function UndeliveredMark({ run }: { run: AutomationRun }) {
 }
 
 /** Why a message did not reach the customer, in plain words. */
-function undeliveredReason(
-    m: NonNullable<AutomationRunStep['message']>,
+export function undeliveredReason(
+    m: Pick<
+        NonNullable<AutomationRunStep['message']>,
+        'status' | 'error_code' | 'error_title'
+    >,
     t: Translate,
 ): string {
     if (m.status === 'cancelled') return t('inbox.status.cancelled');
@@ -630,11 +634,17 @@ export function TimelineItem({
     step,
     outcome,
     onSelect,
+    children,
 }: {
-    step: AutomationRunStep;
+    /** A step of a run, or of a try (which has no time). */
+    step: Pick<
+        AutomationRunStep,
+        'action' | 'detail' | 'message' | 'message_text'
+    > & { outcome: string; created_at?: string };
     /** What the step came to by now (outcomeOf). */
     outcome: StepOutcome;
     onSelect?: () => void;
+    children?: React.ReactNode;
 }) {
     const t = useT();
     const formatPrecise = useFormatPrecise();
@@ -718,7 +728,14 @@ export function TimelineItem({
         v,
     ]);
     if (step.message_text)
-        rows.unshift([t('automations.runs.sentMessage'), step.message_text]);
+        rows.unshift([
+            t(
+                step.created_at
+                    ? 'automations.runs.sentMessage'
+                    : 'automations.try.message',
+            ),
+            step.message_text,
+        ]);
     const label = stepLabel(step.action, t);
     return (
         <li
@@ -753,9 +770,11 @@ export function TimelineItem({
                         ? t(`automations.runs.delivery.${delivery}`)
                         : t(mk(`automations.runs.outcome.${outcome}`))}
                 </Badge>
-                <span className="ml-auto text-xs text-muted-foreground">
-                    {formatPrecise(step.created_at)}
-                </span>
+                {step.created_at && (
+                    <span className="ml-auto text-xs text-muted-foreground">
+                        {formatPrecise(step.created_at)}
+                    </span>
+                )}
             </div>
             {note && <p className="mt-1 text-sm">{note}</p>}
             {failure && (
@@ -766,6 +785,7 @@ export function TimelineItem({
                     <DetailList rows={rows} />
                 </div>
             )}
+            {children}
         </li>
     );
 }
@@ -786,12 +806,15 @@ function errorText(
     t: Translate,
     locale: Parameters<typeof validationMessage>[0],
 ): string | undefined {
+    const detail =
+        typeof message === 'string'
+            ? validationMessage(locale, message)
+            : undefined;
+    // The API says which value is wrong: that alone is the reason.
+    if (code === 'VALIDATION_ERROR' && detail) return detail;
     const key = `errors.${code}`;
-    const text = t(mk(key));
-    if (text !== key) return text;
-    return typeof message === 'string'
-        ? validationMessage(locale, message)
-        : undefined;
+    const text = t(mk(key), { detail: detail ?? '' });
+    return text !== key ? text : detail;
 }
 
 /** Labelled values of a run or step. */

@@ -961,6 +961,8 @@ export type EditorStep = {
     id: string;
     type: string;
     text?: string;
+    /** send_template: marketing also to contacts with unknown consent. */
+    include_unknown_consent?: boolean;
     template?: {
         name: string;
         language: string;
@@ -1076,6 +1078,8 @@ export function stepFromApi(raw: AutomationStep, id: string): EditorStep {
         id,
         type,
         text: str(s.text),
+        include_unknown_consent:
+            s.include_unknown_consent === true || undefined,
         template: tpl
             ? {
                   name: str(tpl.name) ?? '',
@@ -1215,7 +1219,9 @@ function baseToApi(s: EditorStep): AutomationStep {
             if (tpl.header_media) out.header_media = tpl.header_media;
             for (const k of EXTRA_KEYS)
                 if (tpl[k] !== undefined) out[k] = tpl[k];
-            return { id, type, template: out };
+            return s.include_unknown_consent
+                ? { id, type, template: out, include_unknown_consent: true }
+                : { id, type, template: out };
         }
         case 'add_tag':
         case 'remove_tag':

@@ -214,6 +214,14 @@ func (h *harness) seedContacts(n int, prefix string) string {
 	return tag
 }
 
+// seedConsenting is seedContacts of people who gave marketing consent.
+func (h *harness) seedConsenting(n int, prefix string) string {
+	h.t.Helper()
+	tag := h.seedContacts(n, prefix)
+	h.ownerExec("UPDATE contacts SET marketing_consent = 'opted_in' WHERE phone_e164 LIKE $1", prefix+"%")
+	return tag
+}
+
 func (h *harness) createCampaign(token, tag string, window int, params map[string]any) string {
 	h.t.Helper()
 	body := map[string]any{"name": "Promo " + uuid.NewString()[:8], "template_name": "order_update", "template_language": "en",

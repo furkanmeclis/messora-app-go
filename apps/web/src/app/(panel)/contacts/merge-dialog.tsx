@@ -32,7 +32,7 @@ import { FormButtons } from './form-buttons';
 import { contactName } from './shared';
 
 /** One contact of a choice: who it is, how they are reached, last heard. */
-function ContactChoice({ contact }: { contact: Contact }) {
+export function ContactChoice({ contact }: { contact: Contact }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
     return (

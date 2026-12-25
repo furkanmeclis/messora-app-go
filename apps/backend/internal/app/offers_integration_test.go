@@ -123,7 +123,7 @@ func TestLTOCampaignTakesTheOffer(t *testing.T) {
 	token, _ := h.connect()
 	h.ltoTemplate(token)
 	h.svc.campaigns.TickInterval = 0
-	tag := h.seedContacts(2, "+90553")
+	tag := h.seedConsenting(2, "+90553")
 	ends := time.Now().Add(3 * time.Hour).Truncate(time.Millisecond).UTC()
 	offer := h.createOffer(token, map[string]any{"title": "Yılbaşı", "discount_text": "%25", "coupon_code": "XMAS25",
 		"image_url": "https://cdn.test/xmas.jpg", "starts_at": time.Now().Add(-time.Hour), "ends_at": ends, "status": "scheduled"})
@@ -187,7 +187,7 @@ func TestExpiredOfferBlocksCampaigns(t *testing.T) {
 	h := newHarness(t)
 	token, _ := h.connect()
 	h.ltoTemplate(token)
-	tag := h.seedContacts(2, "+90554")
+	tag := h.seedConsenting(2, "+90554")
 	offer := h.createOffer(token, map[string]any{"title": "Kısa", "coupon_code": "SHORT1",
 		"starts_at": time.Now().Add(-time.Hour), "ends_at": time.Now().Add(time.Hour), "status": "scheduled"})
 	oid := offer["id"].(string)
@@ -226,7 +226,7 @@ func TestOfferExpiryPausesRunningCampaign(t *testing.T) {
 	token, _ := h.connect()
 	h.ltoTemplate(token)
 	h.svc.campaigns.TickInterval = 0
-	tag := h.seedContacts(4, "+90556")
+	tag := h.seedConsenting(4, "+90556")
 	offer := h.createOffer(token, map[string]any{"title": "Flash", "coupon_code": "FLASH",
 		"image_url": "https://cdn.test/f.jpg", "starts_at": time.Now().Add(-time.Hour), "ends_at": time.Now().Add(time.Hour), "status": "scheduled"})
 	oid := offer["id"].(string)

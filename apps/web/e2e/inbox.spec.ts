@@ -380,6 +380,11 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     await expect(page.getByTestId('template-preview')).toContainText(
         'Merhaba Deniz Müşteri, siparişiniz hazır.',
     );
+    // What Meta would charge is said before sending. Meta has not told the
+    // seeded account's currency, so the fee is unknown, not 0.
+    const fee = page.getByTestId('template-fee');
+    await expect(fee).toHaveAttribute('data-status', 'unknown');
+    await expect(fee).toContainText('unknown');
     await page.getByRole('button', { name: 'Send template' }).click();
     await expect
         .poll(() =>

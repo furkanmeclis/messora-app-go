@@ -7,6 +7,18 @@
  * validation.test.ts fails when a listed one no longer exists in the API.
  */
 export const validationMessages: Record<string, string> = {
+    'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
+        'Bu adım burada yapılamaz: akış bu adıma ulaşmıyor ya da adım bu kişi ve verilerle çalışamıyor.',
+    'This number belongs to one of your contacts: choose the contact instead.':
+        'Bu numara kişilerinizden birine ait: bunun yerine o kişiyi seçin.',
+    'Enter a phone number for the sample contact.':
+        'Örnek kişi için bir telefon numarası girin.',
+    'Choose a contact or sample data, not both.':
+        'Bir kişi ya da örnek veri seçin; ikisi birden olmaz.',
+    'Name a campaign, or a template and its language.':
+        'Bir kampanya ya da bir şablon ve dilini belirtin.',
+    'Nobody to take the sample from has a value for {{%s}}: choose another sample or add a fallback.':
+        'Örnek alınabilecek kişilerin hiçbirinde {{{1}}} değeri yok: başka bir örnek seçin ya da yedek değer ekleyin.',
     'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
         'Metinde bilinmeyen bir yer tutucu var. “Ekle” menüsünden seçin, örneğin {{first_name}}.',
     'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':

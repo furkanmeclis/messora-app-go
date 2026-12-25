@@ -77,7 +77,7 @@ func TestTemplateSnapshotInboxAndAPI(t *testing.T) {
 	up := h.rawUpload("POST", "/api/v1/media?filename=offer.png", key, "image/png", []byte("\x89PNG\r\n\x1a\nheader image"))
 	h.expect(up, 201, "")
 	mediaID := up.data()["id"].(string)
-	r = h.send(key, map[string]any{"to": "+" + testCustomer, "type": "template", "template": map[string]any{"name": "photo_offer", "language": "tr",
+	r = h.send(key, map[string]any{"to": "+" + testCustomer, "type": "template", "include_unknown_consent": true, "template": map[string]any{"name": "photo_offer", "language": "tr",
 		"components": []any{
 			map[string]any{"type": "header", "parameters": []any{map[string]any{"type": "image", "image": map[string]any{"id": mediaID}}}},
 			map[string]any{"type": "body", "parameters": []any{map[string]any{"type": "text", "text": "Can"}, map[string]any{"type": "text", "text": "Kış"}}},
@@ -149,7 +149,7 @@ func TestTemplateSnapshotCampaignAndAutomation(t *testing.T) {
 	owner, _ := h.connect()
 	h.mediaTemplate(owner)
 	h.svc.campaigns.TickInterval = 0
-	tag := h.seedContacts(2, "+90553")
+	tag := h.seedConsenting(2, "+90553")
 	r := h.do(call{method: "POST", path: "/api/v1/campaigns", token: owner, body: map[string]any{"name": "Snap", "template_name": "photo_offer",
 		"template_language": "tr", "audience": map[string]any{"tag_id": tag}, "template_params": map[string]any{
 			"body": []string{"{{first_name}}", "Bahar"}, "buttons": []string{"", "{{var1}}"},

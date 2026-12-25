@@ -395,5 +395,19 @@ const templates: Messages['templates'] = {
         namedChars:
             'Les variables nommées utilisent des lettres minuscules, des chiffres et des tirets bas : {variable} n’est pas autorisé.',
     },
+    fee: {
+        label: 'Frais Meta estimés :',
+        free: 'aucuns pour le moment',
+        unknown: 'inconnus',
+        hint: 'Meta les facture à votre compte WhatsApp ; ils ne font pas partie de votre forfait Messora.',
+        reasons: {
+            no_country:
+                'Sans numéro de téléphone, le pays, et donc le prix, ne peuvent pas être déterminés.',
+            no_currency:
+                'Meta n’a pas encore communiqué la devise de votre compte WhatsApp.',
+            no_rate:
+                'Il n’y a pas encore de prix pour ce pays et cette catégorie de message. Meta peut tout de même facturer des frais.',
+        },
+    },
 };
 export default templates;

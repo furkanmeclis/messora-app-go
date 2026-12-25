@@ -3,6 +3,18 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
+            'Dieser Schritt kann hier nicht ausgeführt werden: Der Ablauf erreicht ihn nicht, oder er kann mit diesem Kontakt und diesen Daten nicht laufen.',
+        'This number belongs to one of your contacts: choose the contact instead.':
+            'Diese Nummer gehört zu einem Ihrer Kontakte: Wählen Sie stattdessen den Kontakt.',
+        'Enter a phone number for the sample contact.':
+            'Geben Sie eine Telefonnummer für den Beispielkontakt ein.',
+        'Choose a contact or sample data, not both.':
+            'Wählen Sie einen Kontakt oder Beispieldaten, nicht beides.',
+        'Name a campaign, or a template and its language.':
+            'Geben Sie eine Kampagne oder eine Vorlage mit ihrer Sprache an.',
+        'Nobody to take the sample from has a value for {{%s}}: choose another sample or add a fallback.':
+            'Niemand, von dem das Beispiel stammen könnte, hat einen Wert für {{{1}}}: Wählen Sie ein anderes Beispiel oder legen Sie einen Ersatzwert fest.',
         'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
             'Der Text enthält einen unbekannten Platzhalter. Wählen Sie einen aus dem Menü „Einfügen“, z. B. {{first_name}}.',
         'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
@@ -1084,6 +1096,8 @@ const apiTexts: ApiTexts = {
         'assistant.tool_denied': 'Aktion des KI-Assistenten abgelehnt',
         'automation.create': 'Automatisierung erstellt',
         'automation.delete': 'Automatisierung gelöscht',
+        'automation.try_step':
+            'Automatisierungsschritt im Test wirklich ausgeführt',
         'automation.update': 'Automatisierung geändert',
         'billing.admin_adjust_account_credit':
             'Messora hat das Kontoguthaben geändert',
@@ -1137,6 +1151,7 @@ const apiTexts: ApiTexts = {
         'campaign.scheduled': 'Kampagne geplant',
         'campaign.settings_update': 'Kampagneneinstellungen geändert',
         'campaign.started': 'Kampagne gestartet',
+        'campaign.test': 'Kampagnen-Testnachricht gesendet',
         'channel.attention': 'Kanal erfordert Aufmerksamkeit',
         'channel.connect': 'Kanal verbunden',
         'channel.default_number': 'Standardnummer geändert',

@@ -485,5 +485,18 @@ const campaigns: Messages['campaigns'] = {
         failed: 'Başarısız',
         skipped: 'Atlandı',
     },
+    test: {
+        button: 'Bana test gönder',
+        title: 'Test mesajı gönderin',
+        description:
+            'Kampanyanın gerçek mesajı, kitleden bir kişinin değerleriyle tek bir numaraya gönderilir. Kampanya sonuçlarına dahil edilmez.',
+        to: 'WhatsApp numaranız',
+        toHint: 'Çevirdiğiniz gibi ya da ülke koduyla yazın. Bir sonraki testiniz için hatırlanır.',
+        send: 'Testi gönder',
+        sent: 'Test mesajı yolda.',
+        list: 'Gönderilen testler',
+        badge: 'Test',
+        sample: '{name} adlı kişinin değerleriyle',
+    },
 };
 export default campaigns;

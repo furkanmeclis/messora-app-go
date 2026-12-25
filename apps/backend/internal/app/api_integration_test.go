@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
@@ -116,6 +117,8 @@ var contractRouter = sync.OnceValues(func() (routers.Router, error) {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+	// Every test has the same tenant id: the last one's settings are not its.
+	consent.Invalidate()
 	tdb := testutil.TenantDB(t)
 	pool := tdb.App
 	rdb := testutil.Redis(t)

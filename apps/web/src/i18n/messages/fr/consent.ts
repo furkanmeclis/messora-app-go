@@ -155,7 +155,7 @@ const consent: Messages['consent'] = {
         hard: 'Toujours bloqué',
         category: {
             marketing:
-                'Il s’agit d’un modèle marketing : les personnes ayant refusé le marketing ne le reçoivent pas.',
+                'C’est un modèle marketing : il est envoyé aux personnes ayant consenti au marketing, jamais à celles qui ont refusé.',
             utility:
                 'Il s’agit d’un modèle utilitaire : les personnes ayant refusé les messages de service ne le reçoivent pas ; le consentement marketing n’est pas requis.',
             authentication:
@@ -163,9 +163,18 @@ const consent: Messages['consent'] = {
         },
         hardNote:
             'Les contacts désinscrits, les clients qui ont arrêté votre marketing dans WhatsApp et les numéros non distribuables ne peuvent jamais être destinataires : aucun paramètre, appel API ou automatisation ne peut passer outre.',
-        unknownPolicy: {
-            allow: 'Les personnes sans consentement enregistré le reçoivent aussi ; elles n’ont pas refusé.',
-            block: 'Vos paramètres de consentement excluent les personnes sans consentement enregistré.',
+        unknownChoice: {
+            title: 'Qui reçoit ce message marketing ?',
+            only: 'Uniquement les personnes ayant consenti',
+            onlyHint: 'Recommandé. Le reste de l’audience est laissé de côté.',
+            include:
+                'Aussi {n} personne au consentement inconnu|Aussi {n} personnes au consentement inconnu',
+            includeHint:
+                'Rien n’indique qu’elles ont accepté le marketing. Ne leur écrivez que si vous avez obtenu leur consentement ailleurs.',
+            blocked:
+                'Vos paramètres de consentement n’autorisent jamais le marketing vers des personnes au consentement inconnu.',
+            confirm:
+                'Cela inclut {n} personne dont le consentement marketing est inconnu.|Cela inclut {n} personnes dont le consentement marketing est inconnu.',
         },
         changePolicy: 'Modifier dans les paramètres de consentement',
         newContacts:
@@ -184,10 +193,10 @@ const consent: Messages['consent'] = {
         unknownDescription:
             'Les contacts ajoutés manuellement, importés ou qui ont écrit en premier n’ont souvent aucun consentement marketing enregistré.',
         unknown: {
-            allow: 'Envoyer avec un avertissement',
+            allow: 'Uniquement par choix délibéré',
             allowHint:
-                'Recommandé pour commencer. La vérification de la campagne indique combien n’ont aucun consentement enregistré.',
-            block: 'Ne pas envoyer',
+                'Les campagnes et automatisations les excluent, sauf si quelqu’un les inclut volontairement ; la campagne indique leur nombre.',
+            block: 'Jamais',
             blockHint:
                 'Seuls les contacts abonnés ou réabonnés reçoivent du marketing.',
         },

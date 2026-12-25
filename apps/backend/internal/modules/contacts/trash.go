@@ -141,6 +141,15 @@ func RestoreWriter(ctx context.Context, q *db.Queries, id uuid.UUID) error {
 	return auditRestore(ctx, q, back, "wrote_again")
 }
 
+// CheckTrash refuses a phone that a contact in the trash has.
+func CheckTrash(ctx context.Context, q *db.Queries, phone string) error {
+	hidden, err := phoneInTrash(ctx, q, phone)
+	if err == nil && hidden {
+		return errInTrash
+	}
+	return err
+}
+
 // phoneInTrash reports whether a contact in the trash has the phone.
 func phoneInTrash(ctx context.Context, q *db.Queries, phone string) (found bool, err error) {
 	return found, ShowTrash(ctx, q, func() error {

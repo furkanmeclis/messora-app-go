@@ -3307,7 +3307,7 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code. A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED when the platform requires İYS, the extension is not set up and the contact has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later).
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code. A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED when the platform requires İYS, the extension is not set up and the contact has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later). Marketing goes only to people with recorded marketing consent: a marketing template to a contact whose consent is unknown is refused with 422 CONSENT_UNKNOWN unless include_unknown_consent is true (a member writing by hand in the panel or the app is only warned).
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -6043,7 +6043,7 @@ export interface components {
             label: string;
             step_id: string;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. send_template skips a marketing template for a contact whose marketing consent is unknown (CONSENT_UNKNOWN) unless the step has include_unknown_consent: true. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
         AutomationStep: {
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
             id?: string;
@@ -6514,16 +6514,18 @@ export interface components {
             data: components["schemas"]["CampaignAnalytics"];
             meta: components["schemas"]["Meta"];
         };
-        /** @description Exactly one of the sources (every property but consented_only). */
+        /** @description Exactly one of the sources (every property but consented_only and include_unknown_consent). A marketing campaign goes only to people whose marketing consent is recorded, unless include_unknown_consent is true; people who refused are never written to. */
         CampaignAudience: {
             /** @enum {boolean} */
             all?: true;
-            /** @description Send only to people who have marketing consent recorded in Messora (Turkish +90 numbers; others are unaffected). The others are skipped with the reason iys_no_consent. */
+            /** @description Together with include_unknown_consent: Turkish (+90) numbers still need marketing consent recorded in Messora; the others among them are skipped with the reason iys_no_consent. Without include_unknown_consent recorded consent is needed anyway. */
             consented_only?: boolean;
             /** @description An explicit list of contacts (e.g. a follow-up to a selection of another campaign's recipients). */
             contact_ids?: string[];
             /** Format: uuid */
             group_id?: string;
+            /** @description Also send marketing to people whose marketing consent is unknown (the preflight's unknown_consent says how many). Default false: they are skipped with the reason consent_unknown. Has no effect where the company's consent settings block unknown consent. */
+            include_unknown_consent?: boolean;
             /** @description Customers a finished campaign did not reach, for the chosen reasons; computed when the new campaign starts, one recipient per contact, consent checked again. user_stopped_marketing and blocked_by_consent cannot be chosen (hard blocks). */
             previous_campaign?: {
                 /** Format: uuid */
@@ -7295,8 +7297,13 @@ export interface components {
         };
         /**
          * @example {
-         *       "blocked": 35,
+         *       "blocked": 645,
          *       "blocked_reasons": [
+         *         {
+         *           "count": 610,
+         *           "hard": false,
+         *           "reason": "consent_unknown"
+         *         },
          *         {
          *           "count": 30,
          *           "hard": true,
@@ -7309,18 +7316,13 @@ export interface components {
          *         }
          *       ],
          *       "category": "marketing",
-         *       "eligible": 4165,
+         *       "eligible": 3555,
          *       "hard_blocked": 35,
          *       "total": 4200,
+         *       "unknown_consent": 610,
          *       "unknown_marketing": "allow",
-         *       "warned": 610,
-         *       "warned_reasons": [
-         *         {
-         *           "count": 610,
-         *           "hard": false,
-         *           "reason": "consent_unknown"
-         *         }
-         *       ]
+         *       "warned": 0,
+         *       "warned_reasons": []
          *     }
          */
         CampaignPreflight: {
@@ -7364,7 +7366,12 @@ export interface components {
             /** Format: int64 */
             total: number;
             /**
-             * @description The company's current policy for unknown consent.
+             * Format: int64
+             * @description People whose marketing consent is unknown and whom nothing else keeps out. They get the campaign only with audience.include_unknown_consent (and unknown_marketing allow); 0 for other categories.
+             */
+            unknown_consent?: number;
+            /**
+             * @description The company's setting for unknown consent: allow (an audience may deliberately include it) or block (never).
              * @enum {string}
              */
             unknown_marketing: "allow" | "block";
@@ -8004,7 +8011,7 @@ export interface components {
             resume_message: components["schemas"]["ConsentMessages"];
             stop_message: components["schemas"]["ConsentMessages"];
             /**
-             * @description Marketing to contacts whose consent is unknown is sent with a warning (allow) or refused (block).
+             * @description Marketing to contacts whose consent is unknown: only when a sender deliberately includes them (allow; see include_unknown_consent) or never (block).
              * @enum {string}
              */
             unknown_marketing: "allow" | "block";
@@ -12845,6 +12852,8 @@ export interface components {
          *     }
          */
         ReplyRequest: {
+            /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
+            include_unknown_consent?: boolean;
             media?: components["schemas"]["MediaRef"];
             /** @description For type reaction: react to a message of the conversation (one reaction per message; a new emoji replaces the previous one, an empty emoji removes it). */
             reaction?: {
@@ -13230,6 +13239,8 @@ export interface components {
              * @description Recipient contact, instead of to: for people WhatsApp shows without a phone number. Their phone is used when they have one.
              */
             contact_id?: string;
+            /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
+            include_unknown_consent?: boolean;
             /** @description Meta's interactive object (button, list or cta_url). */
             interactive?: {
                 [key: string]: unknown;

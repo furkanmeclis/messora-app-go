@@ -64,6 +64,11 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['automation.create', 'Automation created', 'Otomasyon oluşturuldu'],
     ['automation.delete', 'Automation deleted', 'Otomasyon silindi'],
+    [
+        'automation.try_step',
+        'Automation step tried for real',
+        'Otomasyon adımı denemede gerçekten çalıştırıldı',
+    ],
     ['automation.update', 'Automation changed', 'Otomasyon değiştirildi'],
     [
         'billing.admin_adjust_account_credit',
@@ -250,6 +255,11 @@ const ACTIONS: [string, string, string][] = [
         'Kampanya ayarları değiştirildi',
     ],
     ['campaign.started', 'Campaign started', 'Kampanya başlatıldı'],
+    [
+        'campaign.test',
+        'Campaign test message sent',
+        'Kampanya test mesajı gönderildi',
+    ],
     ['channel.attention', 'Channel needs attention', 'Kanal ilgi bekliyor'],
     ['channel.connect', 'Channel connected', 'Kanal bağlandı'],
     [
