@@ -163,7 +163,7 @@ test('the provider sets its thresholds and sees the warnings', async ({
     await signIn(page);
     await page.goto(APP + '/partner/settings');
     await page.getByLabel('Low credit threshold').fill('50');
-    const failed = page.getByTestId('partner-failed-threshold');
+    const failed = page.locator('#partner-failed-threshold');
     await failed.fill('5');
     await failed.press('Enter');
     await expect(
@@ -172,8 +172,8 @@ test('the provider sets its thresholds and sees the warnings', async ({
     await page.reload();
     await expect(failed).toHaveValue('5');
     await shoot(page, 'partner-thresholds');
-    sql(`INSERT INTO partner_customers (tenant_id, external_id, name, display_name)
-        SELECT id, 'low-1', 'Low One', 'Low One' FROM tenants WHERE slug = '${SLUG}';`);
+    sql(`INSERT INTO partner_customers (tenant_id, external_id, name, display_name, credit_low_notified)
+        SELECT id, 'low-1', 'Low One', 'Low One', true FROM tenants WHERE slug = '${SLUG}';`);
     await page.goto(APP + '/partner/customers');
     await expect(page.getByTestId('partner-warning-credit')).toContainText(
         'below the threshold',
@@ -195,7 +195,10 @@ test('an account with two-factor sign-in joins another company with a code', asy
         SELECT m.tenant_id, '${MEMBER.email}', r.id, sha256(convert_to('${token}', 'UTF8')), now() + interval '1 hour'
         FROM roles r, tenant_memberships m JOIN users u ON u.id = m.user_id
         WHERE r.key = 'agent' AND u.email = 'ari@example.com' LIMIT 1;`);
-    await page.goto(`${APP}/invite?token=${token}`);
+    const workspace = sql(
+        `SELECT tenant_id FROM user_invitations WHERE email = '${MEMBER.email}'`,
+    );
+    await page.goto(`${APP}/invite?token=${token}&workspace=${workspace}`);
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.keyboard.press('Enter');
     const code = page.getByLabel(/recovery code/);
