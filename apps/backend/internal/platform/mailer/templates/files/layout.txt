@@ -13,7 +13,7 @@
 {{- if .C.UnsubscribeURL}}
 {{.L.Unsubscribe}}: {{.C.UnsubscribeURL}}
 {{- end}}
-{{.L.Automated}} © {{.Brand.CompanyName}}{{with .Brand.CompanyAddress}} · {{.}}{{end}} · {{.Brand.WebsiteURL}}
+{{.L.Automated}} © {{.Brand.CompanyName}}{{with .Brand.CompanyAddress}} · {{.}}{{end}} · {{.WebsiteURL}}
 {{end}}
 
 {{- define "greeting"}}{{if .C.Name}}{{.L.Hello}} {{.C.Name}},{{else}}{{.L.HelloAnon}}{{end}}{{end}}

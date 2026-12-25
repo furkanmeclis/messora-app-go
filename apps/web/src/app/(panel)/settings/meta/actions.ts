@@ -7,6 +7,7 @@ import type {
     ActionResult,
     MetaConnection,
     MetaConnectionTest,
+    Schemas,
     TechProviderDisconnect,
     TechProviderOnboarding,
 } from '@/lib/types';
@@ -220,4 +221,19 @@ export async function disconnectTechProviderAction(
     );
     refresh();
     return res;
+}
+
+/** The number as people write it, "" when it cannot be read just now. */
+export async function connectedNumberAction(
+    phoneNumberId: string,
+): Promise<string> {
+    const r = await runAction(
+        async () =>
+            (await api<Schemas['PhoneNumber'][]>('/channels/phone-numbers'))
+                .data,
+    );
+    return r.ok
+        ? (r.data.find((n) => n.phone_number_id === phoneNumberId)
+              ?.display_phone_number ?? '')
+        : '';
 }

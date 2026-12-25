@@ -1,0 +1,11 @@
+{{define "subject"}}Ein Webhook-Endpunkt wurde abgeschaltet{{end}}
+{{define "preheader"}}{{if .D.Failures}}{{num .D.Failures}} Zustellversuche in Folge sind fehlgeschlagen.{{else}}Der Empfänger hat mit 410 Gone geantwortet.{{end}} Es werden keine Ereignisse mehr dorthin gesendet.{{end}}
+{{define "title"}}Ein Webhook-Endpunkt wurde abgeschaltet{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie bei Messora Inhaber oder Admin{{with .C.TenantName}} von {{.}}{{end}} sind.{{end}}
+{{define "content"}}Messora hat am {{datetime .D.DisabledAt}} einen Webhook-Endpunkt {{with .C.TenantName}}des Workspace {{.}}{{else}}Ihres Workspace{{end}} abgeschaltet, weil {{if .D.Failures}}die Zustellversuche immer wieder fehlgeschlagen sind{{else}}der Empfänger mit 410 Gone geantwortet hat{{end}}.
+{{template "rows" (rows "Endpunkt" .D.EndpointURL "Beschreibung" .D.Description "Fehlversuche in Folge" (opt (gt .D.Failures 0) (num .D.Failures)) "Fehlerhaft seit" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Letzter Fehler" .D.LastError)}}
+Bis der Endpunkt wieder eingeschaltet ist, werden keine neuen Ereignisse dorthin gesendet. Bereits erfasste Ereignisse bleiben 30 Tage im Zustellprotokoll und können erneut zugestellt werden.
+
+Beheben Sie das Problem beim Empfänger, senden Sie ein Testereignis und schalten Sie den Endpunkt wieder ein:
+{{.D.ManageURL}}
+{{end}}

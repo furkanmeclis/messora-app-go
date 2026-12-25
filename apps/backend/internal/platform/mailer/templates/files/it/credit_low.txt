@@ -1,0 +1,9 @@
+{{define "subject"}}I Suoi {{credit .D.CreditType}} stanno per esaurirsi{{end}}
+{{define "preheader"}}Restano {{quantity .D.Balance .D.BalanceMoney}}, sotto la Sua soglia di avviso di {{quantity .D.Threshold .D.ThresholdMoney}}.{{end}}
+{{define "title"}}I Suoi {{credit .D.CreditType}} stanno per esaurirsi{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi sui crediti sono attivi{{with .C.TenantName}} per {{.}}{{end}}. Può disattivarli in qualsiasi momento.{{end}}
+{{define "content"}}Il saldo dei {{credit .D.CreditType}} {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} è sceso sotto la soglia impostata.
+{{template "rows" (rows "Saldo residuo" (quantity .D.Balance .D.BalanceMoney) "Soglia di avviso" (quantity .D.Threshold .D.ThresholdMoney))}}
+Quando il saldo finisce, {{if eq .D.CreditType "ai"}}le risposte e i suggerimenti dell’IA{{else}}le campagne e l’invio di messaggi{{end}} si fermano. Ricarichi ora per evitare interruzioni:
+{{.D.TopUpURL}}
+{{end}}

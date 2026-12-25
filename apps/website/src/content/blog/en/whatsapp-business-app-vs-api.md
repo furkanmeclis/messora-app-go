@@ -3,12 +3,12 @@ title: "WhatsApp Business app vs WhatsApp Business API"
 seoTitle: "WhatsApp Business app vs API: which one?"
 description: "WhatsApp Business app vs API compared: users, automation, bulk messaging, integrations, cost, moving your number, coexistence and the risks of unofficial tools."
 date: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-24
 translationKey: "app-vs-api"
 tags: ["WhatsApp Business API", "WhatsApp Business app", "Comparison"]
 faq:
   - q: "Can one number be on both the WhatsApp Business app and the API?"
-    a: "Normally no: a number registered on WhatsApp can't be registered on the API until the app account is deleted. Meta's coexistence option lets some setups use both; it is offered through solution partners, so check the current conditions."
+    a: "Not with Messora yet. A number registered on WhatsApp can't be registered on the API until its app account is deleted; after that it stops working in the app, and old chats don't come over. Meta has an option for using both (coexistence), but Messora doesn't offer it yet. To keep the app, use a second number."
   - q: "Is the WhatsApp Business app free?"
     a: "Basic use of the app is free. On the API, Meta charges for delivered messages by category, and you usually pay for a platform subscription as well."
   - q: "When should I move to the API?"
@@ -79,9 +79,11 @@ Under Meta's rules, a number in use on WhatsApp can't be registered on the API u
 |---|---|---|
 | Start with a new number | Existing number and history untouched; no risk | Customers need to learn the new number |
 | Move the existing number (delete the app account) | Customers keep writing to the same number | App chat history doesn't come across; short interruption |
-| Coexistence | Number works in both the app and the API; history can sync | Only through some providers and under conditions; some features limited |
+| Coexistence | Number works in both the app and the API; history can sync | Not offered by Messora yet; only through some providers and under conditions; some features limited |
 
 ### What is coexistence?
+
+**Messora doesn't offer this option yet;** what follows are Meta's general rules.
 
 According to Meta's documentation, coexistence lets you connect a number you use on the WhatsApp Business app to the Cloud API while keeping the app:
 

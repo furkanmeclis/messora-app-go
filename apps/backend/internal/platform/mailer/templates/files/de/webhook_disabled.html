@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Messora hat am {{datetime .D.DisabledAt}} einen Webhook-Endpunkt {{with .C.TenantName}}des Workspace <strong>{{.}}</strong>{{else}}Ihres Workspace{{end}} abgeschaltet, weil {{if .D.Failures}}die Zustellversuche immer wieder fehlgeschlagen sind{{else}}der Empfänger mit 410 Gone geantwortet hat{{end}}.</p>
+{{template "rows" (rows "Endpunkt" (mono .D.EndpointURL) "Beschreibung" .D.Description "Fehlversuche in Folge" (opt (gt .D.Failures 0) (num .D.Failures)) "Fehlerhaft seit" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Letzter Fehler" (mono .D.LastError))}}
+{{template "notice" (notice "info" "" "Bis der Endpunkt wieder eingeschaltet ist, werden keine neuen Ereignisse dorthin gesendet. Bereits erfasste Ereignisse bleiben 30 Tage im Zustellprotokoll und können erneut zugestellt werden.")}}
+<p {{ui "p"}}>Beheben Sie das Problem beim Empfänger, senden Sie ein Testereignis und schalten Sie den Endpunkt wieder ein.</p>
+{{template "button" (dict "URL" .D.ManageURL "Label" "Webhook-Einstellungen öffnen")}}
+{{end}}

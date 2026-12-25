@@ -2,7 +2,8 @@
 {{define "preheader"}}{{.D.Role}} rolüyle katılın. Davet {{dur .D.ExpiresIn}} boyunca geçerli.{{end}}
 {{define "title"}}{{.D.WorkspaceName}} çalışma alanına davet edildiniz{{end}}
 {{define "reason"}}Bu e-postayı, {{.D.InviterName}} sizi Messora'daki {{.D.WorkspaceName}} çalışma alanına davet ettiği için aldınız.{{end}}
-{{define "content"}}{{.D.InviterName}}, sizi Messora'da {{.D.WorkspaceName}} çalışma alanına {{.D.Role}} rolüyle davet etti. Ekibiniz WhatsApp konuşmalarını, kampanyaları ve otomasyonları burada birlikte yönetiyor.
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Faturalandırma ve diğer sahipler dahil tüm çalışma alanını yönetirsiniz.{{else if eq .D.RoleKey "admin"}}Kullanıcıları, kanalları, ayarları ve tüm özellikleri yönetirsiniz.{{else if eq .D.RoleKey "manager"}}Kişileri, kampanyaları, otomasyonları ve gelen kutusunu yönetirsiniz.{{else if eq .D.RoleKey "agent"}}Gelen kutusunda müşterilere yanıt verirsiniz.{{else}}Ekibiniz WhatsApp konuşmalarını, kampanyaları ve otomasyonları burada birlikte yönetiyor.{{end}}{{end}}
+{{define "content"}}{{.D.InviterName}}, sizi Messora'da {{.D.WorkspaceName}} çalışma alanına {{.D.Role}} rolüyle davet etti. {{template "can" .}}
 
 Daveti kabul etmek için bu bağlantıyı açın:
 {{.D.AcceptURL}}

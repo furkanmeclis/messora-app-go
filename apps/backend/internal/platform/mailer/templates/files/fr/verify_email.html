@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Code}}<p {{ui "p"}}>Bienvenue sur Messora. Pour activer votre compte, saisissez ce code ou utilisez le bouton ci-dessous.</p>
+{{template "code" .D.Code}}{{else}}<p {{ui "p"}}>Bienvenue sur Messora. Pour activer votre compte, confirmez votre adresse e-mail.</p>{{end}}
+{{template "button" (dict "URL" .D.VerifyURL "Label" "Confirmer mon adresse")}}
+{{template "fallback" (dict "URL" .D.VerifyURL "L" .L)}}
+<p {{ui "small"}}>{{if .D.Code}}Le code et le lien sont valables{{else}}Le lien est valable{{end}} <strong>{{dur .D.ExpiresIn}}</strong>.</p>
+{{template "notice" (notice "info" "Ce n’était pas vous ?" "Vous pouvez ignorer cet e-mail ; le compte reste inactif tant que l’adresse n’est pas confirmée.")}}
+{{end}}

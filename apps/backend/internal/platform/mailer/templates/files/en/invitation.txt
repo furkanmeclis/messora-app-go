@@ -2,7 +2,8 @@
 {{define "preheader"}}Join as {{.D.Role}}. The invitation is valid for {{dur .D.ExpiresIn}}.{{end}}
 {{define "title"}}You're invited to {{.D.WorkspaceName}}{{end}}
 {{define "reason"}}You're receiving this because {{.D.InviterName}} invited you to the {{.D.WorkspaceName}} workspace on Messora.{{end}}
-{{define "content"}}{{.D.InviterName}} invited you to join the {{.D.WorkspaceName}} workspace on Messora as {{.D.Role}}. Your team manages WhatsApp conversations, campaigns and automations there together.
+{{define "can"}}{{if eq .D.RoleKey "owner"}}You run the whole workspace, including billing and other owners.{{else if eq .D.RoleKey "admin"}}You manage users, channels, settings and every feature.{{else if eq .D.RoleKey "manager"}}You manage contacts, campaigns, automations and the inbox.{{else if eq .D.RoleKey "agent"}}You answer customers in the inbox.{{else}}Your team manages WhatsApp conversations, campaigns and automations there together.{{end}}{{end}}
+{{define "content"}}{{.D.InviterName}} invited you to join the {{.D.WorkspaceName}} workspace on Messora as {{.D.Role}}. {{template "can" .}}
 
 Open this link to accept the invitation:
 {{.D.AcceptURL}}

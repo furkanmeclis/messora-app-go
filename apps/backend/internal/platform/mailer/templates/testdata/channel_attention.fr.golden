@@ -1,0 +1,26 @@
+Subject: Votre compte WhatsApp demande votre attention : Acme Support
+Preheader: Meta n’accepte plus les identifiants de ce compte ; les envois peuvent échouer.
+
+Messora · Acme Gıda
+========================================
+
+Votre compte WhatsApp demande votre attention
+
+Bonjour Ayşe,
+
+Le compte WhatsApp Acme Support de l’espace de travail Acme Gıda a un problème : Meta n’accepte plus ses identifiants.
+
+  Compte: Acme Support
+  ID WABA: 104857600123456
+
+Problème : Le jeton d’accès a expiré (erreur Meta 190).
+
+Tant que ce n’est pas résolu, les envois depuis ce compte peuvent échouer. Ouvrez la connexion Meta et renouvelez les identifiants du compte :
+https://acme.messora.tech/settings/meta
+
+Nous envoyons cette alerte au plus une fois par jour et par compte.
+
+----------------------------------------
+Vous recevez cet e-mail parce que vous êtes propriétaire ou admin de l’espace de travail Acme Gıda sur Messora.
+Une question ? Consultez notre centre d’aide: https://messora.tech/en/help
+Cet e-mail a été envoyé automatiquement. © Messora · https://messora.tech/fr

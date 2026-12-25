@@ -202,6 +202,10 @@ func (s *Service) CreateWithTemplate(ctx context.Context, f Fields, sp TemplateS
 	}
 	// The components are checked before anything is uploaded to Meta.
 	if err := channels.ValidateComponents("MARKETING", "POSITIONAL", ltoComponents(sp, f, "sample")); err != nil {
+		// The other texts are checked above; what is left is the body.
+		if e, ok := apperr.As(err); ok && strings.HasPrefix(e.Field, "components.") && strings.HasSuffix(e.Field, ".text") {
+			e.Field = "template.body"
+		}
 		return db.Offer{}, db.MessageTemplate{}, err
 	}
 	account, err := s.tpl.TemplateAccount(ctx, sp.AccountID)

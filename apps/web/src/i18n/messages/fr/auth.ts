@@ -38,11 +38,16 @@ const auth: Messages['auth'] = {
         tooShort: 'Encore {count} caractère|Encore {count} caractères',
         tipWeak:
             'Allongez-le : une courte phrase est facile à retenir et difficile à deviner.',
+        tipPersonal:
+            'Il contient votre nom, votre e-mail ou votre entreprise, faciles à deviner. Ajoutez d’autres mots.',
+        tipCommon: 'Il contient un mot très courant. Ajoutez d’autres mots.',
         tipFair:
             'Presque : quelques mots ou symboles de plus le rendent beaucoup plus difficile à deviner.',
         tipGood: 'Bien. Plus long, c’est encore mieux.',
         tipStrong: 'Excellent mot de passe.',
     },
+    offline:
+        'Pas de connexion, rien n’a été envoyé. Vérifiez votre accès à internet et réessayez.',
     validation: {
         required: 'Renseignez ce champ.',
         email: 'Saisissez une adresse e-mail valide, comme nom@entreprise.com.',
@@ -119,13 +124,13 @@ const auth: Messages['auth'] = {
         company: 'Nom de l’entreprise',
         companyPlaceholder: 'p. ex. Easy Trade',
         terms: 'J’accepte les {terms} et la {privacy}.',
+        termsField: 'Conditions d’utilisation',
         termsLink: 'conditions d’utilisation',
         privacyLink: 'politique de confidentialité',
         country: 'Pays de l’entreprise',
         countryPlaceholder: 'Choisissez un pays',
         countryHint: 'Détermine la devise et la taxe de vos factures.',
-        countryBillingTry:
-            'Facturation en livres turques avec KDV, par carte via PayTR ou par virement.',
+        countryBillingTry: 'Facturation en livres turques, TVA en sus.',
         countryBillingUsd: 'Facturation en dollars américains.',
         kvkkLink: 'Notice KVKK (données personnelles en Turquie)',
         submit: 'Créer le compte',
@@ -198,7 +203,7 @@ const auth: Messages['auth'] = {
         sent: 'Si un compte existe pour cette adresse, nous avons envoyé un lien pour réinitialiser le mot de passe. Consultez votre boîte de réception.',
         sentTitle: 'Consultez votre boîte de réception',
         sentBody:
-            'Si un compte existe pour {email}, un lien de réinitialisation est en route. Il est valable une heure.',
+            'Si un compte existe pour {email}, un lien de réinitialisation est en route. Il est valable 30 minutes.',
         tryAgain: 'Utiliser une autre adresse',
     },
     reset: {

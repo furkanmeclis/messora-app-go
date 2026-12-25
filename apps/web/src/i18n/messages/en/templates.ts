@@ -22,7 +22,6 @@ const templates = {
         description:
             'The template builder fills these in for every new template; they can still be changed there. Existing templates are not affected.',
         language: 'Language',
-        languageHint: 'Meta language code, e.g. tr or en_US.',
         category: 'Category',
         categoryHint:
             'Authentication templates have their own type in the builder.',
@@ -31,7 +30,6 @@ const templates = {
             'One line under the message, at most 60 characters, no variables. Leave empty for none.',
         footerPlaceholder: 'Reply STOP to unsubscribe',
         saved: 'Template defaults saved.',
-        invalidLanguage: 'Use a language code such as tr or en_US.',
         openBuilder: 'Create a template',
     },
     filters: {
@@ -323,8 +321,10 @@ const templates = {
         sampleUploading: 'Wait until the example file has finished uploading.',
         chooseAccount: 'Choose an account.',
         name: 'Use lowercase letters (a–z), digits and underscores.',
-        language: 'Language code, e.g. en_US.',
+        language: 'Choose a language.',
         bodyRequired: 'Body text is required.',
+        bodyEdges:
+            'The text cannot start or end with a variable: write something before and after it.',
         max1024: 'At most 1024 characters.',
         max60: 'At most 60 characters.',
         headerOneVariable: 'A header can have one variable.',

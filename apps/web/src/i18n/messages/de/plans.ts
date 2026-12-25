@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Ihr Tarif, was er enthält und wie viel davon der Workspace nutzt.',
     current: 'Aktueller Tarif',
     defaultPlan: 'Standardtarif',
-    trialUntil: 'Testphase bis {date}',
+    trialUntil:
+        'Ihre Testphase endet am {date} (noch {count} Tag).|Ihre Testphase endet am {date} (noch {count} Tage).',
+    trialEnd:
+        'Ohne bezahlten Tarif ist der Workspace danach schreibgeschützt: Sie können Ihre Daten weiter ansehen und exportieren, der Versand stoppt.',
     overridden: 'Individuelle Limits',
     overriddenHint:
         'Messora hat für diesen Workspace eigene Limits festgelegt.',
@@ -73,6 +76,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Enthalten',
     notIncluded: 'Nicht enthalten',
+    notInstalled: 'Enthalten, noch nicht installiert',
+    notActive: 'Enthalten, derzeit nicht aktiv',
     features: {
         custom_smtp: {
             name: 'Eigener SMTP-Server',
@@ -173,7 +178,9 @@ const plans: Messages['plans'] = {
         button: 'Tarif wechseln',
         title: 'Tarif wechseln',
         description:
-            'Teilen Sie uns mit, welchen Tarif Sie möchten. Messora kontaktiert Sie und stellt den Tarif um; die Self-Service-Abrechnung folgt später.',
+            'Wählen Sie den gewünschten Tarif; Messora meldet sich bei Ihnen. Ohne Wartezeit wechseln Sie, indem Sie den Tarif auf der Seite „Abrechnung“ kaufen.',
+        trial: 'Die Anfrage ändert das Enddatum Ihrer Testphase nicht.',
+        billing: 'Zur Abrechnung',
         plan: 'Tarif',
         cycle: 'Abrechnung',
         message: 'Nachricht (optional)',

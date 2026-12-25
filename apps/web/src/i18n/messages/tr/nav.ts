@@ -32,6 +32,8 @@ const nav: Messages['nav'] = {
     recommendations: 'Öneriler',
     notificationFeed: 'Bildirim akışı',
     toggleSidebar: 'Kenar çubuğunu aç/kapat',
+    skipToContent: 'İçeriğe geç',
+    mainMenu: 'Ana menü',
     finishSetup: '{organization} kurulumunu tamamlayın',
     finishSetupHint: '{total} adımdan {done} tanesi tamam.',
     resumeSetup: 'Kuruluma devam et',

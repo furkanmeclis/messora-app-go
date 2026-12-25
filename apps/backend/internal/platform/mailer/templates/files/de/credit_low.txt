@@ -1,0 +1,9 @@
+{{define "subject"}}Ihre {{credit .D.CreditType}} gehen zur Neige{{end}}
+{{define "preheader"}}Noch {{quantity .D.Balance .D.BalanceMoney}}, unter Ihrer Hinweisschwelle von {{quantity .D.Threshold .D.ThresholdMoney}}.{{end}}
+{{define "title"}}Ihre {{credit .D.CreditType}} gehen zur Neige{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Guthabenhinweise{{with .C.TenantName}} für {{.}}{{end}} eingeschaltet sind. Sie können sie jederzeit abschalten.{{end}}
+{{define "content"}}Der Stand der {{credit .D.CreditType}} {{with .C.TenantName}}des Workspace {{.}}{{else}}Ihres Workspace{{end}} ist unter die von Ihnen festgelegte Schwelle gefallen.
+{{template "rows" (rows "Verbleibend" (quantity .D.Balance .D.BalanceMoney) "Hinweisschwelle" (quantity .D.Threshold .D.ThresholdMoney))}}
+Ist das Guthaben aufgebraucht, pausieren {{if eq .D.CreditType "ai"}}KI-Antworten und -Vorschläge{{else}}Kampagnen und Nachrichtenversand{{end}}. Laden Sie jetzt auf, um eine Unterbrechung zu vermeiden:
+{{.D.TopUpURL}}
+{{end}}

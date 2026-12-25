@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Inserisca questo codice monouso per completare l’accesso:</p>
+{{template "code" .D.Code}}
+<p {{ui "small"}}>Il codice è valido per <strong>{{dur .D.ExpiresIn}}</strong> e può essere usato una sola volta.</p>
+{{template "notice" (notice "warning" "Non condivida mai questo codice." "Il team di Messora non Glielo chiederà mai. Se non sta effettuando l’accesso, cambi la password.")}}
+{{end}}

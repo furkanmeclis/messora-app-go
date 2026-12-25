@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Every stage of an account deletion renders in both languages; only the
+// Every stage of an account deletion renders in every language; only the
 // scheduled one needs a sign-in link, and the completed one has none.
 func TestAccountDeletionStages(t *testing.T) {
 	r := renderer(t)

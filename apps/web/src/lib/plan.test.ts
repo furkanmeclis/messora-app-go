@@ -9,6 +9,7 @@ import {
     planError,
     usagePercent,
     usageTone,
+    nextPlan,
 } from './plan.ts';
 
 test('hasFeature treats a missing plan as everything included', () => {
@@ -121,4 +122,16 @@ test('extensionTextKey picks the text for an extension state', () => {
         'plans.upgrade.extension.inactive',
     );
     assert.equal(extensionTextKey(''), 'plans.upgrade.extension.inactive');
+});
+
+test('a change request starts with the next larger plan', () => {
+    const plans = [
+        { key: 'pro', sort_order: 3 },
+        { key: 'starter', sort_order: 1 },
+        { key: 'growth', sort_order: 2 },
+    ];
+    assert.equal(nextPlan(plans, 'growth')?.key, 'pro');
+    assert.equal(nextPlan(plans, 'pro')?.key, 'growth');
+    assert.equal(nextPlan(plans, 'default')?.key, 'starter');
+    assert.equal(nextPlan([], 'growth'), undefined);
 });

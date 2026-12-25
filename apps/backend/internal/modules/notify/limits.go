@@ -33,11 +33,11 @@ const (
 )
 
 // limitNames are the limits' names in the notification text.
-var limitNames = map[string][2]string{
-	LimitContacts:  {"kişi", "contacts"},
-	LimitStorage:   {"depolama", "storage"},
-	LimitAICredits: {"yapay zekâ kredisi", "AI credits"},
-	LimitAPICalls:  {"API çağrısı", "API calls"},
+var limitNames = map[string]map[string]string{
+	LimitContacts:  {"tr": "kişi", "en": "contacts", "de": "Kontakte", "es": "contactos", "fr": "contacts", "it": "contatti"}, //nolint:misspell // Spanish "contactos"
+	LimitStorage:   {"tr": "depolama", "en": "storage", "de": "Speicher", "es": "almacenamiento", "fr": "stockage", "it": "spazio di archiviazione"},
+	LimitAICredits: {"tr": "yapay zekâ kredisi", "en": "AI credits", "de": "KI-Credits", "es": "créditos de IA", "fr": "crédits IA", "it": "crediti IA"},
+	LimitAPICalls:  {"tr": "API çağrısı", "en": "API calls", "de": "API-Aufrufe", "es": "llamadas a la API", "fr": "appels API", "it": "chiamate API"},
 }
 
 // Usage is one observation of a plan limit: Used of Limit of Resource in
@@ -101,7 +101,7 @@ func PlanLimit(ctx context.Context, tx outbox.DBTX, u Usage) error {
 	}
 	names, ok := limitNames[u.Resource]
 	if !ok {
-		names = [2]string{u.Resource, u.Resource}
+		names = map[string]string{"en": u.Resource}
 	}
 	usedS, maxS := strconv.FormatInt(u.Used, 10), strconv.FormatInt(u.Limit, 10)
 	if u.Resource == LimitStorage {
@@ -110,7 +110,7 @@ func PlanLimit(ctx context.Context, tx outbox.DBTX, u Usage) error {
 	key := "plan:" + level + ":" + u.Resource + ":" + u.Period.UTC().Format(time.RFC3339)
 	return Send(ctx, tx, Event{Kind: kind, Permission: BillingPermission, Link: "/settings/plan", Key: key,
 		GroupKey: "plan:" + u.Resource,
-		Params:   map[string]string{"resource.tr": names[0], "resource.en": names[1], "used": usedS, "limit": maxS},
+		Params:   InLanguages(map[string]string{"used": usedS, "limit": maxS}, "resource", names),
 		Data:     map[string]string{"resource": u.Resource, "level": level}})
 }
 

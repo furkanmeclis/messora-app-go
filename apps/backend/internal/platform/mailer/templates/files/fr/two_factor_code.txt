@@ -1,0 +1,12 @@
+{{define "subject"}}Votre code de connexion Messora{{end}}
+{{define "preheader"}}Votre code à usage unique est valable {{dur .D.ExpiresIn}}.{{end}}
+{{define "title"}}Votre code de connexion{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce qu’un code de vérification en deux étapes a été demandé lors de la connexion à votre compte.{{end}}
+{{define "content"}}Saisissez ce code à usage unique pour terminer la connexion :
+
+    {{.D.Code}}
+
+Le code est valable {{dur .D.ExpiresIn}} et ne peut servir qu’une fois.
+
+Ne communiquez ce code à personne ; l’équipe Messora ne vous le demandera jamais. Si vous n’essayez pas de vous connecter, nous vous conseillons de changer votre mot de passe.
+{{end}}

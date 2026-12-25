@@ -1,0 +1,13 @@
+{{define "subject"}}Votre compte WhatsApp demande votre attention : {{.D.AccountName}}{{end}}
+{{define "preheader"}}Meta n’accepte plus les identifiants de ce compte ; les envois peuvent échouer.{{end}}
+{{define "title"}}Votre compte WhatsApp demande votre attention{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous êtes propriétaire ou admin{{with .C.TenantName}} de l’espace de travail {{.}}{{end}} sur Messora.{{end}}
+{{define "content"}}Le compte WhatsApp {{.D.AccountName}} {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}} a un problème : Meta n’accepte plus ses identifiants.
+{{template "rows" (rows "Compte" .D.AccountName "ID WABA" .D.WabaID)}}
+Problème : {{.D.Reason}}
+
+Tant que ce n’est pas résolu, les envois depuis ce compte peuvent échouer. Ouvrez la connexion Meta et renouvelez les identifiants du compte :
+{{.D.ManageURL}}
+
+Nous envoyons cette alerte au plus une fois par jour et par compte.
+{{end}}

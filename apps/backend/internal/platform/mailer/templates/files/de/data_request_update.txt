@@ -1,0 +1,18 @@
+{{define "kindname"}}{{index (dict "export" "Datenexport" "anonymize" "Anonymisierung" "delete" "Löschung") .D.Kind}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "received"}}Wir haben Ihren Antrag auf {{template "kindname" .}} erhalten{{else if eq .D.Stage "approved"}}Ihr Datenexport wurde genehmigt{{else if eq .D.Stage "rejected"}}Ihr Antrag auf {{template "kindname" .}} wurde nicht genehmigt{{else if eq .D.Stage "export_ready"}}Ihr Datenexport ist bereit{{else if eq .D.Stage "cooling_off"}}Ihr Antrag auf {{template "kindname" .}} wurde genehmigt{{else if eq .D.Stage "cancelled"}}Ihr Antrag auf {{template "kindname" .}} wurde zurückgezogen{{else if eq .D.Stage "completed"}}Ihr Antrag auf {{template "kindname" .}} ist abgeschlossen{{else}}Ihr Antrag auf {{template "kindname" .}} konnte nicht abgeschlossen werden{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "export_ready"}}Laden Sie ihn im Panel herunter; dort sehen Sie auch das Passwort.{{else if eq .D.Stage "cooling_off"}}Bis zum {{date .D.RunAfter}} können Sie ihn noch zurückziehen.{{else}}Die Datenanfrage Ihres Unternehmens hat einen neuen Status.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie bei Messora eine Datenanfrage{{with .C.TenantName}} für den Workspace {{.}}{{end}} gestellt haben.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Ihr Antrag ist bei uns eingegangen. {{if eq .D.Kind "export"}}Sobald er genehmigt ist, bereiten wir den Export vor und melden uns bei Ihnen.{{else}}Unser Team prüft ihn. Nach der Genehmigung beginnt eine Karenzzeit, in der Sie ihn zurückziehen können.{{end}}
+{{else if eq .D.Stage "approved"}}Wir bereiten Ihren Export jetzt vor. Sie erhalten eine E-Mail, sobald er bereit ist.
+{{else if eq .D.Stage "rejected"}}Unser Team hat den Antrag nicht genehmigt.
+{{else if eq .D.Stage "export_ready"}}Ihr Export ist bereit: eine verschlüsselte ZIP-Datei (AES-256). Zu Ihrer Sicherheit senden wir das Passwort der Datei nicht per E-Mail. Öffnen Sie das Panel und bestätigen Sie Ihr Kontopasswort; dort wird es angezeigt.
+{{else if eq .D.Stage "cooling_off"}}Der Antrag wurde genehmigt. Er wird nach der Karenzzeit ausgeführt; bis dahin können Sie ihn im Panel zurückziehen. Danach lässt sich das nicht mehr rückgängig machen. Rechnungen werden anonymisiert aufbewahrt, wie es das Steuerrecht verlangt.
+{{else if eq .D.Stage "cancelled"}}Der Antrag wurde zurückgezogen; es wurde nichts geändert.
+{{else if eq .D.Stage "completed"}}{{if eq .D.Kind "export"}}Ihr Export wurde erstellt.{{else if eq .D.Kind "anonymize"}}Die personenbezogenen Daten Ihres Unternehmens wurden anonymisiert. Rechnungen werden anonymisiert aufbewahrt, wie es das Steuerrecht verlangt.{{else}}Die Daten Ihres Unternehmens wurden gelöscht. Rechnungen werden anonymisiert aufbewahrt, wie es das Steuerrecht verlangt; gelöschte Daten bleiben in Backups, bis diese ersetzt werden (30 Tage).{{end}}
+{{else}}Beim Ausführen des Antrags ist ein Fehler aufgetreten. Unser Team ist informiert und meldet sich bei Ihnen.
+{{end}}
+{{template "rows" (rows "Antrag" (index (dict "export" "Datenexport" "anonymize" "Anonymisierung" "delete" "Löschung") .D.Kind) "Beantragt am" (datetime .D.RequestedAt) "Antwort bis" (opt (eq .D.Stage "received") (date .D.DueAt)) "Widerrufbar bis" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Download-Link gültig bis" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Grund" .D.Reason)}}
+{{with .D.PanelURL}}Panel öffnen:
+{{.}}
+{{end}}{{end}}

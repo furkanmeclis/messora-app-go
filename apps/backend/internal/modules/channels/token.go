@@ -46,12 +46,14 @@ type Attention struct {
 
 // AttentionReason is the reason of a, in the reader's locale: Meta's
 // refusal in plain language (what happened and what to do) when there is
-// one, else the stored reason.
+// one, else the stored reason. The explanations are in Turkish and
+// English; the other languages read the translated reason instead.
 func AttentionReason(locale string, a Attention) string {
-	if a.API == nil {
-		return ReasonIn(locale, a.Reason)
+	lang := whatsapp.LangOf(locale)
+	if r := ReasonIn(locale, a.Reason); a.API == nil || lang == "en" && r != a.Reason {
+		return r
 	}
-	l := whatsapp.Explain(a.API, "").In(whatsapp.LangOf(locale))
+	l := whatsapp.Explain(a.API, "").In(lang)
 	return l.Title + ". " + l.What + " " + l.Fix
 }
 

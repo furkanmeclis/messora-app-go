@@ -4,7 +4,7 @@ seoTitle: "Faturalama, planlar ve ödeme | Messora"
 description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
 category: "account"
 order: 2
-updated: 2026-12-22
+updated: 2026-12-24
 howto:
   name: "Messora aboneliğini kartla ödeme"
   steps:
@@ -16,7 +16,7 @@ howto:
     - "Ödemeyi PayTR'nin güvenli sayfasında 3-D Secure ile tamamlayın."
 faq:
   - q: "Deneme süresi bitince verilerim silinir mi?"
-    a: "Hayır. Ödeme yapılmazsa çalışma alanı salt okunur olur: her şeyi görüntüleyip dışa aktarabilirsiniz, gönderim ve yeni kayıt oluşturma duraklar. Ödeme yapıldığında çalışma alanı hemen eski hâline döner."
+    a: "Hemen silinmez. Ödeme yapılmazsa çalışma alanı salt okunur olur: her şeyi görüntüleyip dışa aktarabilirsiniz, gönderim ve yeni kayıt oluşturma duraklar. Ödeme yapıldığında çalışma alanı hemen eski hâline döner. Ücretli plana geçmezseniz verileriniz, Kullanım Koşulları uyarınca deneme bittikten 30 gün sonra silinir."
   - q: "WhatsApp mesaj ücretleri plan fiyatına dahil mi?"
     a: "Hayır. Meta'nın mesaj başı ücretleri plandan ayrıdır. Hangi yöntemle bağlanırsanız bağlanın Meta bu ücretleri kendi WhatsApp Business hesabınıza, Meta'da eklediğiniz ödeme yöntemiyle faturalar. Messora bu ücretleri tahsil etmez ve hiçbir bakiyeden düşmez."
   - q: "Kartım saklanıyor mu?"
@@ -103,7 +103,7 @@ Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messor
 3. Dönem sonunda ödenmemişse durum **Ödeme bekliyor** olur ve ek süre başlar (varsayılan 7 gün). Bu sürede her şey çalışmaya devam eder.
 4. Ek süre de dolarsa çalışma alanı **Salt okunur** olur.
 
-Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder ve hiçbir veri silinmez. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer.
+Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder ve hiçbir veri silinmez. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir.
 
 ## İptal ve iade
 

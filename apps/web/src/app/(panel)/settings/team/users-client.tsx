@@ -25,7 +25,12 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldGroup,
+    FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -49,7 +54,7 @@ import {
     revokeInvitationAction,
     updateUserAction,
 } from '../../actions';
-import { roleLabel } from '@/i18n/roles';
+import { roleLabel, roleSummary } from '@/i18n/roles';
 
 type RoleOption = { key: RoleKey; name: string };
 const RANK: Record<string, number> = {
@@ -253,29 +258,19 @@ export function UserTable({
     );
 }
 
-export function InviteDialog({ roles }: { roles: RoleOption[] }) {
+export function InviteDialog({
+    roles,
+    openInvitations = 0,
+}: {
+    roles: RoleOption[];
+    /** Invitations not accepted yet: they count towards the plan's users. */
+    openInvitations?: number;
+}) {
     const t = useT();
     const [open, setOpen] = useState(false);
     useOpenFromQuery(setOpen, 'invite');
-    const [key, setKey] = useState(newIdempotencyKey);
-    const [email, setEmail] = useState('');
-    const [state, action] = useActionState<
-        ActionResult<Schemas['InvitationCreated']> | null,
-        FormData
-    >(inviteAction, null);
-    const created = state?.ok ? state.data : null;
-
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(o) => {
-                setOpen(o);
-                if (!o) {
-                    setKey(newIdempotencyKey());
-                    setEmail('');
-                }
-            }}
-        >
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button shortcut="n">
                     <UserPlus /> {t('users.invite.button')}
@@ -288,99 +283,128 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
                         {t('users.invite.description')}
                     </DialogDescription>
                 </DialogHeader>
-                {created && created.invitation.id && state?.ok ? (
-                    <div className="space-y-3 text-sm">
-                        <p>
-                            {created.email_sent
-                                ? t('users.invite.emailed', {
-                                      email: created.invitation.email,
-                                  })
-                                : t('users.invite.noEmail', {
-                                      email: created.invitation.email,
-                                  })}
-                        </p>
-                        <div className="flex gap-2">
-                            <Input
-                                readOnly
-                                value={created.accept_url}
-                                className="font-mono text-xs"
-                            />
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                aria-label={t('users.invite.copyLink')}
-                                onClick={() => {
-                                    void navigator.clipboard.writeText(
-                                        created.accept_url,
-                                    );
-                                    toast.success(t('users.invite.linkCopied'));
-                                }}
-                            >
-                                <Copy />
-                            </Button>
-                        </div>
-                        <Button
-                            className="w-full"
-                            onClick={() => setOpen(false)}
-                        >
-                            {t('users.invite.done')}
-                        </Button>
-                    </div>
-                ) : (
-                    <form action={action} className="space-y-4">
-                        <input
-                            type="hidden"
-                            name="idempotency_key"
-                            value={key}
-                        />
-                        <FormStatus state={state} />
-                        <FieldGroup>
-                            <TextField
-                                label={t('users.invite.email')}
-                                name="email"
-                                type="email"
-                                required
-                                autoFocus
-                                // Kept when the invitation is refused.
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                error={fieldError(state, 'email')}
-                            />
-                            <Field>
-                                <FieldLabel htmlFor="field-role">
-                                    {t('users.invite.role')}
-                                </FieldLabel>
-                                <Select
-                                    name="role"
-                                    defaultValue={roles.at(-1)?.key}
-                                >
-                                    <SelectTrigger
-                                        id="field-role"
-                                        className="w-full"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {roles.map((r) => (
-                                            <SelectItem
-                                                key={r.key}
-                                                value={r.key}
-                                            >
-                                                {r.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        </FieldGroup>
-                        <SubmitButton className="w-full">
-                            {t('users.invite.send')}
-                        </SubmitButton>
-                    </form>
-                )}
+                <InviteForm
+                    roles={roles}
+                    openInvitations={openInvitations}
+                    onDone={() => setOpen(false)}
+                />
             </DialogContent>
         </Dialog>
+    );
+}
+
+/** Lives as long as the dialog is open, so every opening starts empty. */
+function InviteForm({
+    roles,
+    openInvitations,
+    onDone,
+}: {
+    roles: RoleOption[];
+    openInvitations: number;
+    onDone: () => void;
+}) {
+    const t = useT();
+    const [key] = useState(newIdempotencyKey);
+    const [email, setEmail] = useState('');
+    const [role, setRole] = useState<string>(roles.at(-1)?.key ?? '');
+    const [state, action] = useActionState<
+        ActionResult<Schemas['InvitationCreated']> | null,
+        FormData
+    >(inviteAction, null);
+    const created = state?.ok ? state.data : null;
+    const summary = roleSummary(t, role);
+    const full = state?.ok === false && state.code === 'PLAN_LIMIT_REACHED';
+
+    return created && created.invitation.id && state?.ok ? (
+        <div className="space-y-3 text-sm">
+            <p>
+                {created.email_sent
+                    ? t('users.invite.emailed', {
+                          email: created.invitation.email,
+                      })
+                    : t('users.invite.noEmail', {
+                          email: created.invitation.email,
+                      })}
+            </p>
+            <div className="flex gap-2">
+                <Input
+                    readOnly
+                    value={created.accept_url}
+                    className="font-mono text-xs"
+                />
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label={t('users.invite.copyLink')}
+                    onClick={() => {
+                        void navigator.clipboard.writeText(created.accept_url);
+                        toast.success(t('users.invite.linkCopied'));
+                    }}
+                >
+                    <Copy />
+                </Button>
+            </div>
+            <Button className="w-full" onClick={onDone}>
+                {t('users.invite.done')}
+            </Button>
+        </div>
+    ) : (
+        <form action={action} className="space-y-4">
+            <input type="hidden" name="idempotency_key" value={key} />
+            <FormStatus state={state} />
+            {full && openInvitations > 0 && (
+                <p className="text-sm text-muted-foreground">
+                    {t('users.invite.openInvitations', {
+                        count: openInvitations,
+                    })}
+                </p>
+            )}
+            <FieldGroup>
+                <TextField
+                    label={t('users.invite.email')}
+                    name="email"
+                    type="email"
+                    required
+                    autoFocus
+                    // Kept when the invitation is refused.
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    error={fieldError(state, 'email')}
+                />
+                <Field>
+                    <FieldLabel htmlFor="field-role">
+                        {t('users.invite.role')}
+                    </FieldLabel>
+                    <Select name="role" value={role} onValueChange={setRole}>
+                        <SelectTrigger
+                            id="field-role"
+                            className="w-full"
+                            aria-describedby={
+                                summary ? 'field-role-summary' : undefined
+                            }
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {roles.map((r) => (
+                                <SelectItem key={r.key} value={r.key}>
+                                    {r.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    {summary && (
+                        <FieldDescription id="field-role-summary">
+                            {summary}
+                        </FieldDescription>
+                    )}
+                </Field>
+            </FieldGroup>
+            <SubmitButton className="w-full">
+                {t('users.invite.send')}
+            </SubmitButton>
+        </form>
     );
 }
 

@@ -29,7 +29,7 @@ func renderer(t *testing.T) *Renderer {
 func TestGolden(t *testing.T) {
 	r := renderer(t)
 	for _, k := range Kinds() {
-		for _, loc := range Locales {
+		for _, loc := range LocalesOf(k) {
 			t.Run(string(k)+"."+loc, func(t *testing.T) {
 				e, err := r.Email(k, loc, Sample(k, loc))
 				if err != nil {
@@ -158,63 +158,79 @@ func checkDarkMode(t *testing.T, html string) {
 	}
 }
 
-func TestEveryKindHasSampleAndBothLocales(t *testing.T) {
+// Every kind has a subject of its own in each of its languages (no copy of
+// the English one), and only the platform team's mail stays Turkish and
+// English.
+func TestEveryKindInItsLocales(t *testing.T) {
 	r := renderer(t)
 	for _, k := range Kinds() {
-		if Sample(k, "tr") == nil {
-			t.Fatalf("%s: no sample", k)
-		}
-		tr, _, _, err := r.Render(k, "tr", Sample(k, "tr"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		en, _, _, _ := r.Render(k, "en", Sample(k, "en"))
-		if tr == en {
-			t.Errorf("%s: tr and en subjects are identical (%q)", k, tr)
-		}
-	}
-}
-
-// The support team's mail to a customer is written in six languages.
-func TestSupportMailInMoreLocales(t *testing.T) {
-	r := renderer(t)
-	for _, k := range []Kind{SupportTicketReceived, SupportReply, SupportEmailReply, SupportEmailReceived} {
-		en, err := r.Email(k, "en", Sample(k, "en"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, loc := range MoreLocales {
-			e, err := r.Email(k, loc+"-XX", Sample(k, "en"))
+		subjects := map[string]string{}
+		for _, loc := range LocalesOf(k) {
+			e, err := r.Email(k, loc, Sample(k, "en"))
 			if err != nil {
 				t.Fatalf("%s/%s: %v", loc, k, err)
 			}
-			checkHTML(t, e.HTML, e.Subject, e.Preheader)
-			if e.Preheader == en.Preheader || !strings.Contains(e.HTML, `lang="`+loc+`"`) {
-				t.Errorf("%s/%s: not translated", loc, k)
+			if !strings.Contains(e.HTML, `<html lang="`+loc+`"`) {
+				t.Errorf("%s/%s: wrong language attribute", loc, k)
 			}
-			for _, left := range []string{"Ticket number", "You're receiving", "Questions?", "Messora Support)"} {
-				if strings.Contains(e.Text, left) && (loc != "de" || left != "Messora Support)") {
+			// A notification and a reply have the subject of what they are about.
+			if other, ok := subjects[e.Subject]; ok && k != Notification && k != SupportEmailReply {
+				t.Errorf("%s: %s and %s subjects are identical (%q)", k, loc, other, e.Subject)
+			}
+			subjects[e.Subject] = loc
+			if loc == "en" {
+				continue
+			}
+			for _, left := range []string{"You're", "you're", "Your ", "Questions?", " the ", "Hi Ayşe"} {
+				if text := strings.ReplaceAll(e.Text, Sample(SupportReply, "en").(SupportReplyData).Excerpt, ""); k != SupportEmailReply && strings.Contains(text, left) && k != SupportNewTicket && k != DataRequestReview {
 					t.Errorf("%s/%s: %q is left in English", loc, k, left)
 				}
 			}
 		}
 	}
-	if SupportLocale("de-AT") != "de" || SupportLocale("ja") != "en" || SupportLocale("tr_TR") != "tr" {
-		t.Error("SupportLocale")
+	for _, k := range Kinds() {
+		if n := len(LocalesOf(k)); internal[k] != (n == 2) || !internal[k] && n != 6 {
+			t.Errorf("%s: %d languages", k, n)
+		}
 	}
 }
 
 func TestLocaleFallback(t *testing.T) {
-	for in, want := range map[string]string{"tr": "tr", "tr-TR": "tr", "TR_tr": "tr", "tr,en;q=0.8": "tr", "en-GB": "en", "de": "en", "": "en"} {
+	for in, want := range map[string]string{"tr": "tr", "tr-TR": "tr", "TR_tr": "tr", "tr,en;q=0.8": "tr", "en-GB": "en",
+		"de": "de", "de-AT": "de", "fr_FR": "fr", "IT": "it", "es-419": "es", "ja": "en", "": "en"} {
 		if got := Locale(in); got != want {
 			t.Errorf("Locale(%q) = %q, want %q", in, got, want)
 		}
 	}
 	r := renderer(t)
-	en, _, _, _ := r.Render(Welcome, "en", Sample(Welcome, "en"))
-	de, _, _, err := r.Render(Welcome, "de-DE", Sample(Welcome, "en"))
-	if err != nil || de != en {
-		t.Fatalf("unsupported locale must fall back to en: %q %v", de, err)
+	// An unknown language, and mail that the platform's team gets, fall back.
+	for k, tag := range map[Kind]string{Welcome: "ja", OpsAlert: "de-DE"} {
+		en, _, _, _ := r.Render(k, "en", Sample(k, "en"))
+		got, _, _, err := r.Render(k, tag, Sample(k, "en"))
+		if err != nil || got != en {
+			t.Errorf("%s in %s must fall back to en: %q %v", k, tag, got, err)
+		}
+	}
+}
+
+// The invitation says what a built-in role may do, and nothing about a
+// custom one.
+func TestInvitationRole(t *testing.T) {
+	r := renderer(t)
+	for _, loc := range Locales {
+		seen := map[string]bool{}
+		for _, role := range []string{"owner", "admin", "manager", "agent", ""} {
+			d := Sample(Invitation, loc).(InvitationData)
+			d.RoleKey = role
+			e, err := r.Email(Invitation, loc, d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seen[e.Text] {
+				t.Errorf("%s: %q reads like another role", loc, role)
+			}
+			seen[e.Text] = true
+		}
 	}
 }
 
@@ -356,6 +372,7 @@ func TestFormatting(t *testing.T) {
 	span := func(f map[string]any, a, b time.Time) string {
 		return f["span"].(func(time.Time, time.Time) string)(a, b)
 	}
+	date := func(loc string, d time.Time) string { return funcs(loc)["date"].(func(time.Time) string)(d) }
 	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
 	for _, c := range []struct{ got, want string }{
 		{dur(tr, 30*time.Minute), "30 dakika"},
@@ -376,6 +393,22 @@ func TestFormatting(t *testing.T) {
 		{en["method"].(func(string) string)(MethodBankTransfer), "Bank transfer"},
 		{en["method"].(func(string) string)("Card"), "Card"},
 		{tr["iban"].(func(string) string)("tr33 0006 1005 1978 6457 8413 26"), "TR33 0006 1005 1978 6457 8413 26"},
+		{dur(funcs("de"), 90*time.Minute), "1 Stunde und 30 Minuten"},
+		{dur(funcs("es"), 24*time.Hour), "1 día"},
+		{date("de", day(2026, 3, 2)), "2. März 2026"},
+		{date("fr", day(2026, 8, 1)), "1er août 2026"},
+		{date("fr", day(2026, 8, 2)), "2 août 2026"},
+		{date("es", day(2026, 1, 2)), "2 de enero de 2026"},
+		{funcs("it")["il"].(func(time.Time) string)(day(2026, 12, 8)), "l’8 dicembre 2026"},
+		{funcs("it")["il"].(func(time.Time) string)(day(2026, 12, 9)), "il 9 dicembre 2026"},
+		{span(funcs("de"), day(2026, 12, 1), day(2026, 12, 31)), "1. – 31. Dezember 2026"},
+		{span(funcs("es"), day(2026, 11, 15), day(2026, 12, 14)), "15 de noviembre – 14 de diciembre de 2026"},
+		{money(funcs("de"), Money{Minor: 125000, Currency: "EUR"}), "1.250,00 €"},
+		{money(funcs("fr"), Money{Minor: 125000, Currency: "EUR"}), "1\u00a0250,00 €"},
+		{money(funcs("es"), Money{Minor: 125000, Currency: "EUR"}), "1250,00 €"},
+		{funcs("es")["num"].(func(int64) string)(12500), "12.500"},
+		{funcs("de")["method"].(func(string) string)(MethodBankTransfer), "Überweisung"},
+		{funcs("de")["datetime"].(func(time.Time) string)(time.Date(2026, 2, 1, 9, 5, 0, 0, time.UTC)), "1. Februar 2026 um 09:05 (UTC+00:00)"},
 		{tr["datetime"].(func(time.Time) string)(time.Date(2026, 2, 1, 9, 5, 0, 0, time.FixedZone("", 3*3600))), "1 Şubat 2026, 09:05 (UTC+03:00)"},
 	} {
 		if c.got != c.want {
@@ -432,7 +465,7 @@ func TestVerifyEmailWithoutCode(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if p := strings.ToLower(m.Preheader); strings.Contains(p, "kod") || strings.Contains(p, "code") {
+		if p := strings.ToLower(m.Preheader); strings.Contains(p, "kod") || strings.Contains(p, "code") || strings.Contains(p, "codice") || strings.Contains(p, "código") {
 			t.Errorf("%s preheader mentions a code: %q", loc, m.Preheader)
 		}
 		if !strings.Contains(m.HTML, "verify-email?token=msv_x") || !strings.Contains(m.Text, "verify-email?token=msv_x") {
@@ -448,6 +481,7 @@ func TestLoginAlertForAddedSignInMethod(t *testing.T) {
 	for loc, want := range map[string][2]string{
 		"en": {"A new sign-in method was added to your account", "Sign-in method"},
 		"tr": {"Hesabınıza yeni bir giriş yöntemi eklendi", "Giriş yöntemi"},
+		"de": {"Ihrem Konto wurde eine neue Anmeldemethode hinzugefügt", "Anmeldemethode"},
 	} {
 		d := Sample(LoginAlert, loc).(LoginAlertData)
 		d.Added = "Passkey · MacBook"
@@ -488,8 +522,8 @@ var reOwnMarkup = regexp.MustCompile(`(?i)\bstyle=|\bclass=|\bbgcolor=|<table|<t
 // partials and {{ui}} paragraphs only; the header, hero and footer come
 // from the layout, so no kind can drift from the system.
 func TestKindFilesUseOnlyPartials(t *testing.T) {
-	for _, loc := range Locales {
-		for _, k := range Kinds() {
+	for _, k := range Kinds() {
+		for _, loc := range LocalesOf(k) {
 			name := "files/" + loc + "/" + string(k) + ".html"
 			b, err := files.ReadFile(name)
 			if err != nil {
@@ -514,7 +548,7 @@ func TestKindFilesUseOnlyPartials(t *testing.T) {
 func TestSharedChrome(t *testing.T) {
 	r := renderer(t)
 	for _, k := range Kinds() {
-		for _, loc := range Locales {
+		for _, loc := range LocalesOf(k) {
 			e, err := r.Email(k, loc, Sample(k, loc))
 			if err != nil {
 				t.Fatal(err)
@@ -569,13 +603,25 @@ func TestWithBrand(t *testing.T) {
 func TestFooterHelpLink(t *testing.T) {
 	r := renderer(t)
 	data := PasswordResetData{ResetURL: "https://a.example.com/r", ExpiresIn: time.Hour}
-	for loc, want := range map[string]string{"tr": "https://messora.tech/help", "en": "https://messora.tech/en/help"} {
+	for loc, want := range map[string]string{"tr": "https://messora.tech/help", "en": "https://messora.tech/en/help", "de": "https://messora.tech/en/help"} {
 		e, err := r.Email(PasswordReset, loc, data)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(e.Text, want) || !strings.Contains(e.HTML, `href="`+want+`"`) {
 			t.Errorf("%s: footer lacks %s", loc, want)
+		}
+	}
+	// Without a help center the support page, which every language has.
+	for u, want := range map[string]string{
+		"https://messora.tech":             "https://messora.tech/de",
+		"https://messora.tech/contact":     "https://messora.tech/de/contact",
+		"https://messora.tech/en/contact":  "https://messora.tech/en/contact",
+		"https://messora.tech.example.com": "https://messora.tech.example.com",
+		"https://acme.example.com/help":    "https://acme.example.com/help",
+	} {
+		if got := siteLink(u, "de"); got != want {
+			t.Errorf("siteLink(%q) = %q, want %q", u, got, want)
 		}
 	}
 	b, err := r.WithBrand(Brand{ProductName: "Acme", SupportURL: "https://acme.example.com/contact"})
@@ -598,7 +644,7 @@ func TestExtensionPauseInSixLanguages(t *testing.T) {
 	d := Sample(ExtensionPauseNotice, "en").(ExtensionPauseNoticeData)
 	grace := d
 	grace.Plan = ""
-	for _, loc := range append(append([]string(nil), Locales...), MoreLocales...) {
+	for _, loc := range Locales {
 		for _, data := range []ExtensionPauseNoticeData{d, grace} {
 			e, err := r.Email(ExtensionPauseNotice, loc, data)
 			if err != nil {

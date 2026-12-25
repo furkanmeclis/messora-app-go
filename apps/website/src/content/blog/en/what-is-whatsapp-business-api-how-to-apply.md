@@ -3,14 +3,14 @@ title: "What is the WhatsApp Business API and how do you apply?"
 seoTitle: "How to apply for the WhatsApp Business API"
 description: "How to get the WhatsApp Business API: Meta business portfolio, business verification, phone number, display name, messaging limits and common rejection reasons."
 date: 2026-11-12
-updated: 2026-12-04
+updated: 2026-12-24
 translationKey: "api-apply"
 tags: ["WhatsApp Business API", "Onboarding", "Meta"]
 faq:
   - q: "Do I need a provider to get the WhatsApp Business API?"
     a: "No. Meta's Cloud API is open to any business. You can create your own Meta app and connect with a System User token. A provider's Embedded Signup flow only shortens the setup."
   - q: "Can I use the number I already have on the WhatsApp app?"
-    a: "Yes, but under Meta's rules a number registered on WhatsApp cannot be registered on the Cloud API until the app account is deleted. Meta's coexistence option allows both for some setups; check its current conditions."
+    a: "Yes, but a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and your old chats don't come over. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
   - q: "Is business verification mandatory?"
     a: "Not to start. A new, unverified portfolio can start conversations with 250 unique people in a rolling 24 hours. Higher limits, more phone numbers and more templates need verification or are much easier with it."
   - q: "How does the messaging limit grow?"
@@ -63,7 +63,7 @@ Meta's requirements for a Cloud API number:
 - **A number already in use on WhatsApp cannot be registered unless that account is deleted first.** Once registered, it keeps working for normal calls and SMS but can no longer be used in the WhatsApp or WhatsApp Business app.
 - You set a two-step verification PIN during registration. Keep it safe; you need it to change or remove the number later.
 
-If you want to move a number that is on the WhatsApp Business app today, you either delete the app account (chat history does not come across) or use Meta's **coexistence** option, which keeps the number working in both the app and the API and can sync up to six months of one-to-one history. Coexistence is set up through Embedded Signup by a Tech Provider or Solution Partner and has limitations; check the current conditions on [Meta's coexistence page](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users). For a full comparison see [WhatsApp Business app vs API](/en/blog/whatsapp-business-app-vs-api).
+If you want to move a number that is on the WhatsApp Business app today, you either delete the app account (chat history does not come across) or use Meta's **coexistence** option, which keeps the number working in both the app and the API and can sync up to six months of one-to-one history. Coexistence is set up through Embedded Signup by a Tech Provider or Solution Partner and has limitations. **Messora doesn't offer it yet.** Check the current conditions on [Meta's coexistence page](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users). For a full comparison see [WhatsApp Business app vs API](/en/blog/whatsapp-business-app-vs-api).
 
 ### 4. A display name
 

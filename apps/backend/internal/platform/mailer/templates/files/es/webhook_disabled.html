@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Messora desactivó un endpoint de webhook {{with .C.TenantName}}del espacio de trabajo <strong>{{.}}</strong>{{else}}de su espacio de trabajo{{end}} el {{datetime .D.DisabledAt}} porque {{if .D.Failures}}los intentos de entrega fallaban una y otra vez{{else}}el receptor respondió 410 Gone{{end}}.</p>
+{{template "rows" (rows "Endpoint" (mono .D.EndpointURL) "Descripción" .D.Description "Intentos fallidos seguidos" (opt (gt .D.Failures 0) (num .D.Failures)) "Falla desde el" (opt (not .D.FailingSince.IsZero) (datetime .D.FailingSince)) "Último error" (mono .D.LastError))}}
+{{template "notice" (notice "info" "" "No se envían eventos nuevos a este endpoint hasta que se reactive. Los eventos ya registrados siguen 30 días en el registro de entregas y se pueden volver a enviar.")}}
+<p {{ui "p"}}>Corrija el receptor, envíe un evento de prueba y vuelva a activar el endpoint.</p>
+{{template "button" (dict "URL" .D.ManageURL "Label" "Abrir la configuración de webhooks")}}
+{{end}}

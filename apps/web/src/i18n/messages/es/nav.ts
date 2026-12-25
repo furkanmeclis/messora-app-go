@@ -32,6 +32,8 @@ const nav: Messages['nav'] = {
     recommendations: 'Sugerencias',
     notificationFeed: 'Historial de notificaciones',
     toggleSidebar: 'Mostrar u ocultar barra lateral',
+    skipToContent: 'Ir al contenido',
+    mainMenu: 'Menú principal',
     finishSetup: 'Termine de configurar {organization}',
     finishSetupHint: '{done} de {total} pasos completados.',
     resumeSetup: 'Continuar configuración',

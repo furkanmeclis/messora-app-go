@@ -60,6 +60,8 @@ export default async function PlanSettingsPage() {
                     overview={overview}
                     plans={plans}
                     canRequest={can(me, 'settings.update') && !me.support}
+                    extensions={me.tenant?.plan?.extensions}
+                    canInstall={can(me, 'extensions.manage')}
                 />
                 {extensions && (
                     <div className="mt-6">

@@ -162,6 +162,8 @@ const offers: Messages['offers'] = {
             url: 'Saisissez une adresse web complète (https://…).',
             body: 'Rédigez le message.',
             bodyLong: '600 caractères au plus.',
+            bodyEdges:
+                'Le texte ne peut ni commencer ni se terminer par une variable : écrivez quelque chose avant et après.',
             example: 'Donnez un exemple : Meta examine le message avec.',
             button: 'Texte du bouton requis (25 caractères au plus).',
             image: 'Choisissez une image ou retirez l’en-tête image.',

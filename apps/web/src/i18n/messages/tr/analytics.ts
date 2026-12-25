@@ -173,9 +173,9 @@ const analytics: Messages['analytics'] = {
         noLimit: 'Mesajlaşma limiti yok.',
         cost: 'Tahmini Meta maliyeti',
         notInRateCard: '{count} alıcı: fiyat kartında yok',
-        free: '{count} ücretsiz (açık pencere içinde utility, 2026-10-01 öncesi)',
+        free: '{count} ücretsiz (açık pencere içinde hizmet şablonu, 2026-10-01 öncesi)',
         costHint:
-            'Alıcı ülkesi × şablon kategorisi × başlangıçta geçerli fiyat kartı. 2026-10-01’den beri açık pencere içindeki utility şablonları ücretlidir.',
+            'Alıcı ülkesi × şablon kategorisi × başlangıçta geçerli fiyat kartı. 2026-10-01’den beri açık pencere içindeki hizmet şablonları ücretlidir.',
         rates: 'Beklenen performans',
         insufficient:
             'Performans tahmini için yeterli veri yok: bu şablon kategorisinde {campaigns}/{campaignsNeeded} tamamlanmış kampanya ve {recipients}/{recipientsNeeded} alıcı.',

@@ -64,7 +64,7 @@ Provider workspaces are opened only through an application.
    email_failed) and the decisions in the platform audit log
    (`partner_application.approve`, `partner_application.reject`).
 
-E-mails (TR/EN, golden files): `partner_application_update` (received,
+E-mails (golden files): `partner_application_update` (received,
 approved — new workspace or existing, with the API reference link —
 rejected with the reason) and `partner_application_review` for the admins.
 

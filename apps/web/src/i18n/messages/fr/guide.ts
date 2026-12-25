@@ -11,6 +11,9 @@ const guide: Messages['guide'] = {
         services: 'Entreprises de services',
         other: 'Autre',
     },
+    sectorHints: {
+        services: 'Coiffure, beauté, réparation…',
+    },
     choose: 'Votre secteur',
     chooseHint:
         'Nous vous suggérons des modèles, des automatisations et des conseils adaptés. Vous pourrez le modifier plus tard.',
@@ -28,7 +31,7 @@ const guide: Messages['guide'] = {
     selected: '{count} sélectionné(s)',
     categories: {
         MARKETING: 'Marketing',
-        UTILITY: 'Utility',
+        UTILITY: 'Utilitaire',
     },
     requiresAi: 'Nécessite l’IA',
     create: 'Créer la sélection',

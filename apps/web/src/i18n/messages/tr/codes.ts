@@ -31,7 +31,7 @@ const codes: Messages['codes'] = {
     redeem: {
         title: 'Kod kullan',
         description:
-            'Bonus kodlar AI kredisi, mesaj bakiyesi, deneme süresi ya da birkaç günlüğüne bir özellik ekler. Ödenmiş bir dönem içinde girilen indirim kodu sonraki yenilemelerinize uygulanır.',
+            'Bonus kodlar AI kredisi, deneme süresi ya da birkaç günlüğüne bir özellik ekler. Ödenmiş bir dönem içinde girilen indirim kodu sonraki yenilemelerinize uygulanır.',
         placeholder: 'Kod',
         button: 'Kullan',
         done: '{code} kodu kullanıldı: {summary}.',

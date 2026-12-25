@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Le solde de {{credit .D.CreditType}} {{with .C.TenantName}}de l’espace de travail <strong>{{.}}</strong>{{else}}de votre espace de travail{{end}} est passé sous le seuil que vous avez défini.</p>
+{{template "rows" (rows "Solde restant" (quantity .D.Balance .D.BalanceMoney) "Seuil d’alerte" (quantity .D.Threshold .D.ThresholdMoney))}}
+<p {{ui "p"}}>Une fois le solde épuisé, {{if eq .D.CreditType "ai"}}les réponses et suggestions de l’IA{{else}}les campagnes et l’envoi de messages{{end}} s’arrêtent. Rechargez dès maintenant pour éviter toute interruption.</p>
+{{template "button" (dict "URL" .D.TopUpURL "Label" "Recharger les crédits")}}
+{{end}}

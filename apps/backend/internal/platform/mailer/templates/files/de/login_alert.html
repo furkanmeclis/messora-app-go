@@ -1,0 +1,10 @@
+{{define "content"}}
+{{if .D.Added}}<p {{ui "p"}}>Ihrem Messora-Konto wurde soeben eine neue Anmeldemethode hinzugefügt. Wenn Sie das waren, müssen Sie nichts tun.</p>
+{{template "rows" (rows "Anmeldemethode" .D.Added "Zeitpunkt" (datetime .D.At) "IP-Adresse" .D.IP "Gerät" .D.Device)}}
+{{template "notice" (notice "warning" "Das waren nicht Sie?" "Sichern Sie Ihr Konto jetzt: Ändern Sie Ihr Passwort, entfernen Sie die Anmeldemethode und beenden Sie offene Sitzungen.")}}
+{{else}}<p {{ui "p"}}>Bei Ihrem Messora-Konto hat sich soeben jemand von einem neuen Gerät oder Ort angemeldet. Wenn Sie das waren, müssen Sie nichts tun.</p>
+{{template "rows" (rows "Zeitpunkt" (datetime .D.At) "IP-Adresse" .D.IP "Ungefährer Ort" .D.Location "Gerät" .D.Device)}}
+{{template "notice" (notice "warning" "Das waren nicht Sie?" "Sichern Sie Ihr Konto jetzt: Ändern Sie Ihr Passwort und beenden Sie offene Sitzungen.")}}
+{{end}}{{template "button" (dict "URL" .D.SecureURL "Label" "Mein Konto sichern")}}
+{{if not .D.Added}}<p {{ui "small"}}>Der Ort wird anhand der IP-Adresse geschätzt.</p>
+{{end}}{{end}}

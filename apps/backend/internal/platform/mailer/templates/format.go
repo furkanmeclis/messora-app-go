@@ -113,7 +113,6 @@ var chromes = map[string]chrome{
 		Reference:     "Reference",
 		ReferenceHint: "Put this reference in the transfer description so we can match your payment quickly.",
 	},
-	// The support team's mail only (MoreLocales).
 	"de": {
 		Hello:          "Guten Tag",
 		HelloAnon:      "Guten Tag,",
@@ -122,7 +121,17 @@ var chromes = map[string]chrome{
 		Support:        "Besuchen Sie unser Hilfe-Center",
 		Unsubscribe:    "Diese Benachrichtigungen abschalten",
 		Automated:      "Diese E-Mail wurde automatisch gesendet.",
-		Category:       map[category]string{catSupport: "Support", catBilling: "Abrechnung"},
+		Category: map[category]string{
+			catAccount: "Konto", catSecurity: "Sicherheit", catTeam: "Einladung", catStart: "Erste Schritte",
+			catBilling: "Abrechnung", catCredits: "Credits", catWebhooks: "Webhooks", catChannels: "Kanäle",
+			catEmail: "E-Mail", catSupport: "Support", catNotify: "Benachrichtigungen", catPrivacy: "Daten und Datenschutz",
+			catReferral: "Empfehlungsprogramm", catPartner: "Anbieterprogramm",
+		},
+		BankTitle:     "Angaben zur Überweisung",
+		BankName:      "Bank",
+		AccountHolder: "Kontoinhaber",
+		Reference:     "Verwendungszweck",
+		ReferenceHint: "Geben Sie diesen Code als Verwendungszweck an, damit wir Ihre Zahlung schnell zuordnen können.",
 	},
 	"fr": {
 		Hello:          "Bonjour",
@@ -132,7 +141,17 @@ var chromes = map[string]chrome{
 		Support:        "Consultez notre centre d’aide",
 		Unsubscribe:    "Désactiver ces notifications",
 		Automated:      "Cet e-mail a été envoyé automatiquement.",
-		Category:       map[category]string{catSupport: "Support", catBilling: "Facturation"},
+		Category: map[category]string{
+			catAccount: "Compte", catSecurity: "Sécurité", catTeam: "Invitation", catStart: "Premiers pas",
+			catBilling: "Facturation", catCredits: "Crédits", catWebhooks: "Webhooks", catChannels: "Canaux",
+			catEmail: "E-mail", catSupport: "Support", catNotify: "Notifications", catPrivacy: "Données et confidentialité",
+			catReferral: "Programme de parrainage", catPartner: "Programme fournisseurs",
+		},
+		BankTitle:     "Coordonnées bancaires",
+		BankName:      "Banque",
+		AccountHolder: "Titulaire du compte",
+		Reference:     "Référence",
+		ReferenceHint: "Indiquez cette référence dans le libellé du virement pour que nous puissions vite identifier votre paiement.",
 	},
 	"it": {
 		Hello:          "Buongiorno",
@@ -142,7 +161,17 @@ var chromes = map[string]chrome{
 		Support:        "Consulti il nostro centro assistenza",
 		Unsubscribe:    "Disattiva queste notifiche",
 		Automated:      "Questa e-mail è stata inviata automaticamente.",
-		Category:       map[category]string{catSupport: "Supporto", catBilling: "Fatturazione"},
+		Category: map[category]string{
+			catAccount: "Account", catSecurity: "Sicurezza", catTeam: "Invito", catStart: "Primi passi",
+			catBilling: "Fatturazione", catCredits: "Crediti", catWebhooks: "Webhook", catChannels: "Canali",
+			catEmail: "E-mail", catSupport: "Supporto", catNotify: "Notifiche", catPrivacy: "Dati e privacy",
+			catReferral: "Programma referral", catPartner: "Programma fornitori",
+		},
+		BankTitle:     "Dati per il bonifico",
+		BankName:      "Banca",
+		AccountHolder: "Intestatario del conto",
+		Reference:     "Causale",
+		ReferenceHint: "Indichi questo codice nella causale del bonifico, così possiamo abbinare rapidamente il pagamento.",
 	},
 	"es": {
 		Hello:          "Hola",
@@ -152,7 +181,17 @@ var chromes = map[string]chrome{
 		Support:        "Consulte nuestro centro de ayuda",
 		Unsubscribe:    "Desactivar estas notificaciones",
 		Automated:      "Este correo se ha enviado automáticamente.",
-		Category:       map[category]string{catSupport: "Soporte", catBilling: "Facturación"},
+		Category: map[category]string{
+			catAccount: "Cuenta", catSecurity: "Seguridad", catTeam: "Invitación", catStart: "Primeros pasos",
+			catBilling: "Facturación", catCredits: "Créditos", catWebhooks: "Webhooks", catChannels: "Canales",
+			catEmail: "Correo", catSupport: "Soporte", catNotify: "Notificaciones", catPrivacy: "Datos y privacidad",
+			catReferral: "Programa de referidos", catPartner: "Programa de proveedores",
+		},
+		BankTitle:     "Datos para la transferencia",
+		BankName:      "Banco",
+		AccountHolder: "Titular de la cuenta",
+		Reference:     "Concepto",
+		ReferenceHint: "Indique este código en el concepto de la transferencia para que podamos identificar rápido su pago.",
 	},
 }
 
@@ -254,8 +293,6 @@ var presets = map[string]preset{
 	"stepP":    {"m-muted", "margin:0;font-family:" + fontBody + ";font-size:14px;line-height:20px;color:" + colMuted + ";"},
 }
 
-var trMonths = [...]string{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"}
-
 // kv is one row of a detail card.
 type kv struct {
 	K, V string
@@ -283,91 +320,73 @@ func msoButton(url, label string) htmltemplate.HTML {
 
 // funcs are shared by the text and HTML templates of locale.
 func funcs(locale string) map[string]any {
-	tr := locale == "tr"
-	unit := func(n int, trw, one, many string) string {
-		if tr {
-			return strconv.Itoa(n) + " " + trw
-		}
+	w := formatOf(locale)
+	unit := func(n int, u [2]string) string {
 		if n == 1 {
-			return "1 " + one
+			return "1 " + u[0]
 		}
-		return strconv.Itoa(n) + " " + many
+		return strconv.Itoa(n) + " " + u[1]
 	}
-	and := map[bool]string{true: " ", false: " and "}[tr]
 	return map[string]any{
 		// dur renders a validity period: "30 dakika", "1 hour and 30 minutes", "7 days".
 		"dur": func(d time.Duration) string {
 			if d >= 24*time.Hour && d%(24*time.Hour) == 0 {
-				return unit(int(d/(24*time.Hour)), "gün", "day", "days")
+				return unit(int(d/(24*time.Hour)), w.day)
 			}
 			h, m := int(d/time.Hour), int(d%time.Hour/time.Minute)
 			switch {
 			case h == 0:
-				return unit(max(m, 1), "dakika", "minute", "minutes")
+				return unit(max(m, 1), w.minute)
 			case m == 0:
-				return unit(h, "saat", "hour", "hours")
+				return unit(h, w.hour)
 			default:
-				return unit(h, "saat", "hour", "hours") + and + unit(m, "dakika", "minute", "minutes")
+				return unit(h, w.hour) + w.and + unit(m, w.minute)
 			}
 		},
-		"date": func(t time.Time) string {
-			if tr {
-				return fmt.Sprintf("%d %s %d", t.Day(), trMonths[t.Month()-1], t.Year())
+		"date": w.date,
+		// il is a date with its Italian article: "il 27 novembre 2026",
+		// "l’8 dicembre 2026" (the Italian templates only).
+		"il": func(t time.Time) string {
+			if t.Day() == 8 || t.Day() == 11 {
+				return "l’" + w.date(t)
 			}
-			return t.Format("2 January 2006")
+			return "il " + w.date(t)
 		},
 		// span renders a range of days, both inclusive: "1 – 31 Aralık 2026",
 		// "1 December 2026 – 31 January 2027"; "" when either end is zero.
 		"span": func(a, b time.Time) string {
-			if a.IsZero() || b.IsZero() {
-				return ""
-			}
-			month := func(t time.Time) string {
-				if tr {
-					return trMonths[t.Month()-1]
-				}
-				return t.Month().String()
-			}
 			switch {
+			case a.IsZero() || b.IsZero():
+				return ""
 			case a.Year() == b.Year() && a.Month() == b.Month():
-				return fmt.Sprintf("%d – %d %s %d", a.Day(), b.Day(), month(b), b.Year())
+				return w.dayOf(a) + " – " + w.date(b)
 			case a.Year() == b.Year():
-				return fmt.Sprintf("%d %s – %d %s %d", a.Day(), month(a), b.Day(), month(b), b.Year())
+				return w.dayOf(a) + w.of + w.months[a.Month()-1] + " – " + w.date(b)
 			default:
-				return fmt.Sprintf("%d %s %d – %d %s %d", a.Day(), month(a), a.Year(), b.Day(), month(b), b.Year())
+				return w.date(a) + " – " + w.date(b)
 			}
 		},
 		// method localises a known payment method; free text passes through.
 		"method": func(m string) string {
-			if m == MethodBankTransfer {
-				if tr {
-					return "Havale / EFT"
-				}
-				return "Bank transfer"
-			}
-			if m == MethodCard {
-				if tr {
-					return "Kredi / banka kartı"
-				}
-				return "Card"
+			switch m {
+			case MethodBankTransfer:
+				return w.transfer
+			case MethodCard:
+				return w.card
 			}
 			return m
 		},
 		"datetime": func(t time.Time) string {
-			zone := "UTC" + t.Format("-07:00")
-			if tr {
-				return fmt.Sprintf("%d %s %d, %s (%s)", t.Day(), trMonths[t.Month()-1], t.Year(), t.Format("15:04"), zone)
-			}
-			return fmt.Sprintf("%s at %s (%s)", t.Format("2 January 2006"), t.Format("15:04"), zone)
+			return w.date(t) + w.at + t.Format("15:04") + " (UTC" + t.Format("-07:00") + ")"
 		},
-		"money": func(m Money) string { return formatMoney(m, tr) },
-		"num":   func(n int64) string { return group(n, tr) },
+		"money": w.money,
+		"num":   w.group,
 		// quantity is an amount of money, or a count without one.
 		"quantity": func(n int64, m Money) string {
 			if m.Currency != "" {
-				return formatMoney(m, tr)
+				return w.money(m)
 			}
-			return group(n, tr)
+			return w.group(n)
 		},
 		"iban": func(s string) string {
 			s = strings.ToUpper(strings.ReplaceAll(s, " ", ""))
@@ -381,16 +400,10 @@ func funcs(locale string) map[string]any {
 			return b.String()
 		},
 		"credit": func(t string) string {
-			switch {
-			case t == CreditAI && tr:
-				return "AI kredisi"
-			case t == CreditAI:
-				return "AI credits"
-			case tr:
-				return "mesaj kredisi"
-			default:
-				return "message credits"
+			if t == CreditAI {
+				return w.aiCredits
 			}
+			return w.messageCredits
 		},
 		// ui writes a preset's class and style attributes; unknown names
 		// fail loudly at render.
@@ -471,51 +484,5 @@ func funcs(locale string) map[string]any {
 			}
 			return notice{Preset: p, Title: title, Text: text}, nil
 		},
-	}
-}
-
-func group(n int64, tr bool) string {
-	sep := map[bool]string{true: ".", false: ","}[tr]
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	s := strconv.FormatInt(n, 10)
-	var b strings.Builder
-	for i, r := range s {
-		if i > 0 && (len(s)-i)%3 == 0 {
-			b.WriteString(sep)
-		}
-		b.WriteRune(r)
-	}
-	if neg {
-		return "-" + b.String()
-	}
-	return b.String()
-}
-
-var currencySymbols = map[string]string{"TRY": "₺", "USD": "$", "EUR": "€", "GBP": "£"}
-
-// FormatMoney writes m as the e-mails do in lang ("tr": "1.250,00 ₺",
-// otherwise "₺1,250.00"), for texts outside the templates (notifications).
-func FormatMoney(m Money, lang string) string { return formatMoney(m, strings.HasPrefix(lang, "tr")) }
-
-// formatMoney: tr "1.250,00 ₺", en "₺1,250.00"; unknown codes as "1,250.00 CHF".
-func formatMoney(m Money, tr bool) string {
-	minor := m.Minor
-	sign := ""
-	if minor < 0 {
-		sign, minor = "-", -minor
-	}
-	dec := map[bool]string{true: ",", false: "."}[tr]
-	amount := sign + group(minor/100, tr) + dec + fmt.Sprintf("%02d", minor%100)
-	sym, ok := currencySymbols[m.Currency]
-	switch {
-	case !ok:
-		return amount + " " + m.Currency
-	case tr:
-		return amount + " " + sym
-	default:
-		return sym + amount
 	}
 }

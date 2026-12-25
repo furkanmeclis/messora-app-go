@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useFormStatus } from 'react-dom';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -97,7 +98,17 @@ export function FormStatus({ state }: { state: ActionResult<unknown> | null }) {
     return (
         <Alert variant="destructive">
             <AlertCircle />
-            <AlertDescription>{state.message}</AlertDescription>
+            <AlertDescription>
+                {state.message}
+                {state.upgrade && (
+                    <>
+                        {' '}
+                        <Link href={state.upgrade.href}>
+                            {state.upgrade.label}
+                        </Link>
+                    </>
+                )}
+            </AlertDescription>
         </Alert>
     );
 }

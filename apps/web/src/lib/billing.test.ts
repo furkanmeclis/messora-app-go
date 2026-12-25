@@ -9,6 +9,10 @@ import {
     toMinor,
     trialPausingNames,
     withTax,
+    hasTax,
+    taxLabel,
+    perThousandMinor,
+    trialInfo,
 } from './billing.ts';
 
 test('amounts convert between decimal strings and minor units', () => {
@@ -137,4 +141,37 @@ test('the trial banner names the pausing extensions in the locale', () => {
         'x-new',
     ]);
     assert.deepEqual(trialPausingNames(null, 'en'), []);
+});
+
+test('a thousand credits cost what the pack of a thousand costs', () => {
+    assert.equal(perThousandMinor('593.00', 1000), 59_300);
+    assert.equal(perThousandMinor('14.00', 1000), 1400);
+    assert.equal(perThousandMinor('100.00', 3000), 3333);
+    assert.equal(perThousandMinor('14.00', 0), 0);
+    assert.equal(
+        formatMoney(perThousandMinor('593.00', 1000), 'TRY', 'tr'),
+        '593,00 TL',
+    );
+});
+
+test('the tax is named in the reader’s language, and not at all at 0 %', () => {
+    assert.equal(taxLabel('KDV', 'tr'), 'KDV');
+    assert.equal(taxLabel('KDV', 'de'), 'MwSt.');
+    assert.equal(taxLabel('KDV', 'en'), 'VAT');
+    assert.equal(taxLabel('Sales tax', 'de'), 'Sales tax');
+    assert.equal(hasTax({ rate_percent: '20' }), true);
+    assert.equal(hasTax({ rate_percent: '0.00' }), false);
+});
+
+test('a running trial has an end and the days left', () => {
+    const now = Date.parse('2026-05-01T12:00:00Z');
+    const until = '2026-05-11T12:00:00Z';
+    const plan = { subscription_status: 'trial', trial_ends_at: until };
+    assert.deepEqual(trialInfo(plan, now), { until, days: 10 });
+    assert.equal(trialInfo(plan, Date.parse(until) + 1000)?.days, 0);
+    assert.equal(
+        trialInfo({ ...plan, subscription_status: 'active' }, now),
+        null,
+    );
+    assert.equal(trialInfo(null, now), null);
 });

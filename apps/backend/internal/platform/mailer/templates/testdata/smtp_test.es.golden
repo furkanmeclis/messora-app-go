@@ -1,0 +1,23 @@
+Subject: Correo de prueba: su configuración SMTP funciona
+Preheader: Este correo se envió a través de smtp.acmegida.com.tr:465 el 27 de noviembre de 2026, 14:05 (UTC+03:00).
+
+Messora · Acme Gıda
+========================================
+
+Su configuración SMTP funciona
+
+Hola Ayşe,
+
+Este es un correo de prueba. Si lo ha recibido, la configuración de correo del espacio de trabajo Acme Gıda funciona.
+
+  Servidor: smtp.acmegida.com.tr:465
+  Enviado el: 27 de noviembre de 2026, 14:05 (UTC+03:00)
+
+No tiene que hacer nada más; los correos se enviarán con esta configuración.
+
+Configuración de correo: https://acme.messora.tech/settings/email
+
+----------------------------------------
+Recibe este correo porque se envió una prueba a esta dirección desde la configuración de correo del espacio de trabajo Acme Gıda.
+¿Tiene alguna pregunta? Consulte nuestro centro de ayuda: https://messora.tech/en/help
+Este correo se ha enviado automáticamente. © Messora · https://messora.tech/es

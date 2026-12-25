@@ -2,26 +2,20 @@ import type { Messages } from '../en';
 
 const wizard: Messages['wizard'] = {
     title: 'Configurer {organization}',
-    welcome: 'Bienvenue sur Messora',
-    welcomeBody:
-        'Quelques étapes et votre espace de travail est prêt. Chaque étape peut être ignorée et modifiée plus tard dans les Paramètres.',
-    start: 'Commencer',
     stepOf: 'Étape {current} sur {total}',
+    stepDone: 'terminé',
+    skip: 'Passer pour l’instant',
+    finish: 'Terminer',
     exit: 'Terminer plus tard',
-    saveAndContinue: 'Enregistrer et continuer',
     steps: {
-        organization: 'Organisation',
         industry: 'Secteur',
-        language: 'Langue',
-        region: 'Date et heure',
         email: 'E-mail',
         whatsapp: 'WhatsApp',
-        security: 'Sécurité',
         team: 'Équipe',
     },
     industry: {
         title: 'Votre secteur',
-        body: 'Choisissez votre secteur : nous vous suggérons des modèles, des automatisations et des conseils adaptés.',
+        body: 'Nous ajoutons quelques modèles de message prêts à l’emploi. Rien ne part sans que vous l’envoyiez.',
     },
     whatsappMethod: {
         techProvider: 'Se connecter avec Meta (recommandé)',
@@ -32,24 +26,14 @@ const wizard: Messages['wizard'] = {
             'Utilisez l’application, l’utilisateur système et le jeton que vous avez configurés vous-même dans Meta.',
         inProgress: 'Une connexion avec Meta est en cours : {name}.',
     },
-    organization: {
-        title: 'Votre organisation',
-        body: 'Le nom et le logo apparaissent dans le panneau et sur la page de connexion.',
-    },
-    language: {
-        title: 'Langue',
-        body: 'La langue du panneau pour vous et celle par défaut pour votre équipe.',
-    },
-    region: {
-        title: 'Date et heure',
-        body: 'L’affichage des dates et des heures dans le panneau.',
-    },
     email: {
         title: 'E-mails sortants',
         body: 'Connectez un serveur SMTP pour envoyer les invitations et les réinitialisations de mot de passe.',
     },
     whatsapp: {
-        title: 'Connecter WhatsApp',
+        bodyMeta:
+            'Connectez-vous avec Facebook, choisissez votre numéro et saisissez le code reçu. Cela prend quelques minutes.',
+        title: 'Connectez votre numéro WhatsApp',
         body: 'Ajoutez votre compte WhatsApp Business depuis Meta. Vous avez besoin de l’ID WABA et d’un jeton d’accès permanent.',
         connected: '{name} est connecté.',
         openChannels: 'Connecter un compte',
@@ -66,36 +50,17 @@ const wizard: Messages['wizard'] = {
         connecting: 'Connexion…',
         guide: 'Où trouver ces informations ?',
     },
-    security: {
-        title: 'Authentification à deux facteurs',
-        body: 'Choisissez les rôles qui doivent protéger leur connexion avec une application d’authentification.',
-        recommendation:
-            'Recommandé pour les propriétaires et les administrateurs.',
-    },
     team: {
         title: 'Invitez votre équipe',
-        body: 'Invitez des personnes maintenant ou plus tard depuis Utilisateurs.',
+        body: 'L’invitation part par e-mail. Vous pouvez aussi terminer sans inviter personne maintenant.',
         email: 'Adresse e-mail',
         role: 'Rôle',
         addAnother: 'Ajouter une autre personne',
-        invite: 'Envoyer les invitations',
         invited: '{count} invitation envoyée|{count} invitations envoyées',
         linkHint:
             'L’e-mail est désactivé : copiez chaque lien d’invitation et envoyez-le vous-même :',
-        sentByEmail: 'Invitation envoyée par e-mail',
-        failed: 'Non envoyée',
+        inviteAndFinish: 'Inviter et terminer',
         copyLink: 'Copier le lien',
-    },
-    done: {
-        title: 'Tout est prêt',
-        body: 'Votre espace de travail est prêt. Voici les prochaines étapes :',
-        next: {
-            import: 'Importer vos contacts',
-            template: 'Synchroniser vos modèles de message',
-            automation: 'Créer une automatisation de bienvenue',
-            guide: 'Voir les suggestions pour votre secteur',
-        },
-        open: 'Ouvrir le panneau',
     },
 };
 export default wizard;

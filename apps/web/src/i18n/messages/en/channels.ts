@@ -412,9 +412,17 @@ const channels = {
             trace: 'Trace ID (for support)',
         },
         tp: {
+            numberTitle: 'Is this number in use in WhatsApp on a phone?',
+            numberBody:
+                'A number connected to Messora stops working in the WhatsApp app on the phone, and the chats there do not come over; the account in the app must be deleted before you connect. If you do not want that, use a second number: any line that can receive an SMS or a call will do, a landline too.',
+            more: 'Fees, permissions and PIN',
+            connectAnother: 'Connect another number',
+            askSupport: 'Write to our support team',
+            successNumber: 'Messages sent to {phone} now arrive in your inbox.',
+            paymentMethodLink: 'Open WhatsApp Manager',
             title: 'Connect with Meta',
             description:
-                "Connect your WhatsApp Business Account and number through Messora's Meta app. Meta's own window opens: you sign in with Facebook, choose or create your business, WhatsApp Business Account and number, and verify the number. No Meta app, App ID or token is needed.",
+                'Connect your WhatsApp number in Meta’s own window: sign in with Facebook, choose your business and number, and enter the code you receive.',
             permissionsTitle: 'What you grant Messora',
             scopes: {
                 whatsapp_business_management:
@@ -436,7 +444,7 @@ const channels = {
             pinLabel: '6-digit PIN',
             pinInvalid: 'The PIN is 6 digits.',
             pinShown:
-                'Messora set the PIN {pin} for this number. Keep it safe; it is shown only now.',
+                'The PIN of your number. You need it if you ever move the number elsewhere, and it is shown only now: please write it down.',
             pinCopy: 'Copy PIN',
             pinCopied: 'PIN copied',
             connect: 'Connect with Meta',
@@ -445,7 +453,7 @@ const channels = {
                 "Meta's window could not be loaded. Make sure the browser does not block facebook.com and try again.",
             popupOpen: "Finish the steps in Meta's window…",
             cancelledByUser:
-                "Meta's window was closed before the end (at {step}). Nothing was connected.",
+                'Meta’s window was closed and nothing was connected. You can try again at any time. Stuck somewhere?',
             noNumber: 'No phone number was chosen in Meta’s window.',
             metaError: 'Meta reported an error: {message}',
             coexistence:
@@ -510,7 +518,7 @@ const channels = {
             },
             success: '{name} is connected.',
             paymentMethod:
-                'Last step: add your own payment method in WhatsApp Manager (Add payment method). Meta bills the message fees to your WhatsApp Business Account; Messora does not.',
+                'To send message templates, add your payment method in WhatsApp Manager; Meta bills these fees, not Messora.',
             failed: 'Connecting stopped at "{step}".',
             retry: 'Try again',
             retryWithMeta: 'Connect with Meta again',

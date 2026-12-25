@@ -22235,6 +22235,14 @@ components:
               type: array
               maxItems: 20
               items: { type: object, additionalProperties: true }
+              description: Raw Meta components. With contact_id, prefer params.
+            params:
+              $ref: "#/components/schemas/CampaignParams"
+              description: >-
+                Values for the template's variables, header media and URL
+                buttons, in the campaign format; placeholders such as
+                {{first_name}} are filled from the contact. Needs contact_id.
+                Checked against the template before sending.
         media: { $ref: "#/components/schemas/MediaRef" }
         location:
           type: object
@@ -23719,7 +23727,9 @@ components:
       properties:
         mapping:
           type: object
-          description: Contact field → column header. "phone" is required; other keys are name, email, var1–var5, tags, or "attr:<name>".
+          description: >-
+            Contact field → column header. "phone" is required; other keys are name, email,
+            consent (marketing consent, yes or no), var1–var5, tags, or "attr:<name>".
           minProperties: 1
           maxProperties: 60
           additionalProperties: { type: string, minLength: 1, maxLength: 200 }
@@ -26770,6 +26780,13 @@ components:
             code makes the new company a referral of the inviting one and gives
             it the programme's advantage; an unknown or switched-off code is
             ignored (the sign-up goes on).
+        timezone:
+          type: string
+          maxLength: 64
+          description: >-
+            The person's IANA time zone ("Europe/London"). It becomes the
+            company's and theirs when it lies in `country`; otherwise the
+            country's own is taken.
         country:
           type: string
           pattern: '^[A-Z]{2}$'

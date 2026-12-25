@@ -1,0 +1,16 @@
+{{define "subject"}}{{if .D.Added}}Une nouvelle méthode de connexion a été ajoutée à votre compte{{else}}Nouvelle connexion à votre compte{{end}}{{end}}
+{{define "preheader"}}{{datetime .D.At}} · {{with .D.Added}}{{.}}{{else}}{{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
+{{define "title"}}{{if .D.Added}}Nouvelle méthode de connexion ajoutée{{else}}Nouvelle connexion à votre compte{{end}}{{end}}
+{{define "reason"}}{{if .D.Added}}Vous recevez cet e-mail parce qu’une méthode de connexion a été ajoutée à votre compte.{{else}}Vous recevez cet e-mail parce qu’une connexion à votre compte a eu lieu depuis un nouvel appareil ou un nouveau lieu.{{end}} Les avis de sécurité ne peuvent pas être désactivés.{{end}}
+{{define "content"}}{{if .D.Added}}Une nouvelle méthode de connexion vient d’être ajoutée à votre compte Messora.
+{{template "rows" (rows "Méthode de connexion" .D.Added "Date et heure" (datetime .D.At) "Adresse IP" .D.IP "Appareil" .D.Device)}}
+Si c’était vous, vous n’avez rien à faire.
+
+Ce n’était pas vous ? Changez votre mot de passe dès maintenant, supprimez la méthode de connexion et fermez les sessions ouvertes :
+{{else}}Une connexion à votre compte Messora vient d’avoir lieu.
+{{template "rows" (rows "Date et heure" (datetime .D.At) "Adresse IP" .D.IP "Lieu approximatif" .D.Location "Appareil" .D.Device)}}
+Si c’était vous, vous n’avez rien à faire. Le lieu est estimé à partir de l’adresse IP.
+
+Ce n’était pas vous ? Changez votre mot de passe dès maintenant et fermez les sessions ouvertes :
+{{end}}{{.D.SecureURL}}
+{{end}}

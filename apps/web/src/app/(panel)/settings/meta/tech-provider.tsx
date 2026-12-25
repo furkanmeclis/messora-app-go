@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
     CheckCircle2,
+    ChevronRight,
     CircleAlert,
     Copy,
-    CreditCard,
     Link2Off,
     Loader2,
     RotateCcw,
-    ShieldCheck,
     Sparkles,
     XCircle,
 } from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { notify } from '@/components/notify';
 import { useConfirm } from '@/components/confirm';
@@ -65,6 +65,7 @@ import type {
 import { cn } from '@/lib/utils';
 import {
     cancelOnboardingAction,
+    connectedNumberAction,
     disconnectTechProviderAction,
     retryOnboardingAction,
     startOnboardingAction,
@@ -155,6 +156,8 @@ type Phase =
           kind: 'message';
           tone: 'info' | 'error';
           text: string;
+          /** With a way to a person. */
+          help?: boolean;
           explanation?: Schemas['MetaErrorExplanation'];
       };
 
@@ -184,9 +187,14 @@ const SCOPES = [
 export function TechProviderCard({
     config,
     accounts,
+    bare = false,
+    onConnected,
 }: {
     config: TechProvider;
     accounts: WhatsAppAccount[];
+    /** In the setup wizard: no card, no title, no list of accounts. */
+    bare?: boolean;
+    onConnected?: () => void;
 }) {
     const t = useT();
     const { guard } = useReauth();
@@ -218,13 +226,21 @@ export function TechProviderCard({
         (o: TechProviderOnboarding) => {
             if (o.status === 'completed') {
                 setPhase({ kind: 'done', onboarding: o });
-                toast.success(t('channels.meta.tp.success', { name: o.name }));
+                onConnected?.();
             } else {
                 setPhase({ kind: 'failed', onboarding: o });
             }
         },
-        [t],
+        [onConnected],
     );
+
+    // What came of it takes the focus: the button it replaces is gone, or
+    // the person comes back from Meta's window.
+    const result = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (['done', 'failed', 'message', 'running'].includes(phase.kind))
+            result.current?.focus();
+    }, [phase.kind]);
 
     const submit = useCallback(() => {
         const s = session.current;
@@ -307,9 +323,8 @@ export function TechProviderCard({
                     setPhase({
                         kind: 'message',
                         tone: 'info',
-                        text: t('channels.meta.tp.cancelledByUser', {
-                            step: ev.step || '—',
-                        }),
+                        text: t('channels.meta.tp.cancelledByUser'),
+                        help: true,
                     });
                     break;
                 case 'error': {
@@ -383,139 +398,187 @@ export function TechProviderCard({
         (o) => o.status === 'failed' || o.status === 'running',
     );
 
-    return (
-        <Card data-testid="tech-provider-card">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Sparkles className="size-4" />
-                    {t('channels.meta.tp.title')}
-                </CardTitle>
-                <CardDescription>
-                    {t('channels.meta.tp.description')}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6 text-sm">
-                <section className="space-y-2">
-                    <h4 className="flex items-center gap-2 font-medium">
-                        <ShieldCheck className="size-4" />
-                        {t('channels.meta.tp.permissionsTitle')}
-                    </h4>
-                    <ul className="space-y-1.5 text-muted-foreground">
-                        {SCOPES.map((s) => (
-                            <li key={s} className="flex gap-2">
-                                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                <span>
-                                    <code className="font-mono text-xs text-foreground">
-                                        {s}
-                                    </code>
-                                    {' — '}
-                                    {t(`channels.meta.tp.scopes.${s}`)}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                    <p className="text-xs text-muted-foreground">
-                        {t('channels.meta.tp.revoke')}
-                    </p>
-                </section>
-
-                <section className="space-y-2" data-testid="tp-billing">
-                    <h4 className="flex items-center gap-2 font-medium">
-                        <CreditCard className="size-4" />
-                        {t('channels.meta.tp.billingTitle')}
-                    </h4>
-                    <p className="text-muted-foreground">
-                        {t('channels.meta.tp.billingHint')}
-                    </p>
-                </section>
-
-                {mayApp && (
-                    <NumberKind
-                        reconnectOnly={!config.coexistence_enabled}
-                        value={numberKind}
-                        onChange={setNumberKind}
-                        confirmed={confirmed}
-                        onConfirm={setConfirmed}
+    const list = !bare && tpAccounts.length > 0 && (
+        <section className="space-y-2">
+            <h4 className="font-medium">
+                {t('channels.meta.tp.accountsTitle')}
+            </h4>
+            <ul className="space-y-2" data-testid="tp-accounts">
+                {tpAccounts.map((a) => (
+                    <TPAccount
+                        key={a.id}
+                        account={a}
+                        coexistence={config.coexistence_account_ids.includes(
+                            a.id,
+                        )}
+                        sync={
+                            config.onboardings.find(
+                                (o) =>
+                                    o.account_id === a.id &&
+                                    o.status === 'completed',
+                            )?.coexistence_sync ?? null
+                        }
+                        needsConfirm={!inApp}
+                        disabled={busy || !ready}
+                        onReconnect={() => connect(undefined, a.id)}
                     />
-                )}
+                ))}
+            </ul>
+        </section>
+    );
 
-                {!inApp && (
-                    <section className="space-y-2">
-                        <h4 className="font-medium" id="tp-pin">
-                            {t('channels.meta.tp.pinTitle')}
+    const connectForm = (
+        <>
+            {!inApp && (
+                <div
+                    className="rounded-xl border bg-muted/30 px-4 py-3"
+                    data-testid="tp-number-note"
+                >
+                    <p className="font-medium">
+                        {t('channels.meta.tp.numberTitle')}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                        {t('channels.meta.tp.numberBody')}
+                    </p>
+                </div>
+            )}
+
+            {mayApp && (
+                <NumberKind
+                    reconnectOnly={!config.coexistence_enabled}
+                    value={numberKind}
+                    onChange={setNumberKind}
+                    confirmed={confirmed}
+                    onConfirm={setConfirmed}
+                />
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+                <Button
+                    onClick={() => connect()}
+                    disabled={
+                        busy || !ready || (inApp && !config.coexistence_enabled)
+                    }
+                    data-testid="tp-connect"
+                    size="lg"
+                    className="w-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90 sm:w-auto"
+                >
+                    {busy ? <Spinner /> : <MetaMark />}{' '}
+                    {tpAccounts.length > 0 && !bare
+                        ? t('channels.meta.tp.connectAnother')
+                        : t('channels.meta.tp.connect')}
+                </Button>
+                <span role="status" className="text-muted-foreground">
+                    {phase.kind === 'loading' &&
+                        t('channels.meta.tp.sdkLoading')}
+                    {phase.kind === 'popup' && t('channels.meta.tp.popupOpen')}
+                </span>
+            </div>
+
+            <details className="group rounded-xl border" data-testid="tp-more">
+                <summary className="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-3 font-medium select-none">
+                    <ChevronRight
+                        aria-hidden
+                        className="size-4 transition-transform group-open:rotate-90"
+                    />
+                    {t('channels.meta.tp.more')}
+                </summary>
+                <div className="space-y-5 px-4 pb-4">
+                    <section className="space-y-1.5" data-testid="tp-billing">
+                        <h4 className="font-medium">
+                            {t('channels.meta.tp.billingTitle')}
                         </h4>
                         <p className="text-muted-foreground">
-                            {t('channels.meta.tp.pinHint')}
+                            {t('channels.meta.tp.billingHint')}
                         </p>
-                        <RadioCards
-                            value={pinMode}
-                            onValueChange={(v) =>
-                                setPinMode(v as 'auto' | 'own')
-                            }
-                            className="sm:grid-cols-2"
-                            aria-labelledby="tp-pin"
-                        >
-                            <RadioCard value="auto" data-testid="tp-pin-auto">
-                                {t('channels.meta.tp.pinAuto')}
-                            </RadioCard>
-                            <RadioCard value="own" data-testid="tp-pin-own">
-                                {t('channels.meta.tp.pinOwn')}
-                            </RadioCard>
-                        </RadioCards>
-                        {pinMode === 'own' && (
-                            <div className="max-w-48 space-y-1.5">
-                                <Label htmlFor="tp-pin-input">
-                                    {t('channels.meta.tp.pinLabel')}
-                                </Label>
-                                <Input
-                                    id="tp-pin-input"
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    maxLength={6}
-                                    value={pin}
-                                    onChange={(e) =>
-                                        setPin(
-                                            e.target.value.replace(/\D/g, ''),
-                                        )
-                                    }
-                                    aria-invalid={pin !== '' && !pinValid}
-                                />
-                                {pin !== '' && !pinValid && (
-                                    <p className="text-xs text-destructive">
-                                        {t('channels.meta.tp.pinInvalid')}
-                                    </p>
-                                )}
-                            </div>
-                        )}
                     </section>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3">
-                    <Button
-                        onClick={() => connect()}
-                        disabled={
-                            busy ||
-                            !ready ||
-                            (inApp && !config.coexistence_enabled)
-                        }
-                        data-testid="tp-connect"
-                        className="bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
-                    >
-                        {busy ? <Spinner /> : <MetaMark />}{' '}
-                        {t('channels.meta.tp.connect')}
-                    </Button>
-                    {phase.kind === 'loading' && (
-                        <span className="text-muted-foreground">
-                            {t('channels.meta.tp.sdkLoading')}
-                        </span>
-                    )}
-                    {phase.kind === 'popup' && (
-                        <span className="text-muted-foreground">
-                            {t('channels.meta.tp.popupOpen')}
-                        </span>
+                    <section className="space-y-1.5">
+                        <h4 className="font-medium">
+                            {t('channels.meta.tp.permissionsTitle')}
+                        </h4>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                            {SCOPES.map((s) => (
+                                <li key={s}>
+                                    {t(`channels.meta.tp.scopes.${s}`)}{' '}
+                                    <code className="font-mono text-xs break-all">
+                                        ({s})
+                                    </code>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="text-muted-foreground">
+                            {t('channels.meta.tp.revoke')}
+                        </p>
+                    </section>
+                    {!inApp && (
+                        <section className="space-y-2">
+                            <h4 className="font-medium" id="tp-pin">
+                                {t('channels.meta.tp.pinTitle')}
+                            </h4>
+                            <p className="text-muted-foreground">
+                                {t('channels.meta.tp.pinHint')}
+                            </p>
+                            <RadioCards
+                                value={pinMode}
+                                onValueChange={(v) =>
+                                    setPinMode(v as 'auto' | 'own')
+                                }
+                                className="sm:grid-cols-2"
+                                aria-labelledby="tp-pin"
+                            >
+                                <RadioCard
+                                    value="auto"
+                                    data-testid="tp-pin-auto"
+                                >
+                                    {t('channels.meta.tp.pinAuto')}
+                                </RadioCard>
+                                <RadioCard value="own" data-testid="tp-pin-own">
+                                    {t('channels.meta.tp.pinOwn')}
+                                </RadioCard>
+                            </RadioCards>
+                            {pinMode === 'own' && (
+                                <div className="max-w-48 space-y-1.5">
+                                    <Label htmlFor="tp-pin-input">
+                                        {t('channels.meta.tp.pinLabel')}
+                                    </Label>
+                                    <Input
+                                        id="tp-pin-input"
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        maxLength={6}
+                                        value={pin}
+                                        onChange={(e) =>
+                                            setPin(
+                                                e.target.value.replace(
+                                                    /\D/g,
+                                                    '',
+                                                ),
+                                            )
+                                        }
+                                        aria-invalid={pin !== '' && !pinValid}
+                                    />
+                                    {pin !== '' && !pinValid && (
+                                        <p className="text-xs text-destructive">
+                                            {t('channels.meta.tp.pinInvalid')}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        </section>
                     )}
                 </div>
+            </details>
+        </>
+    );
 
+    const content = (
+        <>
+            {/* What happened comes first; the way in is gone once connected. */}
+            <div
+                ref={result}
+                tabIndex={-1}
+                className="outline-none empty:hidden"
+            >
                 {phase.kind === 'running' && (
                     <Progress coexistence={phase.coexistence} />
                 )}
@@ -533,7 +596,17 @@ export function TechProviderCard({
                                     explanation={phase.explanation}
                                 />
                             ) : (
-                                phase.text
+                                <p>
+                                    {phase.text}{' '}
+                                    {phase.help && (
+                                        <Link
+                                            href="/support"
+                                            className="font-medium text-primary underline underline-offset-2"
+                                        >
+                                            {t('channels.meta.tp.askSupport')}
+                                        </Link>
+                                    )}
+                                </p>
                             )}
                         </AlertDescription>
                     </Alert>
@@ -549,8 +622,11 @@ export function TechProviderCard({
                         onResult={finished}
                     />
                 )}
+            </div>
 
-                {unfinished.length > 0 && phase.kind !== 'failed' && (
+            {unfinished.length > 0 &&
+                phase.kind !== 'failed' &&
+                phase.kind !== 'done' && (
                     <section className="space-y-2">
                         <h4 className="font-medium">
                             {t('channels.meta.tp.unfinished')}
@@ -567,35 +643,41 @@ export function TechProviderCard({
                     </section>
                 )}
 
-                {tpAccounts.length > 0 && (
-                    <section className="space-y-2">
-                        <h4 className="font-medium">
-                            {t('channels.meta.tp.accountsTitle')}
-                        </h4>
-                        <ul className="space-y-2" data-testid="tp-accounts">
-                            {tpAccounts.map((a) => (
-                                <TPAccount
-                                    key={a.id}
-                                    account={a}
-                                    coexistence={config.coexistence_account_ids.includes(
-                                        a.id,
-                                    )}
-                                    sync={
-                                        config.onboardings.find(
-                                            (o) =>
-                                                o.account_id === a.id &&
-                                                o.status === 'completed',
-                                        )?.coexistence_sync ?? null
-                                    }
-                                    needsConfirm={!inApp}
-                                    disabled={busy || !ready}
-                                    onReconnect={() => connect(undefined, a.id)}
-                                />
-                            ))}
-                        </ul>
-                    </section>
-                )}
-            </CardContent>
+            {list}
+
+            {phase.kind === 'done'
+                ? !bare && (
+                      <Button
+                          variant="outline"
+                          onClick={() => setPhase({ kind: 'idle' })}
+                      >
+                          {t('channels.meta.tp.connectAnother')}
+                      </Button>
+                  )
+                : bare && accounts.length > 0
+                  ? null
+                  : connectForm}
+        </>
+    );
+
+    if (bare)
+        return (
+            <div className="space-y-5 text-sm" data-testid="tech-provider-card">
+                {content}
+            </div>
+        );
+    return (
+        <Card data-testid="tech-provider-card">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="size-4" />
+                    {t('channels.meta.tp.title')}
+                </CardTitle>
+                <CardDescription>
+                    {t('channels.meta.tp.description')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6 text-sm">{content}</CardContent>
         </Card>
     );
 }
@@ -777,32 +859,41 @@ function SyncStatus({ sync }: { sync: Schemas['CoexistenceSync'] }) {
     );
 }
 
+const WHATSAPP_MANAGER = 'https://business.facebook.com/wa/manage/home/';
+
 function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
     const t = useT();
+    const [phone, setPhone] = useState('');
+    useEffect(() => {
+        let live = true;
+        void connectedNumberAction(o.phone_number_id).then((n) => {
+            if (live) setPhone(n);
+        });
+        return () => {
+            live = false;
+        };
+    }, [o.phone_number_id]);
     return (
         <Alert data-testid="tp-success" role="status">
             <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />
             <AlertTitle>
                 {t('channels.meta.tp.success', { name: o.name })}
             </AlertTitle>
-            <AlertDescription className="space-y-2">
-                <StepList onboarding={o} />
-                {o.coexistence_sync && (
-                    <>
-                        <SyncStatus sync={o.coexistence_sync} />
-                        {(o.coexistence_sync.contacts === 'requested' ||
-                            o.coexistence_sync.history === 'requested') && (
-                            <p>{t('channels.meta.tp.app.once')}</p>
-                        )}
-                    </>
+            <AlertDescription className="space-y-4">
+                {phone && (
+                    <p>{t('channels.meta.tp.successNumber', { phone })}</p>
                 )}
-                <p className="flex gap-2" data-testid="tp-payment-method">
-                    <CreditCard className="mt-0.5 size-4 shrink-0" />
-                    {t('channels.meta.tp.paymentMethod')}
-                </p>
                 {o.pin && (
-                    <p className="flex flex-wrap items-center gap-2">
-                        {t('channels.meta.tp.pinShown', { pin: o.pin })}
+                    <div
+                        className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning/50 bg-warning/10 p-4 text-foreground"
+                        data-testid="tp-pin-shown"
+                    >
+                        <strong className="font-mono text-2xl tracking-widest">
+                            {o.pin}
+                        </strong>
+                        <p className="min-w-0 flex-1 basis-56">
+                            {t('channels.meta.tp.pinShown')}
+                        </p>
                         <Button
                             size="sm"
                             variant="outline"
@@ -819,8 +910,28 @@ function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
                         >
                             <Copy /> {t('channels.meta.tp.pinCopy')}
                         </Button>
-                    </p>
+                    </div>
                 )}
+                {o.coexistence_sync && (
+                    <>
+                        <SyncStatus sync={o.coexistence_sync} />
+                        {(o.coexistence_sync.contacts === 'requested' ||
+                            o.coexistence_sync.history === 'requested') && (
+                            <p>{t('channels.meta.tp.app.once')}</p>
+                        )}
+                    </>
+                )}
+                <p data-testid="tp-payment-method">
+                    {t('channels.meta.tp.paymentMethod')}{' '}
+                    <a
+                        href={WHATSAPP_MANAGER}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary underline underline-offset-2"
+                    >
+                        {t('channels.meta.tp.paymentMethodLink')}
+                    </a>
+                </p>
             </AlertDescription>
         </Alert>
     );

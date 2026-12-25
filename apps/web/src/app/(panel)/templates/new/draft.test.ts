@@ -8,6 +8,8 @@ import {
     nextVariable,
     validateDraft,
     type Draft,
+    templateName,
+    variableAtEdge,
 } from './draft.ts';
 
 // Messages are not needed: keys stand in for them.
@@ -277,4 +279,20 @@ test('a new template starts from the workspace defaults', () => {
     assert.equal(saved.language, 'tr');
     assert.equal(saved.category, 'MARKETING');
     assert.equal(saved.footer, 'Kendi altbilgisi');
+});
+
+test('a body that starts or ends with a variable is refused', () => {
+    assert.equal(variableAtEdge('{{1}}, merhaba'), true);
+    assert.equal(variableAtEdge('Kodunuz {{ code }} '), true);
+    assert.equal(variableAtEdge('Kodunuz {{1}}.'), false);
+    const d = { ...emptyDraft('a'), name: 'x', body: 'Kodunuz {{1}}' };
+    d.examples = { 'b:1': '42' };
+    assert.deepEqual(Object.keys(validateDraft(t, d)), ['body']);
+});
+
+test('a template name is written in the letters Meta takes', () => {
+    assert.equal(templateName('Yılbaşı İndirimi'), 'yilbasi_indirimi');
+    assert.equal(templateName('ÇOK GÜZEL-öğün'), 'cok_guzel_ogun');
+    assert.equal(templateName('IŞIK'), 'isik');
+    assert.equal(templateName('Größe'), 'grosse');
 });

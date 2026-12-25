@@ -65,7 +65,7 @@ const settingsNav: Messages['settingsNav'] = {
         },
         billing: {
             title: 'Faturalama',
-            description: 'Abonelik, ödemeler, faturalar ve mesaj cüzdanı.',
+            description: 'Abonelik, ödemeler ve faturalar.',
         },
         meta: {
             title: 'WhatsApp bağlantısı',

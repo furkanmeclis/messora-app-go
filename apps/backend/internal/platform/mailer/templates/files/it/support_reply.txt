@@ -1,7 +1,7 @@
 {{define "subject"}}{{if .D.Excerpt}}Il supporto ha risposto{{else}}La Sua richiesta di supporto è stata aggiornata{{end}}: {{.D.TicketNumber}}{{end}}
 {{define "preheader"}}{{if .D.Excerpt}}C’è una nuova risposta a «{{.D.Subject}}».{{else}}Stato di «{{.D.Subject}}»: {{index (dict "open" "aperta" "pending" "in attesa di una Sua risposta" "resolved" "risolta" "closed" "chiusa") .D.Status}}.{{end}}{{end}}
 {{define "title"}}{{if .D.Excerpt}}Il supporto ha risposto{{else}}La Sua richiesta di supporto è stata aggiornata{{end}}{{end}}
-{{define "reason"}}Riceve questa e-mail perché una richiesta di supporto che ha aperto{{with .C.TenantName}} nell’area di lavoro {{.}}{{end}} su Messora è stata aggiornata.{{end}}
+{{define "reason"}}Riceve questa e-mail perché una richiesta di supporto che ha aperto{{with .C.TenantName}} nello spazio di lavoro {{.}}{{end}} su Messora è stata aggiornata.{{end}}
 {{define "content"}}{{if .D.Excerpt}}C’è una nuova risposta alla Sua richiesta {{.D.TicketNumber}}, «{{.D.Subject}}».
 {{with .D.Agent}}{{.}} (Supporto Messora):{{else}}Supporto Messora:{{end}}
 {{.D.Excerpt}}

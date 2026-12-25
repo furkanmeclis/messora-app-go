@@ -1,0 +1,13 @@
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} créditos de IA{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} días de prueba adicionales{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} durante {{.D.Days}} días{{else if eq .D.RewardKind "extension"}}{{if .D.Off}}{{.D.Off}} de descuento en {{.D.FeatureIn "es"}}{{else}}{{.D.FeatureIn "es"}} gratis{{end}}{{if gt .D.Months 0}} durante {{.D.Months}} {{if eq .D.Months 1}}mes{{else}}meses{{end}}{{end}}{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}mes{{else}}meses{{end}} gratis{{else}}{{.D.Days}} días gratis{{end}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "joined"}}Una empresa a la que invitó ya está en Messora{{else}}Ha conseguido una recompensa por referidos{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "joined"}}Contará para sus recompensas tras su primer pago.{{else}}{{template "reward" .}} por {{.D.Referrals}} {{if eq .D.Referrals 1}}referido de pago{{else}}referidos de pago{{end}}.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Recibe este correo porque es propietario {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de un espacio de trabajo{{end}} en Messora e invitó a empresas con su enlace.{{end}}
+{{define "content"}}{{if eq .D.Stage "joined"}}Buenas noticias: una empresa se ha registrado con el enlace de invitación {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}}.
+Contará para sus recompensas cuando pague su primer periodo{{if gt .D.HoldDays 0}} y hayan pasado {{.D.HoldDays}} días desde entonces{{end}}.
+{{template "rows" (rows "Empresa invitada" .D.Company)}}
+{{else}}Gracias por recomendar Messora. {{.D.Referrals}} {{if eq .D.Referrals 1}}empresa que invitó ya paga{{else}}empresas que invitó ya pagan{{end}} por Messora. {{with .C.TenantName}}El espacio de trabajo {{.}}{{else}}Su espacio de trabajo{{end}} ha conseguido una recompensa: {{template "reward" .}}.
+{{template "rows" (rows "Referidos de pago" (printf "%d" .D.Referrals) "Créditos válidos hasta" (opt (eq .D.RewardKind "ai_credits") (date .D.Until)) "Función activa hasta" (opt (eq .D.RewardKind "feature") (date .D.Until)) "Su periodo termina ahora el" (opt (eq .D.RewardKind "period_extension") (date .D.Until)))}}
+{{end}}Abra los referidos:
+{{.D.PanelURL}}
+{{end}}

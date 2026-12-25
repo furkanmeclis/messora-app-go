@@ -37,6 +37,8 @@ const users: Messages['users'] = {
         email: 'E-Mail',
         role: 'Rolle',
         send: 'Einladung senden',
+        openInvitations:
+            'Darin ist {count} offene Einladung enthalten.|Darin sind {count} offene Einladungen enthalten.',
     },
     invitation: {
         invitedBy: 'Eingeladen von',
@@ -50,10 +52,10 @@ const users: Messages['users'] = {
     invitationRevoked: 'Einladung widerrufen.',
     roleSummary: {
         owner: 'Alles, einschließlich Design, abrechnungsrelevanter Einstellungen und weiterer Inhaber.',
-        admin: 'Leitet den Workspace: Benutzer, Kanäle, Einstellungen und alle Funktionen.',
+        admin: 'Leitet den gesamten Workspace: Benutzer, Kanäle, Einstellungen, Abrechnung und alle Funktionen.',
         manager:
-            'Leitet das Messaging: Kontakte, Segmente, Kampagnen, Automatisierungen und den Posteingang; nutzt Vorlagen, kann aber keine erstellen.',
-        agent: 'Beantwortet Kundenanfragen im Posteingang.',
+            'Leitet das Messaging: alle Unterhaltungen, Kontakte, Kampagnen und Automatisierungen; reicht Vorlagen zur Freigabe durch einen Admin ein. Kann Benutzer und Einstellungen nicht ändern.',
+        agent: 'Sieht und beantwortet nur Unterhaltungen, die der Person selbst oder niemandem zugewiesen sind.',
     },
     areas: {
         approvals: 'Freigaben',

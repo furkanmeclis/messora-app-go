@@ -7,6 +7,7 @@ import { Globe2, Lock } from 'lucide-react';
 import { Combobox } from '@/components/ui/combobox';
 import { notify } from '@/components/notify';
 import { useLocale, useT } from '@/i18n/client';
+import { taxLabel } from '@/lib/billing';
 import { countryName, countryOptions } from '@/lib/countries';
 import type { Schemas } from '@/lib/types';
 import { updateWorkspaceRegionAction } from './actions';
@@ -41,7 +42,10 @@ export function CompanyRegion({
     const billing =
         region.billing.currency === 'TRY'
             ? t('settings.region.billingTry', {
-                  tax: region.billing.tax_included_name ?? 'KDV',
+                  tax: taxLabel(
+                      region.billing.tax_included_name ?? 'KDV',
+                      locale,
+                  ),
               })
             : t('settings.region.billingUsd');
 

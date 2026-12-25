@@ -1,7 +1,7 @@
 {{define "content"}}
 <p {{ui "p"}}>Your account is ready. Three steps are all it takes to get going:</p>
-{{template "step" (dict "N" "1" "Title" "Connect your WhatsApp number" "Text" "It takes a few minutes with your Meta account; your messages are sent from this number." "URL" .D.ConnectWhatsAppURL "Label" "Connect a number")}}
-{{template "step" (dict "N" "2" "Title" "Import your contacts" "Text" "Upload a CSV or Excel file and bring their consent status along." "URL" .D.ImportContactsURL "Label" "Import contacts")}}
+{{template "step" (dict "N" "1" "Title" "Connect your WhatsApp number" "Text" "It takes a few minutes with your Meta account. When a customer writes to this number, you read and answer the message in your inbox." "URL" .D.ConnectWhatsAppURL "Label" "Connect a number")}}
+{{template "step" (dict "N" "2" "Title" "Import your contacts" "Text" "Upload a CSV or Excel file; its consent column brings your contacts' consent along." "URL" .D.ImportContactsURL "Label" "Import contacts")}}
 {{template "step" (dict "N" "3" "Title" "Create your first campaign" "Text" "Pick an approved template, choose your audience, then send now or schedule it." "URL" .D.NewCampaignURL "Label" "Create a campaign")}}
 {{template "button" (dict "URL" .D.DashboardURL "Label" "Go to dashboard")}}
 <p {{ui "small"}}>If you get stuck anywhere, our support team is happy to help.</p>

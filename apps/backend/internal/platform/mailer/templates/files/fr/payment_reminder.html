@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Overdue}}<p {{ui "p"}}>La facture <strong>{{.D.InvoiceNo}}</strong> est arrivée à échéance le {{date .D.DueDate}} et nous n’avons pas encore reçu le paiement.</p>
+{{template "notice" (notice "warning" "Votre espace de travail fonctionne normalement pour l’instant." (printf "Si le paiement n’arrive pas d’ici au %s, il passera en lecture seule." (date .D.GraceEndsAt)))}}{{else}}<p {{ui "p"}}>Petit rappel : la facture <strong>{{.D.InvoiceNo}}</strong> arrive à échéance le <strong>{{date .D.DueDate}}</strong>.</p>{{end}}
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Montant" (money .D.Amount) "Échéance" (date .D.DueDate) "Fin du délai de grâce" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Payer maintenant")}}
+<p {{ui "small"}}>Déjà payé ? Merci. Le rapprochement d’un virement peut prendre un jour ouvré.</p>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "subject"}}Échec du paiement automatique par carte : {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}Nous n’avons pas pu débiter {{money .D.Amount}} de votre carte pour votre renouvellement.{{end}}
+{{define "title"}}Échec du paiement automatique{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les avis de facturation de votre abonnement Messora sont envoyés à cette adresse.{{end}}
+{{define "content"}}Le paiement automatique de la facture {{.D.InvoiceNo}} avec votre carte enregistrée ({{.D.Card}}) n’a pas abouti.
+{{if not .D.NextAttempt.IsZero}}Nous débiterons à nouveau votre carte le {{date .D.NextAttempt}}.{{else}}Il n’y aura plus de tentative automatique : veuillez payer la facture avec une autre carte ou par virement.{{end}}
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Montant" (money .D.Amount) "Carte" .D.Card "Motif" .D.Reason "Échéance" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Payer ici :
+{{.D.PayURL}}
+{{end}}

@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'El creador de plantillas rellena estos valores en cada plantilla nueva; allí se pueden seguir cambiando. Las plantillas existentes no se ven afectadas.',
         language: 'Idioma',
-        languageHint: 'Código de idioma de Meta, p. ej., tr o en_US.',
         category: 'Categoría',
         categoryHint:
             'Las plantillas de autenticación tienen su propio tipo en el creador.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Una línea bajo el mensaje, de 60 caracteres como máximo y sin variables. Déjelo vacío para no usar pie.',
         footerPlaceholder: 'Responda STOP para darse de baja',
         saved: 'Valores predeterminados de plantillas guardados.',
-        invalidLanguage: 'Use un código de idioma como tr o en_US.',
         openBuilder: 'Crear una plantilla',
     },
     filters: {
@@ -331,8 +329,10 @@ const templates: Messages['templates'] = {
             'Espera a que termine de subirse el archivo de ejemplo.',
         chooseAccount: 'Elija una cuenta.',
         name: 'Use letras minúsculas (a–z), dígitos y guiones bajos.',
-        language: 'Código de idioma, p. ej., en_US.',
+        language: 'Elija un idioma.',
         bodyRequired: 'El texto del cuerpo es obligatorio.',
+        bodyEdges:
+            'El texto no puede empezar ni terminar con una variable: escriba algo antes y después.',
         max1024: 'Como máximo 1024 caracteres.',
         max60: 'Como máximo 60 caracteres.',
         headerOneVariable: 'Un encabezado puede tener una variable.',

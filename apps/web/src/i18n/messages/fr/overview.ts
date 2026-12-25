@@ -49,6 +49,41 @@ const overview: Messages['overview'] = {
                 '{greeting}, {count} chose vous attend|{greeting}, {count} choses vous attendent',
             calm: '{greeting}, rien ne vous attend',
         },
+        start: {
+            title: 'Premiers pas',
+            progress: '{done} sur {total} terminés',
+            hide: 'Masquer',
+            done: 'terminé',
+            trial: 'Votre essai dure jusqu’au {date}.',
+            trialLink: 'Votre forfait',
+            steps: {
+                number: {
+                    title: 'Connectez votre numéro WhatsApp',
+                    hint: 'Les messages arrivent sur le numéro connecté et partent de celui-ci.',
+                    action: 'Connecter le numéro',
+                },
+                message: {
+                    title: 'Recevez votre premier message',
+                    hint: 'Écrivez au {phone} sur WhatsApp depuis votre téléphone ; le message apparaît dans la boîte de réception, où vous y répondez.',
+                    action: 'Ouvrir la boîte de réception',
+                },
+                contacts: {
+                    title: 'Ajoutez vos clients',
+                    hint: 'Importez votre liste Excel ou CSV.',
+                    action: 'Importer une liste',
+                },
+                team: {
+                    title: 'Invitez votre équipe',
+                    hint: 'Travaillez ensemble dans la même boîte de réception.',
+                    action: 'Inviter',
+                },
+                campaign: {
+                    title: 'Préparez votre première campagne',
+                    hint: 'Choisissez un modèle de message ; vous pourrez l’envoyer dès que Meta l’aura approuvé.',
+                    action: 'Créer une campagne',
+                },
+            },
+        },
         list: {
             title: 'Ce qui vous attend',
             emptyTitle: 'Rien ne vous attend pour le moment',
@@ -90,12 +125,13 @@ const overview: Messages['overview'] = {
             current: 'Cette période',
             previous: 'Période précédente',
             channels: 'Par numéro',
-            messages: 'messages',
+            messages: 'message|messages',
             others: 'Autres',
             campaigns: 'Plus grandes campagnes',
             campaignLine: '{rate} lus',
             people: 'Plus de réponses',
-            peopleLine: '{conversations} conversations',
+            peopleLine:
+                '{conversations} conversation|{conversations} conversations',
             empty: 'Rien sur cette période',
             emptyHint: 'Choisissez une autre période.',
             failed: 'Chargement impossible',
@@ -138,7 +174,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Ouvrir la boîte',
-            assign: 'Attribuer',
+            assign: 'Répondre',
             channels: 'Ouvrir les canaux',
             templates: 'Ouvrir les modèles',
             aiUsage: 'Utilisation de l’IA',

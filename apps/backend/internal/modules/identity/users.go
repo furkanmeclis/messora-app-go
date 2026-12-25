@@ -214,7 +214,7 @@ func (s *Service) invite(ctx context.Context, actor *principal.Principal, email,
 		inviter = "Messora"
 	}
 	sent := s.sendTo(ctx, w, email, locale, templates.Invitation, templates.InvitationData{
-		Common: w.common(""), InviterName: inviter, WorkspaceName: w.Name, Role: roleLabel(role, locale),
+		Common: w.common(""), InviterName: inviter, WorkspaceName: w.Name, Role: roleLabel(role, locale), RoleKey: role,
 		AcceptURL: link, ExpiresIn: invitationTTL,
 	})
 	var by *string

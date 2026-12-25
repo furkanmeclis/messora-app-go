@@ -114,7 +114,7 @@ test('problems: Meta limits and the required link', () => {
             title: 'A very long winter sale',
             coupon_code: 'WINTERSALE2026XX',
             cta_url: 'shop',
-            body: 'Hi {{1}}',
+            body: 'Hi {{1}}!',
             header: 'image',
             ends_at: new Date(NOW.getTime() - 1).toISOString(),
         }),

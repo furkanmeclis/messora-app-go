@@ -132,49 +132,44 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
     await page.getByLabel('Your name').fill(OWNER.name);
     await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
     await page.getByRole('button', { name: 'Join' }).click();
-    await expect(
-        page.getByRole('heading', { name: homeHeading('Olivia') }),
-    ).toBeVisible();
 
-    // The first-run wizard; two-factor is not required by default.
-    await page.goto('/welcome');
-    await page.getByRole('button', { name: 'Start' }).click();
-    const next = () =>
-        page.getByRole('button', { name: 'Save and continue' }).click();
+    // A new owner lands in the setup.
+    await expect(page).toHaveURL(/\/welcome$/);
+    const step = (name: string) =>
+        expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     const cont = () =>
         page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.getByLabel('Organisation name').fill(OWNER.org);
-    await next(); // organisation
-    // The sector, with a guide for it. Without WhatsApp the
-    // guide's "Create these" waits; the choice is saved with the step.
+    await step('Connect your WhatsApp number');
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    // The sector, with its message templates ticked; the choice is saved
+    // with the step.
     await expect(
         page.getByRole('heading', { name: 'Your sector' }),
     ).toBeVisible();
     await page.getByTestId('sector-health').click();
-    const guide = page.getByTestId('sector-guide');
-    await expect(guide.getByText('appointment_reminder')).toBeVisible();
-    await expect(guide.getByText('Welcome new customers')).toBeVisible();
-    await expect(page.getByTestId('guide-create')).toBeDisabled();
-    await next(); // sector
-    // Languages show their flags.
-    await expect(page.locator('[data-flag="tr"]').first()).toBeVisible();
-    await expect(page.locator('[data-flag="en"]').first()).toBeVisible();
-    await page.getByRole('radio', { name: /English/ }).click();
-    await next(); // language
-    await expect(page.getByText('Date format')).toBeVisible();
-    await next(); // date and time
-    await expect(page.getByText('Outgoing e-mail')).toBeVisible();
+    await expect(
+        page
+            .getByTestId('sector-guide')
+            .getByRole('checkbox', { name: 'Appointment reminder' }),
+    ).toBeChecked();
+    await cont(); // sector
+    await step('Outgoing e-mail');
     await cont(); // e-mail
-    await expect(page.getByText('Connect WhatsApp')).toBeVisible();
-    await cont(); // WhatsApp
-    // The workspace requires two-factor for owners and admins; the policy is
-    // saved when the wizard finishes.
-    await page.getByRole('checkbox', { name: 'Owner' }).click();
-    await page.getByRole('checkbox', { name: 'Admin' }).click();
-    await next(); // security
-    await expect(page.getByText('Invite your team')).toBeVisible();
-    await cont(); // team
-    await page.getByRole('button', { name: 'Open the panel' }).click();
+    await step('Invite your team');
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(
+        page.getByRole('heading', { name: homeHeading('Olivia') }),
+    ).toBeVisible();
+
+    // The company's name, and two-factor for its owners and admins.
+    await page.goto('/settings');
+    await page.getByLabel('Organisation name').fill(OWNER.org);
+    await page.getByRole('button', { name: /^Save/ }).first().click();
+    await expect(page.getByText(OWNER.org).first()).toBeVisible();
+    const security = page.locator('#security');
+    await security.getByRole('checkbox', { name: 'Owner' }).click();
+    await security.getByRole('checkbox', { name: 'Admin' }).click();
+    await security.getByRole('button', { name: /^Save/ }).first().click();
 
     // Now the policy applies to the owner: enrolment comes first.
     await expect(page).toHaveURL(/\/account\/security\?enroll=1/);

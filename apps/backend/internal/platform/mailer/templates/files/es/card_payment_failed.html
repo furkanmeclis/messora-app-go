@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>El pago automático de la factura <strong>{{.D.InvoiceNo}}</strong> con su tarjeta guardada ({{.D.Card}}) no se ha completado.</p>
+{{if not .D.NextAttempt.IsZero}}{{template "notice" (notice "info" "Lo intentaremos de nuevo." (printf "Volveremos a cobrar en su tarjeta el %s. También puede pagar ahora con otra tarjeta o por transferencia." (date .D.NextAttempt)))}}{{else}}{{template "notice" (notice "warning" "No habrá más intentos automáticos." "Pague la factura con otra tarjeta o por transferencia. Si sigue pendiente, tras el vencimiento empieza un periodo de gracia y después el espacio de trabajo pasa a modo de solo lectura.")}}{{end}}
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Importe" (money .D.Amount) "Tarjeta" .D.Card "Motivo" .D.Reason "Vencimiento" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Pagar ahora")}}
+{{end}}

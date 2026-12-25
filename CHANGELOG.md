@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **E-mails and notifications in six languages**: every e-mail that a customer,
+  colleague or contact person can get, and every panel notification, is now
+  also in German, French, Italian and Spanish (docs/EMAIL.md,
+  docs/NOTIFICATIONS.md). The welcome e-mail says where customers' messages
+  arrive, and the invitation says what the role may do.
 - **Permanent purge** of a suspended or deleted company, or of an account
   (docs/PURGE.md): a check with counts first, then a typed confirmation in the
   admin panel or `messora purge … --execute`. Companies with invoices or

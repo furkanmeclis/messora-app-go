@@ -1,0 +1,18 @@
+{{define "kindname"}}{{index (dict "export" "exportación de datos" "anonymize" "anonimización" "delete" "eliminación") .D.Kind}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "received"}}Hemos recibido su solicitud de {{template "kindname" .}}{{else if eq .D.Stage "approved"}}Se ha aprobado su exportación de datos{{else if eq .D.Stage "rejected"}}No se ha aprobado su solicitud de {{template "kindname" .}}{{else if eq .D.Stage "export_ready"}}Su exportación de datos está lista{{else if eq .D.Stage "cooling_off"}}Se ha aprobado su solicitud de {{template "kindname" .}}{{else if eq .D.Stage "cancelled"}}Se ha cancelado su solicitud de {{template "kindname" .}}{{else if eq .D.Stage "completed"}}Su solicitud de {{template "kindname" .}} se ha completado{{else}}No se ha podido completar su solicitud de {{template "kindname" .}}{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "export_ready"}}Descárguela y vea su contraseña en el panel.{{else if eq .D.Stage "cooling_off"}}Todavía puede cancelarla hasta el {{date .D.RunAfter}}.{{else}}La solicitud de datos de su empresa tiene un nuevo estado.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Recibe este correo porque hizo una solicitud de datos{{with .C.TenantName}} para el espacio de trabajo {{.}}{{end}} en Messora.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Hemos recibido su solicitud. {{if eq .D.Kind "export"}}En cuanto se apruebe, prepararemos la exportación y le avisaremos.{{else}}Nuestro equipo la revisa. Tras la aprobación empieza un periodo de reflexión durante el que puede cancelarla.{{end}}
+{{else if eq .D.Stage "approved"}}Estamos preparando su exportación. Le enviaremos un correo cuando esté lista.
+{{else if eq .D.Stage "rejected"}}Nuestro equipo no ha aprobado la solicitud.
+{{else if eq .D.Stage "export_ready"}}Su exportación está lista: un archivo ZIP cifrado (AES-256). Por su seguridad, la contraseña del archivo no se envía por correo. Abra el panel y confirme la contraseña de su cuenta para verla.
+{{else if eq .D.Stage "cooling_off"}}La solicitud se ha aprobado. Se ejecutará cuando termine el periodo de reflexión; hasta entonces puede cancelarla en el panel. Después no se podrá deshacer. Las facturas se conservan anonimizadas, como exige la ley fiscal.
+{{else if eq .D.Stage "cancelled"}}La solicitud se ha cancelado; no se ha cambiado nada.
+{{else if eq .D.Stage "completed"}}{{if eq .D.Kind "export"}}Su exportación se ha preparado.{{else if eq .D.Kind "anonymize"}}Los datos personales de su empresa se han anonimizado. Las facturas se conservan anonimizadas, como exige la ley fiscal.{{else}}Los datos de su empresa se han eliminado. Las facturas se conservan anonimizadas, como exige la ley fiscal; los datos eliminados siguen en las copias de seguridad hasta que se renuevan (30 días).{{end}}
+{{else}}Se ha producido un error al ejecutar la solicitud. Nuestro equipo está avisado y se pondrá en contacto con usted.
+{{end}}
+{{template "rows" (rows "Solicitud" (index (dict "export" "Exportación de datos" "anonymize" "Anonimización" "delete" "Eliminación") .D.Kind) "Solicitado el" (datetime .D.RequestedAt) "Plazo de respuesta" (opt (eq .D.Stage "received") (date .D.DueAt)) "Se puede cancelar hasta" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Enlace de descarga válido hasta" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Motivo" .D.Reason)}}
+{{with .D.PanelURL}}Abra el panel:
+{{.}}
+{{end}}{{end}}

@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Ha pedido cambiar el correo de su cuenta de Messora a <strong>{{.D.NewEmail}}</strong>. Confirme la dirección para completar el cambio.</p>
+{{template "button" (dict "URL" .D.ConfirmURL "Label" "Confirmar la dirección")}}
+{{template "fallback" (dict "URL" .D.ConfirmURL "L" .L)}}
+<p {{ui "small"}}>El enlace es válido durante <strong>{{dur .D.ExpiresIn}}</strong>. Su dirección actual sigue activa hasta que confirme.</p>
+{{template "notice" (notice "info" "¿No lo ha solicitado usted?" "No pulse el botón; su dirección no cambiará. Si cree que su cuenta puede estar en riesgo, cambie la contraseña.")}}
+{{end}}

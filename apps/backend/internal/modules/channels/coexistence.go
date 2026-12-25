@@ -357,6 +357,51 @@ func (s *Service) syncToken(ctx context.Context, row db.MetaOnboarding) (string,
 	return token, err
 }
 
+// The words of the channel.sync_failed notification: what did not come (as
+// its sentence in each language needs it) and whether the number works.
+var (
+	syncChats = map[string]string{
+		"tr": "Sohbet geçmişi",
+		"en": "The chat history",
+		"de": "Die Chatverläufe",
+		"es": "los chats anteriores",
+		"fr": "l’historique des discussions",
+		"it": "la cronologia delle chat",
+	}
+	syncContacts = map[string]string{
+		"tr": "Rehber",
+		"en": "The contacts",
+		"de": "Die Kontakte",
+		"es": "los contactos", //nolint:misspell // Spanish "contactos"
+		"fr": "les contacts",
+		"it": "i contatti",
+	}
+	syncBoth = map[string]string{
+		"tr": "Rehber ve sohbet geçmişi",
+		"en": "The contacts and the chat history",
+		"de": "Die Kontakte und Chatverläufe",
+		"es": "los contactos y los chats anteriores", //nolint:misspell // Spanish "contactos"
+		"fr": "les contacts et l’historique des discussions",
+		"it": "i contatti e la cronologia delle chat",
+	}
+	numberOff = map[string]string{
+		"tr": "Numara şu anda bağlı değil.",
+		"en": "The number is not connected at the moment.",
+		"de": "Die Nummer ist derzeit nicht verbunden.",
+		"es": "El número no está conectado en este momento.", //nolint:misspell // Italian "momento"
+		"fr": "Le numéro n’est pas connecté pour le moment.",
+		"it": "Al momento il numero non è collegato.", //nolint:misspell // Italian "momento"
+	}
+	numberOn = map[string]string{
+		"tr": "Mesajlaşma çalışıyor.",
+		"en": "Messaging works.",
+		"de": "Der Nachrichtenversand funktioniert.",
+		"es": "La mensajería funciona.",
+		"fr": "La messagerie fonctionne.",
+		"it": "La messaggistica funziona.",
+	}
+)
+
 // giveUpSync ends the syncs of row and tells the people who manage
 // channels, once.
 func (s *Service) giveUpSync(ctx context.Context, row db.MetaOnboarding) error {
@@ -365,22 +410,22 @@ func (s *Service) giveUpSync(ctx context.Context, row db.MetaOnboarding) error {
 		if err != nil || n == 0 {
 			return err
 		}
-		what := [2]string{"Sohbet geçmişi", "The chat history"}
+		what := syncChats
 		switch {
 		case row.HistorySyncRequestedAt != nil:
-			what = [2]string{"Rehber", "The contacts"}
+			what = syncContacts
 		case row.ContactsSyncRequestedAt == nil:
-			what = [2]string{"Rehber ve sohbet geçmişi", "The contacts and the chat history"}
+			what = syncBoth
 		}
 		data := map[string]string{}
 		if row.AccountID != nil {
 			data["account_id"] = row.AccountID.String()
 		}
-		state := [2]string{"Numara şu anda bağlı değil.", "The number is not connected at the moment."}
+		state := numberOff
 		if works, err := numberWorks(ctx, q, row); err != nil {
 			return err
 		} else if works {
-			state = [2]string{"Mesajlaşma çalışıyor.", "Messaging works."}
+			state = numberOn
 		}
 		id := row.ID
 		if err := audit.Record(ctx, q, audit.Entry{Action: "channel.coexistence_sync_failed", EntityType: "meta_onboarding", EntityID: &id,
@@ -389,7 +434,7 @@ func (s *Service) giveUpSync(ctx context.Context, row db.MetaOnboarding) error {
 		}
 		return notify.Send(ctx, tx, notify.Event{Kind: notify.ChannelSyncFailed, Permission: "channels.manage", Link: "/settings/meta",
 			Key:    "channel.sync_failed:" + row.ID.String(),
-			Params: map[string]string{"account": row.Name, "what.tr": what[0], "what.en": what[1], "state.tr": state[0], "state.en": state[1]},
+			Params: notify.InLanguages(notify.InLanguages(map[string]string{"account": row.Name}, "what", what), "state", state),
 			Data:   data})
 	})
 }

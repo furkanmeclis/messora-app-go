@@ -1,0 +1,13 @@
+{{define "subject"}}Su cuenta de WhatsApp necesita atención: {{.D.AccountName}}{{end}}
+{{define "preheader"}}Meta ya no acepta las credenciales de esta cuenta; los envíos pueden fallar.{{end}}
+{{define "title"}}Su cuenta de WhatsApp necesita atención{{end}}
+{{define "reason"}}Recibe este correo porque es propietario o administrador{{with .C.TenantName}} del espacio de trabajo {{.}}{{end}} en Messora.{{end}}
+{{define "content"}}La cuenta de WhatsApp {{.D.AccountName}} {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} tiene un problema: Meta ya no acepta sus credenciales.
+{{template "rows" (rows "Cuenta" .D.AccountName "ID de WABA" .D.WabaID)}}
+Problema: {{.D.Reason}}
+
+Hasta que se resuelva, los envíos desde esta cuenta pueden fallar. Abra la conexión con Meta y renueve las credenciales de la cuenta:
+{{.D.ManageURL}}
+
+Enviamos este aviso como máximo una vez al día por cuenta.
+{{end}}

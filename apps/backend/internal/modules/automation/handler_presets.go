@@ -33,7 +33,7 @@ var presetsMoved = map[string]string{
 // content packs); store app 1.0.1 may still call it from a cached list,
 // so it answers 409 PRESETS_MOVED (store app 1.0.1 shows the server text only for 409 and 422) with a message the user can act on.
 func (h *Handler) InstallAutomationPreset(w http.ResponseWriter, r *http.Request, _ string, _ api.InstallAutomationPresetParams) {
-	msg := presetsMoved[templates.SupportLocale(r.Header.Get("Accept-Language"))]
+	msg := presetsMoved[templates.Locale(r.Header.Get("Accept-Language"))]
 	if msg == "" {
 		msg = presetsMoved["en"]
 	}

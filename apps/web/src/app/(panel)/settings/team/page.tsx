@@ -49,7 +49,15 @@ export default async function UsersPage() {
             <PageHeading
                 title={t('users.title')}
                 description={t('users.description')}
-                actions={<InviteDialog roles={assignable} />}
+                actions={
+                    <InviteDialog
+                        roles={assignable}
+                        openInvitations={
+                            invitations.filter((i) => i.status === 'pending')
+                                .length
+                        }
+                    />
+                }
             />
             <div className="space-y-6">
                 <UserTable

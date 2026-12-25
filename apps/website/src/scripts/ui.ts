@@ -1,5 +1,5 @@
 // Interface behaviour: header (scroll states, mega-menu disclosures, mobile
-// sheet), scroll reveals, cursor spotlight, count-ups, FAQ height animation,
+// sheet), scroll reveals, cursor spotlight, FAQ height animation,
 // sticky feature story, hero product animation, reading progress and TOC.
 // Everything degrades to a static, fully readable page without JS or with
 // prefers-reduced-motion.
@@ -154,25 +154,8 @@ document.addEventListener('keydown', (e) => {
 });
 matchMedia('(min-width: 1100px)').addEventListener('change', (m) => { if (m.matches && sheetOpen) setSheet(false); });
 
-/* ── Scroll reveal (staggered per batch) + count-ups ──────── */
-const fmt = new Intl.NumberFormat(INTL[lang]);
-function countUp(el: HTMLElement) {
-  const to = Number(el.dataset.count);
-  if (!Number.isFinite(to) || reduce) return;
-  el.style.display = 'inline-block';
-  el.style.minWidth = `${el.getBoundingClientRect().width}px`;
-  const t0 = performance.now();
-  const dur = 1300;
-  const step = (t: number) => {
-    const k = Math.min(1, (t - t0) / dur);
-    const e = k === 1 ? 1 : 1 - Math.pow(2, -10 * k);
-    el.textContent = fmt.format(Math.round(to * e));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
+/* ── Scroll reveal (staggered per batch) ─────────────────── */
 const revealEls = document.querySelectorAll<HTMLElement>('.rv, .rv-h');
-const counters = document.querySelectorAll<HTMLElement>('[data-count]');
 if (!reduce && 'IntersectionObserver' in window) {
   const io = new IntersectionObserver((es) => {
     let n = 0;
@@ -189,10 +172,8 @@ if (!reduce && 'IntersectionObserver' in window) {
         if (!(en.target as HTMLElement).classList.contains('rv')) return;
       }
       const el = en.target as HTMLElement;
-      if (el.dataset.count !== undefined && !el.classList.contains('rv')) { countUp(el); return; }
       el.style.setProperty('--rd', `${Math.min(n++, 6) * 80}ms`);
       el.classList.add('in');
-      el.querySelectorAll<HTMLElement>('[data-count]').forEach(countUp);
     });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.01 });
   // A heading that reveals by clip-path starts fully clipped, and Chromium
@@ -206,7 +187,6 @@ if (!reduce && 'IntersectionObserver' in window) {
     if (list) list.push(el);
     else { headings.set(host, [el]); io.observe(host); }
   });
-  counters.forEach((el) => { if (!el.closest('.rv')) io.observe(el); });
 } else revealEls.forEach((el) => el.classList.add('in'));
 
 /* ── Cursor spotlight on cards ───────────────────────────── */

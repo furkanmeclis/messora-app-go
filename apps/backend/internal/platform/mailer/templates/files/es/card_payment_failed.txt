@@ -1,0 +1,12 @@
+{{define "subject"}}Ha fallado el pago automático con tarjeta: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}No hemos podido cobrar {{money .D.Amount}} en su tarjeta por la renovación.{{end}}
+{{define "title"}}Ha fallado el pago automático{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}El pago automático de la factura {{.D.InvoiceNo}} con su tarjeta guardada ({{.D.Card}}) no se ha completado.
+{{if not .D.NextAttempt.IsZero}}Volveremos a cobrar en su tarjeta el {{date .D.NextAttempt}}.{{else}}No habrá más intentos automáticos: pague la factura con otra tarjeta o por transferencia.{{end}}
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Importe" (money .D.Amount) "Tarjeta" .D.Card "Motivo" .D.Reason "Vencimiento" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Pague aquí:
+{{.D.PayURL}}
+{{end}}

@@ -16524,6 +16524,7 @@ components:
           additionalProperties: false
           properties:
             components:
+              description: Raw Meta components. With contact_id, prefer params.
               items:
                 additionalProperties: true
                 type: object
@@ -16535,6 +16536,12 @@ components:
             name:
               maxLength: 512
               type: string
+            params:
+              $ref: '#/components/schemas/CampaignParams'
+              description: Values for the template's variables, header media and URL
+                buttons, in the campaign format; placeholders such as {{first_name}}
+                are filled from the contact. Needs contact_id. Checked against the
+                template before sending.
           required:
             - name
             - language
@@ -16920,7 +16927,8 @@ components:
             minLength: 1
             type: string
           description: Contact field → column header. "phone" is required; other keys
-            are name, email, var1–var5, tags, or "attr:<name>".
+            are name, email, consent (marketing consent, yes or no), var1–var5, tags,
+            or "attr:<name>".
           maxProperties: 60
           minProperties: 1
           type: object

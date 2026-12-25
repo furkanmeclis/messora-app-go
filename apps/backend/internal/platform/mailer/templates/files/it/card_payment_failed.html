@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Il pagamento automatico della fattura <strong>{{.D.InvoiceNo}}</strong> con la carta salvata ({{.D.Card}}) non è andato a buon fine.</p>
+{{if not .D.NextAttempt.IsZero}}{{template "notice" (notice "info" "Riproveremo." (printf "Riproveremo l’addebito sulla carta %s. Può anche pagare subito con un’altra carta o con bonifico." (il .D.NextAttempt)))}}{{else}}{{template "notice" (notice "warning" "Non ci saranno altri tentativi automatici." "Paghi la fattura con un’altra carta o con bonifico. Se resta non pagata, dopo la scadenza inizia un periodo di tolleranza e poi lo spazio di lavoro passa in sola lettura.")}}{{end}}
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo" (money .D.Amount) "Carta" .D.Card "Motivo" .D.Reason "Scadenza" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Paga ora")}}
+{{end}}

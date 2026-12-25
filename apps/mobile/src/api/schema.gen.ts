@@ -13093,11 +13093,14 @@ export interface components {
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
             template?: {
+                /** @description Raw Meta components. With contact_id, prefer params. */
                 components?: {
                     [key: string]: unknown;
                 }[];
                 language: string;
                 name: string;
+                /** @description Values for the template's variables, header media and URL buttons, in the campaign format; placeholders such as {{first_name}} are filled from the contact. Needs contact_id. Checked against the template before sending. */
+                params?: components["schemas"]["CampaignParams"];
             };
             text?: {
                 body: string;
@@ -13246,7 +13249,7 @@ export interface components {
             duplicate_policy: "skip" | "update";
             /** Format: uuid */
             group_id?: string;
-            /** @description Contact field → column header. "phone" is required; other keys are name, email, var1–var5, tags, or "attr:<name>". */
+            /** @description Contact field → column header. "phone" is required; other keys are name, email, consent (marketing consent, yes or no), var1–var5, tags, or "attr:<name>". */
             mapping: {
                 [key: string]: string;
             };

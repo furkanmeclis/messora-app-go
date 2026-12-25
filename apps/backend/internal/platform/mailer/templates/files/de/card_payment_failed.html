@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Die automatische Zahlung der Rechnung <strong>{{.D.InvoiceNo}}</strong> mit Ihrer gespeicherten Karte ({{.D.Card}}) ist fehlgeschlagen.</p>
+{{if not .D.NextAttempt.IsZero}}{{template "notice" (notice "info" "Wir versuchen es erneut." (printf "Wir belasten Ihre Karte am %s erneut. Sie können auch jetzt mit einer anderen Karte oder per Überweisung bezahlen." (date .D.NextAttempt)))}}{{else}}{{template "notice" (notice "warning" "Es folgen keine weiteren automatischen Versuche." "Bitte bezahlen Sie die Rechnung mit einer anderen Karte oder per Überweisung. Bleibt sie offen, beginnt nach der Fälligkeit eine Nachfrist; danach wechselt der Workspace in den Nur-Lese-Modus.")}}{{end}}
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Betrag" (money .D.Amount) "Karte" .D.Card "Grund" .D.Reason "Fällig am" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Jetzt bezahlen")}}
+{{end}}

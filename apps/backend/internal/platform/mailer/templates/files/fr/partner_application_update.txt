@@ -1,0 +1,16 @@
+{{define "subject"}}{{if eq .D.Stage "received"}}Nous avons reçu votre candidature au programme fournisseurs{{else if eq .D.Stage "approved"}}Votre candidature au programme fournisseurs est approuvée{{else}}À propos de votre candidature au programme fournisseurs{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "received"}}Nous l’examinons et vous répondons les jours ouvrés.{{else if eq .D.Stage "approved"}}{{if .D.Invited}}L’invitation à votre espace de travail suit dans un e-mail séparé.{{else}}L’API partenaire est maintenant activée dans votre espace de travail.{{end}}{{else}}Nous ne pouvons pas approuver votre candidature pour le moment.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous avez candidaté au programme fournisseurs de Messora pour {{.D.Company}}.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Nous avons reçu votre candidature au programme fournisseurs. Notre équipe l’examine et vous répond par e-mail les jours ouvrés.
+{{else if eq .D.Stage "approved"}}Votre candidature est approuvée : {{.D.Company}} est maintenant fournisseur Messora. Avec l’API partenaire, vous gérez vos sous-clients, leurs crédits et votre tarif en crédits pour les modèles.
+{{if .D.Invited}}Nous avons envoyé l’invitation à votre espace de travail fournisseur dans un e-mail séparé. Une fois l’invitation acceptée et votre compte créé, obtenez votre clé API dans Paramètres → Clés API.
+{{else}}L’API partenaire est maintenant activée dans votre espace de travail existant. Obtenez votre clé API dans Paramètres → Clés API.
+{{end}}{{else}}Notre équipe a examiné votre candidature et ne peut pas l’approuver pour le moment.
+{{end}}
+{{template "rows" (rows "Référence" .D.Reference "Entreprise" .D.Company "Motif" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}Ouvrir votre espace de travail :
+{{.D.WorkspaceURL}}
+{{end}}{{if and (eq .D.Stage "approved") .D.DocsURL}}Documentation de l’API partenaire :
+{{.D.DocsURL}}
+{{end}}{{end}}

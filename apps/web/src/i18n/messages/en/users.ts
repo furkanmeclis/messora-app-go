@@ -35,6 +35,8 @@ const users = {
         email: 'E-mail',
         role: 'Role',
         send: 'Send invitation',
+        openInvitations:
+            'This includes {count} open invitation.|This includes {count} open invitations.',
     },
     invitation: {
         invitedBy: 'Invited by',
@@ -47,10 +49,10 @@ const users = {
     invitationRevoked: 'Invitation revoked.',
     roleSummary: {
         owner: 'Everything, including the theme, billing-level settings and other owners.',
-        admin: 'Runs the workspace: users, channels, settings and every feature.',
+        admin: 'Runs the whole workspace: users, channels, settings, billing and every feature.',
         manager:
-            'Runs messaging: contacts, segments, campaigns, automations and the inbox; uses templates but cannot create them.',
-        agent: 'Answers customers in the inbox.',
+            'Runs messaging: all conversations, contacts, campaigns and automations; submits templates for an admin’s approval. Cannot change users or settings.',
+        agent: 'Sees and answers only the conversations assigned to them or to nobody.',
     },
     areas: {
         approvals: 'Approvals',

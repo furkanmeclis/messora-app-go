@@ -6,7 +6,10 @@ const plans = {
         'Your plan, what it includes and how much of it the workspace uses.',
     current: 'Current plan',
     defaultPlan: 'Default plan',
-    trialUntil: 'Trial until {date}',
+    trialUntil:
+        'Your trial ends on {date} ({count} day left).|Your trial ends on {date} ({count} days left).',
+    trialEnd:
+        'Without a paid plan the workspace then becomes read-only: you can still see and export your records, but sending stops.',
     overridden: 'Custom limits',
     overriddenHint: 'Messora set limits of their own for this workspace.',
     status: {
@@ -70,6 +73,8 @@ const plans = {
     },
     included: 'Included',
     notIncluded: 'Not included',
+    notInstalled: 'Included, not installed yet',
+    notActive: 'Included, not active now',
     features: {
         custom_smtp: {
             name: 'Own SMTP server',
@@ -170,7 +175,9 @@ const plans = {
         button: 'Change plan',
         title: 'Change plan',
         description:
-            'Tell us which plan you want. Messora contacts you and switches the plan; self-service billing comes later.',
+            'Choose the plan you want and Messora will contact you. To switch without waiting, buy the plan on the Billing page.',
+        trial: 'The request does not change the end date of your trial.',
+        billing: 'Go to Billing',
         plan: 'Plan',
         cycle: 'Billing',
         message: 'Message (optional)',

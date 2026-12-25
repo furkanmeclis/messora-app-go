@@ -32,6 +32,8 @@ const nav: Messages['nav'] = {
     recommendations: 'Empfehlungen',
     notificationFeed: 'Benachrichtigungsfeed',
     toggleSidebar: 'Seitenleiste ein-/ausblenden',
+    skipToContent: 'Zum Inhalt springen',
+    mainMenu: 'Hauptmenü',
     finishSetup: 'Einrichtung von {organization} abschließen',
     finishSetupHint: '{done} von {total} Schritten erledigt.',
     resumeSetup: 'Einrichtung fortsetzen',

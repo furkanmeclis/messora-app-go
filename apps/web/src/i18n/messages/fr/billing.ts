@@ -30,6 +30,7 @@ const billing: Messages['billing'] = {
         code: 'Code de paiement',
         price: '{price} + {tax} par {per}',
         priceIncluded: '{price} par {per}, {tax} comprise',
+        pricePlain: '{price} par {per}',
         accountCreditTry: 'Avoir issu de paiements en livres turques',
         accountCreditUsd: 'Avoir issu de paiements en dollars américains',
     },
@@ -64,7 +65,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Forfaits',
         description:
-            'Les prix sont en livres turques si vos informations de facturation sont en Turquie (KDV en sus), en dollars américains sinon (sans TVA turque : exportation de services). La taxe figure séparément sur la facture proforma. Un forfait supérieur s’applique dès que sa facture proforma au prorata est payée ; un forfait inférieur ou un autre cycle, au prochain renouvellement.',
+            'Un forfait supérieur s’applique dès que sa facture proforma au prorata est payée ; un forfait inférieur ou un autre cycle, au prochain renouvellement.',
         yearlyHint: 'Annuel : 12 mois pour le prix de 10',
         net: '{price} + {tax}',
         gross: '{price} {tax} comprise',
@@ -97,6 +98,7 @@ const billing: Messages['billing'] = {
         beforeDiscount: 'Prix avant remise',
         vat: '{tax} {rate} %',
         total: 'Total taxe comprise',
+        totalPlain: 'Total',
         paid: 'Payé',
         remaining: 'Reste à payer',
         reference: 'Référence de paiement',

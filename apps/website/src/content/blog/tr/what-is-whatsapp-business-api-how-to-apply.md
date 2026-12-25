@@ -3,14 +3,14 @@ title: "WhatsApp Business API nedir, nasıl başvurulur? Adım adım rehber"
 seoTitle: "WhatsApp Business API başvurusu: adım adım"
 description: "WhatsApp Business API başvurusu için gerekenler: Meta işletme portföyü, işletme doğrulaması, numara, görünen ad, mesaj limitleri ve sık ret nedenleri."
 date: 2026-11-12
-updated: 2026-12-04
+updated: 2026-12-24
 translationKey: "api-apply"
 tags: ["WhatsApp Business API", "Başvuru", "Meta"]
 faq:
   - q: "WhatsApp Business API başvurusu için bir aracıya ihtiyacım var mı?"
     a: "Hayır. Meta'nın Cloud API'si herkese açık; kendi Meta uygulamanızı oluşturup bir System User token'ı ile doğrudan bağlanabilirsiniz. Bir sağlayıcının Embedded Signup akışı yalnızca kurulumu kısaltır."
   - q: "WhatsApp uygulamasında kullandığım numarayı API'de kullanabilir miyim?"
-    a: "Kullanabilirsiniz, ama Meta'nın kuralına göre WhatsApp'ta kayıtlı bir numara, uygulamadaki hesap silinmeden Cloud API'ye kaydedilemez. Bazı kurulumlar için Meta'nın coexistence seçeneği de var; güncel koşullarını Meta'nın sayfasından kontrol edin."
+    a: "Kullanabilirsiniz, ama bir numara yalnızca tek yerde çalışır. Numarayı Messora'ya bağlamak için önce telefonunuzdaki WhatsApp uygulamasında o numaranın hesabını silmeniz gerekir. Bundan sonra numara uygulamada çalışmaz ve eski sohbetleriniz Messora'ya gelmez. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın: SMS ya da arama alabilen bir sabit hat veya yeni bir SIM yeterlidir. Aynı numarayı uygulamada ve Messora'da birlikte kullanma seçeneğini henüz sunmuyoruz."
   - q: "İşletme doğrulaması zorunlu mu?"
     a: "Başlamak için zorunlu değil. Doğrulanmamış yeni bir portföy 24 saatte 250 farklı kişiye işletme başlatımlı mesaj gönderebilir. Daha yüksek limitler, daha fazla numara ve daha fazla şablon için doğrulama gerekir ya da işi kolaylaştırır."
   - q: "Mesaj limiti nasıl artar?"
@@ -69,7 +69,7 @@ API'ye bağlayacağınız numara için Meta'nın şartları şöyle:
 - **WhatsApp'ta kullanılan bir numara, oradaki hesap silinmeden kaydedilemez.** Numara API'ye kaydedildikten sonra normal arama ve SMS için kullanılmaya devam eder, ama WhatsApp veya WhatsApp Business uygulamasında kullanılamaz.
 - Kayıt sırasında iki adımlı doğrulama PIN'i belirlemeniz gerekir. Bu PIN'i güvenli bir yerde saklayın; numarayı silmek veya taşımak için de istenir.
 
-Şu an WhatsApp Business uygulamasında kullandığınız numarayı taşımak istiyorsanız iki yol var. Birincisi uygulamadaki hesabı silip numarayı API'ye kaydetmek; bu durumda uygulamadaki sohbet geçmişi API tarafına gelmez. İkincisi, Meta'nın bazı çözüm ortakları üzerinden sunduğu **coexistence** seçeneği: numara hem uygulamada hem API'de çalışır ve son altı aya kadar sohbet geçmişi eşitlenebilir. Coexistence yalnızca Embedded Signup ile, bir Tech Provider veya Solution Partner üzerinden kurulabiliyor ve bazı özellikler kısıtlı. Güncel koşulları Meta'nın [coexistence sayfasından](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users) kontrol edin. Ayrıntılı karşılaştırma için [WhatsApp Business uygulaması ile API farkı](/blog/whatsapp-business-app-vs-api) yazımıza bakabilirsiniz.
+Şu an WhatsApp Business uygulamasında kullandığınız numarayı taşımak istiyorsanız iki yol var. Birincisi uygulamadaki hesabı silip numarayı API'ye kaydetmek; bu durumda uygulamadaki sohbet geçmişi API tarafına gelmez. İkincisi, Meta'nın bazı çözüm ortakları üzerinden sunduğu **coexistence** seçeneği: numara hem uygulamada hem API'de çalışır ve son altı aya kadar sohbet geçmişi eşitlenebilir. Coexistence yalnızca Embedded Signup ile, bir Tech Provider veya Solution Partner üzerinden kurulabiliyor ve bazı özellikler kısıtlı. **Messora bu seçeneği henüz sunmuyor.** Güncel koşulları Meta'nın [coexistence sayfasından](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users) kontrol edin. Ayrıntılı karşılaştırma için [WhatsApp Business uygulaması ile API farkı](/blog/whatsapp-business-app-vs-api) yazımıza bakabilirsiniz.
 
 Pratik öneri: yeni başlıyorsanız ve mevcut numaranızın geçmişini kaybetmek istemiyorsanız, API için ayrı bir numara almak çoğu zaman en az sürtünmeli yoldur. Müşterilerinizin zaten bildiği numarayı kullanmak istiyorsanız taşımayı sakin bir güne planlayın.
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useRef, useState } from 'react';
+import { useT } from '@/i18n/client';
 import type { ActionResult } from '@/lib/types';
 
 /** Fields never echoed back into the form after a failed submission. */
@@ -33,9 +34,18 @@ export function useAuthForm<T = undefined>(
     action: Action<T>,
     rules: Record<string, Rule> = {},
 ) {
+    const offline = useT()('auth.offline');
     const [state, formAction] = useActionState<FormState<T> | null, FormData>(
         async (prev, form) => {
-            const result = await action(prev, form);
+            let result: ActionResult<T>;
+            try {
+                result = await action(prev, form);
+            } catch (err) {
+                // A redirect also arrives as an error: only a request that
+                // never got through is ours, and the form stays as it is.
+                if (!(err instanceof TypeError) && navigator.onLine) throw err;
+                result = { ok: false, code: 'OFFLINE', message: offline };
+            }
             const values: Record<string, string> = {};
             form.forEach((v, k) => {
                 if (typeof v === 'string' && !SECRET_FIELDS.has(k)) {
@@ -131,6 +141,8 @@ export function useAuthForm<T = undefined>(
 
     return {
         state,
+        /** The answer to show: none once a later try was stopped here. */
+        answer: showSummary ? null : state,
         formProps,
         errorFor,
         summaryRef,

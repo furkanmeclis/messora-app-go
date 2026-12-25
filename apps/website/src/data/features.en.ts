@@ -55,7 +55,7 @@ export const features: Feature[] = [
       { title: "Share out conversations", body: "Take or assign incoming conversations, and use automations to route certain ones straight to the right person." },
       { title: "Follow up and close", body: "Close the conversation when it is done. If the customer writes again, it reopens with its full history." },
     ],
-    plans: "The inbox is in every plan. Users: 2 on Starter, 5 on Growth, 12 on Pro, and set to your needs on Enterprise. On Pro you handle the conversations of 3 WhatsApp numbers in the same inbox.",
+    plans: "The inbox is in every plan. Users: 2 on Starter, 5 on Growth, 12 on Pro, and unlimited on Enterprise. On Pro you handle the conversations of 3 WhatsApp numbers in the same inbox.",
     faq: [
       {
         q: "Can several people use the same WhatsApp number?",
@@ -542,7 +542,7 @@ export const features: Feature[] = [
       { title: "Add a webhook", body: "Register your HTTPS address, choose events and test your receiver with a test event." },
       { title: "Verify the signature", body: "Check every request's signature and timestamp, and drop duplicates by event ID." },
     ],
-    plans: "Webhooks only on Starter; Growth 100k, Pro 1 million calls per month. Enterprise is set to your needs. The 300 requests per minute per key limit applies on every plan.",
+    plans: "Webhooks only on Starter; Growth 100k, Pro 1 million calls per month. Enterprise is unlimited. The 300 requests per minute per key limit applies on every plan.",
     faq: [
       {
         q: "Do consent rules apply to messages sent through the API?",

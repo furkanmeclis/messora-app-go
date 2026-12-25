@@ -1,0 +1,14 @@
+{{define "subject"}}{{if .D.Daily}}Su resumen del día{{else}}Sus notificaciones de la última hora{{end}}{{with .C.TenantName}}: {{.}}{{end}}{{end}}
+{{define "preheader"}}{{len .D.Items}}{{if .D.More}}+{{end}} {{if or (gt (len .D.Items) 1) .D.More}}notificaciones nuevas{{else}}notificación nueva{{end}} en su ausencia.{{end}}
+{{define "title"}}{{if .D.Daily}}Su resumen del día{{else}}Lo ocurrido en la última hora{{end}}{{end}}
+{{define "reason"}}Recibe este correo porque eligió un resumen {{if .D.Daily}}diario{{else}}cada hora{{end}} de sus notificaciones{{with .C.TenantName}} en {{.}}{{end}}. Puede cambiarlo en sus ajustes de notificaciones.{{end}}
+{{define "content"}}Esto es lo que ha pasado{{with .C.TenantName}} en {{.}}{{end}} desde el último resumen:
+{{range .D.Items}}
+- {{.Title}}{{if gt .Count 1}} ({{.Count}}){{end}}{{with .Body}}: {{.}}{{end}}
+  {{.URL}}
+{{end}}{{if .D.More}}
+… y {{.D.More}} más.
+{{end}}
+Todas las notificaciones: {{.D.InboxURL}}
+Ajustes de notificaciones: {{.D.PreferencesURL}}
+{{end}}

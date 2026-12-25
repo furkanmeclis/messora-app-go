@@ -13,7 +13,13 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useLocale, useT } from '@/i18n/client';
-import { formatIBAN, formatMoney, type Currency } from '@/lib/billing';
+import {
+    formatIBAN,
+    formatMoney,
+    hasTax,
+    taxLabel,
+    type Currency,
+} from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -186,7 +192,9 @@ export function ProformaPayCard({
     const t = useT();
     const format = useMoney();
     const money = (v: string) => format(v, f.currency);
-    const tr = useLocale() === 'tr';
+    const locale = useLocale();
+    const tr = locale === 'tr';
+    const taxed = hasTax({ rate_percent: f.vat_rate_percent });
     const fmtDate = useFormatDate();
     const banks = (
         (f.seller as { bank_accounts?: Bank[] }).bank_accounts ?? []
@@ -255,19 +263,27 @@ export function ProformaPayCard({
                                     testId="proforma-discount"
                                 />
                             ))}
+                        {taxed && (
+                            <>
+                                <Line
+                                    label={t('billing.proforma.net')}
+                                    value={money(f.net)}
+                                />
+                                <Line
+                                    label={t('billing.proforma.vat', {
+                                        tax: taxLabel(f.tax_name, locale),
+                                        rate: f.vat_rate_percent,
+                                    })}
+                                    value={money(f.vat)}
+                                />
+                            </>
+                        )}
                         <Line
-                            label={t('billing.proforma.net')}
-                            value={money(f.net)}
-                        />
-                        <Line
-                            label={t('billing.proforma.vat', {
-                                tax: f.tax_name,
-                                rate: f.vat_rate_percent,
-                            })}
-                            value={money(f.vat)}
-                        />
-                        <Line
-                            label={t('billing.proforma.total')}
+                            label={t(
+                                taxed
+                                    ? 'billing.proforma.total'
+                                    : 'billing.proforma.totalPlain',
+                            )}
                             value={money(f.total)}
                             testId="proforma-total"
                         />

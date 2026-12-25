@@ -15,6 +15,7 @@ import appInboxTr from '../assets/app/iphone-inbox-tr.jpg';
 import appInboxEn from '../assets/app/iphone-inbox-en.jpg';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
+import { numberAnswer } from '../data/number';
 import { pageDates } from '../data/dates';
 import { persona } from '../data/personas';
 import { appUrls, staticRoutes } from '../data/routes';
@@ -42,7 +43,7 @@ const rows = [
     h: T('Her konuşmanın bir sahibi olsun.', 'Every conversation has an owner.'),
     p: T('Tüm WhatsApp numaralarınızın mesajları tek gelen kutusunda. Konuşmayı birine atayın, ekibe not bırakın, gerektiğinde devredin. Kimin ilgilendiği, müşterinin izin durumu ve 24 saatlik pencerenin ne zaman kapanacağı hep görünür.',
       'Messages from all your WhatsApp numbers in one inbox. Assign a conversation, leave a note for the team, hand it over when needed. Who is on it, the customer’s consent and when the 24-hour window closes are always visible.'),
-    pts: [T('Atama, sahiplik ve devir geçmişi', 'Assignment, ownership and handover history'), T('Ekibe özel notlar', 'Internal notes for the team'), T('Owner, Admin, Manager ve Agent rolleri', 'Owner, Admin, Manager and Agent roles')] },
+    pts: [T('Atama, sahiplik ve devir geçmişi', 'Assignment, ownership and handover history'), T('Ekibe özel notlar', 'Internal notes for the team'), T('Sahip, Yönetici, Müdür ve Temsilci rolleri', 'Owner, Admin, Manager and Agent roles')] },
   { k: 'campaigns', mock: 'campaigns', eyebrow: T('Kampanyalar', 'Campaigns'),
     h: T('Göndermeden önce kime, ne kadara ve ne zaman bitecek, bilin.', 'Know who, how much and when it ends — before you send.'),
     p: T('Kitleyi segment, grup ya da etiketle seçin. Mesaj almak istemeyenler otomatik çıkarılır ve size kaç kişi olduğu söylenir. Meta’nın ülke ve kategori bazlı ücreti, tahmini bitiş saati ve aynı numarada süren diğer kampanyalarla adil paylaşım gönderimden önce ekranda.',
@@ -66,13 +67,13 @@ const faqs: Faq[] = T([
   { q: 'Messora WhatsApp API’si mi kullanıyor?', a: 'Evet. Messora yalnızca Meta’nın WhatsApp Business Cloud API’si ile çalışır. QR kodla bağlanan, WhatsApp Web’i taklit eden yöntemler kullanmayız; bu yüzden numaranız kapanma riskiyle karşılaşmaz ve şablonlarınız Meta onayından geçer.' },
   { q: 'Meta’nın mesaj ücretleri pakete dahil mi?', a: 'Hayır. Meta, iletilen her şablon mesajı için kategoriye ve ülkeye göre ayrıca ücret alır. Messora bu ücreti kampanyayı göndermeden önce gösterir. Ayrıntılar için [fiyatlar sayfasındaki Meta ücretleri bölümüne](/pricing#meta-fees) bakın.' },
   { q: 'Deneme süresinde neler açık?', a: 'Panelin tamamını 14 gün boyunca ücretsiz kullanırsınız; kart bilgisi istemeyiz. Süre bitince size uyan paketi seçip kaldığınız yerden devam edersiniz. Meta’nın mesaj ücretleri denemede de Meta tarafından ayrıca uygulanır.' },
-  { q: 'Mevcut WhatsApp numaramı kullanabilir miyim?', a: 'Kullanabilirsiniz. Numara WhatsApp Business uygulamasında kayıtlıysa önce oradan kaldırılması ya da Meta’nın taşıma adımlarının izlenmesi gerekir. Kurulum sihirbazı ve [rehberimiz](/blog/what-is-whatsapp-business-api-how-to-apply) adım adım anlatır.' },
+  { q: 'Mevcut WhatsApp numaramı kullanabilir miyim?', a: numberAnswer.tr },
   { q: 'Verilerimiz nerede tutuluyor?', a: 'AWS Avrupa’da, Avrupa Birliği içinde. Her firmanın verisi diğerlerinden ayrı tutulur ve her gece şifreli yedek alınır. Ayrıntılar [güvenlik sayfasında](/security).' },
 ], [
   { q: 'Does Messora use the WhatsApp API?', a: 'Yes. Messora works only with Meta’s WhatsApp Business Cloud API. We don’t use QR-code tools that imitate WhatsApp Web, so your number isn’t put at risk and your templates go through Meta’s approval.' },
   { q: 'Are Meta’s message fees included?', a: 'No. Meta charges for each delivered template message, by category and country. Messora shows that fee before you send a campaign. See the [Meta fees section of the pricing page](/en/pricing#meta-fees).' },
   { q: 'What is included in the trial?', a: 'You can use the whole panel free for 14 days, and we don’t ask for a card. When it ends, choose the plan that fits and carry on where you left off. Meta’s message fees still apply during the trial.' },
-  { q: 'Can I use my existing WhatsApp number?', a: 'Yes. If the number is registered in the WhatsApp Business app, it has to be removed from there first or moved following Meta’s steps. The setup wizard and [our guide](/en/blog/what-is-whatsapp-business-api-how-to-apply) walk you through it.' },
+  { q: 'Can I use my existing WhatsApp number?', a: numberAnswer.en },
   { q: 'Where is our data stored?', a: 'On AWS in Europe, inside the European Union. Each company’s data is kept apart from every other company’s, and an encrypted backup is taken every night. More on the [security page](/en/security).' },
 ]);
 ---
@@ -168,7 +169,7 @@ const faqs: Faq[] = T([
           <span class="more">{u.learnMore}</span>
         </a>
         <div class="card b-sm rv"><span class="ibox"><Icon name="globe" /></span><h3>{T('Kurumsal’da kendi adresiniz', 'Your own address on Enterprise')}</h3><p>{T('Panel app.messora.tech’te; Kurumsal pakette firma.messora.tech ya da kendi alan adınız.', 'The panel is at app.messora.tech; on Enterprise, company.messora.tech or your own domain.')}</p></div>
-        <div class="card b-sm rv"><span class="ibox"><Icon name="users" /></span><h3>{T('Roller ve iki adımlı doğrulama', 'Roles and two-factor sign-in')}</h3><p>{T('Owner, Admin, Manager ve Agent rolleri; her işlem denetim kaydında.', 'Owner, Admin, Manager and Agent roles, with every action in the audit log.')}</p></div>
+        <div class="card b-sm rv"><span class="ibox"><Icon name="users" /></span><h3>{T('Roller ve iki adımlı doğrulama', 'Roles and two-factor sign-in')}</h3><p>{T('Sahip, Yönetici, Müdür ve Temsilci rolleri; her işlem denetim kaydında.', 'Owner, Admin, Manager and Agent roles, with every action in the audit log.')}</p></div>
         <div class="card b-sm rv"><span class="ibox"><Icon name="download" /></span><h3>{T('Dışa aktarım', 'Exports')}</h3><p>{T('Listeler CSV/Excel, kampanya raporları PDF olarak her pakette.', 'Lists as CSV/Excel and campaign reports as PDF, in every plan.')}</p></div>
       </div>
     </div>

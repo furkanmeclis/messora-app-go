@@ -11,7 +11,7 @@
 //              api_calls_per_month, webhook_endpoints, storage_bytes, campaign_messages_per_second },
 //     features:{ custom_smtp, custom_domain, public_api, webhooks, ai_agents },
 //     extensions:[{ key, name:{tr,en,de,fr,it,es}, package, state: included|purchasable|hidden }] }] }
-// A null limit means unlimited (or custom on plans with custom pricing).
+// A null limit means unlimited.
 // Unknown limit and feature keys are ignored; so are malformed extension
 // entries (an older response without extensions shows no extension block).
 // Extensions never carry a price: the Market shows them.
@@ -135,11 +135,6 @@ export const usd = (n, lang) => new Intl.NumberFormat(intl(lang), { style: 'curr
 export const lira = (n, lang) => `${new Intl.NumberFormat(intl(lang), { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n)} TL`;
 /** A price in the currency of the plans' view. */
 export const money = (n, lang, cur) => (cur === 'TRY' ? lira(n, lang) : usd(n, lang));
-/** The same with the number in its own element; whole prices count up when they come into view. */
-const moneyHtml = (n, lang, cur, count) => {
-  const num = new Intl.NumberFormat(intl(lang), { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n);
-  return count && Number.isInteger(n) ? money(n, lang, cur).replace(num, () => `<span data-count="${n}">${num}</span>`) : money(n, lang, cur);
-};
 
 /**
  * The plans in the currency of a language: TL prices and the tax of buyers in
@@ -190,12 +185,11 @@ function fmtLimit(p, k, lang) {
   if (v === undefined) return '—';
   if (k === 'api_calls_per_month' && (p.features.public_api === false || v === 0)) return p.features.webhooks === false ? '—' : T('Yalnızca webhook', 'Webhooks only');
   if (v === null) {
-    if (k === 'automation_flows') return T('Sınırsız', 'Unlimited');
     if (k === 'ai_credits_per_month' && p.custom) return T('Özel havuz', 'Custom pool');
-    return p.custom ? T('Özel', 'Custom') : T('Sınırsız', 'Unlimited');
+    return T('Sınırsız', 'Unlimited');
   }
   if (k === 'api_calls_per_month') return big(v, lang);
-  if (k === 'storage_bytes') return `${short(v / 1e9, lang)} GB`;
+  if (k === 'storage_bytes') return `${short(v / 1024 ** 3, lang)} GB`; // 1024-based, as the panel shows it (apps/web/src/lib/plan.ts formatBytes)
   return int(v, lang);
 }
 
@@ -232,7 +226,7 @@ export function keyPoints(p, lang) {
   const out = [];
   const l = p.limits;
   if (p.custom) {
-    out.push(T('Özel numara, kullanıcı ve ajan sayısı', 'Custom numbers, users and agents'));
+    if (['phone_numbers', 'users', 'ai_agents'].every((k) => l[k] === null)) out.push(T('Sınırsız numara, kullanıcı ve AI ajanı', 'Unlimited numbers, users and AI agents'));
     if (p.features.custom_domain) out.push(T('Kendi adresiniz: firma.messora.tech veya kendi alan adınız', 'Your own address: company.messora.tech or your own domain'));
     if (p.features.custom_smtp) out.push(T('Kendi SMTP sunucunuz', 'Your own SMTP server'));
     out.push(T('Sözleşmeli hizmet, atanmış yönetici', 'Contracted service, account manager'));
@@ -319,10 +313,10 @@ export function pricingCards(plans, lang, contactHref) {
     const ym = yearlyMonthly(p);
     const from = p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : '';
     const mPrice = p.monthly != null
-      ? `<p class="price">${from}${moneyHtml(p.monthly, lang, p.cur, true)}</p>`
+      ? `<p class="price">${from}${money(p.monthly, lang, p.cur)}</p>`
       : `<p class="price price-q">${T('Teklifle', 'On request')}</p>`;
     const mPer = p.custom ? `${perMonth(p, lang)}, ${T('teklifle', 'by quote')}` : perMonth(p, lang);
-    const yPrice = ym ? `<p class="price">${moneyHtml(ym, lang, p.cur)}</p>` : mPrice.replace(/ data-count="\d+"/, '');
+    const yPrice = ym ? `<p class="price">${money(ym, lang, p.cur)}</p>` : mPrice;
     const yPer = ym ? `${perMonth(p, lang)} · ${T('yıllık {0}', '{0} yearly', money(p.yearly, lang, p.cur))}` : (p.custom ? T('sözleşmeyle', 'by contract') : mPer);
     const pop = p.key === POPULAR;
     const cta = p.custom
@@ -385,10 +379,24 @@ export function extensionsTable(plans, lang) {
   const tick = `<span class="sr-only">${T('Dahil', 'Included')}</span>`;
   const buy = `<span class="buy">${T('Satın alınabilir', 'Available to buy')}</span>`;
   const no = `<span class="no"><span aria-hidden="true">—</span><span class="sr-only">${T('Sunulmuyor', 'Not offered')}</span></span>`;
-  const rows = list.map((e) => {
-    const cells = plans.map((p) => ({ included: tick, purchasable: buy }[stateOf(p, e.key)] ?? no));
-    return `<tr${e.package ? ' class="sub"' : ''}><th scope="row"><a href="${esc(marketUrl(e.key, lang))}">${esc(e.name[lang] ?? e.name.en)}</a></th>${cells.map((c) => `<td${c === tick ? ' class="y"' : ''}>${c}</td>`).join('')}</tr>`;
-  });
+  const cell = (state) => ({ included: tick, purchasable: buy }[state] ?? no);
+  const row = (e, label, hint, cells) => `<tr${e.package ? ' class="sub"' : ''}><th scope="row"><a href="${esc(marketUrl(e.key, lang))}">${esc(label)}</a>${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</th>${cells.map((c) => `<td${c === tick ? ' class="y"' : ''}>${c}</td>`).join('')}</tr>`;
+  // MCP's tool packs ("MCP: contacts", "MCP: inbox" …) share one row.
+  const packs = list.filter((e) => e.package === 'mcp' && e.key.startsWith('mcp-'));
+  const names = (es) => new Intl.ListFormat(intl(lang), { type: 'conjunction' }).format(es.map((e) => (e.name[lang] ?? e.name.en).replace(/^MCP\s*:\s*/, '')));
+  const packCell = (p) => {
+    // The packs work through the MCP server: a plan without it includes none of them.
+    const main = stateOf(p, 'mcp');
+    if (main !== 'included') return cell(main);
+    const missing = packs.filter((e) => stateOf(p, e.key) !== 'included');
+    if (!missing.length) return tick;
+    const sold = missing.filter((e) => stateOf(p, e.key) === 'purchasable');
+    if (missing.length === packs.length) return sold.length ? buy : no;
+    return `${T('Kısmen dahil', 'Partly included')}${sold.length ? `<span class="hint">${esc(T('Satın alınabilir: {0}', 'Available to buy: {0}', names(sold)))}</span>` : ''}`;
+  };
+  const rows = list.filter((e) => !packs.includes(e) || e === packs[0]).map((e) => (e === packs[0]
+    ? row({ key: 'mcp', package: 'mcp' }, T('MCP paketleri', 'MCP packs'), names(packs), plans.map(packCell))
+    : row(e, e.name[lang] ?? e.name.en, null, plans.map((p) => cell(stateOf(p, e.key))))));
   return `<table class="tbl ext"><caption class="sr-only">${T('Paketlere dahil eklentiler', 'Extensions included in each plan')}</caption><thead><tr><th scope="col">${T('Eklenti', 'Extension')}</th>${plans.map((p) => `<th scope="col"${p.key === POPULAR ? ' class="pop"' : ''}>${esc(planName(p, lang))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
@@ -419,7 +427,7 @@ export function teaser(plans, lang) {
   const T = L(lang);
   return `<div class="grid g4 plans-mini">${plans.map((p) => {
     const price = p.monthly != null
-      ? `<p class="price">${p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : ''}${moneyHtml(p.monthly, lang, p.cur, true)}</p>`
+      ? `<p class="price">${p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : ''}${money(p.monthly, lang, p.cur)}</p>`
       : `<p class="price">${T('Teklifle', 'On request')}</p>`;
     return `<div class="card rv${p.key === POPULAR ? ' pop' : ''}">${p.key === POPULAR ? `<span class="pop-tag">${T('Önerilen', 'Recommended')}</span>` : ''}<h3>${esc(planName(p, lang))}</h3>${price}<p class="per">${perMonth(p, lang)}</p><p>${esc(planDesc(p, lang))}</p></div>`;
   }).join('')}</div>`;

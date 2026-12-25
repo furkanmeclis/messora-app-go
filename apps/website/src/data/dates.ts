@@ -16,7 +16,7 @@ export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
   solutions: '2026-12-03',
   pricing: '2026-12-24',
   market: '2026-12-24',
-  security: '2026-12-04',
+  security: '2026-12-24',
   resources: '2026-12-03',
   about: '2026-12-24',
   contact: '2026-12-04',
@@ -29,23 +29,23 @@ export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
 };
 
 export const featureDates: Record<Feature['key'], string> = {
-  inbox: '2026-12-04',
+  inbox: '2026-12-24',
   campaigns: '2026-12-24',
   ai: '2026-12-24',
   automations: '2026-12-04',
   templates: '2026-12-04',
   analytics: '2026-12-04',
-  api: '2026-12-22',
+  api: '2026-12-24',
 };
 
 export const solutionDates: Record<Solution['key'], string> = {
   ecommerce: '2026-12-04',
   retail: '2026-12-24',
   health: '2026-12-04',
-  education: '2026-12-04',
+  education: '2026-12-24',
   travel: '2026-12-04',
   realestate: '2026-12-04',
-  services: '2026-12-04',
+  services: '2026-12-24',
 };
 
 /** The extension pages of the Market: published together. */

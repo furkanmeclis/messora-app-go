@@ -118,6 +118,9 @@ type NewTenant struct {
 	// Country is the company's region (it decides how the company is
 	// billed); CountrySource who chose it (signup, derived, admin).
 	Country, CountrySource string
+	// Timezone is where the person signs up from; it counts when it lies in
+	// Country.
+	Timezone string
 	// Trial is the trial length; 0 opens the workspace with an active
 	// subscription.
 	Trial time.Duration
@@ -168,15 +171,17 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	if err := q.SetTenantLocal(ctx, t.ID.String()); err != nil {
 		return db.Tenant{}, err
 	}
-	// The workspace's language and time zone follow the region unless a
+	// The workspace's language, time zone and formats follow the region unless a
 	// language was chosen.
 	d := region.DefaultsFor(nt.Country)
 	locale := d.Locale
 	if nt.Locale != "" {
 		locale = settings.Locale(nt.Locale)
 	}
-	tz := d.Timezone
-	if _, _, err := s.settings.Update(ctx, q, settings.Patch{OrganizationName: &nt.Name, DefaultLocale: &locale, DefaultTimezone: &tz}, by); err != nil {
+	tz := region.TimezoneIn(nt.Country, nt.Timezone)
+	dateFormat, timeFormat := region.Formats(nt.Country)
+	if _, _, err := s.settings.Update(ctx, q, settings.Patch{OrganizationName: &nt.Name, DefaultLocale: &locale, DefaultTimezone: &tz,
+		DateFormat: &dateFormat, TimeFormat: &timeFormat}, by); err != nil {
 		return db.Tenant{}, err
 	}
 	return t, nil
@@ -303,6 +308,10 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		return api.Signup{}, err
 	}
 	locale := settings.Locale(string(req.Locale))
+	timezone := ""
+	if req.Timezone != nil {
+		timezone = *req.Timezone
+	}
 	var (
 		t db.Tenant
 		u db.User
@@ -318,7 +327,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			return err
 		}
 		params := db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale,
-			Timezone: region.DefaultsFor(country).Timezone, Country: country}
+			Timezone: region.TimezoneIn(country, timezone), Country: country}
 		if ticket != nil {
 			now := s.now()
 			params.EmailVerifiedAt = &now
@@ -349,7 +358,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			return err
 		}
 		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx),
-			Country: country, CountrySource: countrySource}, &u.ID); err != nil {
+			Country: country, CountrySource: countrySource, Timezone: timezone}, &u.ID); err != nil {
 			return err
 		}
 		if err := q.CreateMembershipIn(pctx, db.CreateMembershipInParams{TenantID: t.ID, UserID: u.ID, RoleKey: "owner"}); err != nil {

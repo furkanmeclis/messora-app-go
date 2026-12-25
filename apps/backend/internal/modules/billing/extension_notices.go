@@ -292,14 +292,15 @@ func (s *Service) sendPauseNotice(ctx context.Context, id uuid.UUID, key string,
 		if lang == "tr" && p.plan != nil {
 			name = p.plan.NameTr
 		}
-		params["summary."+lang] = f(list, pauseDay(p.at, lang), name)
+		params["summary."+lang] = f(list, noticeDay(p.at, lang), name)
 	}
 	s.notice(ctx, id, notify.Event{Kind: notify.ExtensionPause, Key: "extension_pause:" + key, GroupKey: "extension_pause",
 		Params: params, Data: map[string]string{"extensions": strings.Join(p.keys, ","), "at": p.at.UTC().Format(time.RFC3339)}})
 }
 
-// pauseDay writes the day of a pause on the Istanbul calendar in lang.
-func pauseDay(t time.Time, lang string) string {
+// noticeDay writes a day of a panel notification on the Istanbul calendar
+// (the proforma's) in lang.
+func noticeDay(t time.Time, lang string) string {
 	switch lang {
 	case "tr", "de":
 		return t.In(istanbul).Format("02.01.2006")
@@ -327,9 +328,9 @@ var pauseSummary = map[string]func(list, when, plan string) string{
 	},
 	"de": func(list, when, plan string) string {
 		if plan != "" {
-			return fmt.Sprintf("Am %s wechseln Sie in den Plan %s; diese Erweiterungen werden dann pausiert: %s. Ihre Daten bleiben erhalten; kaufen Sie sie, um sie weiter zu nutzen.", when, plan, list)
+			return fmt.Sprintf("Am %s wechseln Sie in den Tarif %s; diese Erweiterungen werden dann pausiert: %s. Ihre Daten bleiben erhalten; kaufen Sie sie, um sie weiter zu nutzen.", when, plan, list)
 		}
-		return fmt.Sprintf("Ihr Plan enthält diese Erweiterungen nicht mehr; sie werden am %s pausiert: %s. Ihre Daten bleiben erhalten; kaufen Sie sie, um sie weiter zu nutzen.", when, list)
+		return fmt.Sprintf("Ihr Tarif enthält diese Erweiterungen nicht mehr; sie werden am %s pausiert: %s. Ihre Daten bleiben erhalten; kaufen Sie sie, um sie weiter zu nutzen.", when, list)
 	},
 	"fr": func(list, when, plan string) string {
 		if plan != "" {

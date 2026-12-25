@@ -116,16 +116,22 @@ export default async function ContactsPage({
                     items={conflicts}
                     canUpdate={can(me, 'contacts.update')}
                 />
-                <ContactFilters
-                    key={query.toString()}
-                    filters={filters}
-                    tags={tags.map((tag) => ({ id: tag.id, name: tag.name }))}
-                    groups={groups.map((g) => ({ id: g.id, name: g.name }))}
-                    segments={segments.map((s) => ({
-                        id: s.id,
-                        name: s.name,
-                    }))}
-                />
+                {/* Nothing to filter before the first contact. */}
+                {(query.size > 0 || list.data.length > 0 || page > 1) && (
+                    <ContactFilters
+                        key={query.toString()}
+                        filters={filters}
+                        tags={tags.map((tag) => ({
+                            id: tag.id,
+                            name: tag.name,
+                        }))}
+                        groups={groups.map((g) => ({ id: g.id, name: g.name }))}
+                        segments={segments.map((s) => ({
+                            id: s.id,
+                            name: s.name,
+                        }))}
+                    />
+                )}
                 <ContactsTable
                     contacts={list.data}
                     total={list.total ?? list.data.length}

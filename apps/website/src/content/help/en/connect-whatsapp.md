@@ -4,7 +4,7 @@ seoTitle: "Connect your WhatsApp Business account"
 description: "Connect your WhatsApp Business account to Messora with Connect with Meta or your own Meta app: what Meta asks for, the PIN, testing and disconnecting."
 category: "whatsapp"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-24
 howto:
   name: "How to connect a WhatsApp Business account with Connect with Meta"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Why does Connect with Meta say Coming soon?"
     a: "This method runs through Messora's Meta app and can be used when it is turned on for the platform. While it is off, connect with your own Meta app; that method is always available."
   - q: "My number is in the WhatsApp Business app today. Can I connect it?"
-    a: "Numbers that stay in the WhatsApp Business app (coexistence) are not supported yet. Choose a number for use with the Cloud API."
+    a: "Yes, but a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and your old chats don't come over. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
   - q: "Are my conversations deleted when I disconnect?"
     a: "No. When you disconnect an account connected with Connect with Meta, conversations and history stay; the account just stops sending and receiving events."
 ---
@@ -43,8 +43,10 @@ If the **Connection method** card shows Messora Tech Provider as **Coming soon**
 ## What you need before you start
 
 - A **business portfolio** (Business Manager) in Meta where you are an admin. If you have none, you can create one in the Meta window.
-- A **phone number** for WhatsApp. It must be able to receive a verification code by SMS or voice call.
+- A **phone number** for WhatsApp. It must be able to receive a verification code by SMS or voice call; a landline works too.
 - A **display name** your customers will see. Meta reviews the display name separately; see [Phone numbers and display name](/en/help/phone-numbers-and-display-name).
+
+> **Is your number in the WhatsApp app today?** A number works in one place only. To connect it to Messora you first delete its account in the app; the number then stops working there, and old chats don't come over to Messora. If you want to keep the app, connect a second number.
 
 ## Connect with Meta
 
@@ -57,7 +59,7 @@ If the **Connection method** card shows Messora Tech Provider as **Coming soon**
 5. In the Meta window sign in with Facebook, then:
    - choose or create your business portfolio,
    - choose or create your WhatsApp Business account,
-   - enter the display name and number, or choose an existing number,
+   - enter the display name and number, or choose a number already in your WhatsApp Business account (before you enter a number you use in the WhatsApp app, read [the warning above](#what-you-need-before-you-start)),
    - verify the number with the code sent by SMS or voice call,
    - finish the window.
 6. Messora runs the steps in order and shows progress: **Check what Meta granted**, **Reserve the account for this workspace**, **Receive the account's webhooks**, **Register the number**, **Activate the account**.

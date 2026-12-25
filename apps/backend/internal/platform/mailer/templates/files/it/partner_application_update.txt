@@ -1,0 +1,16 @@
+{{define "subject"}}{{if eq .D.Stage "received"}}Abbiamo ricevuto la Sua candidatura al programma fornitori{{else if eq .D.Stage "approved"}}La Sua candidatura al programma fornitori è stata approvata{{else}}La Sua candidatura al programma fornitori{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "received"}}La esaminiamo e Le rispondiamo nei giorni lavorativi.{{else if eq .D.Stage "approved"}}{{if .D.Invited}}L’invito al Suo spazio di lavoro arriva in un’e-mail separata.{{else}}La Partner API ora è attiva nel Suo spazio di lavoro.{{end}}{{else}}Al momento non possiamo approvare la Sua candidatura.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché ha inviato la candidatura di {{.D.Company}} al programma fornitori di Messora.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Abbiamo ricevuto la Sua candidatura al programma fornitori. Il nostro team la esamina e Le risponde per e-mail nei giorni lavorativi.
+{{else if eq .D.Stage "approved"}}La Sua candidatura è stata approvata: {{.D.Company}} è ora un fornitore Messora. Con la Partner API gestisce i Suoi sotto-clienti, i loro crediti e la Sua tariffa in crediti per i modelli.
+{{if .D.Invited}}Abbiamo inviato l’invito al Suo spazio di lavoro fornitore in un’e-mail separata. Dopo averlo accettato e aver creato l’account, trova la chiave API in Impostazioni → Chiavi API.
+{{else}}La Partner API ora è attiva nel Suo spazio di lavoro esistente. Trova la chiave API in Impostazioni → Chiavi API.
+{{end}}{{else}}Il nostro team ha esaminato la Sua candidatura e al momento non può approvarla.
+{{end}}
+{{template "rows" (rows "Riferimento" .D.Reference "Azienda" .D.Company "Motivo" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}Apra il Suo spazio di lavoro:
+{{.D.WorkspaceURL}}
+{{end}}{{if and (eq .D.Stage "approved") .D.DocsURL}}Documentazione della Partner API:
+{{.D.DocsURL}}
+{{end}}{{end}}

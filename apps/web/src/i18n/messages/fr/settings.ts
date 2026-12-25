@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Le pays où votre entreprise est enregistrée. Il détermine la devise et la taxe de vos factures ; la langue et le fuseau horaire de votre équipe restent indépendants.',
         country: 'Pays',
-        billingTry:
-            'Facturation : livres turques avec {tax}, par carte via PayTR ou par virement.',
+        billingTry: 'Facturation : livres turques, {tax} en sus.',
         billingUsd: 'Facturation : dollars américains.',
         locked: 'Votre entreprise a des documents de facturation : la région ne peut plus être modifiée ici.',
         contactSupport: 'Contacter le support Messora',

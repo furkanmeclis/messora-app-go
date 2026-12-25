@@ -14,6 +14,7 @@ import type {
     SegmentPreview,
     Schemas,
     Tag,
+    CampaignParams,
 } from '@/lib/types';
 
 import { isConsentStatus, type ConsentStatus } from '@/lib/consent';
@@ -470,5 +471,33 @@ export async function bulkContactsAction(
             ).data,
     );
     revalidatePath('/contacts');
+    return res;
+}
+
+/** Sends an approved template to a contact who has no conversation yet. */
+export async function writeToContactAction(
+    contactId: string,
+    phoneNumberId: string,
+    template: { name: string; language: string; params: CampaignParams },
+    idempotencyKey: string,
+): Promise<ActionResult> {
+    check(contactId, phoneNumberId);
+    const res = await runAction(() =>
+        api('/messages', {
+            method: 'POST',
+            body: {
+                contact_id: contactId,
+                phone_number_id: phoneNumberId,
+                type: 'template',
+                template: {
+                    name: template.name,
+                    language: template.language,
+                    params: template.params,
+                },
+            },
+            idempotencyKey,
+        }).then(() => undefined),
+    );
+    revalidatePath(`/contacts/${contactId}`);
     return res;
 }

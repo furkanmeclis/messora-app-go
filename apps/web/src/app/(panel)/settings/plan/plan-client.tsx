@@ -10,6 +10,7 @@ import {
     PlanFeatureList,
     PlanUsage,
     usePlanName,
+    type PlanStanding,
 } from '@/components/plan-usage';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,10 +33,12 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { BILLING_PAGE, trialInfo } from '@/lib/billing';
 import {
     formatBytes,
     formatCredits,
     formatPrice,
+    nextPlan,
     PLAN_FEATURES,
 } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
@@ -61,16 +64,28 @@ export function PlanPage({
     overview: o,
     plans,
     canRequest,
+    extensions,
+    canInstall,
 }: {
     overview: Overview;
     plans: Plan[];
     canRequest: boolean;
+    /** The extensions' states (/me tenant.plan.extensions). */
+    extensions?: Record<string, string> | null;
+    canInstall: boolean;
 }) {
     const t = useT();
     const fmtDate = useFormatDate();
     const planName = usePlanName();
     const [open, setOpen] = useState(false);
     const req = o.open_request;
+    const [now] = useState(() => Date.now());
+    const trial = trialInfo(o, now);
+    const standing: PlanStanding = {
+        included: plans.find((p) => p.key === o.key)?.features,
+        states: extensions,
+        market: canInstall,
+    };
     const nameOf = (key: string) => {
         const p = plans.find((x) => x.key === key);
         return p ? planName(p) : key;
@@ -102,14 +117,6 @@ export function PlanPage({
                                     `plans.status.${o.subscription_status}` as MessageKey,
                                 )}
                             </Badge>
-                            {o.subscription_status === 'trial' &&
-                                o.trial_ends_at && (
-                                    <span className="text-muted-foreground">
-                                        {t('plans.trialUntil', {
-                                            date: fmtDate(o.trial_ends_at),
-                                        })}
-                                    </span>
-                                )}
                             {o.overridden && (
                                 <Badge
                                     variant="outline"
@@ -120,6 +127,18 @@ export function PlanPage({
                                 </Badge>
                             )}
                         </div>
+                        {trial && (
+                            <p
+                                className="max-w-xl text-sm text-muted-foreground"
+                                data-testid="plan-trial"
+                            >
+                                {t('plans.trialUntil', {
+                                    date: fmtDate(trial.until),
+                                    count: trial.days,
+                                })}{' '}
+                                {t('plans.trialEnd')}
+                            </p>
+                        )}
                     </div>
                 </div>
                 {req ? (
@@ -153,11 +172,11 @@ export function PlanPage({
                 title={t('plans.usageTitle')}
                 description={t('plans.usageHint')}
             >
-                <PlanUsage overview={o} />
+                <PlanUsage overview={o} standing={standing} />
             </Section>
 
             <Section title={t('plans.featuresTitle')}>
-                <PlanFeatureList features={o.features} />
+                <PlanFeatureList features={o.features} standing={standing} />
             </Section>
 
             {o.features.partner === true && <PartnerActive />}
@@ -177,6 +196,7 @@ export function PlanPage({
                     onOpenChange={setOpen}
                     plans={plans}
                     current={o.key}
+                    trial={trial !== null}
                 />
             )}
         </div>
@@ -370,20 +390,35 @@ function ChangeDialog({
     onOpenChange,
     plans,
     current,
+    trial,
 }: {
     open: boolean;
     onOpenChange: (v: boolean) => void;
     plans: Plan[];
     current: string;
+    trial: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
     const router = useRouter();
     const planName = usePlanName();
     const others = plans.filter((p) => p.key !== current);
-    const [plan, setPlan] = useState(others[0]?.key ?? '');
+    const [plan, setPlan] = useState(nextPlan(plans, current)?.key ?? '');
     const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly');
     const [message, setMessage] = useState('');
     const [pending, start] = useTransition();
+    /** The list price in the chosen cycle, or "by offer". */
+    const priceOf = (p: Plan) => {
+        if (p.custom_pricing) return t('plans.customPricing');
+        const yearly = cycle === 'yearly';
+        const price = formatPrice(
+            yearly ? p.price_yearly : p.price_monthly,
+            p.currency,
+            locale,
+        );
+        if (!price) return null;
+        return t(yearly ? 'plans.perYear' : 'plans.perMonth', { price });
+    };
     const submit = () =>
         start(async () => {
             const r = await requestPlanChangeAction({
@@ -403,6 +438,10 @@ function ChangeDialog({
                     <DialogTitle>{t('plans.change.title')}</DialogTitle>
                     <DialogDescription>
                         {t('plans.change.description')}
+                        {trial && ` ${t('plans.change.trial')}`}{' '}
+                        <Link href={BILLING_PAGE}>
+                            {t('plans.change.billing')}
+                        </Link>
                     </DialogDescription>
                 </DialogHeader>
                 <form
@@ -420,6 +459,7 @@ function ChangeDialog({
                         <Select value={plan} onValueChange={setPlan}>
                             <SelectTrigger
                                 id="plan-change-plan"
+                                className="w-full"
                                 data-testid="plan-change-plan"
                             >
                                 <SelectValue />
@@ -427,7 +467,9 @@ function ChangeDialog({
                             <SelectContent>
                                 {others.map((p) => (
                                     <SelectItem key={p.key} value={p.key}>
-                                        {planName(p)}
+                                        {[planName(p), priceOf(p)]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </SelectItem>
                                 ))}
                             </SelectContent>

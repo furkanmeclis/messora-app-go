@@ -84,8 +84,9 @@ export function ageText(t: Translate, from: string, now: number): string {
     return t('overview.home.age.days', { count: Math.floor(hours / 24) });
 }
 
-function longDate(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, {
+/** "7 January 2027": day first in English too, clear in every country. */
+export function longDate(iso: string, locale: string): string {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',

@@ -1,0 +1,8 @@
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Gestiona todo el espacio de trabajo, incluidas la facturación y los demás propietarios.{{else if eq .D.RoleKey "admin"}}Gestiona usuarios, canales, la configuración y todas las funciones.{{else if eq .D.RoleKey "manager"}}Gestiona contactos, campañas, automatizaciones y la bandeja de entrada.{{else if eq .D.RoleKey "agent"}}Atiende a los clientes en la bandeja de entrada.{{else}}Allí su equipo gestiona en conjunto las conversaciones de WhatsApp, las campañas y las automatizaciones.{{end}}{{end}}
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.InviterName}}</strong> le ha invitado al espacio de trabajo <strong>{{.D.WorkspaceName}}</strong> en Messora. Su rol: <strong>{{.D.Role}}</strong>. {{template "can" .}}</p>
+{{template "button" (dict "URL" .D.AcceptURL "Label" "Aceptar la invitación")}}
+{{template "fallback" (dict "URL" .D.AcceptURL "L" .L)}}
+<p {{ui "small"}}>La invitación es válida durante <strong>{{dur .D.ExpiresIn}}</strong>.</p>
+{{template "notice" (notice "info" "¿No lo esperaba?" "Puede ignorar este correo; no se crea ninguna cuenta a su nombre si no acepta.")}}
+{{end}}

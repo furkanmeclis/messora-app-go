@@ -73,6 +73,8 @@ export async function helpIndex(lang: Lang): Promise<HelpIndexItem[]> {
   return (await helpArticles(lang)).map((e) => {
     const html = e.rendered?.html ?? '';
     const heads = [...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)].map((m) => plain(m[1]));
-    return { u: helpPath(lang, e.data.slug), t: e.data.title, d: e.data.description, c: helpCategory(e.data.category).name[lang], h: heads.join(' · '), b: plain(html).slice(0, 4000) };
+    const faq = e.data.faq ?? [];
+    heads.push(...faq.map((f) => f.q));
+    return { u: helpPath(lang, e.data.slug), t: e.data.title, d: e.data.description, c: helpCategory(e.data.category).name[lang], h: heads.join(' · '), b: [...faq.map((f) => f.a.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')), plain(html).slice(0, 4000)].join(' ') };
   });
 }

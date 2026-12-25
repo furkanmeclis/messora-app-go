@@ -1,6 +1,7 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttentionList } from '@/components/attention-list';
 import {
@@ -16,13 +17,16 @@ import { useLocale, useT } from '@/i18n/client';
 import { readPeriod, writePeriod } from '@/lib/dashboard';
 import {
     homeRows,
+    longDate,
     summaryClause,
     waitingCount,
     type HomeContext,
 } from '@/lib/home';
+import type { FirstStepsState } from '@/lib/first-steps';
 import { utcToZoned } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { FirstSteps } from './first-steps';
 import {
     CampaignsCard,
     FigureStrip,
@@ -119,7 +123,11 @@ export type HomeProps = {
     /** "Good morning, Ari", by the user's local hour. */
     greeting: string;
     mfaEnabled: boolean;
+    /** For the owner while the trial runs. */
+    trialEndsAt: string | null;
     setupCompleted: boolean | null;
+    /** The first steps of a new company; null when there are none left. */
+    start: FirstStepsState | null;
     /** No templates yet and the user may create them. */
     sectorEligible: boolean;
     can: HomeContext['can'];
@@ -181,7 +189,11 @@ export function HomeClient(props: HomeProps) {
     );
     useEffect(() => () => clearTimeout(timer.current), []);
 
+    const router = useRouter();
     useRealtimeEvents((channel, e) => {
+        // The first message: the steps and the figures change together.
+        if (props.start?.empty && e.type === 'message.created')
+            router.refresh();
         if (e.type === RESYNCED) {
             lastPulse.current = Date.now();
             setRevision((n) => n + 1);
@@ -240,14 +252,17 @@ export function HomeClient(props: HomeProps) {
         }
     });
 
-    const showSector = props.sectorEligible && !sectorDismissed;
+    // Nothing to measure yet: the first steps stand in for the figures.
+    const fresh = props.start?.empty === true;
+    const showSector = !props.start && props.sectorEligible && !sectorDismissed;
     const rows = useMemo(
         () =>
             homeRows(
                 data,
                 {
-                    mfaEnabled: props.mfaEnabled,
-                    setupCompleted: props.setupCompleted,
+                    // The first steps say what comes next; the rest can wait.
+                    mfaEnabled: props.mfaEnabled || fresh,
+                    setupCompleted: props.start ? null : props.setupCompleted,
                     showSector,
                     now,
                     can: props.can,
@@ -259,6 +274,8 @@ export function HomeClient(props: HomeProps) {
             data,
             props.mfaEnabled,
             props.setupCompleted,
+            props.start,
+            fresh,
             showSector,
             now,
             props.can,
@@ -267,6 +284,7 @@ export function HomeClient(props: HomeProps) {
         ],
     );
     const waiting = waitingCount(rows);
+    const trialEnds = props.trialEndsAt;
     const summary = summaryClause(data, t, now);
     const params = useSearchParams();
     const today = utcToZoned(new Date(now), timezone).slice(0, 10);
@@ -277,7 +295,8 @@ export function HomeClient(props: HomeProps) {
         // A period that is over does not change any more.
         revision: period.to === today ? revision : 0,
     };
-    const { conversations, campaigns } = props.figures;
+    const conversations = props.figures.conversations && !fresh;
+    const campaigns = props.figures.campaigns && !fresh;
     const empty =
         !data.campaigns &&
         !data.conversations &&
@@ -297,10 +316,28 @@ export function HomeClient(props: HomeProps) {
                                   greeting: props.greeting,
                                   count: waiting,
                               })
-                            : t('overview.home.heading.calm', {
-                                  greeting: props.greeting,
-                              })}
+                            : props.start
+                              ? props.greeting
+                              : t('overview.home.heading.calm', {
+                                    greeting: props.greeting,
+                                })}
                     </h1>
+                    {fresh && trialEnds && (
+                        <p
+                            className="mt-1 text-muted-foreground"
+                            data-testid="home-trial"
+                        >
+                            {t('overview.home.start.trial', {
+                                date: longDate(trialEnds, locale),
+                            })}{' '}
+                            <Link
+                                href="/settings/plan"
+                                className="text-primary underline underline-offset-2"
+                            >
+                                {t('overview.home.start.trialLink')}
+                            </Link>
+                        </p>
+                    )}
                     {summary && (
                         <p
                             className="mt-1 text-muted-foreground"
@@ -355,43 +392,49 @@ export function HomeClient(props: HomeProps) {
                 </Alert>
             )}
 
+            {props.start && (
+                <FirstSteps state={props.start} tenantId={props.tenantId} />
+            )}
+
             {(conversations || campaigns) && <FigureStrip {...query} />}
 
-            <div className="grid gap-4 @3xl:grid-cols-2 @5xl:grid-cols-3 [&>*]:min-w-0">
-                {conversations && (
-                    <TrendCard {...query} className="@3xl:col-span-2" />
-                )}
-                <div
-                    className={cn(
-                        'order-first grid',
-                        conversations
-                            ? '@3xl:order-none @3xl:col-span-2 @5xl:col-span-1'
-                            : '@3xl:col-span-2 @5xl:col-span-3',
+            {(!fresh || rows.length > 0) && (
+                <div className="grid gap-4 @3xl:grid-cols-2 @5xl:grid-cols-3 [&>*]:min-w-0">
+                    {conversations && (
+                        <TrendCard {...query} className="@3xl:col-span-2" />
                     )}
-                >
-                    <AttentionList
-                        card
-                        rows={rows}
-                        title={t('overview.home.list.title')}
-                        emptyTitle={t('overview.home.list.emptyTitle')}
-                        emptyBody={
-                            empty
-                                ? t('overview.ops.nothingToShow')
-                                : t('overview.home.list.emptyBody')
-                        }
-                        dismiss={{
-                            keys: ['sector'],
-                            label: t('overview.home.list.dismiss'),
-                            onDismiss: dismissSector,
-                        }}
-                    />
+                    <div
+                        className={cn(
+                            'order-first grid',
+                            conversations
+                                ? '@3xl:order-none @3xl:col-span-2 @5xl:col-span-1'
+                                : '@3xl:col-span-2 @5xl:col-span-3',
+                        )}
+                    >
+                        <AttentionList
+                            card
+                            rows={rows}
+                            title={t('overview.home.list.title')}
+                            emptyTitle={t('overview.home.list.emptyTitle')}
+                            emptyBody={
+                                empty
+                                    ? t('overview.ops.nothingToShow')
+                                    : t('overview.home.list.emptyBody')
+                            }
+                            dismiss={{
+                                keys: ['sector'],
+                                label: t('overview.home.list.dismiss'),
+                                onDismiss: dismissSector,
+                            }}
+                        />
+                    </div>
+                    {conversations && <NumbersCard {...query} />}
+                    {conversations && <PeopleCard {...query} />}
+                    {campaigns && <CampaignsCard {...query} />}
                 </div>
-                {conversations && <NumbersCard {...query} />}
-                {conversations && <PeopleCard {...query} />}
-                {campaigns && <CampaignsCard {...query} />}
-            </div>
+            )}
 
-            {(data.campaigns || data.alerts) && (
+            {!fresh && (data.campaigns || data.alerts) && (
                 <div className="grid gap-4 @3xl:grid-cols-2 [&>*]:min-w-0">
                     {data.campaigns && (
                         <SendingNowCard

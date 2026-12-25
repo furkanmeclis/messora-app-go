@@ -420,9 +420,19 @@ const channels: Messages['channels'] = {
             trace: 'İz kimliği (destek için)',
         },
         tp: {
+            numberTitle:
+                'Bu numara şu an bir telefonda WhatsApp’ta mı kullanılıyor?',
+            numberBody:
+                'Messora’ya bağlanan numara telefondaki WhatsApp uygulamasında artık çalışmaz ve oradaki sohbetler taşınmaz; bağlamadan önce uygulamadaki hesabın silinmesi gerekir. Bunu istemiyorsanız ikinci bir numara kullanın: SMS ya da arama alabilen herhangi bir hat, sabit hat da olur.',
+            more: 'Ücretler, izinler ve PIN',
+            connectAnother: 'Başka bir numara bağla',
+            askSupport: 'Destek ekibimize yazın',
+            successNumber:
+                '{phone} numarasına yazılan mesajlar artık gelen kutunuza düşer.',
+            paymentMethodLink: 'WhatsApp Manager’ı aç',
             title: 'Meta ile bağlan',
             description:
-                "WhatsApp Business hesabınızı ve numaranızı Messora'nın Meta uygulaması üzerinden bağlayın. Meta'nın kendi penceresi açılır: Facebook ile giriş yapar, işletmenizi, WhatsApp Business hesabınızı ve numaranızı seçer ya da oluşturur, numarayı doğrularsınız. Meta uygulaması, App ID ya da token gerekmez.",
+                'WhatsApp numaranızı Meta’nın kendi penceresinde bağlayın: Facebook ile giriş yapın, işletmenizi ve numaranızı seçin, gelen kodu girin.',
             permissionsTitle: "Messora'ya verdiğiniz izinler",
             scopes: {
                 whatsapp_business_management:
@@ -444,7 +454,7 @@ const channels: Messages['channels'] = {
             pinLabel: '6 haneli PIN',
             pinInvalid: 'PIN 6 hanedir.',
             pinShown:
-                'Messora bu numara için {pin} PIN’ini belirledi. Güvenli bir yere kaydedin; yalnızca şimdi gösteriliyor.',
+                'Numaranızın PIN’i. Numarayı ileride başka bir yere taşırsanız gerekir ve yalnızca şimdi gösterilir: lütfen kaydedin.',
             pinCopy: 'PIN’i kopyala',
             pinCopied: 'PIN kopyalandı',
             connect: 'Meta ile bağlan',
@@ -453,7 +463,7 @@ const channels: Messages['channels'] = {
                 "Meta penceresi yüklenemedi. Tarayıcının facebook.com'u engellemediğinden emin olup tekrar deneyin.",
             popupOpen: 'Meta penceresindeki adımları tamamlayın…',
             cancelledByUser:
-                'Meta penceresi sona ermeden kapatıldı ({step} adımında). Hiçbir şey bağlanmadı.',
+                'Meta penceresi kapandı, hiçbir şey bağlanmadı. İstediğiniz zaman yeniden deneyebilirsiniz. Takıldığınız bir yer mi var?',
             noNumber: 'Meta’nın penceresinde telefon numarası seçilmedi.',
             metaError: 'Meta bir hata bildirdi: {message}',
             coexistence:
@@ -518,7 +528,7 @@ const channels: Messages['channels'] = {
             },
             success: '{name} bağlandı.',
             paymentMethod:
-                'Son adım: WhatsApp Manager’da kendi ödeme yönteminizi ekleyin (Ödeme yöntemi ekle). Mesaj ücretlerini Messora değil Meta, WhatsApp Business hesabınıza faturalar.',
+                'Mesaj şablonu göndermek için WhatsApp Manager’da ödeme yönteminizi ekleyin; bu ücretleri Messora değil Meta faturalar.',
             failed: 'Bağlantı "{step}" adımında durdu.',
             retry: 'Tekrar dene',
             retryWithMeta: 'Meta ile yeniden bağlan',

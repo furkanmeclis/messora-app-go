@@ -46,7 +46,7 @@ const contacts: Messages['contacts'] = {
         title: 'Yeni kişi',
         description:
             'Etiket, grup ve özel alanları bir sonraki sayfada ekleyebilirsiniz.',
-        phoneHint: 'Ülke koduyla birlikte uluslararası biçimde.',
+        phoneHint: '0532 555 01 01 ya da +90 532 555 01 01 gibi.',
         submit: 'Kişiyi ekle',
     },
     table: {
@@ -125,6 +125,17 @@ const contacts: Messages['contacts'] = {
         collectedAt: '{time} tarihinde toplandı',
         none: 'Henüz bir şey toplanmadı.',
         aiBadge: 'AI',
+    },
+    write: {
+        button: 'Mesaj yaz',
+        title: 'WhatsApp mesajı gönder',
+        hint: 'Kişi size yazana kadar WhatsApp yalnızca Meta’nın onayladığı bir şablonla yazmanıza izin verir.',
+        noNumber: 'Bir WhatsApp numarası bağlamadan mesaj gönderemezsiniz.',
+        noTemplate:
+            'İlk mesaj, Meta’nın onayladığı bir şablon olmalıdır ve henüz onaylı şablonunuz yok. Şablon onaylanınca buradan gönderebilirsiniz. Kişi size önce yazarsa şablon gerekmez.',
+        connect: 'Numara bağla',
+        templates: 'Şablonlara git',
+        sent: 'Mesaj gönderiliyor.',
     },
     detail: {
         metaTitle: 'Kişi',
@@ -408,7 +419,7 @@ const contacts: Messages['contacts'] = {
         empty: 'Dosya boş.',
         step1: '1. Dosya yükleyin',
         step1Hint:
-            'İlk satırda sütun adları olmalı. Telefon numaraları ülke koduyla (+90…) yazılmalı. Bir sonraki adımda sütunları seçene kadar hiçbir şey içe aktarılmaz.',
+            'İlk satırda sütun adları olmalı. Numaraları alıştığınız gibi yazabilirsiniz; başka bir ülkeninkiler için ülke kodu (+49…) gerekir. Bir sonraki adımda sütunları seçene kadar hiçbir şey içe aktarılmaz.',
         formats: 'CSV veya Excel (.xlsx), en fazla 50 MB.',
         uploadProgress: 'Yükleme ilerlemesi',
         uploading: 'Yükleniyor… {loaded} / {total}',
@@ -432,6 +443,7 @@ const contacts: Messages['contacts'] = {
             var3: 'Değişken 3',
             var4: 'Değişken 4',
             var5: 'Değişken 5',
+            consent: 'Kampanya izni (evet / hayır)',
             tags: 'Etiketler (; , veya | ile ayrılmış)',
             attr: 'Özel alan',
         },
@@ -477,6 +489,21 @@ const contacts: Messages['contacts'] = {
             failed: 'Hatalı',
         },
         stopped: 'İçe aktarım durdu',
+        failures: {
+            title: 'Alınmayan satırlar',
+            row: '{line}. satır: {reason}',
+            more: 've {count} satır daha: tümü indirebileceğiniz dosyada.',
+            reasons: {
+                phoneMissing: 'telefon numarası yok',
+                phoneInvalid: 'telefon numarası geçerli değil',
+                emailInvalid: 'e-posta adresi geçerli değil',
+                consentInvalid: 'kampanya izni evet ya da hayır değil',
+                tooLong: 'bir hücre çok uzun',
+                encoding: 'satır okunamadı (dosyayı UTF-8 olarak kaydedin)',
+                limit: 'planınızın kişi sınırına ulaşıldı',
+                other: 'satır alınamadı',
+            },
+        },
         downloadFailed: 'Hatalı satırları indir',
         cancel: 'İçe aktarmayı iptal et',
         another: 'Başka bir dosya aktar',

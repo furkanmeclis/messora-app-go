@@ -30,6 +30,7 @@ const billing: Messages['billing'] = {
         code: 'Codice di pagamento',
         price: '{price} + {tax} al {per}',
         priceIncluded: '{price} al {per}, {tax} inclusa',
+        pricePlain: '{price} al {per}',
         accountCreditTry: 'Credito da pagamenti in lire turche',
         accountCreditUsd: 'Credito da pagamenti in dollari USA',
     },
@@ -64,7 +65,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Piani',
         description:
-            'I prezzi sono in lire turche se i dati di fatturazione sono in Turchia (più KDV), altrimenti in dollari statunitensi (senza IVA turca: esportazione di servizi). L’imposta è riportata separatamente sulla proforma. Un piano superiore si applica appena viene pagata la proforma proporzionale, un piano inferiore o un altro ciclo al prossimo rinnovo.',
+            'Un piano superiore si applica appena viene pagata la proforma proporzionale, un piano inferiore o un altro ciclo al prossimo rinnovo.',
         yearlyHint: 'Annuale: 12 mesi al prezzo di 10',
         net: '{price} + {tax}',
         gross: '{price} {tax} inclusa',
@@ -96,6 +97,7 @@ const billing: Messages['billing'] = {
         beforeDiscount: 'Prezzo prima dello sconto',
         vat: '{tax} {rate}%',
         total: 'Totale imposta inclusa',
+        totalPlain: 'Totale',
         paid: 'Pagato',
         remaining: 'Da pagare',
         reference: 'Riferimento di pagamento',

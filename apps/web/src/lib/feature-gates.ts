@@ -253,6 +253,25 @@ export function locksFor(
     return out;
 }
 
+/**
+ * How a feature stands on the plan page: 'on'; 'available' when the plan
+ * includes it but its Market extension is not active in the workspace
+ * (GET /plan reports only what is active); 'off' when the plan lacks it.
+ * included: the current plan's switches in the catalogue.
+ */
+export function featureStanding(
+    feature: string,
+    on: boolean | undefined,
+    included?: Readonly<Partial<Record<string, boolean>>> | null,
+    states?: Readonly<Record<string, string>> | null,
+): 'on' | 'available' | 'off' {
+    if (on) return 'on';
+    const key = extensionOf(feature);
+    if (!key || !included?.[feature] || states?.[key] === 'not_entitled')
+        return 'off';
+    return 'available';
+}
+
 type CatalogPlanLike = {
     key: string;
     name_tr: string;

@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Dies ist eine Test-E-Mail. Wenn sie bei Ihnen angekommen ist, funktionieren die E-Mail-Einstellungen {{with .C.TenantName}}des Workspace <strong>{{.}}</strong>{{else}}der Messora-Plattform{{end}}.</p>
+{{template "rows" (rows "Server" (mono .D.Server) "Gesendet am" (datetime .D.SentAt))}}
+{{template "notice" (notice "success" "Alles in Ordnung." "Sie müssen nichts weiter tun; E-Mails werden mit diesen Einstellungen gesendet.")}}
+{{with .D.SettingsURL}}{{template "button" (dict "URL" . "Label" "E-Mail-Einstellungen öffnen")}}{{end}}
+{{end}}

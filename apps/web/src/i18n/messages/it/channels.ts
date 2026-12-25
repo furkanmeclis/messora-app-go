@@ -422,9 +422,19 @@ const channels: Messages['channels'] = {
             trace: 'ID di traccia (per l’assistenza)',
         },
         tp: {
+            numberTitle:
+                'Questo numero è già usato in WhatsApp su un telefono?',
+            numberBody:
+                'Un numero collegato a Messora non funziona più nell’app WhatsApp del telefono e le chat presenti lì non vengono trasferite; prima di collegarlo occorre eliminare l’account nell’app. Se non lo desidera, usi un secondo numero: va bene qualsiasi linea che riceva SMS o chiamate, anche fissa.',
+            more: 'Costi, autorizzazioni e PIN',
+            connectAnother: 'Collega un altro numero',
+            askSupport: 'Scriva alla nostra assistenza',
+            successNumber:
+                'I messaggi inviati a {phone} arrivano ora nella Sua posta in arrivo.',
+            paymentMethodLink: 'Apri WhatsApp Manager',
             title: 'Collega con Meta',
             description:
-                'Colleghi il Suo account WhatsApp Business e il numero tramite l’app Meta di Messora. Si apre la finestra di Meta: accede con Facebook, sceglie o crea il Suo business, l’account WhatsApp Business e il numero, e verifica il numero. Non servono app Meta, ID app o token.',
+                'Colleghi il Suo numero WhatsApp nella finestra di Meta: acceda con Facebook, scelga azienda e numero e inserisca il codice ricevuto.',
             permissionsTitle: 'Cosa concede a Messora',
             scopes: {
                 whatsapp_business_management:
@@ -447,7 +457,7 @@ const channels: Messages['channels'] = {
             pinLabel: 'PIN di 6 cifre',
             pinInvalid: 'Il PIN è di 6 cifre.',
             pinShown:
-                'Messora ha impostato il PIN {pin} per questo numero. Lo conservi al sicuro; viene mostrato solo ora.',
+                'Il PIN del Suo numero. Servirà se un giorno sposterà il numero altrove e viene mostrato solo ora: lo annoti.',
             pinCopy: 'Copia PIN',
             pinCopied: 'PIN copiato',
             connect: 'Collega con Meta',
@@ -456,7 +466,7 @@ const channels: Messages['channels'] = {
                 'Impossibile caricare la finestra di Meta. Verifichi che il browser non blocchi facebook.com e riprovi.',
             popupOpen: 'Completi i passaggi nella finestra di Meta…',
             cancelledByUser:
-                'La finestra di Meta è stata chiusa prima della fine (al passaggio {step}). Non è stato collegato nulla.',
+                'La finestra di Meta è stata chiusa e non è stato collegato nulla. Può riprovare in qualsiasi momento. Ha bisogno di aiuto?',
             noNumber: 'Nella finestra di Meta non è stato scelto alcun numero.',
             metaError: 'Meta ha segnalato un errore: {message}',
             coexistence:
@@ -522,7 +532,7 @@ const channels: Messages['channels'] = {
             },
             success: '{name} è collegato.',
             paymentMethod:
-                'Ultimo passaggio: aggiunga il Suo metodo di pagamento in WhatsApp Manager (Aggiungi metodo di pagamento). Meta addebita i costi dei messaggi al Suo account WhatsApp Business, non Messora.',
+                'Per inviare modelli di messaggio, aggiunga il Suo metodo di pagamento in WhatsApp Manager; questi costi sono fatturati da Meta, non da Messora.',
             failed: 'Il collegamento si è fermato a "{step}".',
             retry: 'Riprova',
             retryWithMeta: 'Collega di nuovo con Meta',

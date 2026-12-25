@@ -141,7 +141,7 @@ func TestPartnerTemplatesWithAPIKey(t *testing.T) {
 	// The only account is the default.
 	r = h.do(call{method: "POST", path: "/api/v1/templates", token: key, noBFF: true, body: map[string]any{
 		"name": "appointment_reminder", "language": "tr", "category": "UTILITY", "parameter_format": "NAMED",
-		"components": []any{map[string]any{"type": "BODY", "text": "{{company_name}}: randevunuz {{date}} tarihinde.",
+		"components": []any{map[string]any{"type": "BODY", "text": "Merhaba, {{company_name}}: randevunuz {{date}} tarihinde.",
 			"example": map[string]any{"body_text_named_params": []any{
 				map[string]any{"param_name": "company_name", "example": "Yıldız Muhasebe"},
 				map[string]any{"param_name": "date", "example": "3 Aralık"}}}}}}})

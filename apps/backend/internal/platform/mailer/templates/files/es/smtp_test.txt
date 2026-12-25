@@ -1,0 +1,11 @@
+{{define "subject"}}Correo de prueba: su configuración SMTP funciona{{end}}
+{{define "preheader"}}Este correo se envió{{with .D.Server}} a través de {{.}}{{end}} el {{datetime .D.SentAt}}.{{end}}
+{{define "title"}}Su configuración SMTP funciona{{end}}
+{{define "reason"}}Recibe este correo porque se envió una prueba a esta dirección desde la configuración de correo {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de la plataforma Messora{{end}}.{{end}}
+{{define "content"}}Este es un correo de prueba. Si lo ha recibido, la configuración de correo {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de la plataforma Messora{{end}} funciona.
+{{template "rows" (rows "Servidor" .D.Server "Enviado el" (datetime .D.SentAt))}}
+No tiene que hacer nada más; los correos se enviarán con esta configuración.
+{{- with .D.SettingsURL}}
+
+Configuración de correo: {{.}}{{end}}
+{{end}}

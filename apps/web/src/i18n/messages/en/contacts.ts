@@ -44,7 +44,8 @@ const contacts = {
         title: 'New contact',
         description:
             'Tags, groups and custom fields can be added on the next page.',
-        phoneHint: 'International format with the country code.',
+        phoneHint:
+            'As you usually write it; with the country code (+49…) for another country.',
         submit: 'Add contact',
     },
     table: {
@@ -126,6 +127,17 @@ const contacts = {
         collectedAt: 'Collected {time}',
         none: 'Nothing collected yet.',
         aiBadge: 'AI',
+    },
+    write: {
+        button: 'Write message',
+        title: 'Send a WhatsApp message',
+        hint: 'Until this person writes to you, WhatsApp only allows a template that Meta approved.',
+        noNumber: 'Connect a WhatsApp number to send messages.',
+        noTemplate:
+            'The first message has to be a template that Meta approved, and you have none yet. Once one is approved you can send it from here. If the person writes to you first, no template is needed.',
+        connect: 'Connect number',
+        templates: 'Go to templates',
+        sent: 'The message is on its way.',
     },
     detail: {
         metaTitle: 'Contact',
@@ -408,7 +420,7 @@ const contacts = {
         empty: 'The file is empty.',
         step1: '1. Upload a file',
         step1Hint:
-            'The first row must hold column names. Phone numbers need the country code (+90…). Nothing is imported until you choose the columns in the next step.',
+            'The first row must hold column names. Write phone numbers as you usually do; numbers from another country need their country code (+49…). Nothing is imported until you choose the columns in the next step.',
         formats: 'CSV or Excel (.xlsx), up to 50 MB.',
         uploadProgress: 'Upload progress',
         uploading: 'Uploading… {loaded} of {total}',
@@ -432,6 +444,7 @@ const contacts = {
             var3: 'Variable 3',
             var4: 'Variable 4',
             var5: 'Variable 5',
+            consent: 'Marketing consent (yes / no)',
             tags: 'Tags (separated by ; , or |)',
             attr: 'Custom field',
         },
@@ -477,6 +490,21 @@ const contacts = {
             failed: 'Failed',
         },
         stopped: 'The import stopped',
+        failures: {
+            title: 'Rows left out',
+            row: 'Row {line}: {reason}',
+            more: 'and {count} more: all of them are in the file you can download.',
+            reasons: {
+                phoneMissing: 'no phone number',
+                phoneInvalid: 'the phone number is not valid',
+                emailInvalid: 'the e-mail address is not valid',
+                consentInvalid: 'marketing consent is neither yes nor no',
+                tooLong: 'a cell is too long',
+                encoding: 'the row cannot be read (save the file as UTF-8)',
+                limit: "your plan's contact limit is reached",
+                other: 'the row could not be imported',
+            },
+        },
         downloadFailed: 'Download failed rows',
         cancel: 'Cancel import',
         another: 'Import another file',

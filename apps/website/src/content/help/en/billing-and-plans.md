@@ -4,7 +4,7 @@ seoTitle: "Billing, plans and payment | Messora"
 description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
 category: "account"
 order: 2
-updated: 2026-12-22
+updated: 2026-12-24
 howto:
   name: "How to pay for a Messora subscription by card"
   steps:
@@ -16,7 +16,7 @@ howto:
     - "Complete the payment with 3-D Secure on PayTR's secure page."
 faq:
   - q: "Is my data deleted when the trial ends?"
-    a: "No. If nothing is paid, the workspace turns read-only: you can view and export everything, while sending and creating new records pause. Once a payment is made, the workspace is back to normal at once."
+    a: "Not at once. If nothing is paid, the workspace turns read-only: you can view and export everything, while sending and creating new records pause. Once a payment is made, the workspace is back to normal at once. If you don't move to a paid plan, your data is deleted 30 days after the trial ends, under the Terms of Service."
   - q: "Are WhatsApp message fees included in the plan price?"
     a: "No. Meta's per-message fees are separate from the plan. Meta bills them to your own WhatsApp Business Account, through the payment method you add at Meta, whichever way you connect. Messora never charges, collects or deducts them."
   - q: "Is my card stored?"
@@ -103,7 +103,7 @@ For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-prici
 3. If it is still unpaid when the period ends, the status becomes **Payment due** and a grace period starts (7 days by default). Everything keeps working during it.
 4. When the grace period ends too, the workspace turns **Read-only**.
 
-In read-only mode you can view and export everything, but sending, campaigns, automations, AI replies and creating new records pause. Messages from your customers are not lost and keep arriving, and no data is deleted. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only.
+In read-only mode you can view and export everything, but sending, campaigns, automations, AI replies and creating new records pause. Messages from your customers are not lost and keep arriving, and no data is deleted. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only; without a paid plan its data is deleted after 30 days, under the [Terms of Service](/en/legal/terms).
 
 ## Cancellation and refunds
 

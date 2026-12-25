@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { safeNext } from '@/lib/server/actions';
-import { getAuthContext, getCapabilities } from '@/lib/server/auth-context';
+import {
+    getAuthContext,
+    getCapabilities,
+    signupEmail,
+} from '@/lib/server/auth-context';
+import { tryMe } from '@/lib/server/auth';
 import { FormAlert } from '../_components/fields';
 import { StatusBanner } from '../_components/status-banner';
 import { AuthCard, AuthLink } from '../_components/shell';
@@ -30,10 +36,17 @@ export default async function LoginPage({
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
     const sp = await searchParams;
-    const [caps, { tenant }, t] = await Promise.all([
+    const next = safeNext(sp.next);
+    // Already signed in (the website's "Sign in", a bookmark): straight in.
+    if (Object.keys(sp).every((k) => k === 'next' || k.startsWith('utm_'))) {
+        const signedIn = await tryMe();
+        if (signedIn.me) redirect(next);
+    }
+    const [caps, { tenant }, t, email] = await Promise.all([
         getCapabilities(),
         getAuthContext(),
         getT(),
+        signupEmail(),
     ]);
 
     const notice = sp.reset
@@ -47,7 +60,6 @@ export default async function LoginPage({
               : null;
     const oauthError = oauthErrorCode(sp.oauth_error);
     const providers = (caps.oauth_providers ?? []).filter(isProvider);
-    const next = safeNext(sp.next);
     const workspace = workspaceId(sp.workspace);
 
     return (
@@ -60,7 +72,10 @@ export default async function LoginPage({
             description={
                 tenant
                     ? t('auth.login.descriptionTenant')
-                    : t('auth.login.description')
+                    : // Nobody comes "back" on their first sign-in.
+                      sp.verified || email
+                      ? undefined
+                      : t('auth.login.description')
             }
             logoUrl={tenant?.logoUrl}
             footer={
@@ -99,6 +114,7 @@ export default async function LoginPage({
                 <LoginForm
                     next={next}
                     canReset={caps.password_reset}
+                    email={email ?? undefined}
                     workspace={workspace}
                 />
                 {(caps.passkeys || providers.length > 0) && (

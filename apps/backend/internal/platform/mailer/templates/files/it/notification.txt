@@ -1,0 +1,13 @@
+{{define "subject"}}{{.D.Item.Title}}{{end}}
+{{define "preheader"}}{{if .D.Item.Body}}{{.D.Item.Body}}{{else}}Una nuova notifica{{with .C.TenantName}} in {{.}}{{end}}.{{end}}{{end}}
+{{define "title"}}{{.D.Item.Title}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché le notifiche via e-mail sono attive per questo tipo di evento{{with .C.TenantName}} in {{.}}{{end}}. Può modificarle nelle impostazioni delle notifiche.{{end}}
+{{define "content"}}{{with .D.Item.Body}}{{.}}
+{{end}}{{if gt .D.Item.Count 1}}Questa notifica raggruppa {{.D.Item.Count}} eventi.
+{{end}}{{datetime .D.Item.At}}
+
+Apra in Messora:
+{{.D.Item.URL}}
+
+Impostazioni delle notifiche: {{.D.PreferencesURL}}
+{{end}}

@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}Votre facture pour la période <strong>{{.}}</strong>{{else}}Votre nouvelle facture{{end}} est prête. Merci de la régler avant l’échéance.</p>
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Période" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Montant" (money .D.Amount) "Échéance" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.InvoiceURL "Label" "Voir la facture")}}
+<p {{ui "small"}}>Nous vous préviendrons dès réception de votre paiement.</p>
+{{end}}

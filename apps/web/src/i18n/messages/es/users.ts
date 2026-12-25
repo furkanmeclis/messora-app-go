@@ -38,6 +38,8 @@ const users: Messages['users'] = {
         email: 'Correo electrónico',
         role: 'Rol',
         send: 'Enviar invitación',
+        openInvitations:
+            'Esta cifra incluye {count} invitación abierta.|Esta cifra incluye {count} invitaciones abiertas.',
     },
     invitation: {
         invitedBy: 'Invitado por',
@@ -51,10 +53,10 @@ const users: Messages['users'] = {
     invitationRevoked: 'Invitación revocada.',
     roleSummary: {
         owner: 'Todo, incluidos el tema, la configuración de facturación y otros propietarios.',
-        admin: 'Gestiona el espacio de trabajo: usuarios, canales, configuración y todas las funciones.',
+        admin: 'Gestiona todo el espacio de trabajo: usuarios, canales, configuración, facturación y todas las funciones.',
         manager:
-            'Gestiona la mensajería: contactos, segmentos, campañas, automatizaciones y la bandeja de entrada; usa plantillas, pero no puede crearlas.',
-        agent: 'Atiende a los clientes en la bandeja de entrada.',
+            'Gestiona la mensajería: todas las conversaciones, contactos, campañas y automatizaciones; envía las plantillas a la aprobación de un administrador. No puede cambiar usuarios ni la configuración.',
+        agent: 'Ve y responde solo las conversaciones asignadas a esa persona o a nadie.',
     },
     areas: {
         approvals: 'Aprobaciones',

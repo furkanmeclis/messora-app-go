@@ -437,6 +437,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	camp.SetScheduler(throttle)
 	ch.OnThroughputCap(throttle.LimitTo)
 	inbox := conversations.New(pool, msg, media, log)
+	msg.SetTemplateFiller(inbox.FillTemplate)
 	// Outgoing webhooks: https only outside development; private
 	// destinations are always refused (internal/platform/safehttp).
 	// Plans come from the plan table (tenants.plan_key, plans, overrides);

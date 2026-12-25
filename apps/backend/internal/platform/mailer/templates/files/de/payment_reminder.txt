@@ -1,0 +1,17 @@
+{{define "subject"}}{{if .D.Overdue}}Überfällige Rechnung: {{.D.InvoiceNo}}{{else}}Anstehende Zahlung: {{.D.InvoiceNo}}, fällig am {{date .D.DueDate}}{{end}}{{end}}
+{{define "preheader"}}{{if .D.Overdue}}Bitte zahlen Sie bis zum {{date .D.GraceEndsAt}}, um eine Unterbrechung zu vermeiden.{{else}}{{money .D.Amount}} · fällig am {{date .D.DueDate}}{{end}}{{end}}
+{{define "title"}}{{if .D.Overdue}}Eine Rechnung ist überfällig{{else}}Erinnerung an eine anstehende Zahlung{{end}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
+{{define "content"}}{{if .D.Overdue -}}
+Die Rechnung {{.D.InvoiceNo}} war am {{date .D.DueDate}} fällig, die Zahlung ist noch nicht eingegangen. Ihr Konto funktioniert vorerst normal. Geht die Zahlung nicht bis zum {{date .D.GraceEndsAt}} ein, wechselt Ihr Workspace in den Nur-Lese-Modus.
+{{- else -}}
+Zur Erinnerung: Die Rechnung {{.D.InvoiceNo}} ist am {{date .D.DueDate}} fällig.
+{{- end}}
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Betrag" (money .D.Amount) "Fällig am" (date .D.DueDate) "Ende der Nachfrist" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Hier bezahlen:
+{{.D.PayURL}}
+
+Schon bezahlt? Vielen Dank. Die Zuordnung einer Überweisung kann einen Werktag dauern; Sie können diese E-Mail ignorieren.
+{{end}}

@@ -87,7 +87,7 @@ export function AppSidebar({
                     workspaces={workspaces}
                 />
             </SidebarHeader>
-            <SidebarContent>
+            <SidebarContent role="navigation" aria-label={t('nav.mainMenu')}>
                 {GROUPS.map((key) => (
                     <NavGroup
                         key={key}

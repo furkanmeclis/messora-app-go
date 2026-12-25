@@ -1,23 +1,18 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
     ArrowLeft,
     ArrowRight,
-    Building2,
-    CalendarClock,
     Factory,
     KeyRound,
     Loader2,
     Check,
     Copy,
-    Languages,
     Mail,
     MessageCircle,
     Plus,
-    ShieldCheck,
     Sparkles,
     Trash2,
     Users,
@@ -33,9 +28,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { notify } from '@/components/notify';
-import { useT } from '@/i18n/client';
-import type { Locale } from '@/i18n/config';
+import { useLocale, useT } from '@/i18n/client';
+import { roleSummary } from '@/i18n/roles';
 import type {
     RoleKey,
     Schemas,
@@ -53,29 +49,27 @@ import {
     sectorGuide,
     type Industry,
 } from '@/lib/sector-guide';
-import { startIndex, whatsappMethods, wizardSteps } from '@/lib/wizard-steps';
-import type { Selection } from '../../(panel)/recommendations/actions';
+import {
+    startIndex,
+    whatsappMethods,
+    wizardSteps,
+    type WizardStep,
+} from '@/lib/wizard-steps';
+import {
+    createSuggestionsAction,
+    type Selection,
+} from '../../(panel)/recommendations/actions';
 import { TechProviderCard } from '../../(panel)/settings/meta/tech-provider';
 import { cn } from '@/lib/utils';
 import {
     completeSetupStepAction,
     saveSettingsAction,
 } from '../../(panel)/settings/actions';
-import { LogoUploader } from '../../(panel)/settings/logo-uploader';
 import { SmtpForm } from '../../(panel)/settings/email/smtp-form';
-import {
-    DateFormatField,
-    LocaleField,
-    MfaRolesField,
-    TimeFormatField,
-    TimezoneField,
-} from '../../(panel)/settings/fields';
-import { LockedBadge } from '../../(panel)/settings/locked';
 import { Row } from '../../(panel)/settings/section';
 import {
     connectAccountAction,
     inviteTeamAction,
-    setOwnLocaleAction,
     type SentInvitation,
 } from './actions';
 import { SystemUserGuide } from '../../(panel)/settings/phone-numbers/token-health';
@@ -88,14 +82,10 @@ const BACKDROP = [
     'linear-gradient(160deg, color-mix(in oklch, var(--background) 85%, var(--primary)), var(--background))',
 ].join(',');
 
-const STEP_ICONS: Record<SetupStep, typeof Building2> = {
-    organization: Building2,
-    industry: Factory,
-    language: Languages,
-    region: CalendarClock,
-    email: Mail,
+const STEP_ICONS: Record<WizardStep, typeof Mail> = {
     whatsapp: MessageCircle,
-    security: ShieldCheck,
+    industry: Factory,
+    email: Mail,
     team: Users,
 };
 
@@ -123,78 +113,93 @@ export function Wizard({
     packs?: Schemas['Extension'][];
 }) {
     const t = useT();
-    const router = useRouter();
+    const locale = useLocale();
     const [settings, setSettings] = useState(initial);
     const [done, setDone] = useState<SetupStep[]>(initial.setup.steps);
-    // The e-mail step only on plans with the company's own SMTP server.
-    const STEPS = wizardSteps({ customSmtp }).map((key) => ({
-        key,
-        icon: STEP_ICONS[key],
-    }));
-    // -1 = welcome screen, STEPS.length = finished.
+    const steps = wizardSteps({ customSmtp });
     const [index, setIndex] = useState(() =>
-        startIndex(
-            STEPS.map((s) => s.key),
-            initial.setup.steps,
-        ),
+        startIndex(steps, initial.setup.steps),
     );
     const [accounts, setAccounts] = useState(initialAccounts);
+    // Connected with Meta just now (the list above is from the page load).
+    const [connected, setConnected] = useState(false);
     const [busy, start] = useTransition();
     const [direction, setDirection] = useState<1 | -1>(1);
-    // The two-factor policy is saved when the wizard finishes: requiring it
-    // for the owner earlier would lock the rest of the wizard until the
-    // owner enrols.
-    const [mfaRoles, setMfaRoles] = useState<RoleKey[] | null>(null);
+    const step = steps[index]!;
+    const hasWhatsApp = accounts.length > 0 || connected;
+
+    // A step that was only passed over gets no tick.
+    const ticked = (s: SetupStep) =>
+        done.includes(s) &&
+        (s !== 'whatsapp' || hasWhatsApp) &&
+        (s !== 'industry' || Boolean(settings.industry));
+
+    // A new step takes the focus, so that it is read out and Tab goes on
+    // from there; not when the page opens.
+    const heading = useRef<HTMLHeadingElement>(null);
+    const shown = useRef(index);
+    useEffect(() => {
+        if (shown.current === index) return;
+        shown.current = index;
+        heading.current?.focus();
+        window.scrollTo({ top: 0 });
+    }, [index]);
 
     const go = (i: number) => {
         setDirection(i > index ? 1 : -1);
         setIndex(i);
     };
 
-    /** Runs save (if any), records the step and moves on. */
+    /** Runs save (if any), records the step and moves on, or finishes. */
     const advance = (save?: () => Promise<boolean>) =>
         start(async () => {
             if (save && !(await save())) return;
-            const step = STEPS[index]!.key;
-            const r = await completeSetupStepAction(step, done);
-            if (r.ok) {
-                setDone(r.data.setup.steps);
-                setSettings(r.data);
+            const last = index === steps.length - 1;
+            const r = await completeSetupStepAction(step, done, last);
+            if (!r.ok) {
+                toast.error(r.message);
+                return;
             }
+            if (last) {
+                // A full load: the home reads what the setup changed.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate full load (see above)
+                window.location.assign('/');
+                return;
+            }
+            setDone(r.data.setup.steps);
+            setSettings(r.data);
             go(index + 1);
         });
 
-    const finish = () =>
-        start(async () => {
-            const r = await completeSetupStepAction(
-                STEPS[STEPS.length - 1]!.key,
-                done,
-                true,
-                mfaRoles && !settings.locked.includes('mfa_required_roles')
-                    ? { mfa_required_roles: mfaRoles }
-                    : {},
-            );
-            if (notify(r)) {
-                // A full load: when the policy
-                // now requires two-factor the server redirects straight to
-                // enrolment (a client-side chain of redirects stalls).
-                // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate full load (see above)
-                window.location.assign('/');
-            }
-        });
-
-    const patch = async (p: Parameters<typeof saveSettingsAction>[0]) => {
-        const r = await saveSettingsAction(p, 'common.saved');
+    /** The sector, and its ticked templates once there is a number. */
+    const saveIndustry = async (industry: Industry, selection: Selection) => {
+        const r = await saveSettingsAction(
+            { industry, setup_suggestions: selection },
+            'common.saved',
+        );
         if (!r.ok) {
             toast.error(r.message);
             return false;
         }
         setSettings(r.data);
+        if (hasWhatsApp && selection.templates.length > 0) {
+            const c = await createSuggestionsAction(
+                industry,
+                selection,
+                locale,
+            );
+            if (c.ok && c.data.templates > 0)
+                toast.success(
+                    t('guide.created', { templates: c.data.templates }),
+                );
+        }
         return true;
     };
 
-    const step = STEPS[index];
-    const locked = (f: string) => settings.locked.includes(f);
+    const nav = {
+        busy,
+        onBack: index > 0 ? () => go(index - 1) : undefined,
+    };
 
     return (
         <div
@@ -202,350 +207,138 @@ export function Wizard({
             style={{ background: BACKDROP }}
         >
             <header className="flex items-center justify-between px-6 py-4">
-                <div className="flex items-center gap-2.5">
-                    <BrandMark className="size-8" />
-                    <span className="font-semibold tracking-tight">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <BrandMark className="size-8 shrink-0" />
+                    <span className="truncate font-semibold tracking-tight">
                         {settings.organization_name}
                     </span>
                 </div>
-                {index < STEPS.length && (
-                    <Button asChild variant="ghost" size="sm">
-                        <Link href="/">{t('wizard.exit')}</Link>
-                    </Button>
-                )}
+                <Button asChild variant="ghost" size="sm">
+                    <Link href="/">{t('wizard.exit')}</Link>
+                </Button>
             </header>
 
-            <main className="flex flex-1 items-start justify-center px-4 pt-4 pb-16 sm:pt-10">
-                <div className="grid w-full max-w-5xl gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-                    {index >= 0 && index < STEPS.length && (
-                        <nav
-                            aria-label={t('wizard.stepOf', {
-                                current: index + 1,
-                                total: STEPS.length,
-                            })}
-                            className="hidden lg:block"
-                        >
-                            <ol className="space-y-1 rounded-2xl border bg-card/70 p-2 shadow-sm backdrop-blur-xl">
-                                {STEPS.map((s, i) => {
-                                    const isDone = done.includes(s.key);
-                                    const current = i === index;
-                                    return (
-                                        <li key={s.key}>
-                                            <button
-                                                type="button"
-                                                onClick={() => go(i)}
-                                                aria-current={
-                                                    current ? 'step' : undefined
-                                                }
-                                                className={cn(
-                                                    'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-accent/60',
-                                                    current &&
-                                                        'bg-accent font-medium text-accent-foreground',
-                                                )}
-                                            >
-                                                <span
-                                                    className={cn(
-                                                        'flex size-7 shrink-0 items-center justify-center rounded-lg border text-muted-foreground transition-colors',
-                                                        isDone &&
-                                                            'border-transparent bg-success/15 text-success',
-                                                        current &&
-                                                            'border-transparent bg-primary text-primary-foreground',
-                                                    )}
-                                                >
-                                                    {isDone && !current ? (
-                                                        <Check className="size-3.5" />
-                                                    ) : (
-                                                        <s.icon className="size-3.5" />
-                                                    )}
-                                                </span>
-                                                {t(`wizard.steps.${s.key}`)}
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
-                        </nav>
+            <main className="flex flex-1 items-start justify-center px-4 pt-2 pb-16 sm:pt-8">
+                <section
+                    key={index}
+                    className={cn(
+                        'w-full max-w-2xl animate-in space-y-6 rounded-3xl border bg-card/90 p-6 shadow-xl shadow-black/5 backdrop-blur-xl duration-300 fade-in-0 sm:p-8',
+                        direction === 1
+                            ? 'slide-in-from-right-4'
+                            : 'slide-in-from-left-4',
                     )}
-
-                    <section
-                        key={index}
-                        className={cn(
-                            'animate-in rounded-3xl border bg-card/90 shadow-xl shadow-black/5 backdrop-blur-xl duration-300 fade-in-0',
-                            direction === 1
-                                ? 'slide-in-from-right-4'
-                                : 'slide-in-from-left-4',
-                            (index < 0 || index >= STEPS.length) &&
-                                'mx-auto w-full max-w-2xl lg:col-span-2',
-                        )}
+                >
+                    <nav
+                        aria-label={t('wizard.stepOf', {
+                            current: index + 1,
+                            total: steps.length,
+                        })}
                     >
-                        {index < 0 && (
-                            <div className="space-y-6 p-8 text-center sm:p-12">
-                                <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-                                    <Sparkles className="size-7" />
-                                </span>
-                                <div className="space-y-2">
-                                    <h1 className="text-3xl font-semibold tracking-tight">
-                                        {t('wizard.welcome')}
-                                    </h1>
-                                    <p className="mx-auto max-w-md text-muted-foreground">
-                                        {t('wizard.welcomeBody')}
-                                    </p>
-                                </div>
-                                <div className="flex flex-wrap justify-center gap-2 text-xs text-muted-foreground">
-                                    {STEPS.map((s) => (
-                                        <span
-                                            key={s.key}
-                                            className="flex items-center gap-1 rounded-full border bg-background/60 px-2.5 py-1"
+                        <ol className="flex flex-wrap gap-1">
+                            {steps.map((s, i) => {
+                                const Icon =
+                                    ticked(s) && i !== index
+                                        ? Check
+                                        : STEP_ICONS[s];
+                                return (
+                                    <li key={s}>
+                                        <button
+                                            type="button"
+                                            onClick={() => go(i)}
+                                            disabled={busy}
+                                            aria-current={
+                                                i === index ? 'step' : undefined
+                                            }
+                                            className={cn(
+                                                'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60',
+                                                i === index &&
+                                                    'bg-accent font-medium text-accent-foreground',
+                                            )}
                                         >
-                                            <s.icon className="size-3" />
-                                            {t(`wizard.steps.${s.key}`)}
-                                        </span>
-                                    ))}
-                                </div>
-                                <Button size="lg" onClick={() => go(0)}>
-                                    {t('wizard.start')} <ArrowRight />
-                                </Button>
-                            </div>
-                        )}
-
-                        {step && (
-                            <StepFrame
-                                title={t(`wizard.${step.key}.title`)}
-                                body={t(`wizard.${step.key}.body`)}
-                                counter={t('wizard.stepOf', {
-                                    current: index + 1,
-                                    total: STEPS.length,
-                                })}
-                            >
-                                {step.key === 'organization' && (
-                                    <OrganizationStep
-                                        settings={settings}
-                                        locked={locked('organization_name')}
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={(name) =>
-                                            advance(() =>
-                                                name ===
-                                                    settings.organization_name ||
-                                                locked('organization_name')
-                                                    ? Promise.resolve(true)
-                                                    : patch({
-                                                          organization_name:
-                                                              name,
-                                                      }),
-                                            )
-                                        }
-                                    />
-                                )}
-                                {step.key === 'industry' && (
-                                    <IndustryStep
-                                        settings={settings}
-                                        packs={packs}
-                                        hasWhatsApp={accounts.length > 0}
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={(industry, selection) =>
-                                            advance(() =>
-                                                industry
-                                                    ? patch({
-                                                          industry,
-                                                          setup_suggestions:
-                                                              selection,
-                                                      })
-                                                    : Promise.resolve(true),
-                                            )
-                                        }
-                                    />
-                                )}
-                                {step.key === 'language' && (
-                                    <LanguageStep
-                                        value={
-                                            settings.default_locale as Locale
-                                        }
-                                        locked={locked('default_locale')}
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={(l) =>
-                                            advance(async () => {
-                                                if (
-                                                    !locked('default_locale') &&
-                                                    l !==
-                                                        settings.default_locale
-                                                ) {
-                                                    if (
-                                                        !(await patch({
-                                                            default_locale: l,
-                                                        }))
-                                                    )
-                                                        return false;
-                                                }
-                                                await setOwnLocaleAction(l);
-                                                router.refresh();
-                                                return true;
-                                            })
-                                        }
-                                    />
-                                )}
-                                {step.key === 'region' && (
-                                    <RegionStep
-                                        settings={settings}
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={(v) =>
-                                            advance(() => {
-                                                const p = Object.fromEntries(
-                                                    Object.entries(v).filter(
-                                                        ([k, val]) =>
-                                                            !locked(k) &&
-                                                            val !==
-                                                                settings[
-                                                                    k as keyof typeof v
-                                                                ],
-                                                    ),
-                                                );
-                                                return Object.keys(p).length
-                                                    ? patch(p)
-                                                    : Promise.resolve(true);
-                                            })
-                                        }
-                                    />
-                                )}
-                                {step.key === 'email' && (
-                                    <>
-                                        {smtp && (
-                                            <SmtpForm
-                                                smtp={smtp}
-                                                readOnly={false}
-                                                defaultTestTo={ownerEmail}
-                                                bare
+                                            <Icon
+                                                aria-hidden
+                                                className={cn(
+                                                    'size-3.5',
+                                                    Icon === Check &&
+                                                        'text-success',
+                                                )}
                                             />
-                                        )}
-                                        <StepNav
-                                            busy={busy}
-                                            onBack={() => go(index - 1)}
-                                            onNext={() => advance()}
-                                            nextLabel={t('common.continue')}
-                                        />
-                                    </>
-                                )}
-                                {step.key === 'whatsapp' && (
-                                    <WhatsAppStep
-                                        accounts={accounts}
-                                        onConnected={(a) =>
-                                            setAccounts((x) => [...x, a])
-                                        }
-                                        techProvider={techProvider}
-                                        ownApp={ownApp}
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={() => advance()}
-                                    />
-                                )}
-                                {step.key === 'security' && (
-                                    <SecurityStep
-                                        value={
-                                            mfaRoles ??
-                                            settings.mfa_required_roles
-                                        }
-                                        locked={locked('mfa_required_roles')}
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={(roles) => {
-                                            setMfaRoles(roles);
-                                            advance();
-                                        }}
-                                    />
-                                )}
-                                {step.key === 'team' && (
-                                    <TeamStep
-                                        busy={busy}
-                                        onBack={() => go(index - 1)}
-                                        onNext={() => advance()}
-                                    />
-                                )}
-                            </StepFrame>
-                        )}
+                                            {t(`wizard.steps.${s}`)}
+                                            {Icon === Check && (
+                                                <span className="sr-only">
+                                                    {t('wizard.stepDone')}
+                                                </span>
+                                            )}
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </nav>
+                    <div className="space-y-1.5">
+                        <h1
+                            ref={heading}
+                            tabIndex={-1}
+                            className="text-2xl font-semibold tracking-tight outline-none"
+                        >
+                            {t(`wizard.${step}.title`)}
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            {step === 'whatsapp' && techProvider
+                                ? t('wizard.whatsapp.bodyMeta')
+                                : t(`wizard.${step}.body`)}
+                        </p>
+                    </div>
 
-                        {index >= STEPS.length && (
-                            <div className="space-y-6 p-8 text-center sm:p-12">
-                                <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-success/15 text-success">
-                                    <Check className="size-7" />
-                                </span>
-                                <div className="space-y-2">
-                                    <h1 className="text-3xl font-semibold tracking-tight">
-                                        {t('wizard.done.title')}
-                                    </h1>
-                                    <p className="text-muted-foreground">
-                                        {t('wizard.done.body')}
-                                    </p>
-                                </div>
-                                <ul className="mx-auto grid max-w-md gap-2 text-left text-sm">
-                                    {(
-                                        [
-                                            ['/contacts/import', 'import'],
-                                            ['/templates', 'template'],
-                                            ['/automations/new', 'automation'],
-                                            ['/recommendations', 'guide'],
-                                        ] as const
-                                    ).map(([href, k]) => (
-                                        <li key={k}>
-                                            <Link
-                                                href={href}
-                                                className="flex items-center justify-between rounded-xl border bg-background/60 px-4 py-3 transition-colors hover:bg-accent"
-                                            >
-                                                {t(`wizard.done.next.${k}`)}
-                                                <ArrowRight className="size-4 text-muted-foreground" />
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div className="flex justify-center gap-2">
-                                    <Button
-                                        variant="ghost"
-                                        onClick={() => go(STEPS.length - 1)}
-                                    >
-                                        <ArrowLeft /> {t('common.back')}
-                                    </Button>
-                                    <Button
-                                        size="lg"
-                                        onClick={finish}
-                                        disabled={busy}
-                                    >
-                                        {t('wizard.done.open')} <ArrowRight />
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-                    </section>
-                </div>
+                    {step === 'whatsapp' && (
+                        <WhatsAppStep
+                            {...nav}
+                            accounts={accounts}
+                            connected={hasWhatsApp}
+                            onConnected={(a) =>
+                                a
+                                    ? setAccounts((x) => [...x, a])
+                                    : setConnected(true)
+                            }
+                            techProvider={techProvider}
+                            ownApp={ownApp}
+                            onNext={() => advance()}
+                        />
+                    )}
+                    {step === 'industry' && (
+                        <IndustryStep
+                            {...nav}
+                            settings={settings}
+                            packs={packs}
+                            hasWhatsApp={hasWhatsApp}
+                            onNext={(industry, selection) =>
+                                advance(
+                                    industry
+                                        ? () =>
+                                              saveIndustry(industry, selection)
+                                        : undefined,
+                                )
+                            }
+                        />
+                    )}
+                    {step === 'email' && (
+                        <>
+                            {smtp && (
+                                <SmtpForm
+                                    smtp={smtp}
+                                    readOnly={false}
+                                    defaultTestTo={ownerEmail}
+                                    bare
+                                />
+                            )}
+                            <StepNav {...nav} onNext={() => advance()} />
+                        </>
+                    )}
+                    {step === 'team' && (
+                        <TeamStep {...nav} onNext={() => advance()} />
+                    )}
+                </section>
             </main>
-        </div>
-    );
-}
-
-function StepFrame({
-    title,
-    body,
-    counter,
-    children,
-}: {
-    title: string;
-    body: string;
-    counter: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="space-y-6 p-6 sm:p-8">
-            <div className="space-y-1.5">
-                <p className="text-xs font-medium tracking-wide text-primary uppercase">
-                    {counter}
-                </p>
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {title}
-                </h1>
-                <p className="text-sm text-muted-foreground">{body}</p>
-            </div>
-            <div className="space-y-6">{children}</div>
         </div>
     );
 }
@@ -555,184 +348,43 @@ function StepNav({
     onBack,
     onNext,
     nextLabel,
-    canSkip = true,
-    onSkip,
-}: {
-    busy: boolean;
-    onBack: () => void;
+    skip = false,
+}: StepProps & {
     onNext: () => void;
     nextLabel?: string;
-    canSkip?: boolean;
-    onSkip?: () => void;
+    /** Going on leaves the step undone: not the main button. */
+    skip?: boolean;
 }) {
     const t = useT();
     return (
         <div className="flex items-center gap-2 border-t pt-5">
+            {onBack && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={onBack}
+                    disabled={busy}
+                >
+                    <ArrowLeft /> {t('common.back')}
+                </Button>
+            )}
             <Button
                 type="button"
-                variant="ghost"
-                onClick={onBack}
+                variant={skip ? 'ghost' : 'default'}
+                className="ml-auto"
+                onClick={onNext}
                 disabled={busy}
             >
-                <ArrowLeft /> {t('common.back')}
+                {busy && <Spinner />}
+                {nextLabel ??
+                    (skip ? t('wizard.skip') : t('common.continue'))}{' '}
+                <ArrowRight />
             </Button>
-            <div className="ml-auto flex gap-2">
-                {canSkip && onSkip && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={onSkip}
-                        disabled={busy}
-                    >
-                        {t('common.skip')}
-                    </Button>
-                )}
-                <Button type="button" onClick={onNext} disabled={busy}>
-                    {nextLabel ?? t('wizard.saveAndContinue')} <ArrowRight />
-                </Button>
-            </div>
         </div>
     );
 }
 
-type StepProps = { busy: boolean; onBack: () => void };
-
-function OrganizationStep({
-    settings,
-    locked,
-    busy,
-    onBack,
-    onNext,
-}: StepProps & {
-    settings: Settings;
-    locked: boolean;
-    onNext: (name: string) => void;
-}) {
-    const t = useT();
-    const [name, setName] = useState(settings.organization_name);
-    return (
-        <>
-            <Row
-                label={t('settings.general.organizationName')}
-                htmlFor="org-name"
-                badge={
-                    locked ? <LockedBadge field="organization_name" /> : null
-                }
-            >
-                <Input
-                    id="org-name"
-                    value={name}
-                    maxLength={120}
-                    disabled={locked}
-                    autoFocus
-                    onChange={(e) => setName(e.target.value)}
-                />
-            </Row>
-            <Row
-                label={t('settings.logo.title')}
-                hint={t('settings.logo.hint')}
-            >
-                <LogoUploader logo={settings.logo} readOnly={false} />
-            </Row>
-            <StepNav
-                busy={busy}
-                onBack={onBack}
-                onNext={() => onNext(name.trim() || settings.organization_name)}
-            />
-        </>
-    );
-}
-
-function LanguageStep({
-    value,
-    locked,
-    busy,
-    onBack,
-    onNext,
-}: StepProps & {
-    value: Locale;
-    locked: boolean;
-    onNext: (l: Locale) => void;
-}) {
-    const [locale, setLocale] = useState<Locale>(value);
-    return (
-        <>
-            {locked && <LockedBadge field="default_locale" />}
-            <LocaleField value={locale} onChange={setLocale} />
-            <StepNav
-                busy={busy}
-                onBack={onBack}
-                onNext={() => onNext(locale)}
-            />
-        </>
-    );
-}
-
-function RegionStep({
-    settings,
-    busy,
-    onBack,
-    onNext,
-}: StepProps & {
-    settings: Settings;
-    onNext: (
-        v: Pick<Settings, 'default_timezone' | 'date_format' | 'time_format'>,
-    ) => void;
-}) {
-    const t = useT();
-    const browserZone =
-        typeof Intl !== 'undefined'
-            ? Intl.DateTimeFormat().resolvedOptions().timeZone
-            : 'UTC';
-    const [v, setV] = useState({
-        default_timezone:
-            settings.default_timezone === 'UTC' &&
-            !settings.locked.includes('default_timezone')
-                ? browserZone
-                : settings.default_timezone,
-        date_format: settings.date_format,
-        time_format: settings.time_format,
-    });
-    const l = settings.default_locale as Locale;
-    const lockedBadge = (f: string) =>
-        settings.locked.includes(f) ? <LockedBadge field={f} /> : null;
-    return (
-        <>
-            <Row
-                label={t('settings.general.defaultTimezone')}
-                badge={lockedBadge('default_timezone')}
-            >
-                <TimezoneField
-                    value={v.default_timezone}
-                    onChange={(z) => setV({ ...v, default_timezone: z })}
-                    disabled={settings.locked.includes('default_timezone')}
-                />
-            </Row>
-            <Row
-                label={t('settings.general.dateFormat')}
-                badge={lockedBadge('date_format')}
-            >
-                <DateFormatField
-                    value={v.date_format}
-                    onChange={(f) => setV({ ...v, date_format: f })}
-                    locale={l}
-                    disabled={settings.locked.includes('date_format')}
-                />
-            </Row>
-            <Row
-                label={t('settings.general.timeFormat')}
-                badge={lockedBadge('time_format')}
-            >
-                <TimeFormatField
-                    value={v.time_format}
-                    onChange={(f) => setV({ ...v, time_format: f })}
-                    disabled={settings.locked.includes('time_format')}
-                />
-            </Row>
-            <StepNav busy={busy} onBack={onBack} onNext={() => onNext(v)} />
-        </>
-    );
-}
+type StepProps = { busy: boolean; onBack?: () => void };
 
 function IndustryStep({
     settings,
@@ -747,11 +399,15 @@ function IndustryStep({
     hasWhatsApp: boolean;
     onNext: (i: Industry | null, s: Selection) => void;
 }) {
-    const [industry, setIndustry] = useState<Industry | null>(
-        isIndustry(settings.industry) ? settings.industry : null,
-    );
-    const [selection, setSelection] = useState<Selection>(
-        settings.setup.suggestions,
+    const saved = isIndustry(settings.industry) ? settings.industry : null;
+    // The ticks as saved with this sector, else all of its templates.
+    const startOf = (i: Industry): Selection =>
+        i === saved && settings.setup.suggestions.templates.length > 0
+            ? settings.setup.suggestions
+            : defaultSelection(sectorGuide(i, 'en'));
+    const [industry, setIndustry] = useState(saved);
+    const [selection, setSelection] = useState<Selection>(() =>
+        saved ? startOf(saved) : { templates: [], automations: [] },
     );
     return (
         <>
@@ -759,7 +415,7 @@ function IndustryStep({
                 value={industry}
                 onChange={(i) => {
                     setIndustry(i);
-                    setSelection(defaultSelection(sectorGuide(i, 'en')));
+                    setSelection(startOf(i));
                 }}
             />
             {industry && (
@@ -768,11 +424,7 @@ function IndustryStep({
                         key={industry}
                         industry={industry}
                         packs={packs}
-                        initial={
-                            industry === settings.industry
-                                ? settings.setup.suggestions
-                                : null
-                        }
+                        initial={startOf(industry)}
                         hasWhatsApp={hasWhatsApp}
                         canCreate
                         onSelectionChange={setSelection}
@@ -784,6 +436,7 @@ function IndustryStep({
                 busy={busy}
                 onBack={onBack}
                 onNext={() => onNext(industry, selection)}
+                skip={!industry}
             />
         </>
     );
@@ -791,6 +444,7 @@ function IndustryStep({
 
 function WhatsAppStep({
     accounts,
+    connected,
     onConnected,
     techProvider,
     ownApp,
@@ -799,7 +453,10 @@ function WhatsAppStep({
     onNext,
 }: StepProps & {
     accounts: WhatsAppAccount[];
-    onConnected: (a: WhatsAppAccount) => void;
+    /** There is a number, maybe since a moment ago. */
+    connected: boolean;
+    /** Without an account: connected with Meta. */
+    onConnected: (a?: WhatsAppAccount) => void;
     techProvider: TechProvider | null;
     ownApp: boolean;
     onNext: () => void;
@@ -864,9 +521,6 @@ function WhatsAppStep({
                         >
                             <Check className="size-4 text-success" />
                             {t('wizard.whatsapp.connected', { name: a.name })}
-                            <span className="ml-auto font-mono text-xs text-muted-foreground">
-                                {a.waba_id}
-                            </span>
                         </li>
                     ))}
                 </ul>
@@ -915,7 +569,12 @@ function WhatsAppStep({
                 </p>
             )}
             {method === 'tech_provider' && techProvider && (
-                <TechProviderCard config={techProvider} accounts={accounts} />
+                <TechProviderCard
+                    config={techProvider}
+                    accounts={accounts}
+                    bare
+                    onConnected={() => onConnected()}
+                />
             )}
             <div
                 className="space-y-4 rounded-2xl border bg-muted/20 p-4"
@@ -966,43 +625,16 @@ function WhatsAppStep({
                 busy={busy}
                 onBack={onBack}
                 onNext={onNext}
-                nextLabel={t('common.continue')}
+                skip={!connected}
             />
-        </>
-    );
-}
-
-function SecurityStep({
-    value,
-    locked,
-    busy,
-    onBack,
-    onNext,
-}: StepProps & {
-    value: RoleKey[];
-    locked: boolean;
-    onNext: (r: RoleKey[]) => void;
-}) {
-    const t = useT();
-    const [roles, setRoles] = useState(value);
-    return (
-        <>
-            {locked && <LockedBadge field="mfa_required_roles" />}
-            <MfaRolesField
-                value={roles}
-                onChange={setRoles}
-                disabled={locked}
-            />
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <ShieldCheck className="size-4 text-primary" />
-                {t('wizard.security.recommendation')}
-            </p>
-            <StepNav busy={busy} onBack={onBack} onNext={() => onNext(roles)} />
         </>
     );
 }
 
 const INVITE_ROLES: RoleKey[] = ['admin', 'manager', 'agent'];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type Invitee = { email: string; role: RoleKey };
 
 function TeamStep({
     busy,
@@ -1010,151 +642,147 @@ function TeamStep({
     onNext,
 }: StepProps & { onNext: () => void }) {
     const t = useT();
-    const [rows, setRows] = useState<{ email: string; role: RoleKey }[]>([
-        { email: '', role: 'agent' },
-    ]);
+    const [rows, setRows] = useState<Invitee[]>([{ email: '', role: 'agent' }]);
     const [results, setResults] = useState<SentInvitation[]>([]);
+    const [checked, setChecked] = useState(false);
     const [sending, start] = useTransition();
-    const valid = rows.filter((r) =>
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()),
-    );
-    const send = () =>
+    const filled = rows.filter((r) => r.email.trim() !== '');
+    const wrong = (r: Invitee) =>
+        r.email.trim() !== '' && !EMAIL.test(r.email.trim());
+    const set = (i: number, patch: Partial<Invitee>) =>
+        setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+    /** Sends what is filled in, then goes on when nothing is left to see. */
+    const next = () => {
+        if (filled.length === 0) return onNext();
+        setChecked(true);
+        if (filled.some(wrong)) return;
         start(async () => {
             const r = await inviteTeamAction(
-                valid.map((x) => ({ email: x.email.trim(), role: x.role })),
+                filled.map((x) => ({ email: x.email.trim(), role: x.role })),
             );
-            if (!r.ok) return;
-            setResults(r.data);
+            if (!r.ok) {
+                toast.error(r.message);
+                return;
+            }
             const sent = r.data.filter((x) => x.ok).length;
             if (sent) toast.success(t('wizard.team.invited', { count: sent }));
-            setRows(
-                rows
-                    .filter(
-                        (row) =>
-                            !r.data.some(
-                                (x) => x.ok && x.email === row.email.trim(),
-                            ),
-                    )
-                    .concat(
-                        r.data.every((x) => x.ok)
-                            ? [{ email: '', role: 'agent' }]
-                            : [],
-                    ),
+            if (r.data.every((x) => x.ok && x.emailSent)) return onNext();
+            // Links to pass on, or addresses to put right.
+            setResults(r.data);
+            const failed = filled.filter((row) =>
+                r.data.some((x) => !x.ok && x.email === row.email.trim()),
             );
+            setRows(failed.length ? failed : [{ email: '', role: 'agent' }]);
         });
+    };
     const links = results.filter((r) => r.ok && !r.emailSent && r.acceptUrl);
+    const failed = results.filter((r) => !r.ok);
+
     return (
         <>
-            <div className="space-y-2">
+            <div className="space-y-3">
                 {rows.map((row, i) => (
-                    <div key={i} className="flex gap-2">
-                        <Input
-                            type="email"
-                            aria-label={t('wizard.team.email')}
-                            placeholder={t('wizard.team.email')}
-                            value={row.email}
-                            onChange={(e) =>
-                                setRows(
-                                    rows.map((r, j) =>
-                                        j === i
-                                            ? { ...r, email: e.target.value }
-                                            : r,
-                                    ),
-                                )
-                            }
-                        />
-                        <Select
-                            value={row.role}
-                            onValueChange={(role) =>
-                                setRows(
-                                    rows.map((r, j) =>
-                                        j === i
-                                            ? { ...r, role: role as RoleKey }
-                                            : r,
-                                    ),
-                                )
-                            }
-                        >
-                            <SelectTrigger
-                                className="w-40"
-                                aria-label={t('wizard.team.role')}
+                    <div key={i} className="space-y-1.5">
+                        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                            <Input
+                                type="email"
+                                aria-label={t('wizard.team.email')}
+                                placeholder={t('wizard.team.email')}
+                                className="basis-full sm:basis-auto"
+                                value={row.email}
+                                aria-invalid={checked && wrong(row)}
+                                aria-describedby={
+                                    checked && wrong(row)
+                                        ? `invite-error-${i}`
+                                        : undefined
+                                }
+                                onChange={(e) =>
+                                    set(i, { email: e.target.value })
+                                }
+                            />
+                            <Select
+                                value={row.role}
+                                onValueChange={(role) =>
+                                    set(i, { role: role as RoleKey })
+                                }
                             >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {INVITE_ROLES.map((r) => (
-                                    <SelectItem key={r} value={r}>
-                                        {t(`settings.security.roles.${r}`)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('common.remove')}
-                            disabled={rows.length === 1}
-                            onClick={() =>
-                                setRows(rows.filter((_, j) => j !== i))
-                            }
-                        >
-                            <Trash2 />
-                        </Button>
+                                <SelectTrigger
+                                    className="flex-1 sm:w-40 sm:flex-none"
+                                    aria-label={t('wizard.team.role')}
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {INVITE_ROLES.map((r) => (
+                                        <SelectItem key={r} value={r}>
+                                            {t(`settings.security.roles.${r}`)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {rows.length > 1 && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={t('common.remove')}
+                                    onClick={() =>
+                                        setRows(rows.filter((_, j) => j !== i))
+                                    }
+                                >
+                                    <Trash2 />
+                                </Button>
+                            )}
+                        </div>
+                        {checked && wrong(row) && (
+                            <p
+                                id={`invite-error-${i}`}
+                                role="alert"
+                                className="text-xs text-destructive"
+                            >
+                                {t('auth.validation.email')}
+                            </p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                            {roleSummary(t, row.role)}
+                        </p>
                     </div>
                 ))}
-                <div className="flex justify-between gap-2">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                            setRows([...rows, { email: '', role: 'agent' }])
-                        }
-                    >
-                        <Plus /> {t('wizard.team.addAnother')}
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={send}
-                        disabled={sending || valid.length === 0}
-                    >
-                        {t('wizard.team.invite')}
-                    </Button>
-                </div>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                        setRows([...rows, { email: '', role: 'agent' }])
+                    }
+                >
+                    <Plus /> {t('wizard.team.addAnother')}
+                </Button>
             </div>
-            {results.length > 0 && (
-                <ul className="space-y-2">
-                    {links.length > 0 && (
-                        <p className="text-sm text-muted-foreground">
-                            {t('wizard.team.linkHint')}
-                        </p>
-                    )}
-                    {results.map((r) => (
-                        <li
-                            key={r.email}
-                            className={cn(
-                                'flex items-center gap-3 rounded-xl border px-3 py-2 text-sm',
-                                r.ok
-                                    ? 'border-success/30 bg-success/5'
-                                    : 'border-destructive/30 bg-destructive/5',
-                            )}
-                        >
-                            <span className="min-w-0 flex-1 truncate font-medium">
-                                {r.email}
-                            </span>
-                            {r.ok && r.emailSent && (
-                                <span className="text-xs text-success">
-                                    {t('wizard.team.sentByEmail')}
+            {failed.length > 0 && (
+                <ul className="space-y-1 text-sm text-destructive" role="alert">
+                    {failed.map((r) => (
+                        <li key={r.email} className="break-words">
+                            {r.email}: {r.message}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {links.length > 0 && (
+                <div className="space-y-2" role="status">
+                    <p className="text-sm text-muted-foreground">
+                        {t('wizard.team.linkHint')}
+                    </p>
+                    <ul className="space-y-2">
+                        {links.map((r) => (
+                            <li
+                                key={r.email}
+                                className="flex flex-wrap items-center gap-2 rounded-xl border px-4 py-3 text-sm"
+                            >
+                                <span className="min-w-0 flex-1 truncate">
+                                    {r.email}
                                 </span>
-                            )}
-                            {!r.ok && (
-                                <span className="text-xs text-destructive">
-                                    {t('wizard.team.failed')}: {r.message}
-                                </span>
-                            )}
-                            {r.ok && !r.emailSent && r.acceptUrl && (
                                 <Button
                                     type="button"
                                     size="sm"
@@ -1171,16 +799,20 @@ function TeamStep({
                                 >
                                     <Copy /> {t('wizard.team.copyLink')}
                                 </Button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
             <StepNav
-                busy={busy}
+                busy={busy || sending}
                 onBack={onBack}
-                onNext={onNext}
-                nextLabel={t('common.continue')}
+                onNext={next}
+                nextLabel={
+                    filled.length > 0
+                        ? t('wizard.team.inviteAndFinish')
+                        : t('wizard.finish')
+                }
             />
         </>
     );

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
+import { getAppearance } from '@/lib/server/appearance';
 import { can, requireMe } from '@/lib/server/auth';
 import { AUTOMATION_RECIPES } from '@/lib/market';
 import { hasFeature } from '@/lib/plan';
@@ -15,8 +16,11 @@ import type {
 import { Wizard } from './wizard';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const t = await getT();
-    return { title: t('wizard.welcome') };
+    const [t, { organization_name: organization }] = await Promise.all([
+        getT(),
+        getAppearance(),
+    ]);
+    return { title: t('wizard.title', { organization }) };
 }
 
 export default async function WelcomePage() {

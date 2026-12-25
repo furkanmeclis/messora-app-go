@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Saisissez ce code à usage unique pour terminer la connexion :</p>
+{{template "code" .D.Code}}
+<p {{ui "small"}}>Le code est valable <strong>{{dur .D.ExpiresIn}}</strong> et ne peut servir qu’une fois.</p>
+{{template "notice" (notice "warning" "Ne communiquez jamais ce code." "L’équipe Messora ne vous le demandera jamais. Si vous n’essayez pas de vous connecter, changez votre mot de passe.")}}
+{{end}}

@@ -35,7 +35,7 @@ const codes: Messages['codes'] = {
     redeem: {
         title: 'Riscatta un codice',
         description:
-            'I codici bonus aggiungono crediti IA, saldo messaggi, giorni di prova o una funzionalità per alcuni giorni. Un codice sconto inserito qui durante un periodo a pagamento si applica ai prossimi rinnovi.',
+            'I codici bonus aggiungono crediti IA, giorni di prova o una funzionalità per alcuni giorni. Un codice sconto inserito qui durante un periodo a pagamento si applica ai prossimi rinnovi.',
         placeholder: 'Codice',
         button: 'Riscatta',
         done: 'Codice {code} riscattato: {summary}.',

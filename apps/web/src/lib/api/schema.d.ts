@@ -17664,9 +17664,12 @@ export interface components {
             template?: {
                 name: string;
                 language: string;
+                /** @description Raw Meta components. With contact_id, prefer params. */
                 components?: {
                     [key: string]: unknown;
                 }[];
+                /** @description Values for the template's variables, header media and URL buttons, in the campaign format; placeholders such as {{first_name}} are filled from the contact. Needs contact_id. Checked against the template before sending. */
+                params?: components['schemas']['CampaignParams'];
             };
             media?: components['schemas']['MediaRef'];
             location?: {
@@ -19176,7 +19179,7 @@ export interface components {
             finished_at?: string | null;
         };
         StartContactImportRequest: {
-            /** @description Contact field → column header. "phone" is required; other keys are name, email, var1–var5, tags, or "attr:<name>". */
+            /** @description Contact field → column header. "phone" is required; other keys are name, email, consent (marketing consent, yes or no), var1–var5, tags, or "attr:<name>". */
             mapping: {
                 [key: string]: string;
             };
@@ -23151,6 +23154,8 @@ export interface components {
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
             referral_code?: string;
+            /** @description The person's IANA time zone ("Europe/London"). It becomes the company's and theirs when it lies in `country`; otherwise the country's own is taken. */
+            timezone?: string;
             /** @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed: TL with KDV in Türkiye, US dollars elsewhere. When omitted it is derived from `locale` and flagged for the platform admin. */
             country?: string;
         };

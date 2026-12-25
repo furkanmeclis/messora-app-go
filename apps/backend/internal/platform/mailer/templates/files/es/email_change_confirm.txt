@@ -1,0 +1,12 @@
+{{define "subject"}}Confirme su nueva dirección de correo{{end}}
+{{define "preheader"}}Solo falta confirmar para vincular {{.D.NewEmail}} a su cuenta.{{end}}
+{{define "title"}}Confirme su nueva dirección de correo{{end}}
+{{define "reason"}}Recibe este correo porque esta dirección se indicó como nuevo correo de una cuenta de Messora.{{end}}
+{{define "content"}}Ha pedido cambiar el correo de su cuenta de Messora a {{.D.NewEmail}}. Abra este enlace para completar el cambio:
+
+{{.D.ConfirmURL}}
+
+El enlace es válido durante {{dur .D.ExpiresIn}}. Su dirección actual sigue activa hasta que confirme.
+
+Si no lo ha solicitado usted, no abra el enlace; no cambiará nada. Si cree que su cuenta puede estar en riesgo, cambie la contraseña.
+{{end}}

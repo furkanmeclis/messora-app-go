@@ -1,10 +1,12 @@
 import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { HardRedirect } from '@/components/hard-redirect';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
 import { Shortcuts } from '@/components/shortcuts';
 import { ContextMenuProvider } from '@/components/context-menu';
 import { DisplayPreferences } from '@/components/display-preferences';
+import { getT } from '@/i18n/server';
+import { api } from '@/lib/server/api';
 import { getAppearance } from '@/lib/server/appearance';
 import { requireMe } from '@/lib/server/auth';
 import { getCapabilities } from '@/lib/server/auth-context';
@@ -37,7 +39,7 @@ export default async function PanelLayout({
     // Roles with mandatory two-factor authentication must enrol before
     // anything else; the API enforces the same rule.
     if (me.mfa_required && path !== '/account/security') {
-        redirect('/account/security?enroll=1');
+        return <HardRedirect to="/account/security?enroll=1" />;
     }
     // Name, logo and formats are public appearance settings (never fail:
     // getAppearance falls back to defaults).
@@ -51,7 +53,19 @@ export default async function PanelLayout({
     ]);
     const helpCenter =
         caps.links.help !== caps.links.support ? caps.links.help : '';
+    const t = await getT();
     const isOwner = me.user.role.key === 'owner';
+    // Without a number nothing works: only then the setup asks on every
+    // page. The rest waits on the home's first steps.
+    const needsSetup =
+        isOwner &&
+        !me.support &&
+        !me.mfa_required &&
+        !appearance.setup_completed &&
+        (await api<unknown[]>('/channels/phone-numbers').then(
+            (r) => r.data.length === 0,
+            () => false,
+        ));
     // The person's other workspaces (the switcher); support sessions have none.
     const workspaces =
         me.support || me.mfa_required ? [] : await myMemberships();
@@ -91,6 +105,12 @@ export default async function PanelLayout({
                             'false'
                         }
                     >
+                        <a
+                            href="#content"
+                            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+                        >
+                            {t('nav.skipToContent')}
+                        </a>
                         <AppSidebar
                             user={me.user}
                             permissions={me.permissions}
@@ -105,7 +125,11 @@ export default async function PanelLayout({
                             )}
                             extensionStates={me.tenant?.plan?.extensions}
                         />
-                        <SidebarInset>
+                        <SidebarInset
+                            id="content"
+                            tabIndex={-1}
+                            className="outline-none"
+                        >
                             <Shortcuts
                                 permissions={me.permissions}
                                 restricted={me.mfa_required}
@@ -143,19 +167,16 @@ export default async function PanelLayout({
                                             !me.mfa_required && (
                                                 <CreditsBanner />
                                             )}
-                                        {isOwner &&
-                                            !me.support &&
-                                            !appearance.setup_completed &&
-                                            !me.mfa_required && (
-                                                // The home has a setup row instead.
-                                                <HideOnHome>
-                                                    <SetupBanner
-                                                        organization={
-                                                            appearance.organization_name
-                                                        }
-                                                    />
-                                                </HideOnHome>
-                                            )}
+                                        {needsSetup && (
+                                            // The home has a setup row instead.
+                                            <HideOnHome>
+                                                <SetupBanner
+                                                    organization={
+                                                        appearance.organization_name
+                                                    }
+                                                />
+                                            </HideOnHome>
+                                        )}
                                         <DisplayPreferences
                                             timeZone={me.user.timezone}
                                             locale={me.user.locale}

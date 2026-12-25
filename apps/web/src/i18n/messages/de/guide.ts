@@ -8,8 +8,11 @@ const guide: Messages['guide'] = {
         education: 'Bildung',
         travel: 'Reisen und Hotels',
         realestate: 'Immobilien',
-        services: 'Dienstleistungsunternehmen',
+        services: 'Dienstleister',
         other: 'Sonstige',
+    },
+    sectorHints: {
+        services: 'Friseur, Kosmetik, Reparatur…',
     },
     choose: 'Ihre Branche',
     chooseHint:

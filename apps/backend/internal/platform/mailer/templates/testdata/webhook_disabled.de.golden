@@ -1,0 +1,27 @@
+Subject: Ein Webhook-Endpunkt wurde abgeschaltet
+Preheader: 20 Zustellversuche in Folge sind fehlgeschlagen. Es werden keine Ereignisse mehr dorthin gesendet.
+
+Messora · Acme Gıda
+========================================
+
+Ein Webhook-Endpunkt wurde abgeschaltet
+
+Guten Tag Ayşe,
+
+Messora hat am 27. November 2026 um 14:05 (UTC+03:00) einen Webhook-Endpunkt des Workspace Acme Gıda abgeschaltet, weil die Zustellversuche immer wieder fehlgeschlagen sind.
+
+  Endpunkt: https://crm.acmegida.com.tr/hooks/messora
+  Beschreibung: CRM-Abgleich
+  Fehlversuche in Folge: 20
+  Fehlerhaft seit: 26. November 2026 um 12:05 (UTC+03:00)
+  Letzter Fehler: HTTP 503
+
+Bis der Endpunkt wieder eingeschaltet ist, werden keine neuen Ereignisse dorthin gesendet. Bereits erfasste Ereignisse bleiben 30 Tage im Zustellprotokoll und können erneut zugestellt werden.
+
+Beheben Sie das Problem beim Empfänger, senden Sie ein Testereignis und schalten Sie den Endpunkt wieder ein:
+https://acme.messora.tech/settings/webhooks
+
+----------------------------------------
+Sie erhalten diese E-Mail, weil Sie bei Messora Inhaber oder Admin von Acme Gıda sind.
+Haben Sie Fragen? Besuchen Sie unser Hilfe-Center: https://messora.tech/en/help
+Diese E-Mail wurde automatisch gesendet. © Messora · https://messora.tech/de

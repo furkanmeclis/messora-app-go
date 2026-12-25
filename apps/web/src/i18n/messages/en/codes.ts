@@ -33,7 +33,7 @@ const codes = {
     redeem: {
         title: 'Redeem a code',
         description:
-            'Bonus codes add AI credits, message balance, trial days or a feature for some days. A discount code entered here during a paid period applies to your next renewals.',
+            'Bonus codes add AI credits, trial days or a feature for some days. A discount code entered here during a paid period applies to your next renewals.',
         placeholder: 'Code',
         button: 'Redeem',
         done: 'Code {code} redeemed: {summary}.',

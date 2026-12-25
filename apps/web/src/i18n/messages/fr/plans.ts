@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Votre forfait, ce qu’il comprend et la part utilisée par l’espace de travail.',
     current: 'Forfait actuel',
     defaultPlan: 'Forfait par défaut',
-    trialUntil: 'Essai jusqu’au {date}',
+    trialUntil:
+        'Votre essai se termine le {date} ({count} jour restant).|Votre essai se termine le {date} ({count} jours restants).',
+    trialEnd:
+        'Sans forfait payé, l’espace de travail passe ensuite en lecture seule : vous pouvez toujours consulter et exporter vos données, mais les envois s’arrêtent.',
     overridden: 'Limites personnalisées',
     overriddenHint:
         'Messora a défini des limites spécifiques pour cet espace de travail.',
@@ -73,6 +76,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Inclus',
     notIncluded: 'Non inclus',
+    notInstalled: 'Inclus, pas encore installé',
+    notActive: 'Inclus, inactif pour le moment',
     features: {
         custom_smtp: {
             name: 'Serveur SMTP propre',
@@ -173,7 +178,9 @@ const plans: Messages['plans'] = {
         button: 'Changer de forfait',
         title: 'Changer de forfait',
         description:
-            'Indiquez-nous le forfait souhaité. Messora vous contacte et change le forfait ; la facturation en libre-service arrivera plus tard.',
+            'Choisissez le forfait souhaité ; Messora vous contactera. Pour changer sans attendre, achetez le forfait sur la page Facturation.',
+        trial: 'La demande ne modifie pas la date de fin de votre essai.',
+        billing: 'Aller à la facturation',
         plan: 'Forfait',
         cycle: 'Facturation',
         message: 'Message (facultatif)',

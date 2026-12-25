@@ -1,0 +1,9 @@
+{{define "subject"}}Vos {{credit .D.CreditType}} s’épuisent{{end}}
+{{define "preheader"}}Il reste {{quantity .D.Balance .D.BalanceMoney}}, sous votre seuil d’alerte de {{quantity .D.Threshold .D.ThresholdMoney}}.{{end}}
+{{define "title"}}Vos {{credit .D.CreditType}} s’épuisent{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les alertes de crédits sont activées{{with .C.TenantName}} pour {{.}}{{end}}. Vous pouvez les désactiver à tout moment.{{end}}
+{{define "content"}}Le solde de {{credit .D.CreditType}} {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}} est passé sous le seuil que vous avez défini.
+{{template "rows" (rows "Solde restant" (quantity .D.Balance .D.BalanceMoney) "Seuil d’alerte" (quantity .D.Threshold .D.ThresholdMoney))}}
+Une fois le solde épuisé, {{if eq .D.CreditType "ai"}}les réponses et suggestions de l’IA{{else}}les campagnes et l’envoi de messages{{end}} s’arrêtent. Rechargez dès maintenant pour éviter toute interruption :
+{{.D.TopUpURL}}
+{{end}}

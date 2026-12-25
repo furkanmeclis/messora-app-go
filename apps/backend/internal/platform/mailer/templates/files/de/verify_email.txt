@@ -1,0 +1,20 @@
+{{define "subject"}}Bestätigen Sie Ihre E-Mail-Adresse{{end}}
+{{define "preheader"}}{{if .D.Code}}Ihr Bestätigungscode ist {{.D.Code}}. Er ist {{dur .D.ExpiresIn}} gültig.{{else}}Bestätigen Sie Ihre Adresse, um Ihr Konto zu aktivieren. Der Link ist {{dur .D.ExpiresIn}} gültig.{{end}}{{end}}
+{{define "title"}}Bestätigen Sie Ihre E-Mail-Adresse{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil mit dieser Adresse ein Messora-Konto erstellt wurde.{{end}}
+{{define "content"}}Willkommen bei Messora. Um Ihr Konto zu aktivieren, bestätigen Sie einfach Ihre E-Mail-Adresse.
+
+{{if .D.Code}}Ihr Bestätigungscode:
+
+    {{.D.Code}}
+
+Oder öffnen Sie diesen Link:
+{{.D.VerifyURL}}
+
+Der Code und der Link sind {{dur .D.ExpiresIn}} gültig.{{else}}Öffnen Sie diesen Link:
+{{.D.VerifyURL}}
+
+Der Link ist {{dur .D.ExpiresIn}} gültig.{{end}}
+
+Falls Sie dieses Konto nicht erstellt haben, können Sie diese E-Mail ignorieren; das Konto bleibt inaktiv, bis die Adresse bestätigt ist.
+{{end}}

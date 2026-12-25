@@ -9,6 +9,10 @@ const guide = {
         services: 'Service businesses',
         other: 'Other',
     },
+    /** Who a sector is for, where the name alone does not say it. */
+    sectorHints: {
+        services: 'Hair, beauty, repairs…',
+    },
     choose: 'Your sector',
     chooseHint:
         'We suggest templates, automations and tips for it. You can change it later.',

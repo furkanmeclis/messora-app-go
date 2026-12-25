@@ -24,7 +24,7 @@ import (
 // inLanguage is the text for a reader of locale: in the asked language,
 // else in English, else in Turkish.
 func inLanguage(locale, tr, en string, more map[string]*string) string {
-	loc := templates.SupportLocale(locale)
+	loc := templates.Locale(locale)
 	if v := strings.TrimSpace(deref(more[loc])); v != "" {
 		return v
 	}

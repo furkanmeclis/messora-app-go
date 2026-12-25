@@ -1,0 +1,16 @@
+{{define "subject"}}{{if .D.Added}}Ihrem Konto wurde eine neue Anmeldemethode hinzugefügt{{else}}Neue Anmeldung bei Ihrem Konto{{end}}{{end}}
+{{define "preheader"}}{{datetime .D.At}} · {{with .D.Added}}{{.}}{{else}}{{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
+{{define "title"}}{{if .D.Added}}Neue Anmeldemethode hinzugefügt{{else}}Neue Anmeldung bei Ihrem Konto{{end}}{{end}}
+{{define "reason"}}{{if .D.Added}}Sie erhalten diese E-Mail, weil Ihrem Konto eine Anmeldemethode hinzugefügt wurde.{{else}}Sie erhalten diese E-Mail, weil sich jemand von einem neuen Gerät oder Ort bei Ihrem Konto angemeldet hat.{{end}} Sicherheitshinweise lassen sich nicht abschalten.{{end}}
+{{define "content"}}{{if .D.Added}}Ihrem Messora-Konto wurde soeben eine neue Anmeldemethode hinzugefügt.
+{{template "rows" (rows "Anmeldemethode" .D.Added "Zeitpunkt" (datetime .D.At) "IP-Adresse" .D.IP "Gerät" .D.Device)}}
+Wenn Sie das waren, müssen Sie nichts tun.
+
+Das waren nicht Sie? Ändern Sie jetzt Ihr Passwort, entfernen Sie die Anmeldemethode und beenden Sie offene Sitzungen:
+{{else}}Bei Ihrem Messora-Konto hat sich soeben jemand angemeldet.
+{{template "rows" (rows "Zeitpunkt" (datetime .D.At) "IP-Adresse" .D.IP "Ungefährer Ort" .D.Location "Gerät" .D.Device)}}
+Wenn Sie das waren, müssen Sie nichts tun. Der Ort wird anhand der IP-Adresse geschätzt.
+
+Das waren nicht Sie? Ändern Sie jetzt Ihr Passwort und beenden Sie offene Sitzungen:
+{{end}}{{.D.SecureURL}}
+{{end}}

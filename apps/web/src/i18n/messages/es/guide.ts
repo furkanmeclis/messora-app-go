@@ -11,6 +11,9 @@ const guide: Messages['guide'] = {
         services: 'Empresas de servicios',
         other: 'Otro',
     },
+    sectorHints: {
+        services: 'Peluquería, belleza, reparaciones…',
+    },
     choose: 'Su sector',
     chooseHint:
         'Le sugerimos plantillas, automatizaciones y consejos para él. Puede cambiarlo más adelante.',

@@ -76,6 +76,9 @@ async function signIn(page: Page, email: string, first: string, base = '') {
     await page.getByLabel('E-mail').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    // An owner's first sign-in opens the setup; on to the panel.
+    await page.goto(new URL('/', page.url()).href);
     await expect(
         page.getByRole('heading', { name: homeHeading(first) }),
     ).toBeVisible();
@@ -264,14 +267,10 @@ test('a module outside the plan shows a lock and its intro', async ({
     ).toBeVisible();
 
     // The wizard on a plan without the company's own SMTP server: no
-    // e-mail step (seven steps), the sector step after the organisation.
+    // e-mail step (three steps), the sector after the number.
     await page.goto(PLATFORM.platformUrl + '/welcome');
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect(page.getByText('Step 1 of 7')).toBeVisible();
-    const steps = page
-        .getByRole('navigation')
-        .filter({ has: page.getByRole('button', { name: 'Organisation' }) });
-    await expect(steps.getByRole('button', { name: 'Sector' })).toBeVisible();
+    const steps = page.getByRole('navigation', { name: /Step \d of 3/ });
+    await expect(steps.getByRole('button')).toHaveCount(3);
     await expect(steps.getByRole('button', { name: 'E-mail' })).toHaveCount(0);
     await steps.getByRole('button', { name: 'Sector' }).click();
     await expect(
@@ -288,5 +287,7 @@ test('a module outside the plan shows a lock and its intro', async ({
         'other',
     ])
         await expect(page.getByTestId(`sector-${s}`)).toBeVisible();
-    await expect(page.getByText('Step 2 of 7')).toBeVisible();
+    await expect(
+        page.getByRole('navigation', { name: 'Step 2 of 3' }),
+    ).toBeVisible();
 });

@@ -2,7 +2,7 @@
 title: "Qu’est-ce que la WhatsApp Business API ?"
 seoTitle: "WhatsApp Business API : le guide complet"
 description: "Ce qu’est la WhatsApp Business API, à qui elle s’adresse, ce qu’elle permet et ce qu’elle coûte : Cloud API, prérequis, règles d’envoi et questions fréquentes."
-updated: 2026-12-04
+updated: 2026-12-24
 faq:
   - q: "La WhatsApp Business API est-elle gratuite ?"
     a: "Non. Meta facture les messages délivrés selon la catégorie et le pays du destinataire. Chaque numéro dispose de 1 000 messages de service gratuits par mois. La plateforme que vous utilisez a en plus son propre abonnement."
@@ -11,7 +11,7 @@ faq:
   - q: "À combien de personnes puis-je écrire ?"
     a: "Un nouveau portefeuille d’entreprise peut ouvrir des conversations avec 250 personnes uniques par période glissante de 24 heures. La vérification d’entreprise et des envois de bonne qualité relèvent cette limite par paliers à 2 000, 10 000, 100 000 puis sans limite. Les réponses aux clients qui vous ont écrit ne comptent pas."
   - q: "Puis-je garder mon numéro WhatsApp actuel ?"
-    a: "Oui, mais le compte de l’application WhatsApp doit être supprimé : un numéro ne peut pas être à la fois sur l’application et sur l’API. L’option de coexistence de Meta permet les deux dans certaines configurations ; vérifiez ses conditions en vigueur."
+    a: "Oui, mais un numéro ne fonctionne qu’à un seul endroit. Pour le connecter à Messora, supprimez d’abord le compte de ce numéro dans l’application WhatsApp de votre téléphone. Le numéro ne fonctionne alors plus dans l’application et vos anciennes discussions ne sont pas reprises. Si vous voulez garder l’application, utilisez un second numéro : une ligne fixe ou une nouvelle carte SIM suffit, il doit seulement pouvoir recevoir un SMS ou un appel. Utiliser le même numéro à la fois dans l’application et dans Messora n’est pas encore proposé."
   - q: "L’envoi de messages en masse sur la WhatsApp Business API est-il légal ?"
     a: "Vous pouvez écrire aux personnes qui ont donné leur accord, avec des modèles approuvés et un moyen simple de se désinscrire. Les règles de protection des données et de prospection du pays du destinataire s’appliquent en outre : dans l’UE, le RGPD et les règles nationales. Faites vérifier vos processus par un conseiller juridique."
 ---

@@ -364,7 +364,7 @@ func conflictingFields(conflicts map[string]any) []string {
 // contact.phone_changed names no number: the old and new one are in
 // contact_merge_snapshots.
 func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactID uuid.UUID, newPhone string) error {
-	e, ok := NormalizePhone(newPhone)
+	e, ok := PhoneIn(newPhone, s.country(ctx))
 	if !ok {
 		return apperr.Validation("phone", "Phone number is not valid.")
 	}

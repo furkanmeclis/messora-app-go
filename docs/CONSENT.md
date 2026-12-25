@@ -47,7 +47,9 @@ both —, resulting status, source, note, actor). Sources: `imported_from_phone`
 (a new contact from the address book or chats of a coexistence number: both
 categories start `opted_out`; contacts that exist keep theirs), `manual`, `bulk`,
 `api`, `import`, `keyword`, `meta_user_preferences`, `meta_error`,
-`automation`, `inbound`. Changes made in the panel or through the API are
+`automation`, `inbound`. A contact import can carry marketing consent in a
+column (yes/no in the panel's languages): "no" always counts, "yes" never
+overrules a refusal of the person. Changes made in the panel or through the API are
 also written to the audit log (`contact.opt_out`, `contact.opt_in`,
 `contact.consent`, `contact.bulk_opt_out` …). History:
 `GET /contacts/{id}/consent-events`.

@@ -15,8 +15,13 @@ import {
 } from '@/lib/server/session';
 import { serverConfig } from '@/lib/server/config';
 import { clearOAuthSignup, getOAuthSignup } from '@/lib/server/oauth';
-import { SIGNUP_EMAIL_COOKIE, signupEmail } from '@/lib/server/auth-context';
-import type { ActionResult, Me, Schemas } from '@/lib/types';
+import {
+    clearSignupCookies,
+    rememberSignup,
+    signupEmail,
+} from '@/lib/server/auth-context';
+import { landingPath } from '@/lib/server/landing';
+import type { ActionResult, Schemas } from '@/lib/types';
 import { getLocale, getT, LOCALE_COOKIE } from '@/i18n/server';
 import { isLocale } from '@/i18n/config';
 import {
@@ -71,7 +76,9 @@ export async function loginAction(
     }
     if (res.data.session) {
         await startSession(res.data.session, remember);
-        await land(res.data.session.session_token);
+        const to = await landingPath(res.data.session.session_token, next);
+        await clearSignupCookies();
+        redirect(to);
     }
     redirect(next);
 }
@@ -107,7 +114,12 @@ export async function verifyMfaAction(
         return res;
     }
     await startSession(res.data, await takeRememberChoice());
-    redirect(safeNext(field(form, 'next')));
+    const to = await landingPath(
+        res.data.session_token,
+        safeNext(field(form, 'next')),
+    );
+    await clearSignupCookies();
+    redirect(to);
 }
 
 export async function acceptInvitationAction(
@@ -131,8 +143,7 @@ export async function acceptInvitationAction(
     );
     if (!res.ok) return res;
     await startSession(res.data);
-    await land(res.data.session_token);
-    redirect('/');
+    redirect(await landingPath(res.data.session_token));
 }
 
 export async function forgotPasswordAction(
@@ -193,6 +204,8 @@ export async function signupAction(
     // The company's region: decides the currency and tax of billing.
     const country = field(form, 'country');
     if (country) body.country = country;
+    const timezone = field(form, 'timezone').slice(0, 64);
+    if (timezone) body.timezone = timezone;
     if (invite) body.referral_code = invite;
     // A sign-up that started with GitHub or Google (HttpOnly cookie).
     const oauth = await getOAuthSignup();
@@ -234,7 +247,10 @@ export async function signupAction(
         const res = await runAction(() => Promise.reject(err));
         if (res.ok) throw err;
         if (res.code === AUTH_ERROR_CODES.emailTaken) {
-            res.fieldErrors = { ...res.fieldErrors, email: res.message };
+            res.fieldErrors = {
+                ...res.fieldErrors,
+                email: t('auth.slug.taken'),
+            };
         }
         return res;
     }
@@ -242,12 +258,11 @@ export async function signupAction(
     if (invite) await clearInviteCookie();
     // The provider verified the address: sign in right away.
     if (!created.verification_required) redirect('/login?verified=1');
-    (await cookies()).set(SIGNUP_EMAIL_COOKIE, created.email || body.email, {
-        httpOnly: true,
-        secure: serverConfig().secureCookies,
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 60 * 60 * 24,
+    await rememberSignup({
+        email: created.email || body.email,
+        name: body.name,
+        company_name: body.company_name,
+        country: country,
     });
     redirect('/verify-email/sent');
 }
@@ -405,20 +420,4 @@ export async function setLocaleAction(form: FormData): Promise<void> {
         secure: serverConfig().secureCookies,
         maxAge: 60 * 60 * 24 * 365,
     });
-}
-
-/**
- * Sends a freshly signed-in user straight to where they may go. Users whose
- * role requires two-factor authentication they have not set up go directly
- * to enrolment: redirecting to a panel page that then redirects again
- * left the client router refetching an empty page in a loop.
- */
-async function land(token: string): Promise<void> {
-    let pending = false;
-    try {
-        pending = (await api<Me>('/me', { token })).data.mfa_required;
-    } catch {
-        // Unknown: the panel checks again on the next page.
-    }
-    if (pending) redirect('/account/security?enroll=1');
 }

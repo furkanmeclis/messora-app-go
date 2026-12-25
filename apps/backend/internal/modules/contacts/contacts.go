@@ -19,12 +19,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -91,6 +93,53 @@ func NormalizePhone(s string) (string, bool) {
 	d := strings.TrimPrefix(b.String(), "00") // international dialling prefix
 	out := "+" + d
 	return out, e164.MatchString(out)
+}
+
+// PhoneIn is NormalizePhone for a number as people write it at home:
+// "0532 555 01 01" and "532 555 01 01" of a company in Türkiye become
+// +90…. A number with + or 00, or one that already starts with the calling
+// code, is international; without a country only those are accepted.
+func PhoneIn(raw, country string) (string, bool) {
+	raw = strings.Join(strings.Fields(raw), " ")
+	var digits strings.Builder
+	for _, r := range raw {
+		if r >= '0' && r <= '9' {
+			digits.WriteRune(r)
+		}
+	}
+	d := digits.String()
+	national := false
+	switch {
+	case country == "", strings.HasPrefix(raw, "+"), strings.HasPrefix(d, "00"):
+	case strings.HasPrefix(d, "0"):
+		national = true
+	case len(d) <= 10:
+		// Too short to carry a calling code: spreadsheets drop the leading 0.
+		national = true
+	case country == "DE" && len(d) == 11 && d[0] == '1' && strings.ContainsRune("567", rune(d[1])):
+		national = true // a German mobile number without its 0
+	}
+	if !national {
+		return NormalizePhone(raw)
+	}
+	p, ok := sdk.PhoneE164(raw, country)
+	if !ok || !e164.MatchString(p) || (country == region.Turkey && !turkish.MatchString(p)) {
+		return "", false
+	}
+	return p, true
+}
+
+// turkish: a national number of Türkiye has ten digits.
+var turkish = regexp.MustCompile(`^\+90[2-5][0-9]{9}$`)
+
+// country is the company's region; "" when it is not known.
+func (s *Service) country(ctx context.Context) string {
+	c, err := s.q.GetTenantCountry(ctx)
+	if err != nil {
+		s.log.WarnContext(ctx, "contacts: company region not read", "error", err)
+		return ""
+	}
+	return c
 }
 
 // Fields are the editable contact fields; nil means "leave unchanged" on
@@ -171,9 +220,9 @@ func nullIfEmpty(p *string) *string {
 
 // Create adds a contact. A duplicate phone number is a conflict.
 func (s *Service) Create(ctx context.Context, phone string, f Fields, source string) (db.Contact, error) {
-	e, ok := NormalizePhone(phone)
+	e, ok := PhoneIn(phone, s.country(ctx))
 	if !ok {
-		return db.Contact{}, apperr.Validation("phone", "Phone number must be in international format, e.g. +905551112233.")
+		return db.Contact{}, apperr.Validation("phone", "This is not a valid phone number. For a number from another country, add its country code (+49…).")
 	}
 	if err := validateFields(&f); err != nil {
 		return db.Contact{}, err

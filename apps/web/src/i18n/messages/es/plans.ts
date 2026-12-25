@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Su plan, lo que incluye y cuánto de él usa el espacio de trabajo.',
     current: 'Plan actual',
     defaultPlan: 'Plan predeterminado',
-    trialUntil: 'Prueba hasta el {date}',
+    trialUntil:
+        'Su prueba termina el {date} (queda {count} día).|Su prueba termina el {date} (quedan {count} días).',
+    trialEnd:
+        'Sin un plan pagado, el espacio de trabajo pasa después a solo lectura: podrá seguir viendo y exportando sus datos, pero los envíos se detienen.',
     overridden: 'Límites personalizados',
     overriddenHint:
         'Messora ha establecido límites propios para este espacio de trabajo.',
@@ -73,6 +76,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Incluido',
     notIncluded: 'No incluido',
+    notInstalled: 'Incluido, aún sin instalar',
+    notActive: 'Incluido, ahora no activo',
     features: {
         custom_smtp: {
             name: 'Servidor SMTP propio',
@@ -173,7 +178,9 @@ const plans: Messages['plans'] = {
         button: 'Cambiar plan',
         title: 'Cambiar plan',
         description:
-            'Indíquenos qué plan desea. Messora se pondrá en contacto con usted y cambiará el plan; la facturación de autoservicio llegará más adelante.',
+            'Elija el plan que desea y Messora se pondrá en contacto con usted. Para cambiar sin esperar, compre el plan en la página Facturación.',
+        trial: 'La solicitud no cambia la fecha de fin de su prueba.',
+        billing: 'Ir a Facturación',
         plan: 'Plan',
         cycle: 'Facturación',
         message: 'Mensaje (opcional)',

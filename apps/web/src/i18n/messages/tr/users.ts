@@ -37,6 +37,8 @@ const users: Messages['users'] = {
         email: 'E-posta',
         role: 'Rol',
         send: 'Davet gönder',
+        openInvitations:
+            '{count} açık davet de bu sayıya dahildir.|{count} açık davet de bu sayıya dahildir.',
     },
     invitation: {
         invitedBy: 'Davet eden',
@@ -49,10 +51,10 @@ const users: Messages['users'] = {
     invitationRevoked: 'Davet iptal edildi.',
     roleSummary: {
         owner: 'Her şey: tema, sistem ayarları ve diğer sahipler dahil.',
-        admin: 'Çalışma alanını yönetir: kullanıcılar, kanallar, ayarlar ve tüm özellikler.',
+        admin: 'Çalışma alanının tamamını yönetir: kullanıcılar, kanallar, ayarlar, faturalama ve tüm özellikler.',
         manager:
-            'Mesajlaşmayı yönetir: kişiler, segmentler, kampanyalar, otomasyonlar ve gelen kutusu; şablonları kullanır ama oluşturamaz.',
-        agent: 'Gelen kutusunda müşterilere yanıt verir.',
+            'Mesajlaşmayı yönetir: tüm konuşmalar, kişiler, kampanyalar ve otomasyonlar; şablonları yönetici onayına gönderir. Kullanıcıları ve ayarları değiştiremez.',
+        agent: 'Yalnızca kendisine atanan ya da kimseye atanmamış konuşmaları görür ve yanıtlar.',
     },
     areas: {
         approvals: 'Onaylar',

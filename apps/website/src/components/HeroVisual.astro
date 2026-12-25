@@ -231,15 +231,13 @@ const list = [
     .hv-app { grid-template-columns: 52px minmax(0, 1fr); height: 440px; }
     .hv-list { display: none; }
     .hv-camp { left: 12px; bottom: -104px; width: 240px; }
-    .hv-ai { right: 10px; top: -22px; }
+    .hv-ai { display: none; } /* on a phone it reads as a chat button and covers the picture */
   }
   @media (max-width: 560px) {
     .hv { font-size: 12px; }
     .hv-app { grid-template-columns: minmax(0, 1fr); height: 420px; }
     .hv-rail, .owner, .win-pill { display: none; }
     .hv-camp { left: 8px; bottom: -132px; width: 220px; padding: 12px 14px; }
-    .hv-ai { right: 6px; top: -26px; padding: 9px 12px 9px 10px; }
-    .hv-ai small { display: none; }
     .m { max-width: 88%; }
   }
 </style>

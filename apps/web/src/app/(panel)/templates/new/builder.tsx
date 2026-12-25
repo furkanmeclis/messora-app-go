@@ -26,6 +26,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import {
     MediaLibraryPicker,
     type PickerOutcome,
@@ -45,8 +46,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
+import { templateLanguageOptions } from '@/lib/template-languages';
 import { variablesOf } from '@/lib/templates';
 import type { MediaAsset, Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -60,7 +62,7 @@ import {
     buildComponents,
     emptyCard,
     emptyDraft,
-    TEMPLATE_LANGUAGES,
+    templateName,
     nextVariable,
     validateDraft,
     type ButtonType,
@@ -241,6 +243,7 @@ export function TemplateBuilder({
 }) {
     const t = useT();
     const router = useRouter();
+    const locale = useLocale();
     const { guard } = useReauth();
     const [d, setD] = useState<Draft>(
         () =>
@@ -266,6 +269,10 @@ export function TemplateBuilder({
 
     const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
         setD((p) => ({ ...p, [k]: v }));
+    const languages = useMemo(
+        () => templateLanguageOptions(locale, d.language),
+        [locale, d.language],
+    );
     const components = useMemo(() => buildComponents(d), [d]);
     const headerVars = d.headerKind === 'TEXT' ? variablesOf(d.header) : [];
     const bodyVars = variablesOf(d.body);
@@ -273,6 +280,17 @@ export function TemplateBuilder({
     const marketingOnly = d.kind === 'carousel' || d.kind === 'lto';
     const bodyMax = d.kind === 'lto' ? LIMITS.ltoBody : LIMITS.body;
     const err = (k: string) => errors[k];
+    /** Checks a filled field when it is left. */
+    const check = (k: 'name' | 'body', value: string) => {
+        if (!value.trim()) return;
+        const found = validateDraft(t, d)[k];
+        setErrors((e) => {
+            const next = { ...e };
+            if (found) next[k] = found;
+            else delete next[k];
+            return next;
+        });
+    };
     const aria = (k: string) => ({
         id: `tpl-${k}`,
         'aria-invalid': errors[k] ? true : undefined,
@@ -610,13 +628,9 @@ export function TemplateBuilder({
                                     'templates.create.namePlaceholder',
                                 )}
                                 onChange={(e) =>
-                                    set(
-                                        'name',
-                                        e.target.value
-                                            .toLowerCase()
-                                            .replace(/[\s-]+/g, '_'),
-                                    )
+                                    set('name', templateName(e.target.value))
                                 }
+                                onBlur={() => check('name', d.name)}
                             />
                         </FieldRow>
                         <FieldRow
@@ -624,20 +638,14 @@ export function TemplateBuilder({
                             label={t('templates.create.language')}
                             error={err('language')}
                         >
-                            <Input
-                                {...aria('language')}
+                            <Combobox
+                                id="tpl-language"
+                                options={languages}
                                 value={d.language}
-                                list="tpl-languages"
-                                maxLength={15}
-                                onChange={(e) =>
-                                    set('language', e.target.value)
-                                }
+                                onValueChange={(v) => {
+                                    set('language', v);
+                                }}
                             />
-                            <datalist id="tpl-languages">
-                                {TEMPLATE_LANGUAGES.map((l) => (
-                                    <option key={l} value={l} />
-                                ))}
-                            </datalist>
                         </FieldRow>
                         {d.kind !== 'authentication' && (
                             <FieldRow
@@ -848,6 +856,7 @@ export function TemplateBuilder({
                                           )
                                 }
                                 onChange={(e) => set('body', e.target.value)}
+                                onBlur={() => check('body', d.body)}
                             />
                         </FieldRow>
                         <div className="flex flex-wrap items-center gap-2">

@@ -30,6 +30,8 @@ const nav = {
     recommendations: 'Suggestions',
     notificationFeed: 'Notification feed',
     toggleSidebar: 'Toggle sidebar',
+    skipToContent: 'Skip to content',
+    mainMenu: 'Main menu',
     finishSetup: 'Finish setting up {organization}',
     finishSetupHint: '{done} of {total} steps done.',
     resumeSetup: 'Resume setup',
