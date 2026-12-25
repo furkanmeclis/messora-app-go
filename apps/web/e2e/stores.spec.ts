@@ -252,7 +252,7 @@ test('the AI profile has a switch for the store', async ({ browser }) => {
     await page.getByLabel('WhatsApp number').click();
     await page.getByRole('option', { name: NUMBER, exact: false }).click();
     await page
-        .getByLabel('Instructions (system prompt)')
+        .getByLabel('Instructions', { exact: true })
         .fill('You are the assistant of a mug shop.');
     await page.getByTestId('ai-profile-save').click();
     await expect(page).toHaveURL(/\/ai-profiles\/[0-9a-f-]{36}$/);

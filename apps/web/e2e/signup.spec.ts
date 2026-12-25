@@ -171,12 +171,11 @@ test('a refused sign-up keeps what was typed, and a typo needs no new form', asy
         PERSON.password,
     );
     await expect(page.getByRole('checkbox')).toBeChecked();
-    // Without a connection the form stays, too.
+    // Without a connection the form stays, and is sent once it is back.
     await page.context().setOffline(true);
     await fill(`typo+${RUN}@example.com`);
     await expect(page.getByText(/No connection/)).toBeInViewport();
     await page.context().setOffline(false);
-    await page.getByRole('button', { name: 'Create account' }).click();
     await page.getByRole('link', { name: /Wrong address/ }).click();
     await expect(page.getByLabel('Full name')).toHaveValue(PERSON.name);
     await expect(page.getByLabel('Company name')).toHaveValue(COMPANY.name);

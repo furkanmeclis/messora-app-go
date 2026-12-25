@@ -172,8 +172,10 @@ test('the back button and the search ask before typed text is lost', async () =>
     await subject.fill('Half a request');
     const ask = page.getByRole('alertdialog');
     const stay = ask.getByRole('button', { name: 'Stay on this page' });
+    // page.goBack() would wait for a page that the question holds back.
+    const back = () => page.evaluate(() => window.history.back());
 
-    await page.goBack();
+    await back();
     await stay.click();
     await expect(page).toHaveURL(/\/support\/new$/);
     await expect(subject).toHaveValue('Half a request');
@@ -187,7 +189,7 @@ test('the back button and the search ask before typed text is lost', async () =>
     await stay.click();
     await expect(subject).toHaveValue('Half a request');
 
-    await page.goBack();
+    await back();
     await ask.getByRole('button', { name: /Leave/ }).click();
     await expect(page).toHaveURL(/\/support$/);
 });

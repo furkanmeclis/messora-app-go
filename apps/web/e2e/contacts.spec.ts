@@ -117,7 +117,8 @@ test('a manager adds a contact', async () => {
 
 test('the contact is edited, tagged, noted and opted out', async () => {
     await page.goto(contactUrl);
-    await page.getByText('Variables 1–5 fill').click();
+    // Folded until one is filled.
+    await page.locator('summary', { hasText: 'Variables' }).click();
     await page.getByLabel('Variable 1').fill('Gold');
     const tags = page.getByRole('combobox', { name: 'Tags' });
     await tags.fill('vip');
