@@ -20,6 +20,9 @@ Reviewers of the first round: support agent (desktop), support agent (phone), ma
 | A quick reply with an unfilled `{{…}}` reaches the customer | 4 | B | Refused when saving and when sending |
 | Saving or sending offline, or after the session ended, destroys the text | 1 | B | The form stays and the save waits for the connection or the new sign-in |
 | Inbox crashes after quick clicking | 2 | B | Short waits and retries instead of an error page |
+| *Second round:* an answer that failed to arrive still takes the customer off the waiting list | 1 | B | They stay on it until something reaches them |
+| *Second round:* typing right after a click on "Note" triggers shortcuts; `/ödeme` inserts another ready answer | 1 | B | The box has the cursor; the exact shortcut comes first |
+| *Second round:* on a phone, Back leaves search and notifications open; after a hand-over it leads to "not found" | 1 | S | Back closes them; the list takes the place of the chat given away |
 | Home counts "1 thing" while more is waiting, and leads nowhere | 5 | S | One row that opens exactly those chats |
 | Template bubbles cut off; newest message out of view | 4 | S | Bubbles fit; one's own message is followed |
 | Search misses closed chats, spaces in numbers and the last digits | 5 | S | All three are found; a hit opens at the message |
@@ -47,6 +50,9 @@ Reviewers of the first round: support agent (desktop), support agent (phone), ma
 | Two sets of numbers for one campaign | 3 | S | One definition everywhere, the home included |
 | Unknown cost shown as "0 USD" | 3 | B | "Unknown" or "at least …" |
 | Unclear who is written to without a permission | 2 | S | One wording at every step, with the number of people |
+| *Second round, caused by our own first repair:* a new start time alone was not saved, without a word | 1 | B | Saved; a refusal closes the dialog and shows its reason |
+| *Second round:* no way to pick who read but did not answer | 1 | S | Filter and button "Read, no reply" |
+| *Second round:* remaining time ignores people Meta put off until tomorrow; two failure counts | 1 | S | They are told apart |
 | Failures only as codes | 2 | S | Reasons with count and advice |
 | No way back from "scheduled" but cancelling | 1 | S | "Back to draft" |
 | Leaving a filled-in form asks nothing | 3 | S | Asks |
