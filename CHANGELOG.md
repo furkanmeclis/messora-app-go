@@ -29,6 +29,13 @@ All notable changes to this project are documented here. The format follows
   also in German, French, Italian and Spanish (docs/EMAIL.md,
   docs/NOTIFICATIONS.md). The welcome e-mail says where customers' messages
   arrive, and the invitation says what the role may do.
+- **Everyday screens, reviewed and repaired** (docs/reviews/2026-12-daily-work.md):
+  agents take, hand over and close the conversations they see
+  (`conversations.assign`), the inbox shows who waits longest and who wrote
+  each message, contacts and tags can be merged, an import is checked before
+  it starts and its skipped rows can be downloaded, search ignores capitals
+  and accents, a planned campaign shows what goes to whom and keeps a changed
+  time, and an automation's history shows whether the message arrived.
 - **AI lookups** (docs/AI.md "Lookups"): while the AI answers a customer it can
   call read-only tools that modules register. At most four rounds and eight
   calls a turn; every round has its own usage row and credits; the timeline
@@ -172,6 +179,15 @@ All notable changes to this project are documented here. The format follows
 - `PlatformAttention.kind` (`GET /platform/overview`) gains `my_tickets`
   (open tickets assigned to the signed-in admin) and `mobile_errors` (open
   mobile app issues).
+- **Automations**: the run history tells where a run's messages stand now and
+  marks runs whose message was not delivered (`message` of a run step,
+  `undelivered` of a run). New ready automation "Answer outside working hours"
+  (`automation-outside-hours`). Finished runs that only checked a condition no
+  longer use up the waiting time per contact. `PATCH /automations/{id}` takes
+  `base_name` and `base_description`: 409 `AUTOMATION_CHANGED` when they were
+  changed meanwhile. The editor saves with Ctrl/Cmd+S.
+- **Templates**: `POST /templates` refuses a name that exists in the language
+  already (before, that template was replaced in the list).
 
 ### Fixed
 

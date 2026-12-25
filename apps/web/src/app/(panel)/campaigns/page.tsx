@@ -23,7 +23,7 @@ export default async function CampaignsPage({
     const me = await requirePermission('campaigns.read');
     const sp = await searchParams;
     const status = CAMPAIGN_STATUSES.find((s) => s === sp.status) ?? '';
-    const q = new URLSearchParams({ limit: '25' });
+    const q = new URLSearchParams({ limit: '25', sort: 'activity' });
     if (status) q.set('status', status);
     const [list, t] = await Promise.all([
         api<Campaign[]>(`/campaigns?${q}`),

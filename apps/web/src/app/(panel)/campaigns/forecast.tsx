@@ -7,10 +7,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT } from '@/i18n/client';
 import { assumedLimit } from '@/i18n/meta-terms';
-import type { Translate } from '@/i18n/translate';
 import type { ActionResult, Schemas, Template } from '@/lib/types';
 import { forecastAction, type CampaignForecast } from './analytics-actions';
 import { SourceBadge } from './[id]/analysis';
+import { costText, formatDuration, formatRate } from './campaign-ui';
 
 /** The quick reply button texts of a template (keys of a reaction map). */
 export function quickRepliesOf(t: Template): string[] {
@@ -26,41 +26,21 @@ export function quickRepliesOf(t: Template): string[] {
     return out;
 }
 
-function duration(t: Translate, sec: number): string {
-    const d = Math.floor(sec / 86400);
-    const h = Math.floor((sec % 86400) / 3600);
-    const m = Math.ceil((sec % 3600) / 60);
-    if (d > 0) return t('common.duration.daysHours', { d, h });
-    if (h > 0) return t('common.duration.hoursMinutes', { h, m });
-    return sec < 60
-        ? t('common.duration.seconds', { n: Math.max(1, Math.round(sec)) })
-        : t('common.duration.minutes', { n: m });
-}
+type ForecastInput = Schemas['CampaignForecastRequest'];
+type ForecastResult = ActionResult<CampaignForecast> | undefined;
 
-/**
- * The review step's pre-launch analysis: eligible audience, duration and
- * finish with the number's real capacity and the messaging limit, the Meta
- * cost from the rate card and, only with enough history, expected rates.
- */
-export function ForecastPanel({
-    input,
-}: {
-    input: Schemas['CampaignForecastRequest'];
-}) {
-    const t = useT();
-    const { number: n, percent: pct } = useNumbers();
-    const formatDateTime = useFormatDateTime();
-    const key = JSON.stringify(input);
+/** The forecast of a campaign that has not started; null = none wanted. */
+export function useForecast(input: ForecastInput | null): ForecastResult {
+    const key = input ? JSON.stringify(input) : '';
     const [result, setResult] = useState<{
         key: string;
         r: ActionResult<CampaignForecast>;
     } | null>(null);
     useEffect(() => {
+        if (!key) return;
         let cancelled = false;
         const id = setTimeout(() => {
-            forecastAction(
-                JSON.parse(key) as Schemas['CampaignForecastRequest'],
-            ).then((r) => {
+            forecastAction(JSON.parse(key) as ForecastInput).then((r) => {
                 if (!cancelled) setResult({ key, r });
             });
         }, 300);
@@ -69,7 +49,69 @@ export function ForecastPanel({
             clearTimeout(id);
         };
     }, [key]);
-    const r = result?.key === key ? result.r : undefined;
+    return key && result?.key === key ? result.r : undefined;
+}
+
+/** What starting or scheduling means: how many people, at what cost. */
+export function StartFacts({ result }: { result: ForecastResult }) {
+    const t = useT();
+    const numbers = useNumbers();
+    const f = result?.ok ? result.data : null;
+    const none = result ? t('campaigns.wizard.facts.unavailable') : <Spinner />;
+    return (
+        <dl
+            className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border p-3 text-sm"
+            data-testid="start-facts"
+        >
+            <dt className="text-muted-foreground">
+                {t('campaigns.wizard.facts.recipients')}
+            </dt>
+            <dd className="font-medium tabular-nums">
+                {f ? numbers.number(f.eligible) : none}
+            </dd>
+            <dt className="text-muted-foreground">
+                {t('analytics.forecast.cost')}
+            </dt>
+            <dd className="font-medium tabular-nums">
+                {f ? <ForecastCost cost={f.cost} /> : none}
+            </dd>
+        </dl>
+    );
+}
+
+/** The estimated cost and how many recipients have no price. */
+function ForecastCost({ cost }: { cost: CampaignForecast['cost'] }) {
+    const t = useT();
+    const numbers = useNumbers();
+    return (
+        <>
+            {costText(t, numbers, {
+                amount: cost.amount,
+                currency: cost.currency,
+                priced: cost.priced + cost.free,
+                unpriced: cost.not_in_rate_card,
+            })}
+            {cost.not_in_rate_card > 0 && (
+                <span className="block text-xs font-normal text-amber-600 dark:text-amber-400">
+                    {t('analytics.forecast.notInRateCard', {
+                        count: cost.not_in_rate_card,
+                    })}
+                </span>
+            )}
+        </>
+    );
+}
+
+/**
+ * The review step's pre-launch analysis: eligible audience, duration and
+ * finish with the number's real capacity and the messaging limit, the Meta
+ * cost from the rate card and, only with enough history, expected rates.
+ */
+export function ForecastPanel({ result: r }: { result: ForecastResult }) {
+    const t = useT();
+    const numbers = useNumbers();
+    const { number: n, percent: pct } = numbers;
+    const formatDateTime = useFormatDateTime();
     if (!r) {
         return (
             <p
@@ -131,7 +173,7 @@ export function ForecastPanel({
                         ) : (
                             <>
                                 <span className="text-lg font-semibold">
-                                    {duration(t, f.duration_seconds)}
+                                    {formatDuration(t, f.duration_seconds)}
                                 </span>
                                 {f.finish_at && (
                                     <span className="ml-2 text-muted-foreground">
@@ -143,10 +185,15 @@ export function ForecastPanel({
                         )}
                         <p className="text-xs text-muted-foreground">
                             {t('analytics.forecast.sharePerSecond', {
-                                rate: n(f.capacity.share_mps, 1),
-                                capacity: n(
+                                rate: formatRate(
+                                    t,
+                                    numbers,
+                                    f.capacity.share_mps,
+                                ),
+                                capacity: formatRate(
+                                    t,
+                                    numbers,
                                     f.capacity.campaign_capacity_mps,
-                                    1,
                                 ),
                             })}
                             {f.capacity.others.length > 0 &&
@@ -194,15 +241,8 @@ export function ForecastPanel({
                     </dt>
                     <dd data-testid="forecast-cost">
                         <span className="text-lg font-semibold tabular-nums">
-                            {n(Number(f.cost.amount), 4)} {f.cost.currency}
+                            <ForecastCost cost={f.cost} />
                         </span>
-                        {f.cost.not_in_rate_card > 0 && (
-                            <p className="text-xs text-amber-600 dark:text-amber-400">
-                                {t('analytics.forecast.notInRateCard', {
-                                    count: n(f.cost.not_in_rate_card),
-                                })}
-                            </p>
-                        )}
                         {f.cost.free > 0 && (
                             <p className="text-xs text-muted-foreground">
                                 {t('analytics.forecast.free', {

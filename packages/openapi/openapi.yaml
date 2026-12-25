@@ -4802,7 +4802,7 @@ paths:
         `page` for numbered pages (then `meta.total` is set).
       security: [{ session: [contacts.read] }, { apiKey: [contacts.read] }]
       parameters:
-        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Name, phone, e-mail or WhatsApp username (with or without \"@\") contains" }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Name, phone, e-mail or WhatsApp username (with or without \"@\") contains; upper and lower case and accents do not matter, and a phone number may be written with spaces or the national 0" }
         - { name: tag_id, in: query, schema: { type: string, format: uuid } }
         - { name: group_id, in: query, schema: { type: string, format: uuid } }
         - { name: segment_id, in: query, schema: { type: string, format: uuid } }
@@ -4817,6 +4817,7 @@ paths:
           in: query
           description: "true: contacts whose profile the AI built from an unknown number (profile_status collecting or complete)."
           schema: { type: boolean }
+        - { name: import_id, in: query, schema: { type: string, format: uuid }, description: "Only the contacts this import added." }
         - { name: sort, in: query, schema: { $ref: "#/components/schemas/ContactSort" } }
         - name: page
           in: query
@@ -4841,7 +4842,8 @@ paths:
       tags: [contacts]
       summary: Add a contact
       description: >-
-        Adds a contact by phone number (international format; it is normalised to E.164). Tags
+        Adds a contact by phone number. The number is normalised to E.164: write it in
+        international format, or as it is dialled in the workspace's country. Tags
         given by name are created when they do not exist. A phone number that already exists
         answers 409.
       security: [{ session: [contacts.create] }, { apiKey: [contacts.create] }]
@@ -4902,6 +4904,9 @@ paths:
         Targets either the given ids or every contact matching a filter
         (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and
         consent actions need contacts.update; delete needs contacts.delete.
+        `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a
+        category, or stopped marketing in WhatsApp, are left as they are and counted in
+        `skipped_opted_out`.
       security: [{ session: [contacts.update] }, { session: [contacts.delete] }, { apiKey: [contacts.update] }]
       requestBody:
         required: true
@@ -5010,7 +5015,8 @@ paths:
       summary: Edit a contact; an empty string clears an optional field
       description: >-
         Changes the given fields only. An empty string clears an optional field; `tags` and
-        `group_ids`, when given, replace the current lists.
+        `group_ids`, when given, replace the current lists. A new `phone` corrects the number and
+        keeps consent and history; a number another contact has answers 409 `CONTACT_EXISTS`.
       security: [{ session: [contacts.update] }, { apiKey: [contacts.update] }]
       parameters:
         - { $ref: "#/components/parameters/ContactId" }
@@ -5028,6 +5034,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -5186,6 +5193,37 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         default: { $ref: "#/components/responses/Error" }
 
+  /contacts/{contactId}/merge:
+    post:
+      operationId: mergeContact
+      tags: [contacts]
+      summary: Merge another contact into this one
+      description: >-
+        Folds `contact_id` into the contact of the path, which is kept: messages, conversations,
+        tags, groups, notes and consent history move to it, empty fields are filled, and the most
+        restrictive consent wins. The other contact is deleted; this cannot be undone. Needs
+        contacts.update and contacts.delete. Audited (`contact.merged`) with ids and field names.
+      security: [{ session: [contacts.update, contacts.delete] }]
+      parameters:
+        - { $ref: "#/components/parameters/ContactId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MergeContactRequest" }
+      responses:
+        "200":
+          description: The kept contact
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
   /contact-identity-conflicts/{conflictId}/merge:
     post:
       operationId: mergeContactIdentityConflict
@@ -5236,8 +5274,8 @@ paths:
       summary: Download matching contacts as CSV or Excel
       description: >-
         Streams every contact matching the filters (the same filters as GET /contacts) as a CSV
-        file (UTF-8 with a header row) or an Excel workbook. Large exports are streamed, not
-        buffered.
+        file (UTF-8 with a header row) or an Excel workbook. Large exports
+        are streamed, not buffered.
       security: [{ session: [contacts.export] }, { apiKey: [contacts.export] }]
       parameters:
         - { name: format, in: query, schema: { type: string, enum: [csv, xlsx], default: csv } }
@@ -5246,6 +5284,15 @@ paths:
         - { name: service_consent, in: query, schema: { $ref: "#/components/schemas/ConsentStatus" } }
         - { name: reachability, in: query, schema: { $ref: "#/components/schemas/Reachability" } }
         - { name: ai_profile, in: query, description: "true: contacts whose profile the AI built from an unknown number.", schema: { type: boolean } }
+        - { name: import_id, in: query, schema: { type: string, format: uuid }, description: "Only the contacts this import added." }
+        - name: lang
+          in: query
+          description: >-
+            A file for people: headers and values in this language, dates in the member's time zone
+            (date cells in a workbook), and further columns for the source, the groups and every custom
+            field. CSV has a byte order mark and, except in English, semicolons between the cells.
+            Without it the file has the technical field names and values. The import recognises the headers of either.
+          schema: { type: string, enum: [tr, en, de, fr, it, es] }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: tag_id, in: query, schema: { type: string, format: uuid } }
         - { name: group_id, in: query, schema: { type: string, format: uuid } }
@@ -5345,6 +5392,37 @@ paths:
               schema: { $ref: "#/components/schemas/ContactImportResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /contact-imports/{importId}/check:
+    post:
+      operationId: checkContactImport
+      x-messora-read-only: allow
+      tags: [contacts]
+      summary: Try a column mapping without importing anything
+      description: >-
+        Reads the whole file with the given mapping and says how many rows would add a contact,
+        meet an existing one, repeat a number of the file or fail, with up to five faulty rows and
+        up to 100 of the rows that meet a contact or repeat a number. Nothing is changed.
+      security: [{ session: [contacts.import] }]
+      parameters:
+        - { $ref: "#/components/parameters/ImportId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StartContactImportRequest" }
+      responses:
+        "200":
+          description: What the import would do
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactImportCheckResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
   /contact-imports/{importId}/cancel:
     post:
       operationId: cancelContactImport
@@ -5368,6 +5446,10 @@ paths:
       x-mobile: true
       tags: [contacts]
       summary: Rows that could not be imported, with the reason, as CSV
+      description: >-
+        The faulty rows with the file's own columns and values, a first column with the line and a
+        last column with the reason, in the language of whoever started the import. The file can be
+        corrected and imported again; the two extra columns are not mapped by default.
       security: [{ session: [contacts.import] }]
       parameters:
         - { $ref: "#/components/parameters/ImportId" }
@@ -5377,6 +5459,28 @@ paths:
           content:
             text/csv:
               schema: { type: string }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contact-imports/{importId}/skipped:
+    get:
+      operationId: getContactImportSkipped
+      tags: [contacts]
+      summary: Rows an import skipped, with the reason, as CSV
+      description: >-
+        The rows left out because their phone number is already stored (with the name it is stored
+        under) or repeats an earlier row of the file, in the form of the error report.
+      security: [{ session: [contacts.import, contacts.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ImportId" }
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
   /tags:
@@ -5403,6 +5507,9 @@ paths:
       x-mobile: true
       tags: [contacts]
       summary: Create a tag (returns the existing one for a duplicate name)
+      description: >-
+        A name that differs from an existing tag's only in upper and lower case or accents returns
+        that tag.
       security: [{ session: [contacts.update] }]
       requestBody:
         required: true
@@ -5415,6 +5522,36 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TagResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tags/{tagId}/merge:
+    post:
+      operationId: mergeTag
+      tags: [contacts]
+      summary: Merge a tag into another one
+      description: >-
+        Moves the tag's contacts to `into_tag_id` and deletes the tag. Segments, automations,
+        campaign audiences and department rules that name it use the other tag from then on.
+        This cannot be undone. Audited.
+      security: [{ session: [contacts.update] }]
+      parameters:
+        - { $ref: "#/components/parameters/TagId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MergeTagRequest" }
+      responses:
+        "200":
+          description: The tag that is left
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         default: { $ref: "#/components/responses/Error" }
 
   /tags/{tagId}/insights:
@@ -5836,6 +5973,12 @@ paths:
       security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/CampaignStatus" } }
+        - name: sort
+          in: query
+          description: >-
+            created (default): newest first. activity: campaigns that are sending or paused first, then by when
+            they finished, else started, else were created. Keep it the same while paging.
+          schema: { type: string, enum: [created, activity], default: created }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -6069,6 +6212,12 @@ paths:
               additionalProperties: false
               properties:
                 scheduled_at: { type: string, format: date-time }
+                unchanged_since:
+                  type: string
+                  format: date-time
+                  description: >-
+                    The campaign's `updated_at` as the caller saw it. If the campaign changed
+                    since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
             example: { "scheduled_at": "2026-11-26T07:00:00Z" }
       responses:
         "200":
@@ -6170,6 +6319,56 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/{campaignId}/unschedule:
+    post:
+      operationId: unscheduleCampaign
+      x-messora-read-only: allow
+      tags: [campaigns]
+      summary: Take a scheduled campaign back to draft
+      description: >-
+        The campaign is not sent at its scheduled time and becomes a draft again: it can be edited, scheduled
+        again or started. Only for campaigns in status `scheduled` (409 otherwise).
+      security: [{ session: [campaigns.pause] }, { apiKey: [campaigns.pause] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      responses:
+        "200":
+          description: Campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/{campaignId}/failures:
+    get:
+      operationId: listCampaignFailures
+      tags: [campaigns]
+      summary: Why recipients did not get the message, by reason
+      description: >-
+        The recipients whose message failed (the a_failed counter), counted by Meta's error code, most frequent
+        first; at most 20 reasons.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      responses:
+        "200":
+          description: Failure reasons
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignFailureListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -6328,8 +6527,8 @@ paths:
       summary: The recipients table (filters, sorting, pages, total)
       description: >-
         Statuses are combined with OR (sent, delivered, read, failed, pending,
-        unknown, blocked, cancelled, rejected, replied, positive, negative,
-        neutral, opted_out and every unreached class); the other filters with
+        unknown, blocked, cancelled, rejected, replied, read_no_reply (read, but no
+        answer and no opt-out), positive, negative, neutral, opted_out and every unreached class); the other filters with
         AND. Offset paging (`offset`, `limit` up to 200, default 50) with the
         matching total in meta.total; `sort` is created (default, newest
         first), name, phone, sent_at, delivered_at, read_at, replied_at or
@@ -6681,7 +6880,8 @@ paths:
       description: >-
         Conversations the caller may see, most recent activity first. Filter by status, assignee
         (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search.
-        Paged with `cursor`.
+        A thread that only holds campaign messages is listed once the customer answers; `q`, `contact_id`
+        and `window: closed` find it before that. Paged with `cursor`.
       security:
         - { session: [conversations.read] }
         - { session: [conversations.read_all] }
@@ -6694,6 +6894,12 @@ paths:
           description: "`me`, `unassigned` or a user ID."
           schema: { type: string, maxLength: 36 }
         - { name: unread, in: query, schema: { type: boolean }, description: Only conversations with unread customer messages. }
+        - name: waiting
+          in: query
+          description: >-
+            Only open conversations waiting for an answer (the last message is the customer's), the
+            longest wait first instead of the most recent activity.
+          schema: { type: boolean }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
         - { name: contact_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations with this contact. }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
@@ -6726,6 +6932,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/assignees:
+    get:
+      operationId: listConversationAssignees
+      tags: [conversations]
+      summary: Who a conversation can be given to
+      description: >-
+        The active members who can read conversations, by name, with their status and how many open
+        conversations they have (and how many of those wait for an answer): who to hand a conversation
+        to, and who already has too much.
+      security: [{ session: [conversations.reply] }]
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationAssigneeListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
@@ -8065,7 +8292,10 @@ paths:
       x-mobile: true
       tags: [automations]
       summary: Edit or enable/disable an automation
-      description: Changing the trigger or steps cancels runs that are still in progress.
+      description: >-
+        Only the fields sent are changed. Changing the trigger or steps cancels
+        runs that are still in progress. Send `version` to refuse the change
+        when somebody saved a newer flow meanwhile.
       security: [{ session: [automations.manage] }]
       parameters:
         - { $ref: "#/components/parameters/AutomationId" }
@@ -20107,6 +20337,7 @@ components:
         service_consent: { $ref: "#/components/schemas/ConsentStatus" }
         reachability: { $ref: "#/components/schemas/Reachability" }
         ai_profile: { type: boolean, description: "true: contacts whose profile the AI built from an unknown number." }
+        import_id: { type: string, format: uuid, description: Only the contacts this import added. }
     ContactBulkRequest:
       example:
         action: add_tag
@@ -20129,6 +20360,8 @@ components:
         tag_id: { type: string, format: uuid }
         tag_name: { type: string, minLength: 1, maxLength: 50, description: "For add_tag: creates the tag when it does not exist." }
         group_id: { type: string, format: uuid }
+        note: { type: string, maxLength: 500, description: "For opt_in and opt_out: the reason, kept in each contact's consent history." }
+        category: { type: string, enum: [marketing, service, all], description: "For opt_in and opt_out: the messages the consent is for; all when left out." }
     ContactBulkResult:
       example:
         matched: 120
@@ -20138,6 +20371,17 @@ components:
       properties:
         matched: { type: integer, format: int64, description: Contacts selected. }
         affected: { type: integer, format: int64, description: Contacts actually changed. }
+        skipped_opted_out: { type: integer, format: int64, description: "opt_in only: contacts left as they are because they refused messages." }
+        skipped_contacts:
+          type: array
+          maxItems: 100
+          description: "opt_in only: those contacts by name, at most 100 (needs contacts.read)."
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string, description: "Saved name, WhatsApp profile name or phone number; may be empty." }
     ContactBulkResponse:
       type: object
       required: [data, meta]
@@ -20803,12 +21047,12 @@ components:
         campaign_read_rate:
           $ref: "#/components/schemas/OpsMetric"
           description: >-
-            Share of campaign messages sent in the period that were read, in
-            basis points (0–10000). Left out, with campaign_sent, when no
+            Share of the delivered campaign messages of the period that were
+            read, in basis points (0–10000). Left out, with campaign_sent, when no
             campaign message was sent in either period. With campaigns.read.
         campaign_sent:
           $ref: "#/components/schemas/OpsMetric"
-          description: Campaign messages sent in the period (the base of the read rate). With campaigns.read.
+          description: Campaign messages sent in the period . With campaigns.read.
         ai_only:
           $ref: "#/components/schemas/OpsMetric"
           description: >-
@@ -21099,7 +21343,7 @@ components:
           description: Campaign messages sent.
         campaign_read_rate:
           $ref: "#/components/schemas/OpsDashboardMetric"
-          description: Share of the campaign messages sent that were read, in basis points (0–10000).
+          description: Share of the delivered campaign messages that were read, in basis points (0–10000).
 
     OpsDashboardDay:
       type: object
@@ -21124,11 +21368,12 @@ components:
 
     OpsDashboardCampaign:
       type: object
-      required: [id, name, sent, read]
+      required: [id, name, sent, delivered, read]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         sent: { type: integer, format: int64, description: Messages sent in the range. }
+        delivered: { type: integer, format: int64, description: Those of them that arrived (the base of the read rate). }
         read: { type: integer, format: int64, description: Those of them that were read. }
 
     OpsDashboardPerson:
@@ -21825,7 +22070,7 @@ components:
         id: { type: string, format: uuid }
         shortcut: { type: string, description: "Typed after \"/\" in the composer; unique in the workspace, case-insensitive." }
         title: { type: string }
-        body: { type: string, description: "The reply text; may hold {{contact.name}} and {{agent.name}}." }
+        body: { type: string, description: "The reply text; may hold {{contact.name}} and {{agent.name}} (other placeholders are refused)." }
         media_asset_id: { type: [string, "null"], format: uuid, description: A media library file sent with the reply. }
         created_by: { type: [string, "null"], format: uuid }
         created_at: { type: string, format: date-time }
@@ -24291,6 +24536,18 @@ components:
       minProperties: 1
       allOf:
         - { $ref: "#/components/schemas/ContactFields" }
+        - type: object
+          properties:
+            phone: { type: string, minLength: 7, maxLength: 24, description: The corrected phone number. }
+
+    MergeContactRequest:
+      example:
+        contact_id: 019a8c2e-4f1b-7a18-9c3d-5e7a10000018
+      type: object
+      additionalProperties: false
+      required: [contact_id]
+      properties:
+        contact_id: { type: string, format: uuid, description: The contact that is merged and deleted. }
 
     ConsentRequest:
       example:
@@ -24584,6 +24841,15 @@ components:
         name: { type: string, minLength: 1, maxLength: 60 }
         color: { type: string, pattern: "^[a-z]{3,12}$" }
 
+    MergeTagRequest:
+      example:
+        into_tag_id: 019a8c2e-4f1b-7a18-9c3d-5e7a10000018
+      type: object
+      additionalProperties: false
+      required: [into_tag_id]
+      properties:
+        into_tag_id: { type: string, format: uuid, description: The tag that is kept. }
+
     Group:
       example:
         id: 019a8c2e-4f1b-7a0d-9c3d-5e7a1000000d
@@ -24637,12 +24903,18 @@ components:
         A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name,
         phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad
-        (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group.
+        (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group,
+        marketing_consent, service_consent (a contact opted out of everything counts as opted_out in
+        both) and attr:<key> (a custom attribute, a text field; key up to 60 characters).
         Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set,
         is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and
         came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any,
-        has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and
-        "has_none" take a list; is_set, is_not_set, is_true and is_false take no value.
+        has_none (tag names), is_set, is_not_set (any tag at all); group in_group, not_in_group (a
+        group id); marketing_consent and service_consent allowed, not_allowed (whether the person may
+        get such messages; for marketing a stop in WhatsApp counts too), eq, neq, in, not_in (consent
+        statuses). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true,
+        is_false, allowed and not_allowed take no value. Text and tag names match without regard to
+        upper and lower case or accents.
       additionalProperties: true
 
     Segment:
@@ -24727,10 +24999,72 @@ components:
         skipped_count: { type: integer, format: int64 }
         failed_count: { type: integer, format: int64 }
         has_error_report: { type: boolean }
+        has_skipped_report: { type: boolean, description: "Skipped rows can be downloaded with their reasons." }
         last_error: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
         started_at: { type: [string, "null"], format: date-time }
         finished_at: { type: [string, "null"], format: date-time }
+
+    ContactImportCheck:
+      example:
+        new: 118
+        existing: 7
+        duplicates: 2
+        faulty: 3
+        examples:
+          - { line: 14, reason: phone number is missing }
+        different_names: 1
+        existing_rows:
+          - { line: 9, phone: "+905324100137", name: Ayşe Yılmaz, contact_id: 019a8c2e-4f1b-7a09-9c3d-5e7a10000009, stored_name: İrem Şimşek, different: true }
+        repeated_rows:
+          - { line: 21, phone: "+905324100002", name: Selin Ak, first_line: 4 }
+      type: object
+      required: [new, existing, duplicates, faulty, examples, different_names, existing_rows, repeated_rows]
+      properties:
+        new: { type: integer, format: int64, description: Rows that would add a contact. }
+        existing: { type: integer, format: int64, description: "Rows whose contact exists already (left unchanged or updated, by duplicate_policy)." }
+        duplicates: { type: integer, format: int64, description: Rows repeating a phone number of an earlier row. }
+        faulty: { type: integer, format: int64, description: Rows that cannot be imported. }
+        examples:
+          type: array
+          description: The first faulty rows, at most five.
+          items:
+            type: object
+            required: [line, reason]
+            properties:
+              line: { type: integer, format: int64, description: "Line in the file, the header being 1." }
+              reason: { type: string }
+        different_names: { type: integer, format: int64, description: Rows whose existing contact has another name than the file. }
+        existing_rows:
+          type: array
+          maxItems: 100
+          description: Rows that meet an existing contact, those with another name first, at most 100.
+          items:
+            type: object
+            required: [line, phone, name, contact_id, stored_name, different]
+            properties:
+              line: { type: integer, format: int64 }
+              phone: { type: string }
+              name: { type: string, description: "Name in the file; empty when it has none." }
+              contact_id: { type: string, format: uuid }
+              stored_name: { type: string, description: "Name of the contact, or its WhatsApp profile name. Empty when it has none, and without contacts.read." }
+              different: { type: boolean, description: The two names differ in more than capitals and accents. }
+        repeated_rows:
+          type: array
+          maxItems: 100
+          description: Rows that repeat the phone number of an earlier row, at most 100.
+          items:
+            type: object
+            required: [line, phone, name, first_line]
+            properties:
+              line: { type: integer, format: int64 }
+              phone: { type: string }
+              name: { type: string }
+              first_line: { type: integer, format: int64, description: The earlier row. }
+    ContactImportCheckResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ContactImportCheck" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     StartContactImportRequest:
       type: object
@@ -24890,6 +25224,9 @@ components:
         type: { type: string }
         body: { type: string }
         status: { type: string }
+        source: { type: string, description: "What created an outbound message, as in Message.source." }
+        sent_by: { type: [string, "null"], description: "Who sent it, as in Message.sent_by." }
+        author: { $ref: "#/components/schemas/UserRef" }
     Conversation:
       example:
         id: 019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e
@@ -24902,6 +25239,7 @@ components:
         unread_count: 2
         last_message_at: "2026-11-25T08:41:00Z"
         last_inbound_at: "2026-11-25T08:41:00Z"
+        waiting_since: "2026-11-25T08:41:00Z"
         window_open: true
         window_expires_at: "2026-11-26T08:41:00Z"
         last_message: {direction: inbound, type: text, body: 'Siparişim ne zaman gelir?',
@@ -24930,6 +25268,12 @@ components:
         unread_count: { type: integer, format: int32 }
         last_message_at: { type: string, format: date-time }
         last_inbound_at: { type: [string, "null"], format: date-time, description: Last customer message that opened the 24-hour window. }
+        waiting_since:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the customer's first unanswered message came in; null when the last message is ours or
+            the conversation is closed.
         window_open: { type: boolean, description: Free-form messages can be sent now. }
         window_expires_at: { type: [string, "null"], format: date-time }
         last_message:
@@ -24963,6 +25307,27 @@ components:
           description: >-
             What the caller may do (Departments mode only): `read_only` after the conversation was
             transferred away from the caller's department (replies and changes are refused).
+    ConversationAssignee:
+      example:
+        id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        name: Mehmet Kaya
+        status: available
+        open: 12
+        waiting: 3
+      type: object
+      required: [id, name, status, open, waiting]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        open: { type: integer, format: int64, description: Open conversations assigned to them. }
+        waiting: { type: integer, format: int64, description: Those of them waiting for an answer. }
+    ConversationAssigneeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ConversationAssignee" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     ConversationResponse:
       type: object
       required: [data, meta]
@@ -25157,6 +25522,12 @@ components:
             history: imported from the time before the number was connected. More values can
             follow.
         sent_by: { type: [string, "null"], enum: [user, api_key, system, ai, phone, null], description: "Who wrote an outbound message; ai for AI replies, phone for somebody in the WhatsApp Business app." }
+        author:
+          $ref: "#/components/schemas/UserRef"
+          description: >-
+            The person of the workspace who wrote an outbound message, in the conversation's
+            history; absent when a campaign, an automation, the AI, an API key or the phone
+            sent it.
         placeholder:
           type: string
           enum: [view_in_app]
@@ -26259,6 +26630,12 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        unchanged_since:
+          type: string
+          format: date-time
+          description: >-
+            The campaign's `updated_at` as the caller saw it. If the campaign changed
+            since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
         name: { type: string, minLength: 1, maxLength: 120 }
         phone_number_id: { type: string, format: uuid }
         template_name: { type: string, minLength: 1, maxLength: 512 }
@@ -26290,6 +26667,7 @@ components:
         kind: { type: string }
         detail: { type: object, additionalProperties: true }
         actor_id: { type: [string, "null"], format: uuid }
+        actor_name: { type: string, description: Name of actor_id; absent when unknown. }
         created_at: { type: string, format: date-time }
 
     CampaignRecipient:
@@ -26484,6 +26862,7 @@ components:
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
+        paused_by_name: { type: string, description: "Name of paused_by; absent when nobody paused it by hand or the person is gone." }
         resume_at: { type: [string, "null"], format: date-time }
         snapshot:
           type: object
@@ -26491,6 +26870,7 @@ components:
           additionalProperties: { type: integer, format: int64 }
         resumed_at: { type: [string, "null"], format: date-time }
         resumed_by: { type: [string, "null"], format: uuid }
+        resumed_by_name: { type: string, description: Name of resumed_by; absent when unknown. }
         changes: { type: [object, "null"], additionalProperties: true, description: What was changed when resuming. }
       example:
         id: 019a8c2e-4f1b-7a06-9c3d-5e7a10000006
@@ -26505,6 +26885,23 @@ components:
         resumed_at: "2026-11-25T11:00:00Z"
         resumed_by: 019a8c2e-4f1b-7a01-9c3d-5e7a10000001
         changes: {priority: {from: normal, to: high}}
+
+    CampaignFailure:
+      type: object
+      required: [code, class, title, count]
+      properties:
+        code: { type: string, description: "Meta's error code, or Messora's own; empty when none was given." }
+        class: { type: string, description: "Failure class (see Message.failure_class); empty when unknown." }
+        title: { type: string, description: The error's title as reported. }
+        count: { type: integer, format: int64, description: Recipients. }
+      example: { code: "131049", class: ecosystem_limit, title: "Message not delivered to maintain healthy ecosystem engagement", count: 17 }
+
+    CampaignFailureListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CampaignFailure" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     CampaignPauseListResponse:
       type: object
@@ -27350,7 +27747,11 @@ components:
         variables AI steps produce) and {{event:<key>}} (the values of an extension event). See
         docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the
         conversation's department fails with assignee_not_in_department and changes nothing; conditions
-        can test conversation.department (equals / not_equals a department code).
+        can test conversation.department (equals / not_equals a department code) and
+        message.outside_hours (is_true / is_false): whether the customer's message came outside the
+        working hours given in value, a JSON object of days (mon … sun), each a list of up to 3
+        {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the
+        workspace's time zone; days left out are closed.
       required: [type]
       additionalProperties: true
       properties:
@@ -27466,6 +27867,24 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/AutomationStep" }
         layout: { $ref: "#/components/schemas/AutomationLayout" }
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: >-
+            The version these changes were made to. When the trigger or steps
+            were saved since, nothing is changed and the answer is 409
+            AUTOMATION_CHANGED. Left out, the changes are saved in any case.
+        base_name:
+          type: string
+          maxLength: 120
+          description: >-
+            The name the change was made to. When it is another one by now,
+            nothing is changed and the answer is 409 AUTOMATION_CHANGED.
+        base_description:
+          type: string
+          maxLength: 500
+          description: The description the change was made to; as base_name.
 
     AutomationSetupItem:
       type: object
@@ -27534,7 +27953,21 @@ components:
           enum: [ok, skipped, failed, waiting, retrying]
           description: "retrying: the attempt failed and the step runs again after detail.retry_in_seconds."
         detail: { type: object, additionalProperties: true }
+        message_text: { type: string, description: The text of the message the step sent. }
+        message:
+          $ref: "#/components/schemas/AutomationRunMessage"
         created_at: { type: string, format: date-time }
+
+    AutomationRunMessage:
+      type: object
+      description: >-
+        How the message a step sent stands now. The step itself is done once the message is queued;
+        WhatsApp may still refuse it later.
+      required: [status, error_code, error_title]
+      properties:
+        status: { type: string, description: "As Message.status: failed and skipped messages never reached the customer." }
+        error_code: { type: [string, "null"] }
+        error_title: { type: [string, "null"] }
 
     AutomationRun:
       type: object
@@ -27543,6 +27976,7 @@ components:
         id: { type: string, format: uuid }
         automation_id: { type: string, format: uuid }
         contact_id: { type: [string, "null"], format: uuid }
+        contact_name: { type: string, description: "The contact's saved name, else the WhatsApp profile name; left out when there is neither." }
         phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
         wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         status: { type: string, enum: [queued, running, waiting, completed, failed, cancelled] }
@@ -27558,6 +27992,7 @@ components:
             and its state (not_installed, not_entitled, paused or requires_inactive). The steps before it ran and
             the flow stays active. ai_not_in_plan is only for plans without the extension system.
         attempt: { type: integer, description: "Retries of the current step so far (0 = first attempt)." }
+        undelivered: { type: boolean, description: "A message of the run did not reach the customer (failed or withheld), whatever the run's status." }
         vars:
           type: object
           additionalProperties: { type: string }
@@ -27856,6 +28291,8 @@ components:
             contacts: { type: integer, format: int64 }
             reachable: { type: integer, format: int64, description: Not opted out. }
             opted_out: { type: integer, format: int64 }
+            marketing_reachable: { type: integer, format: int64, description: Contacts that may get marketing messages. }
+            marketing_refused: { type: integer, format: int64, description: "Contacts that refused marketing, stopped it in WhatsApp or opted out." }
             active_7d: { type: integer, format: int64, description: Wrote in the last 7 days. }
             active_30d: { type: integer, format: int64 }
             new_30d: { type: integer, format: int64, description: Joined in the last 30 days. }

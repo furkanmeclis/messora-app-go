@@ -15,6 +15,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Çok fazla başarısız deneme. Daha sonra tekrar deneyin.',
     API_KEY_INVALID: 'API anahtarı geçersiz.',
     CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
+    CAMPAIGN_CHANGED:
+        'Siz bakarken başka biri bu kampanyayı değiştirdi. Sayfayı yenileyip yeni halini kontrol edin; hiçbir şey gönderilmedi.',
     CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
     CAPTCHA_FAILED: 'İnsan olduğunuzu doğrulayamadık. Lütfen tekrar deneyin.',
     CHANNEL_FORBIDDEN: 'Bu kanalı kullanamazsınız.',
@@ -75,6 +77,18 @@ const errors: Messages['errors'] = {
     PLATFORM_ADMIN_EXISTS: 'Bu hesap zaten platform yöneticisi.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Bu adresi kullanan bir hesap yok. Kişi önce kayıt olur, sonra onu buradan eklersiniz.',
+    CONTACT_OPTED_OUT:
+        'Bu kişi bu tür mesajları almak istemediğini bildirdi; mesaj gönderilemez.',
+    MARKETING_STOPPED:
+        'Müşteri, işletmenizin pazarlama mesajlarını WhatsApp’ta durdurdu.',
+    CONTACT_UNDELIVERABLE:
+        'Meta bu numaraya mesaj iletemedi. Müşteri yeniden yazana kadar mesaj gönderilmez.',
+    OPT_OUT_REQUESTED:
+        'Müşteri mesaj almak istemediğini yazdı. Önce bu isteği onaylayın ya da kaldırın.',
+    CONSENT_UNKNOWN:
+        'İzin ayarlarınız, izin durumu bilinmeyen kişilere pazarlama mesajı gönderilmesine izin vermiyor.',
+    BLOCKED_BY_CONSENT:
+        'Kişinin izin durumu bu mesajın gönderilmesine izin vermiyor.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',
     RECIPIENT_OPTED_OUT: 'Alıcı bu müşterinin mesajlarını almayı reddetti.',
     REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',
@@ -400,5 +414,7 @@ const errors: Messages['errors'] = {
     IYS_NOT_CONFIGURED: 'Önce İYS entegratörünüzü seçip bilgilerini girin.',
     IYS_NOT_EXEMPT: 'Bu şirket İYS zorunluluğundan muaf değil.',
     IYS_REPORT_STATE: 'Bu İYS bildirimi artık değiştirilemez.',
+    AUTOMATION_CHANGED:
+        'Bu otomasyon siz düzenlerken başka biri tarafından ya da başka bir sekmede değiştirildi. Değişiklikleriniz kaydedilmedi; sayfayı yenileyip yeniden yapın.',
 };
 export default errors;

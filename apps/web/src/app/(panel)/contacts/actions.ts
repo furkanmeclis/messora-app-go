@@ -18,6 +18,13 @@ import type {
 } from '@/lib/types';
 
 import { isConsentStatus, type ConsentStatus } from '@/lib/consent';
+import {
+    contactPatch,
+    contactValues,
+    type ContactValues,
+} from './contact-changes';
+import { contactLabel } from '@/lib/contact-label';
+import { contactParams, parseContactFilters } from '@/lib/contact-filters';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -27,24 +34,8 @@ function check(...ids: string[]) {
 
 /** Only the list filters the API knows are passed on. */
 function contactQuery(raw: string, cursor?: string): string {
-    const src = new URLSearchParams(raw);
-    const q = new URLSearchParams({ limit: '50' });
-    const text = (src.get('q') ?? '').trim().slice(0, 100);
-    if (text) q.set('q', text);
-    for (const k of ['tag_id', 'group_id', 'segment_id']) {
-        const v = src.get(k);
-        if (v && UUID.test(v)) q.set(k, v);
-    }
-    const opted = src.get('opted_out');
-    if (opted === 'true' || opted === 'false') q.set('opted_out', opted);
-    for (const k of ['marketing_consent', 'service_consent']) {
-        const v = src.get(k);
-        if (isConsentStatus(v)) q.set(k, v);
-    }
-    const reach = src.get('reachability');
-    if (reach === 'meta_marketing_stopped' || reach === 'undeliverable')
-        q.set('reachability', reach);
-    if (src.get('ai_profile') === 'true') q.set('ai_profile', 'true');
+    const q = contactParams(parseContactFilters(new URLSearchParams(raw)));
+    q.set('limit', '50');
     if (cursor && UUID.test(cursor)) q.set('cursor', cursor);
     return q.toString();
 }
@@ -53,7 +44,7 @@ function contactQuery(raw: string, cursor?: string): string {
 
 export async function loadContactsAction(
     query: string,
-    cursor: string,
+    cursor?: string,
 ): Promise<ActionResult<{ contacts: Contact[]; next?: string }>> {
     return runAction(async () => {
         const r = await api<Contact[]>(
@@ -63,10 +54,29 @@ export async function loadContactsAction(
     });
 }
 
+/** Who already has the number a contact was to get. */
+export type NumberOwner = { id: string; name: string };
+export type ContactResult = ActionResult<Contact> & { owner?: NumberOwner };
+
+/** After CONTACT_EXISTS: the contact that has the typed number. */
+async function numberOwner(phone: string): Promise<NumberOwner | undefined> {
+    const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
+    if (digits.length < 5) return undefined;
+    const found = await api<Contact[]>(
+        `/contacts?${new URLSearchParams({ q: phone, limit: '10' })}`,
+    )
+        .then((r) => r.data)
+        .catch(() => []);
+    const c =
+        found.find((x) => x.phone.endsWith(digits)) ??
+        (found.length === 1 ? found[0] : undefined);
+    return c && { id: c.id, name: contactLabel(await getT(), c) };
+}
+
 export async function createContactAction(
-    _prev: ActionResult<Contact> | null,
+    _prev: ContactResult | null,
     form: FormData,
-): Promise<ActionResult<Contact>> {
+): Promise<ContactResult> {
     const optional = (k: string) => field(form, k) || undefined;
     const res = await runAction(
         async () =>
@@ -84,43 +94,38 @@ export async function createContactAction(
         (await getT())('contacts.toast.contactAdded'),
     );
     if (res.ok) revalidatePath('/contacts');
+    else if (res.code === 'CONTACT_EXISTS')
+        return { ...res, owner: await numberOwner(field(form, 'phone')) };
     return res;
 }
 
-export type ContactPatch = {
-    name: string;
-    email: string;
-    var1: string;
-    var2: string;
-    var3: string;
-    var4: string;
-    var5: string;
-    /** "" clears it. */
-    contact_type: string;
-    attributes: Record<string, string>;
-    tags: string[];
-    group_ids: string[];
-};
-
+/** Saves what was changed in the form; everything else keeps what others saved. */
 export async function updateContactAction(
     id: string,
-    patch: ContactPatch,
-): Promise<ActionResult<Contact>> {
-    check(id, ...patch.group_ids);
+    /** The values the form was opened with, and those it has now. */
+    from: ContactValues,
+    to: ContactValues,
+): Promise<ContactResult> {
+    check(id, ...to.group_ids);
     const res = await runAction(
-        async () =>
-            (
+        async () => {
+            const now = (await api<Contact>(`/contacts/${id}`)).data;
+            const body = contactPatch(from, to, contactValues(now));
+            if (Object.keys(body).length === 0) return now;
+            return (
                 await api<Contact>(`/contacts/${id}`, {
                     method: 'PATCH',
-                    body: patch,
+                    body,
                 })
-            ).data,
+            ).data;
+        },
         (await getT())('contacts.toast.contactSaved'),
     );
     if (res.ok) {
         revalidatePath('/contacts');
         revalidatePath(`/contacts/${id}`);
-    }
+    } else if (res.code === 'CONTACT_EXISTS')
+        return { ...res, owner: await numberOwner(to.phone) };
     return res;
 }
 
@@ -144,6 +149,33 @@ export async function verifyContactFieldsAction(
         revalidatePath('/contacts');
         revalidatePath(`/contacts/${id}`);
     }
+    return res;
+}
+
+export async function loadContactAction(
+    id: string,
+): Promise<ActionResult<Contact>> {
+    check(id);
+    return runAction(async () => (await api<Contact>(`/contacts/${id}`)).data);
+}
+
+/** Moves everything of the other contact to id and deletes the other. */
+export async function mergeContactsAction(
+    id: string,
+    other: string,
+): Promise<ActionResult<Contact>> {
+    check(id, other);
+    const res = await runAction(
+        async () =>
+            (
+                await api<Contact>(`/contacts/${id}/merge`, {
+                    method: 'POST',
+                    body: { contact_id: other },
+                })
+            ).data,
+        (await getT())('contacts.conflicts.merged'),
+    );
+    if (res.ok) revalidatePath('/contacts');
     return res;
 }
 
@@ -278,12 +310,31 @@ export async function groupMembersAction(
     return res;
 }
 
+/** A name longer than the API keeps is said, never cut. */
+async function tooLong(
+    name: string,
+    max: number,
+): Promise<ActionResult<never> | null> {
+    if (name.length <= max) return null;
+    const message = (await getT())('contacts.segments.problems.tooLong', {
+        max,
+    });
+    return {
+        ok: false,
+        code: 'VALIDATION_ERROR',
+        message,
+        fieldErrors: { name: message },
+    };
+}
+
 export async function saveGroupAction(
     id: string | null,
     _prev: ActionResult<ContactGroup> | null,
     form: FormData,
 ): Promise<ActionResult<ContactGroup>> {
     if (id) check(id);
+    const long = await tooLong(field(form, 'name'), 120);
+    if (long) return long;
     const res = await runAction(
         async () =>
             (
@@ -321,6 +372,8 @@ export async function saveTagAction(
     form: FormData,
 ): Promise<ActionResult<Tag>> {
     if (id) check(id);
+    const long = await tooLong(field(form, 'name'), 60);
+    if (long) return long;
     const res = await runAction(
         async () =>
             (
@@ -345,6 +398,24 @@ export async function deleteTagAction(id: string): Promise<ActionResult> {
     const res = await runAction(
         () => api(`/tags/${id}`, { method: 'DELETE' }).then(() => undefined),
         (await getT())('contacts.toast.tagDeleted'),
+    );
+    if (res.ok) revalidatePath('/contacts/tags');
+    return res;
+}
+
+/** Moves everything of tag id to tag into and deletes tag id. */
+export async function mergeTagAction(
+    id: string,
+    into: string,
+): Promise<ActionResult> {
+    check(id, into);
+    const res = await runAction(
+        () =>
+            api(`/tags/${id}/merge`, {
+                method: 'POST',
+                body: { into_tag_id: into },
+            }).then(() => undefined),
+        (await getT())('contacts.toast.tagsMerged'),
     );
     if (res.ok) revalidatePath('/contacts/tags');
     return res;
@@ -411,6 +482,25 @@ export async function getImportAction(
     check(id);
     return runAction(
         async () => (await api<ContactImport>(`/contact-imports/${id}`)).data,
+    );
+}
+
+export type ImportCheck = Schemas['ContactImportCheck'];
+
+/** What an import with this mapping would do; nothing is changed. */
+export async function checkImportAction(
+    id: string,
+    mapping: Record<string, string>,
+): Promise<ActionResult<ImportCheck>> {
+    check(id);
+    return runAction(
+        async () =>
+            (
+                await api<ImportCheck>(`/contact-imports/${id}/check`, {
+                    method: 'POST',
+                    body: { mapping },
+                })
+            ).data,
     );
 }
 

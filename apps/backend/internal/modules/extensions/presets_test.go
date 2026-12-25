@@ -94,7 +94,7 @@ func TestPresetPacksAISteps(t *testing.T) {
 			}
 		}
 	}
-	if n != 11 {
-		t.Fatalf("%d ready-automation packs, want 11", n)
+	if n != 12 {
+		t.Fatalf("%d ready-automation packs, want 12", n)
 	}
 }

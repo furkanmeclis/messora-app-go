@@ -17,7 +17,7 @@ type Options = {
     title?: string;
     description?: React.ReactNode;
     confirmLabel?: string;
-    /** The way back, when "Cancel" could be read both ways. */
+    /** For questions where a plain "Cancel" could mean either answer. */
     cancelLabel?: string;
     destructive?: boolean;
 };

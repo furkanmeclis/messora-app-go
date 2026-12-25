@@ -253,9 +253,10 @@ test('the settings show the tariff and link API keys and webhooks', async ({
     await page.getByLabel('Threshold').fill('40');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('The threshold was saved.')).toBeVisible();
-    await expect(
-        page.getByRole('link', { name: /^API keys/ }),
-    ).toHaveAttribute('href', '/settings/api-keys');
+    await expect(page.getByRole('link', { name: /^API keys/ })).toHaveAttribute(
+        'href',
+        '/settings/api-keys',
+    );
 });
 
 test('a workspace without the partner feature has no provider section', async ({

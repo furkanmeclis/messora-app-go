@@ -18,6 +18,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Troppi tentativi non riusciti. Riprovi più tardi.',
     API_KEY_INVALID: 'La chiave API non è valida.',
     CAMPAIGN_ACTIVE: 'La campagna è in corso. La metta prima in pausa.',
+    CAMPAIGN_CHANGED:
+        'Qualcun altro ha modificato questa campagna mentre la stava guardando. Ricarichi la pagina e la controlli di nuovo; non è stato inviato nulla.',
     CAMPAIGN_STARTED: 'La campagna è già iniziata.',
     CAPTCHA_FAILED: 'Impossibile verificare che Lei sia una persona. Riprovi.',
     CHANNEL_FORBIDDEN: 'Non può usare questo canale.',
@@ -86,6 +88,17 @@ const errors: Messages['errors'] = {
         'Questo account è già amministratore della piattaforma.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Nessun account usa questo indirizzo. La persona si registra prima, poi la aggiunge qui.',
+    CONTACT_OPTED_OUT:
+        'Questa persona non vuole più ricevere questo tipo di messaggi; l’invio non è possibile.',
+    MARKETING_STOPPED:
+        'Il cliente ha interrotto i Suoi messaggi di marketing su WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta non è riuscita a consegnare a questo numero. Non viene inviato nulla finché il cliente non scrive di nuovo.',
+    OPT_OUT_REQUESTED:
+        'Il cliente ha chiesto di non ricevere più messaggi. Confermi o annulli prima la richiesta.',
+    CONSENT_UNKNOWN:
+        'Le impostazioni di consenso bloccano il marketing verso i contatti con consenso sconosciuto.',
+    BLOCKED_BY_CONSENT: 'Il consenso del contatto non permette questo invio.',
     RATE_LIMITED: 'Troppe richieste. Attenda un momento e riprovi.',
     RECIPIENT_OPTED_OUT:
         'Il destinatario si è disiscritto dai messaggi di questo cliente.',
@@ -443,5 +456,7 @@ const errors: Messages['errors'] = {
         'Scegli prima il tuo integratore İYS e inserisci le sue credenziali.',
     IYS_NOT_EXEMPT: 'Questa azienda non è esentata dall’obbligo İYS.',
     IYS_REPORT_STATE: 'Questa comunicazione İYS non può più essere modificata.',
+    AUTOMATION_CHANGED:
+        'Questa automazione è stata modificata da qualcun altro o in un’altra scheda mentre la modificava. Le sue modifiche non sono state salvate; ricarichi la pagina e le ripeta.',
 };
 export default errors;

@@ -15,6 +15,20 @@ const common: Messages['common'] = {
     skip: 'Vorerst überspringen',
     finish: 'Fertigstellen',
     continue: 'Weiter',
+    guard: {
+        offline:
+            'Keine Verbindung, noch nicht gesendet. Ihre Eingaben bleiben erhalten und werden gesendet, sobald Sie wieder online sind.',
+        offlinePage:
+            'Keine Verbindung. Ihre Eingaben bleiben erhalten; die Seite wird aktualisiert, sobald Sie wieder online sind.',
+        onlinePage: 'Wieder online.',
+        online: 'Wieder online, wird gesendet.',
+        title: 'Ihre Sitzung ist beendet',
+        body: 'Ihre letzte Aktion wurde nicht gespeichert, Ihre Eingaben stehen noch auf dieser Seite. Melden Sie sich in einem neuen Tab an und senden Sie sie danach hier erneut.',
+        signIn: 'In neuem Tab anmelden',
+        retry: 'Erneut senden',
+        discard: 'Verwerfen und verlassen',
+        notYet: 'Sie sind offenbar noch nicht mit demselben Konto angemeldet.',
+    },
     delete: 'Löschen',
     remove: 'Entfernen',
     edit: 'Bearbeiten',
@@ -61,6 +75,7 @@ const common: Messages['common'] = {
     hour: 'Stunde',
     minute: 'Minute',
     selectDate: 'Datum wählen',
+    selectDateTime: 'Datum und Uhrzeit wählen',
     selectTime: 'Uhrzeit wählen',
     managedByEnv: 'Durch eine Umgebungsvariable festgelegt',
     managedByEnvHint:
@@ -96,7 +111,6 @@ const common: Messages['common'] = {
         title: 'Keine Verbindung',
         body: 'Nichts ist verloren. Lassen Sie die Seite offen: Ihre Änderung wird gespeichert, sobald Sie wieder online sind.',
     },
-    skipToContent: 'Zum Inhalt springen',
     download: 'Herunterladen',
     noAccess: {
         title: 'Ihre Rolle umfasst diese Seite nicht',

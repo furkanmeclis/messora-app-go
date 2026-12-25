@@ -8,6 +8,7 @@ const table = {
     selectAll: 'Select all on this page',
     selectRow: 'Select row',
     selected: '{count} selected',
+    toActions: 'Go to actions for the selection',
     selectedAll: 'All {count} selected',
     selectAllMatching: 'Select all {count} matching',
     pageSelected: 'All {count} on this page are selected.',
@@ -40,5 +41,7 @@ const table = {
     bulkDone: '{count} updated|{count} updated',
     bulkNothing: 'Nothing to change: the selected items already match.',
     keyboard: 'Shift-click to select a range · Esc clears',
+    selectNamed: 'Select {name}',
+    actionsFor: 'Actions for {name}',
 };
 export default table;

@@ -670,9 +670,9 @@ func TestContactAIDisabledAndVisibility(t *testing.T) {
 	id := h.conversationOf(testCustomer)
 	contact := h.contactID("+" + testCustomer)
 
-	// An agent may not give a conversation to someone else.
+	// An agent hands over only what they see; this one is the AI's.
 	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/handoff", token: agent,
-		body: map[string]any{"to": "human", "assignee_id": otherID}}), 403, "FORBIDDEN")
+		body: map[string]any{"to": "human", "assignee_id": otherID}}), 404, "NOT_FOUND")
 	// Assigned to someone else, it is invisible to the agent.
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + id + "/assignment", token: env.owner, body: map[string]any{"assignee_id": otherID}}), 200, "")
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + id + "/ai-mode", token: agent, body: map[string]any{"mode": "off"}}), 404, "NOT_FOUND")

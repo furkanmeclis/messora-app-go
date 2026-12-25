@@ -191,7 +191,7 @@ const channels: Messages['channels'] = {
         title: 'Capacité d’envoi par numéro',
         description:
             'Numéros dont des campagnes envoient ou attendent : le débit actuel face au plafond de Meta, la part laissée aux campagnes et la limite de messagerie.',
-        line: '{rate} sur {ceiling} msg/s · les campagnes disposent de {capacity}/s',
+        line: '{rate} sur {ceiling} msg/s · les campagnes disposent de {capacity}',
         limit: 'Limite de messagerie {used}/{limit} sur 24 h',
         noLimit: 'Aucune limite de messagerie',
     },

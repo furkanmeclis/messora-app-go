@@ -85,11 +85,16 @@ func TestAudienceInsights(t *testing.T) {
 		}
 	}
 
+	// Reachable, but not for marketing.
+	if _, err := h.pool.Exec(ctx, "UPDATE contacts SET marketing_consent = 'opted_out' WHERE name = 'Ada'"); err != nil {
+		t.Fatal(err)
+	}
 	r := h.do(call{method: "GET", path: "/api/v1/groups/" + group + "/insights?tz=Europe/Istanbul", token: owner})
 	h.expect(r, 200, "")
 	d := r.data()
 	sum := d["summary"].(map[string]any)
 	if sum["contacts"] != float64(4) || sum["opted_out"] != float64(1) || sum["reachable"] != float64(3) ||
+		sum["marketing_refused"] != float64(2) || sum["marketing_reachable"] != float64(2) ||
 		sum["active_7d"] != float64(1) || sum["active_30d"] != float64(2) || sum["new_30d"] != float64(4) {
 		t.Fatalf("summary: %v", sum)
 	}
@@ -123,6 +128,13 @@ func TestAudienceInsights(t *testing.T) {
 	if eng := d["engaged"].([]any); len(eng) != 1 || eng[0].(map[string]any)["name"] != "Ada" {
 		t.Fatalf("engaged: %v", eng)
 	}
+
+	// Merged into another tag, the newsletter is that tag's campaign.
+	r = h.do(call{method: "POST", path: "/api/v1/tags", token: owner, body: map[string]any{"name": "Bülten"}})
+	h.expect(r, 201, "")
+	into := r.data()["id"].(string)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/tags/" + tag + "/merge", token: owner, body: map[string]any{"into_tag_id": into}}), 200, "")
+	tag = into
 
 	// The tag sees the newsletter as targeted, the direct campaign through Ada.
 	r = h.do(call{method: "GET", path: "/api/v1/tags/" + tag + "/insights", token: owner})

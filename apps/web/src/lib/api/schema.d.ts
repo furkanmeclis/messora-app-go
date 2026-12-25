@@ -3086,7 +3086,7 @@ export interface paths {
         put?: never;
         /**
          * Add a contact
-         * @description Adds a contact by phone number (international format; it is normalised to E.164). Tags given by name are created when they do not exist. A phone number that already exists answers 409.
+         * @description Adds a contact by phone number. The number is normalised to E.164: write it in international format, or as it is dialled in the workspace's country. Tags given by name are created when they do not exist. A phone number that already exists answers 409.
          */
         post: operations['createContact'];
         delete?: never;
@@ -3126,7 +3126,7 @@ export interface paths {
         put?: never;
         /**
          * Apply one action to many contacts
-         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete.
+         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete. `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a category, or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.
          */
         post: operations['bulkContacts'];
         delete?: never;
@@ -3198,7 +3198,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a contact; an empty string clears an optional field
-         * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists.
+         * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists. A new `phone` corrects the number and keeps consent and history; a number another contact has answers 409 `CONTACT_EXISTS`.
          */
         patch: operations['updateContact'];
         trace?: never;
@@ -3292,6 +3292,26 @@ export interface paths {
         get: operations['listContactIdentityConflicts'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contacts/{contactId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge another contact into this one
+         * @description Folds `contact_id` into the contact of the path, which is kept: messages, conversations, tags, groups, notes and consent history move to it, empty fields are filled, and the most restrictive consent wins. The other contact is deleted; this cannot be undone. Needs contacts.update and contacts.delete. Audited (`contact.merged`) with ids and field names.
+         */
+        post: operations['mergeContact'];
         delete?: never;
         options?: never;
         head?: never;
@@ -3413,6 +3433,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/contact-imports/{importId}/check': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a column mapping without importing anything
+         * @description Reads the whole file with the given mapping and says how many rows would add a contact, meet an existing one, repeat a number of the file or fail, with up to five faulty rows and up to 100 of the rows that meet a contact or repeat a number. Nothing is changed.
+         */
+        post: operations['checkContactImport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/contact-imports/{importId}/cancel': {
         parameters: {
             query?: never;
@@ -3437,8 +3477,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rows that could not be imported, with the reason, as CSV */
+        /**
+         * Rows that could not be imported, with the reason, as CSV
+         * @description The faulty rows with the file's own columns and values, a first column with the line and a last column with the reason, in the language of whoever started the import. The file can be corrected and imported again; the two extra columns are not mapped by default.
+         */
         get: operations['getContactImportErrors'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contact-imports/{importId}/skipped': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rows an import skipped, with the reason, as CSV
+         * @description The rows left out because their phone number is already stored (with the name it is stored under) or repeats an earlier row of the file, in the form of the error report.
+         */
+        get: operations['getContactImportSkipped'];
         put?: never;
         post?: never;
         delete?: never;
@@ -3460,8 +3523,31 @@ export interface paths {
          */
         get: operations['listTags'];
         put?: never;
-        /** Create a tag (returns the existing one for a duplicate name) */
+        /**
+         * Create a tag (returns the existing one for a duplicate name)
+         * @description A name that differs from an existing tag's only in upper and lower case or accents returns that tag.
+         */
         post: operations['createTag'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tags/{tagId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a tag into another one
+         * @description Moves the tag's contacts to `into_tag_id` and deletes the tag. Segments, automations, campaign audiences and department rules that name it use the other tag from then on. This cannot be undone. Audited.
+         */
+        post: operations['mergeTag'];
         delete?: never;
         options?: never;
         head?: never;
@@ -3914,6 +4000,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/campaigns/{campaignId}/unschedule': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a scheduled campaign back to draft
+         * @description The campaign is not sent at its scheduled time and becomes a draft again: it can be edited, scheduled again or started. Only for campaigns in status `scheduled` (409 otherwise).
+         */
+        post: operations['unscheduleCampaign'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/{campaignId}/failures': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why recipients did not get the message, by reason
+         * @description The recipients whose message failed (the a_failed counter), counted by Meta's error code, most frequent first; at most 20 reasons.
+         */
+        get: operations['listCampaignFailures'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/campaigns/{campaignId}/settings': {
         parameters: {
             query?: never;
@@ -4025,7 +4151,7 @@ export interface paths {
         put?: never;
         /**
          * The recipients table (filters, sorting, pages, total)
-         * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
+         * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, read_no_reply (read, but no answer and no opt-out), positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
          */
         post: operations['searchCampaignRecipients'];
         delete?: never;
@@ -4239,9 +4365,29 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. A thread that only holds campaign messages is listed once the customer answers; `q`, `contact_id` and `window: closed` find it before that. Paged with `cursor`.
          */
         get: operations['listConversations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/assignees': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who a conversation can be given to
+         * @description The active members who can read conversations, by name, with their status and how many open conversations they have (and how many of those wait for an answer): who to hand a conversation to, and who already has too much.
+         */
+        get: operations['listConversationAssignees'];
         put?: never;
         post?: never;
         delete?: never;
@@ -5051,7 +5197,7 @@ export interface paths {
         head?: never;
         /**
          * Edit or enable/disable an automation
-         * @description Changing the trigger or steps cancels runs that are still in progress.
+         * @description Only the fields sent are changed. Changing the trigger or steps cancels runs that are still in progress. Send `version` to refuse the change when somebody saved a newer flow meanwhile.
          */
         patch: operations['updateAutomation'];
         trace?: never;
@@ -14707,6 +14853,11 @@ export interface components {
             reachability?: components['schemas']['Reachability'];
             /** @description true: contacts whose profile the AI built from an unknown number. */
             ai_profile?: boolean;
+            /**
+             * Format: uuid
+             * @description Only the contacts this import added.
+             */
+            import_id?: string;
         };
         /**
          * @example {
@@ -14737,6 +14888,13 @@ export interface components {
             tag_name?: string;
             /** Format: uuid */
             group_id?: string;
+            /** @description For opt_in and opt_out: the reason, kept in each contact's consent history. */
+            note?: string;
+            /**
+             * @description For opt_in and opt_out: the messages the consent is for; all when left out.
+             * @enum {string}
+             */
+            category?: 'marketing' | 'service' | 'all';
         };
         /**
          * @example {
@@ -14755,6 +14913,18 @@ export interface components {
              * @description Contacts actually changed.
              */
             affected: number;
+            /**
+             * Format: int64
+             * @description opt_in only: contacts left as they are because they refused messages.
+             */
+            skipped_opted_out?: number;
+            /** @description opt_in only: those contacts by name, at most 100 (needs contacts.read). */
+            skipped_contacts?: {
+                /** Format: uuid */
+                id: string;
+                /** @description Saved name, WhatsApp profile name or phone number; may be empty. */
+                name: string;
+            }[];
         };
         ContactBulkResponse: {
             data: components['schemas']['ContactBulkResult'];
@@ -15400,9 +15570,9 @@ export interface components {
             inbound?: components['schemas']['OpsMetric'];
             /** @description Median seconds from a customer's message that opens a wait to the next reply (campaign messages are not replies; waits over 7 days are ignored). Left out when no wait was answered in the last 7 days; `previous` is 0 when none was before. With conversations.read_all. */
             first_response_seconds?: components['schemas']['OpsMetric'];
-            /** @description Share of campaign messages sent in the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
+            /** @description Share of the delivered campaign messages of the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
             campaign_read_rate?: components['schemas']['OpsMetric'];
-            /** @description Campaign messages sent in the period (the base of the read rate). With campaigns.read. */
+            /** @description Campaign messages sent in the period . With campaigns.read. */
             campaign_sent?: components['schemas']['OpsMetric'];
             /** @description Conversations the AI answered in the period with no reply by a person and no handoff raised in it. Only when the workspace has AI switched on; with conversations.read_all. */
             ai_only?: components['schemas']['OpsMetric'];
@@ -15743,7 +15913,7 @@ export interface components {
             ai_only?: components['schemas']['OpsDashboardMetric'];
             /** @description Campaign messages sent. */
             campaign_sent?: components['schemas']['OpsDashboardMetric'];
-            /** @description Share of the campaign messages sent that were read, in basis points (0–10000). */
+            /** @description Share of the delivered campaign messages that were read, in basis points (0–10000). */
             campaign_read_rate?: components['schemas']['OpsDashboardMetric'];
         };
         OpsDashboardDay: {
@@ -15779,6 +15949,11 @@ export interface components {
              * @description Messages sent in the range.
              */
             sent: number;
+            /**
+             * Format: int64
+             * @description Those of them that arrived (the base of the read rate).
+             */
+            delivered: number;
             /**
              * Format: int64
              * @description Those of them that were read.
@@ -16540,7 +16715,7 @@ export interface components {
             /** @description Typed after "/" in the composer; unique in the workspace, case-insensitive. */
             shortcut: string;
             title: string;
-            /** @description The reply text; may hold {{contact.name}} and {{agent.name}}. */
+            /** @description The reply text; may hold {{contact.name}} and {{agent.name}} (other placeholders are refused). */
             body: string;
             /**
              * Format: uuid
@@ -19567,7 +19742,22 @@ export interface components {
          *       }
          *     }
          */
-        UpdateContactRequest: components['schemas']['ContactFields'];
+        UpdateContactRequest: components['schemas']['ContactFields'] & {
+            /** @description The corrected phone number. */
+            phone?: string;
+        };
+        /**
+         * @example {
+         *       "contact_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018"
+         *     }
+         */
+        MergeContactRequest: {
+            /**
+             * Format: uuid
+             * @description The contact that is merged and deleted.
+             */
+            contact_id: string;
+        };
         /**
          * @description Give kind (legacy, both categories) or status.
          * @example {
@@ -19845,6 +20035,18 @@ export interface components {
         };
         /**
          * @example {
+         *       "into_tag_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018"
+         *     }
+         */
+        MergeTagRequest: {
+            /**
+             * Format: uuid
+             * @description The tag that is kept.
+             */
+            into_tag_id: string;
+        };
+        /**
+         * @example {
          *       "id": "019a8c2e-4f1b-7a0d-9c3d-5e7a1000000d",
          *       "name": "Newsletter",
          *       "description": "Subscribed on the website",
@@ -19888,7 +20090,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true and is_false take no value. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group, marketing_consent, service_consent (a contact opted out of everything counts as opted_out in both) and attr:<key> (a custom attribute, a text field; key up to 60 characters). Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names), is_set, is_not_set (any tag at all); group in_group, not_in_group (a group id); marketing_consent and service_consent allowed, not_allowed (whether the person may get such messages; for marketing a stop in WhatsApp counts too), eq, neq, in, not_in (consent statuses). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true, is_false, allowed and not_allowed take no value. Text and tag names match without regard to upper and lower case or accents. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -19980,6 +20182,8 @@ export interface components {
             /** Format: int64 */
             failed_count: number;
             has_error_report: boolean;
+            /** @description Skipped rows can be downloaded with their reasons. */
+            has_skipped_report?: boolean;
             last_error?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -19987,6 +20191,105 @@ export interface components {
             started_at?: string | null;
             /** Format: date-time */
             finished_at?: string | null;
+        };
+        /**
+         * @example {
+         *       "new": 118,
+         *       "existing": 7,
+         *       "duplicates": 2,
+         *       "faulty": 3,
+         *       "examples": [
+         *         {
+         *           "line": 14,
+         *           "reason": "phone number is missing"
+         *         }
+         *       ],
+         *       "different_names": 1,
+         *       "existing_rows": [
+         *         {
+         *           "line": 9,
+         *           "phone": "+905324100137",
+         *           "name": "Ayşe Yılmaz",
+         *           "contact_id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+         *           "stored_name": "İrem Şimşek",
+         *           "different": true
+         *         }
+         *       ],
+         *       "repeated_rows": [
+         *         {
+         *           "line": 21,
+         *           "phone": "+905324100002",
+         *           "name": "Selin Ak",
+         *           "first_line": 4
+         *         }
+         *       ]
+         *     }
+         */
+        ContactImportCheck: {
+            /**
+             * Format: int64
+             * @description Rows that would add a contact.
+             */
+            new: number;
+            /**
+             * Format: int64
+             * @description Rows whose contact exists already (left unchanged or updated, by duplicate_policy).
+             */
+            existing: number;
+            /**
+             * Format: int64
+             * @description Rows repeating a phone number of an earlier row.
+             */
+            duplicates: number;
+            /**
+             * Format: int64
+             * @description Rows that cannot be imported.
+             */
+            faulty: number;
+            /** @description The first faulty rows, at most five. */
+            examples: {
+                /**
+                 * Format: int64
+                 * @description Line in the file, the header being 1.
+                 */
+                line: number;
+                reason: string;
+            }[];
+            /**
+             * Format: int64
+             * @description Rows whose existing contact has another name than the file.
+             */
+            different_names: number;
+            /** @description Rows that meet an existing contact, those with another name first, at most 100. */
+            existing_rows: {
+                /** Format: int64 */
+                line: number;
+                phone: string;
+                /** @description Name in the file; empty when it has none. */
+                name: string;
+                /** Format: uuid */
+                contact_id: string;
+                /** @description Name of the contact, or its WhatsApp profile name. Empty when it has none, and without contacts.read. */
+                stored_name: string;
+                /** @description The two names differ in more than capitals and accents. */
+                different: boolean;
+            }[];
+            /** @description Rows that repeat the phone number of an earlier row, at most 100. */
+            repeated_rows: {
+                /** Format: int64 */
+                line: number;
+                phone: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description The earlier row.
+                 */
+                first_line: number;
+            }[];
+        };
+        ContactImportCheckResponse: {
+            data: components['schemas']['ContactImportCheck'];
+            meta: components['schemas']['Meta'];
         };
         StartContactImportRequest: {
             /** @description Contact field → column header. "phone" is required; other keys are name, email, consent (marketing consent, yes or no), var1–var5, tags, or "attr:<name>". */
@@ -20128,6 +20431,11 @@ export interface components {
             type: string;
             body: string;
             status: string;
+            /** @description What created an outbound message, as in Message.source. */
+            source?: string;
+            /** @description Who sent it, as in Message.sent_by. */
+            sent_by?: string | null;
+            author?: components['schemas']['UserRef'];
         };
         /**
          * @example {
@@ -20154,6 +20462,7 @@ export interface components {
          *       "unread_count": 2,
          *       "last_message_at": "2026-11-25T08:41:00Z",
          *       "last_inbound_at": "2026-11-25T08:41:00Z",
+         *       "waiting_since": "2026-11-25T08:41:00Z",
          *       "window_open": true,
          *       "window_expires_at": "2026-11-26T08:41:00Z",
          *       "last_message": {
@@ -20189,6 +20498,11 @@ export interface components {
              * @description Last customer message that opened the 24-hour window.
              */
             last_inbound_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the customer's first unanswered message came in; null when the last message is ours or the conversation is closed.
+             */
+            waiting_since?: string | null;
             /** @description Free-form messages can be sent now. */
             window_open: boolean;
             /** Format: date-time */
@@ -20243,6 +20557,35 @@ export interface components {
              * @enum {string}
              */
             access?: 'full' | 'read_only';
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya",
+         *       "status": "available",
+         *       "open": 12,
+         *       "waiting": 3
+         *     }
+         */
+        ConversationAssignee: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components['schemas']['MemberStatusValue'];
+            /**
+             * Format: int64
+             * @description Open conversations assigned to them.
+             */
+            open: number;
+            /**
+             * Format: int64
+             * @description Those of them waiting for an answer.
+             */
+            waiting: number;
+        };
+        ConversationAssigneeListResponse: {
+            data: components['schemas']['ConversationAssignee'][];
+            meta: components['schemas']['Meta'];
         };
         ConversationResponse: {
             data: components['schemas']['Conversation'];
@@ -20478,6 +20821,8 @@ export interface components {
              * @enum {string|null}
              */
             sent_by: 'user' | 'api_key' | 'system' | 'ai' | 'phone' | null;
+            /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
+            author?: components['schemas']['UserRef'];
             /**
              * @description The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
              * @enum {string}
@@ -21822,6 +22167,11 @@ export interface components {
          *     }
          */
         UpdateCampaignRequest: {
+            /**
+             * Format: date-time
+             * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+             */
+            unchanged_since?: string;
             name?: string;
             /** Format: uuid */
             phone_number_id?: string;
@@ -21871,6 +22221,8 @@ export interface components {
             };
             /** Format: uuid */
             actor_id?: string | null;
+            /** @description Name of actor_id; absent when unknown. */
+            actor_name?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -22203,6 +22555,8 @@ export interface components {
             paused_at: string;
             /** Format: uuid */
             paused_by?: string | null;
+            /** @description Name of paused_by; absent when nobody paused it by hand or the person is gone. */
+            paused_by_name?: string;
             /** Format: date-time */
             resume_at?: string | null;
             /** @description Counts at the pause — recipients by state (recipients_*), messages by status, recipients by unreached class (class_*). */
@@ -22213,10 +22567,37 @@ export interface components {
             resumed_at?: string | null;
             /** Format: uuid */
             resumed_by?: string | null;
+            /** @description Name of resumed_by; absent when unknown. */
+            resumed_by_name?: string;
             /** @description What was changed when resuming. */
             changes?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * @example {
+         *       "code": "131049",
+         *       "class": "ecosystem_limit",
+         *       "title": "Message not delivered to maintain healthy ecosystem engagement",
+         *       "count": 17
+         *     }
+         */
+        CampaignFailure: {
+            /** @description Meta's error code, or Messora's own; empty when none was given. */
+            code: string;
+            /** @description Failure class (see Message.failure_class); empty when unknown. */
+            class: string;
+            /** @description The error's title as reported. */
+            title: string;
+            /**
+             * Format: int64
+             * @description Recipients.
+             */
+            count: number;
+        };
+        CampaignFailureListResponse: {
+            data: components['schemas']['CampaignFailure'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignPauseListResponse: {
             data: components['schemas']['CampaignPause'][];
@@ -23600,7 +23981,7 @@ export interface components {
             };
             cooldown_seconds?: number;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code). */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
         AutomationStep: {
             type: string;
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
@@ -23709,6 +24090,12 @@ export interface components {
             trigger?: components['schemas']['AutomationTrigger'];
             steps?: components['schemas']['AutomationStep'][];
             layout?: components['schemas']['AutomationLayout'];
+            /** @description The version these changes were made to. When the trigger or steps were saved since, nothing is changed and the answer is 409 AUTOMATION_CHANGED. Left out, the changes are saved in any case. */
+            version?: number;
+            /** @description The name the change was made to. When it is another one by now, nothing is changed and the answer is 409 AUTOMATION_CHANGED. */
+            base_name?: string;
+            /** @description The description the change was made to; as base_name. */
+            base_description?: string;
         };
         /**
          * @example {
@@ -23768,8 +24155,18 @@ export interface components {
             detail: {
                 [key: string]: unknown;
             };
+            /** @description The text of the message the step sent. */
+            message_text?: string;
+            message?: components['schemas']['AutomationRunMessage'];
             /** Format: date-time */
             created_at: string;
+        };
+        /** @description How the message a step sent stands now. The step itself is done once the message is queued; WhatsApp may still refuse it later. */
+        AutomationRunMessage: {
+            /** @description As Message.status: failed and skipped messages never reached the customer. */
+            status: string;
+            error_code: string | null;
+            error_title: string | null;
         };
         AutomationRun: {
             /** Format: uuid */
@@ -23778,6 +24175,8 @@ export interface components {
             automation_id: string;
             /** Format: uuid */
             contact_id?: string | null;
+            /** @description The contact's saved name, else the WhatsApp profile name; left out when there is neither. */
+            contact_name?: string;
             /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone?: string;
             /** @description WhatsApp username without "@", an empty string when there is none. */
@@ -23798,6 +24197,8 @@ export interface components {
             error_code?: string | null;
             /** @description Retries of the current step so far (0 = first attempt). */
             attempt?: number;
+            /** @description A message of the run did not reach the customer (failed or withheld), whatever the run's status. */
+            undelivered?: boolean;
             /** @description Run variables the AI steps produced ({{var:<name>}}). */
             vars?: {
                 [key: string]: string;
@@ -24122,6 +24523,16 @@ export interface components {
                 reachable: number;
                 /** Format: int64 */
                 opted_out: number;
+                /**
+                 * Format: int64
+                 * @description Contacts that may get marketing messages.
+                 */
+                marketing_reachable?: number;
+                /**
+                 * Format: int64
+                 * @description Contacts that refused marketing, stopped it in WhatsApp or opted out.
+                 */
+                marketing_refused?: number;
                 /**
                  * Format: int64
                  * @description Wrote in the last 7 days.
@@ -36884,7 +37295,7 @@ export interface operations {
     listContacts: {
         parameters: {
             query?: {
-                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains */
+                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains; upper and lower case and accents do not matter, and a phone number may be written with spaces or the national 0 */
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -36897,6 +37308,8 @@ export interface operations {
                 reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number (profile_status collecting or complete). */
                 ai_profile?: boolean;
+                /** @description Only the contacts this import added. */
+                import_id?: string;
                 sort?: components['schemas']['ContactSort'];
                 /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
                 page?: number;
@@ -37184,6 +37597,7 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -37347,6 +37761,38 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    mergeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactId: components['parameters']['ContactId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeContactRequest'];
+            };
+        };
+        responses: {
+            /** @description The kept contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
     mergeContactIdentityConflict: {
         parameters: {
             query?: never;
@@ -37407,6 +37853,10 @@ export interface operations {
                 reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number. */
                 ai_profile?: boolean;
+                /** @description Only the contacts this import added. */
+                import_id?: string;
+                /** @description A file for people: headers and values in this language, dates in the member's time zone (date cells in a workbook), and further columns for the source, the groups and every custom field. CSV has a byte order mark and, except in English, semicolons between the cells. Without it the file has the technical field names and values. The import recognises the headers of either. */
+                lang?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -37534,6 +37984,38 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    checkContactImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components['parameters']['ImportId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['StartContactImportRequest'];
+            };
+        };
+        responses: {
+            /** @description What the import would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactImportCheckResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
     cancelContactImport: {
         parameters: {
             query?: never;
@@ -37577,6 +38059,32 @@ export interface operations {
                     'text/csv': string;
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getContactImportSkipped: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components['parameters']['ImportId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             default: components['responses']['Error'];
         };
     };
@@ -37626,6 +38134,38 @@ export interface operations {
                     'application/json': components['schemas']['TagResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    mergeTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tagId: components['parameters']['TagId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeTagRequest'];
+            };
+        };
+        responses: {
+            /** @description The tag that is left */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TagResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
             default: components['responses']['Error'];
         };
     };
@@ -38111,6 +38651,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components['schemas']['CampaignStatus'];
+                /** @description created (default): newest first. activity: campaigns that are sending or paused first, then by when they finished, else started, else were created. Keep it the same while paging. */
+                sort?: 'created' | 'activity';
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -38358,6 +38900,11 @@ export interface operations {
                 'application/json': {
                     /** Format: date-time */
                     scheduled_at?: string;
+                    /**
+                     * Format: date-time
+                     * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+                     */
+                    unchanged_since?: string;
                 };
             };
         };
@@ -38466,6 +39013,63 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    unscheduleCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listCampaignFailures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Failure reasons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignFailureListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -39003,6 +39607,8 @@ export interface operations {
                 assignee?: string;
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
+                /** @description Only open conversations waiting for an answer (the last message is the customer's), the longest wait first instead of the most recent activity. */
+                waiting?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
@@ -39038,6 +39644,30 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationAssigneeListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };

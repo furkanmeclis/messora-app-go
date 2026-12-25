@@ -23,7 +23,10 @@ executed step is logged (`GET /api/v1/automations/{id}/runs`,
 | `ai_escalation` | the AI hands a conversation to a person ([AI.md](AI.md), "Sohbet devri") | optional `reasons`: `customer_request`, `no_answer`, `low_confidence`, `critical_intent`, `unauthorized_action`, `window_closed`, `ai_error` |
 
 Every trigger accepts `cooldown_seconds`: at most one run per contact within
-that time. Contacts muted by a `mute` step start no automation until the mute
+that time. A finished run that only checked conditions does not count, so a
+message during working hours does not hold back the answer to one after them.
+The editor suggests an hour for a new automation that gives any incoming
+message the same answer. Contacts muted by a `mute` step start no automation until the mute
 ends. CSV imports do not fire `tag_added`.
 
 ### Time-based triggers
@@ -120,9 +123,15 @@ triggering message), `{{var:<name>}}` (a run variable an AI step wrote) and
 number). `send_template` variables accept `{{var:<name>}}` and
 `{{event:<key>}}` too.
 
-Condition fields: `message.body`, `message.type`, `contact.name`,
+Condition fields: `message.body`, `message.type`, `message.outside_hours`
+(`is_true` / `is_false`: the message came outside the working hours in
+`value`, a JSON object of days like `{"mon":[{"start":"09:00","end":"18:00"}]}`,
+at most 3 openings a day, days left out are closed; read in the workspace's
+time zone; without a message the current time counts. Quiet hours still hold
+the reply back until they end), `contact.name`,
 `contact.email`, `contact.phone`, `contact.var1`…`var5`, `contact.tag`,
-`contact.opted_out`, `conversation.window_open`, `conversation.replied_from_phone`
+`contact.opted_out`, `contact.came_from_ad`, `contact.ad_source_id`,
+`conversation.window_open`, `conversation.replied_from_phone`
 (the customer's latest message was answered in the WhatsApp Business app), `conversation.department`
 (the code of the conversation's department, Departments mode), `event.tag`, `event.status`,
 `event.subscription`, `event.reaction`, `event.reason`, `event.data.<key>`
@@ -200,7 +209,7 @@ The ready automations are content packs of the Market (docs/EXTENSIONS.md
 §12), category `automation-recipes`, one folder each in `extensions/`:
 `automation-welcome`, `-follow-up`, `-campaign-follow-up`, `-collect-info`,
 `-handoff`, `-ai-reply`, `-positive`, `-negative`, `-silent`,
-`-unsubscribe` and `-window-reminder`. They are free (every plan includes
+`-unsubscribe`, `-window-reminder` and `-outside-hours`. They are free (every plan includes
 them), bundled (`bundled: true`: the main app embeds and publishes them
 live with the built-ins, so they never depend on the extensions service)
 and written in six languages: names, texts, tag names and a trigger's
@@ -228,6 +237,7 @@ are filled (422 on `active`); the list empties as the steps are filled.
 | `automation-positive` | reaction positive → tag → assign | the sales agent |
 | `automation-negative` | reaction negative → tag → note → handoff_to_human | — |
 | `automation-silent` | no_reply (customer, 3 days) → tag | — |
+| `automation-outside-hours` | message_received (cooldown 4 h) → condition outside working hours (Mon–Fri 09:00–18:00 filled in) → reply | — |
 
 The panel's "Hazır otomasyonlar" button and the app's ready automations
 screen open the Market filtered to `automation-recipes`. The former

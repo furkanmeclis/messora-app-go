@@ -4,6 +4,7 @@ import {
     cleanKeywords,
     isConsentReason,
     isConsentStatus,
+    overridesRefusal,
     refusedCount,
     sortReasons,
     statusTone,
@@ -56,4 +57,14 @@ test('cleanKeywords trims and drops blanks and repeats', () => {
         'STOP',
         'Dur',
     ]);
+});
+
+test('a permission over a refusal is told apart', () => {
+    const c = {
+        marketing: { status: 'unknown' },
+        service: { status: 'opt_out_requested' },
+    } as const;
+    assert.equal(overridesRefusal(c, 'marketing'), false);
+    assert.equal(overridesRefusal(c, 'service'), true);
+    assert.equal(overridesRefusal(c, 'all'), true);
 });

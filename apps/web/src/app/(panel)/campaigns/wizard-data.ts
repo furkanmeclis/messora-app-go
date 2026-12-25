@@ -36,6 +36,8 @@ export type WizardData = {
     offers: Offer[] | null;
     /** Finished campaigns whose unreached customers can be targeted again. */
     finished: { id: string; name: string }[] | null;
+    /** Whose unfinished campaign this browser tab keeps. */
+    memberId: string;
     /** Departments mode: where replies to the campaign may go (empty
      * outside it). */
     departments: { id: string; name: string }[];
@@ -86,6 +88,7 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
         segments,
         groups,
         tags,
+        memberId: me.user.id,
         timezone: me.user.timezone || 'UTC',
         canStart: can(me, 'campaigns.start'),
         canEstimate: can(me, 'segments.read'),

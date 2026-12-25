@@ -28,11 +28,14 @@ const quickReplies = {
     deleted: 'Quick reply deleted.',
     readOnly: 'Only owners, admins and managers can change quick replies.',
     pickerLabel: 'Quick replies',
+    manage: 'Edit quick replies',
     pickerNone: 'No quick reply starts with "/{query}".',
     pickerManage: 'Manage quick replies',
     truncated:
         'The reply was cut to 1024 characters because it is sent with a file.',
     pickerHint: 'Enter to use',
+    unknownVariable:
+        '{names} would reach the customer as typed. Only {{contact.name}} and {{agent.name}} can be used; add them with the buttons above.',
 };
 
 export default quickReplies;

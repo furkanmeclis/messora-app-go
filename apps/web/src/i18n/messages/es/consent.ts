@@ -117,10 +117,16 @@ const consent: Messages['consent'] = {
             'Un cliente que detuvo el marketing en WhatsApp, o un número al que Meta no puede entregar, sigue bloqueado elija lo que elija aquí.',
         save: 'Guardar',
         saved: 'Consentimiento actualizado.',
+        permission: '¿Cómo dio su permiso?',
+        permissionPlaceholder: 'p. ej. Pidió ofertas en la tienda',
+        permissionRequired:
+            'Esta persona había rechazado los mensajes. Escriba cómo dio ahora su permiso.',
     },
     history: {
         title: 'Historial de consentimiento',
         empty: 'Aún no hay cambios de consentimiento.',
+        emptyRecorded:
+            'El estado actual no tiene una entrada en el historial; por ejemplo, el contacto pudo importarse desde un teléfono.',
         loadFailed: 'No se ha podido cargar el historial de consentimiento.',
         by: 'por {name}',
         automatic: 'automáticamente',
@@ -149,17 +155,17 @@ const consent: Messages['consent'] = {
         hard: 'Siempre bloqueados',
         category: {
             marketing:
-                'Es una plantilla de marketing: requiere consentimiento de marketing.',
+                'Es una plantilla de marketing: quienes rechazaron el marketing no la reciben.',
             utility:
-                'Es una plantilla de utilidad: requiere consentimiento de servicio, no de marketing.',
+                'Es una plantilla de utilidad: quienes rechazaron los mensajes de servicio no la reciben; el consentimiento de marketing no influye.',
             authentication:
-                'Es una plantilla de autenticación: requiere consentimiento de servicio, no de marketing.',
+                'Es una plantilla de autenticación: quienes rechazaron los mensajes de servicio no la reciben; el consentimiento de marketing no influye.',
         },
         hardNote:
             'Nunca se puede enviar a contactos dados de baja, a clientes que detuvieron su marketing en WhatsApp ni a números no entregables: ningún ajuste, llamada a la API ni automatización lo anula.',
         unknownPolicy: {
-            allow: 'Su empresa envía marketing a contactos sin consentimiento registrado, con una advertencia.',
-            block: 'Su empresa no envía marketing a contactos sin consentimiento registrado.',
+            allow: 'También la reciben las personas sin consentimiento registrado; no la han rechazado.',
+            block: 'Su configuración de consentimiento deja fuera a quienes no tienen consentimiento registrado.',
         },
         changePolicy: 'Cambiar en la configuración de consentimiento',
         newContacts:
@@ -167,8 +173,6 @@ const consent: Messages['consent'] = {
         overContactLimit:
             'Esta campaña supera el límite de contactos de su plan: el límite es {limit}, hay {used} en uso y {n} serían nuevos. Reduzca la audiencia o mejore su plan para iniciarla.',
         noneEligible: 'Nadie de esta audiencia puede recibir esta plantilla.',
-        confirmEligible:
-            '{n} contacto recibe «{template}» de inmediato. |{n} contactos reciben «{template}» de inmediato. ',
     },
     settings: {
         tab: 'Suscripción y consentimiento',
@@ -230,15 +234,10 @@ const consent: Messages['consent'] = {
         optOutRequested: 'Un cliente ha pedido dejar de recibir mensajes.',
         open: 'Abrir conversación',
     },
-    failureClasses: {
-        rejected_by_meta: 'Rechazado por Meta',
-        temporary: 'Error temporal',
-        permanent: 'Error permanente',
-        user_stopped_marketing: 'El cliente detuvo el marketing',
-        undeliverable: 'No entregable',
-        ecosystem_limit: 'Retenido por Meta',
-        blocked_by_consent: 'Bloqueado por consentimiento',
-        cancelled: 'Cancelado',
+    statusHints: {
+        opt_out_requested:
+            'Ha pedido la baja y aún no se ha confirmado. Mientras tanto no se envía marketing.',
+        opted_out: 'Definitivo: no se envían mensajes de esta categoría.',
     },
 };
 

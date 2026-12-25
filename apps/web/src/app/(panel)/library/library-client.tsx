@@ -17,6 +17,7 @@ import {
     Lock,
     MoreHorizontal,
     Pencil,
+    TextCursorInput,
     Search,
     Settings2,
     Trash2,
@@ -242,6 +243,8 @@ export function LibraryClient({
     }
 
     const [open, setOpen] = useState<string | null>(openAsset ?? null);
+    // The open file's name is about to be changed.
+    const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState<MediaAsset | null>(null);
     const [edit, setEdit] = useState<FolderEdit | null>(null);
     const [moving, setMoving] = useState<
@@ -371,12 +374,41 @@ export function LibraryClient({
     const input = useRef<HTMLInputElement>(null);
     const [share, setShare] = useState(summary.settings.share_by_default);
     const [shareNew, setShareNew] = useState(share);
+    const uploading = view === 'files' && !filtered;
+    /** A file that was uploaded before stays where it is: says where. */
+    const alreadyThere = (a: MediaAsset) => {
+        const elsewhere = uploading && a.folder !== folder;
+        toast.info(
+            t('library.existsIn', {
+                name: a.name,
+                folder: folderName(a.folder) || t('library.noFolder'),
+            }),
+            uploading && !elsewhere
+                ? undefined
+                : {
+                      duration: 12_000,
+                      action:
+                          elsewhere && mayEdit(a)
+                              ? {
+                                    label: t('library.moveHere'),
+                                    onClick: () =>
+                                        changeMany([a.id], { folder }, 'moved'),
+                                }
+                              : {
+                                    label: t('library.openFolder'),
+                                    onClick: () => go({ folder: a.folder }),
+                                },
+                  },
+        );
+    };
     const uploads = useUploads({
-        folder: view === 'files' && !filtered ? folder : '',
+        folder: uploading ? folder : '',
         share: shareNew,
-        onDone: () => {
+        onExisting: alreadyThere,
+        onDone: (changed) => {
             if (input.current) input.current.value = '';
-            refresh();
+            // Reading the page again without a connection would leave it.
+            if (changed) refresh();
         },
     });
     const [over, setOver] = useState(false);
@@ -400,10 +432,27 @@ export function LibraryClient({
             <DropdownMenuContent
                 align="end"
                 onClick={(e) => e.stopPropagation()}
+                // Renaming: the cursor belongs in the name, which the open menu
+                // kept it from.
+                onCloseAutoFocus={(e) => {
+                    if (!renaming) return;
+                    e.preventDefault();
+                    document.getElementById('asset-name')?.focus();
+                }}
             >
                 <DropdownMenuItem onSelect={() => setOpen(a.id)}>
                     <Pencil /> {t('library.actions.open')}
                 </DropdownMenuItem>
+                {mayEdit(a) && (
+                    <DropdownMenuItem
+                        onSelect={() => {
+                            setRenaming(true);
+                            setOpen(a.id);
+                        }}
+                    >
+                        <TextCursorInput /> {t('library.actions.rename')}
+                    </DropdownMenuItem>
+                )}
                 {mayEdit(a) && (
                     <DropdownMenuItem
                         onSelect={() =>
@@ -496,319 +545,337 @@ export function LibraryClient({
     const upload = uploads.start;
     return (
         <div className="space-y-4">
-            {/* The views, one tap away where the side column is hidden. */}
-            <nav
-                aria-label={t('library.title')}
-                className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden"
-            >
-                {LIBRARY_VIEWS.map((v) => (
-                    <ViewButton
-                        key={v}
-                        view={v}
-                        chip
-                        active={view === v}
-                        onClick={() => go({ view: v })}
-                    />
-                ))}
-            </nav>
-            <div
-                className={cn(
-                    'flex min-h-[32rem] overflow-hidden rounded-xl border bg-card transition-shadow',
-                    over && 'ring-3 ring-primary/50',
-                )}
-                onDragOver={(e) => {
-                    if (!filesOver(e)) return;
-                    e.preventDefault();
-                    setOver(true);
-                }}
-                onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node))
+            {/* Laid out by the room there is, not the window: a drawer or the
+            assistant may stand beside the page. */}
+            <div className="@container space-y-4">
+                {/* The views, one tap away where the side column is hidden. */}
+                <nav
+                    aria-label={t('library.title')}
+                    className="flex gap-1.5 overflow-x-auto pb-1 @[56rem]:hidden"
+                >
+                    {LIBRARY_VIEWS.map((v) => (
+                        <ViewButton
+                            key={v}
+                            view={v}
+                            chip
+                            active={view === v}
+                            onClick={() => go({ view: v })}
+                        />
+                    ))}
+                </nav>
+                <div
+                    className={cn(
+                        'flex min-h-[32rem] overflow-hidden rounded-xl border bg-card transition-shadow',
+                        over && 'ring-3 ring-primary/50',
+                    )}
+                    onDragOver={(e) => {
+                        if (!filesOver(e)) return;
+                        e.preventDefault();
+                        setOver(true);
+                    }}
+                    onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node))
+                            setOver(false);
+                    }}
+                    onDrop={(e) => {
                         setOver(false);
-                }}
-                onDrop={(e) => {
-                    setOver(false);
-                    if (!filesOver(e)) return;
-                    e.preventDefault();
-                    void upload([...e.dataTransfer.files]);
-                }}
-            >
-                <aside className="hidden w-60 shrink-0 flex-col border-r bg-muted/20 lg:flex">
-                    <nav
-                        aria-label={t('library.title')}
-                        className="flex-1 space-y-0.5 overflow-y-auto p-3"
-                    >
-                        {LIBRARY_VIEWS.map((v) => (
-                            <ViewButton
-                                key={v}
-                                view={v}
-                                active={view === v && !folder}
-                                onClick={() => go({ view: v })}
-                            />
-                        ))}
-                        <div className="flex items-center justify-between pt-4 pb-1 pl-2">
-                            <p className="text-xs font-medium text-muted-foreground">
-                                {t('library.folders.title')}
-                            </p>
-                            {canUpload && (
-                                <Button
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    aria-label={t('library.folders.new')}
-                                    title={t('library.folders.new')}
-                                    onClick={() => void newFolder(folder)}
-                                >
-                                    <FolderPlus />
-                                </Button>
-                            )}
-                        </div>
-                        {folders.length ? (
-                            <FolderTree
-                                folders={folders}
-                                current={view === 'files' ? folder : null}
-                                onOpen={(p) => go({ folder: p })}
-                                onDropAssets={dropOn}
-                            />
-                        ) : (
-                            <p className="px-2 text-xs text-muted-foreground">
-                                {t('library.folders.none')}
-                            </p>
-                        )}
-                    </nav>
-                    <div className="border-t p-4">
-                        <Usage summary={summary} />
-                    </div>
-                </aside>
-
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="space-y-3 border-b p-3 sm:p-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                            {view === 'files' && !filtered ? (
-                                <Trail
-                                    folder={folder}
+                        if (!filesOver(e)) return;
+                        e.preventDefault();
+                        void upload([...e.dataTransfer.files]);
+                    }}
+                >
+                    <aside className="hidden w-60 shrink-0 flex-col border-r bg-muted/20 @[56rem]:flex">
+                        <nav
+                            aria-label={t('library.title')}
+                            className="flex-1 space-y-0.5 overflow-y-auto p-3"
+                        >
+                            {LIBRARY_VIEWS.map((v) => (
+                                <ViewButton
+                                    key={v}
+                                    view={v}
+                                    active={view === v && !folder}
+                                    onClick={() => go({ view: v })}
+                                />
+                            ))}
+                            <div className="flex items-center justify-between pt-4 pb-1 pl-2">
+                                <p className="text-xs font-medium text-muted-foreground">
+                                    {t('library.folders.title')}
+                                </p>
+                                {canUpload && (
+                                    <Button
+                                        size="icon-sm"
+                                        variant="ghost"
+                                        aria-label={t('library.folders.new')}
+                                        title={t('library.folders.new')}
+                                        onClick={() => void newFolder(folder)}
+                                    >
+                                        <FolderPlus />
+                                    </Button>
+                                )}
+                            </div>
+                            {folders.length ? (
+                                <FolderTree
+                                    folders={folders}
+                                    current={view === 'files' ? folder : null}
                                     onOpen={(p) => go({ folder: p })}
                                     onDropAssets={dropOn}
                                 />
                             ) : (
-                                <p className="mr-auto text-sm font-medium">
-                                    {filtered
-                                        ? t('library.results')
-                                        : t(`library.views.${view}`)}
+                                <p className="px-2 text-xs text-muted-foreground">
+                                    {t('library.folders.none')}
                                 </p>
                             )}
-                            {canManage && (
-                                <ShareDefault
-                                    share={share}
-                                    onChange={async (v) => {
-                                        setShare(v);
-                                        setShareNew(v);
-                                        const r =
-                                            await saveLibrarySettingsAction(v);
-                                        if (!notify(r)) {
-                                            setShare(!v);
-                                            setShareNew(!v);
-                                        }
-                                        resetLibrarySummary();
-                                    }}
+                        </nav>
+                        <div className="border-t p-4">
+                            <Usage summary={summary} />
+                        </div>
+                    </aside>
+
+                    <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="space-y-3 border-b p-3 sm:p-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                {view === 'files' && !filtered ? (
+                                    <Trail
+                                        folder={folder}
+                                        onOpen={(p) => go({ folder: p })}
+                                        onDropAssets={dropOn}
+                                    />
+                                ) : (
+                                    <p className="mr-auto text-sm font-medium">
+                                        {filtered
+                                            ? t('library.results')
+                                            : t(`library.views.${view}`)}
+                                    </p>
+                                )}
+                                {canManage && (
+                                    <ShareDefault
+                                        share={share}
+                                        onChange={async (v) => {
+                                            setShare(v);
+                                            setShareNew(v);
+                                            const r =
+                                                await saveLibrarySettingsAction(
+                                                    v,
+                                                );
+                                            if (!notify(r)) {
+                                                setShare(!v);
+                                                setShareNew(!v);
+                                            }
+                                            resetLibrarySummary();
+                                        }}
+                                    />
+                                )}
+                                {canUpload && (
+                                    <>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            data-testid="library-new-folder"
+                                            onClick={() =>
+                                                void newFolder(folder)
+                                            }
+                                        >
+                                            <FolderPlus />{' '}
+                                            {t('library.folders.new')}
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            disabled={!!uploads.progress}
+                                            onClick={() =>
+                                                input.current?.click()
+                                            }
+                                        >
+                                            {uploads.progress ? (
+                                                <Spinner />
+                                            ) : (
+                                                <Upload />
+                                            )}{' '}
+                                            {t('library.upload')}
+                                        </Button>
+                                    </>
+                                )}
+                            </div>
+                            <Toolbar
+                                q={q}
+                                setQ={setQ}
+                                filter={filter}
+                                setFilter={(f) => {
+                                    setFilter(f);
+                                    setPicked([]);
+                                }}
+                                clear={
+                                    filtered
+                                        ? () => {
+                                              setFilter(NO_FILTER);
+                                              setQ('');
+                                          }
+                                        : undefined
+                                }
+                                layout={layout}
+                                setLayout={(v) => {
+                                    setLayout(v);
+                                    setPicked([]);
+                                }}
+                                tags={summary.tags}
+                                owners={view === 'mine' ? {} : owners}
+                                me={me}
+                            />
+                        </div>
+
+                        <div
+                            className={cn(
+                                'flex-1 space-y-4 p-3 transition-opacity sm:p-4',
+                                loading && 'pointer-events-none opacity-60',
+                            )}
+                            aria-busy={loading}
+                        >
+                            {canUpload && !filtered && view === 'files' && (
+                                <UploadZone
+                                    autoFocus={focusUpload}
+                                    folder={folder}
+                                    progress={uploads.progress}
+                                    share={shareNew}
+                                    setShare={setShareNew}
+                                    browse={() => input.current?.click()}
                                 />
                             )}
-                            {canUpload && (
-                                <>
+                            {here.length > 0 && (
+                                <div
+                                    className="grid gap-3 @[30rem]:grid-cols-2 @[64rem]:grid-cols-3 @[88rem]:grid-cols-4"
+                                    data-testid="library-folders"
+                                >
+                                    {here.map((f) => (
+                                        <FolderTile
+                                            key={f.path}
+                                            folder={f}
+                                            onOpen={() =>
+                                                go({ folder: f.path })
+                                            }
+                                            onRename={() =>
+                                                setEdit({
+                                                    mode: 'rename',
+                                                    folder: f,
+                                                })
+                                            }
+                                            onMove={() =>
+                                                setMoving({ folder: f })
+                                            }
+                                            onRemove={() =>
+                                                void removeFolder(f)
+                                            }
+                                            onDropAssets={
+                                                dropOn &&
+                                                ((ids) => dropOn(ids, f.path))
+                                            }
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                            {assets.length === 0 ? (
+                                loading ? (
+                                    <div className="flex justify-center p-10">
+                                        <Spinner />
+                                    </div>
+                                ) : filtered ? (
+                                    <p className="p-10 text-center text-sm text-muted-foreground">
+                                        {t('library.noMatch')}
+                                    </p>
+                                ) : here.length > 0 ? null : (
+                                    <Empty>
+                                        <EmptyHeader>
+                                            <EmptyMedia variant="icon">
+                                                {folder ? (
+                                                    <FolderOpen />
+                                                ) : (
+                                                    <FileUp />
+                                                )}
+                                            </EmptyMedia>
+                                            <EmptyTitle>
+                                                {folder || view !== 'files'
+                                                    ? t('library.folders.empty')
+                                                    : t('library.empty.title')}
+                                            </EmptyTitle>
+                                            <EmptyDescription>
+                                                {folder && canUpload
+                                                    ? t(
+                                                          'library.folders.emptyHint',
+                                                      )
+                                                    : t(
+                                                          'library.empty.description',
+                                                      )}
+                                            </EmptyDescription>
+                                        </EmptyHeader>
+                                        {!folder && (
+                                            <HelpLink article="media-library" />
+                                        )}
+                                    </Empty>
+                                )
+                            ) : layout === 'grid' ? (
+                                <div
+                                    className="grid grid-cols-2 gap-3 @[36rem]:grid-cols-3 @[68rem]:grid-cols-4 @[88rem]:grid-cols-5"
+                                    data-testid="library-grid"
+                                >
+                                    {assets.map((a) => (
+                                        <AssetCard
+                                            key={a.id}
+                                            asset={a}
+                                            folderShown={
+                                                filtered || view !== 'files'
+                                            }
+                                            picked={picked.includes(a.id)}
+                                            picking={picked.length > 0}
+                                            dragIds={
+                                                !canUpload || !mayEdit(a)
+                                                    ? undefined
+                                                    : picked.includes(a.id)
+                                                      ? picked
+                                                      : [a.id]
+                                            }
+                                            onPick={
+                                                mayEdit(a)
+                                                    ? (on) =>
+                                                          setPicked((p) =>
+                                                              on
+                                                                  ? [...p, a.id]
+                                                                  : p.filter(
+                                                                        (x) =>
+                                                                            x !==
+                                                                            a.id,
+                                                                    ),
+                                                          )
+                                                    : undefined
+                                            }
+                                            onOpen={() => setOpen(a.id)}
+                                            menu={menu(a)}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                <AssetTable
+                                    rows={assets}
+                                    menu={menu}
+                                    onOpen={(a) => setOpen(a.id)}
+                                    bulk={canUpload ? bulk : undefined}
+                                />
+                            )}
+                            {list.next && !loading && (
+                                <div className="flex justify-center">
                                     <Button
                                         variant="outline"
-                                        size="sm"
-                                        data-testid="library-new-folder"
-                                        onClick={() => void newFolder(folder)}
+                                        onClick={loadMore}
+                                        disabled={loadingMore}
                                     >
-                                        <FolderPlus />{' '}
-                                        {t('library.folders.new')}
+                                        {loadingMore && <Spinner />}{' '}
+                                        {t('library.loadMore')}
                                     </Button>
-                                    <Button
-                                        size="sm"
-                                        disabled={!!uploads.progress}
-                                        onClick={() => input.current?.click()}
-                                    >
-                                        {uploads.progress ? (
-                                            <Spinner />
-                                        ) : (
-                                            <Upload />
-                                        )}{' '}
-                                        {t('library.upload')}
-                                    </Button>
-                                </>
+                                </div>
                             )}
                         </div>
-                        <Toolbar
-                            q={q}
-                            setQ={setQ}
-                            filter={filter}
-                            setFilter={(f) => {
-                                setFilter(f);
-                                setPicked([]);
-                            }}
-                            clear={
-                                filtered
-                                    ? () => {
-                                          setFilter(NO_FILTER);
-                                          setQ('');
-                                      }
-                                    : undefined
-                            }
-                            layout={layout}
-                            setLayout={(v) => {
-                                setLayout(v);
-                                setPicked([]);
-                            }}
-                            tags={summary.tags}
-                            owners={view === 'mine' ? {} : owners}
-                            me={me}
-                        />
-                    </div>
-
-                    <div
-                        className={cn(
-                            'flex-1 space-y-4 p-3 transition-opacity sm:p-4',
-                            loading && 'pointer-events-none opacity-60',
-                        )}
-                        aria-busy={loading}
-                    >
-                        {canUpload && !filtered && view === 'files' && (
-                            <UploadZone
-                                autoFocus={focusUpload}
-                                folder={folder}
-                                progress={uploads.progress}
-                                share={shareNew}
-                                setShare={setShareNew}
-                                browse={() => input.current?.click()}
-                            />
-                        )}
-                        {here.length > 0 && (
-                            <div
-                                className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-                                data-testid="library-folders"
-                            >
-                                {here.map((f) => (
-                                    <FolderTile
-                                        key={f.path}
-                                        folder={f}
-                                        onOpen={() => go({ folder: f.path })}
-                                        onRename={() =>
-                                            setEdit({
-                                                mode: 'rename',
-                                                folder: f,
-                                            })
-                                        }
-                                        onMove={() => setMoving({ folder: f })}
-                                        onRemove={() => void removeFolder(f)}
-                                        onDropAssets={
-                                            dropOn &&
-                                            ((ids) => dropOn(ids, f.path))
-                                        }
-                                    />
-                                ))}
-                            </div>
-                        )}
-                        {assets.length === 0 ? (
-                            loading ? (
-                                <div className="flex justify-center p-10">
-                                    <Spinner />
-                                </div>
-                            ) : filtered ? (
-                                <p className="p-10 text-center text-sm text-muted-foreground">
-                                    {t('library.noMatch')}
-                                </p>
-                            ) : here.length > 0 ? null : (
-                                <Empty>
-                                    <EmptyHeader>
-                                        <EmptyMedia variant="icon">
-                                            {folder ? (
-                                                <FolderOpen />
-                                            ) : (
-                                                <FileUp />
-                                            )}
-                                        </EmptyMedia>
-                                        <EmptyTitle>
-                                            {folder || view !== 'files'
-                                                ? t('library.folders.empty')
-                                                : t('library.empty.title')}
-                                        </EmptyTitle>
-                                        <EmptyDescription>
-                                            {folder && canUpload
-                                                ? t('library.folders.emptyHint')
-                                                : t(
-                                                      'library.empty.description',
-                                                  )}
-                                        </EmptyDescription>
-                                    </EmptyHeader>
-                                    {!folder && (
-                                        <HelpLink article="media-library" />
-                                    )}
-                                </Empty>
-                            )
-                        ) : layout === 'grid' ? (
-                            <div
-                                className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-                                data-testid="library-grid"
-                            >
-                                {assets.map((a) => (
-                                    <AssetCard
-                                        key={a.id}
-                                        asset={a}
-                                        folderShown={
-                                            filtered || view !== 'files'
-                                        }
-                                        picked={picked.includes(a.id)}
-                                        picking={picked.length > 0}
-                                        dragIds={
-                                            !canUpload || !mayEdit(a)
-                                                ? undefined
-                                                : picked.includes(a.id)
-                                                  ? picked
-                                                  : [a.id]
-                                        }
-                                        onPick={
-                                            mayEdit(a)
-                                                ? (on) =>
-                                                      setPicked((p) =>
-                                                          on
-                                                              ? [...p, a.id]
-                                                              : p.filter(
-                                                                    (x) =>
-                                                                        x !==
-                                                                        a.id,
-                                                                ),
-                                                      )
-                                                : undefined
-                                        }
-                                        onOpen={() => setOpen(a.id)}
-                                        menu={menu(a)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <AssetTable
-                                rows={assets}
-                                menu={menu}
-                                onOpen={(a) => setOpen(a.id)}
-                                bulk={canUpload ? bulk : undefined}
-                            />
-                        )}
-                        {list.next && !loading && (
-                            <div className="flex justify-center">
-                                <Button
-                                    variant="outline"
-                                    onClick={loadMore}
-                                    disabled={loadingMore}
-                                >
-                                    {loadingMore && <Spinner />}{' '}
-                                    {t('library.loadMore')}
-                                </Button>
-                            </div>
-                        )}
                     </div>
                 </div>
-            </div>
-            <div className="rounded-xl border p-4 lg:hidden">
-                <Usage summary={summary} />
+                <div className="rounded-xl border p-4 @[56rem]:hidden">
+                    <Usage summary={summary} />
+                </div>
             </div>
 
             {canUpload && (
@@ -826,6 +893,7 @@ export function LibraryClient({
             )}
             {picked.length > 0 && layout === 'grid' && (
                 <div
+                    data-bottom-bar
                     className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
                     data-testid="library-bulk"
                 >
@@ -848,7 +916,11 @@ export function LibraryClient({
 
             <DetailSheet
                 id={open}
-                onClose={() => setOpen(null)}
+                rename={renaming}
+                onClose={() => {
+                    setOpen(null);
+                    setRenaming(false);
+                }}
                 mayEdit={mayEdit}
                 me={me}
                 folders={folders}
@@ -1196,11 +1268,15 @@ function ShareDefault({
 function useUploads({
     folder,
     share,
+    onExisting,
     onDone,
 }: {
     folder: string;
     share: boolean;
-    onDone: () => void;
+    /** The library had the file already; it was not added again. */
+    onExisting: (a: MediaAsset) => void;
+    /** Finished; `changed`: there is something new to read, and a connection. */
+    onDone: (changed: boolean) => void;
 }) {
     const t = useT();
     const [progress, setProgress] = useState<{
@@ -1211,6 +1287,7 @@ function useUploads({
         if (!files.length || progress) return;
         setProgress({ done: 0, total: files.length });
         let ok = 0;
+        let reached = false;
         for (const [i, f] of files.entries()) {
             const r = await uploadToLibrary(
                 f,
@@ -1218,16 +1295,21 @@ function useUploads({
                 { folder },
             );
             if (r.ok) {
-                ok++;
+                reached = true;
                 if (r.deduplicated) {
-                    toast.info(
-                        t('library.alreadyThere', { name: r.asset.name }),
-                    );
-                } else if (files.length === 1) {
-                    toast.success(
-                        t('library.uploadedOne', { name: r.asset.name }),
-                    );
+                    onExisting(r.asset);
+                } else {
+                    ok++;
+                    if (files.length === 1)
+                        toast.success(
+                            t('library.uploadedOne', { name: r.asset.name }),
+                        );
                 }
+            } else if (!r.message) {
+                // No connection: the other files would fail the same way.
+                toast.error(t('library.noConnection'));
+                reached = false;
+                break;
             } else {
                 toast.error(
                     t('library.uploadFailed', {
@@ -1241,7 +1323,7 @@ function useUploads({
         if (files.length > 1 && ok > 0)
             toast.success(t('library.uploaded', { count: ok }));
         setProgress(null);
-        onDone();
+        onDone(reached);
     };
     return { progress, start };
 }
@@ -1264,7 +1346,7 @@ function UploadZone({
 }) {
     const t = useT();
     return (
-        <div className="flex flex-col gap-3 rounded-xl border-2 border-dashed border-input bg-muted/30 p-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 rounded-xl border-2 border-dashed border-input bg-muted/30 p-3 @[36rem]:flex-row @[36rem]:items-center">
             <button
                 type="button"
                 autoFocus={autoFocus}

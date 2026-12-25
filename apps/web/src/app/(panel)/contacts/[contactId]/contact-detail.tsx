@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { Hand, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { TextField } from '@/components/forms';
 import { notify } from '@/components/notify';
@@ -60,9 +61,12 @@ import { useT } from '@/i18n/client';
 import {
     CONSENT_CATEGORIES,
     CONSENT_STATUSES,
+    overridesRefusal,
     type ConsentCategory,
     type ConsentStatus,
 } from '@/lib/consent';
+import { cn } from '@/lib/utils';
+import { useUnsaved } from '@/components/unsaved-guard';
 import { addressBookName } from '@/lib/coexistence';
 import type { Contact, Note, Schemas } from '@/lib/types';
 import {
@@ -71,8 +75,15 @@ import {
     deleteContactAction,
     deleteContactNoteAction,
     updateContactAction,
+    type NumberOwner,
 } from '../actions';
+import {
+    contactChanged,
+    contactValues,
+    type ContactValues,
+} from '../contact-changes';
 import { ConsentBadge, ReachabilityBadges } from '../consent-badges';
+import { FormButtons } from '../form-buttons';
 import { TagsInput } from '../tags-input';
 
 type ConsentEvent = Schemas['ConsentEvent'];
@@ -94,8 +105,20 @@ function ErrorText({ id, text }: { id: string; text?: string }) {
 
 // ── Edit form ──────────────────────────────────────────────────────────────
 
+const toAttrs = (c: Contact): Attr[] =>
+    Object.entries(c.attributes).map(([key, value], id) => ({
+        key,
+        value,
+        id,
+    }));
+
+/**
+ * The form follows the contact, but not over what somebody is typing: a
+ * change elsewhere on the page (consent, a note) must not empty it. It takes
+ * the new values in place, so the focus stays where it is.
+ */
 export function ContactForm({
-    contact,
+    contact: latest,
     tags,
     groups,
     canUpdate,
@@ -105,65 +128,104 @@ export function ContactForm({
     groups: Option[];
     canUpdate: boolean;
 }) {
+    // What the form was opened with, or last saved.
+    const [contact, setContact] = useState(latest);
     const t = useT();
     const router = useRouter();
     const [name, setName] = useState(contact.name);
+    const [phone, setPhone] = useState(contact.phone);
     const [email, setEmail] = useState(contact.email ?? '');
     const [contactType, setContactType] = useState(contact.contact_type ?? '');
     const [vars, setVars] = useState<string[]>(
         VARS.map((k) => contact[k] ?? ''),
     );
-    const [attrs, setAttrs] = useState<Attr[]>(() =>
-        Object.entries(contact.attributes).map(([key, value], id) => ({
-            key,
-            value,
-            id,
-        })),
-    );
+    const [attrs, setAttrs] = useState<Attr[]>(() => toAttrs(contact));
     const [tagNames, setTagNames] = useState(contact.tags.map((t) => t.name));
     const [groupIds, setGroupIds] = useState(contact.group_ids);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [owner, setOwner] = useState<NumberOwner>();
     const [pending, startTransition] = useTransition();
     const ro = !canUpdate;
     const bookName = addressBookName(contact);
+
+    const [var1 = '', var2 = '', var3 = '', var4 = '', var5 = ''] = vars;
+    const filled = attrs.filter((a) => a.key.trim() || a.value.trim());
+    const values: ContactValues = {
+        phone: phone.trim(),
+        name,
+        email: email.trim(),
+        var1,
+        var2,
+        var3,
+        var4,
+        var5,
+        contact_type: contactType.trim(),
+        attributes: Object.fromEntries(
+            filled.map((a) => [a.key.trim(), a.value]),
+        ),
+        tags: tagNames,
+        group_ids: groupIds,
+    };
+    const dirty = !ro && contactChanged(contactValues(contact), values);
+    useUnsaved(dirty);
+
+    const take = (c: Contact) => {
+        setContact(c);
+        setName(c.name);
+        setPhone(c.phone);
+        setEmail(c.email ?? '');
+        setContactType(c.contact_type ?? '');
+        setVars(VARS.map((k) => c[k] ?? ''));
+        setAttrs(toAttrs(c));
+        setTagNames(c.tags.map((x) => x.name));
+        setGroupIds(c.group_ids);
+    };
+    if (
+        !dirty &&
+        Date.parse(latest.updated_at) > Date.parse(contact.updated_at)
+    )
+        take(latest);
 
     const save = (e: React.FormEvent) => {
         e.preventDefault();
         const local: Record<string, string> = {};
         const seen = new Set<string>();
-        const attributes: Record<string, string> = {};
-        for (const a of attrs) {
+        for (const a of filled) {
             const k = a.key.trim();
-            if (!k && !a.value.trim()) continue;
             if (!k) local.attributes = t('contacts.detail.errFieldName');
             else if (seen.has(k))
                 local.attributes = t('contacts.detail.errFieldTwice', {
                     name: k,
                 });
             seen.add(k);
-            attributes[k] = a.value;
         }
         if (Object.keys(local).length > 0) {
             setErrors(local);
             return;
         }
-        const [var1 = '', var2 = '', var3 = '', var4 = '', var5 = ''] = vars;
         startTransition(async () => {
-            const r = await updateContactAction(contact.id, {
-                name,
-                email: email.trim(),
-                var1,
-                var2,
-                var3,
-                var4,
-                var5,
-                contact_type: contactType.trim(),
-                attributes,
-                tags: tagNames,
-                group_ids: groupIds,
-            });
-            setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
-            if (notify(r)) router.refresh();
+            const r = await updateContactAction(
+                contact.id,
+                contactValues(contact),
+                values,
+            );
+            setOwner(r.ok ? undefined : r.owner);
+            setErrors(
+                r.ok
+                    ? {}
+                    : r.code === 'CONTACT_EXISTS'
+                      ? {
+                            phone: r.owner
+                                ? t('contacts.detail.phoneTakenBy', {
+                                      name: r.owner.name,
+                                  })
+                                : t('contacts.detail.phoneTaken'),
+                        }
+                      : (r.fieldErrors ?? {}),
+            );
+            if (!notify(r)) return;
+            take(r.data);
+            router.refresh();
         });
     };
 
@@ -203,6 +265,19 @@ export function ContactForm({
                             }
                         />
                         <TextField
+                            label={t('contacts.fields.phone')}
+                            name="phone"
+                            type="tel"
+                            value={phone}
+                            maxLength={24}
+                            readOnly={ro}
+                            onChange={(e) => setPhone(e.target.value)}
+                            error={errors.phone}
+                            hint={
+                                ro ? undefined : t('contacts.create.phoneHint')
+                            }
+                        />
+                        <TextField
                             label={t('contacts.fields.email')}
                             name="email"
                             type="email"
@@ -231,8 +306,11 @@ export function ContactForm({
                         }
                     >
                         <summary className="cursor-pointer text-sm text-muted-foreground">
-                            {t('contacts.detail.detailsHint')}
+                            {t('contacts.detail.variables')}
                         </summary>
+                        <FieldDescription className="mt-2">
+                            {t('contacts.detail.variablesHint')}
+                        </FieldDescription>
                         <FieldGroup className="mt-4 grid gap-4 sm:grid-cols-2">
                             {VARS.map((k, i) => (
                                 <TextField
@@ -293,7 +371,7 @@ export function ContactForm({
                                 {groups.map((g) => (
                                     <li
                                         key={g.id}
-                                        className="flex items-center gap-2"
+                                        className="flex min-w-0 items-center gap-2"
                                     >
                                         <Checkbox
                                             id={`group-${g.id}`}
@@ -311,7 +389,8 @@ export function ContactForm({
                                         />
                                         <Label
                                             htmlFor={`group-${g.id}`}
-                                            className="font-normal"
+                                            className="block min-w-0 truncate font-normal"
+                                            title={g.name}
                                         >
                                             {g.name}
                                         </Label>
@@ -446,7 +525,28 @@ export function ContactForm({
                     </FieldSet>
                 </CardContent>
                 {canUpdate && (
-                    <CardFooter className="justify-end">
+                    <CardFooter
+                        className={cn(
+                            'justify-end gap-2',
+                            dirty &&
+                                'sticky bottom-0 z-10 rounded-b-xl bg-card/95 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.25)] backdrop-blur',
+                        )}
+                    >
+                        {dirty && (
+                            <span className="mr-auto text-xs text-muted-foreground">
+                                {t('common.unsaved')}
+                            </span>
+                        )}
+                        {owner && errors.phone && (
+                            <Button variant="link" asChild>
+                                <Link
+                                    href={`/contacts/${owner.id}`}
+                                    target="_blank"
+                                >
+                                    {t('contacts.create.openExisting')}
+                                </Link>
+                            </Button>
+                        )}
                         <Button type="submit" disabled={pending}>
                             {pending && <Spinner />} {t('contacts.detail.save')}
                         </Button>
@@ -522,11 +622,15 @@ export function ConsentCard({
     const target: ConsentTarget =
         requested.length === 2 ? 'all' : (requested[0] ?? 'all');
 
-    const quick = (status: ConsentStatus) =>
+    const confirmOptOut = () =>
         startTransition(async () => {
-            if (notify(await consentAction(contact.id, status, target, '')))
+            if (
+                notify(await consentAction(contact.id, 'opted_out', target, ''))
+            )
                 router.refresh();
         });
+    // Turning the request down is a permission: it asks how it was given.
+    const [keeping, setKeeping] = useState(false);
 
     return (
         <Card>
@@ -554,13 +658,14 @@ export function ConsentCard({
                                         {st.source &&
                                             isSource(st.source) &&
                                             ` · ${t(`consent.sources.${st.source}`)}`}
-                                        {st.reason && (
-                                            <span className="block break-words">
-                                                {t('consent.card.reason', {
-                                                    reason: st.reason,
-                                                })}
-                                            </span>
-                                        )}
+                                        {st.reason &&
+                                            !isPlaceholder(st.reason) && (
+                                                <span className="block break-words">
+                                                    {t('consent.card.reason', {
+                                                        reason: st.reason,
+                                                    })}
+                                                </span>
+                                            )}
                                     </p>
                                 )}
                             </li>
@@ -583,7 +688,7 @@ export function ConsentCard({
                                         size="sm"
                                         variant="destructive"
                                         disabled={pending}
-                                        onClick={() => quick('opted_out')}
+                                        onClick={confirmOptOut}
                                     >
                                         {t('consent.card.confirmOptOut')}
                                     </Button>
@@ -591,7 +696,7 @@ export function ConsentCard({
                                         size="sm"
                                         variant="outline"
                                         disabled={pending}
-                                        onClick={() => quick('opted_in')}
+                                        onClick={() => setKeeping(true)}
                                     >
                                         {t('consent.card.clearRequest')}
                                     </Button>
@@ -601,6 +706,13 @@ export function ConsentCard({
                     </Alert>
                 )}
                 {canUpdate && <ConsentDialog contact={contact} />}
+                {keeping && (
+                    <ConsentDialog
+                        contact={contact}
+                        preset={{ category: target, status: 'opted_in' }}
+                        onClose={() => setKeeping(false)}
+                    />
+                )}
             </CardContent>
         </Card>
     );
@@ -619,24 +731,53 @@ const SOURCES = [
     'imported_from_phone',
 ] as const;
 
+/** What bulk changes noted before they asked for a reason. */
+const isPlaceholder = (note: string) => note === 'bulk action';
+
 function isSource(s: string): s is (typeof SOURCES)[number] {
     return (SOURCES as readonly string[]).includes(s);
 }
 
-function ConsentDialog({ contact }: { contact: Contact }) {
+function ConsentDialog({
+    contact,
+    preset,
+    onClose,
+}: {
+    contact: Contact;
+    /** Open at once with these choices, without a button of its own. */
+    preset?: { category: ConsentTarget; status: ConsentStatus };
+    onClose?: () => void;
+}) {
     const t = useT();
     const router = useRouter();
-    const [open, setOpen] = useState(false);
-    const [category, setCategory] = useState<ConsentTarget>('marketing');
+    const [open, setShown] = useState(!!preset);
+    const setOpen = (o: boolean) => {
+        setShown(o);
+        if (!o) onClose?.();
+    };
+    const id = useId();
+    const [category, setCategory] = useState<ConsentTarget>(
+        preset?.category ?? 'marketing',
+    );
     const current =
         category === 'all' ? undefined : contact.consent[category].status;
-    const [status, setStatus] = useState<ConsentStatus>('opted_out');
+    const [status, setStatus] = useState<ConsentStatus>(
+        preset?.status ?? 'opted_out',
+    );
     const [note, setNote] = useState('');
+    const [missing, setMissing] = useState(false);
+    // Overriding a refusal is what the company has to answer for.
+    const allows = status === 'opted_in' || status === 'resubscribed';
+    const needsReason = allows && overridesRefusal(contact.consent, category);
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (needsReason && !note.trim()) {
+            setMissing(true);
+            return;
+        }
         startTransition(async () => {
             const r = await consentAction(contact.id, status, category, note);
             if (!r.ok) {
@@ -659,13 +800,16 @@ function ConsentDialog({ contact }: { contact: Contact }) {
             onOpenChange={(o) => {
                 setOpen(o);
                 if (o) setError(null);
+                setMissing(false);
             }}
         >
-            <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                    <SlidersHorizontal /> {t('consent.card.change')}
-                </Button>
-            </DialogTrigger>
+            {!preset && (
+                <DialogTrigger asChild>
+                    <Button size="sm" variant="outline">
+                        <SlidersHorizontal /> {t('consent.card.change')}
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{t('consent.dialog.title')}</DialogTitle>
@@ -681,7 +825,7 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                     )}
                     <FieldGroup>
                         <Field>
-                            <FieldLabel htmlFor="consent-category">
+                            <FieldLabel htmlFor={`${id}-category`}>
                                 {t('consent.dialog.category')}
                             </FieldLabel>
                             <Select
@@ -691,7 +835,7 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                                 }
                             >
                                 <SelectTrigger
-                                    id="consent-category"
+                                    id={`${id}-category`}
                                     className="w-full"
                                 >
                                     <SelectValue />
@@ -711,7 +855,7 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                             </FieldDescription>
                         </Field>
                         <Field>
-                            <FieldLabel htmlFor="consent-status">
+                            <FieldLabel htmlFor={`${id}-status`}>
                                 {t('consent.dialog.status')}
                             </FieldLabel>
                             <Select
@@ -721,7 +865,7 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                                 }
                             >
                                 <SelectTrigger
-                                    id="consent-status"
+                                    id={`${id}-status`}
                                     className="w-full"
                                 >
                                     <SelectValue />
@@ -738,41 +882,68 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {(status === 'opt_out_requested' ||
+                                status === 'opted_out') && (
+                                <FieldDescription>
+                                    {t(`consent.statusHints.${status}`)}
+                                </FieldDescription>
+                            )}
                         </Field>
-                        <Field>
-                            <FieldLabel htmlFor="consent-note">
-                                {t('consent.dialog.reason')}{' '}
-                                <span className="font-normal text-muted-foreground">
-                                    {t('contacts.detail.optional')}
-                                </span>
+                        <Field data-invalid={missing || undefined}>
+                            <FieldLabel htmlFor={`${id}-note`}>
+                                {t(
+                                    allows
+                                        ? 'consent.dialog.permission'
+                                        : 'consent.dialog.reason',
+                                )}
+                                {!needsReason && (
+                                    <span className="font-normal text-muted-foreground">
+                                        {t('contacts.detail.optional')}
+                                    </span>
+                                )}
                             </FieldLabel>
                             <Textarea
-                                id="consent-note"
+                                id={`${id}-note`}
                                 rows={2}
                                 maxLength={500}
                                 value={note}
                                 placeholder={t(
-                                    'consent.dialog.reasonPlaceholder',
+                                    allows
+                                        ? 'consent.dialog.permissionPlaceholder'
+                                        : 'consent.dialog.reasonPlaceholder',
                                 )}
-                                onChange={(e) => setNote(e.target.value)}
+                                aria-invalid={missing || undefined}
+                                aria-describedby={
+                                    missing ? `${id}-note-error` : undefined
+                                }
+                                onChange={(e) => {
+                                    setNote(e.target.value);
+                                    setMissing(false);
+                                }}
                             />
+                            {missing && (
+                                <ErrorText
+                                    id={`${id}-note-error`}
+                                    text={t(
+                                        'consent.dialog.permissionRequired',
+                                    )}
+                                />
+                            )}
                         </Field>
                     </FieldGroup>
-                    {(status === 'opted_in' || status === 'resubscribed') &&
+                    {allows &&
                         (contact.consent.meta_marketing_stopped_at ||
                             contact.consent.undeliverable_at) && (
                             <p className="text-xs text-muted-foreground">
                                 {t('consent.dialog.hardNote')}
                             </p>
                         )}
-                    <Button
-                        type="submit"
-                        className="w-full"
-                        disabled={pending || status === current}
+                    <FormButtons
+                        pending={pending}
+                        disabled={status === current}
                     >
-                        {pending && <Spinner />}
                         {t('consent.dialog.save')}
-                    </Button>
+                    </FormButtons>
                 </form>
             </DialogContent>
         </Dialog>
@@ -782,8 +953,11 @@ function ConsentDialog({ contact }: { contact: Contact }) {
 /** The append-only consent history (GET /contacts/{id}/consent-events). */
 export function ConsentHistoryCard({
     events,
+    recorded,
 }: {
     events: ConsentEvent[] | null;
+    /** The contact has a status that came without a history entry. */
+    recorded: boolean;
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
@@ -799,7 +973,11 @@ export function ConsentHistoryCard({
                     </p>
                 ) : events.length === 0 ? (
                     <p className="text-muted-foreground">
-                        {t('consent.history.empty')}
+                        {t(
+                            recorded
+                                ? 'consent.history.emptyRecorded'
+                                : 'consent.history.empty',
+                        )}
                     </p>
                 ) : (
                     <ol
@@ -824,7 +1002,7 @@ export function ConsentHistoryCard({
                                             : t('consent.history.both')}
                                     </span>
                                 </p>
-                                {e.note && (
+                                {e.note && !isPlaceholder(e.note) && (
                                     <p className="break-words whitespace-pre-wrap">
                                         {e.note}
                                     </p>

@@ -39,9 +39,9 @@ export function TagChip({
     children?: React.ReactNode;
 }) {
     return (
-        <Badge variant="outline" className="gap-1.5">
+        <Badge variant="outline" className="max-w-52 gap-1.5" title={name}>
             <TagDot color={color} />
-            {name}
+            <span className="truncate">{name}</span>
             {children}
         </Badge>
     );

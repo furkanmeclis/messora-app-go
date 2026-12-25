@@ -45,7 +45,7 @@ const templates: Messages['templates'] = {
         ABUSIVE_CONTENT: 'içerik rahatsız edici ya da aldatıcı bulundu',
         INCORRECT_CATEGORY: 'kategori içerikle uyuşmuyor',
         INVALID_FORMAT:
-            'biçim geçersiz (değişkenleri ve özel karakterleri kontrol edin)',
+            'biçim kurallara uymuyor. Sık görülen nedenler: metin bir değişkenle başlıyor ya da bitiyor, iki değişken yan yana duruyor, kısa metinde çok değişken var veya değişkenlerin numarası sırayla gitmiyor',
         PROMOTIONAL: 'içerik tanıtım amaçlı; kategoriyi Pazarlama yapın',
         SCAM: 'içerik dolandırıcılık şüphesi taşıyor',
         TAG_CONTENT_MISMATCH: 'dil ya da kategori içerikle uyuşmuyor',
@@ -88,6 +88,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'sarı',
             RED: 'kırmızı',
         },
+        copy: 'Düzeltip yeniden gönder',
     },
     delete: {
         label: '{name} ({language}) şablonunu sil',
@@ -146,7 +147,8 @@ const templates: Messages['templates'] = {
         account: 'Hesap',
         chooseAccount: 'Bir hesap seçin',
         name: 'Ad',
-        nameHint: 'Küçük harf (a–z), rakam ve alt çizgi.',
+        nameHint:
+            'Küçük harf (a–z), rakam ve alt çizgi; diğer harfler siz yazarken çevrilir.',
         namePlaceholder: 'siparis_durumu',
         language: 'Dil',
         category: 'Kategori',
@@ -163,7 +165,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Değişkenleri sırayla {{1}}, {{2}} … biçiminde ekleyin.',
         examples: 'Örnek değerler',
-        examplesHint: 'Meta şablonu bu değerlerle inceler.',
+        examplesHint:
+            'Meta şablonu bu değerlerle inceler. Müşteriye gidecek değerleri gönderirken seçersiniz.',
         exampleHeader: 'Başlık {variable}',
         exampleBody: 'Gövde {variable}',
         footer: 'Alt bilgi (isteğe bağlı)',
@@ -316,8 +319,35 @@ const templates: Messages['templates'] = {
         previewNote: 'Değişkenlerin yerinde örnek değerler görünür.',
         ltoPreviewNote:
             'Geri sayım örnek bir bitiş gösterir; her mesaj gerçek bitişi taşır.',
+        copied: 'Bu, reddedilen “{name}” şablonunun kopyasıdır. Meta’nın itiraz ettiği yeri düzeltip yeni adıyla gönderin; eski şablon değişmez. Örnek görsel, video veya belgeleri yeniden seçmeniz gerekir.',
+        variableHint:
+            'Değişken ne olsun? Buraya Meta’nın incelemesi için bir örnek yazılır; gerçek değeri şablonu gönderirken seçersiniz.',
+        variableKinds: {
+            customer_name: 'Müşterinin adı',
+            order_number: 'Sipariş numarası',
+            date: 'Tarih',
+            amount: 'Tutar',
+            other: 'Başka bir şey',
+        },
+        variableSamples: {
+            customer_name: 'Ayşe',
+            order_number: '48213',
+            date: '25 Mart',
+            amount: '1.250 TL',
+        },
     },
     validation: {
+        variableStart:
+            'Metin değişkenle başlayamaz, Meta reddeder: {variable} öncesine birkaç kelime yazın, ör. “Merhaba”.',
+        variableEnd:
+            'Metin değişkenle bitemez, Meta reddeder: {variable} sonrasına birkaç kelime ya da nokta ekleyin.',
+        variablesTogether:
+            '{first} ile {second} yan yana duruyor, Meta bunu reddedebilir: aralarına metin yazın.',
+        tooManyVariables:
+            'Metin, içindeki {count} değişken için çok kısa; Meta reddeder. Metni uzatın ya da değişken sayısını azaltın.',
+        nameTaken: 'Bu adda ve dilde bir şablon zaten var. Başka bir ad yazın.',
+        unchanged:
+            'Şablonda addan başka bir şey değişmedi; Meta aynı metni yeniden reddeder. Önce reddedilen yeri düzeltin.',
         headerText: 'Başlık metnini yazın.',
         headerSample: 'Başlık için örnek bir dosya yükleyin.',
         sampleUploading: 'Örnek dosyanın yüklenmesi bitene kadar bekleyin.',
@@ -325,8 +355,6 @@ const templates: Messages['templates'] = {
         name: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi kullanın.',
         language: 'Bir dil seçin.',
         bodyRequired: 'Gövde metni zorunludur.',
-        bodyEdges:
-            'Metin bir değişkenle başlayamaz ya da bitemez; önüne ve arkasına metin yazın.',
         max1024: 'En fazla 1024 karakter.',
         max60: 'En fazla 60 karakter.',
         headerOneVariable: 'Başlıkta yalnızca bir değişken olabilir.',

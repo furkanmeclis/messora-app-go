@@ -166,9 +166,9 @@ const iys: Messages['iys'] = {
         unconsented: '{n} tanesinin kayıtlı pazarlama izni yok.',
         checked:
             'İYS: {ret} ret (atlanır), {unknown} kayıtsız (uyarıyla gönderilir), {unavailable} kampanya başlarken sorulur.',
-        consentedOnly: 'Yalnızca izin verenlere gönder',
+        consentedOnly: 'Yalnızca izni kayıtlı olanlara gönder',
         consentedOnlyHint:
-            'Kayıtlı pazarlama izni olmayan Türkiye numaraları atlanır.',
+            'İzni kayıtlı olmayan {n} Türkiye numarası atlanır. Seçmezseniz onlara da gönderilir.',
         gateNeeded:
             'Seçim yapana kadar başlatma burada durur: İYS’yi kurun ya da yalnızca izin verenlere gönderin.',
         choose: 'Seç',

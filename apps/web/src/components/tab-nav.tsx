@@ -47,7 +47,7 @@ export function TabNav({
                             data-testid={i.testId}
                             aria-current={i.active ? 'page' : undefined}
                             className={cn(
-                                'group relative flex items-center gap-1.5 px-2.5 pt-2 pb-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                                'group relative flex items-center gap-1.5 px-2.5 pt-2 pb-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                                 i.active && 'font-medium text-foreground',
                             )}
                         >

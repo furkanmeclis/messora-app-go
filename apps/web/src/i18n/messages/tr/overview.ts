@@ -34,7 +34,6 @@ const overview: Messages['overview'] = {
             spam: '{count} spam/kalite hatası|{count} spam/kalite hatası',
             pause: 'Durdur',
             scheduledFor: '{at} başlar',
-            perSecond: '{rate}/sn',
         },
     },
     home: {
@@ -44,7 +43,7 @@ const overview: Messages['overview'] = {
             evening: 'İyi akşamlar {name}',
         },
         heading: {
-            waiting: '{greeting}, {count} iş sizi bekliyor',
+            waiting: '{greeting}, sizi bekleyen işler var',
             calm: '{greeting}, her şey yolunda',
         },
         start: {
@@ -94,7 +93,7 @@ const overview: Messages['overview'] = {
             campaignSent: 'Kampanya mesajı',
             readRate: 'Kampanya okunma oranı',
             aiOnly: 'AI’ın tek başına yanıtladığı sohbetler',
-            closed: 'Kapanan sohbetler',
+            closed: 'Kapanan konuşma',
             points: '{points} puan',
             faster: '{percent} daha hızlı',
             slower: '{percent} daha yavaş',
@@ -137,7 +136,7 @@ const overview: Messages['overview'] = {
             day: 'Tarih',
         },
         cards: {
-            sending: 'Şu an gönderilen',
+            sending: 'Güncel kampanyalar',
             news: 'Meta’dan haberler',
             newsEmpty: 'Son 7 günde Meta’dan haber yok.',
             times: '{count} kez',
@@ -145,7 +144,8 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} müşteri bir kişiyi bekliyor',
-            unassigned: '{count} sohbet kimseye atanmadı',
+            waiting: '{count} müşteri yanıt bekliyor',
+            unassignedOf: '{count} tanesi kimseye atanmadı',
             longest: 'En uzun bekleme: {age}',
             accountStatus: {
                 error: '“{name}” WhatsApp hesabı hata veriyor',

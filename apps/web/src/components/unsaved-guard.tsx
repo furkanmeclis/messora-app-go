@@ -8,19 +8,29 @@ import { useT } from '@/i18n/client';
 type Registry = { set: (id: string, dirty: boolean) => void };
 const UnsavedContext = React.createContext<Registry | null>(null);
 
-// The question of the page with unsaved changes; null while there are none.
-let question: ((go: () => void) => void) | null = null;
-
-/** Goes on at once, or after asking when the page has unsaved changes. */
-export function leavePage(go: () => void) {
-    if (question) question(go);
-    else go();
-}
+const LEAVE = 'messora:leave';
 
 /**
- * Guards a page with unsaved changes (settings): closing or
- * reloading the tab asks the browser's question; a link inside the panel,
- * the search and the back button ask the panel's own.
+ * For code that opens another page itself (keyboard shortcuts, the command
+ * palette): false when a guard asks first; it goes on by itself then.
+ */
+export function mayLeave(href: string): boolean {
+    return window.dispatchEvent(
+        new CustomEvent(LEAVE, { cancelable: true, detail: href }),
+    );
+}
+
+/** The part of the Navigation API used here (not in every browser). */
+type Traversal = Event & {
+    navigationType: string;
+    destination: { key: string; url: string };
+};
+type Navigation = EventTarget & { traverseTo: (key: string) => unknown };
+
+/**
+ * Guards a page with unsaved changes (settings, the campaign wizard):
+ * closing or reloading the tab asks the browser's question; following a
+ * link inside the panel, a shortcut or Back asks the panel's own.
  */
 export function UnsavedGuard({ children }: { children: React.ReactNode }) {
     const t = useT();
@@ -41,6 +51,9 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
 
     React.useEffect(() => {
         if (!any) return;
+        const onUnload = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+        };
         let asking = false;
         const leave = (go: () => void) => {
             if (asking) return;
@@ -51,33 +64,30 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
                 confirmLabel: t('settingsNav.leave'),
                 cancelLabel: t('settingsNav.stay'),
                 destructive: true,
-            }).then((ok) => {
+            }).then((yes) => {
                 asking = false;
-                if (!ok) return;
+                if (!yes) return;
                 dirty.current.clear();
-                question = null;
                 setAny(false);
                 go();
             });
         };
-        question = leave;
-        // Back cannot be refused, so it first reaches a second entry of this
-        // same page, where the question is asked.
-        const here = window.location.href;
-        const hold = () =>
-            window.history.pushState(
-                { ...window.history.state, unsavedHold: true },
-                '',
-                here,
-            );
-        if (!window.history.state?.unsavedHold) hold();
-        const onBack = () => {
-            if (window.location.href !== here) return;
-            hold();
-            leave(() => window.history.go(-2));
-        };
-        const onUnload = (e: BeforeUnloadEvent) => {
+        const onLeave = (e: Event) => {
+            const href = (e as CustomEvent<string>).detail;
             e.preventDefault();
+            leave(() => router.push(href));
+        };
+        // Back and Forward can only be held where the browser has the
+        // Navigation API; elsewhere they leave as before.
+        const nav = (window as { navigation?: Navigation }).navigation;
+        const onTraverse = (event: Event) => {
+            const e = event as Traversal;
+            if (e.navigationType !== 'traverse' || !e.cancelable) return;
+            if (dirty.current.size === 0) return;
+            const to = new URL(e.destination.url);
+            if (to.pathname === window.location.pathname) return;
+            e.preventDefault();
+            leave(() => nav?.traverseTo(e.destination.key));
         };
         const onClick = (e: MouseEvent) => {
             if (e.defaultPrevented || e.button !== 0) return;
@@ -93,13 +103,14 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
             leave(() => router.push(url.pathname + url.search + url.hash));
         };
         window.addEventListener('beforeunload', onUnload);
-        window.addEventListener('popstate', onBack);
         document.addEventListener('click', onClick, true);
+        window.addEventListener(LEAVE, onLeave);
+        nav?.addEventListener('navigate', onTraverse);
         return () => {
-            question = null;
             window.removeEventListener('beforeunload', onUnload);
-            window.removeEventListener('popstate', onBack);
             document.removeEventListener('click', onClick, true);
+            window.removeEventListener(LEAVE, onLeave);
+            nav?.removeEventListener('navigate', onTraverse);
         };
     }, [any, ask, router, t]);
 

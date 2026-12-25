@@ -1,7 +1,7 @@
 'use client';
 
 import { pricingCategoryLabel, pricingTypeLabel } from '@/i18n/pricing';
-import { metaValueLabel } from '../campaign-ui';
+import { costText, metaValueLabel } from '../campaign-ui';
 import {
     useCallback,
     useEffect,
@@ -91,6 +91,7 @@ import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import type { Numbers } from '@/i18n/numbers';
 import type { MessageKey, Translate } from '@/i18n/translate';
+import { costState, withQuietHours } from '@/lib/campaign-counts';
 import { formatCredits } from '@/lib/plan';
 import { cn } from '@/lib/utils';
 import type { Campaign } from '@/lib/types';
@@ -222,6 +223,11 @@ export function CampaignAnalysis({
                     {t('analytics.title')}
                 </CardTitle>
                 <CardDescription>{t('analytics.description')}</CardDescription>
+                {/* What the small icons next to the figures mean. */}
+                <div className="flex flex-wrap gap-2 pt-1">
+                    <SourceBadge source="meta" />
+                    <SourceBadge source="system" />
+                </div>
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="overview" className="space-y-4">
@@ -268,7 +274,10 @@ export function CampaignAnalysis({
                                 />
                             </TabsContent>
                             <TabsContent value="cost">
-                                <Cost a={data.analytics} />
+                                <Cost
+                                    a={data.analytics}
+                                    sent={counts.a_sent ?? 0}
+                                />
                             </TabsContent>
                             <TabsContent value="quality">
                                 <Quality a={data.analytics} counts={counts} />
@@ -277,7 +286,11 @@ export function CampaignAnalysis({
                                 <Breakdowns campaignId={campaign.id} />
                             </TabsContent>
                             <TabsContent value="forecast">
-                                <ForecastVsActualView f={data.forecast} />
+                                <ForecastVsActualView
+                                    f={data.forecast}
+                                    priced={data.analytics.priced}
+                                    unpriced={data.analytics.unpriced}
+                                />
                             </TabsContent>
                         </>
                     )}
@@ -329,6 +342,13 @@ const HEADLINE = [
     { key: 'positive', rate: 'positive' },
 ] as const;
 const FUNNEL = ['audience', 'sent', 'delivered', 'read', 'replied'] as const;
+const FUNNEL_RATE = {
+    audience: null,
+    sent: 'sent',
+    delivered: 'delivery',
+    read: 'read',
+    replied: 'reply',
+} as const;
 const REACTIONS = ['positive', 'neutral', 'negative'] as const;
 
 function Overview({
@@ -351,7 +371,7 @@ function Overview({
         <div className="space-y-4">
             <Metrics metrics={metrics} rates={a.rates} />
             <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-                <Funnel value={value} />
+                <Funnel value={value} rates={a.rates} />
                 <Reactions value={value} />
             </div>
             <Hourly points={a.hourly} />
@@ -379,7 +399,9 @@ function Metrics({
     const { number: n, percent: pct } = useNumbers();
     const headline = HEADLINE.flatMap((h) => {
         const m = metrics.find((x) => x.key === h.key);
-        return m ? [{ ...m, rate: h.rate ? rates[h.rate] : null }] : [];
+        return m
+            ? [{ ...m, of: h.rate, rate: h.rate ? rates[h.rate] : null }]
+            : [];
     });
     const rest = metrics.filter((m) => !HEADLINE.some((h) => h.key === m.key));
     return (
@@ -413,6 +435,11 @@ function Metrics({
                                     )}
                                 </span>
                                 <Bar share={m.rate ?? (m.value > 0 ? 1 : 0)} />
+                                {m.of && (
+                                    <span className="block text-xs text-muted-foreground">
+                                        {t(`analytics.rates.${m.of}`)}
+                                    </span>
+                                )}
                             </dd>
                         </ToneCard>
                     );
@@ -454,7 +481,13 @@ function Metrics({
     );
 }
 
-function Funnel({ value }: { value: (key: string) => number }) {
+function Funnel({
+    value,
+    rates,
+}: {
+    value: (key: string) => number;
+    rates: CampaignAnalytics['rates'];
+}) {
     const t = useT();
     const { number: n, percent: pct } = useNumbers();
     const base = value('audience');
@@ -468,6 +501,10 @@ function Funnel({ value }: { value: (key: string) => number }) {
                     const { color, icon: Icon } = toneOf(k);
                     const v = value(k);
                     const share = base > 0 ? v / base : 0;
+                    // The bar compares with the audience; the percentage is
+                    // the rate the cards show.
+                    const key = FUNNEL_RATE[k];
+                    const rate = key ? rates[key] : null;
                     return (
                         <li
                             key={k}
@@ -487,10 +524,10 @@ function Funnel({ value }: { value: (key: string) => number }) {
                                 share={share}
                                 className="order-last col-span-2 h-4 rounded-md sm:order-none sm:col-span-1 sm:h-7 [&>div]:rounded-md"
                             />
-                            <span className="w-24 text-right tabular-nums">
+                            <span className="w-28 text-right tabular-nums">
                                 <span className="font-semibold">{n(v)}</span>{' '}
                                 <span className="text-xs text-muted-foreground">
-                                    {base > 0 ? pct(share, 0) : ''}
+                                    {rate != null ? pct(rate) : ''}
                                 </span>
                             </span>
                         </li>
@@ -511,11 +548,19 @@ function Reactions({ value }: { value: (key: string) => number }) {
         color: toneOf(k).color,
     }));
     const total = data.reduce((sum, d) => sum + d.value, 0);
+    const open = Math.max(0, value('replied') - total);
     const config: ChartConfig = Object.fromEntries(
         data.map((d) => [d.key, { label: d.name, color: d.color }]),
     );
     return (
-        <Panel title={t('analytics.reactions.title')}>
+        <Panel
+            title={t('analytics.reactions.title')}
+            hint={
+                open > 0
+                    ? t('analytics.reactions.unclassified', { count: open })
+                    : undefined
+            }
+        >
             {total === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     {t('analytics.reactions.empty')}
@@ -526,8 +571,10 @@ function Reactions({ value }: { value: (key: string) => number }) {
                         <ChartContainer
                             config={config}
                             className="aspect-square size-32"
+                            role="img"
+                            aria-label={t('analytics.reactions.title')}
                         >
-                            <PieChart>
+                            <PieChart accessibilityLayer={false}>
                                 <ChartTooltip
                                     content={
                                         <ChartTooltipContent
@@ -538,6 +585,7 @@ function Reactions({ value }: { value: (key: string) => number }) {
                                 />
                                 <Pie
                                     data={data.filter((d) => d.value > 0)}
+                                    rootTabIndex={-1}
                                     dataKey="value"
                                     nameKey="key"
                                     innerRadius={42}
@@ -569,7 +617,10 @@ function Reactions({ value }: { value: (key: string) => number }) {
                                     {d.name}
                                 </span>
                                 <span className="font-semibold tabular-nums">
-                                    {pct(d.value / total, 0)}
+                                    {n(d.value)}{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        {pct(d.value / total, 0)}
+                                    </span>
                                 </span>
                             </li>
                         ))}
@@ -584,6 +635,7 @@ const HOURLY = ['sent', 'delivered', 'read', 'replied'] as const;
 
 function Hourly({ points }: { points: CampaignAnalytics['hourly'] }) {
     const t = useT();
+    const { number: n } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const gradient = useId().replaceAll(':', '');
     const config: ChartConfig = Object.fromEntries(
@@ -592,10 +644,14 @@ function Hourly({ points }: { points: CampaignAnalytics['hourly'] }) {
             { label: t(`analytics.hourly.${k}`), color: toneOf(k).color },
         ]),
     );
-    const series = points.map((p) => ({
-        ...p,
-        label: formatDateTime(p.hour),
-    }));
+    const series = withQuietHours(points, {
+        sent: 0,
+        delivered: 0,
+        read: 0,
+        replied: 0,
+        failed: 0,
+    });
+    const hour = (at: number) => formatDateTime(new Date(at).toISOString());
     return (
         <Panel title={t('analytics.hourly.title')}>
             {series.length === 0 ? (
@@ -603,64 +659,124 @@ function Hourly({ points }: { points: CampaignAnalytics['hourly'] }) {
                     {t('analytics.hourly.empty')}
                 </p>
             ) : (
-                <ChartContainer
-                    config={config}
-                    className="aspect-auto h-64 w-full"
-                >
-                    <AreaChart data={series} margin={{ left: 0, right: 8 }}>
-                        <defs>
-                            {HOURLY.map((k) => (
-                                <linearGradient
-                                    key={k}
-                                    id={`${gradient}-${k}`}
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
-                                >
-                                    <stop
-                                        offset="0%"
-                                        stopColor={`var(--color-${k})`}
-                                        stopOpacity={0.35}
-                                    />
-                                    <stop
-                                        offset="100%"
-                                        stopColor={`var(--color-${k})`}
-                                        stopOpacity={0.02}
-                                    />
-                                </linearGradient>
-                            ))}
-                        </defs>
-                        <CartesianGrid vertical={false} />
-                        <XAxis
-                            dataKey="label"
-                            tickLine={false}
-                            axisLine={false}
-                            minTickGap={24}
-                        />
-                        <YAxis
-                            tickLine={false}
-                            axisLine={false}
-                            allowDecimals={false}
-                            width={40}
-                        />
-                        <ChartTooltip
-                            content={<ChartTooltipContent indicator="dot" />}
-                        />
-                        {HOURLY.map((k) => (
-                            <Area
-                                key={k}
-                                dataKey={k}
-                                type="monotone"
-                                stroke={`var(--color-${k})`}
-                                fill={`url(#${gradient}-${k})`}
-                                strokeWidth={2.5}
-                                dot={series.length === 1}
+                <>
+                    <ChartContainer
+                        config={config}
+                        className="aspect-auto h-64 w-full"
+                        role="img"
+                        aria-label={t('analytics.hourly.title')}
+                    >
+                        <AreaChart
+                            data={series}
+                            margin={{ left: 0, right: 8 }}
+                            accessibilityLayer={false}
+                        >
+                            <defs>
+                                {HOURLY.map((k) => (
+                                    <linearGradient
+                                        key={k}
+                                        id={`${gradient}-${k}`}
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stopColor={`var(--color-${k})`}
+                                            stopOpacity={0.35}
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stopColor={`var(--color-${k})`}
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                ))}
+                            </defs>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="at"
+                                type="number"
+                                scale="time"
+                                domain={['dataMin', 'dataMax']}
+                                tickFormatter={hour}
+                                tickLine={false}
+                                axisLine={false}
+                                minTickGap={24}
                             />
-                        ))}
-                        <ChartLegend content={<ChartLegendContent />} />
-                    </AreaChart>
-                </ChartContainer>
+                            <YAxis
+                                tickLine={false}
+                                axisLine={false}
+                                allowDecimals={false}
+                                width={40}
+                            />
+                            <ChartTooltip
+                                content={
+                                    <ChartTooltipContent
+                                        indicator="dot"
+                                        labelFormatter={(_, items) =>
+                                            hour(Number(items[0]?.payload?.at))
+                                        }
+                                    />
+                                }
+                            />
+                            {HOURLY.map((k) => (
+                                <Area
+                                    key={k}
+                                    dataKey={k}
+                                    type="linear"
+                                    stroke={`var(--color-${k})`}
+                                    fill={`url(#${gradient}-${k})`}
+                                    strokeWidth={2.5}
+                                    dot={points.length <= 6}
+                                />
+                            ))}
+                            <ChartLegend content={<ChartLegendContent />} />
+                        </AreaChart>
+                    </ChartContainer>
+                    <details className="text-xs">
+                        <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">
+                            {t('overview.home.dashboard.table')}
+                        </summary>
+                        <div className="mt-2 max-h-56 overflow-auto">
+                            <table className="w-full tabular-nums">
+                                <thead className="text-muted-foreground">
+                                    <tr>
+                                        <th className="py-1 text-left font-medium">
+                                            {t('analytics.hourly.hour')}
+                                        </th>
+                                        {HOURLY.map((k) => (
+                                            <th
+                                                key={k}
+                                                className="py-1 text-right font-medium"
+                                            >
+                                                {t(`analytics.hourly.${k}`)}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {points.map((p) => (
+                                        <tr key={p.hour} className="border-t">
+                                            <td className="py-1">
+                                                {formatDateTime(p.hour)}
+                                            </td>
+                                            {HOURLY.map((k) => (
+                                                <td
+                                                    key={k}
+                                                    className="py-1 text-right"
+                                                >
+                                                    {n(p[k])}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </>
             )}
         </Panel>
     );
@@ -720,18 +836,23 @@ export function ReactionMapEditor({
     value,
     canEdit,
     onChange,
+    onlyButtons = false,
 }: {
     campaignId?: string;
     buttons: string[];
     value: Record<string, Reaction>;
     canEdit: boolean;
     onChange?: (v: Record<string, Reaction>) => void;
+    /** Leaves out stored answers the template has no button for. */
+    onlyButtons?: boolean;
 }) {
     const t = useT();
     const { guard } = useReauth();
     const [map, setMap] = useState(value);
     const [pending, startTransition] = useTransition();
-    const keys = Array.from(new Set([...buttons, ...Object.keys(map)]));
+    const keys = Array.from(
+        new Set([...buttons, ...(onlyButtons ? [] : Object.keys(map))]),
+    );
     const set = (k: string, v: string) => {
         const next = { ...map };
         if (v === NONE) delete next[k];
@@ -830,10 +951,18 @@ export function ReactionMapEditor({
     );
 }
 
-function Cost({ a }: { a: CampaignAnalytics }) {
+function Cost({ a, sent }: { a: CampaignAnalytics; sent: number }) {
     const t = useT();
     const locale = intlLocale(useLocale());
-    const { amount: money, number: n } = useNumbers();
+    const numbers = useNumbers();
+    const { amount: money, number: n } = numbers;
+    const costOf = (amount: string | null | undefined) =>
+        costText(t, numbers, {
+            amount,
+            currency: a.currency,
+            priced: a.priced,
+            unpriced: a.unpriced,
+        });
     const sum = (f: (x: CampaignAnalytics['ai_cost'][number]) => number) =>
         a.ai_cost.reduce((s, x) => s + f(x), 0);
     // Cost and tokens belong to the company's own keys; Messora AI is paid
@@ -869,7 +998,15 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                         className="mt-3 text-3xl font-bold tracking-tight tabular-nums"
                         data-testid="cost-total"
                     >
-                        {money(a.total_cost, a.currency)}
+                        {a.priced === 0 && Number(a.total_cost) > 0
+                            ? // Only the AI part is known.
+                              costText(t, numbers, {
+                                  amount: a.total_cost,
+                                  currency: a.currency,
+                                  priced: 1,
+                                  unpriced: a.unpriced,
+                              })
+                            : costOf(a.total_cost)}
                     </p>
                 </ToneCard>
                 <ToneCard color="var(--chart-2)">
@@ -884,13 +1021,16 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                         className="mt-3 text-2xl font-semibold tabular-nums"
                         data-testid="cost-estimate"
                     >
-                        {money(a.cost_estimate, a.currency)}
+                        {costOf(a.cost_estimate)}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                         {t('analytics.cost.estimateHint')}{' '}
-                        {t('analytics.cost.priced', { count: a.priced })}
+                        {t('analytics.cost.priced', {
+                            priced: n(a.priced),
+                            total: n(sent),
+                        })}
                         {a.unpriced > 0 &&
-                            ` · ${t('analytics.cost.unpriced', { count: a.unpriced })}`}
+                            ` ${t('analytics.cost.unpriced', { count: a.unpriced })}`}
                     </p>
                 </ToneCard>
                 <ToneCard color="var(--chart-5)">
@@ -1298,10 +1438,13 @@ function Breakdowns({ campaignId }: { campaignId: string }) {
                         <ChartContainer
                             config={chart}
                             className="aspect-auto h-56 w-full"
+                            role="img"
+                            aria-label={t(`analytics.breakdown.${dim}`)}
                         >
                             <BarChart
                                 data={data}
                                 margin={{ left: 0, right: 8 }}
+                                accessibilityLayer={false}
                             >
                                 <CartesianGrid vertical={false} />
                                 <XAxis
@@ -1460,10 +1603,40 @@ function deltaClass(metric: string, delta: number | null | undefined) {
         : 'text-destructive';
 }
 
-export function ForecastVsActualView({ f }: { f: ForecastVsActual }) {
+export function ForecastVsActualView({
+    f,
+    priced,
+    unpriced,
+}: {
+    f: ForecastVsActual;
+    /** Messages of the campaign with and without a price. */
+    priced: number;
+    unpriced: number;
+}) {
     const t = useT();
     const numbers = useNumbers();
     const formatDateTime = useFormatDateTime();
+    const forecastCost = f.forecast?.cost;
+    /** Whether each side of the cost row has prices for everyone. */
+    const cost = {
+        forecast: costState(
+            (forecastCost?.priced ?? 0) + (forecastCost?.free ?? 0),
+            forecastCost?.not_in_rate_card ?? 0,
+        ),
+        actual: costState(priced, unpriced),
+    };
+    const cell = (
+        metric: string,
+        side: 'forecast' | 'actual',
+        v: number | null | undefined,
+    ) => {
+        const text = fmtMetric(t, numbers, metric, v);
+        if (metric !== 'cost' || v == null || cost[side] === 'exact')
+            return text;
+        return cost[side] === 'unknown'
+            ? t('analytics.cost.unknown')
+            : t('analytics.cost.atLeast', { amount: text });
+    };
     if (!f.forecast) {
         return (
             <p className="text-sm text-muted-foreground">
@@ -1509,15 +1682,16 @@ export function ForecastVsActualView({ f }: { f: ForecastVsActual }) {
                                 )}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                                {fmtMetric(t, numbers, m.metric, m.forecast)}
+                                {cell(m.metric, 'forecast', m.forecast)}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
-                                {fmtMetric(t, numbers, m.metric, m.actual)}
+                                {cell(m.metric, 'actual', m.actual)}
                             </TableCell>
                             <TableCell
                                 className={cn(
                                     'text-right font-medium tabular-nums',
-                                    deltaClass(m.metric, m.delta),
+                                    // Half a campaign is not worse yet.
+                                    f.final && deltaClass(m.metric, m.delta),
                                 )}
                             >
                                 {m.delta == null

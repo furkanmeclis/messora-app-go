@@ -45,7 +45,7 @@ const templates: Messages['templates'] = {
         ABUSIVE_CONTENT: 'el contenido se consideró abusivo o engañoso',
         INCORRECT_CATEGORY: 'la categoría no coincide con el contenido',
         INVALID_FORMAT:
-            'el formato no es válido (revise las variables y los caracteres especiales)',
+            'el formato incumple una regla. Causas frecuentes: el texto empieza o termina con una variable, dos variables están juntas, un texto corto tiene demasiadas variables o las variables no están numeradas en orden',
         PROMOTIONAL: 'el contenido es promocional; use la categoría Marketing',
         SCAM: 'el contenido parece una estafa',
         TAG_CONTENT_MISMATCH:
@@ -76,7 +76,7 @@ const templates: Messages['templates'] = {
             'Cree una plantilla aquí o sincronice la cuenta para importar las creadas en Meta Business Suite.',
         emptyNoAccounts:
             'Las plantillas aparecen cuando se conecta una cuenta de WhatsApp en Canales.',
-        positional: 'posicionales',
+        positional: 'numeradas',
         named: 'con nombre',
         rejected: 'Rechazada: {reason}',
         synced: 'Sincronizada {time}',
@@ -89,6 +89,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'amarilla',
             RED: 'roja',
         },
+        copy: 'Corregir y volver a enviar',
     },
     delete: {
         label: 'Eliminar {name} ({language})',
@@ -147,7 +148,8 @@ const templates: Messages['templates'] = {
         account: 'Cuenta',
         chooseAccount: 'Elija una cuenta',
         name: 'Nombre',
-        nameHint: 'Letras minúsculas (a–z), dígitos y guiones bajos.',
+        nameHint:
+            'Letras minúsculas (a–z), cifras y guiones bajos; las demás letras se convierten al escribir.',
         namePlaceholder: 'order_update',
         language: 'Idioma',
         category: 'Categoría',
@@ -163,7 +165,8 @@ const templates: Messages['templates'] = {
         bodyHintNamed: 'Inserte variables como {{name}}.',
         bodyHintPositional: 'Inserte variables como {{1}}, {{2}}… en orden.',
         examples: 'Valores de ejemplo',
-        examplesHint: 'Meta revisa la plantilla con estos valores.',
+        examplesHint:
+            'Meta revisa la plantilla con estos valores. Lo que recibe el cliente lo elige al enviarla.',
         exampleHeader: 'Encabezado {variable}',
         exampleBody: 'Cuerpo {variable}',
         footer: 'Pie (opcional)',
@@ -321,8 +324,36 @@ const templates: Messages['templates'] = {
         previewNote: 'Los valores de ejemplo sustituyen a las variables.',
         ltoPreviewNote:
             'La cuenta atrás muestra un fin de ejemplo; cada mensaje lleva el real.',
+        copied: 'Esta es una copia de la plantilla rechazada «{name}». Corrija lo que Meta objetó y envíela con el nuevo nombre; la plantilla anterior no cambia. Las imágenes, vídeos o documentos de ejemplo deben elegirse de nuevo.',
+        variableHint:
+            '¿Qué representa la variable? Aquí recibe un ejemplo para la revisión de Meta; el valor real lo elige al enviar la plantilla.',
+        variableKinds: {
+            customer_name: 'Nombre del cliente',
+            order_number: 'Número de pedido',
+            date: 'Fecha',
+            amount: 'Importe',
+            other: 'Otra cosa',
+        },
+        variableSamples: {
+            customer_name: 'Ana',
+            order_number: '48213',
+            date: '25 de marzo',
+            amount: '120 €',
+        },
     },
     validation: {
+        variableStart:
+            'El texto no puede empezar con una variable, Meta lo rechaza: escriba unas palabras antes de {variable}, por ejemplo «Hola».',
+        variableEnd:
+            'El texto no puede terminar con una variable, Meta lo rechaza: añada unas palabras o un punto después de {variable}.',
+        variablesTogether:
+            '{first} y {second} están una junto a la otra y Meta puede rechazarlo: escriba texto entre ambas.',
+        tooManyVariables:
+            'El texto es demasiado corto para {count} variables; Meta lo rechaza. Escriba más texto o use menos variables.',
+        nameTaken:
+            'Ya existe una plantilla con este nombre en este idioma. Elija otro nombre.',
+        unchanged:
+            'Solo ha cambiado el nombre; Meta volvería a rechazar el mismo texto. Corrija primero lo que se rechazó.',
         headerText: 'Escriba el texto del encabezado.',
         headerSample: 'Suba un archivo de ejemplo para el encabezado.',
         sampleUploading:
@@ -331,8 +362,6 @@ const templates: Messages['templates'] = {
         name: 'Use letras minúsculas (a–z), dígitos y guiones bajos.',
         language: 'Elija un idioma.',
         bodyRequired: 'El texto del cuerpo es obligatorio.',
-        bodyEdges:
-            'El texto no puede empezar ni terminar con una variable: escriba algo antes y después.',
         max1024: 'Como máximo 1024 caracteres.',
         max60: 'Como máximo 60 caracteres.',
         headerOneVariable: 'Un encabezado puede tener una variable.',

@@ -12,7 +12,7 @@ export const MARKET_PAGES = {
   departments: ['departments', 'departments-tickets', 'departments-sla', 'departments-notes'],
   woocommerce: ['woocommerce'],
   'ecommerce-starter': ['ecommerce-starter'],
-  'ready-automations': ['automation-welcome', 'automation-ai-reply', 'automation-handoff', 'automation-follow-up', 'automation-window-reminder', 'automation-campaign-follow-up', 'automation-positive', 'automation-negative', 'automation-collect-info', 'automation-silent', 'automation-unsubscribe'],
+  'ready-automations': ['automation-welcome', 'automation-outside-hours', 'automation-ai-reply', 'automation-handoff', 'automation-follow-up', 'automation-window-reminder', 'automation-campaign-follow-up', 'automation-positive', 'automation-negative', 'automation-collect-info', 'automation-silent', 'automation-unsubscribe'],
   'public-api': ['public-api'],
   webhooks: ['webhooks'],
   iys: ['iys'],

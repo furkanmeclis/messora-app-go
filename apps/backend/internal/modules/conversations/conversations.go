@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -118,9 +119,12 @@ func (s *Service) ChangedSince(ctx context.Context, p *principal.Principal, scop
 
 // Filter narrows a listing.
 type Filter struct {
-	Status        *string
-	Assignee      string // "", "me", "unassigned" or a user ID
-	UnreadOnly    bool
+	Status     *string
+	Assignee   string // "", "me", "unassigned" or a user ID
+	UnreadOnly bool
+	// Waiting lists only open conversations waiting for an answer, the
+	// longest wait first.
+	Waiting       bool
 	PhoneNumberID *uuid.UUID
 	ContactID     *uuid.UUID
 	Query         string
@@ -136,7 +140,9 @@ type Filter struct {
 func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsParams, error) {
 	out := db.ListConversationsParams{SeeAll: v.SeesAll, ViewerID: p.ID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
 		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, DepartmentID: f.DepartmentID,
-		OnlyRouting: f.Routing && v.SeesAll}
+		OnlyRouting: f.Routing && v.SeesAll,
+		// Threads with only campaign messages show where someone looks for them.
+		WithCampaignOnly: strings.TrimSpace(f.Query) != "" || f.ContactID != nil || f.Window == "closed"}
 	switch f.AI {
 	case "":
 	case "ai":
@@ -181,12 +187,31 @@ func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsPa
 		esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
 		like := "%" + esc + "%"
 		out.Q = &like
+		out.PhoneQ = phoneQuery(q)
 		// "@ayse" and "ayse" both find the WhatsApp username.
 		if u := strings.TrimPrefix(esc, "@"); u != "" {
 			out.UsernameQ = "%" + u + "%"
 		}
 	}
 	return out, nil
+}
+
+// phoneQuery is the pattern a typed phone number is searched with: numbers
+// are written with spaces and a leading 0 ("0532 411 28 78") but stored as
+// +905324112878. Nil when q is no part of a number.
+func phoneQuery(q string) *string {
+	digits := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(" +-()./\u00a0", r) {
+			return -1
+		}
+		return r
+	}, q)
+	digits = strings.TrimLeft(digits, "0")
+	if len(digits) < 3 || strings.Trim(digits, "0123456789") != "" {
+		return nil
+	}
+	like := "%" + digits + "%"
+	return &like
 }
 
 // List returns up to limit conversations visible to p, most recent first,
@@ -214,9 +239,40 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 			return nil, err
 		}
 		params.BeforeAt, params.BeforeID = &c.LastMessageAt, &c.ID
+		if f.Waiting {
+			params.BeforeAt = c.LastInboundAt
+			if c.WaitingSince != nil {
+				params.BeforeAt = c.WaitingSince
+			}
+		}
 	}
 	params.Lim = int32(min(limit, 201)) //nolint:gosec // bounded above
+	if f.Waiting {
+		rows, err := s.q.ListWaitingConversations(ctx, db.ListWaitingConversationsParams(params))
+		if err != nil {
+			return nil, err
+		}
+		out := make([]db.ListConversationsRow, len(rows))
+		for i, r := range rows {
+			out[i] = db.ListConversationsRow(r)
+		}
+		return out, nil
+	}
 	return s.q.ListConversations(ctx, params)
+}
+
+// Assignees lists who a conversation can be given to, and their load.
+func (s *Service) Assignees(ctx context.Context) ([]db.ListAssigneesRow, error) {
+	return s.q.ListAssignees(ctx)
+}
+
+// waitingSince is since when the customer waits for an answer: nil when the
+// customer has their answer or the conversation is closed.
+func waitingSince(c db.ListConversationsRow) *time.Time {
+	if c.Status != "open" {
+		return nil
+	}
+	return c.WaitingSince
 }
 
 // Get returns a conversation with its contact and number, and p's access
@@ -226,11 +282,17 @@ func (s *Service) Get(ctx context.Context, p *principal.Principal, id uuid.UUID)
 	if err != nil {
 		return db.ListConversationsRow{}, a, err
 	}
+	r, err := s.row(ctx, id)
+	return r, a, err
+}
+
+// row reads the conversation without asking who may see it.
+func (s *Service) row(ctx context.Context, id uuid.UUID) (db.ListConversationsRow, error) {
 	r, err := s.q.GetConversationRow(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return db.ListConversationsRow{}, a, errNotFound
+		return db.ListConversationsRow{}, errNotFound
 	}
-	return db.ListConversationsRow(r), a, err
+	return db.ListConversationsRow(r), err
 }
 
 // Messages returns a page of the conversation's history, newest first,
@@ -272,8 +334,49 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if x.Links, err = messaging.LinkPreviews(ctx, s.q, rows); err != nil {
 		return nil, ThreadExtras{}, err
 	}
+	if x.Authors, err = s.authors(ctx, rows); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
+}
+
+// writtenByPerson reports whether a member (or their API key) wrote it.
+func writtenByPerson(direction, source string, sentBy *string) bool {
+	return direction == "outbound" && (source == "panel" || source == "api") &&
+		(sentBy == nil || *sentBy == activity.ActorUser)
+}
+
+// authors names the people who wrote messages themselves, by message. What a
+// campaign, an automation or the AI wrote has no author, whoever set it up.
+func (s *Service) authors(ctx context.Context, rows []db.Message) (map[uuid.UUID]api.UserRef, error) {
+	of := map[uuid.UUID]uuid.UUID{}
+	var ids []uuid.UUID
+	for _, m := range rows {
+		if m.CreatedBy == nil || !writtenByPerson(m.Direction, m.Source, m.SentBy) {
+			continue
+		}
+		of[m.ID] = *m.CreatedBy
+		if !slices.Contains(ids, *m.CreatedBy) {
+			ids = append(ids, *m.CreatedBy)
+		}
+	}
+	out := map[uuid.UUID]api.UserRef{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	people, err := s.q.ListMessageAuthors(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for msg, id := range of {
+		for _, u := range people {
+			if u.ID == id {
+				out[msg] = api.UserRef{Id: u.ID, Name: u.Name}
+			}
+		}
+	}
+	return out, nil
 }
 
 // sentAssets adds the library files messages were sent with (an offer's
@@ -313,13 +416,14 @@ func assetFile(a db.MediaAsset) db.MediaFile {
 }
 
 // ThreadExtras is what a page of messages shows besides the rows: each
-// message's media files, its reactions (by wamid), the preview of its link
-// and the rebuilt look of older template messages.
+// message's media files, its reactions (by wamid), the preview of its link,
+// the person who wrote it and the rebuilt look of older template messages.
 type ThreadExtras struct {
 	Media     map[uuid.UUID][]db.MediaFile
 	Reactions map[string][]api.MessageReaction
 	Templates map[uuid.UUID]messaging.TemplateSnapshot
 	Links     map[uuid.UUID]db.LinkPreview
+	Authors   map[uuid.UUID]api.UserRef
 }
 
 // rebuildTemplates renders template messages stored without a snapshot

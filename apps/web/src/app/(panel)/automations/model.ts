@@ -5,6 +5,7 @@
  * The step tree itself lives in graph.ts (the canvas).
  */
 import type { MessageKey, Translate } from '@/i18n/translate';
+import { hoursValid, OUTSIDE_HOURS } from './hours.ts';
 import type {
     AutomationStep,
     AutomationTrigger,
@@ -344,6 +345,61 @@ export function triggerFromApi(t: AutomationTrigger | undefined): TriggerForm {
         connection_id: t?.connection_id ?? '',
         params: t?.params ?? {},
     };
+}
+
+/** What the checks below read of a step (its branches are untyped JSON). */
+type FlowStep = {
+    type: string;
+    if?: { field?: string };
+    then?: FlowStep[];
+    else?: FlowStep[];
+};
+
+export const DEFAULT_COOLDOWN_SECONDS = 3600;
+
+/** Whether every incoming message gets the flow's fixed answer. */
+function answersAlways(steps: readonly FlowStep[]): boolean {
+    return steps.some((s) => {
+        if (s.type === 'reply' || s.type === 'send_template') return true;
+        if (s.type !== 'condition') return false;
+        // Conditions on what was written choose their messages themselves.
+        const field = s.if?.field ?? '';
+        if (
+            field === 'message.body' ||
+            field === 'message.type' ||
+            isVarField(field)
+        )
+            return false;
+        return answersAlways([...(s.then ?? []), ...(s.else ?? [])]);
+    });
+}
+
+function usesAI(steps: readonly FlowStep[]): boolean {
+    return steps.some(
+        (s) =>
+            isAIStep(s.type) ||
+            s.type === 'handoff_to_ai' ||
+            usesAI([...(s.then ?? []), ...(s.else ?? [])]),
+    );
+}
+
+/**
+ * The waiting time per person a flow should have: an hour when any incoming
+ * message gets the same answer, so that nobody receives it with every line
+ * they write. 0 for the others: keywords choose their messages, and the AI
+ * answers each one anew.
+ */
+export function suggestedCooldown(
+    type: string,
+    match: string,
+    steps: readonly AutomationStep[],
+): number {
+    return type === 'message_received' &&
+        match === 'any' &&
+        answersAlways(steps as readonly FlowStep[]) &&
+        !usesAI(steps as readonly FlowStep[])
+        ? DEFAULT_COOLDOWN_SECONDS
+        : 0;
 }
 
 /** Minutes of a time-based trigger as the engine applies them. */
@@ -887,7 +943,8 @@ export const CONTACT_FIELDS = [
 export function contactFieldLabel(f: string, t: Translate): string {
     if (f === 'name') return t('automations.contactFields.name');
     if (f === 'email') return t('automations.contactFields.email');
-    return f;
+    const n = /^var([1-5])$/.exec(f)?.[1];
+    return n ? t('automations.contactFields.var', { n }) : f;
 }
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
@@ -1174,13 +1231,14 @@ function baseToApi(s: EditorStep): AutomationStep {
             return {
                 id,
                 type,
-                if: operatorNeedsValue(c.operator)
-                    ? {
-                          field: c.field,
-                          operator: c.operator,
-                          value: c.value ?? '',
-                      }
-                    : { field: c.field, operator: c.operator },
+                if:
+                    operatorNeedsValue(c.operator) || c.field === OUTSIDE_HOURS
+                        ? {
+                              field: c.field,
+                              operator: c.operator,
+                              value: c.value ?? '',
+                          }
+                        : { field: c.field, operator: c.operator },
             };
         }
         case 'http_request': {
@@ -1451,6 +1509,23 @@ export function stepProblems(
     const add = (field: string, key: MessageKey) => {
         if (!open?.has(field)) out.push({ field, message: t(key) });
     };
+    const texts: [string, string | undefined][] =
+        s.type === 'reply'
+            ? [['text', s.text]]
+            : s.type === 'send_email'
+              ? [
+                    ['subject', s.subject],
+                    ['body', s.body],
+                ]
+              : [];
+    for (const [field, text] of texts) {
+        const name = unknownPlaceholder(text ?? '');
+        if (name)
+            out.push({
+                field,
+                message: t('automations.problems.placeholder', { name }),
+            });
+    }
     if (s.retry && isRetryable(s.type) && s.retry.max > 0) {
         if (!(s.retry.max >= 0 && s.retry.max <= MAX_RETRIES)) {
             add('retry.max', 'automations.problems.retryMax');
@@ -1597,6 +1672,9 @@ export function stepProblems(
                 !(s.if.value ?? '').trim()
             ) {
                 add('if.value', 'automations.problems.conditionValue');
+            }
+            if (s.if?.field === OUTSIDE_HOURS && !hoursValid(s.if.value)) {
+                add('if.value', 'automations.problems.workingHours');
             }
             break;
     }
@@ -1804,6 +1882,28 @@ export const PLACEHOLDERS = [
     '{{var:name}}',
 ] as const;
 
+/** What a placeholder stands for, in plain words. */
+export function placeholderLabel(
+    ph: (typeof PLACEHOLDERS)[number],
+    t: Translate,
+): string {
+    const key = ph.slice(2, -2);
+    const n = /^var([1-5])$/.exec(key)?.[1];
+    return n
+        ? t('automations.contactFields.var', { n })
+        : t(mk(`automations.inputs.names.${key.split(':')[0]}`));
+}
+
+/** The first "{{…}}" of a text that no run fills in (program.go). */
+export function unknownPlaceholder(text: string): string | undefined {
+    return (text.match(/\{\{[^{}]*\}\}/g) ?? []).find(
+        (m) =>
+            !/^\{\{\s*(name|first_name|phone|email|var[1-5]|message|(attr|var|event):[A-Za-z0-9_ .-]+)\s*\}\}$/.test(
+                m,
+            ),
+    );
+}
+
 const TEXT_OPS = [
     'contains',
     'not_contains',
@@ -1818,6 +1918,7 @@ const TAG_OPS = ['equals', 'not_equals'];
 
 export const CONDITION_FIELDS: { value: string; ops: string[] }[] = [
     { value: 'message.body', ops: TEXT_OPS },
+    { value: OUTSIDE_HOURS, ops: BOOL_OPS },
     { value: 'message.type', ops: TEXT_OPS },
     { value: 'contact.name', ops: TEXT_OPS },
     { value: 'contact.email', ops: TEXT_OPS },
@@ -1875,6 +1976,11 @@ export function operatorLabel(field: string, op: string, t: Translate): string {
         return op === 'not_equals' || op === 'not_contains'
             ? t('automations.operators.not_has_tag')
             : t('automations.operators.has_tag');
+    }
+    if (field === OUTSIDE_HOURS) {
+        return op === 'is_false'
+            ? t('automations.operators.inside_hours')
+            : t('automations.operators.outside_hours');
     }
     return [...TEXT_OPS, ...BOOL_OPS].includes(op)
         ? t(mk(`automations.operators.${op}`))

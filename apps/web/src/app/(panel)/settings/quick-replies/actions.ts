@@ -51,9 +51,10 @@ export async function createQuickReplyAction(
     return res;
 }
 
+/** Saves only the fields given: the others may have changed elsewhere. */
 export async function updateQuickReplyAction(
     id: string,
-    f: QuickReplyForm,
+    patch: Partial<QuickReplyForm>,
 ): Promise<ActionResult<QuickReply>> {
     const t = await getT();
     const res = await runAction(
@@ -61,12 +62,7 @@ export async function updateQuickReplyAction(
             (
                 await api<QuickReply>(path(id), {
                     method: 'PATCH',
-                    body: {
-                        shortcut: f.shortcut.trim(),
-                        title: f.title.trim(),
-                        body: f.body,
-                        media_asset_id: f.media_asset_id,
-                    },
+                    body: patch,
                 })
             ).data,
         t('quickReplies.saved'),

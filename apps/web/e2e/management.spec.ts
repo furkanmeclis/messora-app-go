@@ -170,10 +170,8 @@ test('the back button and the search ask before typed text is lost', async () =>
     await expect(page).toHaveURL(/\/support\/new$/);
     const subject = page.getByRole('textbox').first();
     await subject.fill('Half a request');
-    // The guard is set up right after the first letter.
-    await page.waitForFunction(() => window.history.state?.unsavedHold);
     const ask = page.getByRole('alertdialog');
-    const stay = ask.getByRole('button', { name: 'Stay on the page' });
+    const stay = ask.getByRole('button', { name: 'Stay on this page' });
 
     await page.goBack();
     await stay.click();

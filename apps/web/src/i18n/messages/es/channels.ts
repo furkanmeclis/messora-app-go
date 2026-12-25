@@ -193,7 +193,7 @@ const channels: Messages['channels'] = {
         title: 'Capacidad de envío por número',
         description:
             'Números con campañas enviando o en espera: el ritmo actual frente al máximo de Meta, la parte que queda para las campañas y el límite de mensajes.',
-        line: '{rate} de {ceiling} mens./s · las campañas reciben {capacity}/s',
+        line: '{rate} de {ceiling} mens./s · las campañas reciben {capacity}',
         limit: 'Límite de mensajes {used}/{limit} en 24 h',
         noLimit: 'Sin límite de mensajes',
     },

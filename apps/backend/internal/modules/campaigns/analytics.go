@@ -59,6 +59,30 @@ func counters(ctx context.Context, q *db.Queries, id uuid.UUID) (Counters, error
 	return k, err
 }
 
+// countsPage reads the counts of a page of campaigns in one query.
+func countsPage(ctx context.Context, q *db.Queries, cs []db.Campaign) (map[uuid.UUID]map[string]int64, error) {
+	ids := make([]uuid.UUID, len(cs))
+	for i, c := range cs {
+		ids[i] = c.ID
+	}
+	rows, err := q.ListCampaignCounters(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]map[string]int64, len(cs))
+	for _, k := range rows {
+		out[k.CampaignID] = countsOf(Counters(k))
+	}
+	for _, id := range ids {
+		if _, ok := out[id]; !ok { // a missing row is rebuilt
+			if out[id], err = stats(ctx, q, id); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return out, nil
+}
+
 // countsOf turns the counters into the counts map of the API and realtime
 // events: recipients by state (recipients_<state>), messages by status (as
 // before: only statuses that occur), and the analytics counters (a_*,

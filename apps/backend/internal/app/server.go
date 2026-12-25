@@ -512,13 +512,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Workspace quiet hours (docs/NOTIFICATIONS.md): campaign sends and
 	// automation messages wait for the window's end, in the workspace
 	// time zone.
-	quiet := quiethours.New(pool, func(ctx context.Context) string {
+	zone := func(ctx context.Context) string {
 		v, err := st.Get(ctx)
 		if err != nil {
 			return ""
 		}
 		return v.DefaultTimezone
-	}, log)
+	}
+	quiet := quiethours.New(pool, zone, log)
 	camp.SetQuietHours(quiet.Until)
 	msg.SetQuietHours(quiet.Until)
 	// Read receipts and the typing indicator follow the workspace setting.
@@ -527,6 +528,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return v.SendReadReceipts, err
 	})
 	auto.SetQuietHours(quiet.Until)
+	auto.SetZone(zone)
 	// Plan-limit notifications (docs/NOTIFICATIONS.md): refusals whose
 	// transaction rolled back are reported after it, in their own.
 	limits := notify.NewLimits(pool, log)

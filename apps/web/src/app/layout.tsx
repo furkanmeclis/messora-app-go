@@ -1,6 +1,5 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { ErrorReporter } from '@/components/error-reporter';
-import { OfflineSaves } from '@/components/offline-saves';
 import { ServiceWorkerCleanup } from '@/components/service-worker-cleanup';
 import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -14,6 +13,9 @@ import './globals.css';
 // Every page is rendered per request: pages depend on the session, and the
 // CSP nonce changes on each response.
 export const dynamic = 'force-dynamic';
+
+/** A phone's keyboard makes the page shorter instead of covering it. */
+export const viewport: Viewport = { interactiveWidget: 'resizes-content' };
 
 export async function generateMetadata(): Promise<Metadata> {
     const { organization_name: org, logo } = await getAppearance();
@@ -54,9 +56,15 @@ export default async function RootLayout({
                     <I18nProvider locale={locale}>
                         <ServiceWorkerCleanup />
                         <ErrorReporter />
-                        <OfflineSaves />
                         <TooltipProvider>{children}</TooltipProvider>
-                        <Toaster richColors position="bottom-right" />
+                        {/* Not at the bottom: the reply box and most save
+                            buttons are there. */}
+                        <Toaster
+                            richColors
+                            position="top-center"
+                            offset={{ top: 64 }}
+                            mobileOffset={{ top: 64 }}
+                        />
                     </I18nProvider>
                 </ThemeProvider>
             </body>

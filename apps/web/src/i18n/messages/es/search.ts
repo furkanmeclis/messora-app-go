@@ -8,6 +8,7 @@ const search: Messages['search'] = {
         'No se ha encontrado ese registro. Puede que se haya eliminado o que usted no tenga acceso.',
     sections: {
         recent: 'Búsquedas recientes',
+        best: 'Mejor resultado',
         contacts: 'Contactos',
         conversations: 'Conversaciones',
         messages: 'Mensajes',
@@ -60,6 +61,7 @@ const search: Messages['search'] = {
         language: 'idioma lengua language locale',
         logout: 'cerrar sesión salir logout sign out exit',
         settingsPages: {
+            'quick-replies': 'respuesta guardada respuesta predefinida atajo',
             privacy:
                 'solicitud de datos exportar anonimizar eliminar borrar datos personales rgpd gdpr kvkk descargar privacidad',
             referrals:

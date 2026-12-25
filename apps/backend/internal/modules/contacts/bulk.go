@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -53,7 +54,7 @@ func (s *Service) ListPage(ctx context.Context, f Filter, sort Sort, page, limit
 		return nil, 0, err
 	}
 	args = append(args, limit, (page-1)*limit)
-	sql := fmt.Sprintf("SELECT c.* FROM contacts c WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d", where, order, len(args)-1, len(args))
+	sql := fmt.Sprintf("SELECT "+contactColumns+" FROM contacts c WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d", where, order, len(args)-1, len(args))
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, 0, err
@@ -89,12 +90,41 @@ type BulkRequest struct {
 	TagName string
 	GroupID *uuid.UUID
 	Actor   *uuid.UUID
+	// Category limits a consent action to marketing or service ("": both).
+	Category string
+	// Note is why (consent actions), kept in each contact's history.
+	Note string
 }
 
 // BulkResult reports how many contacts were selected and changed.
 type BulkResult struct {
 	Matched  int64
 	Affected int64
+	// SkippedOptedOut are the contacts an opt-in left alone: they refused.
+	SkippedOptedOut int64
+	// Skipped are those contacts by name, at most maxSkippedNames.
+	Skipped []BulkSkipped
+}
+
+// BulkSkipped is a contact a bulk action left alone.
+type BulkSkipped struct {
+	ID   uuid.UUID
+	Name string
+}
+
+const maxSkippedNames = 100
+
+var serviceRefused = segment.ConsentExpr("service_consent") + " IN ('opted_out', 'opt_out_requested')"
+
+// refused: the contact refused messages of a category, here or in WhatsApp.
+func refused(marketing, service bool) string {
+	switch {
+	case !service:
+		return segment.MarketingRefused
+	case !marketing:
+		return "(" + serviceRefused + ")"
+	}
+	return "(" + segment.MarketingRefused + " OR " + serviceRefused + ")"
 }
 
 // Bulk applies one action to the selected contacts in a single transaction.
@@ -191,25 +221,60 @@ func (s *Service) Bulk(ctx context.Context, req BulkRequest) (BulkResult, error)
 			changes["group_id"] = req.GroupID.String()
 		case BulkOptOut, BulkOptIn:
 			optOut := req.Action == BulkOptOut
-			// Both categories, as the single-contact opt-out. Only contacts
-			// whose (legacy) state changes get a consent record.
-			status := string(consent.OptedIn)
+			marketing, service := req.Category != consent.CatService, req.Category != consent.CatMarketing
+			// Only contacts whose state changes get a consent record. An opt-in
+			// never overrides a refusal: that takes the contact's own page.
+			if len([]rune(req.Note)) > 500 {
+				return apperr.Validation("note", "Note is limited to 500 characters.")
+			}
+			if c := req.Category; c != "" {
+				if c != consent.CatMarketing && c != consent.CatService {
+					return apperr.Validation("category", "Category must be marketing, service or all.")
+				}
+				changes["category"] = c
+			}
+			status, only := string(consent.OptedIn), " AND NOT "+refused(marketing, service)
 			if optOut {
-				status = string(consent.OptedOut)
+				status, only = string(consent.OptedOut), ""
+			} else {
+				from := " FROM contacts c JOIN bulk_target b ON b.id = c.id WHERE " + refused(marketing, service)
+				if err := tx.QueryRow(ctx, "SELECT count(*)"+from).Scan(&res.SkippedOptedOut); err != nil {
+					return err
+				}
+				rows, err := tx.Query(ctx, "SELECT c.id, coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164, '') AS name"+from+
+					fmt.Sprintf(" ORDER BY lower(coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164, '')), c.id LIMIT %d", maxSkippedNames))
+				if err != nil {
+					return err
+				}
+				if res.Skipped, err = pgx.CollectRows(rows, pgx.RowToStructByPos[BulkSkipped]); err != nil {
+					return err
+				}
+				changes["skipped_opted_out"] = res.SkippedOptedOut
 			}
 			rows, err := tx.Query(ctx, `WITH t AS (
-					SELECT c.id, c.opted_out_at IS NOT NULL AS was_out FROM contacts c
+					SELECT c.id, c.opted_out_at IS NOT NULL AS was_out,
+						-- The legacy flag means: opted out of both categories.
+						$1 AND ($4 OR `+segment.ConsentExpr("marketing_consent")+` = 'opted_out')
+						   AND ($5 OR `+segment.ConsentExpr("service_consent")+` = 'opted_out') AS is_out
+					FROM contacts c
 					WHERE c.id IN (SELECT id FROM bulk_target)
-					  AND ((c.opted_out_at IS NULL) = $1 OR c.marketing_consent <> $2 OR c.service_consent <> $2)
+					  AND ($4 AND c.marketing_consent <> $2 OR $5 AND c.service_consent <> $2
+					       OR $4 AND $5 AND (c.opted_out_at IS NULL) = $1)`+only+`
 					FOR UPDATE)
 				UPDATE contacts c SET
-					opted_out_at = CASE WHEN $1 THEN coalesce(c.opted_out_at, now()) ELSE NULL END,
-					opt_out_reason = NULL,
-					marketing_consent = $2, marketing_consent_at = now(), marketing_consent_source = 'bulk', marketing_consent_reason = NULL,
-					service_consent = $2, service_consent_at = now(), service_consent_source = 'bulk', service_consent_reason = NULL,
+					opted_out_at = CASE WHEN t.is_out THEN coalesce(c.opted_out_at, now()) END,
+					opt_out_reason = CASE WHEN t.is_out THEN nullif($3, '') END,
+					marketing_consent = CASE WHEN $4 THEN $2 ELSE c.marketing_consent END,
+					marketing_consent_at = CASE WHEN $4 THEN now() ELSE c.marketing_consent_at END,
+					marketing_consent_source = CASE WHEN $4 THEN 'bulk' ELSE c.marketing_consent_source END,
+					marketing_consent_reason = CASE WHEN $4 THEN nullif($3, '') ELSE c.marketing_consent_reason END,
+					service_consent = CASE WHEN $5 THEN $2 ELSE c.service_consent END,
+					service_consent_at = CASE WHEN $5 THEN now() ELSE c.service_consent_at END,
+					service_consent_source = CASE WHEN $5 THEN 'bulk' ELSE c.service_consent_source END,
+					service_consent_reason = CASE WHEN $5 THEN nullif($3, '') ELSE c.service_consent_reason END,
 					updated_at = now()
 				FROM t WHERE c.id = t.id
-				RETURNING c.id, t.was_out <> $1`, optOut, status)
+				RETURNING c.id, t.was_out <> t.is_out`, optOut, status, req.Note, marketing, service)
 			if err != nil {
 				return err
 			}
@@ -233,8 +298,8 @@ func (s *Service) Bulk(ctx context.Context, req BulkRequest) (BulkResult, error)
 			if optOut {
 				kind, typ = "opt_out", webhooks.TypeContactOptedOut
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO consent_events (contact_id, kind, source, note, actor_id, status)
-				SELECT unnest($1::uuid[]), $2, 'bulk', 'bulk action', $3, $4`, changed, kind, req.Actor, status); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO consent_events (contact_id, kind, source, note, actor_id, status, category)
+				SELECT unnest($1::uuid[]), $2, 'bulk', $5, $3, $4, nullif($6, '')`, changed, kind, req.Actor, status, req.Note, req.Category); err != nil {
 				return err
 			}
 			for _, id := range flipped {

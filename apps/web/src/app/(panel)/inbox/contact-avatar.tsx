@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { firstInitials } from '@/lib/people';
 import { cn } from '@/lib/utils';
 
 const TONES = [
@@ -11,13 +12,7 @@ const TONES = [
 ];
 
 function initials(name: string): string {
-    const parts = name.replace(/^\+/, '').trim().split(/\s+/);
-    if (/^\d/.test(parts[0] ?? '')) return '#';
-    return (
-        ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toLocaleUpperCase(
-            'tr',
-        ) || '?'
-    );
+    return /^\+?\s*\d/.test(name.trim()) ? '#' : firstInitials(name);
 }
 
 /** A customer's initials on a colour of their own. */

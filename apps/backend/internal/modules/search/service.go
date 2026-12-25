@@ -146,7 +146,9 @@ var rules = map[Kind]kindRule{
 		url: func(_ map[string]any, id string) string { return "/inbox?status=all&c=" + id }},
 	KindMessages: {pack: "inbox", anyOf: []string{"conversations.read", "conversations.read_all"}, title: []string{"contact_name"},
 		subtitle: []string{"body"}, crop: []string{"body"},
-		url: func(d map[string]any, _ string) string { return "/inbox?status=all&c=" + str(d, "conversation_id") }},
+		url: func(d map[string]any, id string) string {
+			return "/inbox?status=all&c=" + str(d, "conversation_id") + "&m=" + id
+		}},
 	KindCampaigns: {pack: "campaigns", anyOf: []string{"campaigns.read"}, title: []string{"name"}, subtitle: []string{"template_name"},
 		url: func(_ map[string]any, id string) string { return "/campaigns/" + id }},
 	KindTemplates: {pack: "templates", anyOf: []string{"templates.read"}, title: []string{"name"}, subtitle: []string{"body"}, crop: []string{"body"},
@@ -333,6 +335,14 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 	}
 	if s.engine.Healthy(ctx) {
 		groups, err := s.meili(ctx, tid, p, q, indexed, limit)
+		if err == nil && phonePart(q) && containsKind(want, KindContacts) && !hasGroup(groups, KindContacts) {
+			// The engine finds words from their start; people remember the
+			// last digits of a number.
+			var g Group
+			if g, err = s.fallbackContacts(ctx, q, limit); err == nil && len(g.Hits) > 0 {
+				groups = append(groups, g)
+			}
+		}
 		if err == nil {
 			out.Groups = inOrder(groups, live())
 			return out, nil
@@ -360,6 +370,15 @@ func inOrder(a, b []Group) []Group {
 	out := append(append(make([]Group, 0, len(a)+len(b)), a...), b...)
 	slices.SortStableFunc(out, func(x, y Group) int { return slices.Index(AllKinds, x.Kind) - slices.Index(AllKinds, y.Kind) })
 	return out
+}
+
+func hasGroup(gs []Group, k Kind) bool {
+	return slices.ContainsFunc(gs, func(g Group) bool { return g.Kind == k })
+}
+
+// phonePart reports whether q is typed like (part of) a phone number.
+func phonePart(q string) bool {
+	return len(digits(q)) >= 3 && strings.Trim(q, "0123456789 +-().") == ""
 }
 
 func containsKind(ks []Kind, k Kind) bool {
@@ -515,7 +534,8 @@ func pick(attrs []string, doc, formatted map[string]any, q string, preferMatch b
 // without "@").
 func (s *Service) fallbackContacts(ctx context.Context, q string, limit int) (Group, error) {
 	folded := likeEscape(Fold(q))
-	d := digits(q)
+	// "0532 411" is stored as +90532411…
+	d := strings.TrimLeft(digits(q), "0")
 	if len(d) < 3 {
 		d = ""
 	}

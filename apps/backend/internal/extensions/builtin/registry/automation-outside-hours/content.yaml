@@ -1,0 +1,56 @@
+# The ready automation "Answer outside working hours". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es}.
+# Written as JSON, which is YAML.
+{
+  "automations": [
+    {
+      "id": "outside_hours",
+      "name": {
+        "tr": "Çalışma saatleri dışında yanıt",
+        "en": "Answer outside working hours",
+        "de": "Antwort außerhalb der Arbeitszeiten",
+        "fr": "Réponse en dehors des heures d'ouverture",
+        "it": "Risposta fuori orario",
+        "es": "Respuesta fuera del horario"
+      },
+      "description": {
+        "tr": "Çalışma saatleriniz dışında yazan müşteriye, ne zaman döneceğinizi söyleyen kısa bir yanıt gönderir. Saatler hafta içi 09.00–18.00 olarak hazır gelir; aynı kişiye 4 saatte bir kezden fazla gitmez.",
+        "en": "Answers customers who write outside your working hours and tells them when you will get back to them. The hours are filled in as weekdays, 9:00 to 18:00; the same person gets the answer at most once in 4 hours.",
+        "de": "Antwortet Kunden, die außerhalb Ihrer Arbeitszeiten schreiben, und sagt ihnen, wann Sie sich melden. Vorausgefüllt sind Montag bis Freitag, 9:00 bis 18:00 Uhr; dieselbe Person erhält die Antwort höchstens einmal in 4 Stunden.",
+        "fr": "Répond aux clients qui écrivent en dehors de vos heures d'ouverture et leur dit quand vous reviendrez vers eux. Les horaires sont préremplis du lundi au vendredi, de 9 h à 18 h ; la même personne reçoit la réponse au plus une fois toutes les 4 heures.",
+        "it": "Risponde ai clienti che scrivono fuori dal tuo orario di lavoro e dice quando li ricontatterai. L'orario è già impostato dal lunedì al venerdì, dalle 9:00 alle 18:00; la stessa persona riceve la risposta al massimo una volta ogni 4 ore.",
+        "es": "Responde a los clientes que escriben fuera de tu horario y les dice cuándo les contestarás. El horario viene rellenado de lunes a viernes, de 9:00 a 18:00; la misma persona recibe la respuesta como máximo una vez cada 4 horas."
+      },
+      "trigger_type": "message_received",
+      "trigger": {
+        "match": "any",
+        "cooldown_seconds": 14400
+      },
+      "steps": [
+        {
+          "id": "outside_hours_check",
+          "type": "condition",
+          "if": {
+            "field": "message.outside_hours",
+            "operator": "is_true",
+            "value": "{\"mon\":[{\"start\":\"09:00\",\"end\":\"18:00\"}],\"tue\":[{\"start\":\"09:00\",\"end\":\"18:00\"}],\"wed\":[{\"start\":\"09:00\",\"end\":\"18:00\"}],\"thu\":[{\"start\":\"09:00\",\"end\":\"18:00\"}],\"fri\":[{\"start\":\"09:00\",\"end\":\"18:00\"}]}"
+          },
+          "then": [
+            {
+              "id": "outside_hours_reply",
+              "type": "reply",
+              "text": {
+                "tr": "Merhaba {{first_name}}, mesajınız bize ulaştı. Şu anda çalışma saatlerimizin dışındayız; hafta içi 09.00–18.00 arasında size döneceğiz.",
+                "en": "Hello {{first_name}}, we have received your message. We are closed at the moment and will get back to you on weekdays between 9:00 and 18:00.",
+                "de": "Hallo {{first_name}}, Ihre Nachricht ist bei uns angekommen. Wir haben gerade geschlossen und melden uns montags bis freitags zwischen 9:00 und 18:00 Uhr bei Ihnen.",
+                "fr": "Bonjour {{first_name}}, nous avons bien reçu votre message. Nous sommes actuellement fermés et vous répondrons du lundi au vendredi, entre 9 h et 18 h.",
+                "it": "Ciao {{first_name}}, abbiamo ricevuto il tuo messaggio. In questo momento siamo chiusi; ti risponderemo dal lunedì al venerdì, dalle 9:00 alle 18:00.",
+                "es": "Hola {{first_name}}, hemos recibido tu mensaje. Ahora mismo estamos cerrados; te responderemos de lunes a viernes, de 9:00 a 18:00."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

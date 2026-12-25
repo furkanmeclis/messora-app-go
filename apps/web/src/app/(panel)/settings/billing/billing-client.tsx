@@ -876,7 +876,9 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 )}
                                 <p className="text-xs text-muted-foreground">
                                     {t('billing.buy.perThousand', {
-                                        price: taxed(Math.round(unit(p))),
+                                        price: taxed(
+                                            fromMinor(Math.round(unit(p))),
+                                        ),
                                     })}
                                 </p>
                             </div>

@@ -23,6 +23,13 @@ const automations: Messages['automations'] = {
         edit: '{name} bearbeiten',
         view: '{name} ansehen',
         activeLabel: 'Aktiv: {name}',
+        readyMade: 'Fertige Automatisierungen',
+        readyMadeHint:
+            'Sie müssen nicht bei null anfangen: Im Market gibt es fertige Automatisierungen zum Installieren und Anpassen.',
+        turnOnTitle: '„{name}“ einschalten?',
+        turnOnBody:
+            'Die Automatisierung läuft sofort und kann Nachrichten an Ihre Kunden senden.',
+        turnOn: 'Einschalten',
     },
     new: {
         title: 'Neue Automatisierung',
@@ -43,6 +50,7 @@ const automations: Messages['automations'] = {
         deleted: 'Automatisierung gelöscht.',
     },
     editor: {
+        backToList: 'Zurück zur Liste',
         metaTitle: 'Automatisierung',
         version: 'Version {version} · {status}',
         editLabel: 'Automatisierung bearbeiten',
@@ -51,7 +59,7 @@ const automations: Messages['automations'] = {
         readOnly:
             'Sie können diese Automatisierung ansehen, aber nicht ändern.',
         redefineWarning:
-            'Das Speichern eines geänderten Auslösers oder geänderter Schritte bricht laufende Ausführungen ab.',
+            'Sie haben den Auslöser oder die Schritte geändert. Beim Speichern endet diese Automatisierung für Kunden, die gerade mittendrin sind (z. B. bei einem Warteschritt): Sie erhalten die restlichen Nachrichten nicht. Neue Kunden durchlaufen den geänderten Ablauf.',
         runHistory: 'Ausführungsverlauf',
         save: 'Änderungen speichern',
         create: 'Automatisierung erstellen',
@@ -59,22 +67,29 @@ const automations: Messages['automations'] = {
         fixProblems: 'Bitte korrigieren Sie die markierten Felder.',
     },
     canvas: {
+        edge: 'Verbindung: {from} → {to}',
+        edgeOutput: 'Verbindung ({output}): {from} → {to}',
+        nodeKeys:
+            'Enter öffnet den Schritt, Entf entfernt ihn, Escape hebt die Auswahl auf. Die Pfeiltasten verschieben einen ausgewählten Schritt.',
+        edgeKeys:
+            'Enter wählt die Verbindung aus, Entf entfernt sie, Escape hebt die Auswahl auf.',
+        moved: 'Schritt verschoben.',
         undo: 'Rückgängig',
         redo: 'Wiederholen',
         autoLayout: 'Layout aufräumen',
         fullscreen: 'Vollbild',
         exitFullscreen: 'Vollbild beenden',
         deleteEdge: 'Diese Verbindung entfernen',
-        controls: 'Steuerung der Arbeitsfläche',
+        controls: 'Steuerung der Ablaufansicht',
         zoomIn: 'Vergrößern',
         zoomOut: 'Verkleinern',
         fitView: 'An Bildschirm anpassen',
         minimap: 'Übersichtskarte',
     },
     palette: {
-        title: 'Knoten',
-        hint: 'Auf die Arbeitsfläche ziehen oder klicken, um nach dem ausgewählten Knoten hinzuzufügen.',
-        add: '{step} hinzufügen',
+        title: 'Schritte',
+        hint: 'Klicken, um nach dem ausgewählten Schritt hinzuzufügen, oder in den Ablauf ziehen.',
+        add: 'Schritt hinzufügen: {step}',
         addStep: 'Schritt hinzufügen',
         locked: 'Benötigt die Erweiterung {extension}',
         openMarket: 'Im Market öffnen',
@@ -85,24 +100,26 @@ const automations: Messages['automations'] = {
         trigger: 'Auslöser',
         details: 'Automatisierung',
         detailsHint:
-            'Wählen Sie einen Knoten auf der Arbeitsfläche aus, um ihn zu bearbeiten.',
+            'Klicken Sie im Ablauf auf einen Schritt, um ihn zu bearbeiten.',
         name: 'Name',
         namePlaceholder: 'Preisanfrage',
         description: 'Beschreibung',
         active: 'Aktiv',
         activeHint: 'Inaktive Automatisierungen starten nie.',
-        duplicate: 'Knoten duplizieren',
-        delete: 'Knoten löschen',
-        many: '{count} Knoten ausgewählt.|{count} Knoten ausgewählt. Drücken Sie Entf, um sie zu entfernen.',
+        duplicate: 'Schritt duplizieren',
+        delete: 'Schritt löschen',
+        many: '{count} Schritt ausgewählt.|{count} Schritte ausgewählt. Drücken Sie Entf, um sie zu entfernen.',
         howTo: 'So funktioniert es',
-        tipAdd: 'Ziehen Sie einen Knoten von links auf die Arbeitsfläche oder klicken Sie darauf, um ihn nach dem ausgewählten Knoten hinzuzufügen.',
+        tipAdd: 'Klicken Sie in der Liste „Schritte“ auf einen Schritt, um ihn nach dem ausgewählten einzufügen, oder ziehen Sie ihn in den Ablauf.',
         tipConnect:
-            'Ziehen Sie vom unteren Punkt eines Knotens zum oberen Punkt eines anderen, um sie zu verbinden. Jeder Knoten hat eine eingehende Verbindung.',
+            'Um zwei Schritte zu verbinden, ziehen Sie vom Punkt unter dem einen zum Punkt über dem anderen. Jeder Schritt wird nur von einer Stelle erreicht.',
         tipBranch:
-            'Eine Bedingung geht bei „Ja“ oder „Nein“ weiter; „Dann“ läuft danach in beiden Fällen.',
+            'Eine Bedingung geht bei „Ja“ oder „Nein“ weiter; was an „In jedem Fall“ hängt, läuft nach beiden.',
         tipKeys:
-            '⌘/Ctrl+Z macht rückgängig, ⇧⌘/Ctrl+Shift+Z wiederholt, Backspace oder Delete entfernt die Auswahl.',
+            '⌘/Ctrl+S speichert, ⌘/Ctrl+Z macht rückgängig, ⇧⌘/Ctrl+Shift+Z wiederholt, Backspace oder Delete entfernt die Auswahl.',
         count: '{count} von {max} Schritten verwendet.',
+        onAfterSave: 'Wird beim Speichern eingeschaltet',
+        offAfterSave: 'Wird beim Speichern ausgeschaltet',
     },
     node: {
         trigger: 'Auslöser',
@@ -122,7 +139,7 @@ const automations: Messages['automations'] = {
         aiSettings: 'KI-Einstellungen',
         setupNeeded: 'Einrichtung erforderlich',
     },
-    outputs: { out: 'Weiter', yes: 'Ja', no: 'Nein', next: 'Dann' },
+    outputs: { out: 'Weiter', yes: 'Ja', no: 'Nein', next: 'In jedem Fall' },
     categories: {
         trigger: 'Auslöser',
         message: 'Nachricht',
@@ -190,6 +207,10 @@ const automations: Messages['automations'] = {
         },
     },
     trigger: {
+        cooldownDefault:
+            'Auf 1 Stunde gesetzt, damit dieselbe Person nicht bei jeder Nachricht erneut eine Antwort erhält; Sie können es ändern.',
+        cooldownNone:
+            'Auf 0 gesetzt: Der Kunde erhält diese Antwort bei jeder seiner Nachrichten erneut. Wenn Sie das nicht möchten, wählen Sie zum Beispiel 1 Stunde.',
         when: 'Wenn',
         message: 'Nachricht',
         keywords: 'Schlüsselwörter',
@@ -331,10 +352,13 @@ const automations: Messages['automations'] = {
             label: 'Vorlage senden',
             hint: 'Eine genehmigte Vorlagennachricht.',
         },
-        add_tag: { label: 'Tag hinzufügen', hint: 'Den Kontakt taggen.' },
+        add_tag: {
+            label: 'Tag hinzufügen',
+            hint: 'Fügt dem Kunden einen Tag hinzu.',
+        },
         remove_tag: {
             label: 'Tag entfernen',
-            hint: 'Tag vom Kontakt entfernen.',
+            hint: 'Entfernt einen Tag vom Kunden.',
         },
         add_to_group: {
             label: 'Zu Gruppe hinzufügen',
@@ -345,8 +369,8 @@ const automations: Messages['automations'] = {
             hint: 'Name, E-Mail oder eine benutzerdefinierte Variable ändern.',
         },
         http_request: {
-            label: 'HTTP-Anfrage',
-            hint: 'Einen https://-Endpunkt aufrufen (15 s Timeout).',
+            label: 'Web-Anfrage (HTTP)',
+            hint: 'Sendet Informationen an ein anderes System (https://-Adresse, wartet höchstens 15 s).',
         },
         send_email: {
             label: 'E-Mail senden',
@@ -425,14 +449,14 @@ const automations: Messages['automations'] = {
             hint: 'Eine installierte Erweiterung handelt in der verbundenen App, etwa indem sie einer Bestellung eine Notiz hinzufügt.',
         },
     },
-    contactFields: { name: 'Name', email: 'E-Mail' },
+    contactFields: { name: 'Name', email: 'E-Mail', var: 'Variable {n}' },
     conditionFields: {
         message_body: 'Nachrichtentext',
         message_type: 'Nachrichtentyp',
         contact_name: 'Kontaktname',
         contact_email: 'Kontakt-E-Mail',
         contact_phone: 'Kontakt-Telefonnummer',
-        var: 'Kontakt var{n}',
+        var: 'Feld „Variable {n}“ des Kontakts',
         contact_tag: 'Kontakt-Tags',
         contact_opted_out: 'Kontakt abgemeldet',
         contact_came_from_ad: 'Kam über eine Anzeige',
@@ -446,10 +470,11 @@ const automations: Messages['automations'] = {
         event_subscription: 'Abo-Anfrage (Auslöser)',
         event_reaction: 'Reaktion (Auslöser)',
         event_reason: 'Eskalationsgrund (Auslöser)',
-        runVar: 'Ausführungsvariable {name}',
-        runVarOption: 'Ausführungsvariable (KI-Ergebnis)',
+        runVar: 'KI-Ergebnis: {name}',
+        runVarOption: 'Ergebnis eines früheren KI-Schritts',
         eventData: 'Ereigniswert {name}',
         eventVar: '{label} (Ereignis)',
+        message_outside_hours: 'Uhrzeit der Nachricht (Arbeitszeiten)',
     },
     operators: {
         contains: 'enthält',
@@ -463,6 +488,8 @@ const automations: Messages['automations'] = {
         is_false: 'ist falsch',
         has_tag: 'hat den Tag',
         not_has_tag: 'hat den Tag nicht',
+        outside_hours: 'außerhalb der Arbeitszeiten',
+        inside_hours: 'innerhalb der Arbeitszeiten',
     },
     fields: {
         transferTo: 'Abteilung',
@@ -475,7 +502,7 @@ const automations: Messages['automations'] = {
             'Wird nur innerhalb des 24-Stunden-Fensters gesendet; andernfalls wird der Schritt übersprungen.',
         tag: 'Tag',
         addTagHint:
-            'Ein neuer Tag wird erstellt, falls er noch nicht existiert.',
+            'Der Tag, den der Kunde erhält. Wählen Sie einen Ihrer Tags oder geben Sie einen neuen Namen ein; er wird bei Bedarf erstellt.',
         group: 'Gruppe',
         chooseGroup: 'Gruppe auswählen',
         noGroups: 'Keine Gruppen verfügbar',
@@ -512,7 +539,7 @@ const automations: Messages['automations'] = {
             'Ja: Die hier verbundenen Schritte laufen, wenn die Bedingung wahr ist.',
         noHint: 'Nein: Die hier verbundenen Schritte laufen, wenn sie falsch ist.',
         nextHint:
-            'Dann: Die hier verbundenen Schritte laufen danach, unabhängig vom ausgeführten Zweig.',
+            'In jedem Fall: Die hier verbundenen Schritte laufen danach, egal ob die Antwort Ja oder Nein war.',
         method: 'Methode',
         url: 'URL',
         urlHint:
@@ -601,6 +628,11 @@ const automations: Messages['automations'] = {
             '0 = keine Wiederholung. Die Wartezeit verdoppelt sich mit jeder Wiederholung (höchstens 1 Stunde). Nachrichten werden nie doppelt gesendet.',
         conditionVarHint:
             'Eine Variable, die ein KI-Schritt früher in dieser Ausführung geschrieben hat (z. B. intent, sentiment).',
+        workingHours: 'Arbeitszeiten',
+        workingHoursHint:
+            'In der Zeitzone Ihres Arbeitsbereichs. Während der Ruhezeiten wird die Antwort erst nach deren Ende gesendet.',
+        opensAt: '{day}, Beginn',
+        closesAt: '{day}, Ende',
     },
     picker: {
         change: 'Ändern',
@@ -619,9 +651,18 @@ const automations: Messages['automations'] = {
         eventOptions: 'Optionen des Ereignisses',
     },
     inputs: {
+        names: {
+            name: 'Name des Kunden',
+            first_name: 'Vorname des Kunden',
+            phone: 'Telefonnummer',
+            email: 'E-Mail-Adresse',
+            message: 'Nachricht des Kunden',
+            attr: 'Eigenes Feld des Kontakts',
+            var: 'Ergebnis eines früheren Schritts',
+        },
         insert: 'Einfügen',
         insertInto: 'Platzhalter in {label} einfügen',
-        placeholders: 'Platzhalter',
+        placeholders: 'Einzufügende Angabe',
         durationRange: 'Wählen Sie zwischen {min} und {max}.',
         unitOf: 'Einheit für {label}',
         keywordPlaceholder: 'Wort eingeben, Enter drücken',
@@ -661,7 +702,7 @@ const automations: Messages['automations'] = {
         intentName:
             'Eine Absicht besteht aus Kleinbuchstaben, Ziffern und _ (bis zu 40); „other“ ist implizit.',
         extractFields:
-            'Wählen Sie 1 bis 20 Felder: name, e-mail, var1–var5 oder attr:<key>.',
+            'Wählen Sie 1 bis 20 Felder: name, email, var1–var5 (Variable 1–5) oder attr:<Name> (eigenes Feld).',
         segment:
             'Geben Sie 1 bis 20 Tags oder Gruppen zur Auswahl an (nicht beides).',
         attribute:
@@ -671,6 +712,10 @@ const automations: Messages['automations'] = {
         paramRequired: 'Diese Option ist erforderlich.',
         paramTooLong: 'Höchstens {max} Zeichen.',
         paramPlaceholders: 'Diese Option nimmt keine Platzhalter an.',
+        workingHours:
+            'Wählen Sie mindestens einen Tag und schreiben Sie Uhrzeiten wie 09:00; das Ende muss nach dem Beginn liegen.',
+        placeholder:
+            '{name} kann nicht ausgefüllt werden und käme falsch beim Kunden an. Wählen Sie ein Feld aus dem Menü „Einfügen“.',
     },
     extension: {
         event: 'Ereignis',
@@ -708,6 +753,15 @@ const automations: Messages['automations'] = {
             'Diese Automatisierung muss noch eingerichtet werden (siehe markierte Schritte), bevor sie eingeschaltet werden kann.',
     },
     runs: {
+        undelivered: 'Nachricht nicht zugestellt',
+        delivery: {
+            onTheWay: 'Unterwegs',
+            sent: 'Gesendet',
+            delivered: 'Zugestellt',
+            read: 'Gelesen',
+            unknown: 'Zustellung unbekannt',
+            undelivered: 'Nicht zugestellt',
+        },
         metaTitle: 'Automatisierungsläufe',
         title: 'Ausführungen · {name}',
         back: 'Automatisierung',
@@ -735,14 +789,15 @@ const automations: Messages['automations'] = {
             failed: 'Fehlgeschlagen',
             waiting: 'Wartet',
             retrying: 'Wird wiederholt',
+            waited: 'Gewartet',
+            retried: 'Wiederholt',
+            stopped: 'Angehalten',
         },
         fields: {
             error: 'Fehler',
             status: 'Status',
             tag: 'Tag',
             to: 'An',
-            summary_source: 'Quelle der Zusammenfassung',
-            duration_ms: 'Dauer (ms)',
             sentiment: 'Stimmung',
             segment: 'Segment',
             seconds: 'Sekunden',
@@ -750,23 +805,20 @@ const automations: Messages['automations'] = {
             reason: 'Grund',
             message: 'Nachricht',
             until: 'Bis',
-            note_id: 'Notiz-ID',
-            message_id: 'Nachrichten-ID',
-            deduplicated: 'Bereits gesendet',
             intent: 'Absicht',
             confidence: 'Konfidenz',
             variable: 'Variable',
-            group_id: 'Gruppen-ID',
             attribute: 'Feld',
             added: 'Hinzugefügt',
             retry_in_seconds: 'Wiederholung in (s)',
             attempt: 'Versuch',
             max_retries: 'Max. Wiederholungen',
             escalated: 'Übergeben',
-            ai_usage_id: 'KI-Nutzungs-ID',
             fields: 'Felder',
             kept: 'Beibehalten',
-            source: 'Quelle',
+            body: 'Nachricht des Kunden',
+            extension: 'Erweiterung',
+            state: 'Status der Erweiterung',
         },
         reason: 'Grund',
         errorCodes: {
@@ -785,9 +837,8 @@ const automations: Messages['automations'] = {
         until: 'bis {time}',
         details: 'Details',
         detailsOf: 'Details der Ausführung, gestartet {time}',
-        viewOnCanvas: 'Auf der Arbeitsfläche ansehen',
-        viewOnCanvasOf:
-            'Die Ausführung, gestartet {time}, auf der Arbeitsfläche ansehen',
+        viewOnCanvas: 'Im Ablauf anzeigen',
+        viewOnCanvasOf: 'Die Ausführung, gestartet {time}, im Ablauf anzeigen',
         loadError: 'Die Ausführung konnte nicht geladen werden.',
         loading: 'Ausführung wird geladen …',
         detailTitle: 'Ausführungsdetails',
@@ -797,7 +848,6 @@ const automations: Messages['automations'] = {
         event: 'Auslösendes Ereignis',
         executedSteps: 'Ausgeführte Schritte',
         noStepYet: 'Es wurde noch kein Schritt ausgeführt.',
-        noDetails: 'Keine Details.',
         conditionTrue: 'Bedingung war wahr: weiter mit den Dann-Schritten.',
         conditionFalse: 'Bedingung war falsch: weiter mit den Sonst-Schritten.',
         waiting: 'Wartet {duration}.',
@@ -820,10 +870,22 @@ const automations: Messages['automations'] = {
             empty_note: 'Die Notiz war leer.',
             no_groups: 'Keine der Gruppen existiert mehr.',
             missing: 'Eine Vorlagenvariable hat keinen Wert ergeben ({name}).',
+            quiet_hours:
+                'Ruhezeiten: Die Nachricht wird nach deren Ende gesendet.',
+            replied_from_phone:
+                'Dem Kunden wurde bereits vom Handy aus geantwortet.',
+            template_params: 'Variablen oder Medien der Vorlage fehlen.',
+            window_closed: 'Das 24-Stunden-Fenster war geschlossen.',
+            already_with_ai: 'Die KI führt das Gespräch bereits.',
+            no_connection: 'Die Erweiterung hat keine Verbindung.',
+            connection_removed:
+                'Die Verbindung der Erweiterung wurde entfernt.',
         },
+        startedBy: 'Ausgelöst durch',
+        sentMessage: 'Gesendete Nachricht',
     },
     trace: {
-        metaTitle: 'Ausführung auf der Arbeitsfläche',
+        metaTitle: 'Ausführung im Ablauf',
         title: 'Ausführung · {name}',
         description: 'Der Weg dieser Ausführung ({status}).',
         backToRuns: 'Alle Ausführungen',
@@ -832,6 +894,8 @@ const automations: Messages['automations'] = {
             'Diese Ausführung startete, bevor Ausführungen aufgezeichnet wurden, daher kann ihr Weg nicht angezeigt werden.',
         changed:
             'Die Automatisierung wurde nach dieser Ausführung geändert; durchlaufene Schritte, die nicht mehr existieren, werden nicht angezeigt.',
+        changedText:
+            'Die Automatisierung wurde nach diesem Lauf geändert: Der Ablauf zeigt den heutigen Stand, der gesendete Text steht in den Details.',
         showAll: 'Alle anzeigen',
         notReached: 'Die Ausführung hat diesen Schritt nicht erreicht.',
         stop: { failed: 'Fehlgeschlagen', waiting: 'Wartet', running: 'Läuft' },

@@ -172,7 +172,7 @@ const iys: Messages['iys'] = {
             'İYS: {ret} rechazos (omitidos), {unknown} sin registro (enviados con aviso), {unavailable} se comprueban al iniciar la campaña.',
         consentedOnly: 'Enviar solo a quienes dieron su consentimiento',
         consentedOnlyHint:
-            'Se omiten los números turcos sin consentimiento de marketing registrado.',
+            'Se omiten {n} números turcos sin consentimiento registrado. De lo contrario, también la reciben.',
         gateNeeded:
             'El inicio se detiene aquí hasta que elijas: instalar İYS o enviar solo a quienes dieron su consentimiento.',
         choose: 'Elegir',

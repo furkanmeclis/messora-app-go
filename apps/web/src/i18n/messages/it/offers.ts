@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Offerta eliminata.',
     approval: {
         label: 'Approvazione Meta',
-        approved: 'Approvato',
-        pending: 'In revisione',
-        rejected: 'Rifiutato',
-        paused: 'In pausa',
         none: 'Nessun modello',
     },
     startCampaign: 'Avvia una campagna',
@@ -133,7 +129,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Si aggiorna mentre scrivi. Il conto alla rovescia parte all’arrivo del messaggio.',
         category: 'Modello marketing · offerta a tempo limitato',
-        submit: 'Invia per l’approvazione',
         create: 'Crea offerta',
         confirmTitle: 'Inviare il modello a Meta?',
         confirmBody:

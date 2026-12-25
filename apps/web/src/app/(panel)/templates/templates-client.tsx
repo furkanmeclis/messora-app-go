@@ -1,7 +1,7 @@
 'use client';
 
 import { rejectionReason } from '@/i18n/meta-terms';
-import { inSentence } from '@/i18n/text';
+import { fold, inSentence } from '@/i18n/text';
 import { useEffect, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
@@ -14,6 +14,7 @@ import {
     Info,
     Layers,
     Megaphone,
+    PencilLine,
     Plus,
     RefreshCw,
     Search,
@@ -63,6 +64,7 @@ import {
     TEMPLATE_STATUSES,
     isMediaHeader,
     parseComponents,
+    isRejection,
     shapeOf,
     templateKey,
 } from '@/lib/templates';
@@ -91,24 +93,21 @@ function statusLabel(t: Translate, s: string): string {
         : s.charAt(0) + s.slice(1).toLowerCase();
 }
 
-/** A template category inside a sentence or list: "marketing". */
+/** A template category as the builder names it: "Marketing". */
 function categoryLabel(t: Translate, c: string): string {
     return c in CATEGORIES
-        ? inSentence(t(`templates.categories.${c as Category}`))
+        ? t(`templates.categories.${c as Category}`)
         : c.toLowerCase();
 }
 
 export function TemplateStatusBadge({ status }: { status: string }) {
     const t = useT();
     const s = status.toUpperCase();
-    const variant =
-        s === 'APPROVED'
-            ? 'secondary'
-            : s === 'REJECTED' || s === 'DISABLED'
-              ? 'destructive'
-              : 'outline';
+    const bad = s === 'REJECTED' || s === 'DISABLED';
+    const Icon = TEMPLATE_STATUS_ICON[s];
     return (
-        <Badge variant={variant} data-status={s}>
+        <Badge variant={bad ? 'destructive' : 'outline'} data-status={s}>
+            {Icon && <Icon className={bad ? undefined : STATUS_TONE[s]} />}
             {statusLabel(t, s)}
         </Badge>
     );
@@ -226,6 +225,7 @@ function usePendingRefresh(waiting: boolean) {
 export function TemplateList({
     templates,
     manage,
+    canCopy,
     canCampaign,
     filtered,
     hasAccounts,
@@ -233,6 +233,8 @@ export function TemplateList({
 }: {
     templates: Template[];
     manage: boolean;
+    /** The builder can be opened (it needs the WhatsApp accounts). */
+    canCopy: boolean;
     canCampaign: boolean;
     filtered: boolean;
     hasAccounts: boolean;
@@ -258,12 +260,7 @@ export function TemplateList({
     const languages = [...new Set(templates.map((x) => x.language))].sort();
     const shown = templates.filter((x) => {
         const sh = shapeOf(x);
-        if (
-            q &&
-            !`${x.name} ${x.language}`
-                .toLowerCase()
-                .includes(q.trim().toLowerCase())
-        )
+        if (q && !fold(`${x.name} ${x.language}`).includes(fold(q.trim())))
             return false;
         if (cat !== 'all' && x.category.toUpperCase() !== cat) return false;
         if (lang !== 'all' && x.language !== lang) return false;
@@ -323,7 +320,7 @@ export function TemplateList({
         options: [string, string][],
     ) => (
         <Select value={value} onValueChange={onChange}>
-            <SelectTrigger className="w-40" aria-label={label}>
+            <SelectTrigger className="w-auto min-w-40" aria-label={label}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -383,9 +380,28 @@ export function TemplateList({
                 </span>
             </div>
             {shown.length === 0 ? (
-                <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
-                    {t('templates.list.emptyFiltered')}
-                </p>
+                <Empty className="rounded-lg border py-10">
+                    <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                            <Search />
+                        </EmptyMedia>
+                        <EmptyTitle>
+                            {t('templates.list.emptyFiltered')}
+                        </EmptyTitle>
+                    </EmptyHeader>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                            setQ('');
+                            setCat('all');
+                            setLang('all');
+                            setHead('all');
+                        }}
+                    >
+                        <X /> {t('templates.filters.clear')}
+                    </Button>
+                </Empty>
             ) : (
                 <ul
                     className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
@@ -446,9 +462,8 @@ export function TemplateList({
                                                             )}
                                                         </Badge>
                                                     )}
-                                                    {tpl.quality_score &&
-                                                        tpl.quality_score.toUpperCase() !==
-                                                            'UNKNOWN' && (
+                                                    {hasQuality(tpl) &&
+                                                        tpl.quality_score && (
                                                             <Badge
                                                                 variant="outline"
                                                                 data-quality={tpl.quality_score.toUpperCase()}
@@ -480,9 +495,10 @@ export function TemplateList({
                                                 status={tpl.status}
                                             />
                                         </div>
-                                        {tpl.status.toUpperCase() ===
-                                            'REJECTED' &&
-                                            tpl.rejected_reason && (
+                                        {isRejected(tpl) &&
+                                            isRejection(
+                                                tpl.rejected_reason,
+                                            ) && (
                                                 <Alert variant="destructive">
                                                     <AlertCircle />
                                                     <AlertDescription>
@@ -491,7 +507,7 @@ export function TemplateList({
                                                             {
                                                                 reason: rejectionReason(
                                                                     t,
-                                                                    tpl.rejected_reason,
+                                                                    tpl.rejected_reason!,
                                                                 ),
                                                             },
                                                         )}
@@ -519,6 +535,9 @@ export function TemplateList({
                                                         </Link>
                                                     </Button>
                                                 )}
+                                            {canCopy && isRejected(tpl) && (
+                                                <CopyButton template={tpl} />
+                                            )}
                                             <Button
                                                 size="sm"
                                                 variant="outline"
@@ -545,19 +564,42 @@ export function TemplateList({
             <TemplateDetails
                 template={open}
                 onClose={() => setOpen(null)}
+                canCopy={canCopy}
                 departments={departments}
             />
         </div>
     );
 }
 
+const isRejected = (x: Template) => x.status.toUpperCase() === 'REJECTED';
+
+/** A rejected template is never sent, so its quality says nothing. */
+const hasQuality = (x: Template) =>
+    !isRejected(x) &&
+    !!x.quality_score &&
+    x.quality_score.toUpperCase() !== 'UNKNOWN';
+
+/** A rejected template cannot be changed: a corrected copy is submitted. */
+function CopyButton({ template }: { template: Template }) {
+    const t = useT();
+    return (
+        <Button asChild size="sm">
+            <Link href={`/templates/new?copy=${template.id}`}>
+                <PencilLine /> {t('templates.list.copy')}
+            </Link>
+        </Button>
+    );
+}
+
 function TemplateDetails({
     template,
     onClose,
+    canCopy,
     departments,
 }: {
     template: Template | null;
     onClose: () => void;
+    canCopy: boolean;
     departments: Schemas['DepartmentRef'][];
 }) {
     const t = useT();
@@ -570,7 +612,8 @@ function TemplateDetails({
             ? t(`templates.list.qualities.${q as keyof typeof QUALITIES}`)
             : q.toLowerCase();
     return (
-        <Sheet open={!!tpl} onOpenChange={(o) => !o && onClose()}>
+        // Over the page: beside it, two columns of cards have no room.
+        <Sheet modal open={!!tpl} onOpenChange={(o) => !o && onClose()}>
             <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
                 {tpl && sh && p && (
                     <>
@@ -615,21 +658,18 @@ function TemplateDetails({
                                         ? t('templates.list.named')
                                         : t('templates.list.positional')}
                                 </dd>
-                                {tpl.quality_score &&
-                                    tpl.quality_score !== 'UNKNOWN' && (
-                                        <>
-                                            <dt className="text-muted-foreground">
-                                                {t(
-                                                    'templates.list.qualityLabel',
-                                                )}
-                                            </dt>
-                                            <dd>
-                                                {quality(
-                                                    tpl.quality_score.toUpperCase(),
-                                                )}
-                                            </dd>
-                                        </>
-                                    )}
+                                {hasQuality(tpl) && tpl.quality_score && (
+                                    <>
+                                        <dt className="text-muted-foreground">
+                                            {t('templates.list.qualityLabel')}
+                                        </dt>
+                                        <dd>
+                                            {quality(
+                                                tpl.quality_score.toUpperCase(),
+                                            )}
+                                        </dd>
+                                    </>
+                                )}
                                 <dt className="text-muted-foreground">
                                     {t('templates.list.syncedLabel')}
                                 </dt>
@@ -672,18 +712,22 @@ function TemplateDetails({
                                     </ul>
                                 </section>
                             )}
-                            {tpl.rejected_reason && (
-                                <Alert variant="destructive">
-                                    <AlertCircle />
-                                    <AlertDescription>
-                                        {t('templates.list.rejected', {
-                                            reason: rejectionReason(
-                                                t,
-                                                tpl.rejected_reason,
-                                            ),
-                                        })}
-                                    </AlertDescription>
-                                </Alert>
+                            {isRejected(tpl) &&
+                                isRejection(tpl.rejected_reason) && (
+                                    <Alert variant="destructive">
+                                        <AlertCircle />
+                                        <AlertDescription>
+                                            {t('templates.list.rejected', {
+                                                reason: rejectionReason(
+                                                    t,
+                                                    tpl.rejected_reason!,
+                                                ),
+                                            })}
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                            {canCopy && isRejected(tpl) && (
+                                <CopyButton template={tpl} />
                             )}
                         </div>
                         {departments.length > 0 && (

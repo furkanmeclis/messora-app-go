@@ -103,12 +103,20 @@ const subscriptionToken = (channel: string) =>
 const syncChannel = (channel: string, since: string) =>
     bff<Schemas['RealtimeSync']>({ op: 'sync', channel, since });
 
-/** Groups bursts of events (or reconnects) into one page refresh. */
-function debounce(fn: () => void, ms: number) {
+/**
+ * Groups bursts of events (or reconnects) into one page refresh. With
+ * `every`, a steady stream of events refreshes at most that often.
+ */
+function debounce(fn: () => void, ms: number, every = 0) {
     let t: ReturnType<typeof setTimeout> | undefined;
+    let last = 0;
     const run = () => {
         clearTimeout(t);
-        t = setTimeout(fn, ms);
+        const wait = Math.max(ms, last + every - Date.now());
+        t = setTimeout(() => {
+            last = Date.now();
+            fn();
+        }, wait);
     };
     run.cancel = () => clearTimeout(t);
     return run;
@@ -457,9 +465,11 @@ export function useRealtimeState(): RealtimeState {
 }
 
 /** A page refresh that groups calls within `ms` into one. */
-export function useDebouncedRefresh(ms = 500): () => void {
+export function useDebouncedRefresh(ms = 500, every = 0): () => void {
     const router = useRouter();
-    const [refresh] = useState(() => debounce(() => router.refresh(), ms));
+    const [refresh] = useState(() =>
+        debounce(() => router.refresh(), ms, every),
+    );
     useEffect(() => () => refresh.cancel(), [refresh]);
     return refresh;
 }

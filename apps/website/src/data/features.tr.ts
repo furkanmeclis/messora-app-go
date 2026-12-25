@@ -262,12 +262,12 @@ export const features: Feature[] = [
     nav: "Otomasyonlar",
     icon: "flow",
     seoTitle: "WhatsApp Otomatik Mesaj ve Akış Otomasyonu",
-    seoDescription: "WhatsApp otomatik mesaj akışlarını görsel editörde kurun: karşılama, temsilciye devir, cevapsız müşteri takibi ve kampanya sonrası işler için 11 hazır şablon.",
+    seoDescription: "WhatsApp otomatik mesaj akışlarını görsel editörde kurun: karşılama, temsilciye devir, cevapsız müşteri takibi ve kampanya sonrası işler için 12 hazır şablon.",
     eyebrow: "Otomasyonlar",
     h1: "WhatsApp otomatik mesaj: tekrar eden işleri akışlara bırakın",
     lead: "İlk kez yazan müşteriyi karşılayın, \"temsilci\" diyeni ekibe aktarın, cevapsız kalanı takip edin. Akışları görsel bir tuvalde tetikleyici ve adımlarla kurarsınız; her çalışmanın izlediği yol tuvalde görünür.",
     summary: "Görsel editörde tetikleyici ve adımlarla akış kurun; hazır şablonlarla dakikalar içinde başlayın.",
-    highlights: ["Görsel akış editörü", "11 hazır otomasyon", "Döngü ve tekrar koruması"],
+    highlights: ["Görsel akış editörü", "12 hazır otomasyon", "Döngü ve tekrar koruması"],
     blocks: [
       {
         title: "Görsel tuvalde kurun",

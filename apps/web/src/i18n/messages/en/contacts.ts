@@ -39,14 +39,17 @@ const contacts = {
         clear: 'Clear filters',
         origin: 'Origin',
         aiProfile: 'Created by the AI',
+        import: 'Added by an import',
     },
     create: {
         title: 'New contact',
         description:
             'Tags, groups and custom fields can be added on the next page.',
         phoneHint:
-            'As you usually write it; with the country code (+49…) for another country.',
+            'As dialled in your country (0532…) or with the country code (+90…).',
         submit: 'Add contact',
+        exists: 'This number is already saved: {name}.',
+        openExisting: 'Open contact',
     },
     table: {
         empty: 'No contacts yet',
@@ -72,40 +75,62 @@ const contacts = {
         addTag: 'Add tag',
         removeTag: 'Remove tag',
         tag: 'Tag',
-        tagPlaceholder: 'Choose or type a new tag',
         createTag: 'Create “{name}”',
         addToGroup: 'Add to group',
         removeFromGroup: 'Remove from group',
         group: 'Group',
-        optOut: 'Opt out',
-        optIn: 'Subscribe',
+        optOut: 'Opt out of all messages',
+        optIn: 'Record marketing consent',
         delete: 'Delete',
         more: 'More',
         apply: 'Apply',
         deleteTitle: 'Delete {count} contact?|Delete {count} contacts?',
         deleteBody:
             'Their conversations, messages and notes are deleted too. This cannot be undone.',
-        optOutTitle: 'Opt out {count} contact?|Opt out {count} contacts?',
+        optOutTitle:
+            'Opt {formatted} contact out of all messages?|Opt {formatted} contacts out of all messages?',
         optOutBody:
-            'They will not receive campaigns or automated messages. Each change is recorded as a consent event.',
+            'Both marketing and service messages stop: they get no campaigns or automated messages. Each change is kept in the consent history.',
         tagged: 'Tagged {count} contact with {tag}.|Tagged {count} contacts with {tag}.',
         untagged:
             'Removed {tag} from {count} contact.|Removed {tag} from {count} contacts.',
         removedFromGroup:
             'Removed {count} contact from {group}.|Removed {count} contacts from {group}.',
-        optedOut: '{count} contact opted out.|{count} contacts opted out.',
-        optedIn: '{count} contact subscribed.|{count} contacts subscribed.',
+        optedOut:
+            '{count} contact opted out of all messages.|{count} contacts opted out of all messages.',
+        optedIn:
+            'Marketing consent recorded for {count} contact.|Marketing consent recorded for {count} contacts.',
         deleted: '{count} contact deleted.|{count} contacts deleted.',
         open: 'Open',
         lastMessage: 'Last message',
         email: 'E-mail',
         source: 'Source',
+        newTag: 'New tag',
+        newGroup: 'New group',
+        alreadyTagged:
+            '{count} contact already had it.|{count} contacts already had it.',
+        keptRefusal:
+            '{count} contact had refused marketing messages and was left unchanged.|{count} contacts had refused marketing messages and were left unchanged.',
+        optInTitle:
+            'Record marketing consent for {formatted} contact?|Record marketing consent for {formatted} contacts?',
+        optInBody:
+            'Only choose people who gave you permission. Anyone who refused marketing messages stays as they are, and the service consent does not change.',
+        optInReason: 'How did they give permission?',
+        optInPlaceholder: 'e.g. Ticked the box on the order form',
+        optInReasonMissing: 'Write how these people gave permission.',
+        keptTitle: 'People left unchanged',
+        keptHint:
+            'If someone changed their mind, change their consent on their own page, with the reason.',
+        keptMore: 'and {formatted} more person|and {formatted} more people',
+        mergeTwo: 'Select exactly two contacts to merge',
     },
     tagsInput: {
         chosen: 'Chosen tags',
         remove: 'Remove tag {name}',
         max: 'At most {max} tags',
-        placeholder: 'Type a tag and press Enter',
+        placeholder: 'Type or choose a tag',
+        unknown:
+            'No contact has the tag {names} yet: it does not exist.|These tags do not exist yet: {names}',
     },
     aiProfile: {
         title: 'Collected by the AI',
@@ -147,7 +172,6 @@ const contacts = {
         openConversation: 'Open conversation',
         formLabel: 'Contact details',
         details: 'Details',
-        detailsHint: 'Variables 1–5 fill template placeholders in campaigns.',
         profile: 'WhatsApp profile: {name}',
         addressBook: 'In the phone’s address book: {name}',
         variable: 'Variable {n}',
@@ -201,6 +225,13 @@ const contacts = {
         deleteBody:
             'The contact, its notes and its whole message history are removed for good. This cannot be undone.',
         deleteConfirm: 'Delete contact',
+        phoneTaken:
+            'Another contact has this number. If it is the same person, use “Merge with another contact”.',
+        variables: 'Variables',
+        variablesHint:
+            'Your own details about the person, such as an appointment date. In a campaign they fill the placeholders of a template, such as {{1}}.',
+        phoneTakenBy:
+            '{name} has this number. If it is the same person, use “Merge with another contact”.',
     },
     groups: {
         metaTitle: 'Contact groups',
@@ -208,7 +239,6 @@ const contacts = {
             'Hand-picked lists of contacts, for campaigns and filters.',
         new: 'New group',
         edit: 'Edit group',
-        editLabel: 'Edit group {name}',
         dialogHint: 'Add contacts from the contact list or a contact’s page.',
         save: 'Save group',
         create: 'Create group',
@@ -220,7 +250,6 @@ const contacts = {
         created: 'Created',
         showMembers:
             '1 member of {name}; show them|{count} members of {name}; show them',
-        deleteLabel: 'Delete group {name}',
         deleteTitle: 'Delete {name}?',
         deleteBody:
             'The group is removed. Its contacts stay, and campaigns already sent are not affected.',
@@ -231,7 +260,6 @@ const contacts = {
             'Labels on contacts. Automations and segments can use them too.',
         new: 'New tag',
         edit: 'Edit tag',
-        editLabel: 'Edit tag {name}',
         renameHint: 'Renaming changes the tag on every contact that has it.',
         createHint:
             'Tags can also be created by typing a new name on a contact.',
@@ -257,11 +285,19 @@ const contacts = {
             'Tags appear here once you add them to contacts, import a file with tags or create one.',
         showContacts:
             '1 contact tagged {name}; show them|{count} contacts tagged {name}; show them',
-        deleteLabel: 'Delete tag {name}',
         deleteTitle: 'Delete the tag {name}?',
         deleteBody:
             'It is removed from {formatted} contact. The contacts themselves stay.|It is removed from {formatted} contacts. The contacts themselves stay.',
         deleteConfirm: 'Delete tag',
+        mergeOffer:
+            'The tag {into} already exists. You can move the {formatted} contact of {name} to it; {name} is then deleted, and segments and automations use {into}. This cannot be undone.|The tag {into} already exists. You can move the {formatted} contacts of {name} to it; {name} is then deleted, and segments and automations use {into}. This cannot be undone.',
+        merge: 'Merge with {name}',
+        mergeWith: 'Merge with another tag',
+        mergePick: 'Tag that stays',
+        mergeHint: 'The contacts of {name} get the tag you choose.',
+        mergeResult:
+            '{formatted} contact of {name} gets the tag {into}. {name} is deleted; segments and automations use {into}. This cannot be undone.|{formatted} contacts of {name} get the tag {into}. {name} is deleted; segments and automations use {into}. This cannot be undone.',
+        exists: 'The tag “{name}” already exists; you can use it.',
     },
     segments: {
         metaTitle: 'Segment',
@@ -275,18 +311,17 @@ const contacts = {
         rules: 'Rules',
         updated: 'Updated',
         show: 'Show contacts',
-        showIn: 'Show contacts in {name}',
         notFound: 'Segment not found',
         back: 'Back to segments',
         invalid: 'The saved rules are no longer valid; fix them below.',
         matchNow:
             '{formatted} contact match right now.|{formatted} contacts match right now.',
         formLabel: 'Segment',
-        field: 'Field',
+        field: 'Field of rule {n}',
         condition: 'Condition on {field}',
         negated: 'negated',
         negatedHint: 'This rule is negated',
-        removeRule: 'Remove rule',
+        removeRule: 'Remove rule {n}',
         deletedGroup: 'Deleted group',
         days: 'Number of days',
         date: 'Date',
@@ -314,7 +349,7 @@ const contacts = {
         errRules: 'Fix the rules marked in red.',
         errRule: 'Fix the rule marked in red.',
         rulesHint:
-            'Up to {rules} rules, nested up to {depth} levels. Text comparisons ignore upper and lower case.',
+            'Up to {rules} rules, nested up to {depth} levels. Text comparisons ignore case and accents.',
         noRules: 'No rules yet.',
         maxRules: 'This segment has the maximum of {max} rules.',
         deleteLabel: 'Delete segment {name}',
@@ -340,6 +375,8 @@ const contacts = {
             ad_source_id: 'Ad ID',
             tag: 'Tag',
             group: 'Group',
+            marketing_consent: 'Marketing consent',
+            service_consent: 'Service consent',
         },
         ops: {
             text: {
@@ -370,6 +407,8 @@ const contacts = {
                 not_has: 'does not have',
                 has_any: 'has any of',
                 has_none: 'has none of',
+                is_set: 'has any tag',
+                is_not_set: 'has no tag at all',
             },
             ad: {
                 eq: 'is',
@@ -380,6 +419,14 @@ const contacts = {
             group: {
                 in_group: 'is in',
                 not_in_group: 'is not in',
+            },
+            consent: {
+                allowed: 'may get messages (including unknown consent)',
+                not_allowed: 'must not get messages (refused or unreachable)',
+                eq: 'status is',
+                neq: 'status is not',
+                in: 'status is one of',
+                not_in: 'status is none of',
             },
         },
         problems: {
@@ -393,6 +440,8 @@ const contacts = {
             value: 'Enter a value.',
             tooLong: 'Up to {max} characters.',
         },
+        rule: 'Rule {n}',
+        matchCount: '{formatted} contact|{formatted} contacts',
     },
     imports: {
         title: 'Import contacts',
@@ -411,6 +460,8 @@ const contacts = {
             completed: 'Completed',
             failed: 'Failed',
             cancelled: 'Cancelled',
+            partial: 'Some rows failed',
+            nothing: 'Nothing imported',
         },
         uploadNetwork: 'The upload failed. Check your connection.',
         uploadCancelled: 'Upload cancelled.',
@@ -420,7 +471,7 @@ const contacts = {
         empty: 'The file is empty.',
         step1: '1. Upload a file',
         step1Hint:
-            'The first row must hold column names. Write phone numbers as you usually do; numbers from another country need their country code (+49…). Nothing is imported until you choose the columns in the next step.',
+            'The first row must hold column names. Phone numbers can be written as dialled in your country (0532…) or with the country code (+90…). Nothing is imported until you choose the columns in the next step.',
         formats: 'CSV or Excel (.xlsx), up to 50 MB.',
         uploadProgress: 'Upload progress',
         uploading: 'Uploading… {loaded} of {total}',
@@ -490,25 +541,36 @@ const contacts = {
             failed: 'Failed',
         },
         stopped: 'The import stopped',
-        failures: {
-            title: 'Rows left out',
-            row: 'Row {line}: {reason}',
-            more: 'and {count} more: all of them are in the file you can download.',
-            reasons: {
-                phoneMissing: 'no phone number',
-                phoneInvalid: 'the phone number is not valid',
-                emailInvalid: 'the e-mail address is not valid',
-                consentInvalid: 'marketing consent is neither yes nor no',
-                tooLong: 'a cell is too long',
-                encoding: 'the row cannot be read (save the file as UTF-8)',
-                limit: "your plan's contact limit is reached",
-                other: 'the row could not be imported',
-            },
-        },
         downloadFailed: 'Download failed rows',
         cancel: 'Cancel import',
         another: 'Import another file',
-        viewContacts: 'View contacts',
+        finishedPartial: 'Import finished; some rows failed',
+        finishedNothing: 'No contact was imported',
+        added: 'Contacts added by this import',
+        skippedHint:
+            'Rows are skipped when their number is already saved or came earlier in the file. The saved contacts stayed as they were.',
+        whyFailed: 'Why rows failed',
+        check: {
+            running: 'Checking the file…',
+            new: '{formatted} new contact|{formatted} new contacts',
+            existingSkip: '{formatted} already saved: skipped',
+            existingUpdate: '{formatted} already saved: updated',
+            duplicates: '{formatted} twice in the file',
+            faulty: '{formatted} faulty row|{formatted} faulty rows',
+            line: 'Line {line}: {reason}',
+            more: 'and {formatted} more row|and {formatted} more rows',
+            existingRows: 'Already saved',
+            repeatedRows: 'Repeated in the file',
+            different:
+                '{formatted} has another name|{formatted} have another name',
+            otherName: 'Different name',
+            row: 'Line {line}',
+            names: 'saved: {stored}, in the file: {name}',
+            sameAs: 'same number as line {line}',
+        },
+        whySkipped: 'Why rows were skipped',
+        downloadSkipped: 'Download skipped rows',
+        chosen: 'Chosen file: {name}',
     },
     conflicts: {
         title: 'May be the same person',
@@ -545,6 +607,21 @@ const contacts = {
         segmentDeleted: 'Segment deleted.',
         importStarted: 'Import started.',
         importCancelled: 'Import cancelled. Rows already imported stay.',
+        tagsMerged: 'Tags merged.',
+    },
+    exportCount:
+        '{formatted} contact will be exported|{formatted} contacts will be exported',
+    merge: {
+        with: 'Merge with another contact',
+        pickHint: 'Find the contact that is the same person as {name}.',
+        search: 'Contact to merge',
+        keepHint: 'Choose the contact that stays.',
+        consequences:
+            '{keep} stays, with its name and number. Messages, tags, groups and notes of {drop} move there; empty fields are filled in and the stricter consent applies. {drop} is deleted. This cannot be undone.',
+        permissionLost:
+            'The marketing permission is lost: the other record’s permission is unknown, so the one that stays becomes “Unknown” too. If the permission is valid, record it again after merging.',
+        otherNumber:
+            'Messages go only to {phone}. {other} is no longer shown and you cannot write to it; what they send from it still arrives with this contact.',
     },
 };
 export default contacts;

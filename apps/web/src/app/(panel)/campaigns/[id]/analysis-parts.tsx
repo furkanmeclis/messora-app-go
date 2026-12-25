@@ -38,6 +38,7 @@ export const TONES: Record<string, { color: string; icon: LucideIcon }> = {
     failed: { color: 'var(--destructive)', icon: TriangleAlert },
     rejected: { color: 'var(--destructive)', icon: CircleSlash },
     unknown: { color: 'var(--warning)', icon: CircleHelp },
+    skipped: { color: 'var(--muted-foreground)', icon: Ban },
 };
 
 const OTHER = { color: 'var(--muted-foreground)', icon: CircleHelp };

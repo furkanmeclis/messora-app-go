@@ -17,7 +17,7 @@ const PALETTE_EXCLUDED: Record<string, string> = {
         'Return page of the card payment, not a destination.',
     '/settings/billing/payment-success':
         'Return page of the card payment, not a destination.',
-    '/no-access': 'Where a page the role does not include leads.',
+    '/no-access': 'Says why a page did not open, not a destination.',
     '/settings/referrals':
         'Exists only while the invite programme runs; the settings menu checks.',
     '/departments/setup':

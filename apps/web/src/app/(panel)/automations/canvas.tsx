@@ -13,9 +13,10 @@ import {
     type ReactFlowProps,
 } from '@xyflow/react';
 import { useT } from '@/i18n/client';
-import type { FlowEdge, FlowNode } from './graph';
-import { stepCategory } from './model';
-import { edgeTypes, nodeTypes } from './nodes';
+import { use, useMemo } from 'react';
+import { type FlowEdge, type FlowNode, TRIGGER_ID } from './graph';
+import { mk, stepCategory, stepLabel } from './model';
+import { CanvasContext, edgeTypes, nodeTypes } from './nodes';
 
 const MINIMAP_COLOURS: Record<string, string> = {
     trigger: 'var(--primary)',
@@ -38,9 +39,37 @@ export function FlowCanvas(
     props: ReactFlowProps<FlowNode, FlowEdge> & { children?: React.ReactNode },
 ) {
     const t = useT();
-    const { children, ...rest } = props;
+    const { children, nodes, edges, ...rest } = props;
+    const trigger = use(CanvasContext)?.triggerLabel ?? '';
+    // Read out by a screen reader: the steps' names instead of their ids.
+    const named = useMemo(() => {
+        const names = new Map(
+            (nodes ?? []).map((n) => [
+                n.id,
+                n.type === 'step' ? stepLabel(n.data.step.type, t) : trigger,
+            ]),
+        );
+        return (edges ?? []).map((e) => {
+            const from = names.get(e.source) ?? '';
+            const to = names.get(e.target) ?? '';
+            const output = e.sourceHandle ?? 'out';
+            return {
+                ...e,
+                ariaLabel:
+                    output === 'out' || e.source === TRIGGER_ID
+                        ? t('automations.canvas.edge', { from, to })
+                        : t('automations.canvas.edgeOutput', {
+                              output: t(mk(`automations.outputs.${output}`)),
+                              from,
+                              to,
+                          }),
+            };
+        });
+    }, [nodes, edges, trigger, t]);
     return (
         <ReactFlow<FlowNode, FlowEdge>
+            nodes={nodes}
+            edges={named}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             defaultEdgeOptions={{ type: 'flow' }}
@@ -49,13 +78,23 @@ export function FlowCanvas(
             fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
             minZoom={0.15}
             maxZoom={1.75}
-            attributionPosition="top-right"
             ariaLabelConfig={{
                 'controls.ariaLabel': t('automations.canvas.controls'),
                 'controls.zoomIn.ariaLabel': t('automations.canvas.zoomIn'),
                 'controls.zoomOut.ariaLabel': t('automations.canvas.zoomOut'),
                 'controls.fitView.ariaLabel': t('automations.canvas.fitView'),
                 'minimap.ariaLabel': t('automations.canvas.minimap'),
+                'node.a11yDescription.default': t(
+                    'automations.canvas.nodeKeys',
+                ),
+                'node.a11yDescription.keyboardDisabled': t(
+                    'automations.canvas.nodeKeys',
+                ),
+                'node.a11yDescription.ariaLiveMessage': () =>
+                    t('automations.canvas.moved'),
+                'edge.a11yDescription.default': t(
+                    'automations.canvas.edgeKeys',
+                ),
             }}
             {...rest}
             // The minimap only appears when the canvas is wide enough not to

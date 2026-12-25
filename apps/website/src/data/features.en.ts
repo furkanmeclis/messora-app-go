@@ -262,12 +262,12 @@ export const features: Feature[] = [
     nav: "Automations",
     icon: "flow",
     seoTitle: "WhatsApp Automated Messages and Flows",
-    seoDescription: "Build WhatsApp automated message flows in a visual editor: 11 ready presets for welcome messages, handoff to an agent, chasing silent customers and follow-ups.",
+    seoDescription: "Build WhatsApp automated message flows in a visual editor: 12 ready presets for welcome messages, handoff to an agent, chasing silent customers and follow-ups.",
     eyebrow: "Automations",
     h1: "WhatsApp automated messages: hand repetitive work to flows",
     lead: "Welcome first-time customers, pass anyone who asks for an agent to the team, follow up with those who went quiet. You build flows on a visual canvas from a trigger and steps, and the path each run took is shown on the canvas.",
     summary: "Build flows from triggers and steps in a visual editor, and start in minutes from ready presets.",
-    highlights: ["Visual flow editor", "11 ready presets", "Loop and duplicate protection"],
+    highlights: ["Visual flow editor", "12 ready presets", "Loop and duplicate protection"],
     blocks: [
       {
         title: "Build on a visual canvas",

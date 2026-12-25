@@ -76,7 +76,7 @@ export function EmailSenderForm({
             : 'border-success/40 bg-success/10 text-success';
     return (
         <>
-            <Card id="email" className="scroll-mt-20" data-testid="email">
+            <Card id="email" data-testid="email">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         {t('plans.admin.email.title')}

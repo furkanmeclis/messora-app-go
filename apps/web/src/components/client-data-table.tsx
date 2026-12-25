@@ -50,6 +50,7 @@ export function ClientDataTable<T>({
     filtered = false,
     onClearFilters,
     rowTestId,
+    rowLabel,
     paging,
     highlightId,
 }: {
@@ -80,6 +81,8 @@ export function ClientDataTable<T>({
     /** @deprecated The table words "nothing matches" itself. */
     noMatch?: React.ReactNode;
     rowTestId?: string;
+    /** What a row is called, for its checkbox. */
+    rowLabel?: (row: T) => string;
     /** Rows beyond `rows` can be loaded (see useCursorRows). */
     paging?: TablePaging;
     /**
@@ -193,6 +196,7 @@ export function ClientDataTable<T>({
             }
             storageKey={storageKey}
             rowTestId={rowTestId}
+            rowLabel={rowLabel}
             highlightId={highlightId}
             more={hasMore}
             loading={paging?.loading}

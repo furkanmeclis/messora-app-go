@@ -169,7 +169,13 @@ export function InstallPanel({
                             data-testid="extension-templates-note"
                         >
                             <Info className="mt-0.5 size-4 shrink-0" />
-                            {t('market.install.afterTemplates')}
+                            {t(
+                                installed.items.some(
+                                    (i) => i.kind === 'template_draft',
+                                )
+                                    ? 'market.install.afterTemplates'
+                                    : 'market.install.afterAutomations',
+                            )}
                         </p>
                     )}
                     <InstalledItems

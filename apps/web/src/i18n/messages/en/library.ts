@@ -9,7 +9,6 @@ const library = {
     uploaded:
         '1 file added to the library.|{count} files added to the library.',
     uploadedOne: '"{name}" added to the library.',
-    alreadyThere: '"{name}" is already in the library.',
     uploadFailed: '"{name}" could not be uploaded: {message}',
     shareNew: 'Share new uploads with the team',
     usage: {
@@ -176,6 +175,9 @@ const library = {
         saved: 'Library settings saved.',
     },
     picker: {
+        folder: 'Folder',
+        allFolders: 'All folders',
+        emptyHere: 'No {kind} here.',
         uploadTab: 'Upload',
         libraryTab: 'Library',
         saveToLibrary: 'Save to library',
@@ -215,5 +217,10 @@ const library = {
         resized: 'Resized for WhatsApp when sent.',
         gif: 'WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG.',
     },
+    existsIn: '“{name}” is already in the library, in the folder “{folder}”.',
+    moveHere: 'Move here',
+    openFolder: 'Open folder',
+    noConnection:
+        'No connection, so the upload did not finish. Check your internet connection and try again.',
 };
 export default library;

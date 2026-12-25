@@ -80,6 +80,8 @@ Gövde zorunludur ve en fazla 1024 karakterdir. Değişkenler iki biçimde yazı
 
 **Değişken ekle** ile sıradaki değişkeni gövdeye ekleyin. **Örnek değerler** bölümünde her değişken için gerçekçi bir örnek girin; Meta şablonu bu değerlerle inceler. Önizlemede değişkenlerin yerinde örnek değerler görünür.
 
+Meta, bir değişkenle başlayan ya da biten ve içindeki değişkenlere göre çok kısa olan metinleri reddeder. Oluşturucu bunu siz yazarken gövdenin altında, hangi değişkenden kaynaklandığını belirterek söyler.
+
 Örnek: `Merhaba {{1}}, {{2}} numaralı siparişiniz kargoya verildi.` için örnekler `Ayşe` ve `12345` olabilir.
 
 WhatsApp biçimlendirmesi kullanabilirsiniz: `*kalın*`, `_italik_`, `~üstü çizili~`.
@@ -101,7 +103,7 @@ Oluşturucu Meta'nın sınırlarını yazarken kontrol eder; bir sorun varsa "Ba
 |---|---|
 | **Onay bekliyor** | Meta inceliyor. |
 | **Onaylandı** | Gelen kutusunda, kampanyalarda ve otomasyonlarda kullanılabilir. |
-| **Reddedildi** | Meta kabul etmedi; neden şablonun yanında gösterilir. |
+| **Reddedildi** | Meta kabul etmedi; neden şablonun yanında gösterilir. **Düzeltip yeniden gönder** boşta olan yeni bir adla kopyasını açar; addan başka bir şey değişmediyse gönderilmez. |
 | **Duraklatıldı** | Meta, olumsuz müşteri geri bildirimi nedeniyle şablonu geçici olarak durdurdu. |
 | **Devre dışı** | Meta şablonu kalıcı olarak kapattı. |
 

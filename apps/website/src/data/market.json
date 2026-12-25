@@ -861,6 +861,43 @@
    }
   }
  },
+ "automation-outside-hours": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#4F46E5\"/><circle cx=\"32\" cy=\"32\" r=\"16\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\"/><path d=\"M32 22v10l7 5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Çalışma saatleri dışında yanıt",
+    "summary": "Mesai dışında yazan müşteriye, ne zaman döneceğinizi söyler.",
+    "description": "Çalışma saatleriniz dışında yazan müşteriye, ne zaman döneceğinizi söyleyen kısa bir yanıt gönderir. Saatler hafta içi 09.00–18.00 olarak hazır gelir; aynı kişiye 4 saatte bir kezden fazla gitmez. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Answer outside working hours",
+    "summary": "Tells customers who write after hours when you will get back to them.",
+    "description": "Answers customers who write outside your working hours and tells them when you will get back to them. The hours are filled in as weekdays, 9:00 to 18:00; the same person gets the answer at most once in 4 hours. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Antwort außerhalb der Arbeitszeiten",
+    "summary": "Sagt Kunden, die nach Feierabend schreiben, wann Sie sich melden.",
+    "description": "Antwortet Kunden, die außerhalb Ihrer Arbeitszeiten schreiben, und sagt ihnen, wann Sie sich melden. Vorausgefüllt sind Montag bis Freitag, 9:00 bis 18:00 Uhr; dieselbe Person erhält die Antwort höchstens einmal in 4 Stunden. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Réponse en dehors des heures d'ouverture",
+    "summary": "Dit aux clients qui écrivent après la fermeture quand vous leur répondrez.",
+    "description": "Répond aux clients qui écrivent en dehors de vos heures d'ouverture et leur dit quand vous reviendrez vers eux. Les horaires sont préremplis du lundi au vendredi, de 9 h à 18 h ; la même personne reçoit la réponse au plus une fois toutes les 4 heures. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Risposta fuori orario",
+    "summary": "Dice a chi scrive dopo la chiusura quando risponderai.",
+    "description": "Risponde ai clienti che scrivono fuori dal tuo orario di lavoro e dice quando li ricontatterai. L'orario è già impostato dal lunedì al venerdì, dalle 9:00 alle 18:00; la stessa persona riceve la risposta al massimo una volta ogni 4 ore. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Respuesta fuera del horario",
+    "summary": "Dice a quien escribe tras el cierre cuándo le contestarás.",
+    "description": "Responde a los clientes que escriben fuera de tu horario y les dice cuándo les contestarás. El horario viene rellenado de lunes a viernes, de 9:00 a 18:00; la misma persona recibe la respuesta como máximo una vez cada 4 horas. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
  "automation-ai-reply": {
   "package": null,
   "free": true,

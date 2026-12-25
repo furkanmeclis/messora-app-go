@@ -49,12 +49,18 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
 import { templateLanguageOptions } from '@/lib/template-languages';
+import { templateTitle } from '@/lib/templates';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { Offer, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { templateName } from '../../new/draft';
 import { createGuidedOfferAction, offerTemplateAction } from '../actions';
-import { ApprovalBadge, countdown, OfferStatusBadge } from '../offers-client';
+import {
+    ApprovalBadge,
+    countdown,
+    OfferStatusBadge,
+    usePollWhile,
+} from '../offers-client';
 import {
     GUIDE_LIMITS,
     approvalOf,
@@ -70,6 +76,7 @@ import {
     recentCoupons,
     reusableTemplates,
     suggestedName,
+    webAddress,
     type GuideForm,
 } from './guide';
 
@@ -217,8 +224,17 @@ export function OfferGuide({
         return () => clearInterval(id);
     }, []);
 
-    const set = <K extends keyof GuideForm>(k: K, v: GuideForm[K]) =>
+    /** A corrected field's error goes, and the summary above. */
+    const corrected = (field: string) => {
+        setFailure(null);
+        setErrors((p) =>
+            Object.fromEntries(Object.entries(p).filter(([k]) => k !== field)),
+        );
+    };
+    const set = <K extends keyof GuideForm>(k: K, v: GuideForm[K]) => {
         setF((p) => ({ ...p, [k]: v }));
+        corrected(k);
+    };
     const err = (k: string) => errors[k];
     const aria = (k: string) => ({
         id: `offer-${k}`,
@@ -500,6 +516,10 @@ export function OfferGuide({
                                 placeholder="https://"
                                 value={f.cta_url}
                                 onChange={(e) => set('cta_url', e.target.value)}
+                                onBlur={() => {
+                                    const v = webAddress(f.cta_url);
+                                    if (v !== f.cta_url) set('cta_url', v);
+                                }}
                             />
                         </Field>
                         {f.mode === 'new' && (
@@ -579,7 +599,8 @@ export function OfferGuide({
                                 <SelectContent>
                                     {reusable.map((x) => (
                                         <SelectItem key={x.id} value={x.id}>
-                                            {x.name} ({x.language})
+                                            {templateTitle(x, offers)} (
+                                            {x.language})
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -631,6 +652,7 @@ export function OfferGuide({
                                             testId="offer-guide-image"
                                             onAsset={(a) => {
                                                 setImageName(a.name);
+                                                corrected('image');
                                                 setF((p) => ({
                                                     ...p,
                                                     image_asset_id: a.id,
@@ -676,6 +698,7 @@ export function OfferGuide({
                                             const ex = [...f.body_examples];
                                             ex[i] = e.target.value;
                                             set('body_examples', ex);
+                                            corrected(`example-${i}`);
                                         }}
                                     />
                                 </Field>
@@ -907,7 +930,7 @@ export function OfferGuide({
                     >
                         {pending ? <Spinner /> : <Send />}
                         {f.mode === 'new'
-                            ? t('offers.guide.submit')
+                            ? t('templates.create.submit')
                             : t('offers.guide.create')}
                     </Button>
                     <Link
@@ -979,6 +1002,12 @@ function OfferCreated({
     const [checking, startCheck] = useTransition();
     const approval = approvalOf(template ?? undefined);
     const ready = approval === 'approved';
+    usePollWhile(approval === 'pending', () => {
+        if (!template) return;
+        void offerTemplateAction(template.id).then(
+            (r) => r.ok && setTemplate(r.data),
+        );
+    });
     return (
         <div
             className="mx-auto max-w-2xl space-y-6 rounded-xl border p-6"

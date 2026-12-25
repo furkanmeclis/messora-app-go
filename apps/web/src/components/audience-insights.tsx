@@ -133,6 +133,7 @@ export function AudienceInsightsView({
     const delivery = rate(m.delivered, m.sent);
     const read = rate(m.read, m.delivered);
     const reply = rate(m.contacts_replied, m.contacts_messaged);
+    const marketing = s.marketing_reachable ?? s.reachable;
 
     const activity: ChartConfig = {
         sent: { label: t('insights.activity.sent'), color: 'var(--chart-1)' },
@@ -165,21 +166,43 @@ export function AudienceInsightsView({
             read: Math.round((rate(c.read, c.delivered) ?? 0) * 100),
             replied: Math.round((rate(c.replied, c.sent) ?? 0) * 100),
         }));
+    const top = Math.max(1, m.sent);
+    // Colours as in the charts beside it. Replies count people, not
+    // messages: their share is that of the people written to.
     const funnel = [
-        { key: 'sent', label: t('insights.funnel.sent'), value: m.sent },
+        {
+            key: 'sent',
+            label: t('insights.funnel.sent'),
+            value: m.sent,
+            share: null,
+            width: m.sent / top,
+            color: 'var(--chart-1)',
+        },
         {
             key: 'delivered',
             label: t('insights.funnel.delivered'),
             value: m.delivered,
+            share: delivery,
+            width: m.delivered / top,
+            color: 'var(--chart-5)',
         },
-        { key: 'read', label: t('insights.funnel.read'), value: m.read },
+        {
+            key: 'read',
+            label: t('insights.funnel.read'),
+            value: m.read,
+            share: read,
+            width: m.read / top,
+            color: 'var(--chart-2)',
+        },
         {
             key: 'replied',
             label: t('insights.funnel.replied'),
             value: m.contacts_replied,
+            share: reply,
+            width: reply ?? 0,
+            color: 'var(--chart-3)',
         },
     ];
-    const top = Math.max(1, m.sent);
 
     return (
         <div className="space-y-6" data-testid="audience-insights">
@@ -194,10 +217,12 @@ export function AudienceInsightsView({
                 />
                 <Kpi
                     icon={ShieldCheck}
-                    label={t('insights.kpi.reachable')}
-                    value={n(s.reachable)}
-                    progress={rate(s.reachable, s.contacts)}
-                    hint={t('insights.kpi.optedOut', { count: n(s.opted_out) })}
+                    label={t('insights.kpi.marketing')}
+                    value={n(marketing)}
+                    progress={rate(marketing, s.contacts)}
+                    hint={t('insights.kpi.refused', {
+                        count: n(s.marketing_refused ?? s.opted_out),
+                    })}
                 />
                 <Kpi
                     icon={Activity}
@@ -249,9 +274,12 @@ export function AudienceInsightsView({
                         <ChartContainer
                             config={activity}
                             className="aspect-auto h-64 w-full"
+                            role="img"
+                            aria-label={t('insights.activity.title')}
                         >
                             <AreaChart
                                 data={daily}
+                                accessibilityLayer={false}
                                 margin={{ left: 0, right: 8 }}
                             >
                                 <defs>
@@ -322,20 +350,15 @@ export function AudienceInsightsView({
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                        {funnel.map((f, i) => (
+                        {funnel.map((f) => (
                             <div key={f.key} className="space-y-1">
                                 <div className="flex items-baseline justify-between gap-2 text-sm">
                                     <span>{f.label}</span>
                                     <span className="font-medium tabular-nums">
                                         {n(f.value)}
-                                        {i > 0 && (
+                                        {f.share !== null && (
                                             <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                                                {pct(
-                                                    rate(
-                                                        f.value,
-                                                        funnel[i - 1]!.value,
-                                                    ),
-                                                )}
+                                                {pct(f.share)}
                                             </span>
                                         )}
                                     </span>
@@ -344,8 +367,8 @@ export function AudienceInsightsView({
                                     <div
                                         className="h-full rounded-full"
                                         style={{
-                                            width: `${Math.max(f.value > 0 ? 2 : 0, (f.value / top) * 100)}%`,
-                                            background: `var(--chart-${i + 1})`,
+                                            width: `${Math.max(f.value > 0 ? 2 : 0, f.width * 100)}%`,
+                                            background: f.color,
                                         }}
                                     />
                                 </div>
@@ -399,9 +422,14 @@ export function AudienceInsightsView({
                                     <ChartContainer
                                         config={compare}
                                         className="aspect-auto h-56 w-full"
+                                        role="img"
+                                        aria-label={t(
+                                            'insights.campaigns.compare',
+                                        )}
                                     >
                                         <BarChart
                                             data={byCampaign}
+                                            accessibilityLayer={false}
                                             margin={{ left: 0, right: 8 }}
                                         >
                                             <CartesianGrid vertical={false} />

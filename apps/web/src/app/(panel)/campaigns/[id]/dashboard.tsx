@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation';
 import {
     AlertTriangle,
     ArrowLeft,
+    CalendarClock,
+    CalendarX,
     HelpCircle,
     Pause,
     Pencil,
@@ -30,7 +32,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -48,8 +49,15 @@ import {
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
+import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { formatInZone } from '@/lib/timezone';
-import type { ActionResult, Campaign, CampaignEventItem } from '@/lib/types';
+import { shapeOf, valuesFromParams } from '@/lib/templates';
+import type {
+    ActionResult,
+    Campaign,
+    CampaignEventItem,
+    Template,
+} from '@/lib/types';
 import {
     controlCampaignAction,
     deleteCampaignAction,
@@ -71,19 +79,30 @@ import {
     PauseNotice,
     ResumeDialog,
 } from './engine';
+import { StartFacts, useForecast } from '../forecast';
 import { CampaignAnalysis } from './analysis';
+import { toneOf } from './analysis-parts';
 import { RecipientsPanel } from './recipients-panel';
 
 type Perms = { edit: boolean; start: boolean; pause: boolean; del: boolean };
 
 export function CampaignDashboard({
+    template,
     campaign,
     events,
     sender,
     timezone,
     perms,
     pauses,
+    names,
+    offer,
 }: {
+    /** Names of the audience's segment, group, tag or campaign by id. */
+    names: Record<string, string>;
+    /** The linked offer's title. */
+    offer?: string;
+    /** The message of a campaign that has not started. */
+    template?: Template;
     campaign: Campaign;
     pauses: CampaignPause[];
     events: CampaignEventItem[];
@@ -117,6 +136,14 @@ export function CampaignDashboard({
     const c = { ...campaign, ...(live ?? {}) };
     // Counts the requests to list the people who did not get it.
     const [notSent, setNotSent] = useState(0);
+    const [show, setShow] = useState('never_sent');
+    const showRecipients = (status: string) => {
+        setShow(status);
+        setNotSent((n) => n + 1);
+        document
+            .getElementById('campaign-recipients')
+            ?.scrollIntoView({ behavior: 'smooth' });
+    };
     const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
     );
@@ -180,24 +207,15 @@ export function CampaignDashboard({
                             {c.name}
                         </h1>
                         <CampaignStatusBadge status={c.status} />
-                        <Badge
-                            variant="outline"
-                            className="text-xs"
-                            data-testid="realtime-badge"
-                        >
-                            {rt === 'connected'
-                                ? t('campaigns.dashboard.live')
-                                : rt === 'connecting'
-                                  ? t('campaigns.dashboard.connecting')
-                                  : t('campaigns.dashboard.offline')}
-                        </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">
                         <span className="font-mono">
                             {c.template_name} ({c.template_language})
                         </span>
                         {' · '}
-                        {audienceLabel(t, c.audience)}
+                        {audienceLabel(t, c.audience, names)}
+                        {offer &&
+                            ` · ${t('campaigns.dashboard.offer', { title: offer })}`}
                         {sender
                             ? ` · ${t('campaigns.dashboard.from', { sender })}`
                             : ''}
@@ -209,12 +227,7 @@ export function CampaignDashboard({
             <PauseNotice campaign={c} pauses={pauses} />
             <EndNotice
                 campaign={c}
-                onShow={() => {
-                    setNotSent((n) => n + 1);
-                    document
-                        .getElementById('campaign-recipients')
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                }}
+                onShow={() => showRecipients('never_sent')}
             />
 
             {c.last_error && (
@@ -254,53 +267,97 @@ export function CampaignDashboard({
                                         date: formatDateTime(c.started_at),
                                     })
                                   : t('campaigns.dashboard.collecting')}
+                        {/* The connection, only where figures move. */}
+                        {(c.status === 'running' ||
+                            c.status === 'preparing') && (
+                            <span data-testid="realtime-state">
+                                {' · '}
+                                {rt === 'connected'
+                                    ? t('campaigns.dashboard.live')
+                                    : rt === 'connecting'
+                                      ? t('campaigns.dashboard.connecting')
+                                      : t('campaigns.dashboard.offline')}
+                            </span>
+                        )}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <EngineSummary campaign={c} canChange={perms.start} />
-                    <CampaignProgress
-                        counts={c.counts}
-                        total={c.total_recipients}
-                        label={t('campaigns.dashboard.campaignProgress')}
-                    />
-                    <dl
-                        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 lg:grid-cols-6"
-                        data-testid="campaign-counts"
-                    >
-                        <Stat id="recipients" value={s.recipients} />
-                        <Stat id="skipped" value={s.skipped} />
-                        <Stat id="waiting" value={s.waiting} />
-                        <Stat id="sending" value={s.inFlight} />
-                        <Stat id="sent" value={s.sent} />
-                        <Stat id="delivered" value={s.delivered} />
-                        <Stat id="read" value={s.read} />
-                        <Stat id="failed" value={s.failed} tone="bad" />
-                        <Stat
-                            id="unknown"
-                            value={s.unknown}
-                            tone="warn"
-                            help={t('campaigns.dashboard.unknownHelp')}
-                        />
-                        <Stat
-                            id="held"
-                            value={s.held}
-                            help={t('campaigns.dashboard.heldHelp')}
-                        />
-                        <Stat
-                            id="deferred"
-                            value={s.deferred}
-                            tone="warn"
-                            help={t('campaigns.dashboard.deferredHelp')}
-                        />
-                        <Stat id="cancelled" value={s.cancelled} />
-                    </dl>
+                    {notStarted ? (
+                        <>
+                            <EngineSummary
+                                campaign={c}
+                                canChange={perms.start}
+                            />
+                            <PlannedMessage campaign={c} template={template} />
+                        </>
+                    ) : (
+                        <>
+                            <EngineSummary
+                                campaign={c}
+                                canChange={perms.start}
+                            />
+                            <CampaignProgress
+                                counts={c.counts}
+                                total={c.total_recipients}
+                                label={t(
+                                    'campaigns.dashboard.campaignProgress',
+                                )}
+                            />
+                            <dl
+                                className="flex flex-wrap gap-px overflow-hidden rounded-xl border bg-border"
+                                data-testid="campaign-counts"
+                            >
+                                <Stat id="recipients" value={s.recipients} />
+                                <Stat id="skipped" value={s.skipped} />
+                                <Stat id="waiting" value={s.waiting} />
+                                <Stat id="sent" value={s.sent} />
+                                <Stat id="delivered" value={s.delivered} />
+                                <Stat id="read" value={s.read} />
+                                <Stat id="failed" value={s.failed} tone="bad" />
+                                {/* States that need no place while nobody is in
+                            them. */}
+                                <Stat
+                                    optional
+                                    id="sending"
+                                    value={s.inFlight}
+                                    help={t('campaigns.dashboard.sendingHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="unknown"
+                                    value={s.unknown}
+                                    tone="warn"
+                                    help={t('campaigns.dashboard.unknownHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="held"
+                                    value={s.held}
+                                    help={t('campaigns.dashboard.heldHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="deferred"
+                                    value={s.deferred}
+                                    tone="warn"
+                                    help={t('campaigns.dashboard.deferredHelp')}
+                                />
+                                <Stat
+                                    optional
+                                    id="cancelled"
+                                    value={s.cancelled}
+                                />
+                            </dl>
+                        </>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                        {t('campaigns.dashboard.window', {
-                            size:
-                                c.window_size ||
-                                t('campaigns.dashboard.automatic'),
+                        {s.failed > 0 &&
+                            `${t('campaigns.dashboard.sentNote')} `}
+                        {t('campaigns.list.created', {
                             date: formatDateTime(c.created_at),
                         })}
+                        {c.window_size > 0 &&
+                            ` · ${t('campaigns.dashboard.window', { size: c.window_size })}`}
                     </p>
                 </CardContent>
             </Card>
@@ -318,22 +375,33 @@ export function CampaignDashboard({
                     className="min-w-0 space-y-3"
                     aria-labelledby="campaign-recipients"
                 >
-                    <div>
-                        <h2
-                            id="campaign-recipients"
-                            className="text-lg font-semibold tracking-tight"
-                        >
-                            {t('campaigns.dashboard.recipients')}
-                        </h2>
-                        <p className="text-sm text-muted-foreground">
-                            {t('campaigns.dashboard.recipientsHint')}
-                        </p>
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <h2
+                                id="campaign-recipients"
+                                className="text-lg font-semibold tracking-tight"
+                            >
+                                {t('campaigns.dashboard.recipients')}
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                {t('campaigns.dashboard.recipientsHint')}
+                            </p>
+                        </div>
+                        {perms.edit && c.finished_at && s.read > s.replied && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => showRecipients('read_no_reply')}
+                            >
+                                {t('campaigns.dashboard.noReply')}
+                            </Button>
+                        )}
                     </div>
                     <RecipientsPanel
                         key={notSent}
                         campaign={c}
                         canEdit={perms.edit}
-                        initialStatuses={notSent ? ['never_sent'] : undefined}
+                        initialStatuses={notSent ? [show] : undefined}
                     />
                 </section>
             )}
@@ -351,26 +419,25 @@ export function CampaignDashboard({
     );
 }
 
-/** The dots of the progress bar's own segments (CampaignProgress). */
-const STAT_DOT: Record<string, string> = {
-    recipients: 'bg-primary',
-    waiting: 'bg-primary/40',
-    sending: 'bg-primary/70',
-    sent: 'bg-sky-500',
-    delivered: 'bg-emerald-400',
-    read: 'bg-emerald-600',
-    failed: 'bg-destructive',
-    unknown: 'bg-amber-400',
-    held: 'bg-amber-400',
-    deferred: 'bg-amber-400',
-};
+/** The analysis center's colours; what waits has the colour of waiting. */
+const statColor = (id: string) =>
+    toneOf(
+        id === 'recipients'
+            ? 'audience'
+            : id === 'held' || id === 'deferred'
+              ? 'unknown'
+              : id,
+    ).color;
 
 function Stat({
     id,
     value,
     tone,
     help,
+    optional = false,
 }: {
+    /** Hidden while nobody is in this state. */
+    optional?: boolean;
     id:
         | 'recipients'
         | 'skipped'
@@ -391,12 +458,17 @@ function Stat({
     const t = useT();
     const { number: fmt } = useNumbers();
     const label = t(`campaigns.counts.${id}`);
+    if (optional && value === 0) return null;
     return (
-        <div className="bg-card px-3 py-2.5" data-testid={`count-${id}`}>
+        <div
+            className="grow basis-36 bg-card px-3 py-2.5"
+            data-testid={`count-${id}`}
+        >
             <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span
                     aria-hidden
-                    className={`size-2 shrink-0 rounded-full ${STAT_DOT[id] ?? 'bg-muted-foreground/40'}`}
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: statColor(id) }}
                 />
                 {label}
                 {help && (
@@ -446,8 +518,11 @@ function ConfirmButton({
     confirm,
     destructive,
     variant = 'outline',
+    children,
     run,
 }: {
+    /** Shown under the description while the dialog is open. */
+    children?: React.ReactNode;
     label: string;
     icon: React.ReactNode;
     title: string;
@@ -477,6 +552,7 @@ function ConfirmButton({
                         {description}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
+                {children}
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={pending}>
                         {t('campaigns.dashboard.keepAsIs')}
@@ -515,7 +591,7 @@ function Controls({
     const active = c.status === 'running' || c.status === 'preparing';
     const paused = isPaused(c.status);
     const deletable = !['running', 'preparing'].includes(c.status) && !paused;
-    const control = (op: 'pause' | 'cancel') => async () => {
+    const control = (op: 'pause' | 'cancel' | 'unschedule') => async () => {
         const r = await guard(() => controlCampaignAction(c.id, op));
         if (r.ok) router.refresh();
         return r;
@@ -531,7 +607,8 @@ function Controls({
             )}
             {editable && perms.start && (
                 <ConfirmButton
-                    variant="default"
+                    // A planned campaign starts by itself.
+                    variant={c.status === 'scheduled' ? 'outline' : 'default'}
                     label={t('campaigns.dashboard.startNow')}
                     icon={<Play />}
                     title={t('campaigns.dashboard.startTitle')}
@@ -543,11 +620,37 @@ function Controls({
                                 c.id,
                                 null,
                                 newIdempotencyKey(),
+                                c.updated_at,
                             ),
                         );
-                        if (r.ok) router.refresh();
+                        if (r.ok || r.code === 'CAMPAIGN_CHANGED')
+                            router.refresh();
                         return r;
                     }}
+                >
+                    <StartForecast campaign={c} />
+                </ConfirmButton>
+            )}
+            {editable && perms.edit && perms.start && (
+                <Button variant="outline" asChild>
+                    <Link href={`/campaigns/${c.id}/edit?step=review`}>
+                        <CalendarClock />{' '}
+                        {t(
+                            c.status === 'scheduled'
+                                ? 'campaigns.dashboard.changeTime'
+                                : 'campaigns.wizard.schedule',
+                        )}
+                    </Link>
+                </Button>
+            )}
+            {c.status === 'scheduled' && perms.pause && (
+                <ConfirmButton
+                    label={t('campaigns.dashboard.unschedule')}
+                    icon={<CalendarX />}
+                    title={t('campaigns.dashboard.unscheduleTitle')}
+                    description={t('campaigns.dashboard.unscheduleDescription')}
+                    confirm={t('campaigns.dashboard.unschedule')}
+                    run={control('unschedule')}
                 />
             )}
             {(active || c.status === 'paused_limit') && perms.pause && (
@@ -578,11 +681,7 @@ function Controls({
             {(active || paused || c.status === 'scheduled') && perms.pause && (
                 <ConfirmButton
                     destructive
-                    label={
-                        c.status === 'scheduled'
-                            ? t('campaigns.dashboard.cancelSchedule')
-                            : t('campaigns.dashboard.cancel')
-                    }
+                    label={t('campaigns.dashboard.cancelConfirm')}
                     icon={<Square />}
                     title={t('campaigns.dashboard.cancelTitle')}
                     description={t('campaigns.dashboard.cancelDescription')}
@@ -609,6 +708,46 @@ function Controls({
     );
 }
 
+/** Recipients and cost of starting now, counted when the dialog opens. */
+/** What will be sent, to about how many, while nothing has been sent. */
+function PlannedMessage({
+    campaign: c,
+    template,
+}: {
+    campaign: Campaign;
+    template?: Template;
+}) {
+    const shape = template ? shapeOf(template) : null;
+    const params = shape ? valuesFromParams(c.template_params, shape) : null;
+    return (
+        <div className="grid items-start gap-6 md:grid-cols-2">
+            {template && params && (
+                <WhatsAppPreview
+                    components={template.components}
+                    params={params}
+                    category={template.category}
+                    mediaSrc={params.media?.link ?? shape?.exampleMedia}
+                    mediaName={params.media?.filename}
+                    coupon={params.coupon || undefined}
+                />
+            )}
+            <StartForecast campaign={c} />
+        </div>
+    );
+}
+
+function StartForecast({ campaign: c }: { campaign: Campaign }) {
+    const result = useForecast({
+        audience: c.audience,
+        phone_number_id: c.phone_number_id,
+        template_name: c.template_name,
+        template_language: c.template_language,
+        priority: c.priority,
+        ...(c.max_mps ? { max_mps: c.max_mps } : {}),
+    });
+    return <StartFacts result={result} />;
+}
+
 // ── Event log ──────────────────────────────────────────────────────────────
 
 const EVENT_KINDS = [
@@ -624,6 +763,7 @@ const EVENT_KINDS = [
     'paused_limit',
     'resume_scheduled',
     'settings_changed',
+    'unscheduled',
 ] as const;
 
 function eventLabel(t: Translate, kind: string): string {
@@ -679,9 +819,13 @@ function EventLog({ events }: { events: CampaignEventItem[] }) {
                         </div>
                         <div className="text-xs text-muted-foreground">
                             {formatDateTime(e.created_at)} ·{' '}
-                            {e.actor_id
-                                ? t('campaigns.dashboard.byUser')
-                                : t('campaigns.dashboard.byMessora')}
+                            {e.actor_name
+                                ? t('campaigns.dashboard.byPerson', {
+                                      name: e.actor_name,
+                                  })
+                                : e.actor_id
+                                  ? t('campaigns.dashboard.byUser')
+                                  : t('campaigns.dashboard.byMessora')}
                         </div>
                         {detail && (
                             <div className="text-xs break-words">{detail}</div>

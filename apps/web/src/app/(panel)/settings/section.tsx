@@ -98,6 +98,7 @@ export function Section({
             </div>
             {onSave && !readOnly && (
                 <footer
+                    data-bottom-bar={dirty || undefined}
                     className={cn(
                         'flex items-center justify-end gap-2 rounded-b-2xl border-t px-5 py-3 transition-colors',
                         dirty

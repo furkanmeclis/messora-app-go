@@ -21,7 +21,7 @@ import {
     useMyStatus,
     useStatusText,
 } from './my-status';
-import { initials } from './org-mark';
+import { firstInitials } from '@/lib/people';
 
 /**
  * The person at the bottom of the sidebar: who they are and, in Departments
@@ -46,7 +46,7 @@ export function UserCard({
             <span className="relative shrink-0">
                 <Avatar className="size-8 rounded-lg">
                     <AvatarFallback className="rounded-lg bg-primary/10 text-primary">
-                        {initials(user.name)}
+                        {firstInitials(user.name)}
                     </AvatarFallback>
                 </Avatar>
                 {status && (
@@ -90,7 +90,7 @@ export function UserCard({
                 <div className="flex items-center gap-2.5 px-2 py-1.5">
                     <Avatar className="size-9 rounded-lg">
                         <AvatarFallback className="rounded-lg bg-primary/10 text-primary">
-                            {initials(user.name)}
+                            {firstInitials(user.name)}
                         </AvatarFallback>
                     </Avatar>
                     <span className="grid min-w-0 flex-1 text-sm leading-tight">

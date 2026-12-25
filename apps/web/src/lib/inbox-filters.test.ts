@@ -44,14 +44,34 @@ test('defaults leave the address clean and unknown values are dropped', () => {
 test('clearing keeps the view and the search', () => {
     assert.deepEqual(activeFilters(all), [
         'status',
-        'unread',
         'department',
         'window',
         'ai',
     ]);
-    assert.equal(activeFilters(withoutFilter(all, 'window')).length, 4);
+    assert.equal(activeFilters(withoutFilter(all, 'window')).length, 3);
     const none = withoutFilter(all);
     assert.deepEqual(activeFilters(none), []);
     assert.equal(none.assignee, 'me');
     assert.equal(none.q, 'ada');
+});
+
+test('waiting shows open conversations only, and a search closed ones too', () => {
+    const waiting = parseInboxFilters({ waiting: '1', status: 'closed' });
+    assert.equal(waiting.status, 'open');
+    assert.equal(inboxFiltersHref(waiting), '/inbox?waiting=1');
+    const q = inboxApiQuery(waiting);
+    assert.equal(q.get('waiting'), 'true');
+    assert.equal(q.get('status'), 'open');
+    assert.equal(
+        inboxApiQuery(parseInboxFilters({ q: 'ada' })).has('status'),
+        false,
+    );
+});
+
+test("a colleague's conversations are a filter that can be taken off", () => {
+    const theirs = parseInboxFilters({ assignee: DEP });
+    assert.equal(inboxApiQuery(theirs).get('assignee'), DEP);
+    assert.deepEqual(activeFilters(theirs), ['person']);
+    assert.equal(withoutFilter(theirs, 'person').assignee, '');
+    assert.equal(withoutFilter(theirs).assignee, '');
 });

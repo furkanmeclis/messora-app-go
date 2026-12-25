@@ -54,7 +54,7 @@ export function SecurityForm({
         });
 
     return (
-        <div id="security" className="grid scroll-mt-20 gap-6">
+        <div id="security" className="grid gap-6">
             <Section
                 title={t('settings.security.twoFactor')}
                 description={t('settings.security.twoFactorHint')}

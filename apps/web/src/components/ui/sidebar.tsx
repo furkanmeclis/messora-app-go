@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { cn } from 'cn';
 import { Slot } from 'radix-ui';
 
@@ -68,6 +69,7 @@ function SidebarProvider({
 }) {
     const isMobile = useIsMobile();
     const [openMobile, setOpenMobile] = React.useState(false);
+    useBackCloses(isMobile && openMobile, () => setOpenMobile(false));
 
     // This is the internal state of the sidebar.
     // We use openProp and setOpenProp for control from outside the component.

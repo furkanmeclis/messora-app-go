@@ -87,14 +87,50 @@ SELECT t.*, (SELECT count(*) FROM contact_tags ct WHERE ct.tag_id = t.id) AS con
 FROM tags t ORDER BY lower(t.name);
 
 -- name: UpsertTag :one
--- Tags are matched case-insensitively; the first spelling wins.
-INSERT INTO tags (name, color) VALUES (@name, @color)
+-- Tags are matched without regard to case and accents (fold_text); the
+-- first spelling wins, one that differs in case only before the others.
+INSERT INTO tags (name, color)
+VALUES (coalesce((SELECT t.name FROM tags t WHERE fold_text(t.name) = fold_text(@name::text)
+                  ORDER BY lower(t.name) = lower(@name::text) DESC, t.id LIMIT 1), @name::text), @color)
 ON CONFLICT (tenant_id, lower(name)) DO UPDATE SET name = tags.name
 RETURNING *;
 
 -- name: UpdateTag :one
 UPDATE tags SET name = coalesce(sqlc.narg(name), name), color = coalesce(sqlc.narg(color), color)
 WHERE id = @id RETURNING *;
+
+-- name: LockTags :many
+-- Both tags of a merge, locked in id order.
+SELECT * FROM tags WHERE id = ANY(@ids::uuid[]) ORDER BY id FOR UPDATE;
+
+-- name: MoveContactTags :execrows
+INSERT INTO contact_tags (contact_id, tag_id, created_at)
+SELECT ct.contact_id, @into_id::uuid, ct.created_at FROM contact_tags ct WHERE ct.tag_id = @tag_id
+ON CONFLICT DO NOTHING;
+
+-- name: MoveDepartmentTagRules :exec
+-- The kept tag's own rule wins.
+INSERT INTO department_tag_rules (tag_id, department_id, position)
+SELECT @into_id::uuid, r.department_id, r.position FROM department_tag_rules r WHERE r.tag_id = @tag_id
+ON CONFLICT DO NOTHING;
+
+-- name: MoveCampaignTagAudiences :exec
+-- Also sent campaigns: their audience still names the tag it was.
+UPDATE campaigns SET audience = audience || jsonb_build_object('tag_id', @into_id::text)
+WHERE audience->>'tag_id' = @tag_id::text;
+
+-- name: SegmentsForTagMerge :many
+SELECT id, definition FROM segments ORDER BY id FOR UPDATE;
+
+-- name: SetSegmentDefinition :exec
+UPDATE segments SET definition = @definition, updated_at = now() WHERE id = @id;
+
+-- name: AutomationsForTagMerge :many
+SELECT id, trigger, steps, program FROM automations ORDER BY id FOR UPDATE;
+
+-- name: SetAutomationTags :exec
+-- Only a tag's name changed: the version stays, so waiting runs go on.
+UPDATE automations SET trigger = @trigger, steps = @steps, program = @program, updated_at = now() WHERE id = @id;
 
 -- name: DeleteTag :execrows
 DELETE FROM tags WHERE id = @id;
@@ -107,6 +143,17 @@ SELECT ct.contact_id, t.id, t.name, t.color
 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
 WHERE ct.contact_id = ANY(@contact_ids::uuid[])
 ORDER BY lower(t.name);
+
+-- name: GroupNamesForContacts :many
+SELECT gm.contact_id, g.name
+FROM contact_group_members gm JOIN contact_groups g ON g.id = gm.group_id
+WHERE gm.contact_id = ANY(@contact_ids::uuid[])
+ORDER BY lower(g.name);
+
+-- name: ContactNamesByPhone :many
+-- Who has one of the numbers, by the name the team sees.
+SELECT id, coalesce(phone_e164, '')::text AS phone_e164, coalesce(nullif(name, ''), profile_name)::text AS name
+FROM contacts WHERE phone_e164 = ANY(@phones::text[]);
 
 -- name: AddContactTag :exec
 INSERT INTO contact_tags (contact_id, tag_id) VALUES (@contact_id, @tag_id) ON CONFLICT DO NOTHING;
@@ -216,6 +263,7 @@ RETURNING cancel_requested;
 
 -- name: FinishContactImport :exec
 UPDATE contact_imports SET status = @status, error_report_key = sqlc.narg(error_report_key),
+    skipped_report_key = sqlc.narg(skipped_report_key),
     last_error = sqlc.narg(last_error), finished_at = now(), updated_at = now()
 WHERE id = @id;
 
@@ -223,7 +271,7 @@ WHERE id = @id;
 -- Imports past the retention period (finished, or uploaded and never
 -- started), oldest first; their files and the rows are removed
 -- (contacts.ExpireImports). Running and queued imports are left alone.
-SELECT id, storage_key, error_report_key FROM contact_imports
+SELECT id, storage_key, error_report_key, skipped_report_key FROM contact_imports
 WHERE status IN ('uploaded', 'completed', 'failed', 'cancelled')
   AND coalesce(finished_at, created_at) < sqlc.arg(before)::timestamptz
 ORDER BY id

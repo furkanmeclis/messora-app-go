@@ -3,6 +3,12 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+            'Der Text enthält einen unbekannten Platzhalter. Wählen Sie einen aus dem Menü „Einfügen“, z. B. {{first_name}}.',
+        'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+            'Als Platzhalter sind nur {{contact.name}} und {{agent.name}} möglich.',
+        'Set the working hours: at least one day, each opening ending after it starts.':
+            'Legen Sie die Arbeitszeiten fest: mindestens ein Tag, jedes Ende nach seinem Beginn.',
         'Choose İleti Merkezi, NetGSM or direct İYS access':
             'Wählen Sie İleti Merkezi, NetGSM oder den direkten İYS-Zugang',
         "Use the İYS code's digits": 'Geben Sie die Ziffern des İYS-Codes ein',
@@ -109,7 +115,7 @@ const apiTexts: ApiTexts = {
         'The upload could not be read.':
             'Der Upload konnte nicht gelesen werden.',
         'The media library is not available.':
-            'Die Medienbibliothek ist nicht verfügbar.',
+            'Die Bibliothek ist nicht verfügbar.',
         'A file name is required.': 'Ein Dateiname ist erforderlich.',
         'The logo must be a PNG, JPEG, WebP or SVG image.':
             'Das Logo muss ein PNG-, JPEG-, WebP- oder SVG-Bild sein.',
@@ -167,8 +173,12 @@ const apiTexts: ApiTexts = {
         'Note is limited to 500 characters.':
             'Die Notiz darf höchstens 500 Zeichen lang sein.',
         'E-mail address is not valid.': 'Die E-Mail-Adresse ist ungültig.',
-        'This is not a valid phone number. For a number from another country, add its country code (+49…).':
-            'Das ist keine gültige Telefonnummer. Ergänzen Sie bei einer Nummer aus einem anderen Land die Ländervorwahl (+43…).',
+        'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+            'Geben Sie eine gültige Telefonnummer ein: wie im Inland gewählt oder mit Ländervorwahl, z. B. +905551112233.',
+        'A tag cannot be merged with itself.':
+            'Ein Tag kann nicht mit sich selbst zusammengeführt werden.',
+        'A contact cannot be merged with itself.':
+            'Ein Kontakt kann nicht mit sich selbst zusammengeführt werden.',
         'At most 50 extra attributes.': 'Höchstens 50 zusätzliche Attribute.',
         'Attribute names are 1–60 characters, values up to 1000.':
             'Attributnamen haben 1–60 Zeichen, Werte bis zu 1000.',
@@ -315,6 +325,8 @@ const apiTexts: ApiTexts = {
         'Unknown template.': 'Unbekannte Vorlage.',
         'Limited-time offer templates take coupon codes of at most 15 characters.':
             'Vorlagen für zeitlich begrenzte Angebote akzeptieren Gutscheincodes mit höchstens 15 Zeichen.',
+        'A template with this name and language exists already. Choose another name.':
+            'Eine Vorlage mit diesem Namen und dieser Sprache gibt es bereits. Wählen Sie einen anderen Namen.',
         'Use lowercase letters, digits and underscores.':
             'Verwenden Sie Kleinbuchstaben, Ziffern und Unterstriche.',
         'A BODY component is required.':
@@ -1473,6 +1485,7 @@ const apiTexts: ApiTexts = {
         'billing.extension_trial': 'Testphase der Erweiterung gestartet',
         'contact.conflict_dismissed': 'Mögliches Duplikat verworfen',
         'contact.merged': 'Kontakte zusammengeführt',
+        'tag.merged': 'Tags zusammengeführt',
         'contact.phone_changed': 'Telefonnummer des Kontakts geändert',
         'extension.admin_grant': 'Erweiterung von Messora vergeben',
         'extension.admin_revoke': 'Von Messora vergebene Erweiterung beendet',

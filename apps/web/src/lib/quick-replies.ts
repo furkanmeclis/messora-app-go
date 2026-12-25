@@ -1,3 +1,4 @@
+import { fold } from '../i18n/text.ts';
 import type { QuickReply } from './types';
 
 /** The variables a quick reply may hold (filled in when it is used). */
@@ -28,14 +29,22 @@ export function matchQuickReplies(
     list: readonly QuickReply[],
     query: string,
 ): QuickReply[] {
-    const q = query.toLowerCase();
-    return list.filter(
-        (r) =>
-            r.shortcut.startsWith(q) ||
-            (q.length >= 2 &&
-                (r.title.toLowerCase().includes(q) ||
-                    r.body.toLowerCase().includes(q))),
-    );
+    const q = fold(query);
+    // Enter takes the first one: the shortcut itself, then what starts with
+    // it, then titles, then texts.
+    const rank = (r: QuickReply) => {
+        const shortcut = fold(r.shortcut);
+        if (shortcut === q) return 0;
+        if (shortcut.startsWith(q)) return 1;
+        if (q.length < 2) return -1;
+        if (fold(r.title).includes(q)) return 2;
+        return fold(r.body).includes(q) ? 3 : -1;
+    };
+    return list
+        .map((r) => ({ r, rank: rank(r) }))
+        .filter((x) => x.rank >= 0)
+        .sort((a, b) => a.rank - b.rank)
+        .map((x) => x.r);
 }
 
 const VARIABLE = /\{\{\s*(contact|agent)\.name\s*\}\}/g;
@@ -54,4 +63,30 @@ export function renderQuickReply(
             (who === 'contact' ? contactName : agentName).trim(),
         )
         .trim();
+}
+
+/** A text's parts: plain text, and "{{…}}" that will not be filled in. */
+export function quickReplyParts(
+    body: string,
+): { text: string; unknown: boolean }[] {
+    return body
+        .split(/(\{\{[^{}]*\}\})/)
+        .filter(Boolean)
+        .map((text) => ({
+            text,
+            unknown:
+                /^\{\{[^{}]*\}\}$/.test(text) &&
+                !/^\{\{\s*(contact|agent)\.name\s*\}\}$/.test(text),
+        }));
+}
+
+/** The placeholders the server refuses, each once: "{{first_name}}". */
+export function unknownVariables(body: string): string[] {
+    return [
+        ...new Set(
+            quickReplyParts(body)
+                .filter((p) => p.unknown)
+                .map((p) => p.text),
+        ),
+    ];
 }

@@ -21,6 +21,7 @@ import {
     type TraceState,
 } from './nodes';
 import { RunSummary, StatusBadge, TimelineItem } from './[id]/runs/runs-client';
+import { outcomeOf, type StepOutcome } from './[id]/runs/run-view';
 
 type Names = {
     phones: { id: string; label: string }[];
@@ -118,9 +119,15 @@ function Trace({
     // Run log entries and visited ids are written together, one per
     // executed instruction, so they line up by index.
     const steps = run.steps ?? [];
-    const entries: { id?: string; step: AutomationRunStep }[] = steps.map(
-        (step, i) => ({ id: visited[i], step }),
-    );
+    const entries: {
+        id?: string;
+        step: AutomationRunStep;
+        outcome: StepOutcome;
+    }[] = steps.map((step, i) => ({
+        id: visited[i],
+        step,
+        outcome: outcomeOf(steps, i, run.status),
+    }));
     const shown = focus ? entries.filter((e) => e.id === focus) : entries;
     const focusNode = graph.nodes.find((n) => n.id === focus);
 
@@ -131,6 +138,14 @@ function Trace({
                     <Info />
                     <AlertDescription>
                         {t('automations.trace.noTrace')}
+                    </AlertDescription>
+                </Alert>
+            )}
+            {!missing && automation.updated_at > run.created_at && (
+                <Alert>
+                    <Info />
+                    <AlertDescription>
+                        {t('automations.trace.changedText')}
                     </AlertDescription>
                 </Alert>
             )}
@@ -208,6 +223,7 @@ function Trace({
                                     <TimelineItem
                                         key={`${e.step.pc}-${i}`}
                                         step={e.step}
+                                        outcome={e.outcome}
                                         onSelect={
                                             e.id && known.has(e.id)
                                                 ? () => setFocus(e.id!)

@@ -188,7 +188,7 @@ const channels: Messages['channels'] = {
         title: 'Numara başına gönderim kapasitesi',
         description:
             'Kampanyası gönderen ya da bekleyen numaralar: Meta’nın üst sınırına göre anlık hız, kampanyalara kalan pay ve mesajlaşma limiti.',
-        line: 'Hız {rate}/{ceiling} mesaj/sn · kampanyalara {capacity}/sn',
+        line: 'Hız {rate}/{ceiling} mesaj/sn · kampanyalara {capacity}',
         limit: '24 saatte mesajlaşma limiti {used}/{limit}',
         noLimit: 'Mesajlaşma limiti yok',
     },

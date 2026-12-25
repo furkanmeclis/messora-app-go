@@ -60,6 +60,8 @@ const errors = {
     ASSISTANT_NOT_PENDING: 'This action was already decided.',
     CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
     CAMPAIGN_FINISHED: 'A finished campaign cannot be changed.',
+    CAMPAIGN_CHANGED:
+        'Somebody else changed this campaign while you were looking at it. Reload the page and check it again; nothing was sent.',
     CAMPAIGN_STARTED: 'The campaign has already started.',
     EXPORTS_UNAVAILABLE: 'Exports are not available.',
     EXPORT_NOT_READY: 'The export is not ready or its link has expired.',

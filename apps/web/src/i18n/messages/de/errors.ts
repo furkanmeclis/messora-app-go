@@ -19,6 +19,8 @@ const errors: Messages['errors'] = {
         'Zu viele fehlgeschlagene Versuche. Versuchen Sie es später erneut.',
     API_KEY_INVALID: 'Der API-Schlüssel ist ungültig.',
     CAMPAIGN_ACTIVE: 'Die Kampagne läuft. Pausieren Sie sie zuerst.',
+    CAMPAIGN_CHANGED:
+        'Jemand anderes hat diese Kampagne geändert, während Sie sie ansahen. Laden Sie die Seite neu und prüfen Sie sie noch einmal; es wurde nichts gesendet.',
     CAMPAIGN_STARTED: 'Die Kampagne hat bereits begonnen.',
     CAPTCHA_FAILED:
         'Wir konnten nicht bestätigen, dass Sie ein Mensch sind. Bitte versuchen Sie es erneut.',
@@ -93,6 +95,18 @@ const errors: Messages['errors'] = {
     PLATFORM_ADMIN_EXISTS: 'Dieses Konto ist bereits Plattform-Admin.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Kein Konto nutzt diese Adresse. Die Person registriert sich zuerst, dann fügen Sie sie hier hinzu.',
+    CONTACT_OPTED_OUT:
+        'Diese Person möchte solche Nachrichten nicht erhalten; sie können nicht gesendet werden.',
+    MARKETING_STOPPED:
+        'Der Kunde hat Ihre Marketingnachrichten in WhatsApp gestoppt.',
+    CONTACT_UNDELIVERABLE:
+        'Meta konnte an diese Nummer nicht zustellen. Es wird nichts gesendet, bis der Kunde wieder schreibt.',
+    OPT_OUT_REQUESTED:
+        'Der Kunde möchte keine Nachrichten mehr erhalten. Bestätigen oder verwerfen Sie die Anfrage zuerst.',
+    CONSENT_UNKNOWN:
+        'Ihre Einwilligungseinstellungen erlauben kein Marketing an Personen ohne bekannte Einwilligung.',
+    BLOCKED_BY_CONSENT:
+        'Die Einwilligung der Person lässt diese Nachricht nicht zu.',
     RATE_LIMITED:
         'Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.',
     RECIPIENT_OPTED_OUT:
@@ -476,5 +490,7 @@ const errors: Messages['errors'] = {
     IYS_NOT_EXEMPT:
         'Dieses Unternehmen ist von der İYS-Pflicht nicht ausgenommen.',
     IYS_REPORT_STATE: 'Diese İYS-Meldung kann nicht mehr geändert werden.',
+    AUTOMATION_CHANGED:
+        'Diese Automatisierung wurde während Ihrer Bearbeitung von jemand anderem oder in einem anderen Tab geändert. Ihre Änderungen wurden nicht gespeichert; laden Sie die Seite neu und nehmen Sie sie erneut vor.',
 };
 export default errors;

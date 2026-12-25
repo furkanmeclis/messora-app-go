@@ -221,12 +221,21 @@ func (s *Service) plan(ctx context.Context, q *db.Queries, c db.Campaign) (tickP
 }
 
 // remaining is what a campaign still has to send, from its counts.
+// remaining counts who is written to next; the people Meta put off until
+// tomorrow (recipients_retry) are not part of the running queue.
 func remaining(counts map[string]int64) int64 {
-	return counts["recipients_pending"] + counts["recipients_retry"] + counts["pending"] + counts["sending"] + counts["held"]
+	return counts["recipients_pending"] + counts["pending"] + counts["sending"] + counts["held"]
 }
 
-// eta estimates the seconds left at the measured rate (nil when unknown).
-func eta(c db.Campaign, counts map[string]int64) *int64 { return ETA(c.Status, c.SendRate, counts) }
+// eta estimates the seconds left at the measured rate; before there is one,
+// at the campaign's own speed limit (nil when neither is known).
+func eta(c db.Campaign, counts map[string]int64) *int64 {
+	rate := c.SendRate
+	if rate == nil || *rate <= 0 {
+		rate = c.MaxMps
+	}
+	return ETA(c.Status, rate, counts)
+}
 
 // ETA estimates the seconds a campaign in status, sending at the measured
 // rate, needs for what is left in counts (nil when unknown).

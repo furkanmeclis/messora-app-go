@@ -143,7 +143,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     unsavedTitle: 'Uscire senza salvare?',
     unsavedBody: 'Le modifiche in questa pagina non sono ancora state salvate.',
-    leave: 'Esci',
+    leave: 'Esci senza salvare',
     stay: 'Resta sulla pagina',
 };
 export default settingsNav;

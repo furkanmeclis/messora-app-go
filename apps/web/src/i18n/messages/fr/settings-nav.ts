@@ -145,7 +145,7 @@ const settingsNav: Messages['settingsNav'] = {
     unsavedTitle: 'Quitter sans enregistrer ?',
     unsavedBody:
         'Les modifications de cette page ne sont pas encore enregistrées.',
-    leave: 'Quitter',
+    leave: 'Quitter sans enregistrer',
     stay: 'Rester sur la page',
 };
 export default settingsNav;

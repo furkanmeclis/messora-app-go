@@ -98,9 +98,9 @@ func TestLeastBusyIgnoresWaitingOnCustomer(t *testing.T) {
 	convs := e.pooled(4)
 	// Agent 0 has two open conversations waiting on the customer, agent 1
 	// one where the customer wrote last.
-	e.h.ownerExec(`UPDATE conversations SET assignee_id = $2, last_inbound_at = now() - interval '1 hour', last_message_at = now() WHERE id = ANY($1::uuid[])`,
+	e.h.ownerExec(`UPDATE conversations SET assignee_id = $2, last_inbound_at = now() - interval '1 hour', last_message_at = now(), waiting_since = NULL WHERE id = ANY($1::uuid[])`,
 		convs[:2], e.ids[0])
-	e.h.ownerExec(`UPDATE conversations SET assignee_id = $2, last_inbound_at = now(), last_message_at = now() WHERE id = $1`, convs[2], e.ids[1])
+	e.h.ownerExec(`UPDATE conversations SET assignee_id = $2, last_inbound_at = now(), last_message_at = now(), waiting_since = now() WHERE id = $1`, convs[2], e.ids[1])
 	e.drain()
 	if a := e.assignee(convs[3]); a != e.ids[0] {
 		t.Fatalf("assigned to %q, want agent 0 %s", a, e.ids[0])

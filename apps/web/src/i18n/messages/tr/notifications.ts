@@ -14,6 +14,7 @@ const notifications: Messages['notifications'] = {
         unread: 'Okunmamış',
     },
     markAllRead: 'Tümünü okundu say',
+    allRead: 'Tüm bildirimler okundu sayıldı',
     markRead: 'Okundu say',
     open: 'Aç',
     seeAll: 'Tüm bildirimleri gör',

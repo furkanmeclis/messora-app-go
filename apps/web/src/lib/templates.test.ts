@@ -7,6 +7,7 @@ import {
     paramsFromValues,
     resolvePieces,
     shapeOf,
+    templateTitle,
     valuesFromParams,
 } from './templates.ts';
 import type { Template } from './types';
@@ -66,6 +67,32 @@ test('params round trip with sparse buttons', () => {
             i.kind === 'value' ? i.slot : i.kind,
         ),
         ['media', 'body:1', 'body:2', 'button:1'],
+    );
+});
+
+test('a stored library picture keeps its name and preview', () => {
+    const v = valuesFromParams(
+        {
+            header_media: {
+                type: 'image',
+                asset_id: 'a1',
+                filename: 'winter.jpg',
+            },
+        },
+        shapeOf(photo),
+    );
+    assert.equal(v.media?.filename, 'winter.jpg');
+    assert.equal(v.mediaPreview, '/bff/library/a1');
+});
+
+test('an offer’s own template reads as the offer', () => {
+    const own = { id: 't1', name: 'offer_yilbasi_20_1224_1921' };
+    const offers = [{ title: 'Yılbaşı %20', template_id: 't1' }];
+    assert.equal(templateTitle(own, offers), 'Yılbaşı %20');
+    assert.equal(templateTitle(own, null), own.name);
+    assert.equal(
+        templateTitle({ id: 't1', name: 'winter_sale' }, offers),
+        'winter_sale',
     );
 });
 

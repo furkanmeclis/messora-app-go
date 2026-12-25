@@ -35,6 +35,7 @@ import {
     type DurationUnit,
     formatDuration,
     mk,
+    placeholderLabel,
     PLACEHOLDERS,
     splitDuration,
     unitSeconds,
@@ -121,25 +122,29 @@ export function PlaceholderMenu({
                 <DropdownMenuLabel>
                     {t('automations.inputs.placeholders')}
                 </DropdownMenuLabel>
-                <div className="flex flex-wrap gap-1 p-1">
-                    {PLACEHOLDERS.map((ph) => (
-                        <DropdownMenuItem
-                            key={ph}
-                            onSelect={() => onInsert(ph)}
-                            className="rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs"
-                        >
-                            {ph === '{{attr:key}}' ? '{{attr:…}}' : ph}
-                        </DropdownMenuItem>
-                    ))}
-                </div>
+                {PLACEHOLDERS.map((ph) => (
+                    <DropdownMenuItem
+                        key={ph}
+                        data-testid="insert-placeholder-item"
+                        onSelect={() => onInsert(ph)}
+                        className="flex items-center justify-between gap-2"
+                    >
+                        <span className="truncate">
+                            {placeholderLabel(ph, t)}
+                        </span>
+                        <code className="shrink-0 rounded bg-muted px-1 font-mono text-[11px] text-muted-foreground">
+                            {ph === '{{attr:key}}' ? 'attr:…' : ph.slice(2, -2)}
+                        </code>
+                    </DropdownMenuItem>
+                ))}
             </DropdownMenuContent>
         </DropdownMenu>
     );
 }
 
 /**
- * Text input (or textarea) with an "Insert placeholder" menu of chips that
- * insert {{name}}, {{var1}} … at the cursor.
+ * Text input (or textarea) with an "Insert placeholder" menu that names
+ * the values and inserts {{name}}, {{var1}} … at the cursor.
  */
 export function PlaceholderText({
     id,

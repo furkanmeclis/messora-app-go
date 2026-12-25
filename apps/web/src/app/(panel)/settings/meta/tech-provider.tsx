@@ -1145,7 +1145,7 @@ function TPAccount({
     return (
         <li
             id={`account-${a.id}`}
-            className="flex scroll-mt-20 flex-wrap items-center gap-2 rounded-lg border p-3"
+            className="flex flex-wrap items-center gap-2 rounded-lg border p-3"
         >
             <span className="font-medium">{a.name}</span>
             <span className="font-mono text-xs text-muted-foreground">

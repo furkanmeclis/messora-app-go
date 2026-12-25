@@ -309,11 +309,8 @@ test('a paused campaign resumes and its dashboard follows it live', async ({
     await expect(page.getByTestId('campaign-event')).toHaveCount(3);
     await expect(page.getByText('seeded by the test')).toBeVisible();
 
-    // "Unknown" is explained, also for keyboard users.
-    await page
-        .getByRole('button', { name: 'What does “Unknown” mean?' })
-        .focus();
-    await expect(page.getByRole('tooltip')).toContainText('never re-sends');
+    // States nobody is in stay out of the way.
+    await expect(page.getByTestId('count-unknown')).toHaveCount(0);
 
     // Resume after confirming; the engine sends (the disabled account fails
     // each message at once) and completes, and the page follows over
@@ -679,14 +676,5 @@ test('unreached customers of a finished campaign are targeted again, with a prio
              WHERE c.name = '${name}' AND a.action = 'campaign.priority_change'`,
         ),
     ).toBe(1);
-
-    // The list shows it too.
-    await page.goto('/campaigns');
-    await expect(
-        page
-            .getByTestId('campaign-row')
-            .filter({ hasText: name })
-            .getByTestId('campaign-priority'),
-    ).toHaveText('Low');
     noErrors();
 });

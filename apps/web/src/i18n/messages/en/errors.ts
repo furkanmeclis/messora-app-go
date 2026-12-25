@@ -15,6 +15,8 @@ const errors = {
     ACCOUNT_LOCKED: 'Too many failed attempts. Try again later.',
     API_KEY_INVALID: 'The API key is invalid.',
     CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
+    CAMPAIGN_CHANGED:
+        'Somebody else changed this campaign while you were looking at it. Reload the page and check it again; nothing was sent.',
     CAMPAIGN_STARTED: 'The campaign has already started.',
     CAPTCHA_FAILED: 'Could not verify that you are human. Please try again.',
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
@@ -77,6 +79,16 @@ const errors = {
     PLATFORM_ADMIN_EXISTS: 'This account is already a platform admin.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'No account uses this address. The person signs up first, then you add them here.',
+    CONTACT_OPTED_OUT: 'This contact opted out of these messages.',
+    MARKETING_STOPPED:
+        'The customer stopped your marketing messages in WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta could not deliver to this number. Nothing is sent until the customer writes again.',
+    OPT_OUT_REQUESTED:
+        'The customer asked to stop receiving messages. Confirm or clear the request first.',
+    CONSENT_UNKNOWN:
+        'Your consent settings block marketing to contacts whose consent is unknown.',
+    BLOCKED_BY_CONSENT: 'Blocked by the contact’s consent.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
     RECIPIENT_OPTED_OUT: 'The recipient opted out of this customer’s messages.',
     REAUTH_REQUIRED: 'Confirm your password to continue.',
@@ -409,5 +421,7 @@ const errors = {
         'Choose your İYS integrator and enter its credentials first.',
     IYS_NOT_EXEMPT: 'This company is not exempt from the İYS requirement.',
     IYS_REPORT_STATE: 'This İYS report can no longer be changed.',
+    AUTOMATION_CHANGED:
+        'This automation was changed by someone else or in another tab while you were editing. Your changes were not saved; reload the page and make them again.',
 };
 export default errors;

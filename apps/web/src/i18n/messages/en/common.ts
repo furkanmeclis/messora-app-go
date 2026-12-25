@@ -13,6 +13,20 @@ const common = {
     skip: 'Skip for now',
     finish: 'Finish',
     continue: 'Continue',
+    guard: {
+        offline:
+            'No connection, not sent yet. What you typed stays here and is sent once you are back online.',
+        offlinePage:
+            'No connection. What you typed stays; the page updates once you are back online.',
+        onlinePage: 'Back online.',
+        online: 'Back online, sending.',
+        title: 'Your session has ended',
+        body: 'Your last action was not saved; what you typed is still on this page. Sign in in a new tab, then come back and send it again.',
+        signIn: 'Sign in in a new tab',
+        retry: 'Send again',
+        discard: 'Give up and leave',
+        notYet: 'You do not seem to be signed in with the same account yet.',
+    },
     delete: 'Delete',
     remove: 'Remove',
     edit: 'Edit',
@@ -59,6 +73,7 @@ const common = {
     hour: 'Hour',
     minute: 'Minute',
     selectDate: 'Pick a date',
+    selectDateTime: 'Pick a date and time',
     selectTime: 'Pick a time',
     managedByEnv: 'Set by an environment variable',
     managedByEnvHint:
@@ -94,7 +109,6 @@ const common = {
         title: 'No connection',
         body: 'Nothing is lost. Keep this page open: your change is saved as soon as you are online again.',
     },
-    skipToContent: 'Skip to content',
     download: 'Download',
     noAccess: {
         title: 'Your role does not include this page',

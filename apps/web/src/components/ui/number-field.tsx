@@ -5,8 +5,9 @@ import { cn } from 'cn';
 import { Minus, Plus } from 'lucide-react';
 
 /**
- * Whole-number input with steppers. A text field with a numeric keyboard,
- * not the browser's number control; the value is submitted under `name`.
+ * Number input with steppers. A text field with a numeric keyboard, not the
+ * browser's number control; the value is submitted under `name`. Whole
+ * numbers, unless step is a fraction: then a comma or a point works.
  */
 function NumberField({
     name,
@@ -51,10 +52,14 @@ function NumberField({
     // The value before typing: a number that is not allowed goes back to it
     // instead of silently becoming another one.
     const before = React.useRef(current);
-    const typed =
-        draft === null || draft.trim() === ''
+    const decimal = !Number.isInteger(step);
+    const parse = (s: string): number | null =>
+        s.trim() === ''
             ? null
-            : Number.parseInt(draft, 10);
+            : decimal
+              ? Number.parseFloat(s.replace(',', '.'))
+              : Number.parseInt(s, 10);
+    const typed = draft === null ? null : parse(draft);
     const invalid = typed !== null && !(typed >= min && typed <= max);
     const text = draft ?? current?.toString() ?? '';
 
@@ -69,7 +74,9 @@ function NumberField({
         onValueChange?.(next);
         setDraft(null);
     };
-    const bump = (d: number) => commit((current ?? Math.max(min, 0)) + d);
+    const bump = (d: number) =>
+        // No 0.30000000000000004 from adding fractions.
+        commit(Number(((current ?? Math.max(min, 0)) + d).toFixed(6)));
 
     return (
         <div
@@ -91,7 +98,7 @@ function NumberField({
             </button>
             <input
                 id={id}
-                inputMode="numeric"
+                inputMode={decimal ? 'decimal' : 'numeric'}
                 autoComplete="off"
                 className="h-full w-full min-w-0 bg-transparent text-center text-sm tabular-nums outline-none"
                 value={text}
@@ -108,12 +115,15 @@ function NumberField({
                 aria-valuemin={min}
                 aria-valuemax={max}
                 onChange={(e) => {
-                    const text = e.target.value.replace(/[^\d-]/g, '');
+                    const text = e.target.value.replace(
+                        decimal ? /[^\d.,-]/g : /[^\d-]/g,
+                        '',
+                    );
                     setDraft(text);
                     // A form sees a whole, allowed number while it is
                     // typed; anything else is settled on leaving the field.
-                    const n = Number.parseInt(text, 10);
-                    if (n >= min && n <= max) {
+                    const n = parse(text);
+                    if (n !== null && n >= min && n <= max) {
                         if (!controlled) setInner(n);
                         onValueChange?.(n);
                     }

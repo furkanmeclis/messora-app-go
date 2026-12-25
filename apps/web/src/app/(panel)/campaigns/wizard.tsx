@@ -6,7 +6,7 @@ import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Check, Info, Users } from 'lucide-react';
+import { AlertCircle, Check, Info, Users, History } from 'lucide-react';
 import { toast } from 'sonner';
 import { newIdempotencyKey } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
@@ -60,6 +60,7 @@ import {
     paramsFromValues,
     shapeOf,
     templateKey,
+    templateTitle,
     valuesFromParams,
     type OfferFills,
     type ParamValues,
@@ -69,8 +70,12 @@ import {
     ParamIssues,
     TemplateParamsEditor,
 } from '@/components/template-params';
+import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
+import { cn } from '@/lib/utils';
+import { changedFields } from '@/lib/changed-fields';
+import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
 import { contactLabel } from '@/lib/contact-label';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type {
@@ -97,10 +102,21 @@ import {
 import { PreviousAudience } from './previous-audience';
 import { IysGate } from './iys-gate';
 import { PreflightPanel } from './preflight';
-import { ForecastPanel, quickRepliesOf } from './forecast';
+import {
+    ForecastPanel,
+    quickRepliesOf,
+    StartFacts,
+    useForecast,
+} from './forecast';
 import { ReactionMapEditor } from './[id]/analysis';
 import type { PresetAudience } from '@/lib/campaign-audience';
 import type { WizardData } from './wizard-data';
+
+/** "2026-12-26T03:15" is a time when people sleep (21:00 to 08:00). */
+const isNight = (local: string) => {
+    const h = Number(/T(\d{2})/.exec(local)?.[1] ?? 12);
+    return h >= 21 || h < 8;
+};
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
 type AudienceKind =
@@ -167,17 +183,26 @@ const STEPS = [
 
 const CATEGORIES = ['MARKETING', 'UTILITY', 'AUTHENTICATION'] as const;
 
-/** A template category in the user's language, lower case as in lists. */
+/** A template category in the user's language. */
 function categoryLabel(t: Translate, category: string): string {
     const c = CATEGORIES.find((x) => x === category.toUpperCase());
-    return c
-        ? inSentence(t(`templates.categories.${c}`))
-        : category.toLowerCase();
+    return c ? t(`templates.categories.${c}`) : category.toLowerCase();
 }
 
 /** At least a minute ahead (the API starts anything sooner right away). */
 function isFuture(at: Date): boolean {
     return at.getTime() > Date.now() + 60_000;
+}
+
+/**
+ * The offer's picture: its library file or its link. One uploaded to Meta
+ * (image_media_id) has no address to show.
+ */
+function offerImage(o: Offer | undefined): string | undefined {
+    if (!o) return undefined;
+    return o.image_asset_id
+        ? `/bff/library/${o.image_asset_id}`
+        : (o.image_url ?? undefined);
 }
 
 function initialState(
@@ -281,6 +306,26 @@ function initialState(
     };
 }
 
+/** The errors (the wizard's and the API's field names) a value corrects. */
+const ERRORS_OF: Partial<Record<keyof State, string[]>> = {
+    name: ['name'],
+    phoneNumberId: ['phone_number_id'],
+    template: ['template', 'template_name', 'template_language', 'params'],
+    params: ['params', 'template_params', 'header', 'body', 'button'],
+    offerId: ['offer_id', 'params'],
+    audienceKind: ['audience'],
+    audienceId: ['audience'],
+    prevClasses: ['audience'],
+    consentedOnly: ['audience'],
+    windowSize: ['window_size'],
+    maxMps: ['max_mps'],
+    priority: ['priority'],
+    when: ['scheduled_at'],
+    scheduledAt: ['scheduled_at'],
+    replyDepartment: ['reply_department_id'],
+    replyWindowHours: ['reply_window_hours'],
+};
+
 /** Which wizard step an API field error belongs to. */
 function stepOf(field: string): number {
     if (field === 'name' || field === 'phone_number_id') return 0;
@@ -291,14 +336,15 @@ function stepOf(field: string): number {
     return 4;
 }
 
-export function CampaignWizard({
-    data,
-    campaign,
-    initialTemplate,
-    initialContacts,
-    initialOffer,
-    initialAudience,
-}: {
+export function CampaignWizard(props: Props) {
+    return (
+        <UnsavedGuard>
+            <Wizard {...props} />
+        </UnsavedGuard>
+    );
+}
+
+type Props = {
     data: WizardData;
     campaign?: Campaign;
     initialTemplate?: string;
@@ -307,14 +353,32 @@ export function CampaignWizard({
     initialOffer?: string;
     /** The group or segment to send to (?group=, ?segment=). */
     initialAudience?: PresetAudience | null;
-}) {
+    /**
+     * A draft just made for selected recipients of another campaign: its
+     * template is the one they were already sent, so it is not chosen.
+     */
+    followUp?: boolean;
+    /** Opens at the last step, to choose when it starts. */
+    startAtReview?: boolean;
+};
+
+function Wizard({
+    data,
+    campaign,
+    initialTemplate,
+    initialContacts,
+    initialOffer,
+    initialAudience,
+    followUp = false,
+    startAtReview = false,
+}: Props) {
     const t = useT();
     const locale = useLocale();
     const { number: fmt } = useNumbers();
     const router = useRouter();
     const { guard } = useReauth();
-    const [s, setS] = useState<State>(() =>
-        initialState(
+    const [s, setS] = useState<State>(() => {
+        const init = initialState(
             campaign,
             data.timezone,
             data.templates,
@@ -323,10 +387,67 @@ export function CampaignWizard({
             initialContacts,
             data.offers?.find((o) => o.id === initialOffer),
             initialAudience,
-        ),
-    );
-    const [step, setStep] = useState(0);
+        );
+        if (followUp)
+            return {
+                ...init,
+                template: '',
+                params: emptyValues(),
+                reactionMap: {},
+            };
+        return startAtReview ? { ...init, when: 'schedule' as const } : init;
+    });
+    /** What is stored (or was opened): leaving with other values asks. */
+    const [clean, setClean] = useState(() => JSON.stringify(s));
+    /** A campaign begun in this tab and left before it was saved. */
+    const [resumed, setResumed] = useState(false);
+    const [step, setStep] = useState(startAtReview ? STEPS.length - 1 : 0);
     const [savedId, setSavedId] = useState<string | null>(campaign?.id ?? null);
+    /** The state this page shows: a colleague's newer one is not started. */
+    const [seen, setSeen] = useState(campaign?.updated_at);
+    const scheduled = campaign?.status === 'scheduled';
+    // A new campaign is kept in the tab, so only an existing one asks.
+    const dirty = JSON.stringify(s) !== clean;
+    const kept = !savedId && dirty;
+    useUnsaved(!!savedId && dirty);
+    const keptNow = useRef(false);
+    useEffect(() => {
+        keptNow.current = kept;
+        if (!kept) return;
+        const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+        window.addEventListener('beforeunload', ask);
+        return () => window.removeEventListener('beforeunload', ask);
+    }, [kept]);
+    useEffect(
+        () => () => {
+            if (keptNow.current) toast.info(t('campaigns.wizard.keptHere'));
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on leaving the page
+        [],
+    );
+    const preset =
+        !!campaign ||
+        !!initialTemplate ||
+        !!initialContacts?.length ||
+        !!initialOffer ||
+        !!initialAudience;
+    useEffect(() => {
+        if (preset) return;
+        const found = readCampaignDraft<State & { step: number }>(
+            data.memberId,
+        );
+        if (!found) return;
+        const { step: at = 0, ...values } = found;
+        /* eslint-disable react-hooks/set-state-in-effect -- the tab's storage is not there while rendering on the server */
+        setS((v) => ({ ...v, ...values }));
+        setStep(at);
+        setResumed(true);
+        /* eslint-enable react-hooks/set-state-in-effect */
+    }, [preset, data.memberId]);
+    useEffect(() => {
+        if (savedId) return;
+        if (dirty) writeCampaignDraft(data.memberId, { ...s, step });
+    }, [s, step, dirty, savedId, data.memberId]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<Failure | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
@@ -341,8 +462,23 @@ export function CampaignWizard({
     >({});
     const headingRef = useRef<HTMLHeadingElement>(null);
 
+    /** Changes values; the errors of the corrected fields go. */
+    const patch = (v: Partial<State>) => {
+        setS((p) => ({ ...p, ...v }));
+        const fixed = Object.keys(v).flatMap(
+            (k) => ERRORS_OF[k as keyof State] ?? [],
+        );
+        setErrors((p) =>
+            Object.fromEntries(
+                Object.entries(p).filter(
+                    ([k]) =>
+                        !fixed.some((f) => k === f || k.startsWith(`${f}.`)),
+                ),
+            ),
+        );
+    };
     const set = <K extends keyof State>(k: K, v: State[K]) =>
-        setS((p) => ({ ...p, [k]: v }));
+        patch({ [k]: v } as Partial<State>);
 
     // ── Derived data ────────────────────────────────────────────────────
     const numbers = data.numbers;
@@ -372,7 +508,11 @@ export function CampaignWizard({
         ? {
               expiration: true,
               coupon: !!offer.coupon_code,
-              media: !!(offer.image_url || offer.image_media_id),
+              media: !!(
+                  offer.image_asset_id ||
+                  offer.image_url ||
+                  offer.image_media_id
+              ),
           }
         : {};
     const sample: SampleContact | undefined = data.sample
@@ -464,7 +604,6 @@ export function CampaignWizard({
             cancelled = true;
         };
     }, [step, preflightKey, preflights, template, sender, s]);
-    const eligible = preflight?.ok ? preflight.data.eligible : undefined;
 
     // ── Validation ──────────────────────────────────────────────────────
     function validateStep(i: number): Record<string, string> {
@@ -527,6 +666,12 @@ export function CampaignWizard({
         return e;
     }
 
+    /** The steps before i are complete, so i can be opened directly. */
+    const canOpen = (i: number) =>
+        STEPS.slice(0, i).every(
+            (_, k) => Object.keys(validateStep(k)).length === 0,
+        );
+
     const next = () => {
         const e = validateStep(step);
         setErrors(e);
@@ -552,7 +697,12 @@ export function CampaignWizard({
             audience,
             window_size: s.windowSize ? Number(s.windowSize) : 0,
             priority: s.priority,
-            reaction_map: s.reactionMap,
+            // Another template has other buttons.
+            reaction_map: Object.fromEntries(
+                Object.entries(s.reactionMap).filter(([k]) =>
+                    quickRepliesOf(template).includes(k),
+                ),
+            ),
             ...(s.maxMps
                 ? { max_mps: Number(s.maxMps) }
                 : savedId
@@ -574,6 +724,9 @@ export function CampaignWizard({
         };
     }
 
+    // What the draft held when it was opened or last saved.
+    const [saved, setSaved] = useState(() => (savedId ? buildInput() : null));
+
     function showFailure(r: Failure) {
         const fe = r.fieldErrors ?? {};
         setErrors(fe);
@@ -586,7 +739,9 @@ export function CampaignWizard({
     }
 
     /** Saves and returns the campaign id, or null after showing errors. */
-    async function save(): Promise<string | null> {
+    async function save(
+        toStart = false,
+    ): Promise<{ id: string; seen?: string } | null> {
         for (let i = 0; i < STEPS.length; i++) {
             const e = validateStep(i);
             if (Object.keys(e).length > 0) {
@@ -597,14 +752,41 @@ export function CampaignWizard({
         }
         const input = buildInput();
         if (!input) return null;
-        const r = await guard(() => saveCampaignAction(savedId, input, idem));
+        const changes = savedId
+            ? changedFields(saved, input, [
+                  'template_name',
+                  'template_language',
+                  'template_params',
+              ])
+            : input;
+        // Only the start time changed: the start call carries it.
+        if (savedId && Object.keys(changes).length === 0) {
+            setClean(JSON.stringify(s));
+            return { id: savedId, seen };
+        }
+        const r = await guard(() =>
+            saveCampaignAction(
+                savedId,
+                {
+                    ...changes,
+                    ...(savedId && toStart && seen
+                        ? { unchanged_since: seen }
+                        : {}),
+                } as CampaignInput,
+                idem,
+            ),
+        );
         if (!r.ok) {
             if (!savedId) setIdem(newIdempotencyKey());
             showFailure(r);
             return null;
         }
+        setClean(JSON.stringify(s));
+        setSaved(input);
+        setSeen(r.data.updated_at);
         if (!savedId) {
             setSavedId(r.data.id);
+            writeCampaignDraft(data.memberId, null);
             // Later saves edit this draft instead of creating another one.
             window.history.replaceState(
                 null,
@@ -612,24 +794,64 @@ export function CampaignWizard({
                 `/campaigns/${r.data.id}/edit`,
             );
         }
-        return r.data.id;
+        return { id: r.data.id, seen: r.data.updated_at };
     }
 
     const saveDraft = () =>
         startTransition(async () => {
             setFailure(null);
-            const id = await save();
-            if (id) {
-                toast.success(t('campaigns.wizard.draftSaved'));
-                router.push(`/campaigns/${id}`);
+            const done = await save();
+            // A planned campaign keeps the time shown on this page.
+            const moved =
+                done &&
+                scheduled &&
+                data.canStart &&
+                s.when === 'schedule' &&
+                campaign?.scheduled_at &&
+                s.scheduledAt !==
+                    utcToZoned(campaign.scheduled_at, data.timezone)
+                    ? zonedToUtc(s.scheduledAt, data.timezone)
+                    : null;
+            if (done && moved) {
+                const r = await guard(() =>
+                    startCampaignAction(
+                        done.id,
+                        moved.toISOString(),
+                        newIdempotencyKey(),
+                        done.seen,
+                    ),
+                );
+                if (!r.ok) {
+                    showFailure(r);
+                    return;
+                }
+            }
+            if (done) {
+                toast.success(
+                    scheduled && campaign?.scheduled_at
+                        ? t('campaigns.wizard.savedScheduled', {
+                              date: formatInZone(
+                                  moved ?? new Date(campaign.scheduled_at),
+                                  data.timezone,
+                                  intlLocale(locale),
+                              ),
+                          })
+                        : t('campaigns.wizard.draftSaved'),
+                );
+                router.push(`/campaigns/${done.id}`);
             }
         });
 
     const start = () =>
         startTransition(async () => {
             setFailure(null);
-            const id = await save();
-            if (!id) return;
+            const done = await save(true);
+            if (!done) {
+                // The reason is on the page behind the dialog.
+                setConfirmOpen(false);
+                return;
+            }
+            const { id } = done;
             const at =
                 s.when === 'schedule'
                     ? zonedToUtc(s.scheduledAt, data.timezone)
@@ -639,6 +861,7 @@ export function CampaignWizard({
                     id,
                     at ? at.toISOString() : null,
                     newIdempotencyKey(),
+                    done.seen,
                 ),
             );
             setConfirmOpen(false);
@@ -695,8 +918,50 @@ export function CampaignWizard({
             ].includes(k) && !/^(header|body|button)\./.test(k),
     );
 
+    /** The message as the recipient sees it (variables and review). */
+    const messagePreview = template && (
+        <WhatsAppPreview
+            components={template.components}
+            params={s.params}
+            contact={sample}
+            category={template.category}
+            mediaSrc={
+                s.params.mediaPreview ??
+                s.params.media?.link ??
+                // An earlier upload to Meta has no address: its name shows.
+                (s.params.media?.id
+                    ? undefined
+                    : (offerImage(offer) ?? shape?.exampleMedia))
+            }
+            mediaName={s.params.media?.filename}
+            expiresAt={offer ? new Date(offer.ends_at).getTime() : undefined}
+            coupon={s.params.coupon || offer?.coupon_code || undefined}
+        />
+    );
+    const scheduleAt =
+        s.when === 'schedule' ? zonedToUtc(s.scheduledAt, data.timezone) : null;
+    const forecast = useForecast(
+        step === 4 && preflightKey && template
+            ? {
+                  audience: audienceOf(s),
+                  ...((sender?.id ?? s.phoneNumberId)
+                      ? { phone_number_id: sender?.id ?? s.phoneNumberId }
+                      : {}),
+                  template_name: template.name,
+                  template_language: template.language,
+                  priority: s.priority,
+                  ...(s.maxMps ? { max_mps: Number(s.maxMps) } : {}),
+                  ...(scheduleAt
+                      ? { scheduled_at: scheduleAt.toISOString() }
+                      : {}),
+              }
+            : null,
+    );
+
     return (
-        <div className="space-y-6">
+        // As tall as the screen, so that "Next" keeps its place from step
+        // to step (under a long step it sticks to the bottom).
+        <div className="flex min-h-[calc(100svh-12rem)] flex-col gap-6">
             <nav aria-label={t('campaigns.wizard.campaignSteps')}>
                 <ol className="flex flex-wrap gap-2">
                     {STEPS.map((key, i) => (
@@ -706,14 +971,20 @@ export function CampaignWizard({
                                 size="sm"
                                 variant={i === step ? 'default' : 'ghost'}
                                 aria-current={i === step ? 'step' : undefined}
-                                disabled={i > step || pending}
-                                onClick={() => goTo(i)}
+                                disabled={pending || (i > step && !canOpen(i))}
+                                onClick={() => {
+                                    setErrors({});
+                                    goTo(i);
+                                }}
                             >
                                 <span
                                     aria-hidden
                                     className="flex size-5 items-center justify-center rounded-full border text-xs"
                                 >
-                                    {i < step ? (
+                                    {i < step ||
+                                    (i > step &&
+                                        i < STEPS.length - 1 &&
+                                        canOpen(i + 1)) ? (
                                         <Check className="size-3" />
                                     ) : (
                                         i + 1
@@ -725,6 +996,30 @@ export function CampaignWizard({
                     ))}
                 </ol>
             </nav>
+
+            {resumed && !savedId && (
+                <Alert data-testid="wizard-resumed">
+                    <History />
+                    <AlertTitle>{t('campaigns.wizard.resumed')}</AlertTitle>
+                    <AlertDescription>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="mt-1"
+                            onClick={() => {
+                                writeCampaignDraft(data.memberId, null);
+                                setS(JSON.parse(clean) as State);
+                                setResumed(false);
+                                setErrors({});
+                                goTo(0);
+                            }}
+                        >
+                            {t('campaigns.wizard.startOver')}
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            )}
 
             {failure &&
                 (failure.code !== 'VALIDATION_ERROR' ||
@@ -750,6 +1045,17 @@ export function CampaignWizard({
                                 >
                                     {t('campaigns.wizard.openChannels')}
                                 </Link>
+                            )}
+                            {failure.code === 'CAMPAIGN_CHANGED' && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2"
+                                    onClick={() => window.location.reload()}
+                                >
+                                    {t('common.updated.reload')}
+                                </Button>
                             )}
                         </AlertDescription>
                     </Alert>
@@ -881,6 +1187,14 @@ export function CampaignWizard({
                                 <FieldLabel htmlFor="cw-template">
                                     {t('campaigns.wizard.template')}
                                 </FieldLabel>
+                                {followUp && !template && (
+                                    <FieldDescription data-testid="follow-up-template">
+                                        {t('campaigns.wizard.followUpHint', {
+                                            template:
+                                                campaign?.template_name ?? '',
+                                        })}
+                                    </FieldDescription>
+                                )}
                                 {templates.length === 0 ? (
                                     <Alert data-testid="no-templates">
                                         <Info />
@@ -901,11 +1215,10 @@ export function CampaignWizard({
                                         id="cw-template"
                                         value={template ? s.template : ''}
                                         onValueChange={(v) =>
-                                            setS((p) => ({
-                                                ...p,
+                                            patch({
                                                 template: v,
                                                 params: emptyValues(),
-                                            }))
+                                            })
                                         }
                                         placeholder={t(
                                             'campaigns.wizard.chooseTemplate',
@@ -924,7 +1237,7 @@ export function CampaignWizard({
                                                 sh.urlButtons.length;
                                             return {
                                                 value: templateKey(tpl),
-                                                label: `${tpl.name} (${tpl.language})`,
+                                                label: `${templateTitle(tpl, data.offers)} (${tpl.language})`,
                                                 keywords: `${tpl.name} ${tpl.language} ${tpl.category}`,
                                                 hint: [
                                                     categoryLabel(
@@ -1062,11 +1375,12 @@ export function CampaignWizard({
                             )}
                             {template && (
                                 <div className="space-y-2">
-                                    <p className="text-sm font-medium">
+                                    <h3 className="text-sm font-medium">
                                         {t('campaigns.wizard.preview')}
-                                    </p>
+                                    </h3>
                                     <WhatsAppPreview
                                         components={template.components}
+                                        coupon={offer?.coupon_code || undefined}
                                         mediaSrc={shape?.exampleMedia}
                                     />
                                 </div>
@@ -1099,7 +1413,7 @@ export function CampaignWizard({
                                     )}
                                 </div>
                                 <div className="space-y-2 lg:sticky lg:top-20 lg:self-start">
-                                    <p className="text-sm font-medium">
+                                    <h3 className="text-sm font-medium">
                                         {sample
                                             ? t('params.preview.as', {
                                                   name:
@@ -1110,32 +1424,8 @@ export function CampaignWizard({
                                                       ),
                                               })
                                             : t('campaigns.wizard.preview')}
-                                    </p>
-                                    <WhatsAppPreview
-                                        components={template.components}
-                                        params={s.params}
-                                        contact={sample}
-                                        category={template.category}
-                                        mediaSrc={
-                                            s.params.mediaPreview ??
-                                            s.params.media?.link ??
-                                            offer?.image_url ??
-                                            shape.exampleMedia
-                                        }
-                                        mediaName={s.params.media?.filename}
-                                        expiresAt={
-                                            offer
-                                                ? new Date(
-                                                      offer.ends_at,
-                                                  ).getTime()
-                                                : undefined
-                                        }
-                                        coupon={
-                                            s.params.coupon ||
-                                            offer?.coupon_code ||
-                                            undefined
-                                        }
-                                    />
+                                    </h3>
+                                    {messagePreview}
                                 </div>
                             </div>
                         ))}
@@ -1153,11 +1443,10 @@ export function CampaignWizard({
                                     className="grid-cols-2 sm:grid-cols-5"
                                     value={s.audienceKind}
                                     onValueChange={(v) =>
-                                        setS((p) => ({
-                                            ...p,
+                                        patch({
                                             audienceKind: v as AudienceKind,
                                             audienceId: '',
-                                        }))
+                                        })
                                     }
                                 >
                                     {(
@@ -1256,83 +1545,214 @@ export function CampaignWizard({
 
                     {step === 4 && (
                         <div className="space-y-6">
-                            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-                                <dt className="text-muted-foreground">
-                                    {t('campaigns.wizard.name')}
-                                </dt>
-                                <dd>{s.name}</dd>
-                                <dt className="text-muted-foreground">
-                                    {t('campaigns.wizard.sender')}
-                                </dt>
-                                <dd>
-                                    {sender
-                                        ? `${sender.display_phone_number}${sender.verified_name ? ` · ${sender.verified_name}` : ''}`
-                                        : t('campaigns.wizard.defaultNumber')}
-                                </dd>
-                                <dt className="text-muted-foreground">
-                                    {t('campaigns.wizard.template')}
-                                </dt>
-                                <dd className="font-mono">
-                                    {template
-                                        ? `${template.name} (${template.language})`
-                                        : '—'}
-                                </dd>
-                                {shape &&
-                                    [
-                                        ...(isMediaHeader(shape.header)
-                                            ? [
-                                                  [
-                                                      t('params.media.title', {
-                                                          kind: inSentence(
-                                                              t(
-                                                                  `params.media.${shape.header}`,
-                                                              ),
-                                                          ),
-                                                      }),
-                                                      s.params.media?.link ??
-                                                          s.params.media
-                                                              ?.filename ??
-                                                          (s.params.media?.id ||
-                                                          s.params.media
-                                                              ?.asset_id
-                                                              ? t(
-                                                                    'params.media.uploaded',
-                                                                )
-                                                              : '—'),
-                                                  ],
-                                              ]
-                                            : []),
-                                        ...shape.headerVars.map((v) => [
-                                            t('params.header', { name: v }),
-                                            describe(s.params.header[v]),
-                                        ]),
-                                        ...shape.bodyVars.map((v) => [
-                                            t('params.body', { name: v }),
-                                            describe(s.params.body[v]),
-                                        ]),
-                                        ...shape.urlButtons.map((p) => [
-                                            t('params.button', { n: p + 1 }),
-                                            describe(s.params.buttons[p]),
-                                        ]),
-                                    ].map(([k, v]) => (
-                                        <div key={k} className="contents">
+                            {data.canStart ? (
+                                <FieldSet>
+                                    <FieldLegend variant="label">
+                                        {t('campaigns.wizard.when')}
+                                    </FieldLegend>
+                                    <Segmented
+                                        aria-label={t('campaigns.wizard.when')}
+                                        className="self-start"
+                                        value={s.when}
+                                        onValueChange={(v) => set('when', v)}
+                                        options={[
+                                            {
+                                                value: 'now',
+                                                label: t(
+                                                    'campaigns.wizard.startNow',
+                                                ),
+                                            },
+                                            {
+                                                value: 'schedule',
+                                                label: t(
+                                                    'campaigns.wizard.schedule',
+                                                ),
+                                            },
+                                        ]}
+                                    />
+                                    {s.when === 'schedule' && (
+                                        <Field
+                                            className="max-w-xs"
+                                            data-invalid={!!errors.scheduled_at}
+                                        >
+                                            <FieldLabel htmlFor="cw-at">
+                                                {t(
+                                                    'campaigns.wizard.dateTime',
+                                                    {
+                                                        zone: data.timezone,
+                                                    },
+                                                )}
+                                            </FieldLabel>
+                                            <DateTimePicker
+                                                id="cw-at"
+                                                min={utcToZoned(
+                                                    new Date(),
+                                                    data.timezone,
+                                                )}
+                                                value={s.scheduledAt}
+                                                onValueChange={(v) =>
+                                                    set('scheduledAt', v)
+                                                }
+                                            />
+                                            {/* Keeps its place: the open picker must not
+                                                move under the pointer. */}
+                                            <p
+                                                role="status"
+                                                className={cn(
+                                                    'text-warning-foreground text-sm',
+                                                    !isNight(s.scheduledAt) &&
+                                                        'invisible',
+                                                )}
+                                            >
+                                                {t('campaigns.wizard.night')}
+                                            </p>
+                                            {err('scheduled_at') ?? (
+                                                <FieldDescription>
+                                                    {t(
+                                                        'campaigns.wizard.profileZone',
+                                                    )}
+                                                    {(() => {
+                                                        const at = zonedToUtc(
+                                                            s.scheduledAt,
+                                                            data.timezone,
+                                                        );
+                                                        return at
+                                                            ? t(
+                                                                  'campaigns.wizard.startsHere',
+                                                                  {
+                                                                      date: formatInZone(
+                                                                          at,
+                                                                          Intl.DateTimeFormat().resolvedOptions()
+                                                                              .timeZone,
+                                                                          intlLocale(
+                                                                              locale,
+                                                                          ),
+                                                                      ),
+                                                                  },
+                                                              )
+                                                            : '';
+                                                    })()}
+                                                </FieldDescription>
+                                            )}
+                                        </Field>
+                                    )}
+                                </FieldSet>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    {t('campaigns.wizard.cannotStart')}
+                                </p>
+                            )}
+                            <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+                                <dl className="grid content-start gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+                                    <dt className="text-muted-foreground">
+                                        {t('campaigns.wizard.name')}
+                                    </dt>
+                                    <dd>{s.name}</dd>
+                                    <dt className="text-muted-foreground">
+                                        {t('campaigns.wizard.sender')}
+                                    </dt>
+                                    <dd>
+                                        {sender
+                                            ? `${sender.display_phone_number}${sender.verified_name ? ` · ${sender.verified_name}` : ''}`
+                                            : t(
+                                                  'campaigns.wizard.defaultNumber',
+                                              )}
+                                    </dd>
+                                    <dt className="text-muted-foreground">
+                                        {t('campaigns.wizard.template')}
+                                    </dt>
+                                    <dd>
+                                        {template
+                                            ? `${templateTitle(template, data.offers)} (${template.language})`
+                                            : '—'}
+                                    </dd>
+                                    {offer && (
+                                        <>
                                             <dt className="text-muted-foreground">
-                                                {k}
+                                                {t('offers.campaign.label')}
                                             </dt>
-                                            <dd className="break-all">{v}</dd>
-                                        </div>
-                                    ))}
-                                <dt className="text-muted-foreground">
-                                    {t('campaigns.wizard.audience')}
-                                </dt>
-                                <dd>
-                                    {audienceLabel(t, audienceOf(s), names)}
-                                    {typeof estimate === 'number' &&
-                                        t('campaigns.wizard.aboutContacts', {
-                                            count: fmt(estimate),
-                                        })}
-                                </dd>
-                            </dl>
+                                            <dd>{offer.title}</dd>
+                                        </>
+                                    )}
+                                    {shape &&
+                                        [
+                                            ...(isMediaHeader(shape.header)
+                                                ? [
+                                                      [
+                                                          t(
+                                                              'params.media.title',
+                                                              {
+                                                                  kind: inSentence(
+                                                                      t(
+                                                                          `params.media.${shape.header}`,
+                                                                      ),
+                                                                  ),
+                                                              },
+                                                          ),
+                                                          s.params.media
+                                                              ?.link ??
+                                                              s.params.media
+                                                                  ?.filename ??
+                                                              (s.params.media
+                                                                  ?.id ||
+                                                              s.params.media
+                                                                  ?.asset_id
+                                                                  ? t(
+                                                                        'params.media.uploaded',
+                                                                    )
+                                                                  : fills.media
+                                                                    ? t(
+                                                                          'campaigns.wizard.offerImage',
+                                                                      )
+                                                                    : '—'),
+                                                      ],
+                                                  ]
+                                                : []),
+                                            ...shape.headerVars.map((v) => [
+                                                t('params.header', { name: v }),
+                                                describe(s.params.header[v]),
+                                            ]),
+                                            ...shape.bodyVars.map((v) => [
+                                                t('params.body', { name: v }),
+                                                describe(s.params.body[v]),
+                                            ]),
+                                            ...shape.urlButtons.map((p) => [
+                                                t('params.button', {
+                                                    n: p + 1,
+                                                }),
+                                                describe(s.params.buttons[p]),
+                                            ]),
+                                        ].map(([k, v]) => (
+                                            <div key={k} className="contents">
+                                                <dt className="text-muted-foreground">
+                                                    {k}
+                                                </dt>
+                                                <dd className="break-all">
+                                                    {v}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    <dt className="text-muted-foreground">
+                                        {t('campaigns.wizard.audience')}
+                                    </dt>
+                                    <dd>
+                                        {audienceLabel(t, audienceOf(s), names)}
+                                        {typeof estimate === 'number' &&
+                                            t(
+                                                'campaigns.wizard.aboutContacts',
+                                                {
+                                                    count: fmt(estimate),
+                                                },
+                                            )}
+                                    </dd>
+                                </dl>
+                                <div className="space-y-2">
+                                    <h3 className="text-sm font-medium">
+                                        {t('campaigns.wizard.preview')}
+                                    </h3>
+                                    {messagePreview}
+                                </div>
+                            </div>
 
                             {preflightKey && (
                                 <PreflightPanel
@@ -1347,37 +1767,13 @@ export function CampaignWizard({
                             )}
 
                             {preflightKey && template && (
-                                <ForecastPanel
-                                    input={{
-                                        audience: audienceOf(s),
-                                        ...((sender?.id ?? s.phoneNumberId)
-                                            ? {
-                                                  phone_number_id:
-                                                      sender?.id ??
-                                                      s.phoneNumberId,
-                                              }
-                                            : {}),
-                                        template_name: template.name,
-                                        template_language: template.language,
-                                        priority: s.priority,
-                                        ...(s.maxMps
-                                            ? { max_mps: Number(s.maxMps) }
-                                            : {}),
-                                        ...(s.when === 'schedule' &&
-                                        s.scheduledAt
-                                            ? {
-                                                  scheduled_at: zonedToUtc(
-                                                      s.scheduledAt,
-                                                      data.timezone,
-                                                  )?.toISOString(),
-                                              }
-                                            : {}),
-                                    }}
-                                />
+                                <ForecastPanel result={forecast} />
                             )}
 
                             {template && (
                                 <ReactionMapEditor
+                                    key={s.template}
+                                    onlyButtons
                                     buttons={quickRepliesOf(template)}
                                     value={s.reactionMap}
                                     canEdit
@@ -1469,7 +1865,7 @@ export function CampaignWizard({
                                         id="cw-maxmps"
                                         min={0}
                                         max={1000}
-                                        step={0.1}
+                                        step={0.01}
                                         allowEmpty
                                         placeholder={t(
                                             'campaigns.engine.noCap',
@@ -1495,98 +1891,15 @@ export function CampaignWizard({
                                     )}
                                 </Field>
                             </details>
-
-                            {data.canStart ? (
-                                <FieldSet>
-                                    <FieldLegend variant="label">
-                                        {t('campaigns.wizard.when')}
-                                    </FieldLegend>
-                                    <Segmented
-                                        aria-label={t('campaigns.wizard.when')}
-                                        className="self-start"
-                                        value={s.when}
-                                        onValueChange={(v) => set('when', v)}
-                                        options={[
-                                            {
-                                                value: 'now',
-                                                label: t(
-                                                    'campaigns.wizard.startNow',
-                                                ),
-                                            },
-                                            {
-                                                value: 'schedule',
-                                                label: t(
-                                                    'campaigns.wizard.schedule',
-                                                ),
-                                            },
-                                        ]}
-                                    />
-                                    {s.when === 'schedule' && (
-                                        <Field
-                                            className="max-w-xs"
-                                            data-invalid={!!errors.scheduled_at}
-                                        >
-                                            <FieldLabel htmlFor="cw-at">
-                                                {t(
-                                                    'campaigns.wizard.dateTime',
-                                                    {
-                                                        zone: data.timezone,
-                                                    },
-                                                )}
-                                            </FieldLabel>
-                                            <DateTimePicker
-                                                id="cw-at"
-                                                min={utcToZoned(
-                                                    new Date(),
-                                                    data.timezone,
-                                                )}
-                                                value={s.scheduledAt}
-                                                onValueChange={(v) =>
-                                                    set('scheduledAt', v)
-                                                }
-                                            />
-                                            {err('scheduled_at') ?? (
-                                                <FieldDescription>
-                                                    {t(
-                                                        'campaigns.wizard.profileZone',
-                                                    )}
-                                                    {(() => {
-                                                        const at = zonedToUtc(
-                                                            s.scheduledAt,
-                                                            data.timezone,
-                                                        );
-                                                        return at
-                                                            ? t(
-                                                                  'campaigns.wizard.startsHere',
-                                                                  {
-                                                                      date: formatInZone(
-                                                                          at,
-                                                                          Intl.DateTimeFormat().resolvedOptions()
-                                                                              .timeZone,
-                                                                          intlLocale(
-                                                                              locale,
-                                                                          ),
-                                                                      ),
-                                                                  },
-                                                              )
-                                                            : '';
-                                                    })()}
-                                                </FieldDescription>
-                                            )}
-                                        </Field>
-                                    )}
-                                </FieldSet>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">
-                                    {t('campaigns.wizard.cannotStart')}
-                                </p>
-                            )}
                         </div>
                     )}
                 </CardContent>
             </Card>
 
-            <div className="flex flex-wrap justify-between gap-2">
+            <div
+                data-bottom-bar
+                className="sticky bottom-0 z-10 mt-auto -mb-4 flex flex-wrap justify-between gap-2 bg-background/95 py-3 backdrop-blur"
+            >
                 <Button
                     type="button"
                     variant="outline"
@@ -1604,31 +1917,56 @@ export function CampaignWizard({
                         <>
                             <Button
                                 type="button"
-                                variant="outline"
+                                variant={
+                                    scheduled && s.when === 'schedule'
+                                        ? 'default'
+                                        : 'outline'
+                                }
                                 onClick={saveDraft}
                                 disabled={pending}
                             >
                                 {pending && <Spinner />}{' '}
-                                {t('campaigns.wizard.saveDraft')}
+                                {t(
+                                    scheduled
+                                        ? 'campaigns.wizard.saveChanges'
+                                        : 'campaigns.wizard.saveDraft',
+                                )}
                             </Button>
-                            {data.canStart && (
-                                <Button
-                                    type="button"
-                                    disabled={pending}
-                                    onClick={() => {
-                                        const e = validateStep(4);
-                                        setErrors(e);
-                                        if (Object.keys(e).length > 0) return;
-                                        if (s.when === 'schedule') start();
-                                        else setConfirmOpen(true);
-                                    }}
-                                >
-                                    {pending && <Spinner />}
-                                    {s.when === 'schedule'
-                                        ? t('campaigns.wizard.scheduleCampaign')
-                                        : t('campaigns.wizard.startCampaign')}
-                                </Button>
-                            )}
+                            {/* Saving a planned campaign keeps its time too. */}
+                            {data.canStart &&
+                                !(scheduled && s.when === 'schedule') && (
+                                    <Button
+                                        type="button"
+                                        disabled={pending}
+                                        onClick={() => {
+                                            const e = validateStep(4);
+                                            setErrors(e);
+                                            if (Object.keys(e).length > 0) {
+                                                // It may be above the visible part.
+                                                requestAnimationFrame(() =>
+                                                    document
+                                                        .querySelector(
+                                                            '[id^="cw-"][role="alert"]',
+                                                        )
+                                                        ?.scrollIntoView({
+                                                            block: 'center',
+                                                        }),
+                                                );
+                                                return;
+                                            }
+                                            setConfirmOpen(true);
+                                        }}
+                                    >
+                                        {pending && <Spinner />}
+                                        {s.when === 'schedule'
+                                            ? t(
+                                                  'campaigns.wizard.scheduleCampaign',
+                                              )
+                                            : t(
+                                                  'campaigns.wizard.startCampaign',
+                                              )}
+                                    </Button>
+                                )}
                         </>
                     )}
                 </div>
@@ -1650,26 +1988,23 @@ export function CampaignWizard({
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            {t('campaigns.wizard.confirmTitle')}
+                            {scheduleAt
+                                ? t('campaigns.wizard.scheduleTitle')
+                                : t('campaigns.dashboard.startTitle')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            {typeof eligible === 'number'
-                                ? t('consent.preflight.confirmEligible', {
-                                      count: eligible,
-                                      n: fmt(eligible),
-                                      template: template?.name ?? '',
+                            {scheduleAt
+                                ? t('campaigns.wizard.scheduleBody', {
+                                      date: formatInZone(
+                                          scheduleAt,
+                                          data.timezone,
+                                          intlLocale(locale),
+                                      ),
                                   })
-                                : typeof estimate === 'number'
-                                  ? t('campaigns.wizard.confirmAbout', {
-                                        count: fmt(estimate),
-                                        template: template?.name ?? '',
-                                    })
-                                  : t('campaigns.wizard.confirmContacts', {
-                                        template: template?.name ?? '',
-                                    })}
-                            {t('campaigns.wizard.confirmTail')}
+                                : t('campaigns.dashboard.startDescription')}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    <StartFacts result={forecast} />
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={pending}>
                             {t('campaigns.wizard.cancel')}
@@ -1682,7 +2017,9 @@ export function CampaignWizard({
                             }}
                         >
                             {pending && <Spinner />}{' '}
-                            {t('campaigns.wizard.startNow')}
+                            {scheduleAt
+                                ? t('campaigns.wizard.scheduleCampaign')
+                                : t('campaigns.wizard.startNow')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

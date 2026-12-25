@@ -28,6 +28,7 @@ import {
     SunMoon,
     type LucideIcon,
 } from 'lucide-react';
+import { useModKey } from '@/hooks/use-mod-key';
 import { useT } from '@/i18n/client';
 import { cn } from '@/lib/utils';
 
@@ -78,6 +79,7 @@ export function ContextMenuProvider({
     children: React.ReactNode;
 }) {
     const t = useT();
+    const mod = useModKey();
     const router = useRouter();
     const { resolvedTheme, setTheme } = useTheme();
     const providers = useRef(new Map<string, Provider>());
@@ -166,7 +168,7 @@ export function ContextMenuProvider({
                         id: 'copy',
                         label: t('contextMenu.copy'),
                         icon: Copy,
-                        shortcut: '⌘C',
+                        shortcut: mod('C'),
                         run: () => copy(text, t('contextMenu.copied')),
                     },
                     {
@@ -206,7 +208,7 @@ export function ContextMenuProvider({
                     id: 'palette',
                     label: t('contextMenu.palette'),
                     icon: Command,
-                    shortcut: '⌘K',
+                    shortcut: mod('K'),
                     run: () =>
                         window.dispatchEvent(new Event('messora:palette-open')),
                 },
@@ -239,7 +241,7 @@ export function ContextMenuProvider({
         };
         document.addEventListener('contextmenu', onContext);
         return () => document.removeEventListener('contextmenu', onContext);
-    }, [t, router, resolvedTheme, setTheme]);
+    }, [t, router, resolvedTheme, setTheme, mod]);
 
     const flat = useMemo(
         () => menu?.groups.flat().filter((i) => !i.disabled) ?? [],

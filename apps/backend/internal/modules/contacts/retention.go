@@ -13,7 +13,7 @@ import (
 // (ExpireImports), once per tenant.
 const TypeImportRetention = "contacts:import_retention"
 
-// ImportRetention is how long an import's uploaded file and error report
+// ImportRetention is how long an import's uploaded file and reports
 // (and the import itself) are kept after it finished.
 const ImportRetention = 30 * 24 * time.Hour
 
@@ -32,8 +32,10 @@ func (s *Service) ExpireImports(ctx context.Context, retention time.Duration) (i
 	n := 0
 	for _, r := range rows {
 		keys := []string{r.StorageKey}
-		if r.ErrorReportKey != nil {
-			keys = append(keys, *r.ErrorReportKey)
+		for _, k := range []*string{r.ErrorReportKey, r.SkippedReportKey} {
+			if k != nil {
+				keys = append(keys, *k)
+			}
 		}
 		if err := s.imp.removeAll(ctx, keys); err != nil {
 			s.log.WarnContext(ctx, "could not delete an old import's files", "import_id", r.ID, "err", err)

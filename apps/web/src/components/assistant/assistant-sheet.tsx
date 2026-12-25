@@ -33,8 +33,13 @@ export function AssistantSheet({
 }) {
     const t = useT();
     const router = useRouter();
-    const onPage = usePathname() === '/assistant';
-    const beside = useBeside();
+    const path = usePathname();
+    const onPage = path === '/assistant';
+    // The inbox shows a list, a chat and the customer: there the panel only
+    // stays open beside them on very wide screens.
+    const wide = useBeside(1700);
+    const desktop = useBeside();
+    const beside = path.startsWith('/inbox') ? wide : desktop;
     const [pinned, setPinned] = useStoredFlag('messora:assistant-open', false);
     const [covering, setCovering] = useState(false);
     const [prompt, setPrompt] = useState<string | null>(null);

@@ -3,6 +3,12 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Italian (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+            'Il testo contiene un segnaposto sconosciuto. Ne scelga uno dal menu “Inserisci”, ad esempio {{first_name}}.',
+        'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+            'Come segnaposto si possono usare solo {{contact.name}} e {{agent.name}}.',
+        'Set the working hours: at least one day, each opening ending after it starts.':
+            'Imposti l’orario di lavoro: almeno un giorno, ogni fine dopo il suo inizio.',
         'Choose İleti Merkezi, NetGSM or direct İYS access':
             'Scegli İleti Merkezi, NetGSM o l’accesso diretto a İYS',
         "Use the İYS code's digits": 'Inserisci le cifre del codice İYS',
@@ -165,8 +171,12 @@ const apiTexts: ApiTexts = {
         'Note is limited to 500 characters.':
             'La nota può avere al massimo 500 caratteri.',
         'E-mail address is not valid.': 'L’indirizzo e-mail non è valido.',
-        'This is not a valid phone number. For a number from another country, add its country code (+49…).':
-            'Questo non è un numero di telefono valido. Per un numero di un altro paese aggiunga il prefisso (+41…).',
+        'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+            'Inserisca un numero di telefono valido: come si compone nel suo paese o con il prefisso internazionale, ad es. +905551112233.',
+        'A tag cannot be merged with itself.':
+            'Un tag non può essere unito a se stesso.',
+        'A contact cannot be merged with itself.':
+            'Un contatto non può essere unito a se stesso.',
         'At most 50 extra attributes.': 'Al massimo 50 attributi aggiuntivi.',
         'Attribute names are 1–60 characters, values up to 1000.':
             'I nomi degli attributi hanno da 1 a 60 caratteri, i valori fino a 1000.',
@@ -310,6 +320,8 @@ const apiTexts: ApiTexts = {
         'Unknown template.': 'Modello sconosciuto.',
         'Limited-time offer templates take coupon codes of at most 15 characters.':
             'I modelli di offerta a tempo limitato accettano codici coupon di al massimo 15 caratteri.',
+        'A template with this name and language exists already. Choose another name.':
+            'Esiste già un modello con questo nome e questa lingua. Scelga un altro nome.',
         'Use lowercase letters, digits and underscores.':
             'Usi lettere minuscole, cifre e trattini bassi.',
         'A BODY component is required.': 'È obbligatorio un componente BODY.',
@@ -1466,6 +1478,7 @@ const apiTexts: ApiTexts = {
         'billing.extension_trial': 'Prova dell’estensione iniziata',
         'contact.conflict_dismissed': 'Possibile duplicato ignorato',
         'contact.merged': 'Contatti uniti',
+        'tag.merged': 'Tag uniti',
         'contact.phone_changed': 'Numero di telefono del contatto modificato',
         'extension.admin_grant': 'Estensione concessa da Messora',
         'extension.admin_revoke': 'Estensione concessa da Messora terminata',

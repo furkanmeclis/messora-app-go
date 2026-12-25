@@ -717,6 +717,7 @@ type Contact struct {
 	AddressBookName        string
 	AddressBookAt          *time.Time
 	Counted                bool
+	ImportID               *uuid.UUID
 }
 
 type ContactFieldSource struct {
@@ -773,32 +774,33 @@ type ContactIdentityConflict struct {
 }
 
 type ContactImport struct {
-	ID              uuid.UUID
-	Filename        string
-	StorageKey      string
-	SizeBytes       int64
-	Status          string
-	Headers         []byte
-	Preview         []byte
-	Mapping         []byte
-	DuplicatePolicy string
-	AddTags         []string
-	GroupID         *uuid.UUID
-	TotalRows       int64
-	ProcessedRows   int64
-	CreatedCount    int64
-	UpdatedCount    int64
-	SkippedCount    int64
-	FailedCount     int64
-	ErrorReportKey  *string
-	LastError       *string
-	CancelRequested bool
-	CreatedBy       *uuid.UUID
-	CreatedAt       time.Time
-	StartedAt       *time.Time
-	FinishedAt      *time.Time
-	UpdatedAt       time.Time
-	TenantID        uuid.UUID
+	ID               uuid.UUID
+	Filename         string
+	StorageKey       string
+	SizeBytes        int64
+	Status           string
+	Headers          []byte
+	Preview          []byte
+	Mapping          []byte
+	DuplicatePolicy  string
+	AddTags          []string
+	GroupID          *uuid.UUID
+	TotalRows        int64
+	ProcessedRows    int64
+	CreatedCount     int64
+	UpdatedCount     int64
+	SkippedCount     int64
+	FailedCount      int64
+	ErrorReportKey   *string
+	LastError        *string
+	CancelRequested  bool
+	CreatedBy        *uuid.UUID
+	CreatedAt        time.Time
+	StartedAt        *time.Time
+	FinishedAt       *time.Time
+	UpdatedAt        time.Time
+	TenantID         uuid.UUID
+	SkippedReportKey *string
 }
 
 type ContactMergeMove struct {
@@ -900,6 +902,7 @@ type Conversation struct {
 	RoutedAt           *time.Time
 	RoutingResumedAt   *time.Time
 	WindowWarnedAt     *time.Time
+	WaitingSince       *time.Time
 }
 
 type ConversationAccessGrant struct {

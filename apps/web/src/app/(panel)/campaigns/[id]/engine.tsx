@@ -20,7 +20,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
 import {
@@ -33,6 +33,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useNumbers, useT } from '@/i18n/client';
+import type { Numbers } from '@/i18n/numbers';
 import { assumedLimit } from '@/i18n/meta-terms';
 import { pauseHint } from '@/lib/campaign-counts';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
@@ -114,7 +115,11 @@ export function PauseNotice({
                 {limit
                     ? t('campaigns.engine.pausedLimitTitle')
                     : t('campaigns.engine.pausedReasonTitle', {
-                          reason: pauseReasonLabel(t, c.paused_reason),
+                          reason: pauseReasonLabel(
+                              t,
+                              c.paused_reason,
+                              open?.paused_by_name,
+                          ),
                       })}
             </AlertTitle>
             <AlertDescription>
@@ -194,6 +199,7 @@ export function EngineSummary({
     const router = useRouter();
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
+    const planned = c.status === 'draft' || c.status === 'scheduled';
     const finished = ['completed', 'cancelled', 'failed'].includes(c.status);
     const change = (p: Priority) =>
         startTransition(async () => {
@@ -246,37 +252,49 @@ export function EngineSummary({
             {c.max_mps != null && (
                 <div className="flex items-center gap-2">
                     <dt className="text-muted-foreground">
-                        {t('campaigns.engine.maxMps')}
+                        {t('campaigns.engine.cap')}
                     </dt>
-                    <dd className="tabular-nums">
-                        {formatRate(numbers, c.max_mps)}
+                    <dd className="tabular-nums" data-testid="rate-cap">
+                        {formatRate(t, numbers, c.max_mps)}
                     </dd>
                 </div>
             )}
-            <div className="flex items-center gap-2">
-                <dt className="text-muted-foreground">
-                    {t('campaigns.engine.rate')}
-                </dt>
-                <dd className="tabular-nums" data-testid="send-rate">
-                    {c.send_rate != null && c.status === 'running'
-                        ? t('campaigns.engine.ratePerSecond', {
-                              rate: formatRate(numbers, c.send_rate),
-                          })
-                        : t('campaigns.engine.unknown')}
-                </dd>
-            </div>
-            <div className="flex items-center gap-2">
-                <dt className="text-muted-foreground">
-                    {t('campaigns.engine.eta')}
-                </dt>
-                <dd className="tabular-nums" data-testid="campaign-eta">
-                    {c.eta_seconds != null
-                        ? t('campaigns.engine.etaValue', {
-                              value: formatDuration(t, c.eta_seconds),
-                          })
-                        : t('campaigns.engine.unknown')}
-                </dd>
-            </div>
+            {!planned && (
+                <>
+                    <div className="flex items-center gap-2">
+                        <dt className="text-muted-foreground">
+                            {t('campaigns.engine.rate')}
+                        </dt>
+                        <dd className="tabular-nums" data-testid="send-rate">
+                            {c.send_rate != null && c.status === 'running'
+                                ? formatRate(t, numbers, c.send_rate)
+                                : t('campaigns.engine.unknown')}
+                        </dd>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <dt className="text-muted-foreground">
+                            {t('campaigns.engine.eta')}
+                        </dt>
+                        <dd className="tabular-nums" data-testid="campaign-eta">
+                            {c.eta_seconds != null
+                                ? t('campaigns.engine.etaValue', {
+                                      value: formatDuration(t, c.eta_seconds),
+                                  })
+                                : t('campaigns.engine.unknown')}
+                            {(c.counts?.recipients_retry ?? 0) > 0 && (
+                                <span
+                                    className="ml-1 text-muted-foreground"
+                                    data-testid="campaign-retry"
+                                >
+                                    {t('campaigns.engine.retryLater', {
+                                        count: c.counts?.recipients_retry ?? 0,
+                                    })}
+                                </span>
+                            )}
+                        </dd>
+                    </div>
+                </>
+            )}
         </dl>
     );
 }
@@ -447,9 +465,7 @@ export function ResumeDialog({
                                     {t('campaigns.engine.preview.share')}
                                 </dt>
                                 <dd className="text-right tabular-nums">
-                                    {t('campaigns.engine.ratePerSecond', {
-                                        rate: formatRate(numbers, p.share_mps),
-                                    })}
+                                    {formatRate(t, numbers, p.share_mps)}
                                 </dd>
                                 <dt className="text-muted-foreground">
                                     {t('campaigns.engine.preview.estimate')}
@@ -538,7 +554,7 @@ export function ResumeDialog({
                                 id="rs-maxmps"
                                 min={0}
                                 max={1000}
-                                step={0.1}
+                                step={0.01}
                                 allowEmpty
                                 placeholder={t('campaigns.engine.noCap')}
                                 value={maxMps}
@@ -546,6 +562,9 @@ export function ResumeDialog({
                                     setMaxMps(v === 0 ? null : v)
                                 }
                             />
+                            <FieldDescription>
+                                {t('campaigns.engine.maxMpsHint')}
+                            </FieldDescription>
                         </Field>
                     </div>
                     <div className="flex items-center gap-2">
@@ -601,12 +620,13 @@ export function ResumeDialog({
 const SETTINGS = {
     name: 'campaigns.wizard.name',
     priority: 'campaigns.engine.priority',
-    max_mps: 'campaigns.engine.maxMps',
+    max_mps: 'campaigns.engine.cap',
 } as const;
 
 /** What was changed while paused: "Priority: Low → High". */
 function describeChanges(
     t: Translate,
+    numbers: Numbers,
     changes: Record<string, unknown> | null | undefined,
 ) {
     if (!changes) return '';
@@ -615,7 +635,9 @@ function describeChanges(
             ? '—'
             : k === 'priority'
               ? priorityLabel(t, String(v))
-              : String(v);
+              : k === 'max_mps' && typeof v === 'number'
+                ? formatRate(t, numbers, v)
+                : String(v);
     return Object.entries(changes)
         .map(([k, v]) => {
             const label =
@@ -630,7 +652,8 @@ function describeChanges(
 /** Every pause with the counts at that moment. */
 export function PauseHistory({ pauses }: { pauses: CampaignPause[] }) {
     const t = useT();
-    const { number: fmt } = useNumbers();
+    const numbers = useNumbers();
+    const { number: fmt } = numbers;
     const formatDateTime = useFormatDateTime();
     return (
         <section className="space-y-3" aria-labelledby="pause-history">
@@ -663,7 +686,8 @@ export function PauseHistory({ pauses }: { pauses: CampaignPause[] }) {
                         id: 'reason',
                         header: t('campaigns.engine.reason'),
                         sortValue: (p) => p.reason,
-                        cell: (p) => pauseReasonLabel(t, p.reason),
+                        cell: (p) =>
+                            pauseReasonLabel(t, p.reason, p.paused_by_name),
                     },
                     {
                         id: 'snapshot',
@@ -698,7 +722,16 @@ export function PauseHistory({ pauses }: { pauses: CampaignPause[] }) {
                         sortValue: (p) => p.resumed_at ?? null,
                         cell: (p) =>
                             p.resumed_at ? (
-                                formatDateTime(p.resumed_at)
+                                <>
+                                    {formatDateTime(p.resumed_at)}
+                                    {p.resumed_by_name && (
+                                        <span className="block text-xs text-muted-foreground">
+                                            {t('campaigns.dashboard.byPerson', {
+                                                name: p.resumed_by_name,
+                                            })}
+                                        </span>
+                                    )}
+                                </>
                             ) : (
                                 <span className="text-muted-foreground">
                                     {t('campaigns.engine.stillPaused')}
@@ -710,7 +743,7 @@ export function PauseHistory({ pauses }: { pauses: CampaignPause[] }) {
                         header: t('campaigns.engine.changes'),
                         cell: (p) => (
                             <span className="text-xs break-words">
-                                {describeChanges(t, p.changes) || '—'}
+                                {describeChanges(t, numbers, p.changes) || '—'}
                             </span>
                         ),
                     },

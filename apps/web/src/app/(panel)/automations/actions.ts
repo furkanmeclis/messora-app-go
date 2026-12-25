@@ -57,7 +57,8 @@ export async function updateAutomationAction(
             ).data,
         t('automations.toast.saved'),
     );
-    revalidatePath('/automations', 'layout');
+    // A refused save must not load the newer flow over what was typed.
+    if (res.ok) revalidatePath('/automations', 'layout');
     return res;
 }
 

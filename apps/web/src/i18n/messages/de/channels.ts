@@ -194,7 +194,7 @@ const channels: Messages['channels'] = {
         title: 'Sendekapazität pro Nummer',
         description:
             'Nummern mit sendenden oder wartenden Kampagnen: die aktuelle Rate gegenüber der Obergrenze von Meta, der Anteil für Kampagnen und das Nachrichtenlimit.',
-        line: '{rate} von {ceiling} Nachr./s · Kampagnen erhalten {capacity}/s',
+        line: '{rate} von {ceiling} Nachr./s · Kampagnen erhalten {capacity}',
         limit: 'Nachrichtenlimit {used}/{limit} in 24 Std.',
         noLimit: 'Kein Nachrichtenlimit',
     },

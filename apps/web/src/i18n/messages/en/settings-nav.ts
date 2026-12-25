@@ -139,7 +139,7 @@ const settingsNav = {
     },
     unsavedTitle: 'Leave without saving?',
     unsavedBody: 'Changes on this page are not saved yet.',
-    leave: 'Leave',
-    stay: 'Stay on the page',
+    leave: 'Leave without saving',
+    stay: 'Stay on this page',
 };
 export default settingsNav;

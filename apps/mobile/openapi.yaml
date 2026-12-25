@@ -2117,6 +2117,15 @@ components:
             contacts:
               format: int64
               type: integer
+            marketing_reachable:
+              description: Contacts that may get marketing messages.
+              format: int64
+              type: integer
+            marketing_refused:
+              description: Contacts that refused marketing, stopped it in WhatsApp
+                or opted out.
+              format: int64
+              type: integer
             new_30d:
               description: Joined in the last 30 days.
               format: int64
@@ -2488,6 +2497,10 @@ components:
           type:
             - string
             - "null"
+        contact_name:
+          description: The contact's saved name, else the WhatsApp profile name; left
+            out when there is neither.
+          type: string
         created_at:
           format: date-time
           type: string
@@ -2540,6 +2553,10 @@ components:
           items:
             $ref: '#/components/schemas/AutomationRunStep'
           type: array
+        undelivered:
+          description: A message of the run did not reach the customer (failed or
+            withheld), whatever the run's status.
+          type: boolean
         updated_at:
           format: date-time
           type: string
@@ -2579,6 +2596,27 @@ components:
         - data
         - meta
       type: object
+    AutomationRunMessage:
+      description: How the message a step sent stands now. The step itself is done
+        once the message is queued; WhatsApp may still refuse it later.
+      properties:
+        error_code:
+          type:
+            - string
+            - "null"
+        error_title:
+          type:
+            - string
+            - "null"
+        status:
+          description: 'As Message.status: failed and skipped messages never reached
+            the customer.'
+          type: string
+      required:
+        - status
+        - error_code
+        - error_title
+      type: object
     AutomationRunResponse:
       properties:
         data:
@@ -2599,6 +2637,11 @@ components:
         detail:
           additionalProperties: true
           type: object
+        message:
+          $ref: '#/components/schemas/AutomationRunMessage'
+        message_text:
+          description: The text of the message the step sent.
+          type: string
         outcome:
           description: 'retrying: the attempt failed and the step runs again after
             detail.retry_in_seconds.'
@@ -2654,7 +2697,11 @@ components:
         See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody
         outside the conversation''s department fails with assignee_not_in_department
         and changes nothing; conditions can test conversation.department (equals /
-        not_equals a department code).'
+        not_equals a department code) and message.outside_hours (is_true / is_false):
+        whether the customer''s message came outside the working hours given in value,
+        a JSON object of days (mon … sun), each a list of up to 3 {start, end} times
+        as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace''s
+        time zone; days left out are closed.'
       properties:
         id:
           description: 'Stable id of the step (unique within the automation; "trigger"
@@ -3520,6 +3567,9 @@ components:
           type:
             - string
             - "null"
+        actor_name:
+          description: Name of actor_id; absent when unknown.
+          type: string
         created_at:
           format: date-time
           type: string
@@ -4526,6 +4576,10 @@ components:
           type:
             - string
             - "null"
+        paused_by_name:
+          description: Name of paused_by; absent when nobody paused it by hand or
+            the person is gone.
+          type: string
         reason:
           description: manual, system, messaging_limit, contact_limit, offer_expired,
             iys_unavailable, or a later automatic reason (license_restricted on pauses
@@ -4546,6 +4600,9 @@ components:
           type:
             - string
             - "null"
+        resumed_by_name:
+          description: Name of resumed_by; absent when unknown.
+          type: string
         snapshot:
           additionalProperties:
             format: int64
@@ -6159,6 +6216,14 @@ components:
             - opt_in
             - delete
           type: string
+        category:
+          description: 'For opt_in and opt_out: the messages the consent is for; all
+            when left out.'
+          enum:
+            - marketing
+            - service
+            - all
+          type: string
         exclude_ids:
           items:
             format: uuid
@@ -6176,6 +6241,11 @@ components:
             type: string
           maxItems: 1000
           type: array
+        note:
+          description: 'For opt_in and opt_out: the reason, kept in each contact''s
+            consent history.'
+          maxLength: 500
+          type: string
         tag_id:
           format: uuid
           type: string
@@ -6208,6 +6278,28 @@ components:
           type: integer
         matched:
           description: Contacts selected.
+          format: int64
+          type: integer
+        skipped_contacts:
+          description: 'opt_in only: those contacts by name, at most 100 (needs contacts.read).'
+          items:
+            properties:
+              id:
+                format: uuid
+                type: string
+              name:
+                description: Saved name, WhatsApp profile name or phone number; may
+                  be empty.
+                type: string
+            required:
+              - id
+              - name
+            type: object
+          maxItems: 100
+          type: array
+        skipped_opted_out:
+          description: 'opt_in only: contacts left as they are because they refused
+            messages.'
           format: int64
           type: integer
       required:
@@ -6340,6 +6432,10 @@ components:
         group_id:
           format: uuid
           type: string
+        import_id:
+          description: Only the contacts this import added.
+          format: uuid
+          type: string
         marketing_consent:
           $ref: '#/components/schemas/ConsentStatus'
         opted_out:
@@ -6459,6 +6555,9 @@ components:
             - string
             - "null"
         has_error_report:
+          type: boolean
+        has_skipped_report:
+          description: Skipped rows can be downloaded with their reasons.
           type: boolean
         headers:
           items:
@@ -6688,6 +6787,7 @@ components:
           verified_name: Messora Demo
         status: open
         unread_count: 2
+        waiting_since: "2026-11-25T08:41:00Z"
         window_expires_at: "2026-11-26T08:41:00Z"
         window_open: true
       properties:
@@ -6797,6 +6897,13 @@ components:
         unread_count:
           format: int32
           type: integer
+        waiting_since:
+          description: When the customer's first unanswered message came in; null
+            when the last message is ours or the conversation is closed.
+          format: date-time
+          type:
+            - string
+            - "null"
         window_expires_at:
           format: date-time
           type:
@@ -7214,12 +7321,22 @@ components:
       type: object
     ConversationLastMessage:
       properties:
+        author:
+          $ref: '#/components/schemas/UserRef'
         body:
           type: string
         direction:
           enum:
             - inbound
             - outbound
+          type: string
+        sent_by:
+          description: Who sent it, as in Message.sent_by.
+          type:
+            - string
+            - "null"
+        source:
+          description: What created an outbound message, as in Message.source.
           type: string
         status:
           type: string
@@ -10133,6 +10250,11 @@ components:
           type:
             - string
             - "null"
+        author:
+          $ref: '#/components/schemas/UserRef'
+          description: The person of the workspace who wrote an outbound message,
+            in the conversation's history; absent when a campaign, an automation,
+            the AI, an API key or the phone sent it.
         body:
           type: string
         created_at:
@@ -14137,13 +14259,12 @@ components:
             on; with conversations.read_all.
         campaign_read_rate:
           $ref: '#/components/schemas/OpsMetric'
-          description: Share of campaign messages sent in the period that were read,
-            in basis points (0–10000). Left out, with campaign_sent, when no campaign
-            message was sent in either period. With campaigns.read.
+          description: Share of the delivered campaign messages of the period that
+            were read, in basis points (0–10000). Left out, with campaign_sent, when
+            no campaign message was sent in either period. With campaigns.read.
         campaign_sent:
           $ref: '#/components/schemas/OpsMetric'
-          description: Campaign messages sent in the period (the base of the read
-            rate). With campaigns.read.
+          description: Campaign messages sent in the period . With campaigns.read.
         closed:
           $ref: '#/components/schemas/OpsMetric'
           description: Conversations closed in the period. With conversations.read_all.
@@ -15168,7 +15289,8 @@ components:
         updated_at: "2026-12-13T10:00:00Z"
       properties:
         body:
-          description: The reply text; may hold {{contact.name}} and {{agent.name}}.
+          description: The reply text; may hold {{contact.name}} and {{agent.name}}
+            (other placeholders are refused).
           type: string
         created_at:
           format: date-time
@@ -16496,12 +16618,19 @@ components:
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone,
         email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from
         a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from),
-        tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with,
-        in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days,
-        is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id
-        eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group
-        in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none"
-        take a list; is_set, is_not_set, is_true and is_false take no value.'
+        tag, group, marketing_consent, service_consent (a contact opted out of everything
+        counts as opted_out in both) and attr:<key> (a custom attribute, a text field;
+        key up to 60 characters). Operators: text fields eq, neq, contains, not_contains,
+        starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days,
+        older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false;
+        ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag
+        names), is_set, is_not_set (any tag at all); group in_group, not_in_group
+        (a group id); marketing_consent and service_consent allowed, not_allowed (whether
+        the person may get such messages; for marketing a stop in WhatsApp counts
+        too), eq, neq, in, not_in (consent statuses). "in", "not_in", "has_any" and
+        "has_none" take a list; is_set, is_not_set, is_true, is_false, allowed and
+        not_allowed take no value. Text and tag names match without regard to upper
+        and lower case or accents.'
       type: object
     SegmentInput:
       additionalProperties: false
@@ -19088,6 +19217,15 @@ components:
       properties:
         active:
           type: boolean
+        base_description:
+          description: The description the change was made to; as base_name.
+          maxLength: 500
+          type: string
+        base_name:
+          description: The name the change was made to. When it is another one by
+            now, nothing is changed and the answer is 409 AUTOMATION_CHANGED.
+          maxLength: 120
+          type: string
         description:
           maxLength: 500
           type: string
@@ -19107,6 +19245,13 @@ components:
           $ref: '#/components/schemas/AutomationTrigger'
         trigger_type:
           $ref: '#/components/schemas/AutomationTriggerType'
+        version:
+          description: The version these changes were made to. When the trigger or
+            steps were saved since, nothing is changed and the answer is 409 AUTOMATION_CHANGED.
+            Left out, the changes are saved in any case.
+          maximum: 2147483647
+          minimum: 1
+          type: integer
       type: object
     UpdateCampaignRequest:
       additionalProperties: false
@@ -19165,6 +19310,11 @@ components:
           type: string
         template_params:
           $ref: '#/components/schemas/CampaignParams'
+        unchanged_since:
+          description: The campaign's `updated_at` as the caller saw it. If the campaign
+            changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+          format: date-time
+          type: string
         window_size:
           maximum: 10000
           minimum: 0
@@ -19173,6 +19323,13 @@ components:
     UpdateContactRequest:
       allOf:
         - $ref: '#/components/schemas/ContactFields'
+        - properties:
+            phone:
+              description: The corrected phone number.
+              maxLength: 24
+              minLength: 7
+              type: string
+          type: object
       description: At least one field.
       example:
         attributes:
@@ -20564,7 +20721,9 @@ paths:
         - automations
       x-mobile: true
     patch:
-      description: Changing the trigger or steps cancels runs that are still in progress.
+      description: Only the fields sent are changed. Changing the trigger or steps
+        cancels runs that are still in progress. Send `version` to refuse the change
+        when somebody saved a newer flow meanwhile.
       operationId: updateAutomation
       parameters:
         - $ref: '#/components/parameters/AutomationId'
@@ -20705,6 +20864,17 @@ paths:
           name: status
           schema:
             $ref: '#/components/schemas/CampaignStatus'
+        - description: 'created (default): newest first. activity: campaigns that
+            are sending or paused first, then by when they finished, else started,
+            else were created. Keep it the same while paging.'
+          in: query
+          name: sort
+          schema:
+            default: created
+            enum:
+              - created
+              - activity
+            type: string
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -21494,12 +21664,13 @@ paths:
   /campaigns/{campaignId}/recipients/search:
     post:
       description: Statuses are combined with OR (sent, delivered, read, failed, pending,
-        unknown, blocked, cancelled, rejected, replied, positive, negative, neutral,
-        opted_out and every unreached class); the other filters with AND. Offset paging
-        (`offset`, `limit` up to 200, default 50) with the matching total in meta.total;
-        `sort` is created (default, newest first), name, phone, sent_at, delivered_at,
-        read_at, replied_at or cost, a leading - sorting descending. An unknown status
-        or sort key answers 422.
+        unknown, blocked, cancelled, rejected, replied, read_no_reply (read, but no
+        answer and no opt-out), positive, negative, neutral, opted_out and every unreached
+        class); the other filters with AND. Offset paging (`offset`, `limit` up to
+        200, default 50) with the matching total in meta.total; `sort` is created
+        (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at
+        or cost, a leading - sorting descending. An unknown status or sort key answers
+        422.
       operationId: searchCampaignRecipients
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -21703,6 +21874,12 @@ paths:
               additionalProperties: false
               properties:
                 scheduled_at:
+                  format: date-time
+                  type: string
+                unchanged_since:
+                  description: The campaign's `updated_at` as the caller saw it. If
+                    the campaign changed since, nothing happens and the answer is
+                    409 CAMPAIGN_CHANGED.
                   format: date-time
                   type: string
               type: object
@@ -22320,6 +22497,29 @@ paths:
           name: ai_profile
           schema:
             type: boolean
+        - description: Only the contacts this import added.
+          in: query
+          name: import_id
+          schema:
+            format: uuid
+            type: string
+        - description: 'A file for people: headers and values in this language, dates
+            in the member''s time zone (date cells in a workbook), and further columns
+            for the source, the groups and every custom field. CSV has a byte order
+            mark and, except in English, semicolons between the cells. Without it
+            the file has the technical field names and values. The import recognises
+            the headers of either.'
+          in: query
+          name: lang
+          schema:
+            enum:
+              - tr
+              - en
+              - de
+              - fr
+              - it
+              - es
+            type: string
         - in: query
           name: q
           schema:
@@ -22501,6 +22701,10 @@ paths:
       x-mobile: true
   /contact-imports/{importId}/errors:
     get:
+      description: The faulty rows with the file's own columns and values, a first
+        column with the line and a last column with the reason, in the language of
+        whoever started the import. The file can be corrected and imported again;
+        the two extra columns are not mapped by default.
       operationId: getContactImportErrors
       parameters:
         - $ref: '#/components/parameters/ImportId'
@@ -22554,7 +22758,8 @@ paths:
       operationId: listContacts
       parameters:
         - description: Name, phone, e-mail or WhatsApp username (with or without "@")
-            contains
+            contains; upper and lower case and accents do not matter, and a phone
+            number may be written with spaces or the national 0
           in: query
           name: q
           schema:
@@ -22600,6 +22805,12 @@ paths:
           name: ai_profile
           schema:
             type: boolean
+        - description: Only the contacts this import added.
+          in: query
+          name: import_id
+          schema:
+            format: uuid
+            type: string
         - in: query
           name: sort
           schema:
@@ -22641,9 +22852,10 @@ paths:
         - contacts
       x-mobile: true
     post:
-      description: Adds a contact by phone number (international format; it is normalised
-        to E.164). Tags given by name are created when they do not exist. A phone
-        number that already exists answers 409.
+      description: 'Adds a contact by phone number. The number is normalised to E.164:
+        write it in international format, or as it is dialled in the workspace''s
+        country. Tags given by name are created when they do not exist. A phone number
+        that already exists answers 409.'
       operationId: createContact
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -22747,7 +22959,9 @@ paths:
       x-mobile: true
     patch:
       description: Changes the given fields only. An empty string clears an optional
-        field; `tags` and `group_ids`, when given, replace the current lists.
+        field; `tags` and `group_ids`, when given, replace the current lists. A new
+        `phone` corrects the number and keeps consent and history; a number another
+        contact has answers 409 `CONTACT_EXISTS`.
       operationId: updateContact
       parameters:
         - $ref: '#/components/parameters/ContactId'
@@ -22770,6 +22984,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         "404":
           $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
         "422":
           $ref: '#/components/responses/ValidationFailed'
         "429":
@@ -23067,9 +23283,11 @@ paths:
       x-mobile: true
   /contacts/bulk:
     post:
-      description: Targets either the given ids or every contact matching a filter
+      description: 'Targets either the given ids or every contact matching a filter
         (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent
-        actions need contacts.update; delete needs contacts.delete.
+        actions need contacts.update; delete needs contacts.delete. `opt_in` never
+        overrides a refusal: contacts that opted out (or asked to) of a category,
+        or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.'
       operationId: bulkContacts
       requestBody:
         content:
@@ -23109,9 +23327,11 @@ paths:
       x-mobile: true
   /conversations:
     get:
-      description: Conversations the caller may see, most recent activity first. Filter
-        by status, assignee (`me`, `unassigned` or a user ID), unread, phone number,
-        contact, service window or a contact search. Paged with `cursor`.
+      description: 'Conversations the caller may see, most recent activity first.
+        Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone
+        number, contact, service window or a contact search. A thread that only holds
+        campaign messages is listed once the customer answers; `q`, `contact_id` and
+        `window: closed` find it before that. Paged with `cursor`.'
       operationId: listConversations
       parameters:
         - in: query
@@ -23130,6 +23350,13 @@ paths:
         - description: Only conversations with unread customer messages.
           in: query
           name: unread
+          schema:
+            type: boolean
+        - description: Only open conversations waiting for an answer (the last message
+            is the customer's), the longest wait first instead of the most recent
+            activity.
+          in: query
+          name: waiting
           schema:
             type: boolean
         - in: query
@@ -29150,6 +29377,8 @@ paths:
         - contacts
       x-mobile: true
     post:
+      description: A name that differs from an existing tag's only in upper and lower
+        case or accents returns that tag.
       operationId: createTag
       requestBody:
         content:

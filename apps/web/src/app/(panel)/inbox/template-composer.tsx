@@ -19,6 +19,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { goToReply } from './enter-thread';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
@@ -33,6 +34,12 @@ import {
     type SampleContact,
 } from '@/lib/templates';
 import type { CampaignParams, Template } from '@/lib/types';
+
+/** The template's own text, to tell the names apart. */
+const bodyOf = (x: Template): string =>
+    (x.components as { type?: string; text?: string }[]).find(
+        (c) => c.type?.toUpperCase() === 'BODY',
+    )?.text ?? '';
 
 /** Pick a template, then fill its values for this customer in a side panel
  * that shows the finished message. Used by the inbox and by tickets. */
@@ -104,6 +111,7 @@ export function TemplateComposer({
                 <Combobox
                     className="min-w-0 flex-1"
                     aria-label={t('inbox.reply.template')}
+                    shortcut="r"
                     value={chosen}
                     onValueChange={choose}
                     placeholder={t('inbox.reply.chooseTemplate')}
@@ -112,7 +120,8 @@ export function TemplateComposer({
                     options={templates.map((x) => ({
                         value: templateKey(x),
                         label: `${x.name} (${x.language})`,
-                        keywords: `${x.name} ${x.language} ${x.category}`,
+                        hint: bodyOf(x),
+                        keywords: `${x.name} ${x.language} ${x.category} ${bodyOf(x)}`,
                     }))}
                 />
                 {template && (
@@ -130,7 +139,8 @@ export function TemplateComposer({
                         <Button
                             size="icon"
                             variant="ghost"
-                            aria-label={t('common.close')}
+                            aria-label={t('inbox.reply.removeTemplate')}
+                            title={t('inbox.reply.removeTemplate')}
                             onClick={() => choose('')}
                         >
                             <X />
@@ -140,7 +150,11 @@ export function TemplateComposer({
             </div>
             {template && shape && (
                 <Sheet open={open} onOpenChange={setOpen}>
-                    <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
+                    <SheetContent
+                        // The list, the thread and the customer.
+                        minPage={960}
+                        className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl"
+                    >
                         <SheetHeader className="border-b pr-12">
                             <SheetTitle className="break-all">
                                 {template.name}
@@ -212,7 +226,11 @@ export function TemplateComposer({
                                                 shape,
                                             ),
                                         },
-                                        () => choose(''),
+                                        () => {
+                                            choose('');
+                                            // Once the panel is gone.
+                                            setTimeout(goToReply, 50);
+                                        },
                                     );
                                 }}
                             >

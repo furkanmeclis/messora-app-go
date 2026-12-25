@@ -7,6 +7,7 @@ const search: Messages['search'] = {
         'Il record non è stato trovato. Potrebbe essere stato eliminato oppure non ha l’autorizzazione per vederlo.',
     sections: {
         recent: 'Ricerche recenti',
+        best: 'Miglior risultato',
         contacts: 'Contatti',
         conversations: 'Conversazioni',
         messages: 'Messaggi',
@@ -59,6 +60,7 @@ const search: Messages['search'] = {
         language: 'lingua locale language',
         logout: 'esci disconnetti logout sign out exit',
         settingsPages: {
+            'quick-replies': 'risposta pronta risposta salvata scorciatoia',
             privacy:
                 'richiesta dati esportare esporta anonimizzare eliminare cancellare dati personali gdpr kvkk scaricare privacy',
             referrals:

@@ -120,10 +120,16 @@ const consent: Messages['consent'] = {
             'Ein Kunde, der Marketing in WhatsApp gestoppt hat, oder eine Nummer, an die Meta nicht zustellen kann, bleibt unabhängig von der Auswahl hier gesperrt.',
         save: 'Speichern',
         saved: 'Einwilligung aktualisiert.',
+        permission: 'Wie wurde die Erlaubnis gegeben?',
+        permissionPlaceholder: 'z. B. Hat im Geschäft um Angebote gebeten',
+        permissionRequired:
+            'Diese Person hatte Nachrichten abgelehnt. Schreiben Sie, wie sie jetzt die Erlaubnis gegeben hat.',
     },
     history: {
         title: 'Einwilligungsverlauf',
         empty: 'Noch keine Einwilligungsänderungen.',
+        emptyRecorded:
+            'Zum aktuellen Status gibt es keinen Verlaufseintrag; der Kontakt wurde zum Beispiel möglicherweise von einem Telefon übernommen.',
         loadFailed: 'Der Einwilligungsverlauf konnte nicht geladen werden.',
         by: 'von {name}',
         automatic: 'automatisch',
@@ -151,17 +157,17 @@ const consent: Messages['consent'] = {
         hard: 'Immer gesperrt',
         category: {
             marketing:
-                'Dies ist eine Marketing-Vorlage: Sie erfordert eine Marketing-Einwilligung.',
+                'Dies ist eine Marketing-Vorlage: Wer Marketing abgelehnt hat, erhält sie nicht.',
             utility:
-                'Dies ist eine Utility-Vorlage: Sie erfordert eine Service-Einwilligung, keine Marketing-Einwilligung.',
+                'Dies ist eine Utility-Vorlage: Wer Servicenachrichten abgelehnt hat, erhält sie nicht; die Marketing-Einwilligung spielt keine Rolle.',
             authentication:
-                'Dies ist eine Authentifizierungsvorlage: Sie erfordert eine Service-Einwilligung, keine Marketing-Einwilligung.',
+                'Dies ist eine Authentifizierungsvorlage: Wer Servicenachrichten abgelehnt hat, erhält sie nicht; die Marketing-Einwilligung spielt keine Rolle.',
         },
         hardNote:
             'An abgemeldete Kontakte, Kunden, die Ihr Marketing in WhatsApp gestoppt haben, und nicht zustellbare Nummern kann nie gesendet werden: Keine Einstellung, kein API-Aufruf und keine Automatisierung hebt das auf.',
         unknownPolicy: {
-            allow: 'Ihr Unternehmen sendet Marketing an Kontakte ohne erfasste Einwilligung, mit einer Warnung.',
-            block: 'Ihr Unternehmen sendet kein Marketing an Kontakte ohne erfasste Einwilligung.',
+            allow: 'Personen ohne erfasste Einwilligung erhalten sie ebenfalls; sie haben nicht abgelehnt.',
+            block: 'Ihre Einwilligungseinstellungen lassen Personen ohne erfasste Einwilligung aus.',
         },
         changePolicy: 'In den Einwilligungseinstellungen ändern',
         newContacts:
@@ -170,8 +176,6 @@ const consent: Messages['consent'] = {
             'Diese Kampagne überschreitet das Kontaktlimit Ihres Tarifs: Das Limit ist {limit}, belegt sind {used}, neu wären {n}. Verkleinern Sie die Zielgruppe oder wechseln Sie in einen höheren Tarif, um sie zu starten.',
         noneEligible:
             'Niemand in dieser Zielgruppe kann diese Vorlage erhalten.',
-        confirmEligible:
-            '{n} Kontakt erhält „{template}“ sofort. |{n} Kontakte erhalten „{template}“ sofort. ',
     },
     settings: {
         tab: 'Abonnement & Einwilligung',
@@ -233,15 +237,11 @@ const consent: Messages['consent'] = {
         optOutRequested: 'Ein Kunde möchte keine Nachrichten mehr erhalten.',
         open: 'Unterhaltung öffnen',
     },
-    failureClasses: {
-        rejected_by_meta: 'Von Meta abgelehnt',
-        temporary: 'Vorübergehender Fehler',
-        permanent: 'Dauerhafter Fehler',
-        user_stopped_marketing: 'Kunde hat Marketing gestoppt',
-        undeliverable: 'Nicht zustellbar',
-        ecosystem_limit: 'Von Meta zurückgehalten',
-        blocked_by_consent: 'Durch Einwilligung gesperrt',
-        cancelled: 'Abgebrochen',
+    statusHints: {
+        opt_out_requested:
+            'Hat um Abmeldung gebeten, noch nicht bestätigt. Bis dahin wird kein Marketing gesendet.',
+        opted_out:
+            'Endgültig: Nachrichten dieser Kategorie werden nicht gesendet.',
     },
 };
 

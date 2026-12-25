@@ -152,13 +152,13 @@ func conversationsToAPI(c Conversations) *api.OpsConversations {
 	}
 	for i, u := range c.Unassigned {
 		out.Unassigned[i] = api.OpsWaitingConversation{ConversationId: u.ID, ContactId: u.ContactID, ContactName: u.ContactName,
-			PhoneE164: u.PhoneE164, WaUsername: &u.WaUsername, WaitingSince: at(u.LastInboundAt), UnreadCount: int(u.UnreadCount),
+			PhoneE164: u.PhoneE164, WaUsername: &u.WaUsername, WaitingSince: at(&u.WaitingSince), UnreadCount: int(u.UnreadCount),
 			OwnerType: api.OpsWaitingConversationOwnerType(u.OwnerType)}
 		out.UnassignedTotal = u.Total
 	}
 	for i, u := range c.WaitingReply {
 		out.WaitingReply[i] = api.OpsWaitingConversation{ConversationId: u.ID, ContactId: u.ContactID, ContactName: u.ContactName,
-			PhoneE164: u.PhoneE164, WaUsername: &u.WaUsername, WaitingSince: at(u.LastInboundAt), UnreadCount: int(u.UnreadCount),
+			PhoneE164: u.PhoneE164, WaUsername: &u.WaUsername, WaitingSince: at(&u.WaitingSince), UnreadCount: int(u.UnreadCount),
 			OwnerType: api.OpsWaitingConversationOwnerType(u.OwnerType), AssigneeId: u.AssigneeID, AssigneeName: u.AssigneeName}
 		out.WaitingReplyTotal = u.Total
 	}

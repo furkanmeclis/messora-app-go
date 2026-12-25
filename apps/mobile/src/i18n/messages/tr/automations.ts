@@ -146,6 +146,7 @@ const automations: Messages['automations'] = {
     conditionFields: {
         message_body: 'Mesaj metni',
         message_type: 'Mesaj türü',
+        message_outside_hours: 'Mesajın geldiği saat',
         contact_name: 'Kişi adı',
         contact_email: 'Kişi e-postası',
         contact_phone: 'Kişi telefonu',
@@ -174,6 +175,8 @@ const automations: Messages['automations'] = {
         is_not_set: 'boş',
         is_true: 'doğru',
         is_false: 'yanlış',
+        outside_hours: 'çalışma saatleri dışında',
+        inside_hours: 'çalışma saatleri içinde',
         has_tag: 'etiketine sahip',
         not_has_tag: 'etiketine sahip değil',
     },

@@ -18,6 +18,7 @@ export type BreakdownBucket = Schemas['CampaignBreakdownBucket'];
 export type RecipientRow = Schemas['CampaignRecipientRow'];
 export type RecipientFilter = Schemas['CampaignRecipientFilter'];
 export type CampaignExport = Schemas['CampaignExport'];
+export type CampaignFailure = Schemas['CampaignFailure'];
 
 function checkFilter(f?: RecipientFilter) {
     if (!f) return;
@@ -90,6 +91,17 @@ export async function searchRecipientsAction(
         );
         return { rows: r.data, total: r.total ?? r.data.length };
     });
+}
+
+/** Why the campaign's messages failed, the most frequent reason first. */
+export async function listFailuresAction(
+    id: string,
+): Promise<ActionResult<CampaignFailure[]>> {
+    check(id);
+    return runAction(
+        async () =>
+            (await api<CampaignFailure[]>(`/campaigns/${id}/failures`)).data,
+    );
 }
 
 export async function bulkRecipientsAction(

@@ -268,7 +268,7 @@ SELECT m.user_id, coalesce(ms.status, 'offline')::text AS status,
     (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id
         AND c.status = 'open')::bigint AS open_count,
     (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id
-        AND c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at)::bigint AS busy_count
+        AND c.status = 'open' AND c.waiting_since IS NOT NULL)::bigint AS busy_count
 FROM department_members m LEFT JOIN member_status ms ON ms.user_id = m.user_id
 WHERE m.department_id = @department_id
 ORDER BY m.user_id;

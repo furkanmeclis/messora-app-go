@@ -19,6 +19,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Trop de tentatives échouées. Réessayez plus tard.',
     API_KEY_INVALID: 'La clé API n’est pas valide.',
     CAMPAIGN_ACTIVE: 'La campagne est en cours. Mettez-la d’abord en pause.',
+    CAMPAIGN_CHANGED:
+        'Quelqu’un d’autre a modifié cette campagne pendant que vous la consultiez. Rechargez la page et vérifiez-la ; rien n’a été envoyé.',
     CAMPAIGN_STARTED: 'La campagne a déjà démarré.',
     CAPTCHA_FAILED:
         'Impossible de vérifier que vous êtes un humain. Veuillez réessayer.',
@@ -92,6 +94,17 @@ const errors: Messages['errors'] = {
         'Ce compte est déjà administrateur de la plateforme.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Aucun compte n’utilise cette adresse. La personne s’inscrit d’abord, puis vous l’ajoutez ici.',
+    CONTACT_OPTED_OUT:
+        'Cette personne ne souhaite plus recevoir ce type de message ; l’envoi est impossible.',
+    MARKETING_STOPPED:
+        'Le client a arrêté vos messages marketing dans WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta n’a pas pu remettre de message à ce numéro. Rien n’est envoyé tant que le client n’a pas réécrit.',
+    OPT_OUT_REQUESTED:
+        'Le client a demandé à ne plus recevoir de messages. Confirmez ou annulez d’abord cette demande.',
+    CONSENT_UNKNOWN:
+        'Vos réglages de consentement bloquent le marketing vers les contacts dont le consentement est inconnu.',
+    BLOCKED_BY_CONSENT: 'Le consentement du contact ne permet pas cet envoi.',
     RATE_LIMITED: 'Trop de requêtes. Patientez un instant et réessayez.',
     RECIPIENT_OPTED_OUT:
         'Le destinataire s’est désinscrit des messages de ce client.',
@@ -463,5 +476,7 @@ const errors: Messages['errors'] = {
         'Choisissez d’abord votre intégrateur İYS et saisissez ses identifiants.',
     IYS_NOT_EXEMPT: 'Cette entreprise n’est pas exemptée de l’obligation İYS.',
     IYS_REPORT_STATE: 'Cette déclaration İYS ne peut plus être modifiée.',
+    AUTOMATION_CHANGED:
+        'Cette automatisation a été modifiée par quelqu’un d’autre ou dans un autre onglet pendant votre travail. Vos modifications n’ont pas été enregistrées ; rechargez la page et refaites-les.',
 };
 export default errors;

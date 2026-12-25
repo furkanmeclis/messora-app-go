@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
     AlertCircle,
     ArrowLeft,
@@ -13,7 +14,6 @@ import {
     PanelRight,
     RotateCcw,
     Ticket as TicketIcon,
-    UserRound,
 } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -38,7 +38,9 @@ import {
     takeOverAction,
 } from './actions';
 import { ContactAvatar } from './contact-avatar';
+import { useInboxDepartments } from './departments-context';
 import { aiDetail } from './inbox-ai';
+import type { Assignee } from './page';
 import { SLABadge } from './sla-badge';
 import { TransferButton } from './transfer-sheet';
 
@@ -52,6 +54,7 @@ export function ConversationHeader({
     openTickets,
     me,
     users,
+    readAll,
     canReply,
     canAssign,
     backHref,
@@ -64,7 +67,9 @@ export function ConversationHeader({
     /** Tickets not closed yet; null without the tickets extension. */
     openTickets: number | null;
     me: string;
-    users: { id: string; name: string }[];
+    users: Assignee[];
+    /** Still sees the conversation once it is someone else's. */
+    readAll: boolean;
     canReply: boolean;
     canAssign: boolean;
     backHref: string;
@@ -78,6 +83,23 @@ export function ConversationHeader({
     const name = contactLabel(t, c.contact);
     const address = contactAddress(c.contact) || t('contacts.whatsappUser');
     const open = c.status === 'open';
+    const router = useRouter();
+    const departments = useInboxDepartments();
+    const assign = (to: string | null) =>
+        start(async () => {
+            const r = await assignAction(
+                c.id,
+                to,
+                to && to !== me
+                    ? users.find((u) => u.id === to)?.name
+                    : undefined,
+            );
+            // It is out of sight now: back to the list instead of an empty
+            // "not found".
+            if (notify(r) && to && to !== me && !readAll)
+                router.replace(backHref);
+        });
+    const mine = c.assignee?.id === me;
     return (
         <header className="border-b">
             <div className="flex items-center gap-3 px-3 pt-3 pb-2 sm:px-4">
@@ -132,6 +154,13 @@ export function ConversationHeader({
                     <Button
                         variant={open ? 'outline' : 'default'}
                         size="sm"
+                        data-shortcut="e"
+                        data-shortcut-label={t(
+                            open
+                                ? 'inbox.thread.closeLabel'
+                                : 'inbox.thread.reopen',
+                        )}
+                        title={open ? t('inbox.thread.closeLabel') : undefined}
                         disabled={pending}
                         onClick={() =>
                             start(async () => {
@@ -162,26 +191,48 @@ export function ConversationHeader({
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-2.5 sm:px-4">
                 <OwnerPicker c={c} canReply={canReply} />
+                {canAssign &&
+                    open &&
+                    !c.assignee &&
+                    c.owner_type !== 'ai' &&
+                    !c.pending_handoff_id && (
+                        <Button
+                            size="sm"
+                            disabled={pending}
+                            onClick={() => assign(me)}
+                            data-shortcut="a"
+                            data-testid="assign-me"
+                        >
+                            <Hand /> {t('inbox.thread.takeIt')}
+                        </Button>
+                    )}
                 {canAssign && (
                     <Combobox
-                        className="h-8 w-auto max-w-32 sm:max-w-44"
-                        aria-label={t('inbox.filters.assignee')}
+                        className="h-8 w-auto max-w-40 sm:max-w-52"
+                        aria-label={t(
+                            mine
+                                ? 'inbox.thread.handOver'
+                                : 'inbox.filters.assignee',
+                        )}
                         value={c.assignee?.id ?? NOBODY}
                         disabled={pending}
                         onValueChange={(v) => {
                             if (v === (c.assignee?.id ?? NOBODY)) return;
-                            start(async () => {
-                                notify(
-                                    await assignAction(
-                                        c.id,
-                                        v === NOBODY ? null : v,
-                                    ),
-                                );
-                            });
+                            assign(v === NOBODY ? null : v);
                         }}
                         options={assignees(c, me, users, {
                             nobody: t('inbox.filters.unassigned'),
                             me: t('inbox.thread.me'),
+                            hint: (u) =>
+                                [
+                                    departments &&
+                                        t(`departments.status.${u.status}`),
+                                    t('inbox.thread.openChats', {
+                                        count: u.open,
+                                    }),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · '),
                         })}
                     />
                 )}
@@ -238,17 +289,21 @@ export function ConversationHeader({
 function assignees(
     c: Conversation,
     me: string,
-    users: { id: string; name: string }[],
-    text: { nobody: string; me: string },
+    users: Assignee[],
+    text: { nobody: string; me: string; hint: (u: Assignee) => string },
 ) {
-    const all = new Map([
-        [NOBODY, text.nobody],
-        [me, text.me],
+    const all = new Map<string, { label: string; hint?: string }>([
+        [NOBODY, { label: text.nobody }],
+        [me, { label: text.me }],
     ]);
-    for (const u of users) if (!all.has(u.id)) all.set(u.id, u.name);
+    for (const u of users)
+        all.set(u.id, {
+            label: u.id === me ? text.me : u.name,
+            hint: text.hint(u),
+        });
     if (c.assignee && !all.has(c.assignee.id))
-        all.set(c.assignee.id, c.assignee.name);
-    return [...all].map(([value, label]) => ({ value, label }));
+        all.set(c.assignee.id, { label: c.assignee.name });
+    return [...all].map(([value, o]) => ({ value, ...o }));
 }
 
 const MODES: ConversationAIMode[] = [
@@ -270,8 +325,12 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
     const ai = c.owner_type === 'ai';
     const badge = (
         <>
-            {ai ? <Bot className="text-violet-600" /> : <UserRound />}
-            {t(`inbox.ai.owner.${c.owner_type}`)}
+            <Bot className={ai ? 'text-violet-600' : undefined} />
+            {ai
+                ? t('inbox.ai.answers')
+                : t('inbox.ai.modeIs', {
+                      mode: t(`inbox.ai.mode.${c.ai_mode}`),
+                  })}
         </>
     );
     return (
@@ -290,7 +349,11 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
                             <ChevronDown className="opacity-60" />
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-72 space-y-3">
+                    <PopoverContent
+                        align="start"
+                        className="w-72 space-y-3"
+                        aria-label={t('inbox.ai.mode.label')}
+                    >
                         <div className="text-sm font-medium">
                             {t('inbox.ai.mode.label')}
                         </div>

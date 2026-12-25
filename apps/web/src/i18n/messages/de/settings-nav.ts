@@ -145,7 +145,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     unsavedTitle: 'Ohne Speichern verlassen?',
     unsavedBody: 'Änderungen auf dieser Seite sind noch nicht gespeichert.',
-    leave: 'Verlassen',
+    leave: 'Ohne Speichern verlassen',
     stay: 'Auf der Seite bleiben',
 };
 export default settingsNav;

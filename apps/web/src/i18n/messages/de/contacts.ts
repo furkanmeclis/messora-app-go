@@ -41,14 +41,17 @@ const contacts: Messages['contacts'] = {
         clear: 'Filter zurücksetzen',
         origin: 'Herkunft',
         aiProfile: 'Von der KI angelegt',
+        import: 'Durch einen Import hinzugefügt',
     },
     create: {
         title: 'Neuer Kontakt',
         description:
             'Tags, Gruppen und benutzerdefinierte Felder können auf der nächsten Seite hinzugefügt werden.',
         phoneHint:
-            'Wie gewohnt; für ein anderes Land mit Ländervorwahl (+43…).',
+            'Wie im Inland gewählt (0151…) oder mit Ländervorwahl (+49…).',
         submit: 'Kontakt hinzufügen',
+        exists: 'Diese Nummer ist bereits gespeichert: {name}.',
+        openExisting: 'Kontakt öffnen',
     },
     table: {
         empty: 'Noch keine Kontakte',
@@ -75,40 +78,64 @@ const contacts: Messages['contacts'] = {
         addTag: 'Tag hinzufügen',
         removeTag: 'Tag entfernen',
         tag: 'Tag',
-        tagPlaceholder: 'Tag wählen oder neuen eingeben',
         createTag: '„{name}“ erstellen',
         addToGroup: 'Zu Gruppe hinzufügen',
         removeFromGroup: 'Aus Gruppe entfernen',
         group: 'Gruppe',
-        optOut: 'Abmelden',
-        optIn: 'Anmelden',
+        optOut: 'Von allen Nachrichten abmelden',
+        optIn: 'Marketing-Einwilligung erfassen',
         delete: 'Löschen',
         more: 'Mehr',
         apply: 'Anwenden',
         deleteTitle: '{count} Kontakt löschen?|{count} Kontakte löschen?',
         deleteBody:
             'Ihre Unterhaltungen, Nachrichten und Notizen werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.',
-        optOutTitle: '{count} Kontakt abmelden?|{count} Kontakte abmelden?',
+        optOutTitle:
+            '{formatted} Kontakt von allen Nachrichten abmelden?|{formatted} Kontakte von allen Nachrichten abmelden?',
         optOutBody:
-            'Sie erhalten keine Kampagnen oder automatisierten Nachrichten mehr. Jede Änderung wird als Einwilligungsereignis erfasst.',
+            'Marketing- und Service-Nachrichten hören auf: keine Kampagnen und keine automatisierten Nachrichten mehr. Jede Änderung bleibt im Einwilligungsverlauf.',
         tagged: '{count} Kontakt mit {tag} getaggt.|{count} Kontakte mit {tag} getaggt.',
         untagged:
             '{tag} von {count} Kontakt entfernt.|{tag} von {count} Kontakten entfernt.',
         removedFromGroup:
             '{count} Kontakt aus {group} entfernt.|{count} Kontakte aus {group} entfernt.',
-        optedOut: '{count} Kontakt abgemeldet.|{count} Kontakte abgemeldet.',
-        optedIn: '{count} Kontakt angemeldet.|{count} Kontakte angemeldet.',
+        optedOut:
+            '{count} Kontakt von allen Nachrichten abgemeldet.|{count} Kontakte von allen Nachrichten abgemeldet.',
+        optedIn:
+            'Marketing-Einwilligung für {count} Kontakt erfasst.|Marketing-Einwilligung für {count} Kontakte erfasst.',
         deleted: '{count} Kontakt gelöscht.|{count} Kontakte gelöscht.',
         open: 'Öffnen',
         lastMessage: 'Letzte Nachricht',
         email: 'E-Mail',
         source: 'Quelle',
+        newTag: 'Neuer Tag',
+        newGroup: 'Neue Gruppe',
+        alreadyTagged:
+            '{count} Kontakt hatte ihn bereits.|{count} Kontakte hatten ihn bereits.',
+        keptRefusal:
+            '{count} Kontakt hatte Marketing-Nachrichten abgelehnt und blieb unverändert.|{count} Kontakte hatten Marketing-Nachrichten abgelehnt und blieben unverändert.',
+        optInTitle:
+            'Marketing-Einwilligung für {formatted} Kontakt erfassen?|Marketing-Einwilligung für {formatted} Kontakte erfassen?',
+        optInBody:
+            'Wählen Sie nur Personen, die Ihnen die Erlaubnis gegeben haben. Wer Marketing-Nachrichten abgelehnt hat, bleibt unverändert, ebenso die Service-Einwilligung.',
+        optInReason: 'Wie haben sie die Erlaubnis gegeben?',
+        optInPlaceholder: 'z. B. Haben das Feld im Bestellformular angekreuzt',
+        optInReasonMissing:
+            'Schreiben Sie, wie diese Personen die Erlaubnis gegeben haben.',
+        keptTitle: 'Unveränderte Personen',
+        keptHint:
+            'Hat jemand die Meinung geändert, ändern Sie die Einwilligung mit Begründung auf der Seite der Person.',
+        keptMore:
+            'und {formatted} weitere Person|und {formatted} weitere Personen',
+        mergeTwo: 'Zum Zusammenführen genau zwei Kontakte auswählen',
     },
     tagsInput: {
         chosen: 'Ausgewählte Tags',
         remove: 'Tag {name} entfernen',
         max: 'Höchstens {max} Tags',
-        placeholder: 'Tag eingeben und Enter drücken',
+        placeholder: 'Tag eingeben oder auswählen',
+        unknown:
+            'Diesen Tag gibt es noch nicht: {names}|Diese Tags gibt es noch nicht: {names}',
     },
     aiProfile: {
         title: 'Von der KI erfasst',
@@ -152,8 +179,6 @@ const contacts: Messages['contacts'] = {
         openConversation: 'Unterhaltung öffnen',
         formLabel: 'Kontaktdaten',
         details: 'Details',
-        detailsHint:
-            'Die Variablen 1–5 füllen Platzhalter von Vorlagen in Kampagnen.',
         profile: 'WhatsApp-Profil: {name}',
         addressBook: 'Im Adressbuch des Telefons: {name}',
         variable: 'Variable {n}',
@@ -209,13 +234,19 @@ const contacts: Messages['contacts'] = {
         deleteBody:
             'Der Kontakt, seine Notizen und sein gesamter Nachrichtenverlauf werden endgültig entfernt. Dies kann nicht rückgängig gemacht werden.',
         deleteConfirm: 'Kontakt löschen',
+        phoneTaken:
+            'Diese Nummer gehört einem anderen Kontakt. Ist es dieselbe Person, nutzen Sie „Mit anderem Kontakt zusammenführen“.',
+        variables: 'Variablen',
+        variablesHint:
+            'Eigene Angaben zur Person, z. B. ein Termin. In einer Kampagne füllen sie die Platzhalter der Vorlage, etwa {{1}}.',
+        phoneTakenBy:
+            'Diese Nummer gehört {name}. Ist es dieselbe Person, nutzen Sie „Mit anderem Kontakt zusammenführen“.',
     },
     groups: {
         metaTitle: 'Kontaktgruppen',
         description: 'Handverlesene Kontaktlisten für Kampagnen und Filter.',
         new: 'Neue Gruppe',
         edit: 'Gruppe bearbeiten',
-        editLabel: 'Gruppe {name} bearbeiten',
         dialogHint:
             'Fügen Sie Kontakte aus der Kontaktliste oder auf der Seite eines Kontakts hinzu.',
         save: 'Gruppe speichern',
@@ -228,7 +259,6 @@ const contacts: Messages['contacts'] = {
         created: 'Erstellt',
         showMembers:
             '1 Mitglied von {name}; anzeigen|{count} Mitglieder von {name}; anzeigen',
-        deleteLabel: 'Gruppe {name} löschen',
         deleteTitle: '{name} löschen?',
         deleteBody:
             'Die Gruppe wird entfernt. Ihre Kontakte bleiben erhalten, und bereits gesendete Kampagnen sind nicht betroffen.',
@@ -239,7 +269,6 @@ const contacts: Messages['contacts'] = {
             'Kennzeichnungen an Kontakten. Automatisierungen und Segmente können sie ebenfalls nutzen.',
         new: 'Neuer Tag',
         edit: 'Tag bearbeiten',
-        editLabel: 'Tag {name} bearbeiten',
         renameHint:
             'Eine Umbenennung ändert den Tag bei jedem Kontakt, der ihn hat.',
         createHint:
@@ -266,11 +295,19 @@ const contacts: Messages['contacts'] = {
             'Tags erscheinen hier, sobald Sie sie Kontakten hinzufügen, eine Datei mit Tags importieren oder einen erstellen.',
         showContacts:
             '1 Kontakt mit Tag {name}; anzeigen|{count} Kontakte mit Tag {name}; anzeigen',
-        deleteLabel: 'Tag {name} löschen',
         deleteTitle: 'Tag {name} löschen?',
         deleteBody:
             'Er wird von {formatted} Kontakt entfernt. Die Kontakte selbst bleiben erhalten.|Er wird von {formatted} Kontakten entfernt. Die Kontakte selbst bleiben erhalten.',
         deleteConfirm: 'Tag löschen',
+        mergeOffer:
+            'Den Tag {into} gibt es bereits. Sie können den {formatted} Kontakt von {name} dorthin verschieben; {name} wird gelöscht, Segmente und Automationen nutzen dann {into}. Das lässt sich nicht rückgängig machen.|Den Tag {into} gibt es bereits. Sie können die {formatted} Kontakte von {name} dorthin verschieben; {name} wird gelöscht, Segmente und Automationen nutzen dann {into}. Das lässt sich nicht rückgängig machen.',
+        merge: 'Mit {name} zusammenführen',
+        mergeWith: 'Mit anderem Tag zusammenführen',
+        mergePick: 'Tag, der bleibt',
+        mergeHint: 'Die Kontakte von {name} erhalten den gewählten Tag.',
+        mergeResult:
+            '{formatted} Kontakt von {name} erhält den Tag {into}. {name} wird gelöscht; Segmente und Automationen nutzen {into}. Das lässt sich nicht rückgängig machen.|{formatted} Kontakte von {name} erhalten den Tag {into}. {name} wird gelöscht; Segmente und Automationen nutzen {into}. Das lässt sich nicht rückgängig machen.',
+        exists: 'Den Tag „{name}“ gibt es bereits; Sie können ihn verwenden.',
     },
     segments: {
         metaTitle: 'Segment',
@@ -285,7 +322,6 @@ const contacts: Messages['contacts'] = {
         rules: 'Regeln',
         updated: 'Aktualisiert',
         show: 'Kontakte anzeigen',
-        showIn: 'Kontakte in {name} anzeigen',
         notFound: 'Segment nicht gefunden',
         back: 'Zurück zu den Segmenten',
         invalid:
@@ -293,11 +329,11 @@ const contacts: Messages['contacts'] = {
         matchNow:
             '{formatted} Kontakt passt gerade.|{formatted} Kontakte passen gerade.',
         formLabel: 'Segment',
-        field: 'Feld',
+        field: 'Feld von Regel {n}',
         condition: 'Bedingung für {field}',
         negated: 'negiert',
         negatedHint: 'Diese Regel ist negiert',
-        removeRule: 'Regel entfernen',
+        removeRule: 'Regel {n} entfernen',
         deletedGroup: 'Gelöschte Gruppe',
         days: 'Anzahl der Tage',
         date: 'Datum',
@@ -326,7 +362,7 @@ const contacts: Messages['contacts'] = {
         errRules: 'Korrigieren Sie die rot markierten Regeln.',
         errRule: 'Korrigieren Sie die rot markierte Regel.',
         rulesHint:
-            'Bis zu {rules} Regeln, bis zu {depth} Ebenen verschachtelt. Textvergleiche ignorieren Groß- und Kleinschreibung.',
+            'Bis zu {rules} Regeln, bis zu {depth} Ebenen verschachtelt. Textvergleiche ignorieren Groß- und Kleinschreibung sowie Akzente.',
         noRules: 'Noch keine Regeln.',
         maxRules: 'Dieses Segment hat die maximale Anzahl von {max} Regeln.',
         deleteLabel: 'Segment {name} löschen',
@@ -353,6 +389,8 @@ const contacts: Messages['contacts'] = {
             ad_source_id: 'Anzeigen-ID',
             tag: 'Tag',
             group: 'Gruppe',
+            marketing_consent: 'Marketing-Einwilligung',
+            service_consent: 'Service-Einwilligung',
         },
         ops: {
             text: {
@@ -383,6 +421,8 @@ const contacts: Messages['contacts'] = {
                 not_has: 'hat nicht',
                 has_any: 'hat einen von',
                 has_none: 'hat keinen von',
+                is_set: 'hat mindestens einen Tag',
+                is_not_set: 'hat gar keinen Tag',
             },
             ad: {
                 eq: 'ist',
@@ -393,6 +433,16 @@ const contacts: Messages['contacts'] = {
             group: {
                 in_group: 'ist in',
                 not_in_group: 'ist nicht in',
+            },
+            consent: {
+                allowed:
+                    'darf Nachrichten erhalten (auch ohne bekannte Einwilligung)',
+                not_allowed:
+                    'darf keine Nachrichten erhalten (abgelehnt oder nicht erreichbar)',
+                eq: 'Status ist',
+                neq: 'Status ist nicht',
+                in: 'Status ist einer von',
+                not_in: 'Status ist keiner von',
             },
         },
         problems: {
@@ -406,6 +456,8 @@ const contacts: Messages['contacts'] = {
             value: 'Geben Sie einen Wert ein.',
             tooLong: 'Bis zu {max} Zeichen.',
         },
+        rule: 'Regel {n}',
+        matchCount: '{formatted} Kontakt|{formatted} Kontakte',
     },
     imports: {
         title: 'Kontakte importieren',
@@ -425,6 +477,8 @@ const contacts: Messages['contacts'] = {
             completed: 'Abgeschlossen',
             failed: 'Fehlgeschlagen',
             cancelled: 'Abgebrochen',
+            partial: 'Teilweise fehlgeschlagen',
+            nothing: 'Nichts importiert',
         },
         uploadNetwork:
             'Der Upload ist fehlgeschlagen. Prüfen Sie Ihre Verbindung.',
@@ -436,7 +490,7 @@ const contacts: Messages['contacts'] = {
         empty: 'Die Datei ist leer.',
         step1: '1. Datei hochladen',
         step1Hint:
-            'Die erste Zeile muss Spaltennamen enthalten. Schreiben Sie Telefonnummern wie gewohnt; Nummern aus einem anderen Land brauchen die Ländervorwahl (+43…). Es wird nichts importiert, bis Sie im nächsten Schritt die Spalten wählen.',
+            'Die erste Zeile muss Spaltennamen enthalten. Telefonnummern können wie im Inland gewählt (0151…) oder mit Ländervorwahl (+49…) geschrieben sein. Es wird nichts importiert, bis Sie im nächsten Schritt die Spalten wählen.',
         formats: 'CSV oder Excel (.xlsx), bis zu 50 MB.',
         uploadProgress: 'Upload-Fortschritt',
         uploading: 'Wird hochgeladen… {loaded} von {total}',
@@ -508,26 +562,36 @@ const contacts: Messages['contacts'] = {
             failed: 'Fehlgeschlagen',
         },
         stopped: 'Der Import wurde gestoppt',
-        failures: {
-            title: 'Nicht übernommene Zeilen',
-            row: 'Zeile {line}: {reason}',
-            more: 'und {count} weitere: Alle stehen in der Datei zum Herunterladen.',
-            reasons: {
-                phoneMissing: 'keine Telefonnummer',
-                phoneInvalid: 'die Telefonnummer ist ungültig',
-                emailInvalid: 'die E-Mail-Adresse ist ungültig',
-                consentInvalid: 'die Werbeeinwilligung ist weder ja noch nein',
-                tooLong: 'eine Zelle ist zu lang',
-                encoding:
-                    'die Zeile ist nicht lesbar (Datei als UTF-8 speichern)',
-                limit: 'die Kontaktgrenze Ihres Tarifs ist erreicht',
-                other: 'die Zeile konnte nicht importiert werden',
-            },
-        },
         downloadFailed: 'Fehlgeschlagene Zeilen herunterladen',
         cancel: 'Import abbrechen',
         another: 'Weitere Datei importieren',
-        viewContacts: 'Kontakte ansehen',
+        finishedPartial: 'Import abgeschlossen, einige Zeilen fehlgeschlagen',
+        finishedNothing: 'Es wurde kein Kontakt importiert',
+        added: 'Durch diesen Import hinzugefügte Kontakte',
+        skippedHint:
+            'Zeilen werden übersprungen, wenn ihre Nummer schon gespeichert ist oder weiter oben in der Datei steht. Die gespeicherten Kontakte blieben unverändert.',
+        whyFailed: 'Warum Zeilen fehlgeschlagen sind',
+        check: {
+            running: 'Datei wird geprüft…',
+            new: '{formatted} neuer Kontakt|{formatted} neue Kontakte',
+            existingSkip: '{formatted} bereits gespeichert: übersprungen',
+            existingUpdate: '{formatted} bereits gespeichert: aktualisiert',
+            duplicates: '{formatted} doppelt in der Datei',
+            faulty: '{formatted} fehlerhafte Zeile|{formatted} fehlerhafte Zeilen',
+            line: 'Zeile {line}: {reason}',
+            more: 'und {formatted} weitere Zeile|und {formatted} weitere Zeilen',
+            existingRows: 'Bereits gespeichert',
+            repeatedRows: 'In der Datei doppelt',
+            different:
+                '{formatted} mit anderem Namen|{formatted} mit anderem Namen',
+            otherName: 'Anderer Name',
+            row: 'Zeile {line}',
+            names: 'gespeichert: {stored}, in der Datei: {name}',
+            sameAs: 'gleiche Nummer wie Zeile {line}',
+        },
+        whySkipped: 'Warum Zeilen übersprungen wurden',
+        downloadSkipped: 'Übersprungene Zeilen herunterladen',
+        chosen: 'Gewählte Datei: {name}',
     },
     conflicts: {
         title: 'Möglicherweise dieselbe Person',
@@ -565,6 +629,21 @@ const contacts: Messages['contacts'] = {
         importStarted: 'Import gestartet.',
         importCancelled:
             'Import abgebrochen. Bereits importierte Zeilen bleiben erhalten.',
+        tagsMerged: 'Tags zusammengeführt.',
+    },
+    exportCount:
+        '{formatted} Kontakt wird exportiert|{formatted} Kontakte werden exportiert',
+    merge: {
+        with: 'Mit anderem Kontakt zusammenführen',
+        pickHint: 'Suchen Sie den Kontakt, der dieselbe Person ist wie {name}.',
+        search: 'Zusammenzuführender Kontakt',
+        keepHint: 'Wählen Sie den Kontakt, der bleibt.',
+        consequences:
+            '{keep} bleibt mit Name und Nummer. Nachrichten, Tags, Gruppen und Notizen von {drop} werden dorthin verschoben; leere Felder werden ergänzt und die strengere Einwilligung gilt. {drop} wird gelöscht. Das lässt sich nicht rückgängig machen.',
+        permissionLost:
+            'Die Marketing-Einwilligung geht verloren: Die des anderen Kontakts ist unbekannt, daher wird auch die des verbleibenden „Unbekannt“. Ist sie gültig, tragen Sie sie nach dem Zusammenführen erneut ein.',
+        otherNumber:
+            'Nachrichten gehen nur an {phone}. {other} wird nicht mehr angezeigt und Sie können nicht mehr dorthin schreiben; was von dort kommt, landet weiter bei diesem Kontakt.',
     },
 };
 export default contacts;

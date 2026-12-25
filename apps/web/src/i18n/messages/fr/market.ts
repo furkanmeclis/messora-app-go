@@ -210,6 +210,8 @@ const market: Messages['market'] = {
         confirm: 'Installer',
         done: '{name} installée.',
         afterTitle: 'Installée',
+        afterAutomations:
+            'Les automatisations restent désactivées jusqu’à ce que vous les activiez.',
         afterTemplates:
             'Les modèles WhatsApp sont des brouillons : ouvrez-les, vérifiez-les et soumettez-les vous-même à Meta. Les automatisations restent désactivées jusqu’à ce que vous les activiez.',
         language: 'Langue du contenu',

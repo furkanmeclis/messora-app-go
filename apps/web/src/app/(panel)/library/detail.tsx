@@ -42,6 +42,7 @@ import { FolderSelect } from './folders';
 /** A file's preview, details and where it is used. */
 export function DetailSheet({
     id,
+    rename,
     onClose,
     mayEdit,
     me,
@@ -52,6 +53,8 @@ export function DetailSheet({
     onDelete,
 }: {
     id: string | null;
+    /** Opened to change the name: it is selected at once. */
+    rename: boolean;
     onClose: () => void;
     mayEdit: (a: MediaAsset) => boolean;
     me: string;
@@ -185,6 +188,8 @@ export function DetailSheet({
                                 </Label>
                                 <Input
                                     id="asset-name"
+                                    autoFocus={rename}
+                                    onFocus={(e) => rename && e.target.select()}
                                     value={form.name}
                                     disabled={!editable}
                                     onChange={(e) =>

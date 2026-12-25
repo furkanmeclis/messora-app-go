@@ -73,7 +73,9 @@ without polling.
 | reply, positive, negative, opt-out rate | replied, positive, negative, opted out / delivered |
 | duration | `finished_at − started_at` (live: now − started_at) |
 
-The forecast and forecast vs actual use exactly these definitions.
+The forecast, forecast vs actual, the campaigns list and the Progress card
+use exactly these definitions: sent ≥ delivered ≥ read, with failed apart (a
+message can be sent and fail later).
 
 ## Attribution
 
@@ -141,7 +143,8 @@ in `campaign_forecasts` when the campaign starts materialising:
   service window free until 2026-09-30 and charged since 2026-10-01; service
   messages charged after the number's 1,000 free per month). Tiered rates
   use the month's first tier (an upper bound). A country without a rate is
-  counted in `not_in_rate_card` ("fiyat kartında yok") and never guessed;
+  counted in `not_in_rate_card` and never guessed: the panel then says
+  "at least X" or "unknown", never 0;
 - **performance**: only from **completed** campaigns whose template has the
   same category, pooled (Σ numerator / Σ denominator), when there are at
   least **3 campaigns and 500 recipients**; otherwise `rates.status =

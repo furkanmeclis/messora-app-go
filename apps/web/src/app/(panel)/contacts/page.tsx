@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
-import { isConsentStatus } from '@/lib/consent';
+import { contactParams, parseContactFilters } from '@/lib/contact-filters';
 import type {
     Contact,
     ContactGroup,
@@ -16,18 +17,12 @@ import type {
 import { PageHeading } from '../panel-header';
 import { ContactsTable } from './contacts-table';
 import { IdentityConflictsCard } from './identity-conflicts';
-import {
-    ContactFilters,
-    ExportMenu,
-    NewContactDialog,
-} from './contacts-client';
+import { ExportMenu, NewContactDialog } from './contacts-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('contacts.title') };
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export default async function ContactsPage({
     searchParams,
@@ -37,31 +32,14 @@ export default async function ContactsPage({
     const me = await requirePermission('contacts.read');
     const t = await getT();
     const sp = await searchParams;
-    const filters = {
-        q: (sp.q ?? '').trim().slice(0, 100),
-        tag_id: sp.tag_id && UUID.test(sp.tag_id) ? sp.tag_id : '',
-        group_id: sp.group_id && UUID.test(sp.group_id) ? sp.group_id : '',
-        segment_id:
-            sp.segment_id && UUID.test(sp.segment_id) ? sp.segment_id : '',
-        opted_out:
-            sp.opted_out === 'true' || sp.opted_out === 'false'
-                ? sp.opted_out
-                : '',
-        marketing_consent: isConsentStatus(sp.marketing_consent)
-            ? sp.marketing_consent
-            : '',
-        service_consent: isConsentStatus(sp.service_consent)
-            ? sp.service_consent
-            : '',
-        reachability:
-            sp.reachability === 'meta_marketing_stopped' ||
-            sp.reachability === 'undeliverable'
-                ? sp.reachability
-                : '',
-        ai_profile: sp.ai_profile === 'true' ? 'true' : '',
-    };
-    const query = new URLSearchParams();
-    for (const [k, v] of Object.entries(filters)) if (v) query.set(k, v);
+    const filters = parseContactFilters(
+        new URLSearchParams(
+            Object.entries(sp).filter(
+                (e): e is [string, string] => typeof e[1] === 'string',
+            ),
+        ),
+    );
+    const query = contactParams(filters);
     const canSegments = can(me, 'segments.read');
     const SORTS = ['newest', 'oldest', 'name_asc', 'name_desc', 'last_message'];
     const sort = SORTS.includes(sp.sort ?? '') ? sp.sort! : 'newest';
@@ -90,6 +68,13 @@ export default async function ContactsPage({
             .catch(() => [] as ContactIdentityConflict[]),
     ]);
 
+    // A page after the last one (an old link, contacts deleted since).
+    const lastPage = Math.ceil((list.total ?? 0) / pageSize);
+    if (list.data.length === 0 && lastPage > 0 && page > lastPage) {
+        listQuery.set('page', String(lastPage));
+        redirect(`/contacts?${listQuery}`);
+    }
+
     return (
         <>
             <PageHeading
@@ -105,7 +90,10 @@ export default async function ContactsPage({
                             </Button>
                         )}
                         {can(me, 'contacts.export') && (
-                            <ExportMenu query={query.toString()} />
+                            <ExportMenu
+                                query={query.toString()}
+                                total={list.total ?? list.data.length}
+                            />
                         )}
                         {can(me, 'contacts.create') && <NewContactDialog />}
                     </div>
@@ -116,22 +104,6 @@ export default async function ContactsPage({
                     items={conflicts}
                     canUpdate={can(me, 'contacts.update')}
                 />
-                {/* Nothing to filter before the first contact. */}
-                {(query.size > 0 || list.data.length > 0 || page > 1) && (
-                    <ContactFilters
-                        key={query.toString()}
-                        filters={filters}
-                        tags={tags.map((tag) => ({
-                            id: tag.id,
-                            name: tag.name,
-                        }))}
-                        groups={groups.map((g) => ({ id: g.id, name: g.name }))}
-                        segments={segments.map((s) => ({
-                            id: s.id,
-                            name: s.name,
-                        }))}
-                    />
-                )}
                 <ContactsTable
                     contacts={list.data}
                     total={list.total ?? list.data.length}
@@ -142,6 +114,10 @@ export default async function ContactsPage({
                     filtered={query.size > 0}
                     tags={tags.map((tag) => ({ id: tag.id, name: tag.name }))}
                     groups={groups.map((g) => ({ id: g.id, name: g.name }))}
+                    segments={segments.map((s) => ({
+                        id: s.id,
+                        name: s.name,
+                    }))}
                     canUpdate={can(me, 'contacts.update')}
                     canDelete={can(me, 'contacts.delete')}
                 />

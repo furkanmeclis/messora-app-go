@@ -55,10 +55,6 @@ const offers = {
     deleted: 'Offer deleted.',
     approval: {
         label: 'Meta approval',
-        approved: 'Approved',
-        pending: 'In review',
-        rejected: 'Rejected',
-        paused: 'Paused',
         none: 'No template',
     },
     startCampaign: 'Start a campaign',
@@ -130,7 +126,6 @@ const offers = {
         previewHint:
             'Updates as you type. The countdown starts when the message arrives.',
         category: 'Marketing template · limited-time offer',
-        submit: 'Submit for approval',
         create: 'Create offer',
         confirmTitle: 'Submit the template to Meta?',
         confirmBody:

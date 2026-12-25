@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const analytics: Messages['analytics'] = {
     title: 'Centro analisi',
     description:
-        'Ciò che ha riportato Meta e ciò che ha calcolato Messora, fianco a fianco. I contatori si aggiornano in tempo reale.',
+        'Risultati dall’invio alla risposta e costo dei messaggi. Ordini e ricavi non vengono misurati: segua le vendite nel Suo sistema.',
     tabs: {
         overview: 'Panoramica',
         cost: 'Costi',
@@ -13,12 +13,12 @@ const analytics: Messages['analytics'] = {
         reports: 'Report',
     },
     source: {
-        meta: 'Meta',
-        system: 'Calcolo di sistema',
+        meta: 'Riportato da Meta',
+        system: 'Calcolato da Messora',
         metaHint:
-            'Riportato da Meta (stati di consegna, errori, categoria di prezzo).',
+            'Stati di consegna, errori e categoria di prezzo provengono da Meta.',
         systemHint:
-            'Calcolato da Messora (pubblico, risposte, reazioni, disiscrizioni, previsioni, costi da tariffario).',
+            'Pubblico, risposte, reazioni, disiscrizioni, previsioni e costi da tariffario sono calcolati da Messora.',
     },
     metrics: {
         audience: 'Pubblico',
@@ -36,9 +36,10 @@ const analytics: Messages['analytics'] = {
         negative: 'Negativi',
         neutral: 'Neutri',
         opted_out: 'Disiscritti',
-        err_131048: '131048 limite di frequenza spam',
-        err_131049: '131049 limite dell’ecosistema',
-        err_131050: '131050 marketing interrotto',
+        err_131048: 'Invio limitato da Meta: segnalato come spam (131048)',
+        err_131049:
+            'Non consegnato da Meta: troppi messaggi di marketing (131049)',
+        err_131050: 'Marketing interrotto in WhatsApp (131050)',
     },
     rates: {
         title: 'Tassi',
@@ -52,11 +53,13 @@ const analytics: Messages['analytics'] = {
     },
     funnel: {
         title: 'Dal pubblico alla risposta',
-        hint: 'Le percentuali si riferiscono al pubblico.',
+        hint: 'Le barre si riferiscono al pubblico. Percentuali: inviati su idonei, consegnati su inviati, letti e risposte su consegnati.',
     },
     reactions: {
         title: 'Reazioni',
         empty: 'Ancora nessuna reazione.',
+        unclassified:
+            '1 risposta non è ancora classificata|{count} risposte non sono ancora classificate',
     },
     hourly: {
         title: 'Ora per ora',
@@ -66,6 +69,7 @@ const analytics: Messages['analytics'] = {
         replied: 'Con risposta',
         failed: 'Non riusciti',
         empty: 'Ancora nulla di inviato.',
+        hour: 'Ora',
     },
     reactionMap: {
         title: 'Mappatura positivo / negativo',
@@ -99,23 +103,26 @@ const analytics: Messages['analytics'] = {
         aiUsageCredits:
             '{requests} richieste IA · {conversations} conversazioni',
         credits: '{credits} crediti IA',
-        total: 'Costo operativo (Meta + IA)',
-        estimate: 'Stima per messaggio',
+        total: 'Costo totale (Meta + IA)',
+        estimate: 'Costo Meta (totale stimato)',
         estimateHint:
-            'Categoria di prezzo Meta di ogni messaggio × il tariffario importato.',
-        priced: '{count} messaggi prezzati',
-        unpriced: '{count} messaggi a pagamento non sono nel tariffario',
+            'Ogni messaggio a pagamento × il prezzo del Suo tariffario.',
+        priced: '{priced} di {total} messaggi inviati hanno un prezzo.',
+        unpriced:
+            '1 messaggio non ha un prezzo nel tariffario.|{count} messaggi non hanno un prezzo nel tariffario.',
         byCategory: 'Per categoria di prezzo',
         category: 'Categoria',
         type: 'Tipo',
         messages: 'Messaggi',
         amount: 'Importo',
-        reconciled: 'Costo riconciliato da Meta (analisi dei prezzi)',
+        reconciled: 'Costo giornaliero riportato da Meta per il numero',
         reconciledHint:
             'I totali giornalieri di Meta per il numero mittente nei giorni della campagna. Includono tutti i messaggi del numero, non solo quelli di questa campagna.',
         noReconciled: 'Meta non ha ancora riportato questi giorni.',
         day: 'Giorno',
-        volume: 'Volume',
+        volume: 'Messaggi',
+        unknown: 'Sconosciuto',
+        atLeast: 'Almeno {amount}',
     },
     quality: {
         numberQuality: 'Qualità del numero',
@@ -168,18 +175,19 @@ const analytics: Messages['analytics'] = {
         finish: 'Fine stimata',
         noCapacity: 'Nessuna capacità sul numero al momento.',
         share: 'Quota del numero',
-        sharePerSecond: '{rate}/s su {capacity}/s di capacità per le campagne',
-        others: '{count} altre campagne in corso condividono il numero.',
+        sharePerSecond:
+            'Invio a {rate}; il numero dispone di {capacity} per le campagne.',
+        others: '1 altra campagna in corso condivide il numero.|{count} altre campagne in corso condividono il numero.',
         windows:
             'Oggi si possono ancora contattare {remaining} nuovi clienti: l’invio richiede {windows} finestre di 24 ore.',
         limitFits: 'Rientra nel limite di messaggi ({remaining} rimanenti).',
         noLimit: 'Nessun limite di messaggi.',
         cost: 'Costo Meta stimato',
         notInRateCard:
-            '1 destinatario: non nel tariffario|{count} destinatari: non nel tariffario',
-        free: '{count} gratuiti (utilità in una finestra aperta, prima del 2026-10-01)',
+            'Nessun prezzo nel tariffario per 1 destinatario.|Nessun prezzo nel tariffario per {count} destinatari.',
+        free: '{count} gratuiti: una conversazione di 24 ore è aperta',
         costHint:
-            'Paese del destinatario × categoria del modello × il tariffario valido all’avvio. Dal 2026-10-01 i modelli di utilità in una finestra aperta sono a pagamento.',
+            'Dal Suo tariffario, in base al Paese del destinatario e alla categoria del modello. Meta addebita solo i messaggi consegnati.',
         rates: 'Prestazioni attese',
         insufficient:
             'Storico insufficiente per prevedere le prestazioni: {campaigns}/{campaignsNeeded} campagne completate e {recipients}/{recipientsNeeded} destinatari con questa categoria di modello.',
@@ -243,6 +251,8 @@ const analytics: Messages['analytics'] = {
         reaction: 'Reazione',
         setReaction: 'Etichetta',
         clearReaction: 'Rimuovi etichetta',
+        noReaction: 'non impostata',
+        reactionOf: 'Reazione: {value}, {name}',
         manual: 'manuale',
         system: 'sistema',
         empty: 'Nessun destinatario corrispondente.',
@@ -267,6 +277,7 @@ const analytics: Messages['analytics'] = {
             sent: 'Inviato',
             delivered: 'Consegnato',
             read: 'Letto',
+            read_no_reply: 'Letto, nessuna risposta',
             failed: 'Non riuscito',
             pending: 'In attesa',
             unknown: 'Sconosciuto',
@@ -278,14 +289,10 @@ const analytics: Messages['analytics'] = {
             negative: 'Negativo',
             neutral: 'Neutro',
             opted_out: 'Disiscritto',
-            temporary: 'Errore temporaneo',
-            rejected_by_meta: 'Rifiutato (classe)',
-            ecosystem_limit: 'Limite dell’ecosistema',
-            undeliverable: 'Non recapitabile',
-            permanent: 'Errore permanente',
-            never_sent: 'Mai inviato',
-            user_stopped_marketing: 'Marketing interrotto',
-            blocked_by_consent: 'Bloccato dal consenso',
+        },
+        failures: {
+            title: 'Perché non è arrivato',
+            people: '1 persona|{count} persone',
         },
     },
     reports: {
@@ -317,11 +324,11 @@ const analytics: Messages['analytics'] = {
             'La protezione campagne ha messo in pausa questa campagna. Riprenderla senza risolvere la causa può abbassare la qualità del numero o portare a restrizioni sull’account.',
         rules: {
             error_131048:
-                'Meta ha segnalato il suo limite di frequenza spam (131048).',
+                'Meta ha limitato l’invio perché i Suoi messaggi sono stati segnalati come spam (131048).',
             account_restriction:
                 'Meta ha applicato restrizioni all’account ({event}).',
             ecosystem_rate:
-                'Il {rate}% degli ultimi {attempts} invii ha ricevuto 131049/131050 (soglia {threshold}%).',
+                'Il {rate}% degli ultimi {attempts} invii non è arrivato: troppi messaggi di marketing o marketing interrotto (131049/131050, soglia {threshold}%).',
             opt_out_rate:
                 'Il {rate}% degli ultimi {attempts} invii si è disiscritto (soglia {threshold}%).',
             number_quality: 'La qualità del numero è {quality}.',

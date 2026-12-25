@@ -37,7 +37,15 @@ Two flags come from Meta and are kept apart from the business's own consent:
 **Legacy `opted_out`.** `opted_out_at` / `opted_out` mean "opted out of
 everything": they are set exactly when both categories are `opted_out`.
 `POST /contacts/{id}/consent` with `kind: opt_out | opt_in` and the bulk
-`opt_out` / `opt_in` actions set both categories, as before. Contacts that
+`opt_out` / `opt_in` actions set both categories, as before, unless the bulk
+action names a `category` (the panel's bulk opt-in is for marketing only). The
+bulk `opt_in` never touches a refusal of the categories it is for: contacts
+with `opted_out_at`, `opt_out_requested` or `opted_out` there, or, for
+marketing, a stop in WhatsApp are left as they are, counted in
+`skipped_opted_out` and named in `skipped_contacts` (contacts taken over from
+a phone start `opted_out`, so they count too). Their consent is changed one by
+one on the contact's page, where the panel asks for the reason. A bulk change stores its optional `note` as the reason;
+the panel requires one for `opt_in`. Contacts that
 were opted out before this release were migrated to both categories
 `opted_out`. A row whose `opted_out_at` is set counts as opted out of both
 categories whatever its category columns say.
@@ -53,6 +61,10 @@ overrules a refusal of the person. Changes made in the panel or through the API 
 also written to the audit log (`contact.opt_out`, `contact.opt_in`,
 `contact.consent`, `contact.bulk_opt_out` …). History:
 `GET /contacts/{id}/consent-events`.
+
+**Merging.** When two contacts are merged (by hand, `POST
+/contacts/{id}/merge`, or for an identity conflict) the stricter status of
+each category stays.
 
 ## The rules (`consent.Decide`)
 

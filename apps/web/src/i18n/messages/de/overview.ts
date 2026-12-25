@@ -35,7 +35,6 @@ const overview: Messages['overview'] = {
             spam: '{count} Spam-/Qualitätsfehler|{count} Spam-/Qualitätsfehler',
             pause: 'Pausieren',
             scheduledFor: 'Beginnt {at}',
-            perSecond: '{rate}/s',
         },
     },
     home: {
@@ -45,8 +44,7 @@ const overview: Messages['overview'] = {
             evening: 'Guten Abend, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. {count} Sache wartet auf Sie|{greeting}. {count} Dinge warten auf Sie',
+            waiting: '{greeting}, es gibt etwas zu tun',
             calm: '{greeting}. Nichts wartet auf Sie',
         },
         start: {
@@ -91,11 +89,11 @@ const overview: Messages['overview'] = {
             dismiss: 'Ausblenden',
         },
         figures: {
-            firstResponse: 'Zeit bis zur ersten Antwort',
-            campaignSent: 'Kampagnennachrichten',
-            readRate: 'Leserate der Kampagnen',
+            firstResponse: 'Erste Antwort',
+            campaignSent: 'Kampagnen-Nachrichten',
+            readRate: 'Leserate Kampagnen',
             aiOnly: 'Allein von der KI beantwortet',
-            closed: 'Geschlossene Unterhaltungen',
+            closed: 'Geschlossen',
             points: '{points} Pkt.',
             faster: '{percent} schneller',
             slower: '{percent} langsamer',
@@ -117,8 +115,8 @@ const overview: Messages['overview'] = {
             versus: 'Davor: {range}',
             before: 'davor {value}',
             noneBefore: 'davor keine Daten',
-            inbound: 'Eingehende Nachrichten',
-            outbound: 'Gesendete Nachrichten',
+            inbound: 'Eingegangen',
+            outbound: 'Gesendet',
             trend: 'Nachrichten im Verlauf',
             weekly: 'Summen pro Woche',
             current: 'Dieser Zeitraum',
@@ -139,7 +137,7 @@ const overview: Messages['overview'] = {
             day: 'Datum',
         },
         cards: {
-            sending: 'Wird gerade gesendet',
+            sending: 'Aktuelle Kampagnen',
             news: 'Neues von Meta',
             newsEmpty: 'Keine Neuigkeiten von Meta in den letzten 7 Tagen.',
             times: '{count}-mal|{count}-mal',
@@ -147,8 +145,9 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} Kunde wartet auf eine Person|{count} Kunden warten auf eine Person',
-            unassigned:
-                '{count} Unterhaltung ist niemandem zugewiesen|{count} Unterhaltungen sind niemandem zugewiesen',
+            waiting:
+                '{count} Kunde wartet auf Antwort|{count} Kunden warten auf Antwort',
+            unassignedOf: '{count} niemandem zugewiesen',
             longest: 'Am längsten wartet jemand seit {age}',
             accountStatus: {
                 error: 'WhatsApp-Konto „{name}“ meldet einen Fehler',

@@ -1089,18 +1089,30 @@ func (q *Queries) LastAccountEvent(ctx context.Context, arg LastAccountEventPara
 }
 
 const listCampaignEvents = `-- name: ListCampaignEvents :many
-SELECT id, campaign_id, kind, detail, actor_id, created_at, tenant_id FROM campaign_events WHERE campaign_id = $1 ORDER BY id DESC LIMIT 200
+SELECT e.id, e.campaign_id, e.kind, e.detail, e.actor_id, e.created_at, e.tenant_id, coalesce(u.name, '')::text AS actor_name FROM campaign_events e LEFT JOIN users u ON u.id = e.actor_id
+WHERE e.campaign_id = $1 ORDER BY e.id DESC LIMIT 200
 `
 
-func (q *Queries) ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]CampaignEvent, error) {
+type ListCampaignEventsRow struct {
+	ID         uuid.UUID
+	CampaignID uuid.UUID
+	Kind       string
+	Detail     []byte
+	ActorID    *uuid.UUID
+	CreatedAt  time.Time
+	TenantID   uuid.UUID
+	ActorName  string
+}
+
+func (q *Queries) ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignEventsRow, error) {
 	rows, err := q.db.Query(ctx, listCampaignEvents, campaignID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CampaignEvent{}
+	items := []ListCampaignEventsRow{}
 	for rows.Next() {
-		var i CampaignEvent
+		var i ListCampaignEventsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.CampaignID,
@@ -1109,6 +1121,7 @@ func (q *Queries) ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) 
 			&i.ActorID,
 			&i.CreatedAt,
 			&i.TenantID,
+			&i.ActorName,
 		); err != nil {
 			return nil, err
 		}
@@ -1121,32 +1134,42 @@ func (q *Queries) ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) 
 }
 
 const listCampaignPauses = `-- name: ListCampaignPauses :many
-SELECT id, campaign_id, status, reason, detail, paused_at, paused_by, resume_at, snapshot, resumed_at, resumed_by, changes, tenant_id FROM campaign_pauses WHERE campaign_id = $1 ORDER BY id DESC LIMIT 100
+SELECT p.id, p.campaign_id, p.status, p.reason, p.detail, p.paused_at, p.paused_by, p.resume_at, p.snapshot, p.resumed_at, p.resumed_by, p.changes, p.tenant_id, coalesce(pu.name, '')::text AS paused_by_name, coalesce(ru.name, '')::text AS resumed_by_name
+FROM campaign_pauses p LEFT JOIN users pu ON pu.id = p.paused_by LEFT JOIN users ru ON ru.id = p.resumed_by
+WHERE p.campaign_id = $1 ORDER BY p.id DESC LIMIT 100
 `
 
-func (q *Queries) ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]CampaignPause, error) {
+type ListCampaignPausesRow struct {
+	CampaignPause CampaignPause
+	PausedByName  string
+	ResumedByName string
+}
+
+func (q *Queries) ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignPausesRow, error) {
 	rows, err := q.db.Query(ctx, listCampaignPauses, campaignID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CampaignPause{}
+	items := []ListCampaignPausesRow{}
 	for rows.Next() {
-		var i CampaignPause
+		var i ListCampaignPausesRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.CampaignID,
-			&i.Status,
-			&i.Reason,
-			&i.Detail,
-			&i.PausedAt,
-			&i.PausedBy,
-			&i.ResumeAt,
-			&i.Snapshot,
-			&i.ResumedAt,
-			&i.ResumedBy,
-			&i.Changes,
-			&i.TenantID,
+			&i.CampaignPause.ID,
+			&i.CampaignPause.CampaignID,
+			&i.CampaignPause.Status,
+			&i.CampaignPause.Reason,
+			&i.CampaignPause.Detail,
+			&i.CampaignPause.PausedAt,
+			&i.CampaignPause.PausedBy,
+			&i.CampaignPause.ResumeAt,
+			&i.CampaignPause.Snapshot,
+			&i.CampaignPause.ResumedAt,
+			&i.CampaignPause.ResumedBy,
+			&i.CampaignPause.Changes,
+			&i.CampaignPause.TenantID,
+			&i.PausedByName,
+			&i.ResumedByName,
 		); err != nil {
 			return nil, err
 		}
@@ -1173,6 +1196,84 @@ type ListCampaignsParams struct {
 
 func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error) {
 	rows, err := q.db.Query(ctx, listCampaigns, arg.Status, arg.BeforeID, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Campaign{}
+	for rows.Next() {
+		var i Campaign
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Status,
+			&i.PhoneNumberID,
+			&i.TemplateName,
+			&i.TemplateLanguage,
+			&i.TemplateParams,
+			&i.Audience,
+			&i.ScheduledAt,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.MaterializeCursor,
+			&i.DispatchGen,
+			&i.WindowSize,
+			&i.TotalRecipients,
+			&i.LastError,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ProgressPublishedAt,
+			&i.ProgressDirty,
+			&i.OfferID,
+			&i.Priority,
+			&i.MaxMps,
+			&i.PausedReason,
+			&i.PausedAt,
+			&i.PausedBy,
+			&i.ResumeAt,
+			&i.SendRate,
+			&i.RateWindowStart,
+			&i.RateWindowQueued,
+			&i.ReactionMap,
+			&i.TenantID,
+			&i.EndReason,
+			&i.ReplyDepartmentID,
+			&i.ReplyWindowHours,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCampaignsByActivity = `-- name: ListCampaignsByActivity :many
+SELECT c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id, c.end_reason, c.reply_department_id, c.reply_window_hours FROM campaigns c
+WHERE ($1::text IS NULL OR c.status = $1::text)
+  AND ($2::uuid IS NULL
+       OR (CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END,
+           coalesce(c.finished_at, c.started_at, c.created_at), c.id)
+          < (SELECT CASE WHEN b.status IN ('preparing', 'running') OR b.status LIKE 'paused%' THEN 1 ELSE 0 END,
+                    coalesce(b.finished_at, b.started_at, b.created_at), b.id
+             FROM campaigns b WHERE b.id = $2::uuid))
+ORDER BY CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END DESC,
+    coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT $3
+`
+
+type ListCampaignsByActivityParams struct {
+	Status   *string
+	BeforeID *uuid.UUID
+	Lim      int32
+}
+
+// The panel's list: what is going on first (sending or paused), then by the
+// campaign's own date: when it finished, else started, else was created.
+func (q *Queries) ListCampaignsByActivity(ctx context.Context, arg ListCampaignsByActivityParams) ([]Campaign, error) {
+	rows, err := q.db.Query(ctx, listCampaignsByActivity, arg.Status, arg.BeforeID, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
@@ -1586,7 +1687,8 @@ func (q *Queries) ReachedRecently(ctx context.Context, arg ReachedRecentlyParams
 
 const recordDispatch = `-- name: RecordDispatch :one
 WITH cur AS (
-    SELECT k.id, (k.rate_window_start IS NOT NULL AND now() - k.rate_window_start >= interval '2 seconds') AS roll,
+    SELECT k.id, (k.rate_window_start IS NOT NULL AND now() - k.rate_window_start >=
+               CASE WHEN k.rate_window_queued + $1::bigint >= 10 THEN interval '2 seconds' ELSE interval '1 minute' END) AS roll,
            k.rate_window_start, k.rate_window_queued
     FROM campaigns k WHERE k.id = $2
 )
@@ -1611,9 +1713,11 @@ type RecordDispatchRow struct {
 	Rolled   *bool
 }
 
-// Counts messages a dispatcher tick queued and, every two seconds, turns
-// them into the measured rate; rolled = true when a new rate was computed
-// (live progress is published then).
+// Counts messages a dispatcher tick queued and turns them into the measured
+// rate: every two seconds, or, while fewer than ten messages went out, once a
+// minute (a campaign held to three messages a minute has a rate of 0.05, not
+// 0 most of the time); rolled = true when a new rate was computed (live
+// progress is published then).
 func (q *Queries) RecordDispatch(ctx context.Context, arg RecordDispatchParams) (RecordDispatchRow, error) {
 	row := q.db.QueryRow(ctx, recordDispatch, arg.Queued, arg.ID)
 	var i RecordDispatchRow
@@ -1889,7 +1993,7 @@ func (q *Queries) SetCampaignResumeAt(ctx context.Context, arg SetCampaignResume
 
 const setCampaignStatus = `-- name: SetCampaignStatus :one
 UPDATE campaigns SET status = $1,
-    scheduled_at = CASE WHEN $1::text = 'scheduled' THEN $2 ELSE scheduled_at END,
+    scheduled_at = CASE $1::text WHEN 'scheduled' THEN $2 WHEN 'draft' THEN NULL ELSE scheduled_at END,
     started_at   = CASE WHEN $1::text IN ('preparing', 'running') THEN coalesce(started_at, now()) ELSE started_at END,
     finished_at  = CASE WHEN $1::text IN ('completed', 'cancelled', 'failed') THEN now() ELSE finished_at END,
     dispatch_gen = CASE WHEN $1::text = 'running' THEN dispatch_gen + 1 ELSE dispatch_gen END,

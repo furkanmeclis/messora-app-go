@@ -2,10 +2,11 @@ import { cookies, headers } from 'next/headers';
 import { HardRedirect } from '@/components/hard-redirect';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
+import { ActionGuard } from '@/components/action-guard';
+import { FocusKeeper, SkipLink } from '@/components/focus-keeper';
 import { Shortcuts } from '@/components/shortcuts';
 import { ContextMenuProvider } from '@/components/context-menu';
 import { DisplayPreferences } from '@/components/display-preferences';
-import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { getAppearance } from '@/lib/server/appearance';
 import { requireMe } from '@/lib/server/auth';
@@ -38,7 +39,6 @@ export default async function PanelLayout({
     children: React.ReactNode;
 }) {
     const me = await requireMe({ allowMfaPending: true });
-    const t = await getT();
     const path = (await headers()).get('x-pathname') ?? '/';
     // Roles with mandatory two-factor authentication must enrol before
     // anything else; the API enforces the same rule.
@@ -103,6 +103,9 @@ export default async function PanelLayout({
             <HelpCenterProvider url={helpCenter}>
                 <ContextMenuProvider>
                     <TabIdentity identity={identity} />
+                    <SkipLink />
+                    <FocusKeeper />
+                    <ActionGuard identity={identity} />
                     <SidebarProvider
                         // As the person left it (ui/sidebar.tsx keeps it).
                         defaultOpen={
@@ -110,12 +113,6 @@ export default async function PanelLayout({
                             'false'
                         }
                     >
-                        <a
-                            href="#content"
-                            className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
-                        >
-                            {t('common.skipToContent')}
-                        </a>
                         <AppSidebar
                             user={me.user}
                             permissions={me.permissions}
@@ -130,11 +127,7 @@ export default async function PanelLayout({
                             )}
                             extensionStates={me.tenant?.plan?.extensions}
                         />
-                        <SidebarInset
-                            id="content"
-                            tabIndex={-1}
-                            className="outline-none"
-                        >
+                        <SidebarInset>
                             <Shortcuts
                                 permissions={me.permissions}
                                 restricted={me.mfa_required}
@@ -151,7 +144,7 @@ export default async function PanelLayout({
                             <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
                                 <ConfirmProvider>
                                     <div
-                                        id="content"
+                                        id="page"
                                         tabIndex={-1}
                                         className="w-full flex-1 p-4 outline-none md:p-6 xl:px-8"
                                     >

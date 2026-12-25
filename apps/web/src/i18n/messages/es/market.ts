@@ -208,6 +208,8 @@ const market: Messages['market'] = {
         confirm: 'Instalar',
         done: '{name} instalada.',
         afterTitle: 'Instalada',
+        afterAutomations:
+            'Las automatizaciones permanecen apagadas hasta que las active.',
         afterTemplates:
             'Las plantillas de WhatsApp son borradores: ábrelas, revísalas y envíalas tú mismo a Meta. Las automatizaciones siguen desactivadas hasta que las actives.',
         language: 'Idioma del contenido',

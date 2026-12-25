@@ -97,8 +97,8 @@ func TestOpsOverview(t *testing.T) {
 		                           SELECT $3, id, 'inbound', 'text', 'Merhaba, yardım lazım', 'received', 'webhook' FROM c
 		                           RETURNING id, contact_id, created_at)
 		               INSERT INTO conversations (contact_id, phone_number_id, assignee_id, last_message_id, last_message_at,
-		                                          last_inbound_at, unread_count, owner_type)
-		               SELECT contact_id, $3, $4::uuid, id, created_at, created_at, 1, CASE WHEN $5 THEN 'human' ELSE 'none' END FROM m
+		                                          last_inbound_at, waiting_since, unread_count, owner_type)
+		               SELECT contact_id, $3, $4::uuid, id, created_at, created_at, created_at, 1, CASE WHEN $5 THEN 'human' ELSE 'none' END FROM m
 		               RETURNING id::text`, phone, name, pn, assignee, escalate)
 		if escalate {
 			h.sqlOne(`WITH x AS (INSERT INTO conversation_handoffs (conversation_id, from_type, to_type, reason, reason_detail, actor_type)
@@ -383,7 +383,7 @@ func TestOpsDashboard(t *testing.T) {
 	msg(busy, "outbound", "panel", "read", "user", 2)
 	msg(busy, "outbound", "panel", "failed", "user", 2) // never sent
 	msg(busy, "outbound", "campaign", "read", "system", 3)
-	msg(busy, "outbound", "campaign", "sent", "system", 3)
+	msg(busy, "outbound", "campaign", "delivered", "system", 3)
 	msg(quiet, "inbound", "webhook", "received", "", 1)
 	msg(busy, "inbound", "history", "received", "", 1) // imported
 	msg(busy, "inbound", "webhook", "received", "", 9) // the period before

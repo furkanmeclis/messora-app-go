@@ -27,14 +27,14 @@ const campaigns = {
         recipients: 'Recipients',
         skipped: 'Skipped',
         waiting: 'Waiting',
-        sending: 'Sending',
+        sending: 'On the way',
         sent: 'Sent',
         delivered: 'Delivered',
         read: 'Read',
         failed: 'Failed',
         unknown: 'Unknown',
-        held: 'Held',
-        deferred: 'Deferred by Meta',
+        held: 'Sent once you resume',
+        deferred: 'Postponed by Meta, tried again',
         cancelled: 'Cancelled',
     },
     progressValue: '{percent}% processed ({done} of {total})',
@@ -80,7 +80,9 @@ const campaigns = {
         started: 'Started {date}',
         created: 'Created {date}',
         priority: 'Priority',
-        eta: 'Time left',
+        delivered: 'Delivered',
+        read: 'Read',
+        replied: 'Replied',
     },
     actions: {
         invalidDate: 'Invalid date.',
@@ -90,9 +92,10 @@ const campaigns = {
         resumed: 'Campaign resumed.',
         cancelled: 'Campaign cancelled.',
         deleted: 'Campaign deleted.',
+        unscheduled: 'Schedule removed; the campaign is a draft again.',
     },
     dashboard: {
-        live: 'Live',
+        live: 'Updating live',
         connecting: 'Connecting…',
         offline: 'Offline',
         from: 'from {sender}',
@@ -106,22 +109,23 @@ const campaigns = {
         collecting: 'Collecting recipients…',
         campaignProgress: 'Campaign progress',
         unknownHelp:
-            'Sent to Meta, but the reply was lost (timeout or dropped connection), so it is not known whether Meta accepted it. Messora never re-sends these automatically; Meta’s status webhook reconciles them to sent, delivered or read.',
-        heldHelp: 'Claimed while the campaign was paused; sent after resume.',
+            'Sent to Meta, but its answer never reached us, so it is not known whether Meta accepted it. Messora never re-sends these automatically, so nobody gets it twice. If Meta reports a status, it is updated here.',
+        heldHelp:
+            'About to be sent when the campaign was paused; sent once you resume.',
         deferredHelp:
-            'Meta held these back to protect the customer experience (error 131049). They are tried again after about a day and do not take up the sending window meanwhile.',
-        window: 'Messages in flight at once: {size} · created {date}',
-        automatic: 'automatic',
+            'Meta did not deliver these for now because the person received many marketing messages. They are tried again by themselves after about a day.',
+        window: 'At most {size} messages are sent at once',
         recipients: 'Recipients',
+        noReply: 'Show who read but did not reply',
         recipientsHint:
-            'Each contact once; contacts consent does not allow and duplicate numbers are skipped.',
+            'Each contact once. People who refused messages and duplicate numbers are skipped; the list says why for everyone who was skipped.',
         eventLog: 'Event log',
         whatDoesMean: 'What does “{label}” mean?',
         keepAsIs: 'Keep as is',
         startNow: 'Start now',
         startTitle: 'Start sending now?',
         startDescription:
-            'Recipients are collected and messages go out right away. You can pause or cancel while it runs.',
+            'Messages go out right away. You can pause or cancel while it runs; messages already sent cannot be recalled.',
         pause: 'Pause',
         pauseTitle: 'Pause this campaign?',
         pauseDescription:
@@ -130,7 +134,6 @@ const campaigns = {
         resumeTitle: 'Resume sending?',
         resumeDescription:
             'Held messages are queued again and the remaining recipients are sent to.',
-        cancelSchedule: 'Cancel schedule',
         cancel: 'Cancel',
         cancelTitle: 'Cancel this campaign for good?',
         cancelDescription:
@@ -152,6 +155,7 @@ const campaigns = {
             paused_limit: 'Paused by the messaging limit',
             resume_scheduled: 'Resume scheduled',
             settings_changed: 'Settings changed',
+            unscheduled: 'Back to draft',
         },
         eventFor: 'for {date}',
         onSchedule: 'on schedule',
@@ -161,35 +165,47 @@ const campaigns = {
         byMessora: 'by Messora',
         messageStatuses: {
             pending: 'Pending',
-            sending: 'Sending',
+            sending: 'On the way',
             sent: 'Sent',
             delivered: 'Delivered',
             read: 'Read',
             failed: 'Failed',
             unknown: 'Unknown',
-            held: 'Held',
+            held: 'Sent once you resume',
             cancelled: 'Cancelled',
-            deferred: 'Deferred by Meta',
+            deferred: 'Postponed by Meta',
             skipped: 'Not sent',
         },
         skipped: 'Skipped',
         skippedReason: 'Skipped: {reason}',
         cancelled: 'Cancelled',
         waiting: 'Waiting',
+        sendingHelp: 'Messages being handed to Meta or waiting for its answer.',
+        sentNote:
+            '“Sent” is what Meta accepted. A message Meta could not deliver afterwards counts under both “Sent” and “Failed”.',
+        unschedule: 'Back to draft',
+        changeTime: 'Change the time',
+        unscheduleTitle: 'Remove the schedule?',
+        unscheduleDescription:
+            'The campaign stays as a draft and does not start by itself. You can schedule or start it again at any time.',
+        byPerson: 'by {name}',
+        offer: 'Offer: {title}',
     },
     engine: {
         priority: 'Priority',
         priorities: { high: 'High', normal: 'Normal', low: 'Low' },
         priorityHint:
-            'Campaigns on the same number share its capacity by priority (high 4×, normal 2×, low 1×). Low priority still always moves.',
+            'Campaigns on the same number share its speed by priority (high 4×, normal 2×, low 1×). Low priority campaigns are sent too, only more slowly.',
         maxMps: 'Rate cap (messages per second)',
         maxMpsHint:
-            'Optional. Empty = the campaign’s fair share of the number.',
+            'Optional. Empty = the campaign’s fair share of the number. Example: 0.05 = 3 messages a minute.',
         noCap: 'No cap',
         rate: 'Rate',
         ratePerSecond: '{rate}/s',
         eta: 'Time left',
         etaValue: '≈ {value}',
+        retryLater:
+            '(+{count} people put off by Meta, tried again in about a day)',
         unknown: '—',
         priorityChanged: 'Priority changed.',
         changePriority: 'Change priority',
@@ -269,7 +285,8 @@ const campaigns = {
         classes: {
             temporary: 'Temporary error',
             rejected_by_meta: 'Rejected by Meta',
-            ecosystem_limit: 'Meta’s per-user marketing limit',
+            ecosystem_limit:
+                'Not delivered by Meta: too many marketing messages',
             undeliverable: 'Undeliverable number',
             permanent: 'Permanent error',
             never_sent: 'Never sent / cancelled',
@@ -283,9 +300,9 @@ const campaigns = {
             rejected_by_meta:
                 'Meta refused the message (e.g. template or number problem at that time).',
             ecosystem_limit:
-                'Meta held the marketing message back for this customer (131049). Wait at least a day.',
+                'The person received many marketing messages lately. Wait at least a day, then send again.',
             undeliverable:
-                'Meta could not deliver to the number (131026). Usually pointless to try again.',
+                'The number may not be on WhatsApp. Check it; trying again rarely helps.',
             permanent:
                 'Account, payload or missing variable problem on our side; fix it before retrying.',
             never_sent:
@@ -310,6 +327,10 @@ const campaigns = {
         },
         audienceLabel: 'Not reached by {name}',
         anotherCampaign: 'an earlier campaign',
+        pausedBy: 'paused by {name}',
+        ratePerMinute: '{rate}/min',
+        ratePerHour: '{rate}/h',
+        cap: 'Rate cap',
     },
     wizard: {
         steps: {
@@ -326,7 +347,7 @@ const campaigns = {
             variables:
                 'Fill each template variable with contact data or fixed text.',
             audience:
-                'Who receives the campaign. Opted-out contacts are always skipped.',
+                'Choose who gets the campaign. People who refused messages are always left out; the last step shows those without recorded consent.',
             review: 'Check everything, then save as draft, start now or schedule.',
         },
         campaignSteps: 'Campaign steps',
@@ -345,6 +366,13 @@ const campaigns = {
             chooseDateTime: 'Choose a date and time.',
             futureTime: 'Choose a time in the future.',
         },
+        saveChanges: 'Save changes',
+        savedScheduled:
+            'Saved. The campaign is still scheduled and goes out on {date}.',
+        resumed: 'Your unfinished campaign was restored.',
+        keptHere:
+            'Your unfinished campaign is kept in this tab. “New campaign” takes you back to it.',
+        startOver: 'Start over',
         draftSaved: 'Draft saved.',
         noPhoneNumber: 'No phone number connected',
         notSaved: 'The campaign was not saved',
@@ -392,7 +420,7 @@ const campaigns = {
         audience: 'Audience',
         aboutContacts: ' · about {count} contacts',
         advanced: 'Advanced',
-        inFlight: 'Messages in flight',
+        inFlight: 'Messages sent at once',
         automatic: 'Automatic',
         inFlightHint:
             'How many messages may wait for Meta at once. Empty or 0 = automatic (ten seconds of the campaign’s share).',
@@ -401,6 +429,7 @@ const campaigns = {
         schedule: 'Schedule',
         dateTime: 'Date and time ({zone})',
         profileZone: 'Your profile’s time zone.',
+        night: 'This is at night. Marketing messages are better sent between 8:00 and 21:00.',
         startsHere: ' Starts {date} for you here.',
         cannotStart:
             'You can save the draft; someone allowed to start campaigns sends it.',
@@ -409,19 +438,13 @@ const campaigns = {
         saveDraft: 'Save draft',
         scheduleCampaign: 'Schedule campaign',
         startCampaign: 'Start campaign',
-        confirmTitle: 'Start sending now?',
-        confirmAbout:
-            'About {count} contacts receive “{template}” right away. ',
-        confirmContacts: 'Contacts receive “{template}” right away. ',
-        confirmTail:
-            'You can pause or cancel while it runs, but messages already sent cannot be recalled.',
         cancel: 'Cancel',
         counting: 'Counting recipients…',
         countUnavailable: 'Recipient count unavailable.',
         estimate:
             'About {count} contacts. Duplicates and opted-out contacts are skipped when the campaign starts.',
         estimateAll:
-            'About {count} contacts (not opted out). Duplicates and opted-out contacts are skipped when the campaign starts.',
+            'About {count} contacts (opted-out contacts left out). Duplicates are skipped when the campaign starts.',
         pickers: {
             segment: 'Segment',
             group: 'Group',
@@ -441,6 +464,25 @@ const campaigns = {
         variablePlaceholder: '{{first_name}} or fixed text',
         insertInto: 'Insert contact data into {label}',
         insertAttribute: 'Insert a custom attribute, then type its key',
+        scheduleTitle: 'Schedule this campaign?',
+        scheduleBody:
+            'Sending starts by itself on {date}. Until then you can edit it, put it back to draft or cancel it.',
+        facts: {
+            recipients: 'Recipients',
+            unavailable: 'Could not be calculated',
+        },
+        followUpHint:
+            'The people you selected were already sent “{template}”. So that nobody gets the same message again, no template is chosen; pick one for this campaign.',
+        offerImage: 'The offer’s image',
+    },
+    processedSkipped: '{done} / {total} processed ({skipped} skipped)',
+    segments: {
+        read: 'Read',
+        delivered: 'Delivered, not read',
+        sent: 'Sent, not delivered yet',
+        unknown: 'Unknown',
+        failed: 'Failed',
+        skipped: 'Skipped',
     },
 };
 export default campaigns;
