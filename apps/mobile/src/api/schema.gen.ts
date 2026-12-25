@@ -8106,6 +8106,11 @@ export interface components {
         ContactBulkRequest: {
             /** @enum {string} */
             action: "add_tag" | "remove_tag" | "add_to_group" | "remove_from_group" | "opt_out" | "opt_in" | "delete";
+            /**
+             * @description For opt_in and opt_out: the messages the consent is for; all when left out.
+             * @enum {string}
+             */
+            category?: "marketing" | "service" | "all";
             exclude_ids?: string[];
             filter?: components["schemas"]["ContactFilter"];
             /** Format: uuid */
@@ -8139,6 +8144,13 @@ export interface components {
              * @description Contacts selected.
              */
             matched: number;
+            /** @description opt_in only: those contacts by name, at most 100 (needs contacts.read). */
+            skipped_contacts?: {
+                /** Format: uuid */
+                id: string;
+                /** @description Saved name, WhatsApp profile name or phone number; may be empty. */
+                name: string;
+            }[];
             /**
              * Format: int64
              * @description opt_in only: contacts left as they are because they refused messages.
@@ -8259,6 +8271,8 @@ export interface components {
             /** Format: uuid */
             group_id?: string | null;
             has_error_report: boolean;
+            /** @description Skipped rows can be downloaded with their reasons. */
+            has_skipped_report?: boolean;
             headers: string[];
             /** Format: uuid */
             id: string;
@@ -16948,7 +16962,7 @@ export interface operations {
                 ai_profile?: boolean;
                 /** @description Only the contacts this import added. */
                 import_id?: string;
-                /** @description A file to read in a spreadsheet: column headers in this language and, for CSV, a byte order mark. Without it the headers are the technical field names. The import recognises either. */
+                /** @description A file for people: headers and values in this language, dates in the member's time zone (date cells in a workbook), and further columns for the source, the groups and every custom field. CSV has a byte order mark and, except in English, semicolons between the cells. Without it the file has the technical field names and values. The import recognises the headers of either. */
                 lang?: "tr" | "en" | "de" | "fr" | "it" | "es";
                 q?: string;
                 tag_id?: string;
