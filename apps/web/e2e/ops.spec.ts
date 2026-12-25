@@ -289,6 +289,15 @@ test('the figures follow the period, which the address keeps', async ({
     page,
 }) => {
     const noErrors = watchErrors(page);
+    // The numbers are only compared where more than one has messages.
+    sql(`
+        WITH n AS (INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name,
+                                              quality_rating, messaging_limit)
+                   SELECT account_id, '8003${TAG}', '+1 555 9${TAG}', 'E2E Ops Branch', 'GREEN', 'TIER_1K'
+                   FROM phone_numbers WHERE id = '${pn}' RETURNING id)
+        INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source)
+        SELECT n.id, c.id, 'inbound', 'wamid.ops-${TAG}-branch', 'text', 'Hello', 'received', 'webhook'
+        FROM n, contacts c WHERE c.phone_e164 = '+90544${TAG}1';`);
     await signIn(page);
     // Every card loads its own part.
     await expect(
