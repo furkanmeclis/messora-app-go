@@ -26,6 +26,7 @@ import {
 
 import {
     groupNumbers,
+    nameReview,
     qualityOf,
     qualityTone,
     tierOf,
@@ -278,6 +279,7 @@ function NumberCard({ n }: { n: PhoneNumber }) {
               : t('channels.unknown');
     const hint =
         q === 'YELLOW' || q === 'RED' ? t(`channels.quality.hint.${q}`) : '';
+    const review = nameReview(t, n);
     return (
         <GroupBox padded={false} testID={`number-${n.id}`}>
             <BoxRow
@@ -301,6 +303,7 @@ function NumberCard({ n }: { n: PhoneNumber }) {
             />
             <CellSeparator inset={spacing.lg} />
             <View style={{ padding: spacing.lg, gap: spacing.md }}>
+                {review ? <Muted>{review}</Muted> : null}
                 <Fact
                     label={t('channels.quality.label')}
                     value={t(`channels.quality.${q}`)}

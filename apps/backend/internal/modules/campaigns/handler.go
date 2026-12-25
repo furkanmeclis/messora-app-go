@@ -473,6 +473,9 @@ func (h *Handler) PreflightCampaign(w http.ResponseWriter, r *http.Request) {
 		Warned: p.Warned, Blocked: p.Blocked, HardBlocked: p.HardBlocked,
 		BlockedReasons: reasons(p.BlockedReasons), WarnedReasons: reasons(p.WarnedReasons), ByFailureClass: byClass(p.ByFailureClass),
 		ThroughputCapMps: p.ThroughputCapMPS, NewContacts: &p.NewContacts, UnknownConsent: &p.UnknownConsent}
+	if p.NameProblem != "" {
+		out.NameProblem = ptr(api.CampaignPreflightNameProblem(p.NameProblem))
+	}
 	if p.Room.Limited {
 		out.ContactsUsed, out.ContactLimit = &p.Room.Used, &p.Room.Limit
 	}

@@ -4710,6 +4710,14 @@ components:
           type: integer
         iys:
           $ref: '#/components/schemas/CampaignPreflightIys'
+        name_problem:
+          description: Meta has not approved the sending number's display name and
+            refuses its messages (131037) until it has; absent otherwise.
+          enum:
+            - pending_review
+            - declined
+            - expired
+          type: string
         new_contacts:
           description: 'Of eligible: people who do not count towards the plan''s contacts
             yet (imported from a phone, nothing exchanged through Messora). Sending
@@ -14913,6 +14921,17 @@ components:
         messaging_limit:
           description: The business portfolio's messaging limit (TIER_250, TIER_2K,
             TIER_10K, TIER_100K, TIER_UNLIMITED); empty when unknown.
+          type: string
+        name_status:
+          description: Meta's review of the display name (APPROVED, AVAILABLE_WITHOUT_REVIEW,
+            PENDING_REVIEW, DECLINED, EXPIRED, NONE); empty when unknown. Meta refuses
+            messages (131037) from a number whose name is not approved.
+          readOnly: true
+          type: string
+        new_name_status:
+          description: The review of a display name asked for later, with the same
+            values; empty without one.
+          readOnly: true
           type: string
         phone_number_id:
           type: string

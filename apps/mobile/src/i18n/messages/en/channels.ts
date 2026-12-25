@@ -25,6 +25,23 @@ const channels = {
         'Meta has not reported the messaging limit yet. Until it does, campaigns go to at most {count} people a day.',
     throughput: 'Throughput',
     throughputValue: '{mps} msg/s',
+    nameStatus: {
+        PENDING_REVIEW: 'Display name in review',
+        DECLINED: 'Display name rejected',
+        EXPIRED: 'Display name expired',
+    },
+    newNameStatus: {
+        PENDING_REVIEW: 'New name in review',
+        DECLINED: 'New name rejected',
+    },
+    nameProblem: {
+        pending_review:
+            'Meta is still reviewing the number’s display name. Until it is approved, Meta refuses most messages, so wait with this campaign. WhatsApp Manager shows the status under Account tools, Phone numbers.',
+        declined:
+            'Meta has rejected the number’s display name and refuses its messages. Change the name in WhatsApp Manager under Account tools, Phone numbers.',
+        expired:
+            'The approval of the number’s display name has expired and Meta refuses its messages. Submit the name again in WhatsApp Manager under Account tools, Phone numbers.',
+    },
     checked: 'Checked {when}',
     account: {
         reconnectOnWeb:

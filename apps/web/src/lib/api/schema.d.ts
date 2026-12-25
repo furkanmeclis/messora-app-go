@@ -16565,6 +16565,10 @@ export interface components {
              * @description When quality, limit and throughput were last read from Meta.
              */
             readonly signals_checked_at?: string | null;
+            /** @description Meta's review of the display name (APPROVED, AVAILABLE_WITHOUT_REVIEW, PENDING_REVIEW, DECLINED, EXPIRED, NONE); empty when unknown. Meta refuses messages (131037) from a number whose name is not approved. */
+            readonly name_status?: string;
+            /** @description The review of a display name asked for later, with the same values; empty without one. */
+            readonly new_name_status?: string;
             /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
             readonly coexistence?: boolean;
             /** @description Whether Meta says the number is in the WhatsApp Business app; null while it does not know. */
@@ -23116,6 +23120,11 @@ export interface components {
             unknown_consent?: number;
             /** @description The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one. */
             throughput_cap_mps?: number | null;
+            /**
+             * @description Meta has not approved the sending number's display name and refuses its messages (131037) until it has; absent otherwise.
+             * @enum {string}
+             */
+            name_problem?: 'pending_review' | 'declined' | 'expired';
             /**
              * Format: int64
              * @description Of eligible: people who do not count towards the plan's contacts yet (imported from a phone, nothing exchanged through Messora). Sending to them counts them.

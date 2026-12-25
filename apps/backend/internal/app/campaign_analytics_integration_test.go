@@ -559,4 +559,14 @@ func TestCampaignRecipientsTableExportsAndBreakdowns(t *testing.T) {
 	if r.data()["total"] != float64(4) {
 		t.Fatalf("contact list audience %s", r.raw)
 	}
+	// The sending number's display name decides whether Meta sends at all.
+	if r.data()["name_problem"] != nil {
+		t.Fatalf("name problem %s", r.raw)
+	}
+	h.exec(`UPDATE phone_numbers SET name_status = 'PENDING_REVIEW'`)
+	r = h.do(call{method: "POST", path: "/api/v1/campaigns/preflight", token: token, body: map[string]any{
+		"audience": fc["audience"], "template_name": "order_update", "template_language": "en"}})
+	if r.data()["name_problem"] != "pending_review" {
+		t.Fatalf("name in review %s", r.raw)
+	}
 }

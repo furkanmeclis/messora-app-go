@@ -264,7 +264,7 @@ func (c *Client) RequestSMBSync(ctx context.Context, phoneNumberID, token string
 
 // ListPhoneNumbers returns the WABA's phone numbers.
 func (c *Client) ListPhoneNumbers(ctx context.Context, wabaID, token string) ([]PhoneNumber, error) {
-	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput,is_on_biz_app,platform_type"}}
+	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput,is_on_biz_app,platform_type,name_status,new_name_status"}}
 	var out struct {
 		Data []PhoneNumber `json:"data"`
 	}
@@ -274,7 +274,7 @@ func (c *Client) ListPhoneNumbers(ctx context.Context, wabaID, token string) ([]
 
 // GetPhoneNumber returns one number's details.
 func (c *Client) GetPhoneNumber(ctx context.Context, phoneNumberID, token string) (PhoneNumber, error) {
-	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput,is_on_biz_app,platform_type"}}
+	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput,is_on_biz_app,platform_type,name_status,new_name_status"}}
 	var out PhoneNumber
 	_, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(phoneNumberID), q), token, nil, "", &out)
 	return out, err

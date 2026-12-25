@@ -22172,6 +22172,14 @@ components:
           format: date-time
           readOnly: true
           description: When quality, limit and throughput were last read from Meta.
+        name_status:
+          type: string
+          readOnly: true
+          description: Meta's review of the display name (APPROVED, AVAILABLE_WITHOUT_REVIEW, PENDING_REVIEW, DECLINED, EXPIRED, NONE); empty when unknown. Meta refuses messages (131037) from a number whose name is not approved.
+        new_name_status:
+          type: string
+          readOnly: true
+          description: The review of a display name asked for later, with the same values; empty without one.
         coexistence:
           type: boolean
           readOnly: true
@@ -27607,6 +27615,10 @@ components:
         throughput_cap_mps:
           type: [integer, "null"]
           description: The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one.
+        name_problem:
+          type: string
+          enum: [pending_review, declined, expired]
+          description: Meta has not approved the sending number's display name and refuses its messages (131037) until it has; absent otherwise.
         new_contacts:
           type: integer
           format: int64

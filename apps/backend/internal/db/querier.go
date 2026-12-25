@@ -254,6 +254,7 @@ type Querier interface {
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
 	// Expo said the token is gone (DeviceNotRegistered); only if unchanged.
 	ClearMobilePushToken(ctx context.Context, arg ClearMobilePushTokenParams) error
+	ClearNameRegistration(ctx context.Context, id uuid.UUID) error
 	// Taking it back: they wait again, since when they did.
 	ClearNoReplyNeeded(ctx context.Context, id uuid.UUID) (Conversation, error)
 	ClearOldSignupEvents(ctx context.Context, before time.Time) error
@@ -707,6 +708,10 @@ type Querier interface {
 	DueDeferredMessages(ctx context.Context, olderThanSeconds float64) ([]DueDeferredMessagesRow, error)
 	// Websites whose interval has passed.
 	DueKnowledgeSources(ctx context.Context) ([]uuid.UUID, error)
+	// The account's numbers to register again for an approved name. The next
+	// attempt is set first: Meta allows ten registrations in 72 hours, and the
+	// name must be registered within 14 days.
+	DueNameRegistrations(ctx context.Context, accountID uuid.UUID) ([]PhoneNumber, error)
 	// Paused campaigns whose resume time has come: paused_limit when the
 	// portfolio limit frees up, any pause with a resume scheduled by an
 	// operator.
@@ -2199,6 +2204,9 @@ type Querier interface {
 	MarkMobilePushFailed(ctx context.Context, id uuid.UUID) (int64, error)
 	MarkMobilePushSent(ctx context.Context, id uuid.UUID) error
 	MarkMobileRefreshTokenUsed(ctx context.Context, id uuid.UUID) error
+	// Meta approved the number's display name. A number that stays in the
+	// WhatsApp Business app is never registered: that would take it out of it.
+	MarkNameApproved(ctx context.Context, id uuid.UUID) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	// Records that the provider is told about a state; nothing when it was.
 	MarkPartnerMessageEvent(ctx context.Context, arg MarkPartnerMessageEventParams) (PartnerMessage, error)
@@ -3241,6 +3249,8 @@ type Querier interface {
 	// Called with Meta's current values (connect, sync and the hourly signal
 	// sync); a throughput Meta did not report keeps the stored one, and so do
 	// is_on_biz_app and the messaging limit (Meta sometimes leaves it empty). coexistence and throughput_cap_mps are not Meta's to change.
+	// A display name that is approved now has the number registered again
+	// (DueNameRegistrations).
 	UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error)
 	// The platform admin sets one cell of the matrix (platform role).
 	UpsertPlanRule(ctx context.Context, arg UpsertPlanRuleParams) (ExtensionPlanRule, error)

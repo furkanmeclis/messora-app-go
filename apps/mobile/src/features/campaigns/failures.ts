@@ -4,6 +4,7 @@ import type { MessageKey, Translate } from '@/i18n/translate';
 const KNOWN = [
     '130472',
     '131026',
+    '131037',
     '131047',
     '131048',
     '131049',

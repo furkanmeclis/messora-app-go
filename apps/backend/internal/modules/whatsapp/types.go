@@ -177,14 +177,29 @@ type PhoneNumber struct {
 	QualityRating          string `json:"quality_rating"`
 	CodeVerificationStatus string `json:"code_verification_status"`
 	Status                 string `json:"status"`
-	MessagingLimit         string `json:"whatsapp_business_manager_messaging_limit"`
-	Throughput             struct {
+	// NameStatus is Meta's review of the display name, NewNameStatus that of
+	// a name asked for later ("" without one).
+	NameStatus     string `json:"name_status"`
+	NewNameStatus  string `json:"new_name_status"`
+	MessagingLimit string `json:"whatsapp_business_manager_messaging_limit"`
+	Throughput     struct {
 		Level string `json:"level"`
 	} `json:"throughput"`
 	// IsOnBizApp is true when the number is also used in the WhatsApp
 	// Business app (coexistence); read it with OnBizApp.
 	IsOnBizApp   *bool  `json:"is_on_biz_app,omitempty"`
 	PlatformType string `json:"platform_type,omitempty"` // CLOUD_API | ON_PREMISE | NOT_APPLICABLE
+}
+
+// NameProblem is why Meta does not send from a number because of its display
+// name's review status (error 131037): "pending_review", "declined" or
+// "expired"; "" when the name is fine or its status is not known.
+func NameProblem(status string) string {
+	switch status {
+	case "PENDING_REVIEW", "DECLINED", "EXPIRED":
+		return strings.ToLower(status)
+	}
+	return ""
 }
 
 // OnBizApp reports whether the number is also used in the WhatsApp

@@ -65,6 +65,7 @@ Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama token�
    - `message_template_status_update`
    - `message_template_quality_update`
    - `phone_number_quality_update`
+   - `phone_number_name_update` (görünen ad incelemesinin sonucu)
    - `account_update`
    - `business_capability_update`
    - `user_preferences`

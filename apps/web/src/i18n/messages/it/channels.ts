@@ -216,6 +216,24 @@ const channels: Messages['channels'] = {
         capWarning:
             'Questo numero è usato anche nell’app WhatsApp Business, quindi Meta consente al massimo {mps} messaggi al secondo. Le campagne grandi richiedono più tempo.',
         perSecond: '{mps} msg/s',
+
+        nameStatus: {
+            PENDING_REVIEW: 'Nome visualizzato in verifica',
+            DECLINED: 'Nome visualizzato rifiutato',
+            EXPIRED: 'Nome visualizzato scaduto',
+        },
+        newNameStatus: {
+            PENDING_REVIEW: 'Nuovo nome in verifica',
+            DECLINED: 'Nuovo nome rifiutato',
+        },
+        nameProblem: {
+            pending_review:
+                'Meta sta ancora verificando il nome visualizzato del numero. Finché non è approvato, Meta rifiuta la maggior parte dei messaggi: attenda con questa campagna. Lo stato si trova in WhatsApp Manager, in Strumenti dell’account, Numeri di telefono.',
+            declined:
+                'Meta ha rifiutato il nome visualizzato del numero e non accetta i suoi messaggi. Modifichi il nome in WhatsApp Manager, in Strumenti dell’account, Numeri di telefono.',
+            expired:
+                'L’approvazione del nome visualizzato è scaduta e Meta non accetta i messaggi del numero. Invii di nuovo il nome in WhatsApp Manager, in Strumenti dell’account, Numeri di telefono.',
+        },
         signalsChecked: 'Verificato con Meta {when}',
         default: 'Predefinito',
         setDefault: 'Imposta come predefinito',

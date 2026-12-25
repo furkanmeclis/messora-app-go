@@ -24,7 +24,7 @@ import (
 
 // WebhookFields are the webhook fields Messora processes.
 var WebhookFields = []string{"messages", "message_template_status_update", "message_template_quality_update",
-	"phone_number_quality_update", "account_update", "business_capability_update", "user_preferences"}
+	"phone_number_quality_update", "phone_number_name_update", "account_update", "business_capability_update", "user_preferences"}
 
 // WebhookKeyPath is the path of a tenant's keyed webhook address below the
 // webhook base URL: <base>/meta/<key>. The API also serves it under
@@ -212,7 +212,7 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 		out[i] = api.PhoneNumber{Id: p.ID, AccountId: p.AccountID, AccountName: p.AccountName, PhoneNumberId: p.PhoneNumberID,
 			DisplayPhoneNumber: p.DisplayPhoneNumber, VerifiedName: p.VerifiedName, QualityRating: p.QualityRating,
 			MessagingLimit: p.MessagingLimit, CampaignLimit: CampaignLimit(p.MessagingLimit, tiers[p.AccountID]), ThroughputLevel: &p.ThroughputLevel, IsDefault: p.IsDefault,
-			SignalsCheckedAt: p.SignalsCheckedAt, Coexistence: &p.Coexistence, IsOnBizApp: p.IsOnBizApp,
+			SignalsCheckedAt: p.SignalsCheckedAt, NameStatus: &p.NameStatus, NewNameStatus: &p.NewNameStatus, Coexistence: &p.Coexistence, IsOnBizApp: p.IsOnBizApp,
 			ThroughputCapMps: ThroughputCap(p.ThroughputCapMps, p.IsOnBizApp), HistoryImport: byNumber[p.ID], CoexistenceSync: syncs[p.PhoneNumberID]}
 		if p.ThroughputMps != nil {
 			mps := int(*p.ThroughputMps)

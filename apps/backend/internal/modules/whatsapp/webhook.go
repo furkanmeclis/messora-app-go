@@ -426,6 +426,15 @@ func (v QualityValue) MessagingLimit() string {
 	return v.CurrentLimit
 }
 
+// NameUpdateValue is the value of field "phone_number_name_update": Meta
+// reviewed a display name.
+type NameUpdateValue struct {
+	DisplayPhoneNumber    string `json:"display_phone_number"`
+	Decision              string `json:"decision"` // APPROVED, REJECTED …
+	RequestedVerifiedName string `json:"requested_verified_name"`
+	RejectionReason       string `json:"rejection_reason"`
+}
+
 // AccountUpdateValue is the value of field "account_update". Only the
 // fields Messora acts on are decoded; the raw value is stored.
 type AccountUpdateValue struct {

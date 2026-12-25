@@ -47,6 +47,8 @@ const inbox: Messages['inbox'] = {
     failures: {
         130472: 'Non distribué : la personne fait partie d’une expérience de Meta sur les messages marketing.',
         131026: 'Non distribué : le numéro n’est peut-être pas sur WhatsApp ou ne peut pas recevoir de messages.',
+
+        131037: 'Non envoyé : Meta n’a pas approuvé le nom affiché du numéro. Son statut se trouve dans WhatsApp Manager, sous Outils du compte, Numéros de téléphone.',
         131047: 'La fenêtre de réponse de 24 heures est fermée. Envoyez un modèle pour écrire à nouveau.',
         131048: 'Meta a limité l’envoi car vos messages ont été signalés comme spam.',
         131049: 'Meta n’a pas distribué ce message car la personne a reçu de nombreux messages marketing.',

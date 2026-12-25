@@ -27,6 +27,23 @@ const channels: Messages['channels'] = {
         'Meta hat das Nachrichtenlimit noch nicht gemeldet. Bis dahin gehen Kampagnen an höchstens {count} Personen pro Tag.',
     throughput: 'Durchsatz',
     throughputValue: '{mps} Nachr./s',
+    nameStatus: {
+        PENDING_REVIEW: 'Anzeigename in Prüfung',
+        DECLINED: 'Anzeigename abgelehnt',
+        EXPIRED: 'Anzeigename abgelaufen',
+    },
+    newNameStatus: {
+        PENDING_REVIEW: 'Neuer Name in Prüfung',
+        DECLINED: 'Neuer Name abgelehnt',
+    },
+    nameProblem: {
+        pending_review:
+            'Meta prüft den Anzeigenamen der Nummer noch. Bis zur Genehmigung lehnt Meta die meisten Nachrichten ab, warten Sie also mit dieser Kampagne. Den Status zeigt der WhatsApp Manager unter Konto-Tools, Telefonnummern.',
+        declined:
+            'Meta hat den Anzeigenamen der Nummer abgelehnt und nimmt ihre Nachrichten nicht an. Ändern Sie den Namen im WhatsApp Manager unter Konto-Tools, Telefonnummern.',
+        expired:
+            'Die Genehmigung des Anzeigenamens ist abgelaufen und Meta nimmt die Nachrichten der Nummer nicht an. Reichen Sie den Namen im WhatsApp Manager unter Konto-Tools, Telefonnummern erneut ein.',
+    },
     checked: 'Geprüft {when}',
     account: {
         reconnectOnWeb:

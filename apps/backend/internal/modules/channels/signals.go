@@ -76,8 +76,47 @@ func (s *Service) syncAccountSignals(ctx context.Context, id uuid.UUID) error {
 	if err := s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error { return s.upsertNumbers(ctx, tx, q, acc.ID, list) }); err != nil {
 		return err
 	}
+	s.registerApprovedNames(ctx, acc, token)
 	s.syncPortfolio(ctx, acc, token)
 	return s.syncCurrency(ctx, acc, token)
+}
+
+// registerApprovedNames registers the account's numbers again whose display
+// name Meta has approved: until then the approved name does not take effect.
+// It needs the PIN Messora registered the number with; without one (an
+// account of the company's own Meta app) the company does it. A failure is
+// logged and tried again half a day later.
+func (s *Service) registerApprovedNames(ctx context.Context, acc db.WhatsappAccount, token string) {
+	due, err := s.q.DueNameRegistrations(ctx, acc.ID)
+	if err != nil {
+		s.log.WarnContext(ctx, "read the numbers with an approved name", "account_id", acc.ID, "error", err)
+		return
+	}
+	for _, n := range due {
+		if err := s.registerAgain(ctx, n, token); err != nil {
+			s.log.WarnContext(ctx, "number not registered again for its approved name", "phone_number_id", n.ID, "error", err)
+		}
+	}
+}
+
+func (s *Service) registerAgain(ctx context.Context, n db.PhoneNumber, token string) error {
+	last, err := s.q.LastMetaOnboardingOfNumber(ctx, n.PhoneNumberID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		s.log.InfoContext(ctx, "approved name: the number's PIN is not known, the company registers it itself", "phone_number_id", n.ID)
+		return s.q.ClearNameRegistration(ctx, n.ID)
+	case err != nil:
+		return err
+	}
+	pin, err := s.sealer.Open(last.PinEnc, onboardingPinAD(last.ID))
+	if err != nil {
+		return fmt.Errorf("read the PIN: %w", err)
+	}
+	if err := s.wa.RegisterPhoneNumber(ctx, n.PhoneNumberID, token, string(pin)); err != nil {
+		return err
+	}
+	s.log.InfoContext(ctx, "number registered again for its approved name", "phone_number_id", n.ID)
+	return s.q.ClearNameRegistration(ctx, n.ID)
 }
 
 // syncPortfolio records the business portfolio that owns the account's

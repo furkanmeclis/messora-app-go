@@ -42,6 +42,8 @@ const inbox = {
     failures: {
         130472: 'Not delivered: the person is part of a Meta experiment on marketing messages.',
         131026: 'Not delivered: the number may not be on WhatsApp or cannot receive messages.',
+
+        131037: 'Not sent: Meta has not approved the number’s display name. See its status in WhatsApp Manager under Account tools, Phone numbers.',
         131047: 'The 24-hour reply window has closed. Send a template to write again.',
         131048: 'Meta limited sending because your messages were reported as spam.',
         131049: 'Meta did not deliver this because the person received many marketing messages.',

@@ -208,6 +208,24 @@ const channels = {
         capWarning:
             'This number is also used in the WhatsApp Business app, so Meta allows at most {mps} messages per second. Large campaigns take longer.',
         perSecond: '{mps} msg/s',
+
+        nameStatus: {
+            PENDING_REVIEW: 'Display name in review',
+            DECLINED: 'Display name rejected',
+            EXPIRED: 'Display name expired',
+        },
+        newNameStatus: {
+            PENDING_REVIEW: 'New name in review',
+            DECLINED: 'New name rejected',
+        },
+        nameProblem: {
+            pending_review:
+                'Meta is still reviewing the number’s display name. Until it is approved, Meta refuses most messages, so wait with this campaign. WhatsApp Manager shows the status under Account tools, Phone numbers.',
+            declined:
+                'Meta has rejected the number’s display name and refuses its messages. Change the name in WhatsApp Manager under Account tools, Phone numbers.',
+            expired:
+                'The approval of the number’s display name has expired and Meta refuses its messages. Submit the name again in WhatsApp Manager under Account tools, Phone numbers.',
+        },
         signalsChecked: 'Checked with Meta {when}',
         default: 'Default',
         setDefault: 'Set default',

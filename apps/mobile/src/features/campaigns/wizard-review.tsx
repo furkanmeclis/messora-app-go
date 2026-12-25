@@ -267,6 +267,13 @@ export function ReviewStep({
                     </View>
                 ) : null}
             </GroupBox>
+            {pf?.name_problem ? (
+                <Notice
+                    testID="preflight-name"
+                    tone="danger"
+                    title={t(`channels.nameProblem.${pf.name_problem}`)}
+                />
+            ) : null}
             {pf && pf.eligible === 0 ? (
                 <Notice
                     testID="preflight-nobody"

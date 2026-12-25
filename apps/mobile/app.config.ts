@@ -50,7 +50,7 @@ const config: ExpoConfig = {
     slug: 'messora',
     owner: EAS_OWNER,
     scheme: 'messora',
-    version: '1.0.1',
+    version: '1.0.2',
     orientation: 'default',
     userInterfaceStyle: 'automatic',
     icon: './assets/images/icon.png',
