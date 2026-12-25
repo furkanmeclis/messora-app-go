@@ -14,6 +14,7 @@ import (
 // TestEveryTenantTagHasAPackOrAReason until it gets a pack (see docs/MCP.md,
 // "Adding a module") or an entry here.
 var mcpExcludedTags = map[string]string{
+	"stores":            "customers' orders stay in the panel and the public API; giving them to connected AI apps is a decision of its own",
 	"api-keys":          "API keys are credentials; never a tool.",
 	"assistant":         "The in-panel assistant's own threads and approvals.",
 	"audit":             "Audit log and security reads stay with the owner in the panel.",

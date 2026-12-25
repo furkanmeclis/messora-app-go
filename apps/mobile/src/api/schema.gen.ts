@@ -5080,6 +5080,12 @@ export interface components {
             on_request: boolean;
             on_unauthorized_action: boolean;
         };
+        AILookupGroup: {
+            /** @description Whether the workspace has anything to look up (a connected store). */
+            available: boolean;
+            /** @description The group, e.g. `store`. */
+            key: string;
+        };
         /** @description One lookup of an AI turn, without its arguments and answer. */
         AILookupUse: {
             /**
@@ -5189,6 +5195,8 @@ export interface components {
             disclosure: components["schemas"]["AITexts"];
             /** @description Master switch; while off no AI work runs. */
             enabled: boolean;
+            /** @description What a profile's `lookups` may name. */
+            lookup_groups: components["schemas"]["AILookupGroup"][];
             /** @description AI requests per conversation and hour; above it the conversation goes to a person. */
             max_replies_per_hour: number;
             /** @description Whether Messora AI (paid with AI credits) can be used now. */
