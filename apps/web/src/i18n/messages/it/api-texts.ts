@@ -1208,6 +1208,7 @@ const apiTexts: ApiTexts = {
         'domain.primary': 'Dominio principale modificato',
         'domain.remove': 'Dominio rimosso',
         'domain.verify': 'Dominio verificato',
+        'domain.unverify': 'Dominio non più verificato',
         'error_group.update': 'Gruppo di errori modificato',
         'failed_job.delete': 'Job non riuscito eliminato',
         'failed_job.retry': 'Job non riuscito rieseguito',

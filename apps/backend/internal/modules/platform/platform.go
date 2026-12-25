@@ -631,16 +631,8 @@ func (s *Service) VerifyDomain(ctx context.Context, id uuid.UUID) (api.PlatformD
 	if d.VerifiedAt != nil || d.VerificationToken == nil {
 		return s.domainView(ctx, d), nil
 	}
-	lctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	records, lerr := s.o.LookupTXT(lctx, "_messora."+d.Hostname)
-	cancel()
-	verified := false
+	verified, lerr := s.hasDomainRecord(ctx, d)
 	var problem *string
-	for _, r := range records {
-		if strings.TrimSpace(r) == *d.VerificationToken {
-			verified = true
-		}
-	}
 	if !verified {
 		msg := "The TXT record _messora." + d.Hostname + " does not hold the token yet"
 		if lerr != nil {
@@ -669,8 +661,106 @@ func (s *Service) VerifyDomain(ctx context.Context, id uuid.UUID) (api.PlatformD
 	return s.domainView(ctx, d), nil
 }
 
+// hasDomainRecord looks up whether the domain's TXT record holds its token.
+func (s *Service) hasDomainRecord(ctx context.Context, d db.TenantDomain) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	records, err := s.o.LookupTXT(ctx, "_messora."+d.Hostname)
+	for _, r := range records {
+		if strings.TrimSpace(r) == *d.VerificationToken {
+			return true, nil
+		}
+	}
+	return false, err
+}
+
+// domainGrace is how long the record of a verified domain may be missing
+// before the domain is no longer served.
+const domainGrace = 3 * 24 * time.Hour
+
+// RecheckVerifiedDomains looks the TXT records of verified custom domains up
+// again, once a day each, and stops serving a domain whose record has been
+// missing for domainGrace: it may belong to someone else by now. A failed
+// lookup says nothing and changes nothing. It returns the hosts dropped.
+func (s *Service) RecheckVerifiedDomains(ctx context.Context) ([]string, error) {
+	c := pctx(ctx)
+	ids, err := s.q.ListVerifiedDomainsToRecheck(c)
+	if err != nil {
+		return nil, err
+	}
+	var dropped []string
+	for _, id := range ids {
+		d, err := s.q.GetTenantDomain(c, id)
+		if isNoRows(err) {
+			continue
+		}
+		if err != nil {
+			return dropped, err
+		}
+		found, lerr := s.hasDomainRecord(ctx, d)
+		var dnsErr *net.DNSError
+		missing := !found && (lerr == nil || (errors.As(lerr, &dnsErr) && dnsErr.IsNotFound))
+		problem := "The TXT record _messora." + d.Hostname + " is missing"
+		next, drop := "", false
+		err = s.inTenant(ctx, d.TenantID, func(q *db.Queries) error {
+			if d, err = q.RecordVerifiedDomainCheck(c, db.RecordVerifiedDomainCheckParams{ID: id, Found: found, Missing: missing, Error: &problem}); err != nil {
+				return err
+			}
+			// The first company's main address stays (DeleteDomain).
+			drop = missing && d.CheckFailingSince != nil && time.Since(*d.CheckFailingSince) >= domainGrace &&
+				(d.TenantID != tenant.DefaultID || !d.IsPrimary)
+			if !drop {
+				return nil
+			}
+			if err := q.UnverifyDomain(c, id); err != nil {
+				return err
+			}
+			ch := map[string]any{"hostname": d.Hostname, "reason": problem}
+			if d.IsPrimary {
+				if next, err = promoteDomain(c, q, d.TenantID); err != nil {
+					return err
+				}
+				if next != "" {
+					ch["new_main_hostname"] = next
+				}
+			}
+			if err := audit.RecordInTenant(c, q, audit.Entry{Action: "domain.unverify", EntityType: "tenant_domain", EntityID: &id, Changes: ch}); err != nil {
+				return err
+			}
+			return audit.Record(c, q, audit.Entry{Action: "domain.unverify", EntityType: "tenant_domain", EntityID: &id, Tenant: &d.TenantID, Changes: ch})
+		})
+		if isNoRows(err) {
+			continue // removed meanwhile
+		}
+		if err != nil {
+			return dropped, err
+		}
+		if drop {
+			s.o.Invalidate(d.Hostname, next)
+			dropped = append(dropped, d.Hostname)
+		}
+	}
+	return dropped, nil
+}
+
+// promoteDomain makes the company's oldest verified address its main one and
+// returns it ("" without one).
+func promoteDomain(ctx context.Context, q *db.Queries, tenantID uuid.UUID) (string, error) {
+	others, err := q.ListTenantDomains(ctx, tenantID)
+	if err != nil {
+		return "", err
+	}
+	for _, o := range others {
+		if o.VerifiedAt != nil {
+			return o.Hostname, q.SetPrimaryDomain(ctx, db.SetPrimaryDomainParams{ID: o.ID, TenantID: tenantID})
+		}
+	}
+	return "", nil
+}
+
 // RecheckPendingDomains runs VerifyDomain on the custom domains added in
-// the last week that are still unverified, and returns how many it
+// the last week that are still unverified (or lost their verification
+// lately), and returns how many it
 // verified. A domain that fails stays pending with its check error.
 func (s *Service) RecheckPendingDomains(ctx context.Context) (int, error) {
 	ids, err := s.q.ListDomainsToRecheck(pctx(ctx))
@@ -741,19 +831,8 @@ func (s *Service) DeleteDomain(ctx context.Context, id uuid.UUID) error {
 			return err
 		}
 		if d.IsPrimary {
-			others, err := q.ListTenantDomains(c, d.TenantID)
-			if err != nil {
+			if next, err = promoteDomain(c, q, d.TenantID); err != nil {
 				return err
-			}
-			for _, o := range others {
-				if o.VerifiedAt == nil {
-					continue
-				}
-				if err := q.SetPrimaryDomain(c, db.SetPrimaryDomainParams{ID: o.ID, TenantID: d.TenantID}); err != nil {
-					return err
-				}
-				next = o.Hostname
-				break
 			}
 		}
 		ch := map[string]any{"hostname": d.Hostname}

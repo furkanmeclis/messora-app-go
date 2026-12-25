@@ -272,6 +272,13 @@ func RunWorker(ctx context.Context) error {
 		if n > 0 {
 			log.InfoContext(ctx, "custom domains verified", "count", n)
 		}
+		if err != nil {
+			return err
+		}
+		dropped, err := svc.platform.RecheckVerifiedDomains(ctx)
+		for _, host := range dropped {
+			log.WarnContext(ctx, "custom domain no longer served: its TXT record is missing", "host", host)
+		}
 		return err
 	})
 	mux.HandleFunc(queue.TypeTenantActivity, func(ctx context.Context, _ *asynq.Task) error {

@@ -35,6 +35,7 @@ import { CommandPalette } from './command-palette';
 import { NotificationCenter } from '@/components/notification-center';
 import { toggleAssistant } from '@/components/assistant/events';
 import { LanguageMenu } from './language-menu';
+import { pressedKey } from '@/lib/pressed-key';
 
 type FeedItem = {
     key: string;
@@ -148,7 +149,7 @@ export function Topbar({
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            if ((e.metaKey || e.ctrlKey) && pressedKey(e) === 'k') {
                 e.preventDefault();
                 setAsked('');
                 setPalette((o) => !o);

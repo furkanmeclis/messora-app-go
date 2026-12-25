@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { platformStateFile, PLATFORM } from './platform';
+import { platformStateFile, PLATFORM, waitForMail } from './platform';
 import { totp } from './totp';
 import { homeHeading } from './regexp';
 
@@ -45,6 +45,16 @@ function watchErrors(page: Page) {
 /** A code from the next 30-second step, so it is never one already used. */
 function freshCode(secret: string) {
     return totp(secret, Date.now() + 30_000);
+}
+
+/** The link of the invitation e-mail: unlike the shown one it also proves
+ * the address, so the person is signed in at once. */
+async function mailedInvite(to: string): Promise<string> {
+    const link = /https?:\/\/\S+\/invite\?token=msi_\S+/.exec(
+        await waitForMail(to, /./),
+    );
+    if (!link) throw new Error(`no invitation link in the e-mail to ${to}`);
+    return link[0];
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -116,7 +126,7 @@ test('the platform admin enrols two-factor authentication and invites the first 
     await dialog.getByRole('button', { name: 'Invite owner' }).click();
     const link = dialog.getByTestId('owner-accept-url');
     await expect(link).toHaveValue(/\/invite\?token=msi_/);
-    state.ownerInviteUrl = await link.inputValue();
+    state.ownerInviteUrl = await mailedInvite(OWNER.email);
     noErrors();
 });
 
@@ -217,10 +227,10 @@ test('owner invites an agent', async ({ page }) => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('E-mail').fill(AGENT.email);
     await dialog.getByRole('button', { name: 'Send invitation' }).click();
-    // The link is shown once (it was e-mailed to the stack's mail catcher too).
+    // A link is shown once; the e-mail (the stack's mail catcher) has its own.
     const link = dialog.locator('input[readonly]');
     await expect(link).toHaveValue(/\/invite\?token=msi_/);
-    state.inviteUrl = await link.inputValue();
+    state.inviteUrl = await mailedInvite(AGENT.email);
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('Pending invitations')).toBeVisible();
     // The address appears in the invitation row (and may also be echoed in

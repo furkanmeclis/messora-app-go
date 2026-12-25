@@ -143,6 +143,17 @@ export async function acceptInvitationAction(
                 })
             ).data,
     );
+    // Joined with the link the inviter was shown: the address is confirmed
+    // by e-mail first, like after a sign-up.
+    if (!res.ok && res.code === AUTH_ERROR_CODES.emailNotVerified) {
+        await rememberSignup({
+            email: field(form, 'email_display'),
+            name: field(form, 'name'),
+            company_name: '',
+            country: '',
+        });
+        redirect('/verify-email/sent');
+    }
     if (!res.ok) return res;
     await startSession(res.data);
     redirect(await landingPath(res.data.session_token));

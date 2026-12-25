@@ -97,6 +97,7 @@ import {
 } from './nodes';
 import { EditorUiContext, SlashInputElement, type EditorUi } from './slash';
 import { FloatingToolbar } from './toolbar';
+import { pressedKey } from '@/lib/pressed-key';
 
 export type RichTextEditorProps = {
     /** The content as Markdown. */
@@ -436,7 +437,7 @@ function Surface({
             e.preventDefault();
             setForced(true);
             focusToolbar();
-        } else if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        } else if (mod && !e.shiftKey && pressedKey(e) === 'k') {
             e.preventDefault();
             if (expanded || editor.api.some({ match: { type: KEYS.link } })) {
                 setLinkMode(true);

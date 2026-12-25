@@ -80,6 +80,8 @@ type PasswordChangedData struct {
 	IP        string // optional
 	Device    string // optional
 	SecureURL string // "wasn't you?" (reset / contact)
+	// AppsDisconnected: apps connected to the account were disconnected.
+	AppsDisconnected bool
 }
 
 // InvitationData is the payload for invited to a workspace.

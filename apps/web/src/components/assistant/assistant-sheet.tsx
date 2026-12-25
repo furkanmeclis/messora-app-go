@@ -16,6 +16,7 @@ import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useT } from '@/i18n/client';
 import { AssistantChat } from './assistant-chat';
 import { OPEN_EVENT, type OpenDetail } from './events';
+import { pressedKey } from '@/lib/pressed-key';
 
 /**
  * The assistant beside any page of the panel. On wide screens it is pinned
@@ -67,7 +68,7 @@ export function AssistantSheet({
         const onOpen = (e: Event) =>
             show((e as CustomEvent<OpenDetail>).detail ?? {});
         const onKey = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+            if ((e.metaKey || e.ctrlKey) && pressedKey(e) === 'j') {
                 e.preventDefault();
                 show({ toggle: true });
             }

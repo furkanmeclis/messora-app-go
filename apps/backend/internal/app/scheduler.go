@@ -111,7 +111,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "price_check", Every: time.Hour, TaskType: queue.TypePriceCheck, Platform: true},
 		// The companies' messages per day, for the admin panel.
 		{Name: "tenant_activity", Every: 15 * time.Minute, TaskType: queue.TypeTenantActivity, Platform: true},
-		// Custom domains waiting for their TXT record are re-checked.
+		// Custom domains waiting for their TXT record are re-checked, and
+		// verified ones once a day.
 		{Name: "domain_verify", Every: 10 * time.Minute, TaskType: queue.TypeDomainVerify, Platform: true},
 	}
 }

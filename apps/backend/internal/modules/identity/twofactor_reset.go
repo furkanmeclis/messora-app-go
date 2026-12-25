@@ -148,7 +148,7 @@ func (s *Service) ResetTwoFactor(ctx context.Context, admin *principal.Principal
 			Changes: map[string]any{"email": u.Email, "reason": reason, "identity_check": check, "passkeys_removed": passkeys, "sessions_ended": sessions}}); err != nil {
 			return err
 		}
-		if _, err := q.RevokeOAuthGrantsOfUser(ctx, id); err != nil {
+		if _, err := q.RevokeOAuthGrantsOfUser(ctx, db.RevokeOAuthGrantsOfUserParams{UserID: id, RevokedBy: "platform"}); err != nil {
 			return err
 		}
 		// Every company the person works in sees it too: by Messora, without

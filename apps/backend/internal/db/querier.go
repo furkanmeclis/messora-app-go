@@ -1016,6 +1016,7 @@ type Querier interface {
 	GetOAuthGrant(ctx context.Context, id uuid.UUID) (GetOAuthGrantRow, error)
 	GetOAuthTokenForUpdate(ctx context.Context, tokenHash []byte) (GetOAuthTokenForUpdateRow, error)
 	GetOffer(ctx context.Context, id uuid.UUID) (Offer, error)
+	// By the e-mailed token, which proves the address, or by the shown link's.
 	GetOpenInvitationByTokenHash(ctx context.Context, tokenHash []byte) (GetOpenInvitationByTokenHashRow, error)
 	GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string) (MetaOnboarding, error)
 	GetOpenPlanChangeRequest(ctx context.Context) (PlanChangeRequest, error)
@@ -1703,7 +1704,8 @@ type Querier interface {
 	ListDepartments(ctx context.Context, includeArchived bool) ([]ListDepartmentsRow, error)
 	// Custom domains added in the last week and still unverified, not checked
 	// in the last few minutes: the periodic check verifies them once their
-	// TXT record is in place, without the admin pressing "Verify".
+	// TXT record is in place, without the admin pressing "Verify". So does one
+	// that lost its verification lately.
 	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
 	// Queued reports whose next try is due.
 	ListDueIysReports(ctx context.Context, arg ListDueIysReportsParams) ([]IysReport, error)
@@ -2060,6 +2062,8 @@ type Querier interface {
 	// The members of the connection's tenant. status is the membership's,
 	// or disabled when the account itself is.
 	ListUsersWithRole(ctx context.Context) ([]ListUsersWithRoleRow, error)
+	// Verified custom domains whose TXT record was not looked up in the last day.
+	ListVerifiedDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
 	// The WABAs whose events the tenant's own webhook address accepts: those
 	// connected with the tenant's own app. A Tech Provider WABA is accepted
 	// only at the platform address (a WABA never receives events in two places).
@@ -2582,6 +2586,9 @@ type Querier interface {
 	// A public reply of the support team: the first response, the reply the
 	// customer has not seen yet, and the ticket's new status.
 	RecordSupportReply(ctx context.Context, arg RecordSupportReplyParams) (SupportTicket, error)
+	// The daily check of a verified domain. missing: the record is definitely
+	// not there; found: it is; neither: the lookup failed and says nothing.
+	RecordVerifiedDomainCheck(ctx context.Context, arg RecordVerifiedDomainCheckParams) (TenantDomain, error)
 	// Counts a failed attempt of an active endpoint and returns the run of
 	// failures it belongs to.
 	RecordWebhookFailure(ctx context.Context, id uuid.UUID) (RecordWebhookFailureRow, error)
@@ -2698,7 +2705,7 @@ type Querier interface {
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
 	RevokeOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
 	// The person's connected apps in every company (platform role policy).
-	RevokeOAuthGrantsOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
+	RevokeOAuthGrantsOfUser(ctx context.Context, arg RevokeOAuthGrantsOfUserParams) (int64, error)
 	RevokeOAuthToken(ctx context.Context, id uuid.UUID) error
 	// Deleted for everyone on the phone: its content goes here too.
 	RevokePhoneMessage(ctx context.Context, arg RevokePhoneMessageParams) (Message, error)
@@ -3115,6 +3122,7 @@ type Querier interface {
 	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
+	UnverifyDomain(ctx context.Context, id uuid.UUID) error
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
 	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error

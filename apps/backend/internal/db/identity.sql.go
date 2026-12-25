@@ -209,17 +209,18 @@ func (q *Queries) CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (Api
 
 const createInvitation = `-- name: CreateInvitation :one
 
-INSERT INTO user_invitations (email, role_id, token_hash, invited_by, expires_at)
-SELECT $1, r.id, $2, $3, $4 FROM roles r WHERE r.key = $5
+INSERT INTO user_invitations (email, role_id, token_hash, link_token_hash, invited_by, expires_at)
+SELECT $1, r.id, $2, $3, $4, $5 FROM roles r WHERE r.key = $6
 RETURNING id, email, created_at, expires_at
 `
 
 type CreateInvitationParams struct {
-	Email     string
-	TokenHash []byte
-	InvitedBy *uuid.UUID
-	ExpiresAt time.Time
-	RoleKey   string
+	Email         string
+	TokenHash     []byte
+	LinkTokenHash []byte
+	InvitedBy     *uuid.UUID
+	ExpiresAt     time.Time
+	RoleKey       string
 }
 
 type CreateInvitationRow struct {
@@ -234,6 +235,7 @@ func (q *Queries) CreateInvitation(ctx context.Context, arg CreateInvitationPara
 	row := q.db.QueryRow(ctx, createInvitation,
 		arg.Email,
 		arg.TokenHash,
+		arg.LinkTokenHash,
 		arg.InvitedBy,
 		arg.ExpiresAt,
 		arg.RoleKey,
@@ -556,13 +558,14 @@ func (q *Queries) GetMembershipForUpdate(ctx context.Context, userID uuid.UUID) 
 }
 
 const getOpenInvitationByTokenHash = `-- name: GetOpenInvitationByTokenHash :one
-SELECT i.id, i.email, i.expires_at, i.invited_by, r.key AS role_key, r.name AS role_name, inviter.name AS invited_by_name
+SELECT (i.token_hash = $1)::bool AS proves_address, i.id, i.email, i.expires_at, i.invited_by, r.key AS role_key, r.name AS role_name, inviter.name AS invited_by_name
 FROM user_invitations i JOIN roles r ON r.id = i.role_id
 LEFT JOIN users inviter ON inviter.id = i.invited_by
-WHERE i.token_hash = $1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+WHERE (i.token_hash = $1 OR i.link_token_hash = $1) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
 `
 
 type GetOpenInvitationByTokenHashRow struct {
+	ProvesAddress bool
 	ID            uuid.UUID
 	Email         string
 	ExpiresAt     time.Time
@@ -572,10 +575,12 @@ type GetOpenInvitationByTokenHashRow struct {
 	InvitedByName *string
 }
 
+// By the e-mailed token, which proves the address, or by the shown link's.
 func (q *Queries) GetOpenInvitationByTokenHash(ctx context.Context, tokenHash []byte) (GetOpenInvitationByTokenHashRow, error) {
 	row := q.db.QueryRow(ctx, getOpenInvitationByTokenHash, tokenHash)
 	var i GetOpenInvitationByTokenHashRow
 	err := row.Scan(
+		&i.ProvesAddress,
 		&i.ID,
 		&i.Email,
 		&i.ExpiresAt,

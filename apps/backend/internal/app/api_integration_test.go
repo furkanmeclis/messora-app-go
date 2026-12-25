@@ -52,7 +52,11 @@ type capturingMailer struct {
 	mu   sync.Mutex
 	sent []mailer.Message
 	to   mailer.Sender // also sends for real, when set
+	// company: the workspace has an SMTP server of its own.
+	company bool
 }
+
+func (m *capturingMailer) CompanyServer(context.Context) bool { return m.company }
 
 func (m *capturingMailer) Enabled(context.Context) bool { return true }
 func (m *capturingMailer) Send(ctx context.Context, msg mailer.Message) error {
@@ -364,11 +368,10 @@ func linkToken(link string) string {
 // returns the new session.
 func (h *harness) ownerSession(email, name string) string {
 	h.t.Helper()
-	inv, err := h.svc.identity.InviteOwner(context.Background(), h.tenantID, email)
-	if err != nil {
+	if _, err := h.svc.identity.InviteOwner(context.Background(), h.tenantID, email); err != nil {
 		h.t.Fatalf("invite owner: %v", err)
 	}
-	token := linkToken(inv.AcceptUrl)
+	_, token := h.mailTo(email)
 	r := h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": token, "name": name, "password": ownerPassword}})
 	h.expect(r, 201, "")
 	return r.data()["session_token"].(string)
@@ -515,10 +518,10 @@ func TestInvitationsRolesAndLastOwner(t *testing.T) {
 	r := h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "agent@example.com", "role": "agent"}})
 	h.expect(r, 201, "")
 	link := r.data()["accept_url"].(string)
-	if r.data()["email_sent"] != true || !strings.Contains(h.mail.last().Body, link) {
-		t.Fatal("invitation e-mail missing the link")
+	_, invToken := h.mailTo("agent@example.com")
+	if r.data()["email_sent"] != true || !strings.HasPrefix(invToken, "msi_") || invToken == linkToken(link) {
+		t.Fatal("the invitation e-mail needs a link of its own")
 	}
-	invToken := linkToken(link)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "agent@example.com", "role": "agent"}}), 409, "INVITATION_EXISTS")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "owner@example.com", "role": "agent"}}), 409, "USER_EXISTS")
 
@@ -643,9 +646,7 @@ func TestPasswordChangeResetAndSessions(t *testing.T) {
 	if len(h.mail.sent) != before+1 {
 		t.Fatal("reset e-mail not sent")
 	}
-	body := h.mail.last().Body
-	resetTok := body[strings.Index(body, "token=")+6:]
-	resetTok = strings.Fields(resetTok)[0]
+	_, resetTok := h.mailTo("owner@example.com")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/auth/password/reset", body: map[string]any{"token": resetTok, "password": "Reset-password-value-1"}}), 204, "")
 	h.expect(h.do(call{method: "GET", path: "/api/v1/me", token: owner}), 401, "SESSION_INVALID")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/auth/password/reset", body: map[string]any{"token": resetTok, "password": "Another-password-value-2"}}), 403, "RESET_TOKEN_INVALID")

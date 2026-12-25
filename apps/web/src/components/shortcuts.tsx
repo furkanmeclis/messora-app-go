@@ -18,6 +18,7 @@ import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useT } from '@/i18n/client';
 import { visibleNav } from '@/lib/navigation';
 import { isTypedText, SINGLE_KEYS_FLAG } from '@/lib/single-keys';
+import { pressedKey } from '@/lib/pressed-key';
 
 /** True while the user types into a field (shortcuts must not fire). */
 function typing(e: KeyboardEvent) {
@@ -107,7 +108,8 @@ export function Shortcuts({
         const onKey = (e: KeyboardEvent) => {
             if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
                 return;
-            const key = e.key.toLowerCase();
+            const key = pressedKey(e);
+            if (!key) return;
             const last = before.current;
             const now = Date.now();
             // Shift and the arrows are no characters.

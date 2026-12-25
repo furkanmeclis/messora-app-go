@@ -3353,6 +3353,7 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     pgtype.Timestamptz
 	LastCheckError    *string
+	CheckFailingSince pgtype.Timestamptz
 }
 
 type TenantExtensionDiscount struct {
@@ -3514,16 +3515,17 @@ type UserIdentity struct {
 }
 
 type UserInvitation struct {
-	ID         pgtype.UUID
-	Email      string
-	RoleID     pgtype.UUID
-	TokenHash  []byte
-	InvitedBy  pgtype.UUID
-	CreatedAt  pgtype.Timestamptz
-	ExpiresAt  pgtype.Timestamptz
-	AcceptedAt pgtype.Timestamptz
-	RevokedAt  pgtype.Timestamptz
-	TenantID   pgtype.UUID
+	ID            pgtype.UUID
+	Email         string
+	RoleID        pgtype.UUID
+	TokenHash     []byte
+	InvitedBy     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+	AcceptedAt    pgtype.Timestamptz
+	RevokedAt     pgtype.Timestamptz
+	TenantID      pgtype.UUID
+	LinkTokenHash []byte
 }
 
 type UserRecoveryCode struct {

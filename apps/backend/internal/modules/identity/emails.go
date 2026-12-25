@@ -29,6 +29,9 @@ type workspace struct {
 	// Shared reports that URL is the shared app host: links then name the
 	// workspace (?workspace=<id>), which the host does not.
 	Shared bool
+	// AccountURL is the shared app host ("" without a platform domain),
+	// where links about the person's account lead (accountLink).
+	AccountURL string
 	// LogoURL is an absolute link to its logo, or "".
 	LogoURL string
 }
@@ -44,6 +47,9 @@ func (s *Service) workspaceOf(ctx context.Context, id uuid.UUID) (workspace, err
 	w.URL, w.Shared, err = s.linkOrigin(ctx, id)
 	if err != nil {
 		return workspace{}, err
+	}
+	if s.o.Hosts.Base != "" {
+		w.AccountURL = s.o.Hosts.SharedURL()
 	}
 	if st, err := s.settings.Get(tenant.WithID(ctx, id)); err == nil {
 		if n := strings.TrimSpace(st.OrganizationName); n != "" && n != "Messora" {
@@ -84,6 +90,17 @@ func (w workspace) link(path string, query ...string) string {
 	return u
 }
 
+// accountLink is link for what concerns the person's Messora account and not
+// the workspace alone (password, address, sign-in notices): it leads to the
+// platform's own host, never to a domain the company holds. An installation
+// without a platform domain has only the workspace's address.
+func (w workspace) accountLink(path string, query ...string) string {
+	if w.AccountURL != "" {
+		w.URL, w.Shared = w.AccountURL, true
+	}
+	return w.link(path, query...)
+}
+
 // common is the branding block of e-mails about w for the person called name.
 func (w workspace) common(name string) templates.Common {
 	c := templates.Common{Name: firstName(name), TenantName: w.Name}
@@ -106,6 +123,14 @@ func firstName(name string) string {
 var accountMail = map[templates.Kind]bool{
 	templates.VerifyEmail: true, templates.EmailChangeConfirm: true, templates.PasswordReset: true, templates.PasswordChanged: true,
 	templates.LoginAlert: true, templates.TwoFactorCode: true, templates.AccountSecurity: true, templates.AccountDeletionUpdate: true,
+}
+
+// companyMail reports whether the workspace's e-mails go through a server of
+// its own while Messora has one too: what such an e-mail carries is not
+// known to the recipient alone.
+func (s *Service) companyMail(ctx context.Context) bool {
+	m, ok := s.mail.(interface{ CompanyServer(context.Context) bool })
+	return ok && m.CompanyServer(ctx)
 }
 
 // sendTo renders kind for to and sends it through the sender of the

@@ -124,7 +124,7 @@ func (s *Service) alertNewSignIn(ctx context.Context, a *newSignIn) {
 	id := tenant.ID(ctx)
 	s.sendToUser(ctx, id, a.user, templates.LoginAlert, func(w workspace) templates.Data {
 		return templates.LoginAlertData{Common: w.common(a.user.Name), At: a.at, IP: a.ip, Device: deviceOf(a.ua),
-			SecureURL: w.link("/forgot-password")}
+			SecureURL: w.accountLink("/forgot-password")}
 	})
 	s.notifySignIn(ctx, a)
 }
@@ -363,21 +363,29 @@ func (s *Service) RevokeOtherSessions(ctx context.Context, p *principal.Principa
 }
 
 // revokeEverywhere ends the user's sessions in every workspace (and the
-// admin panel), except one: after a password change or reset, or when an
-// account is disabled.
-func (s *Service) revokeEverywhere(ctx context.Context, userID uuid.UUID, except *uuid.UUID) error {
-	return s.platformTx(ctx, func(q *db.Queries) error {
+// admin panel), except one, and disconnects the apps they connected: after a
+// password, address change or reset, or when an account is disabled. by is
+// who did it (oauth_grants.revoked_by); it returns how many apps it
+// disconnected.
+func (s *Service) revokeEverywhere(ctx context.Context, userID uuid.UUID, except *uuid.UUID, by string) (apps int64, err error) {
+	err = s.platformTx(ctx, func(q *db.Queries) error {
 		if _, err := q.RevokeUserSessionsEverywhere(ctx, db.RevokeUserSessionsEverywhereParams{UserID: userID, ExceptID: except}); err != nil {
 			return err
 		}
-		_, err := q.RevokePlatformSessionsOf(ctx, db.RevokePlatformSessionsOfParams{UserID: userID, ExceptID: except})
+		if _, err := q.RevokePlatformSessionsOf(ctx, db.RevokePlatformSessionsOfParams{UserID: userID, ExceptID: except}); err != nil {
+			return err
+		}
+		var err error
+		apps, err = q.RevokeOAuthGrantsOfUser(ctx, db.RevokeOAuthGrantsOfUserParams{UserID: userID, RevokedBy: by})
 		return err
 	})
+	return apps, err
 }
 
 // RevokeEverywhere is revokeEverywhere for the platform admin panel.
 func (s *Service) RevokeEverywhere(ctx context.Context, userID uuid.UUID) error {
-	return s.revokeEverywhere(ctx, userID, nil)
+	_, err := s.revokeEverywhere(ctx, userID, nil, "platform")
+	return err
 }
 
 // RequireReauth is requireReauth for sensitive actions of other modules.

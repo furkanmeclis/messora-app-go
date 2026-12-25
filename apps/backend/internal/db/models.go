@@ -3355,6 +3355,7 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     *time.Time
 	LastCheckError    *string
+	CheckFailingSince *time.Time
 }
 
 type TenantExtensionDiscount struct {
@@ -3516,16 +3517,17 @@ type UserIdentity struct {
 }
 
 type UserInvitation struct {
-	ID         uuid.UUID
-	Email      string
-	RoleID     uuid.UUID
-	TokenHash  []byte
-	InvitedBy  *uuid.UUID
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
-	AcceptedAt *time.Time
-	RevokedAt  *time.Time
-	TenantID   uuid.UUID
+	ID            uuid.UUID
+	Email         string
+	RoleID        uuid.UUID
+	TokenHash     []byte
+	InvitedBy     *uuid.UUID
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	AcceptedAt    *time.Time
+	RevokedAt     *time.Time
+	TenantID      uuid.UUID
+	LinkTokenHash []byte
 }
 
 type UserRecoveryCode struct {

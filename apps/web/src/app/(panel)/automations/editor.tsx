@@ -136,6 +136,7 @@ import {
 } from './nodes';
 import { DND_TYPE, Palette } from './palette';
 import { TryPanel } from './try';
+import { pressedKey } from '@/lib/pressed-key';
 
 type Doc = {
     nodes: FlowNode[];
@@ -686,7 +687,7 @@ function Editor({
         if (readOnly) return;
         const onKey = (e: KeyboardEvent) => {
             if (!(e.metaKey || e.ctrlKey) || isTyping(e.target)) return;
-            const k = e.key.toLowerCase();
+            const k = pressedKey(e);
             if (k === 'z') {
                 e.preventDefault();
                 if (e.shiftKey) redo();
@@ -703,7 +704,7 @@ function Editor({
     // Cmd/Ctrl+S saves, from a text field too.
     const saveByKey = useEffectEvent((e: KeyboardEvent) => {
         if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
-        if (e.key.toLowerCase() !== 's' || readOnly) return;
+        if (pressedKey(e) !== 's' || readOnly) return;
         // Never the browser's "save page".
         e.preventDefault();
         if (pending || (automation && !dirty)) return;

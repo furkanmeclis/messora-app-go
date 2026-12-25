@@ -37,17 +37,19 @@ templates, in the recipient's language (`users.locale`; an invitation to a
 new address uses the workspace's default language), branded with the
 workspace's name and logo (`TenantName`, `TenantLogoURL` =
 `<workspace>/bff/logo?v=…`) and with absolute links to the workspace's
-primary address (`https://<slug>.<base>` or its custom domain):
+primary address (`https://<slug>.<base>` or its custom domain). Links about the
+person's own account (`<account>`) always lead to the shared app host and name
+the workspace, never to a company's own domain:
 
 | Kind | Sent by | Link |
 | --- | --- | --- |
-| `verify_email` | sign-up, "resend" | `<workspace>/verify-email?token=msv_…` (24 h) |
+| `verify_email` | sign-up, "resend" | `<account>/verify-email?token=msv_…` (24 h) |
 | `welcome` | after the address is verified | dashboard, channels, contacts, new campaign |
-| `password_reset` | "forgot password" on a workspace, a platform admin's forced reset | `<workspace>/reset-password?token=msr_…` (30 min) |
-| `password_changed` | password change or reset | `<workspace>/forgot-password` ("wasn't you?") |
+| `password_reset` | "forgot password" on a workspace, a platform admin's forced reset | `<account>/reset-password?token=msr_…` (30 min) |
+| `password_changed` | password change or reset | `<account>/forgot-password` ("wasn't you?") |
 | `invitation` | a member's invitation, a platform admin's owner invitation ("Messora" as the inviter) | `<workspace>/invite?token=msi_…` (7 days) |
-| `login_alert` | a sign-in from an IP the person never used in that workspace (not the first sign-in) | `<workspace>/forgot-password` |
-| `email_change_confirm` | an address change, sent to the new address | `<workspace>/confirm-email?token=mse_…` (24 h) |
+| `login_alert` | a sign-in from an IP the person never used in that workspace (not the first sign-in) | `<account>/forgot-password` |
+| `email_change_confirm` | an address change, sent to the new address | `<account>/confirm-email?token=mse_…` (24 h) |
 
 | `account_security` | two-factor sign-in turned on or off, a recovery code used, recovery codes renewed, a passkey added or removed, a reset by support, the e-mail address changed (to the former one) | `<workspace>/account/security`; after a reset or a changed address Messora's support page |
 
@@ -60,8 +62,9 @@ server send them, still under Messora's name. E-mails about the company
 (invitations, notifications) keep the company's sender.
 
 `two_factor_code` is not used: the second factor is TOTP. E-mail is best
-effort: a failed send is logged and the action still succeeds (the
-invitation link is also returned once in the API response).
+effort: a failed send is logged and the action still succeeds (an
+invitation link is also returned once in the API response; it has a token of
+its own and does not confirm the address, docs/SECURITY.md).
 
 On stacks whose `PUBLIC_APP_URL` is plain `http://` (development, E2E) the
 renderer is switched to `Renderer.AllowHTTP()` so links may be http; in

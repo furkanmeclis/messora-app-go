@@ -27,9 +27,9 @@ func (h *harness) invite(owner, email, role string) (token, id string) {
 	h.t.Helper()
 	r := h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": email, "role": role}})
 	h.expect(r, 201, "")
-	link := r.data()["accept_url"].(string)
+	_, tok := h.mailTo(email)
 	r = h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{
-		"token": linkToken(link), "name": "User " + role, "password": "Correct-horse-staple-9"}}) // gitleaks:allow (test fixture)
+		"token": tok, "name": "User " + role, "password": "Correct-horse-staple-9"}}) // gitleaks:allow (test fixture)
 	h.expect(r, 201, "")
 	return r.data()["session_token"].(string), r.data()["user"].(map[string]any)["id"].(string)
 }
