@@ -43,14 +43,14 @@ var reportWords = map[string][6]string{
 	"identities":   {"WhatsApp kimlikleri", "WhatsApp identities", "WhatsApp-Kennungen", "Identifiants WhatsApp", "Identificativi WhatsApp", "Identificadores de WhatsApp"},
 	"consents":     {"İzin geçmişi", "Consent history", "Verlauf der Einwilligungen", "Historique des consentements", "Cronologia dei consensi", "Historial de consentimientos"},
 	"notes":        {"Notlar", "Notes", "Notizen", "Notes", "Note", "Notas"},
-	"orders":       {"Siparişler", "Orders", "Bestellungen", "Commandes", "Ordini", "Pedidos"},
+	"orders":       {"Siparişler", "Orders", "Bestellungen", "Commandes", "Ordini", "Pedidos"}, //nolint:misspell // French, Italian
 	"tickets":      {"Talepler", "Tickets", "Tickets", "Tickets", "Ticket", "Tickets"},
 	"campaigns":    {"Kampanyalar", "Campaigns", "Kampagnen", "Campagnes", "Campagne", "Campañas"},
 	"referrals":    {"Tıklanan reklamlar", "Ads clicked", "Angeklickte Anzeigen", "Publicités cliquées", "Annunci cliccati", "Anuncios pulsados"},
 	"messages":     {"Mesajlar", "Messages", "Nachrichten", "Messages", "Messaggi", "Mensajes"},
 	"none":         {"Kayıt yok.", "Nothing stored.", "Nichts gespeichert.", "Aucune donnée.", "Nessun dato.", "No hay datos."},
 	"fileleft":     {"arşive sığmadı", "too large for this archive", "zu groß für dieses Archiv", "trop volumineux pour cette archive", "troppo grande per questo archivio", "demasiado grande para este archivo"},
-	"filegone":     {"artık saklanmıyor", "no longer stored", "nicht mehr gespeichert", "n’est plus conservé", "non più conservato", "ya no se conserva"},
+	"filegone":     {"artık saklanmıyor", "no longer stored", "nicht mehr gespeichert", "n’est plus conservé", "non più conservato", "ya no se conserva"}, //nolint:misspell // French, Italian
 	"file":         {"Dosya", "File", "Datei", "Fichier", "File", "Archivo"},
 	"read":         {"Okundu", "Read", "Gelesen", "Lu", "Letto", "Leído"},
 	"dir.inbound":  {"Kişiden", "From the person", "Von der Person", "De la personne", "Dalla persona", "De la persona"},
@@ -102,11 +102,12 @@ func reportWord(locale, key string) string {
 		}
 		return strings.ReplaceAll(key, "_", " ")
 	}
-	i := slices.Index(reportLocales, locale)
-	if i < 0 {
-		i = 1
+	for i, l := range reportLocales {
+		if l == locale {
+			return w[i]
+		}
 	}
-	return w[i]
+	return w[1]
 }
 
 // writeContactReport writes d as report.html.

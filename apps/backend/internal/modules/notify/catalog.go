@@ -264,7 +264,7 @@ var defs = []Def{
 		TR: Words{Title: "Müşterileriniz adına gönderilen mesajlar iletilemiyor", Body: "Son 24 saatte {failed} mesaj gönderilemedi. Nedenlerini kullanım raporunda görebilirsiniz."},
 		EN: Words{Title: "Messages for your customers are failing", Body: "{failed} messages failed in the last 24 hours. The usage report shows why."},
 		DE: Words{Title: "Nachrichten für Ihre Kunden schlagen fehl", Body: "In den letzten 24 Stunden sind {failed} Nachrichten fehlgeschlagen. Die Gründe finden Sie im Nutzungsbericht."},
-		ES: Words{Title: "Fallan los mensajes enviados para sus clientes", Body: "En las últimas 24 horas han fallado {failed} mensajes. El informe de uso muestra los motivos."},
+		ES: Words{Title: "Fallan los mensajes enviados para sus clientes", Body: "En las últimas 24 horas han fallado {failed} mensajes. El informe de uso muestra los motivos."}, //nolint:misspell // Spanish
 		FR: Words{Title: "Des messages envoyés pour vos clients échouent", Body: "{failed} messages ont échoué au cours des dernières 24 heures. Le rapport d’utilisation en indique les raisons."},
 		IT: Words{Title: "I messaggi inviati per i Suoi clienti non arrivano", Body: "Nelle ultime 24 ore {failed} messaggi non sono stati inviati. Il rapporto di utilizzo ne mostra i motivi."}},
 	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour,

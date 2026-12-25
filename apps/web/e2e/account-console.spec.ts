@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, platformCode, signInAdmin, waitForMail } from './platform';
@@ -179,6 +180,32 @@ test('the provider sets its thresholds and sees the warnings', async ({
     );
     await expect(page.getByTestId('partner-warning-failed')).toHaveCount(0);
     await shoot(page, 'partner-warnings');
+});
+
+test('an account with two-factor sign-in joins another company with a code', async ({
+    page,
+}) => {
+    const token = `msi_${randomBytes(32).toString('base64url')}`;
+    const recovery = 'k7q2m-x9ft4'; // gitleaks:allow (test fixture)
+    sql(`
+        UPDATE users SET totp_secret_enc = '\\x00', totp_confirmed_at = now() WHERE email = '${MEMBER.email}';
+        INSERT INTO user_recovery_codes (user_id, code_hash)
+        SELECT id, sha256(convert_to('${recovery}', 'UTF8')) FROM users WHERE email = '${MEMBER.email}';
+        INSERT INTO user_invitations (tenant_id, email, role_id, token_hash, expires_at)
+        SELECT m.tenant_id, '${MEMBER.email}', r.id, sha256(convert_to('${token}', 'UTF8')), now() + interval '1 hour'
+        FROM roles r, tenant_memberships m JOIN users u ON u.id = m.user_id
+        WHERE r.key = 'agent' AND u.email = 'ari@example.com' LIMIT 1;`);
+    await page.goto(`${APP}/invite?token=${token}`);
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.keyboard.press('Enter');
+    const code = page.getByLabel(/recovery code/);
+    await expect(code).toBeVisible();
+    await shoot(page, 'invite-code');
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await code.fill(recovery);
+    await page.keyboard.press('Enter');
+    await expect(page).not.toHaveURL(/\/invite/);
+    await waitForMail(MEMBER.email, /recovery code was used/i);
 });
 
 test("a platform admin resets a member's two-factor sign-in", async ({
