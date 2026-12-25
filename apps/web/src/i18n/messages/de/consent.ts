@@ -124,6 +124,8 @@ const consent: Messages['consent'] = {
     history: {
         title: 'Einwilligungsverlauf',
         empty: 'Noch keine Einwilligungsänderungen.',
+        emptyRecorded:
+            'Zum aktuellen Status gibt es keinen Verlaufseintrag; der Kontakt wurde zum Beispiel möglicherweise von einem Telefon übernommen.',
         loadFailed: 'Der Einwilligungsverlauf konnte nicht geladen werden.',
         by: 'von {name}',
         automatic: 'automatisch',

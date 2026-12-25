@@ -3,11 +3,16 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-let wentBack = false;
-if (typeof window !== 'undefined')
-    window.addEventListener('popstate', () => {
-        wentBack = true;
+/** Refreshes the page that is shown, when it asked for it. */
+let refresh: (() => void) | null = null;
+if (typeof window !== 'undefined') {
+    // The router shows a remembered page within the event; a page it does
+    // not remember is fetched anyway.
+    window.addEventListener('popstate', () => setTimeout(() => refresh?.()));
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) refresh?.();
     });
+}
 
 /**
  * Back and forward show the page as the browser remembers it; this fetches
@@ -16,13 +21,11 @@ if (typeof window !== 'undefined')
 export function RefreshOnBack() {
     const router = useRouter();
     useEffect(() => {
-        if (wentBack) router.refresh();
-        wentBack = false;
-        const onShow = (e: PageTransitionEvent) => {
-            if (e.persisted) router.refresh();
+        const mine = () => router.refresh();
+        refresh = mine;
+        return () => {
+            if (refresh === mine) refresh = null;
         };
-        window.addEventListener('pageshow', onShow);
-        return () => window.removeEventListener('pageshow', onShow);
     }, [router]);
     return null;
 }

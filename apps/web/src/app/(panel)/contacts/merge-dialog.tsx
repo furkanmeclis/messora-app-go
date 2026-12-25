@@ -33,7 +33,9 @@ function ContactChoice({ contact }: { contact: Contact }) {
     const t = useT();
     return (
         <RadioCard value={contact.id}>
-            <span className="font-medium">{contactName(t, contact)}</span>
+            <span className="font-medium wrap-anywhere">
+                {contactName(t, contact)}
+            </span>
             <span className="block text-xs break-all text-muted-foreground">
                 {[contactAddress(contact), contact.email]
                     .filter(Boolean)
@@ -47,7 +49,7 @@ function Consequences({ keep, drop }: { keep: Contact; drop: Contact }) {
     const t = useT();
     return (
         <Alert>
-            <AlertDescription>
+            <AlertDescription className="wrap-anywhere">
                 {t('contacts.merge.consequences', {
                     keep: contactName(t, keep),
                     drop: contactName(t, drop),

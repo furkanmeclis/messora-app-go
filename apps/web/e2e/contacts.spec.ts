@@ -116,7 +116,7 @@ test('a manager adds a contact', async () => {
 test('the contact is edited, tagged, noted and opted out', async () => {
     await page.goto(contactUrl);
     await page.getByLabel('Variable 1').fill('Gold');
-    const tags = page.getByLabel('Tags', { exact: true });
+    const tags = page.getByRole('combobox', { name: 'Tags' });
     await tags.fill('vip');
     await tags.press('Enter');
     await page.getByRole('button', { name: 'Add field' }).click();
@@ -181,15 +181,34 @@ test('the contact is edited, tagged, noted and opted out', async () => {
     );
 });
 
+test('two tabs keep what the other one saved', async () => {
+    await page.goto(contactUrl);
+    const other = await context.newPage();
+    await other.goto(contactUrl);
+    await other.getByLabel('Variable 2').fill('from the other tab');
+    await other.getByLabel('Custom field 1 value').fill('Bursa');
+    await other.getByRole('button', { name: 'Save changes' }).click();
+    await expect(other.getByText('Contact saved.')).toBeVisible();
+    await other.close();
+
+    await page.getByLabel('Variable 3').fill('from this tab');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Contact saved.')).toBeVisible();
+    await expect(page.getByLabel('Variable 2')).toHaveValue(
+        'from the other tab',
+    );
+    await expect(page.getByLabel('Variable 3')).toHaveValue('from this tab');
+    await expect(page.getByLabel('Custom field 1 value')).toHaveValue('Bursa');
+});
+
 test('contacts are listed and filtered by consent', async () => {
     const q = encodeURIComponent(PHONE(1));
     await page.goto(`/contacts?q=${q}&marketing_consent=opted_in`);
     const row = page.getByTestId('contact-row');
     await expect(row).toHaveCount(1);
-    await expect(row.getByTestId('consent-marketing')).toHaveAttribute(
-        'data-status',
-        'opted_in',
-    );
+    await expect(
+        row.getByTestId('contact-consent').getByTestId('consent-marketing'),
+    ).toHaveAttribute('data-status', 'opted_in');
     await expect(
         page.getByTestId('active-filter-marketing_consent'),
     ).toContainText('Marketing consent: Opted in');
@@ -236,7 +255,9 @@ test('a CSV file is imported through the wizard', async () => {
     await expect(
         page.getByLabel('Custom field name for column City'),
     ).toHaveValue('city');
-    const extra = page.getByLabel('Tag every imported contact');
+    const extra = page.getByRole('combobox', {
+        name: 'Tag every imported contact',
+    });
     await extra.fill('imported');
     await extra.press('Enter');
     // The file is checked before anything is imported.
@@ -353,9 +374,28 @@ test('choosing a colour keeps the tag dialog open until it is saved', async () =
     await expect(dialog).toBeHidden();
 });
 
+test('renaming a tag to an existing name offers to merge them', async () => {
+    await page.goto('/contacts/tags');
+    await page
+        .getByRole('button', { name: 'Actions for istanbul', exact: true })
+        .click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name', { exact: true }).fill('x'.repeat(61));
+    await dialog.getByRole('button', { name: 'Save tag' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('60');
+    await dialog.getByLabel('Name', { exact: true }).fill('VİP');
+    await dialog.getByRole('button', { name: 'Save tag' }).click();
+    await dialog.getByRole('button', { name: 'Merge with vip' }).click();
+    await expect(page.getByText('Tags merged.')).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'Actions for istanbul' }),
+    ).toHaveCount(0);
+});
+
 test('subscribing in bulk needs a reason and keeps refusals', async () => {
     sql(
-        `UPDATE contacts SET marketing_consent = 'opted_out' WHERE phone = '${PHONE(2)}';`,
+        `UPDATE contacts SET marketing_consent = 'opted_out' WHERE name = 'Ali Veli';`,
     );
     await page.goto(`/contacts?q=${encodeURIComponent(PREFIX)}`);
     await page

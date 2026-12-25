@@ -109,7 +109,7 @@ function MergeOffer({
     return (
         <Alert>
             <Merge />
-            <AlertDescription className="space-y-2">
+            <AlertDescription className="space-y-2 wrap-anywhere">
                 <p role="alert">
                     {t('contacts.tags.mergeOffer', {
                         count: tag.contact_count,

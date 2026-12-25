@@ -284,7 +284,7 @@ func TestImportCheckReportAndUndo(t *testing.T) {
 	if got := h.phones(owner, "sort=oldest&import_id="+id); got != "+905324100002 +905324100004" {
 		t.Fatalf("list of the import: %s", got)
 	}
-	_, csv, _ := h.raw("GET", "/api/v1/contact-exports?lang=tr&import_id="+id, owner, "", nil)
+	_, csv, _ := h.raw("GET", "/api/v1/contact-exports?format=csv&lang=tr&import_id="+id, owner, "", nil)
 	if s := string(csv); strings.Count(s, "\n") != 3 || !strings.HasPrefix(s, "\uFEFFTelefon,Ad,") || !strings.Contains(s, "Pazarlama izni,Hizmet izni\n") ||
 		!strings.Contains(s, "+905324100004,'=1+1,") || !strings.Contains(s, ",unknown,unknown\n") {
 		t.Fatalf("export: %s", s)

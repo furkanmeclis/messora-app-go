@@ -20,7 +20,7 @@ import { isConsentStatus, type ConsentStatus } from '@/lib/consent';
 import {
     contactPatch,
     contactValues,
-    type ContactChanges,
+    type ContactValues,
 } from './contact-changes';
 import { contactParams, parseContactFilters } from '@/lib/contact-filters';
 
@@ -76,16 +76,18 @@ export async function createContactAction(
     return res;
 }
 
-/** Saves the given changes; everything else keeps what others saved. */
+/** Saves what was changed in the form; everything else keeps what others saved. */
 export async function updateContactAction(
     id: string,
-    changes: ContactChanges,
+    /** The values the form was opened with, and those it has now. */
+    from: ContactValues,
+    to: ContactValues,
 ): Promise<ActionResult<Contact>> {
-    check(id, ...(changes.group_ids?.add ?? []));
+    check(id, ...to.group_ids);
     const res = await runAction(
         async () => {
             const now = (await api<Contact>(`/contacts/${id}`)).data;
-            const body = contactPatch(changes, contactValues(now));
+            const body = contactPatch(from, to, contactValues(now));
             if (Object.keys(body).length === 0) return now;
             return (
                 await api<Contact>(`/contacts/${id}`, {

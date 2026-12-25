@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-    contactChanges,
-    contactPatch,
-    type ContactValues,
-} from './contact-changes.ts';
+import { contactPatch, type ContactValues } from './contact-changes.ts';
 
 const opened: ContactValues = {
     phone: '+905321112233',
@@ -22,16 +18,16 @@ const opened: ContactValues = {
 };
 
 test('a form that was not touched changes nothing', () => {
-    assert.deepEqual(contactChanges(opened, { ...opened }), {});
+    assert.deepEqual(contactPatch(opened, { ...opened }, opened), {});
 });
 
 test('what a colleague saved meanwhile stays', () => {
-    const changes = contactChanges(opened, {
+    const mine: ContactValues = {
         ...opened,
         var1: 'mine',
         attributes: { city: 'Bursa' },
         tags: ['vip', 'new'],
-    });
+    };
     const now: ContactValues = {
         ...opened,
         contact_type: 'corporate',
@@ -39,7 +35,7 @@ test('what a colleague saved meanwhile stays', () => {
         tags: ['vip', 'old', 'theirs'],
         group_ids: ['g1', 'g2'],
     };
-    assert.deepEqual(contactPatch(changes, now), {
+    assert.deepEqual(contactPatch(opened, mine, now), {
         var1: 'mine',
         attributes: { city: 'Bursa', colour: 'red' },
         tags: ['vip', 'theirs', 'new'],

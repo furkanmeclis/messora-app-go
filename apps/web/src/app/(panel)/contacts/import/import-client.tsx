@@ -1134,7 +1134,7 @@ function ProgressView({
                     </Alert>
                 )}
             </CardContent>
-            <CardFooter className="flex-wrap justify-end gap-2">
+            <CardFooter className="flex-wrap gap-2">
                 {active ? (
                     <Button
                         variant="destructive"
@@ -1150,11 +1150,14 @@ function ProgressView({
                     </Button>
                 ) : (
                     <>
-                        <Button variant="outline" asChild>
-                            <Link href="/contacts/import">
-                                {t('contacts.imports.another')}
-                            </Link>
-                        </Button>
+                        {imp.has_error_report && (
+                            <Button asChild>
+                                <a href={reportHref(imp)} download>
+                                    <Download />{' '}
+                                    {t('contacts.imports.downloadFailed')}
+                                </a>
+                            </Button>
+                        )}
                         {imp.created_count > 0 && (
                             <Button
                                 variant={
@@ -1167,14 +1170,11 @@ function ProgressView({
                                 </Link>
                             </Button>
                         )}
-                        {imp.has_error_report && (
-                            <Button asChild>
-                                <a href={reportHref(imp)} download>
-                                    <Download />{' '}
-                                    {t('contacts.imports.downloadFailed')}
-                                </a>
-                            </Button>
-                        )}
+                        <Button variant="outline" asChild>
+                            <Link href="/contacts/import">
+                                {t('contacts.imports.another')}
+                            </Link>
+                        </Button>
                     </>
                 )}
             </CardFooter>

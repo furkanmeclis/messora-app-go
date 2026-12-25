@@ -119,6 +119,8 @@ const consent: Messages['consent'] = {
     history: {
         title: 'İzin geçmişi',
         empty: 'Henüz izin değişikliği yok.',
+        emptyRecorded:
+            'Güncel durum için geçmiş kaydı yok; örneğin kişi telefondan aktarılmış olabilir.',
         loadFailed: 'İzin geçmişi yüklenemedi.',
         by: '{name} tarafından',
         automatic: 'otomatik olarak',

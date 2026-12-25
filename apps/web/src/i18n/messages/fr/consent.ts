@@ -121,6 +121,8 @@ const consent: Messages['consent'] = {
     history: {
         title: 'Historique du consentement',
         empty: 'Aucune modification du consentement pour le moment.',
+        emptyRecorded:
+            'Le statut actuel n’a pas d’entrée dans l’historique ; le contact a peut-être été importé d’un téléphone, par exemple.',
         loadFailed: 'L’historique du consentement n’a pas pu être chargé.',
         by: 'par {name}',
         automatic: 'automatiquement',

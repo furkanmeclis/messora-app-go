@@ -13,6 +13,7 @@ import {
 import { getT } from '@/i18n/server';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
 import { api, ApiError } from '@/lib/server/api';
+import { CONSENT_CATEGORIES } from '@/lib/consent';
 import { can, requirePermission } from '@/lib/server/auth';
 import type {
     Contact,
@@ -161,15 +162,23 @@ export default async function ContactPage({
                     groups={groups.map((g) => ({ id: g.id, name: g.name }))}
                     canUpdate={canUpdate}
                 />
-                <div className="space-y-6">
+                {/* On a phone the permission comes before the long form. */}
+                <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
                     <AIProfileCard contact={contact} canUpdate={canUpdate} />
                     <ContactFacts contact={contact} />
-                    <ConsentCard
-                        key={contact.updated_at}
-                        contact={contact}
-                        canUpdate={canUpdate}
+                    <div className="max-lg:order-first">
+                        <ConsentCard
+                            key={contact.updated_at}
+                            contact={contact}
+                            canUpdate={canUpdate}
+                        />
+                    </div>
+                    <ConsentHistoryCard
+                        events={consentEvents}
+                        recorded={CONSENT_CATEGORIES.some(
+                            (k) => contact.consent[k].updated_at,
+                        )}
                     />
-                    <ConsentHistoryCard events={consentEvents} />
                     <NotesCard
                         contactId={contact.id}
                         notes={notes}

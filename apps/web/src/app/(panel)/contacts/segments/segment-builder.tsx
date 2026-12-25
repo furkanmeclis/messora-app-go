@@ -604,7 +604,10 @@ function PreviewCard({
                         {data.sample.length > 0 ? (
                             <ul className="divide-y">
                                 {data.sample.map((c) => (
-                                    <li key={c.id} className="py-1.5">
+                                    <li
+                                        key={c.id}
+                                        className="py-1.5 wrap-anywhere"
+                                    >
                                         {canViewContacts ? (
                                             <Link
                                                 href={`/contacts/${c.id}`}

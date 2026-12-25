@@ -45,7 +45,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import type { ActionResult, Contact } from '@/lib/types';
 import { CONSENT_STATUSES } from '@/lib/consent';
 import {
@@ -295,12 +295,10 @@ export function ExportMenu({
     total: number;
 }) {
     const t = useT();
-    const locale = useLocale();
     const { number } = useNumbers();
     const href = (format: 'csv' | 'xlsx') => {
         const sp = new URLSearchParams(query);
         sp.set('format', format);
-        sp.set('lang', locale);
         return `/bff/contacts/export?${sp}`;
     };
     return (

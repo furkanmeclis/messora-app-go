@@ -72,7 +72,7 @@ import {
     deleteContactNoteAction,
     updateContactAction,
 } from '../actions';
-import { contactChanges, contactValues } from '../contact-changes';
+import { contactValues } from '../contact-changes';
 import { ConsentBadge, ReachabilityBadges } from '../consent-badges';
 import { FormButtons } from '../form-buttons';
 import { TagsInput } from '../tags-input';
@@ -154,7 +154,8 @@ export function ContactForm({
         startTransition(async () => {
             const r = await updateContactAction(
                 contact.id,
-                contactChanges(contactValues(contact), {
+                contactValues(contact),
+                {
                     phone: phone.trim(),
                     name,
                     email: email.trim(),
@@ -167,7 +168,7 @@ export function ContactForm({
                     attributes,
                     tags: tagNames,
                     group_ids: groupIds,
-                }),
+                },
             );
             setErrors(
                 r.ok
@@ -814,8 +815,11 @@ function ConsentDialog({ contact }: { contact: Contact }) {
 /** The append-only consent history (GET /contacts/{id}/consent-events). */
 export function ConsentHistoryCard({
     events,
+    recorded,
 }: {
     events: ConsentEvent[] | null;
+    /** The contact has a status that came without a history entry. */
+    recorded: boolean;
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
@@ -831,7 +835,11 @@ export function ConsentHistoryCard({
                     </p>
                 ) : events.length === 0 ? (
                     <p className="text-muted-foreground">
-                        {t('consent.history.empty')}
+                        {t(
+                            recorded
+                                ? 'consent.history.emptyRecorded'
+                                : 'consent.history.empty',
+                        )}
                     </p>
                 ) : (
                     <ol

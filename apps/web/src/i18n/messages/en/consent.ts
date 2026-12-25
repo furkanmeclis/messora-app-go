@@ -118,6 +118,8 @@ const consent = {
     history: {
         title: 'Consent history',
         empty: 'No consent changes yet.',
+        emptyRecorded:
+            'There is no history entry for the current status; the contact may have been imported from a phone, for example.',
         loadFailed: 'The consent history could not be loaded.',
         by: 'by {name}',
         automatic: 'automatically',

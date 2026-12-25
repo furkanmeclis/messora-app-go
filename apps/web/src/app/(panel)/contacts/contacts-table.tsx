@@ -126,7 +126,7 @@ export function ContactsTable({
                         name={contactLabel(t, c)}
                         className="size-8"
                     />
-                    <div className="max-w-52 min-w-0 lg:max-w-72">
+                    <div className="max-w-52 min-w-0">
                         <div className="flex min-w-0 items-center gap-1.5">
                             <Link
                                 href={`/contacts/${c.id}`}
@@ -146,9 +146,16 @@ export function ContactsTable({
                                 </Badge>
                             )}
                         </div>
-                        {/* On a phone the number has no column of its own. */}
-                        <div className="font-mono text-xs whitespace-nowrap text-muted-foreground md:hidden">
-                            {contactAddress(c)}
+                        {/* On a phone the number and the marketing permission
+                            have no column of their own. */}
+                        <div className="space-y-1 md:hidden">
+                            <div className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                                {contactAddress(c)}
+                            </div>
+                            <ConsentBadge
+                                category="marketing"
+                                status={c.consent.marketing.status}
+                            />
                         </div>
                         {c.email && (
                             <div className="truncate text-xs text-muted-foreground">
@@ -185,6 +192,7 @@ export function ContactsTable({
         {
             id: 'consent',
             header: t('contacts.consent.label'),
+            className: 'max-md:hidden',
             cell: (c) => (
                 <div
                     className="flex max-w-xs flex-wrap gap-1"
