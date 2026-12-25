@@ -279,7 +279,7 @@ test('Embedded Signup with the switch on connects the channel', async ({
     await expect(card.getByTestId('tp-connect')).toHaveCount(0);
     await expect(
         page.getByTestId('tp-payment-method').getByRole('link'),
-    ).toHaveAttribute('href', /business\.facebook\.com\/wa\/manage/);
+    ).toHaveAttribute('href', 'https://business.facebook.com/wa/manage/home/');
     // The SDK got Messora's app and the Embedded Signup options.
     const init = await page.evaluate(
         () =>
