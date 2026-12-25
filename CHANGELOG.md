@@ -13,7 +13,8 @@ All notable changes to this project are documented here. The format follows
   of a new company shows its first steps, and the WhatsApp step says
   beforehand what happens to a number in use. A contact's page starts the
   first message; imports take national numbers and a consent column. Date
-  format and time zone follow the country. `POST /messages` takes
+  format and time zone follow the country, opt-out words and answers the
+  company's language (docs/CONSENT.md). `POST /messages` takes
   `template.params` for a contact.
 - **E-mails and notifications in six languages**: every e-mail that a customer,
   colleague or contact person can get, and every panel notification, is now
