@@ -425,13 +425,6 @@ function Wizard({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on leaving the page
         [],
     );
-    // "Change the time" leads to the time, not to the top of the check.
-    useEffect(() => {
-        if (startAtReview)
-            document
-                .getElementById('cw-at')
-                ?.scrollIntoView({ block: 'center' });
-    }, [startAtReview]);
     const preset =
         !!campaign ||
         !!initialTemplate ||
@@ -1552,6 +1545,103 @@ function Wizard({
 
                     {step === 4 && (
                         <div className="space-y-6">
+                            {data.canStart ? (
+                                <FieldSet>
+                                    <FieldLegend variant="label">
+                                        {t('campaigns.wizard.when')}
+                                    </FieldLegend>
+                                    <Segmented
+                                        aria-label={t('campaigns.wizard.when')}
+                                        className="self-start"
+                                        value={s.when}
+                                        onValueChange={(v) => set('when', v)}
+                                        options={[
+                                            {
+                                                value: 'now',
+                                                label: t(
+                                                    'campaigns.wizard.startNow',
+                                                ),
+                                            },
+                                            {
+                                                value: 'schedule',
+                                                label: t(
+                                                    'campaigns.wizard.schedule',
+                                                ),
+                                            },
+                                        ]}
+                                    />
+                                    {s.when === 'schedule' && (
+                                        <Field
+                                            className="max-w-xs"
+                                            data-invalid={!!errors.scheduled_at}
+                                        >
+                                            <FieldLabel htmlFor="cw-at">
+                                                {t(
+                                                    'campaigns.wizard.dateTime',
+                                                    {
+                                                        zone: data.timezone,
+                                                    },
+                                                )}
+                                            </FieldLabel>
+                                            <DateTimePicker
+                                                id="cw-at"
+                                                min={utcToZoned(
+                                                    new Date(),
+                                                    data.timezone,
+                                                )}
+                                                value={s.scheduledAt}
+                                                onValueChange={(v) =>
+                                                    set('scheduledAt', v)
+                                                }
+                                            />
+                                            {/* Keeps its place: the open picker must not
+                                                move under the pointer. */}
+                                            <p
+                                                role="status"
+                                                className={cn(
+                                                    'text-warning-foreground text-sm',
+                                                    !isNight(s.scheduledAt) &&
+                                                        'invisible',
+                                                )}
+                                            >
+                                                {t('campaigns.wizard.night')}
+                                            </p>
+                                            {err('scheduled_at') ?? (
+                                                <FieldDescription>
+                                                    {t(
+                                                        'campaigns.wizard.profileZone',
+                                                    )}
+                                                    {(() => {
+                                                        const at = zonedToUtc(
+                                                            s.scheduledAt,
+                                                            data.timezone,
+                                                        );
+                                                        return at
+                                                            ? t(
+                                                                  'campaigns.wizard.startsHere',
+                                                                  {
+                                                                      date: formatInZone(
+                                                                          at,
+                                                                          Intl.DateTimeFormat().resolvedOptions()
+                                                                              .timeZone,
+                                                                          intlLocale(
+                                                                              locale,
+                                                                          ),
+                                                                      ),
+                                                                  },
+                                                              )
+                                                            : '';
+                                                    })()}
+                                                </FieldDescription>
+                                            )}
+                                        </Field>
+                                    )}
+                                </FieldSet>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    {t('campaigns.wizard.cannotStart')}
+                                </p>
+                            )}
                             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                                 <dl className="grid content-start gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
                                     <dt className="text-muted-foreground">
@@ -1801,104 +1891,6 @@ function Wizard({
                                     )}
                                 </Field>
                             </details>
-
-                            {data.canStart ? (
-                                <FieldSet>
-                                    <FieldLegend variant="label">
-                                        {t('campaigns.wizard.when')}
-                                    </FieldLegend>
-                                    <Segmented
-                                        aria-label={t('campaigns.wizard.when')}
-                                        className="self-start"
-                                        value={s.when}
-                                        onValueChange={(v) => set('when', v)}
-                                        options={[
-                                            {
-                                                value: 'now',
-                                                label: t(
-                                                    'campaigns.wizard.startNow',
-                                                ),
-                                            },
-                                            {
-                                                value: 'schedule',
-                                                label: t(
-                                                    'campaigns.wizard.schedule',
-                                                ),
-                                            },
-                                        ]}
-                                    />
-                                    {s.when === 'schedule' && (
-                                        <Field
-                                            className="max-w-xs"
-                                            data-invalid={!!errors.scheduled_at}
-                                        >
-                                            <FieldLabel htmlFor="cw-at">
-                                                {t(
-                                                    'campaigns.wizard.dateTime',
-                                                    {
-                                                        zone: data.timezone,
-                                                    },
-                                                )}
-                                            </FieldLabel>
-                                            <DateTimePicker
-                                                id="cw-at"
-                                                min={utcToZoned(
-                                                    new Date(),
-                                                    data.timezone,
-                                                )}
-                                                value={s.scheduledAt}
-                                                onValueChange={(v) =>
-                                                    set('scheduledAt', v)
-                                                }
-                                            />
-                                            {/* Keeps its place: the open picker must not
-                                                move under the pointer. */}
-                                            <p
-                                                role="status"
-                                                className={cn(
-                                                    'text-warning-foreground text-sm',
-                                                    !isNight(s.scheduledAt) &&
-                                                        'invisible',
-                                                )}
-                                            >
-                                                {t('campaigns.wizard.night')}
-                                            </p>
-                                            {err('scheduled_at') ?? (
-                                                <FieldDescription>
-                                                    {t(
-                                                        'campaigns.wizard.profileZone',
-                                                    )}
-                                                    {(() => {
-                                                        const at = zonedToUtc(
-                                                            s.scheduledAt,
-                                                            data.timezone,
-                                                        );
-                                                        return at
-                                                            ? t(
-                                                                  'campaigns.wizard.startsHere',
-                                                                  {
-                                                                      date: formatInZone(
-                                                                          at,
-                                                                          Intl.DateTimeFormat().resolvedOptions()
-                                                                              .timeZone,
-                                                                          intlLocale(
-                                                                              locale,
-                                                                          ),
-                                                                      ),
-                                                                  },
-                                                              )
-                                                            : '';
-                                                    })()}
-                                                </FieldDescription>
-                                            )}
-                                        </Field>
-                                    )}
-                                </FieldSet>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">
-                                    {t('campaigns.wizard.cannotStart')}
-                                </p>
-                            )}
                         </div>
                     )}
                 </CardContent>
