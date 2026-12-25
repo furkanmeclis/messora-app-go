@@ -318,6 +318,8 @@ export const validationMessages: Record<string, string> = {
         'Süreli teklif şablonlarında kupon kodu en fazla 15 karakter olabilir.',
 
     // Templates
+    'A template with this name and language exists already. Choose another name.':
+        'Bu adda ve dilde bir şablon zaten var. Başka bir ad yazın.',
     'Use lowercase letters, digits and underscores.':
         'Küçük harf, rakam ve alt çizgi kullanın.',
     'A BODY component is required.': 'Gövde metni zorunludur.',

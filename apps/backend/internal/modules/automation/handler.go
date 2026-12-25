@@ -298,7 +298,8 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 	if !ok {
 		return
 	}
-	p := db.UpdateAutomationParams{ID: id, Name: req.Name, Description: req.Description, Active: req.Active}
+	p := db.UpdateAutomationParams{ID: id, Name: req.Name, Description: req.Description, Active: req.Active,
+		BaseName: req.BaseName, BaseDescription: req.BaseDescription}
 	if req.Version != nil {
 		// Checked again by the update itself; here before the steps are, so
 		// the message is about the newer flow and not about its steps.
@@ -373,7 +374,7 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		}
 		var err error
 		a, err = q.UpdateAutomation(r.Context(), p)
-		if errors.Is(err, pgx.ErrNoRows) && p.BaseVersion != nil {
+		if errors.Is(err, pgx.ErrNoRows) && (p.BaseVersion != nil || p.BaseName != nil || p.BaseDescription != nil) {
 			return errChanged
 		}
 		if err != nil {
@@ -475,6 +476,7 @@ func (h *Handler) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 		out[i] = runToAPI(db.AutomationRun{ID: x.ID, AutomationID: x.AutomationID, ContactID: x.ContactID, Status: x.Status, Event: x.Event,
 			Error: x.Error, ResumeAt: x.ResumeAt, CreatedAt: x.CreatedAt, UpdatedAt: x.UpdatedAt, FinishedAt: x.FinishedAt, Visited: x.Visited,
 			Vars: x.Vars, Attempt: x.Attempt, ErrorCode: x.ErrorCode}, x.ContactName, x.Phone, x.WaUsername)
+		out[i].Undelivered = &rows[i].Undelivered
 		errs[i] = ai.RunError{Text: out[i].Error}
 	}
 	ai.HideRunErrors(errs)
@@ -496,16 +498,19 @@ func (h *Handler) GetAutomationRun(w http.ResponseWriter, r *http.Request, id ap
 		h.fail(w, r, err)
 		return
 	}
-	sent, err := h.svc.q.ListAutomationRunTexts(r.Context(), id)
+	sent, err := h.svc.q.ListAutomationRunMessages(r.Context(), id)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	texts := make(map[int32]string, len(sent))
+	messages := make(map[int32]db.ListAutomationRunMessagesRow, len(sent))
+	undelivered := false
 	for _, m := range sent {
-		texts[m.Pc] = m.Body
+		messages[m.Pc] = m
+		undelivered = undelivered || m.Status == "failed" || m.Status == "skipped"
 	}
 	out := runToAPI(x.AutomationRun, x.ContactName, x.Phone, x.WaUsername)
+	out.Undelivered = &undelivered
 	details, err := h.stepDetails(r.Context(), &out, steps)
 	if err != nil {
 		h.fail(w, r, err)
@@ -514,8 +519,11 @@ func (h *Handler) GetAutomationRun(w http.ResponseWriter, r *http.Request, id ap
 	list := make([]api.AutomationRunStep, len(steps))
 	for i, s := range steps {
 		list[i] = api.AutomationRunStep{Pc: int(s.Pc), Action: s.Action, Outcome: api.AutomationRunStepOutcome(s.Outcome), Detail: details[i], CreatedAt: s.CreatedAt}
-		if text := texts[s.Pc]; text != "" && s.Outcome == "ok" {
-			list[i].MessageText = &text
+		if m, ok := messages[s.Pc]; ok && s.Outcome == "ok" {
+			if m.Body != "" {
+				list[i].MessageText = &m.Body
+			}
+			list[i].Message = &api.AutomationRunMessage{Status: m.Status, ErrorCode: m.ErrorCode, ErrorTitle: m.ErrorTitle}
 		}
 	}
 	out.Steps = &list

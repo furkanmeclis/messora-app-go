@@ -50,6 +50,7 @@ const automations: Messages['automations'] = {
         deleted: 'Otomasyon silindi.',
     },
     editor: {
+        backToList: 'Listeye dön',
         metaTitle: 'Otomasyon',
         version: 'Sürüm {version} · {status}',
         editLabel: 'Otomasyonu düzenle',
@@ -66,6 +67,13 @@ const automations: Messages['automations'] = {
         fixProblems: 'Lütfen işaretli alanları düzeltin.',
     },
     canvas: {
+        edge: 'Bağlantı: {from} → {to}',
+        edgeOutput: 'Bağlantı ({output}): {from} → {to}',
+        nodeKeys:
+            'Adımı açmak için Enter’a, kaldırmak için Delete’e, seçimi bırakmak için Escape’e basın. Seçili adımı ok tuşlarıyla taşıyabilirsiniz.',
+        edgeKeys:
+            'Bağlantıyı seçmek için Enter’a, kaldırmak için Delete’e, seçimi bırakmak için Escape’e basın.',
+        moved: 'Adım taşındı.',
         undo: 'Geri al',
         redo: 'Yinele',
         autoLayout: 'Yerleşimi düzenle',
@@ -107,7 +115,7 @@ const automations: Messages['automations'] = {
         tipBranch:
             'Koşul “evet” ya da “hayır” ile devam eder; “her durumda” altına bağlananlar ikisinden sonra da çalışır.',
         tipKeys:
-            '⌘/Ctrl+Z geri alır, ⇧⌘/Ctrl+Shift+Z yineler, Backspace ya da Delete seçimi kaldırır.',
+            '⌘/Ctrl+S kaydeder, ⌘/Ctrl+Z geri alır, ⇧⌘/Ctrl+Shift+Z yineler, Backspace ya da Delete seçimi kaldırır.',
         count: '{max} adımdan {count} tanesi kullanıldı.',
         onAfterSave: 'Kaydettiğinizde açılacak',
         offAfterSave: 'Kaydettiğinizde kapanacak',
@@ -196,6 +204,10 @@ const automations: Messages['automations'] = {
         },
     },
     trigger: {
+        cooldownDefault:
+            'Aynı kişiye her mesajında yeniden yanıt gitmesin diye 1 saat seçildi; isterseniz değiştirin.',
+        cooldownNone:
+            '0 seçili: müşteri yazdığı her mesajda bu yanıtı yeniden alır. Bunu istemiyorsanız örneğin 1 saat seçin.',
         when: 'Ne zaman',
         message: 'Mesaj',
         keywords: 'Anahtar kelimeler',
@@ -453,7 +465,7 @@ const automations: Messages['automations'] = {
         runVarOption: 'Önceki AI adımının sonucu',
         eventData: 'Olay değeri {name}',
         eventVar: '{label} (olay)',
-        message_outside_hours: 'Mesajın geldiği saat',
+        message_outside_hours: 'Mesajın geliş saati (çalışma saatleri)',
     },
     operators: {
         contains: 'içerir',
@@ -627,9 +639,18 @@ const automations: Messages['automations'] = {
         eventOptions: 'Olay seçenekleri',
     },
     inputs: {
+        names: {
+            name: 'Müşterinin adı',
+            first_name: 'Müşterinin yalnızca ilk adı',
+            phone: 'Telefon numarası',
+            email: 'E-posta adresi',
+            message: 'Müşterinin mesajı',
+            attr: 'Kişinin özel alanı',
+            var: 'Önceki bir adımın sonucu',
+        },
         insert: 'Ekle',
         insertInto: '{label} alanına yer tutucu ekle',
-        placeholders: 'Yer tutucular',
+        placeholders: 'Metne eklenecek bilgi',
         durationRange: '{min} ile {max} arasında seçin.',
         unitOf: '{label} birimi',
         keywordPlaceholder: 'Kelime yazıp Enter’a basın',
@@ -716,6 +737,15 @@ const automations: Messages['automations'] = {
             'Bu otomasyonun açılabilmesi için önce kurulumu tamamlanmalı (işaretli adımlara bakın).',
     },
     runs: {
+        undelivered: 'Mesaj müşteriye ulaşmadı',
+        delivery: {
+            onTheWay: 'Gönderiliyor',
+            sent: 'Gönderildi',
+            delivered: 'İletildi',
+            read: 'Okundu',
+            unknown: 'İletim durumu bilinmiyor',
+            undelivered: 'Ulaşmadı',
+        },
         metaTitle: 'Otomasyon çalışmaları',
         title: 'Çalışmalar · {name}',
         back: 'Otomasyon',

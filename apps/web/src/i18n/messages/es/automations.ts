@@ -50,6 +50,7 @@ const automations: Messages['automations'] = {
         deleted: 'Automatización eliminada.',
     },
     editor: {
+        backToList: 'Volver a la lista',
         metaTitle: 'Automatización',
         version: 'Versión {version} · {status}',
         editLabel: 'Editar automatización',
@@ -65,6 +66,13 @@ const automations: Messages['automations'] = {
         fixProblems: 'Corrija los campos resaltados.',
     },
     canvas: {
+        edge: 'Conexión: {from} → {to}',
+        edgeOutput: 'Conexión ({output}): {from} → {to}',
+        nodeKeys:
+            'Intro abre el paso, Supr lo quita, Escape cancela la selección. Las flechas mueven un paso seleccionado.',
+        edgeKeys:
+            'Intro selecciona la conexión, Supr la quita, Escape cancela la selección.',
+        moved: 'Paso movido.',
         undo: 'Deshacer',
         redo: 'Rehacer',
         autoLayout: 'Ordenar el diseño',
@@ -106,7 +114,7 @@ const automations: Messages['automations'] = {
         tipBranch:
             'Una condición continúa por «sí» o «no»; lo conectado a «en ambos casos» se ejecuta después de los dos.',
         tipKeys:
-            '⌘/Ctrl+Z deshace, ⇧⌘/Ctrl+Shift+Z rehace, Retroceso o Suprimir quita la selección.',
+            '⌘/Ctrl+S guarda, ⌘/Ctrl+Z deshace, ⇧⌘/Ctrl+Shift+Z rehace, Retroceso o Suprimir quita la selección.',
         count: '{count} de {max} pasos usados.',
         onAfterSave: 'Se activará al guardar',
         offAfterSave: 'Se desactivará al guardar',
@@ -196,6 +204,10 @@ const automations: Messages['automations'] = {
         },
     },
     trigger: {
+        cooldownDefault:
+            'Fijado en 1 hora para que la misma persona no reciba una respuesta con cada mensaje; puede cambiarlo.',
+        cooldownNone:
+            'Fijado en 0: el cliente recibe esta respuesta con cada mensaje que escribe. Si no lo desea, elija por ejemplo 1 hora.',
         when: 'Cuándo',
         message: 'Mensaje',
         keywords: 'Palabras clave',
@@ -459,7 +471,7 @@ const automations: Messages['automations'] = {
         runVarOption: 'Resultado de un paso de IA anterior',
         eventData: 'Valor del evento {name}',
         eventVar: '{label} (evento)',
-        message_outside_hours: 'Hora de llegada del mensaje',
+        message_outside_hours: 'Hora del mensaje (horario laboral)',
     },
     operators: {
         contains: 'contiene',
@@ -637,9 +649,18 @@ const automations: Messages['automations'] = {
         eventOptions: 'Opciones del evento',
     },
     inputs: {
+        names: {
+            name: 'Nombre del cliente',
+            first_name: 'Solo el primer nombre del cliente',
+            phone: 'Número de teléfono',
+            email: 'Correo electrónico',
+            message: 'Mensaje del cliente',
+            attr: 'Campo personalizado del contacto',
+            var: 'Resultado de un paso anterior',
+        },
         insert: 'Insertar',
         insertInto: 'Insertar marcador en {label}',
-        placeholders: 'Marcadores',
+        placeholders: 'Dato que se inserta',
         durationRange: 'Elija entre {min} y {max}.',
         unitOf: 'Unidad de {label}',
         keywordPlaceholder: 'Escriba una palabra y pulse Enter',
@@ -727,6 +748,15 @@ const automations: Messages['automations'] = {
             'Esta automatización aún necesita configuración (vea los pasos marcados) antes de poder activarse.',
     },
     runs: {
+        undelivered: 'Un mensaje no llegó al cliente',
+        delivery: {
+            onTheWay: 'En camino',
+            sent: 'Enviado',
+            delivered: 'Entregado',
+            read: 'Leído',
+            unknown: 'Entrega desconocida',
+            undelivered: 'No entregado',
+        },
         metaTitle: 'Ejecuciones de la automatización',
         title: 'Ejecuciones · {name}',
         back: 'Automatización',

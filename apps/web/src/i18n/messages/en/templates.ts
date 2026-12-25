@@ -45,7 +45,7 @@ const templates = {
         ABUSIVE_CONTENT: 'the content was found abusive or misleading',
         INCORRECT_CATEGORY: 'the category does not match the content',
         INVALID_FORMAT:
-            'the format is not valid (check variables and special characters)',
+            'the format breaks a rule. Common causes: the text starts or ends with a variable, two variables stand next to each other, a short text has too many variables, or the variables are not numbered in order',
         PROMOTIONAL: 'the content is promotional; use the Marketing category',
         SCAM: 'the content looks like a scam',
         TAG_CONTENT_MISMATCH:
@@ -337,6 +337,18 @@ const templates = {
         },
     },
     validation: {
+        variableStart:
+            'The text cannot start with a variable, Meta refuses it: write a few words before {variable}, e.g. “Hello”.',
+        variableEnd:
+            'The text cannot end with a variable, Meta refuses it: add a few words or a full stop after {variable}.',
+        variablesTogether:
+            '{first} and {second} stand next to each other, which Meta may refuse: write some text between them.',
+        tooManyVariables:
+            'The text is too short for {count} variables; Meta refuses it. Write more text or use fewer variables.',
+        nameTaken:
+            'A template with this name and language exists already. Choose another name.',
+        unchanged:
+            'Only the name has changed; Meta would reject the same text again. Correct what was rejected first.',
         headerText: 'Type the header text.',
         headerSample: 'Upload an example file for the header.',
         sampleUploading: 'Wait until the example file has finished uploading.',

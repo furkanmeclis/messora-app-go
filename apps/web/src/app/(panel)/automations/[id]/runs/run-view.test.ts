@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { outcomeOf, readable } from './run-view.ts';
+import { deliveryOf, outcomeOf, readable } from './run-view.ts';
 
 const wait = { outcome: 'waiting' } as const;
 const ok = { outcome: 'ok' } as const;
@@ -19,6 +19,15 @@ test('a retry is over once the step ran again', () => {
     const retry = { outcome: 'retrying' } as const;
     assert.equal(outcomeOf([retry], 0, 'waiting'), 'retrying');
     assert.equal(outcomeOf([retry, ok], 0, 'completed'), 'retried');
+});
+
+test('a message is where WhatsApp last reported it', () => {
+    for (const s of ['sent', 'delivered', 'read', 'unknown'] as const)
+        assert.equal(deliveryOf(s), s);
+    for (const s of ['failed', 'skipped', 'cancelled'])
+        assert.equal(deliveryOf(s), 'undelivered');
+    for (const s of ['pending', 'sending', 'held', 'deferred'])
+        assert.equal(deliveryOf(s), 'onTheWay');
 });
 
 test('ids and internals of the log are not shown', () => {

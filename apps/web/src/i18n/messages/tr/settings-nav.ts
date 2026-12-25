@@ -142,7 +142,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     unsavedTitle: 'Kaydetmeden çıkılsın mı?',
     unsavedBody: 'Bu sayfadaki değişiklikler henüz kaydedilmedi.',
-    leave: 'Çık',
-    stay: 'Kal',
+    leave: 'Kaydetmeden çık',
+    stay: 'Sayfada kal',
 };
 export default settingsNav;

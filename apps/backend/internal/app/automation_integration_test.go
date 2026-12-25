@@ -4,6 +4,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -77,6 +78,15 @@ func TestAutomationRunsOncePerWebhookAndBranches(t *testing.T) {
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{"name": "Renamed"}}), 200, "")
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{"steps": sharedSteps, "version": 1}}), 200, "")
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{"steps": sharedSteps, "version": 1}}), 409, "AUTOMATION_CHANGED")
+	// So are a name and a description a colleague changed meanwhile.
+	for _, f := range []string{"name", "description"} {
+		cur := h.do(call{method: "GET", path: "/api/v1/automations/" + other, token: token}).data()[f]
+		h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{f: "Mine", "base_" + f: cur}}), 200, "")
+		h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{f: "Theirs", "base_" + f: cur}}), 409, "AUTOMATION_CHANGED")
+		if r := h.do(call{method: "GET", path: "/api/v1/automations/" + other, token: token}); r.data()[f] != "Mine" {
+			t.Fatalf("%s overwritten: %s", f, r.raw)
+		}
+	}
 
 	// The same message delivered twice (different envelopes, Meta retry).
 	at := time.Now()
@@ -118,6 +128,51 @@ func TestAutomationRunsOncePerWebhookAndBranches(t *testing.T) {
 	}
 	if r.data()["contact_name"] != "Ayşe Kaya" || steps[2].(map[string]any)["message_text"] != "Fiyat listemiz: Fiyat nedir?" {
 		t.Fatalf("contact and sent text: %s", r.raw)
+	}
+	if d := steps[0].(map[string]any)["detail"].(map[string]any); d["tag"] != "asked-price" {
+		t.Fatalf("the tag is not named: %s", r.raw)
+	}
+
+	// The step tells where its message stands now: WhatsApp refuses it later.
+	var reply string
+	_ = h.pool.QueryRow(h.ctx(), "SELECT id FROM messages WHERE source = 'automation'").Scan(&reply)
+	_, _ = h.pool.Exec(h.ctx(), "UPDATE messages SET status = 'sent', status_rank = 3, wamid = 'wamid.auto-reply' WHERE id = $1", reply)
+	message := func() (map[string]any, any, any) {
+		d := h.do(call{method: "GET", path: "/api/v1/automation-runs/" + run, token: token}).data()
+		l := h.do(call{method: "GET", path: "/api/v1/automations/" + id + "/runs", token: token}).list()[0].(map[string]any)
+		return d["steps"].([]any)[2].(map[string]any)["message"].(map[string]any), d["undelivered"], l["undelivered"]
+	}
+	if m, detail, list := message(); m["status"] != "sent" || detail != false || list != false {
+		t.Fatalf("sent message: %v %v %v", m, detail, list)
+	}
+	h.webhook(whatsapptest.StatusUpdate(testPNID, "wamid.auto-reply", "failed", testCustomer, reply, time.Now(), 131026))
+	h.drain()
+	if m, detail, list := message(); m["status"] != "failed" || m["error_code"] != "131026" || detail != true || list != true {
+		t.Fatalf("undelivered message: %v %v %v", m, detail, list)
+	}
+}
+
+// A run that only checked its condition does not use up the waiting time.
+func TestAutomationCooldownIgnoresUnmetConditions(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	id := h.automation(token, map[string]any{"name": "Away", "active": true, "trigger_type": "message_received",
+		"trigger": map[string]any{"cooldown_seconds": 3600},
+		"steps": []any{map[string]any{"type": "condition", "if": map[string]any{"field": "message.body", "operator": "contains", "value": "closed"},
+			"then": []any{map[string]any{"type": "reply", "text": "We are closed."}}}}})
+	replies := func() int {
+		return h.count("SELECT count(*) FROM messages WHERE source = 'automation' AND body = 'We are closed.'")
+	}
+	for i, x := range []struct {
+		body    string
+		runs    int
+		replies int
+	}{{"hi", 1, 0}, {"closed?", 2, 1}, {"closed??", 2, 1}} {
+		h.webhook(whatsapptest.InboundText(testPNID, testCustomer, fmt.Sprintf("wamid.cd-%d", i), x.body, "", time.Now()))
+		h.drain()
+		if h.runs(id) != x.runs || replies() != x.replies {
+			t.Fatalf("after %q: %d runs, %d replies", x.body, h.runs(id), replies())
+		}
 	}
 }
 

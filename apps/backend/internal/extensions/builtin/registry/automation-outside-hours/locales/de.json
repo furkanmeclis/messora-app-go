@@ -1,0 +1,12 @@
+{
+  "name": "Antwort außerhalb der Arbeitszeiten",
+  "summary": "Sagt Kunden, die nach Feierabend schreiben, wann Sie sich melden.",
+  "description": "Antwortet Kunden, die außerhalb Ihrer Arbeitszeiten schreiben, und sagt ihnen, wann Sie sich melden. Vorausgefüllt sind Montag bis Freitag, 9:00 bis 18:00 Uhr; dieselbe Person erhält die Antwort höchstens einmal in 4 Stunden. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein.",
+  "privacy.role": "Dieses Paket fügt Ihrem Messora-Arbeitsbereich nur eine Automation hinzu. Es verbindet sich mit keinem anderen Dienst und hat nach der Installation keinen Zugriff auf Ihre Daten.",
+  "privacy.purpose.items": "Die Elemente, die das Paket hinzufügt, damit Sie sie nutzen und die unveränderten durch Deinstallieren des Pakets wieder entfernen können.",
+  "privacy.not.share": "Keine Daten verlassen Messora: Das Paket sendet nichts an Messoras Dienstleister oder an Dritte.",
+  "privacy.not.send": "Die Installation des Pakets sendet keinem Kontakt eine Nachricht.",
+  "privacy.not.enable": "Die Automation wird nicht eingeschaltet; Sie prüfen und aktivieren sie selbst.",
+  "privacy.not.contacts": "Die Installation liest und ändert keine Kontakte oder Gespräche; sobald Sie die Automation einschalten, arbeitet sie mit den Schritten, die Sie im Editor sehen.",
+  "privacy.responsibility": "Sobald Sie die Automation bearbeiten oder einschalten, gehört sie Ihnen wie alles, was Sie in Messora erstellen. Achten Sie darauf, dass ihre Nachrichten zu Ihrem Unternehmen und zur Einwilligung Ihrer Kunden passen."
+}

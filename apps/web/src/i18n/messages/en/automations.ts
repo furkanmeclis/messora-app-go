@@ -48,6 +48,7 @@ const automations = {
         deleted: 'Automation deleted.',
     },
     editor: {
+        backToList: 'Back to the list',
         metaTitle: 'Automation',
         version: 'Version {version} · {status}',
         editLabel: 'Edit automation',
@@ -63,6 +64,13 @@ const automations = {
         fixProblems: 'Please correct the highlighted fields.',
     },
     canvas: {
+        edge: 'Connection: {from} → {to}',
+        edgeOutput: 'Connection ({output}): {from} → {to}',
+        nodeKeys:
+            'Press Enter to open the step, Delete to remove it, Escape to deselect it. The arrow keys move a selected step.',
+        edgeKeys:
+            'Press Enter to select the connection, Delete to remove it, Escape to deselect it.',
+        moved: 'Step moved.',
         undo: 'Undo',
         redo: 'Redo',
         autoLayout: 'Tidy up the layout',
@@ -104,7 +112,7 @@ const automations = {
         tipBranch:
             'A condition continues on “yes” or “no”; what is connected to “either way” runs after both.',
         tipKeys:
-            '⌘/Ctrl+Z undoes, ⇧⌘/Ctrl+Shift+Z redoes, Backspace or Delete removes the selection.',
+            '⌘/Ctrl+S saves, ⌘/Ctrl+Z undoes, ⇧⌘/Ctrl+Shift+Z redoes, Backspace or Delete removes the selection.',
         count: '{count} of {max} steps used.',
         onAfterSave: 'Turns on when you save',
         offAfterSave: 'Turns off when you save',
@@ -192,6 +200,10 @@ const automations = {
         },
     },
     trigger: {
+        cooldownDefault:
+            'Set to 1 hour so that the same person is not answered again at every message; change it if you like.',
+        cooldownNone:
+            'Set to 0: the customer gets this answer again with every message they write. If you do not want that, choose 1 hour, for example.',
         when: 'When',
         message: 'Message',
         keywords: 'Keywords',
@@ -445,7 +457,7 @@ const automations = {
         runVarOption: 'Result of an earlier AI step',
         eventData: 'Event value {name}',
         eventVar: '{label} (event)',
-        message_outside_hours: 'Time the message came',
+        message_outside_hours: 'Time the message came (working hours)',
     },
     operators: {
         contains: 'contains',
@@ -619,9 +631,18 @@ const automations = {
         eventOptions: 'Event options',
     },
     inputs: {
+        names: {
+            name: 'Customer’s name',
+            first_name: 'Customer’s first name',
+            phone: 'Phone number',
+            email: 'E-mail address',
+            message: 'Customer’s message',
+            attr: 'Custom field of the contact',
+            var: 'Result of an earlier step',
+        },
         insert: 'Insert',
         insertInto: 'Insert placeholder into {label}',
-        placeholders: 'Placeholders',
+        placeholders: 'Information to insert',
         durationRange: 'Choose between {min} and {max}.',
         unitOf: '{label} unit',
         keywordPlaceholder: 'Type a word, press Enter',
@@ -705,6 +726,15 @@ const automations = {
             'This automation still needs setup (see the marked steps) before it can be turned on.',
     },
     runs: {
+        undelivered: 'A message did not reach the customer',
+        delivery: {
+            onTheWay: 'On its way',
+            sent: 'Sent',
+            delivered: 'Delivered',
+            read: 'Read',
+            unknown: 'Delivery unknown',
+            undelivered: 'Not delivered',
+        },
         metaTitle: 'Automation runs',
         title: 'Runs · {name}',
         back: 'Automation',

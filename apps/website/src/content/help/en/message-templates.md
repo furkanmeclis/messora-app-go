@@ -80,6 +80,8 @@ The body is required and has up to 1024 characters. Variables come in two format
 
 **Add variable** adds the next variable to the body. Under **Example values** enter a realistic example for every variable; Meta reviews the template with them. The preview shows the examples in place of the variables.
 
+Meta rejects texts that start or end with a variable, or that are very short for the number of variables in them. The builder says so under the body while you type and names the variable.
+
 Example: for `Hello {{1}}, your order {{2}} has shipped.` the examples could be `Emma` and `12345`.
 
 You can use WhatsApp formatting: `*bold*`, `_italic_`, `~strikethrough~`.
@@ -101,7 +103,7 @@ Click **Submit for review**. The template is sent to Meta and appears in the lis
 |---|---|
 | **Pending** | Meta is reviewing it. |
 | **Approved** | Usable in the inbox, campaigns and automations. |
-| **Rejected** | Meta did not accept it; the reason is shown next to the template. |
+| **Rejected** | Meta did not accept it; the reason is shown next to the template. **Correct and resubmit** opens a copy under a new, free name; it is not submitted while nothing but the name has changed. |
 | **Paused** | Meta stopped the template for a while because of negative customer feedback. |
 | **Disabled** | Meta turned the template off for good. |
 

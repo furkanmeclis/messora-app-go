@@ -2530,6 +2530,10 @@ components:
           items:
             $ref: '#/components/schemas/AutomationRunStep'
           type: array
+        undelivered:
+          description: A message of the run did not reach the customer (failed or
+            withheld), whatever the run's status.
+          type: boolean
         updated_at:
           format: date-time
           type: string
@@ -2569,6 +2573,27 @@ components:
         - data
         - meta
       type: object
+    AutomationRunMessage:
+      description: How the message a step sent stands now. The step itself is done
+        once the message is queued; WhatsApp may still refuse it later.
+      properties:
+        error_code:
+          type:
+            - string
+            - "null"
+        error_title:
+          type:
+            - string
+            - "null"
+        status:
+          description: 'As Message.status: failed and skipped messages never reached
+            the customer.'
+          type: string
+      required:
+        - status
+        - error_code
+        - error_title
+      type: object
     AutomationRunResponse:
       properties:
         data:
@@ -2589,6 +2614,8 @@ components:
         detail:
           additionalProperties: true
           type: object
+        message:
+          $ref: '#/components/schemas/AutomationRunMessage'
         message_text:
           description: The text of the message the step sent.
           type: string
@@ -19093,6 +19120,15 @@ components:
       properties:
         active:
           type: boolean
+        base_description:
+          description: The description the change was made to; as base_name.
+          maxLength: 500
+          type: string
+        base_name:
+          description: The name the change was made to. When it is another one by
+            now, nothing is changed and the answer is 409 AUTOMATION_CHANGED.
+          maxLength: 120
+          type: string
         description:
           maxLength: 500
           type: string

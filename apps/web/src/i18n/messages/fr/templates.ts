@@ -47,7 +47,7 @@ const templates: Messages['templates'] = {
         ABUSIVE_CONTENT: 'le contenu a été jugé abusif ou trompeur',
         INCORRECT_CATEGORY: 'la catégorie ne correspond pas au contenu',
         INVALID_FORMAT:
-            'le format n’est pas valide (vérifiez les variables et les caractères spéciaux)',
+            'le format ne respecte pas une règle. Causes fréquentes : le texte commence ou se termine par une variable, deux variables se suivent, un texte court contient trop de variables ou les variables ne sont pas numérotées dans l’ordre',
         PROMOTIONAL:
             'le contenu est promotionnel ; utilisez la catégorie Marketing',
         SCAM: 'le contenu ressemble à une arnaque',
@@ -347,6 +347,18 @@ const templates: Messages['templates'] = {
         },
     },
     validation: {
+        variableStart:
+            'Le texte ne peut pas commencer par une variable, Meta le refuse : écrivez quelques mots avant {variable}, par exemple « Bonjour ».',
+        variableEnd:
+            'Le texte ne peut pas se terminer par une variable, Meta le refuse : ajoutez quelques mots ou un point après {variable}.',
+        variablesTogether:
+            '{first} et {second} se suivent directement, ce que Meta peut refuser : écrivez du texte entre les deux.',
+        tooManyVariables:
+            'Le texte est trop court pour {count} variables ; Meta le refuse. Allongez le texte ou utilisez moins de variables.',
+        nameTaken:
+            'Un modèle portant ce nom existe déjà dans cette langue. Choisissez un autre nom.',
+        unchanged:
+            'Seul le nom a changé ; Meta refuserait de nouveau le même texte. Corrigez d’abord ce qui a été refusé.',
         headerText: 'Saisissez le texte d’en-tête.',
         headerSample: 'Importez un fichier d’exemple pour l’en-tête.',
         sampleUploading: 'Attendez la fin de l’envoi du fichier d’exemple.',

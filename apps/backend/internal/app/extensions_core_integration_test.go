@@ -97,8 +97,8 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 		outcomes[r.Key] = r.Outcome
 	}
 	// The 15 built-ins (İYS included), the 6 of the Departmanlar package
-	// and the 11 bundled ready-automation packs.
-	if len(outcomes) != 32 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
+	// and the 12 bundled ready-automation packs.
+	if len(outcomes) != 33 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
 		outcomes["public-api"] != registry.Published || outcomes["mcp-ai-profiles"] != registry.Published {
 		t.Fatalf("first run: %v", outcomes)
 	}

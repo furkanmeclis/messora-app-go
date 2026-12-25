@@ -59,6 +59,7 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
                 title: t('settingsNav.unsavedTitle'),
                 description: t('settingsNav.unsavedBody'),
                 confirmLabel: t('settingsNav.leave'),
+                cancelLabel: t('settingsNav.stay'),
                 destructive: true,
             }).then((yes) => {
                 if (!yes) return;

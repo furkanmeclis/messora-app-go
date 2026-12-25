@@ -22934,6 +22934,10 @@ export interface components {
             layout?: components['schemas']['AutomationLayout'];
             /** @description The version these changes were made to. When the trigger or steps were saved since, nothing is changed and the answer is 409 AUTOMATION_CHANGED. Left out, the changes are saved in any case. */
             version?: number;
+            /** @description The name the change was made to. When it is another one by now, nothing is changed and the answer is 409 AUTOMATION_CHANGED. */
+            base_name?: string;
+            /** @description The description the change was made to; as base_name. */
+            base_description?: string;
         };
         /**
          * @example {
@@ -22995,8 +22999,16 @@ export interface components {
             };
             /** @description The text of the message the step sent. */
             message_text?: string;
+            message?: components['schemas']['AutomationRunMessage'];
             /** Format: date-time */
             created_at: string;
+        };
+        /** @description How the message a step sent stands now. The step itself is done once the message is queued; WhatsApp may still refuse it later. */
+        AutomationRunMessage: {
+            /** @description As Message.status: failed and skipped messages never reached the customer. */
+            status: string;
+            error_code: string | null;
+            error_title: string | null;
         };
         AutomationRun: {
             /** Format: uuid */
@@ -23027,6 +23039,8 @@ export interface components {
             error_code?: string | null;
             /** @description Retries of the current step so far (0 = first attempt). */
             attempt?: number;
+            /** @description A message of the run did not reach the customer (failed or withheld), whatever the run's status. */
+            undelivered?: boolean;
             /** @description Run variables the AI steps produced ({{var:<name>}}). */
             vars?: {
                 [key: string]: string;

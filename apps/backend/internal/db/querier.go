@@ -1488,9 +1488,9 @@ type Querier interface {
 	// The member's threads, most recently used first (keyset on updated_at, id).
 	ListAssistantThreads(ctx context.Context, arg ListAssistantThreadsParams) ([]AssistantThread, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error)
+	// The messages a run sent, by step, as they stand now.
+	ListAutomationRunMessages(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunMessagesRow, error)
 	ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) ([]AutomationRunStep, error)
-	// The messages a run sent, by step.
-	ListAutomationRunTexts(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunTextsRow, error)
 	ListAutomationRuns(ctx context.Context, arg ListAutomationRunsParams) ([]ListAutomationRunsRow, error)
 	// The LEFT JOIN makes run statistics nullable: an automation may never
 	// have run.
@@ -2360,6 +2360,9 @@ type Querier interface {
 	// The customers that messaged a recipient from a number since a time,
 	// the latest first.
 	RecentPartnerCustomersTo(ctx context.Context, arg RecentPartnerCustomersToParams) ([]uuid.UUID, error)
+	// A finished run that only checked conditions did nothing for the contact and
+	// does not use up the waiting time: a message during working hours must not
+	// hold back the answer to one after them.
 	RecentRunForContact(ctx context.Context, arg RecentRunForContactParams) (bool, error)
 	// Who a recipient is, for the automation triggers about their response
 	// (reaction, campaign_reply): contact, the campaign's number and the
@@ -2876,7 +2879,7 @@ type Querier interface {
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
 	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error
-	// base_version: only when nobody saved a newer flow meanwhile.
+	// base_*: only when nobody saved a newer flow, name or description meanwhile.
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
 	// What may change while a campaign is in progress (and when resuming).

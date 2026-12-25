@@ -3,6 +3,7 @@
 import {
     useCallback,
     useEffect,
+    useEffectEvent,
     useMemo,
     useRef,
     useState,
@@ -91,6 +92,7 @@ import {
     NODE_HEIGHT,
     NODE_WIDTH,
     outputsOf,
+    leftField,
     type StepNode,
     TRIGGER_ID,
     validateGraph,
@@ -114,6 +116,7 @@ import {
     pendingSetup,
     pointTitle,
     setupByStep,
+    suggestedCooldown,
     type StepError,
     stepLabel,
     stepProblems,
@@ -131,8 +134,21 @@ type Doc = {
     nodes: FlowNode[];
     edges: FlowEdge[];
     triggerType: AutomationTriggerType;
-    trigger: TriggerForm;
+    trigger: Omit<TriggerForm, 'cooldown_seconds'> & {
+        /** null: not chosen in a new automation; the flow suggests one. */
+        cooldown_seconds: number | null;
+    };
 };
+
+/** The trigger as it is shown and saved. */
+function effectiveTrigger(d: Doc, steps: AutomationStep[]): TriggerForm {
+    return {
+        ...d.trigger,
+        cooldown_seconds:
+            d.trigger.cooldown_seconds ??
+            suggestedCooldown(d.triggerType, d.trigger.match, steps),
+    };
+}
 
 /** An undone snapshot keeps the current measurements and selection. */
 function restore(snap: Doc, cur: Doc): Doc {
@@ -161,6 +177,8 @@ function layoutOf(nodes: FlowNode[]): Layout {
 }
 
 const GAP = 64;
+/** The heading of the open step's settings. */
+const PANEL_HEADING = 'automation-panel-heading';
 
 type ServerErrors = {
     steps: Record<string, StepError>;
@@ -217,20 +235,43 @@ function Editor({
         return {
             ...g,
             triggerType: automation?.trigger_type ?? 'message_received',
-            trigger: triggerFromApi(automation?.trigger),
+            trigger: {
+                ...triggerFromApi(automation?.trigger),
+                ...(automation ? {} : { cooldown_seconds: null }),
+            },
         };
     }, restore);
-    const { nodes, edges, triggerType, trigger } = history.state;
+    const { nodes, edges, triggerType } = history.state;
     const [server, setServer] = useState<ServerErrors>(NO_ERRORS);
     const [pending, startTransition] = useTransition();
     const [fullscreen, setFullscreen] = useState(false);
+    // The step just added, while it stays open: what is still empty in it is
+    // no mistake yet. `left` are the fields the person has been in.
+    const [fresh, setFresh] = useState<{ id: string; left: string[] } | null>(
+        null,
+    );
+    if (fresh && !nodes.some((n) => n.id === fresh.id && n.selected))
+        setFresh(null);
 
     // ── Dirty state ────────────────────────────────────────────────────────
     const tree = useMemo(() => graphToSteps(nodes, edges), [nodes, edges]);
+    const trigger = useMemo(
+        () => effectiveTrigger(history.state, tree.steps),
+        [history.state, tree.steps],
+    );
+    const suggested = suggestedCooldown(triggerType, trigger.match, tree.steps);
+    const cooldownNote =
+        suggested === 0
+            ? undefined
+            : history.state.trigger.cooldown_seconds === null
+              ? t('automations.trigger.cooldownDefault')
+              : trigger.cooldown_seconds === 0
+                ? t('automations.trigger.cooldownNone')
+                : undefined;
     const definitionOf = (d: Doc, steps: AutomationStep[]) =>
         JSON.stringify({
             t: d.triggerType,
-            o: triggerToApi(d.triggerType, d.trigger),
+            o: triggerToApi(d.triggerType, effectiveTrigger(d, steps)),
             s: steps,
         });
     const definition = definitionOf(history.state, tree.steps);
@@ -323,6 +364,7 @@ function Editor({
             t,
             openFields,
             options.extensions,
+            fresh ?? undefined,
         );
         for (const [id, e] of Object.entries(server.steps)) {
             if (nodes.some((n) => n.id === id)) {
@@ -331,7 +373,7 @@ function Editor({
             }
         }
         return p;
-    }, [nodes, edges, t, server.steps, openFields, options.extensions]);
+    }, [nodes, edges, t, server.steps, openFields, options.extensions, fresh]);
 
     // ── Editing ────────────────────────────────────────────────────────────
     const { set, checkpoint, undo, redo } = history;
@@ -502,6 +544,7 @@ function Editor({
             const step = action
                 ? newExtensionAction(action, options.extensions)
                 : newStep(type);
+            setFresh({ id: step.id, left: [] });
             set((d) => {
                 let edgesNext = d.edges;
                 let position = at;
@@ -646,6 +689,23 @@ function Editor({
         return () => window.removeEventListener('keydown', onKey);
     }, [readOnly, undo, redo]);
 
+    // Cmd/Ctrl+S saves, from a text field too.
+    const saveByKey = useEffectEvent((e: KeyboardEvent) => {
+        if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+        if (e.key.toLowerCase() !== 's' || readOnly) return;
+        // Never the browser's "save page".
+        e.preventDefault();
+        if (pending || (automation && !dirty)) return;
+        if (document.querySelector('[role="dialog"], [role="alertdialog"]'))
+            return;
+        save();
+    });
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => saveByKey(e);
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
     useEffect(() => {
         if (!fullscreen) return;
         const onKey = (e: KeyboardEvent) => {
@@ -668,7 +728,18 @@ function Editor({
         }
     };
 
+    /** From a step's settings back to the step in the flow. */
+    const back = (id: string) => {
+        select(null);
+        wrapper.current
+            ?.querySelector<HTMLElement>(
+                `.react-flow__node[data-id="${CSS.escape(id)}"]`,
+            )
+            ?.focus({ preventScroll: true });
+    };
+
     const save = () => {
+        setFresh(null);
         const local = validateGraph(
             nodes,
             edges,
@@ -713,15 +784,22 @@ function Editor({
         const steps = tree.steps;
         const apiTrigger = triggerToApi(triggerType, trigger);
         const layout = layoutOf(nodes);
+        const changes = changedFields(
+            { ...saved, name: saved.name.trim() },
+            { name: name.trim(), description, active },
+        );
         startTransition(async () => {
             const r = automation
                 ? await updateAutomationAction(automation.id, {
                       // Only what changed here: the rest may have been
                       // changed elsewhere meanwhile.
-                      ...changedFields(
-                          { ...saved, name: saved.name.trim() },
-                          { name: name.trim(), description, active },
-                      ),
+                      ...changes,
+                      // What was replaced: refused when a colleague changed
+                      // the same text meanwhile.
+                      ...('name' in changes ? { base_name: saved.name } : {}),
+                      ...('description' in changes
+                          ? { base_description: saved.description }
+                          : {}),
                       ...(redefined || layoutKey !== baseline.layout
                           ? { layout, version }
                           : {}),
@@ -744,7 +822,21 @@ function Editor({
                   });
             if (r.ok) {
                 setServer(NO_ERRORS);
-                setBaseline({ definition, layout: layoutKey, details });
+                // As stored (the name is trimmed): the next save names it as
+                // what it replaces.
+                const kept = {
+                    name: r.data.name,
+                    description: r.data.description,
+                };
+                setName((v) => (v === name ? kept.name : v));
+                setDescription((v) =>
+                    v === description ? kept.description : v,
+                );
+                setBaseline({
+                    definition,
+                    layout: layoutKey,
+                    details: JSON.stringify({ ...kept, active }),
+                });
                 setVersion(r.data.version);
                 if (r.message) toast.success(r.message);
                 if (!automation) router.replace(`/automations/${r.data.id}`);
@@ -1062,12 +1154,13 @@ function Editor({
                             <>
                                 <Button asChild variant="ghost" size="sm">
                                     <Link href="/automations">
-                                        {t('common.cancel')}
+                                        {t('automations.editor.backToList')}
                                     </Link>
                                 </Button>
                                 <Button
                                     type="submit"
                                     size="sm"
+                                    aria-keyshortcuts="Control+S Meta+S"
                                     disabled={
                                         pending || (!!automation && !dirty)
                                     }
@@ -1082,15 +1175,18 @@ function Editor({
                     </div>
                 </div>
 
-                {automation && redefined && !readOnly && (
-                    <p
-                        className="flex items-start gap-1.5 border-b bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300"
-                        data-testid="redefine-warning"
-                    >
-                        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                        {t('automations.editor.redefineWarning')}
-                    </p>
-                )}
+                {/* Always there, so that a screen reader hears it appear. */}
+                <div role="status">
+                    {automation && redefined && !readOnly && (
+                        <p
+                            className="flex items-start gap-1.5 border-b bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300"
+                            data-testid="redefine-warning"
+                        >
+                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                            {t('automations.editor.redefineWarning')}
+                        </p>
+                    )}
+                </div>
 
                 <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                     {!readOnly && (
@@ -1107,6 +1203,23 @@ function Editor({
                     <div
                         ref={wrapper}
                         className="relative min-h-[360px] min-w-0 flex-1"
+                        onKeyDown={(e) => {
+                            // Opened by keyboard: on to its settings. React
+                            // Flow selects the step on the same key.
+                            if (
+                                (e.key === 'Enter' || e.key === ' ') &&
+                                (e.target as HTMLElement).matches(
+                                    '.react-flow__node',
+                                )
+                            ) {
+                                e.preventDefault();
+                                requestAnimationFrame(() =>
+                                    document
+                                        .getElementById(PANEL_HEADING)
+                                        ?.focus(),
+                                );
+                            }
+                        }}
                         onDragOver={(e) => {
                             if (readOnly) return;
                             if (e.dataTransfer.types.includes(DND_TYPE)) {
@@ -1174,7 +1287,7 @@ function Editor({
                             <Panel
                                 title={t('automations.inspector.trigger')}
                                 icon={<Zap className="size-4" />}
-                                onBack={() => select(null)}
+                                onBack={() => back(TRIGGER_ID)}
                                 t={t}
                                 invalid={triggerErrors}
                             >
@@ -1205,6 +1318,7 @@ function Editor({
                                     options={options}
                                     errors={server.other}
                                     readOnly={readOnly}
+                                    cooldownNote={cooldownNote}
                                 />
                             </Panel>
                         ) : selected?.type === 'step' ? (
@@ -1216,7 +1330,7 @@ function Editor({
                                         className="size-4"
                                     />
                                 }
-                                onBack={() => select(null)}
+                                onBack={() => back(selected.id)}
                                 t={t}
                                 invalid={!!problems.nodes[selected.id]?.length}
                                 actions={
@@ -1262,6 +1376,21 @@ function Editor({
                                     edit={editStep(selected.id)}
                                     serverError={server.steps[selected.id]}
                                     problems={problems.nodes[selected.id] ?? []}
+                                    left={
+                                        fresh?.id === selected.id
+                                            ? fresh.left
+                                            : undefined
+                                    }
+                                    onLeave={(field) =>
+                                        setFresh((f) =>
+                                            f && !f.left.includes(field)
+                                                ? {
+                                                      ...f,
+                                                      left: [...f.left, field],
+                                                  }
+                                                : f,
+                                        )
+                                    }
                                     open={openFields.get(selected.id)}
                                     setupItems={setupMap.get(selected.id)}
                                     eventVariables={eventVariables}
@@ -1514,7 +1643,11 @@ function Panel({
                 >
                     {icon}
                 </span>
-                <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
+                <h2
+                    id={PANEL_HEADING}
+                    tabIndex={-1}
+                    className="min-w-0 flex-1 truncate rounded-sm text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                     {title}
                 </h2>
                 {actions}
@@ -1529,6 +1662,8 @@ function StepInspector({
     edit,
     serverError,
     problems,
+    left,
+    onLeave,
     open,
     setupItems,
     eventVariables,
@@ -1540,6 +1675,9 @@ function StepInspector({
     edit: StepPatch;
     serverError?: StepError;
     problems: string[];
+    /** A step just added: only these fields show what is wrong. */
+    left?: readonly string[];
+    onLeave: (field: string) => void;
     open?: ReadonlySet<string>;
     setupItems?: { field: string; label: string }[];
     eventVariables: readonly { key: string; label: string }[];
@@ -1550,7 +1688,9 @@ function StepInspector({
     const step = node.data.step;
     const fieldErrors: StepError[] = [
         ...(serverError ? [serverError] : []),
-        ...stepProblems(step, t, open, options.extensions),
+        ...stepProblems(step, t, open, options.extensions).filter(
+            (p) => !left || leftField(left, p.field),
+        ),
     ];
     // Problems no field shows (not connected, nesting, no branch …).
     const shownByFields = new Set(fieldErrors.map((e) => e.message));
@@ -1559,7 +1699,21 @@ function StepInspector({
         general.unshift(serverError.message);
     }
     return (
-        <div className="space-y-4">
+        <div
+            className="space-y-4"
+            onBlur={(e) => {
+                const el = e.target;
+                // On to the field's own menu ("Insert"): still at it.
+                if (
+                    !left ||
+                    !isTyping(el) ||
+                    e.relatedTarget?.hasAttribute('aria-haspopup')
+                )
+                    return;
+                if (el.id.startsWith(`${step.id}-`))
+                    onLeave(el.id.slice(step.id.length + 1));
+            }}
+        >
             <p className="text-xs text-muted-foreground">
                 {t(mk(`automations.steps.${step.type}.hint`))}
             </p>

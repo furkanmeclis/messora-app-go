@@ -69,9 +69,12 @@ import {
     emptyCard,
     emptyDraft,
     TEMPLATE_LANGUAGES,
+    nameTaken,
     nextVariable,
+    sameTemplate,
     templateName,
     validateDraft,
+    variableAdvice,
     VARIABLE_KINDS,
     type ButtonType,
     type CardButtonType,
@@ -79,6 +82,7 @@ import {
     type HeaderKind,
     type Kind,
     type TemplateDefaults,
+    type TemplateName,
     type VariableKind,
 } from './draft';
 
@@ -171,6 +175,7 @@ function FieldRow({
     id,
     label,
     error,
+    warning,
     counter,
     hint,
     children,
@@ -178,6 +183,8 @@ function FieldRow({
     id: string;
     label: string;
     error?: string;
+    /** Said while typing, before anything is submitted. */
+    warning?: string | null;
     counter?: React.ReactNode;
     hint?: string;
     children: React.ReactNode;
@@ -198,6 +205,14 @@ function FieldRow({
                     className="text-sm text-destructive"
                 >
                     {error}
+                </p>
+            ) : warning ? (
+                <p
+                    role="status"
+                    className="text-sm text-amber-700 dark:text-amber-300"
+                    data-testid={`${id}-warning`}
+                >
+                    {warning}
                 </p>
             ) : (
                 hint && <p className="text-xs text-muted-foreground">{hint}</p>
@@ -262,10 +277,13 @@ export function TemplateBuilder({
     copiedFrom,
     defaults,
     departments = [],
+    existing = [],
 }: {
     accounts: Option[];
     /** Departments mode: where the template can be opened (else empty). */
     departments?: Schemas['DepartmentRef'][];
+    /** The templates there are: their names cannot be used again. */
+    existing?: TemplateName[];
     /** The workspace's defaults for a new template. */
     defaults?: TemplateDefaults;
     /** A saved draft to start from (?draft=). */
@@ -316,11 +334,18 @@ export function TemplateBuilder({
     const marketingOnly = d.kind === 'carousel' || d.kind === 'lto';
     const bodyMax = d.kind === 'lto' ? LIMITS.ltoBody : LIMITS.body;
     const err = (k: string) => errors[k];
+    const taken = nameTaken(d, existing)
+        ? t('templates.validation.nameTaken')
+        : undefined;
     const aria = (k: string) => ({
         id: `tpl-${k}`,
         'aria-invalid': errors[k] ? true : undefined,
         'aria-describedby': errors[k] ? `tpl-${k}-error` : undefined,
     });
+
+    /** A corrected text loses the problem of the last submit. */
+    const clearError = (k: string) =>
+        setErrors(({ [k]: gone, ...rest }) => (gone ? rest : { ...rest }));
 
     const setKind = (kind: Kind) =>
         setD((p) => ({
@@ -427,6 +452,7 @@ export function TemplateBuilder({
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const found = validateDraft(t, d);
+        if (taken) found.name = taken;
         // A header or card example still uploading is not missing: say so.
         if (uploading && found[uploading]) {
             found[uploading] = t('templates.validation.sampleUploading');
@@ -436,6 +462,18 @@ export function TemplateBuilder({
         if (Object.keys(found).length > 0) {
             setProblems(Object.keys(found));
             toast.error(t('templates.builder.fix'));
+            return;
+        }
+        if (
+            initial &&
+            copiedFrom?.status.toUpperCase() === 'REJECTED' &&
+            sameTemplate(initial, d)
+        ) {
+            setServer({
+                message: t('templates.validation.unchanged'),
+                fields: [],
+            });
+            setProblems([]);
             return;
         }
         const input: Schemas['CreateTemplateRequest'] = {
@@ -673,6 +711,7 @@ export function TemplateBuilder({
                             id="tpl-name"
                             label={t('templates.create.name')}
                             error={err('name')}
+                            warning={taken}
                             hint={t('templates.create.nameHint')}
                         >
                             <Input
@@ -683,9 +722,10 @@ export function TemplateBuilder({
                                 placeholder={t(
                                     'templates.create.namePlaceholder',
                                 )}
-                                onChange={(e) =>
-                                    set('name', templateName(e.target.value))
-                                }
+                                onChange={(e) => {
+                                    set('name', templateName(e.target.value));
+                                    clearError('name');
+                                }}
                             />
                         </FieldRow>
                         <FieldRow
@@ -900,6 +940,7 @@ export function TemplateBuilder({
                             id="tpl-body"
                             label={t('templates.create.body')}
                             error={err('body')}
+                            warning={variableAdvice(t, d.body, named)}
                             counter={<Counter value={d.body} max={bodyMax} />}
                         >
                             <Textarea
@@ -916,7 +957,10 @@ export function TemplateBuilder({
                                               'templates.create.bodyPlaceholderPositional',
                                           )
                                 }
-                                onChange={(e) => set('body', e.target.value)}
+                                onChange={(e) => {
+                                    set('body', e.target.value);
+                                    clearError('body');
+                                }}
                             />
                         </FieldRow>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1714,6 +1758,7 @@ function CarouselSection({
                                     id={`tpl-${f('body')}`}
                                     label={t('templates.builder.cardBodyText')}
                                     error={errors[f('body')]}
+                                    warning={variableAdvice(t, c.body, named)}
                                     counter={
                                         <Counter
                                             value={c.body}

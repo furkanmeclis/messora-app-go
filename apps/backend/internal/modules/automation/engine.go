@@ -717,10 +717,12 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 		t, err := q.UpsertTag(ctx, db.UpsertTagParams{Name: strings.TrimSpace(st.Tag), Color: "gray"})
 		if err == nil {
 			err = q.AddContactTag(ctx, db.AddContactTagParams{ContactID: c.ID, TagID: t.ID})
+			res.detail = map[string]any{"tag": t.Name}
 		}
 		res.err = err
 	case "remove_tag":
 		_, res.err = q.RemoveContactTagByName(ctx, db.RemoveContactTagByNameParams{ContactID: c.ID, Name: st.Tag})
+		res.detail = map[string]any{"tag": strings.TrimSpace(st.Tag)}
 	case "add_to_group":
 		n, err := q.AddGroupMembers(ctx, db.AddGroupMembersParams{GroupID: *st.GroupID, ContactIds: []uuid.UUID{c.ID}})
 		if err != nil {

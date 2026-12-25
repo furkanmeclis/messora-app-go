@@ -181,6 +181,9 @@ const library: Messages['library'] = {
         saved: 'Paramètres de la bibliothèque enregistrés.',
     },
     picker: {
+        folder: 'Dossier',
+        allFolders: 'Tous les dossiers',
+        emptyHere: 'Rien ici : {kind}.',
         uploadTab: 'Importer',
         libraryTab: 'Bibliothèque',
         saveToLibrary: 'Enregistrer dans la bibliothèque',

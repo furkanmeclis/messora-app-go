@@ -175,6 +175,9 @@ const library: Messages['library'] = {
         saved: 'Kütüphane ayarları kaydedildi.',
     },
     picker: {
+        folder: 'Klasör',
+        allFolders: 'Tüm klasörler',
+        emptyHere: 'Burada {kind} yok.',
         uploadTab: 'Yükle',
         libraryTab: 'Kütüphane',
         saveToLibrary: 'Kütüphaneye kaydet',

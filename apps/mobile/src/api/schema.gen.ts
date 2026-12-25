@@ -5952,6 +5952,8 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "running" | "waiting" | "completed" | "failed" | "cancelled";
             steps?: components["schemas"]["AutomationRunStep"][];
+            /** @description A message of the run did not reach the customer (failed or withheld), whatever the run's status. */
+            undelivered?: boolean;
             /** Format: date-time */
             updated_at: string;
             /** @description Run variables the AI steps produced ({{var:<name>}}). */
@@ -5967,6 +5969,13 @@ export interface components {
             data: components["schemas"]["AutomationRun"][];
             meta: components["schemas"]["Meta"];
         };
+        /** @description How the message a step sent stands now. The step itself is done once the message is queued; WhatsApp may still refuse it later. */
+        AutomationRunMessage: {
+            error_code: string | null;
+            error_title: string | null;
+            /** @description As Message.status: failed and skipped messages never reached the customer. */
+            status: string;
+        };
         AutomationRunResponse: {
             data: components["schemas"]["AutomationRun"];
             meta: components["schemas"]["Meta"];
@@ -5978,6 +5987,7 @@ export interface components {
             detail: {
                 [key: string]: unknown;
             };
+            message?: components["schemas"]["AutomationRunMessage"];
             /** @description The text of the message the step sent. */
             message_text?: string;
             /**
@@ -14291,6 +14301,10 @@ export interface components {
         };
         UpdateAutomationRequest: {
             active?: boolean;
+            /** @description The description the change was made to; as base_name. */
+            base_description?: string;
+            /** @description The name the change was made to. When it is another one by now, nothing is changed and the answer is 409 AUTOMATION_CHANGED. */
+            base_name?: string;
             description?: string;
             layout?: components["schemas"]["AutomationLayout"];
             name?: string;
