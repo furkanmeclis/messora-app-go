@@ -165,8 +165,12 @@ const apiTexts: ApiTexts = {
             'La nota puede tener como máximo 500 caracteres.',
         'E-mail address is not valid.':
             'La dirección de correo electrónico no es válida.',
-        'Phone number must be in international format, e.g. +905551112233.':
-            'El número de teléfono debe estar en formato internacional, p. ej., +905551112233.',
+        'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+            'Introduzca un número de teléfono válido: como se marca en su país o con el prefijo internacional, p. ej. +905551112233.',
+        'A tag cannot be merged with itself.':
+            'Una etiqueta no puede fusionarse consigo misma.',
+        'A contact cannot be merged with itself.':
+            'Un contacto no puede fusionarse consigo mismo.',
         'At most 50 extra attributes.': 'Como máximo 50 atributos adicionales.',
         'Attribute names are 1–60 characters, values up to 1000.':
             'Los nombres de los atributos tienen de 1 a 60 caracteres y los valores, hasta 1000.',
@@ -1465,6 +1469,7 @@ const apiTexts: ApiTexts = {
         'billing.extension_trial': 'Prueba de la extensión iniciada',
         'contact.conflict_dismissed': 'Posible duplicado descartado',
         'contact.merged': 'Contactos fusionados',
+        'tag.merged': 'Etiquetas fusionadas',
         'contact.phone_changed': 'Número de teléfono del contacto cambiado',
         'extension.admin_grant': 'Extensión concedida por Messora',
         'extension.admin_revoke': 'Extensión concedida por Messora finalizada',

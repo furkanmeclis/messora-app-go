@@ -99,7 +99,7 @@ test('a manager adds a contact', async () => {
     await dialog.getByRole('button', { name: 'Add contact' }).click();
     // The API's field error appears under the field.
     await expect(dialog.getByRole('alert')).toContainText(
-        'international format',
+        'Enter a valid phone number',
     );
     await dialog.getByLabel('Phone number').fill(PHONE(1));
     await dialog.getByLabel('Name', { exact: true }).fill('Ece Yılmaz');
@@ -190,9 +190,9 @@ test('contacts are listed and filtered by consent', async () => {
         'data-status',
         'opted_in',
     );
-    await expect(page.getByLabel('Marketing consent')).toContainText(
-        'Opted in',
-    );
+    await expect(
+        page.getByTestId('active-filter-marketing_consent'),
+    ).toContainText('Marketing consent: Opted in');
     await page.goto(`/contacts?q=${q}&marketing_consent=opted_out`);
     await expect(
         page.getByText('Nothing matches', { exact: true }),
@@ -230,19 +230,27 @@ test('a CSV file is imported through the wizard', async () => {
     await expect(
         page.getByRole('combobox', { name: 'Import column Phone as' }),
     ).toHaveText('Phone number');
-    await page.getByRole('combobox', { name: 'Import column City as' }).click();
-    await page.getByRole('option', { name: 'Custom field' }).click();
+    await expect(
+        page.getByRole('combobox', { name: 'Import column City as' }),
+    ).toHaveText('Custom field');
     await expect(
         page.getByLabel('Custom field name for column City'),
     ).toHaveValue('city');
     const extra = page.getByLabel('Tag every imported contact');
     await extra.fill('imported');
     await extra.press('Enter');
+    // The file is checked before anything is imported.
+    const check = page.getByTestId('import-check');
+    await expect(check).toContainText('2 new contacts');
+    await expect(check).toContainText('1 faulty row');
+    await expect(check).toContainText('Line 4:');
     await page.getByRole('button', { name: 'Start import' }).click();
 
-    await expect(page.getByTestId('import-status')).toHaveText('Completed', {
-        timeout: 60_000,
-    });
+    await expect(page.getByTestId('import-status')).toHaveText(
+        'Some rows failed',
+        { timeout: 60_000 },
+    );
+    await expect(page.getByTestId('import-faults')).toContainText('Line 4:');
     await expect(page.getByTestId('import-created')).toHaveText('2');
     await expect(page.getByTestId('import-failed')).toHaveText('1');
     const [report] = await Promise.all([
@@ -252,9 +260,13 @@ test('a CSV file is imported through the wizard', async () => {
     const text = await readFile((await report.path())!, 'utf8');
     expect(text).toContain('not-a-phone');
 
-    await page.getByRole('link', { name: 'View contacts' }).click();
-    await page.getByLabel('Search', { exact: true }).fill(PHONE(3));
-    await page.getByLabel('Search', { exact: true }).press('Enter');
+    await page
+        .getByRole('link', { name: 'Contacts added by this import' })
+        .click();
+    await expect(page.getByTestId('active-filter-import_id')).toBeVisible();
+    await expect(page.getByTestId('contact-row')).toHaveCount(2);
+    // The list follows the search while typing; accents do not matter.
+    await page.getByLabel('Search', { exact: true }).pressSequentially('ayse');
     await expect(page.getByTestId('contact-row')).toHaveCount(1);
     await expect(page.getByTestId('contact-row')).toContainText('imported');
     await expect(page.getByTestId('contact-row')).toContainText('Ayşe Kaya');
@@ -277,7 +289,7 @@ test('contacts are added to a group in bulk', async () => {
     await page
         .getByRole('checkbox', { name: 'Select all on this page' })
         .click();
-    await expect(page.getByText('3 selected')).toBeVisible();
+    await expect(page.getByText('3 selected').first()).toBeVisible();
     await page.getByRole('button', { name: 'Add to group' }).click();
     const picker = page.getByRole('dialog').filter({ hasText: 'Add to group' });
     await picker.getByRole('combobox', { name: 'Group' }).click();
@@ -299,8 +311,9 @@ test('a segment shows its live count and is saved', async () => {
     await page.goto('/contacts/segments');
     await page.getByRole('link', { name: 'New segment' }).click();
     await page.getByLabel('Name', { exact: true }).fill(`VIP ${RUN}`);
-    // The first rule is "Tag has …".
-    await page.getByLabel('Value', { exact: true }).fill('vip');
+    // The first rule is "Tag has …"; Enter takes the suggested tag.
+    await page.getByRole('combobox', { name: 'Tag name' }).fill('vi');
+    await page.getByRole('combobox', { name: 'Tag name' }).press('Enter');
     // Narrow it to the contacts of this run with a nested rule group.
     await page.getByRole('button', { name: 'Add rule group' }).click();
     await expect(page.getByTestId('segment-group')).toHaveCount(2);
@@ -319,9 +332,13 @@ test('a segment shows its live count and is saved', async () => {
 
 test('choosing a colour keeps the tag dialog open until it is saved', async () => {
     await page.goto('/contacts/tags');
-    await page
-        .getByRole('button', { name: 'Edit tag vip', exact: true })
-        .click();
+    const editVip = async () => {
+        await page
+            .getByRole('button', { name: 'Actions for vip', exact: true })
+            .click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+    };
+    await editVip();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('radio', { name: 'Green' }).click();
     await expect(dialog.getByRole('radio', { name: 'Green' })).toBeChecked();
@@ -330,12 +347,50 @@ test('choosing a colour keeps the tag dialog open until it is saved', async () =
     await expect(page).toHaveURL(/\/contacts\/tags$/);
     await dialog.getByRole('button', { name: 'Save tag' }).click();
     await expect(dialog).toBeHidden();
-    await page
-        .getByRole('button', { name: 'Edit tag vip', exact: true })
-        .click();
+    await editVip();
     await expect(dialog.getByRole('radio', { name: 'Green' })).toBeChecked();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+});
+
+test('subscribing in bulk needs a reason and keeps refusals', async () => {
+    sql(
+        `UPDATE contacts SET marketing_consent = 'opted_out' WHERE phone = '${PHONE(2)}';`,
+    );
+    await page.goto(`/contacts?q=${encodeURIComponent(PREFIX)}`);
+    await page
+        .getByRole('checkbox', { name: 'Select all on this page' })
+        .click();
+    await page.getByRole('button', { name: 'More' }).click();
+    // Escape closes the menu, not the selection.
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('3 selected').first()).toBeVisible();
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Subscribe' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Subscribe' }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await dialog
+        .getByLabel('How did they give permission?')
+        .fill('Signed the form');
+    await dialog.getByRole('button', { name: 'Subscribe' }).click();
+    await expect(
+        page.getByText('1 contact had refused messages'),
+    ).toBeVisible();
+});
+
+test('two contacts are merged from the list', async () => {
+    await page.goto(`/contacts?q=${encodeURIComponent(PREFIX)}`);
+    await page.getByRole('checkbox', { name: 'Select Ali Veli' }).click();
+    await page.getByRole('checkbox', { name: 'Select Ayşe Kaya' }).click();
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Merge' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: /Ayşe Kaya/ }).click();
+    await dialog.getByRole('button', { name: 'Merge' }).click();
+    await expect(page.getByText('Contacts merged.')).toBeVisible();
+    await expect(page.getByTestId('contact-row')).toHaveCount(2);
+    await expect(page.getByText('Ali Veli')).toHaveCount(0);
 });
 
 test('the filtered list exports as CSV', async () => {
@@ -348,7 +403,7 @@ test('the filtered list exports as CSV', async () => {
     expect(download.suggestedFilename()).toBe('messora-contacts.csv');
     const text = await readFile((await download.path())!, 'utf8');
     const lines = text.trim().split('\n');
-    expect(lines[0]).toMatch(/^phone,name,/);
-    expect(lines).toHaveLength(4);
-    expect(text).toContain(PHONE(2));
+    expect(lines[0]).toMatch(/^Phone,Name,/);
+    expect(lines).toHaveLength(3);
+    expect(text).toContain(PHONE(3));
 });

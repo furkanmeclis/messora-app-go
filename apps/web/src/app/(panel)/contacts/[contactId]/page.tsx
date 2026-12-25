@@ -11,7 +11,7 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { getT } from '@/i18n/server';
-import { contactAddress } from '@/lib/contact-label';
+import { contactAddress, contactLabel } from '@/lib/contact-label';
 import { api, ApiError } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type {
@@ -23,6 +23,9 @@ import type {
     Tag,
 } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
+import { ContactAvatar } from '../../inbox/contact-avatar';
+import { RefreshOnBack } from '../refresh-on-back';
+import { MergeContactButton } from '../merge-dialog';
 import { AIProfileCard } from './ai-profile-card';
 import { contactName, UUID_RE as UUID } from '../shared';
 import {
@@ -111,9 +114,17 @@ export default async function ContactPage({
 
     return (
         <>
+            <RefreshOnBack />
             <PageHeading
                 title={contactName(t, contact)}
                 description={contactAddress(contact)}
+                avatar={
+                    <ContactAvatar
+                        id={contact.id}
+                        name={contactLabel(t, contact)}
+                        className="size-11"
+                    />
+                }
                 actions={
                     <div className="flex flex-wrap gap-2">
                         {conversation && (
@@ -125,6 +136,9 @@ export default async function ContactPage({
                                     {t('contacts.detail.openConversation')}
                                 </Link>
                             </Button>
+                        )}
+                        {canUpdate && can(me, 'contacts.delete') && (
+                            <MergeContactButton contact={contact} />
                         )}
                         {can(me, 'contacts.delete') && (
                             <DeleteContactButton

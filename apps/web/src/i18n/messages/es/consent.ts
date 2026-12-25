@@ -242,6 +242,11 @@ const consent: Messages['consent'] = {
         blocked_by_consent: 'Bloqueado por consentimiento',
         cancelled: 'Cancelado',
     },
+    statusHints: {
+        opt_out_requested:
+            'Ha pedido la baja y aún no se ha confirmado. Mientras tanto no se envía marketing.',
+        opted_out: 'Definitivo: no se envían mensajes de esta categoría.',
+    },
 };
 
 export default consent;

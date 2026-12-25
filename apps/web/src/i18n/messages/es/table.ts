@@ -43,5 +43,7 @@ const table: Messages['table'] = {
     bulkNothing:
         'No hay nada que cambiar: los elementos seleccionados ya coinciden.',
     keyboard: 'Mayús + clic para seleccionar un rango · Esc borra la selección',
+    selectNamed: 'Seleccionar {name}',
+    actionsFor: 'Acciones para {name}',
 };
 export default table;

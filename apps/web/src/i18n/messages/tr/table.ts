@@ -42,5 +42,7 @@ const table: Messages['table'] = {
     bulkDone: '{count} kayıt güncellendi',
     bulkNothing: 'Değişecek bir şey yok: seçilen kayıtlar zaten bu durumda.',
     keyboard: 'Aralık seçmek için Shift ile tıklayın · Esc temizler',
+    selectNamed: '{name}: satırı seç',
+    actionsFor: '{name} için işlemler',
 };
 export default table;

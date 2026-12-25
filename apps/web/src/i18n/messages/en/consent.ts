@@ -237,6 +237,11 @@ const consent = {
         blocked_by_consent: 'Blocked by consent',
         cancelled: 'Cancelled',
     },
+    statusHints: {
+        opt_out_requested:
+            'They asked to stop and nobody has confirmed it yet. No marketing is sent meanwhile.',
+        opted_out: 'Final: no messages of this category are sent.',
+    },
 };
 
 export default consent;

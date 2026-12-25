@@ -4,7 +4,7 @@ seoTitle: "Kişiler ve CSV/Excel içe aktarma"
 description: "Messora'da kişileri, etiket, grup ve segmentleri yönetin, izin ve abonelikten çıkmayı izleyin, CSV ya da Excel'den kişi aktarın ve kişi kotasını öğrenin."
 category: "inbox"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-24
 howto:
   name: "CSV ya da Excel dosyasından kişiler nasıl içe aktarılır"
   steps:
@@ -20,7 +20,7 @@ faq:
   - q: "Kişi kotam dolarsa size yazan müşteriler kaybolur mu?"
     a: "Hayır. Size yazan müşteriler her zaman kaydedilir. Kota dolduğunda yalnızca panelden, API'den ya da içe aktarmayla yeni kişi eklenemez; kota aşılmışsa kampanya başlatılamaz."
   - q: "Dosyamda izin bilgisi var, içe aktarabilir miyim?"
-    a: "İçe aktarma izin durumunu değiştirmez; kişiler bilinmeyen izinle başlar. İzni olanları kişi sayfasından ya da toplu işlemlerle abone yapabilirsiniz."
+    a: "İçe aktarma izin durumunu değiştirmez; kişiler bilinmeyen izinle başlar. İzni olanları kişi sayfasından ya da toplu işlemlerle, nasıl izin verdiklerini yazarak abone yapabilirsiniz. Mesaj almayı reddetmiş kişiler toplu işlemle abone yapılmaz."
 ---
 
 **Kişiler**, mesaj gönderebileceğiniz herkesin listesidir: etiketleri, grupları, özel alanları ve izin durumlarıyla. Size WhatsApp'tan yazan müşteriler otomatik olarak eklenir; diğerlerini elle ekleyebilir ya da bir dosyadan içe aktarabilirsiniz.
@@ -31,17 +31,19 @@ Kenar çubuğunda **Kişiler**'i açın. Sayfanın üstünde beş bölüm vardı
 
 {{shot:contacts|Kişiler listesinde arama, filtreler ve kişilerin etiket ve izin durumları.}}
 
-Listede ad, telefon veya e-postayla arayabilir; **Etiket**, **Grup**, **Segment** ve **Kaynak** filtreleriyle daraltabilirsiniz. Kişileri seçtiğinizde **Toplu işlemler** açılır: **Etiket ekle**, **Etiket kaldır**, **Gruba ekle**, **Gruptan çıkar**, **Abonelikten çıkar**, **Abone yap** ve **Sil**. **Dışa aktar** ile listeyi dosya olarak indirebilirsiniz.
+Listede ad, telefon veya e-postayla arayabilirsiniz; sonuçlar siz yazarken gelir, büyük/küçük harf ve Türkçe karakter farkı gözetilmez. **Filtreler** düğmesinde etiket, grup, segment, pazarlama ve hizmet izni gibi filtreler bulunur; seçtikleriniz listenin üstünde görünür ve oradan kaldırılabilir. Kişileri seçtiğinizde toplu işlemler açılır: **Etiket ekle**, **Gruba ekle** ve **Diğer** menüsünde **Etiket kaldır**, **Gruptan çıkar**, **Abone yap**, **Abonelikten çıkar** ve **Sil**. **Dışa aktar** ile filtrelediğiniz listeyi dosya olarak indirebilirsiniz.
+
+Aynı müşteri iki kez kayıtlıysa ikisini seçip **Diğer → Birleştir**'e ya da kişinin sayfasında **Başka bir kişiyle birleştir**'e tıklayın. Mesajlar, etiketler, gruplar ve notlar kalan kişide toplanır, daha kısıtlayıcı olan izin geçerli olur. Birleştirme geri alınamaz.
 
 ### Kişi bilgileri
 
-**Yeni kişi** ile bir kişi eklerken telefon numarasını ülke koduyla, uluslararası biçimde girin. Kişinin sayfasında şunları düzenleyebilirsiniz:
+**Yeni kişi** ile bir kişi eklerken telefon numarasını ülkenizde aradığınız gibi (0532…) ya da ülke koduyla (+90…) girin. Kişinin sayfasında şunları düzenleyebilirsiniz:
 
 | Alan | Açıklama |
 |---|---|
-| **Ad**, **Telefon numarası**, **E-posta** | Temel bilgiler. |
+| **Ad**, **Telefon numarası**, **E-posta** | Temel bilgiler. Yanlış yazılmış bir numarayı buradan düzeltebilirsiniz. |
 | **Kişi tipi** | Ör. bireysel, kurumsal; kampanya kırılımlarında kullanılır. |
-| **Değişken 1–5** | Kampanyalarda şablondaki yer tutucuları doldurur. |
+| **Değişken 1–5** | Kişiye özel bilgiler, ör. randevu tarihi; kampanyalarda şablondaki yer tutucuları doldurur. |
 | **Özel alanlar** | Ad ve değer olarak ek bilgiler, en fazla 50 adet. |
 | **Etiketler** ve **Gruplar** | Kişiyi sınıflandırmak ve kampanya hedeflemek için. |
 | **Notlar** | Yalnızca ekibinizin gördüğü notlar. |
@@ -50,9 +52,9 @@ Kişi sayfasında ayrıca kişinin nereden geldiği (WhatsApp'tan yazdı, paneld
 
 ## Etiketler, gruplar ve segmentler
 
-- **Etiketler:** Kişilere eklenen renkli etiketler. Bir etiketi yeniden adlandırmak, onu taşıyan bütün kişilerde değiştirir. Otomasyonlar ve segmentler de etiketleri kullanabilir.
+- **Etiketler:** Kişilere eklenen renkli etiketler. Bir etiketi yeniden adlandırmak, onu taşıyan bütün kişilerde değiştirir. Yeni ad başka bir etikette varsa iki etiketi birleştirebilirsiniz. Otomasyonlar ve segmentler de etiketleri kullanabilir.
 - **Gruplar:** Elle seçilmiş kişi listeleri. Kişileri listeden, bir kişinin sayfasından ya da içe aktarırken gruba ekleyebilirsiniz. Grubu silmek kişileri silmez.
-- **Segmentler:** Kişileri kurallara göre kendiliğinden seçen kayıtlı filtreler; örneğin "VIP etiketli ve son 30 günde yazmış". Kurallar ad, telefon, e-posta, değişkenler, eklenme tarihi, son mesaj, etiket, grup ve abonelik durumuna göre kurulabilir; kurallar iç içe gruplanabilir. Segment her zaman güncel kişilerinizi yansıtır.
+- **Segmentler:** Kişileri kurallara göre kendiliğinden seçen kayıtlı filtreler; örneğin "VIP etiketli ve son 30 günde yazmış". Kurallar pazarlama ve hizmet izni, etiket, grup, ad, telefon, e-posta, değişkenler, özel alanlar, eklenme tarihi ve son mesaja göre kurulabilir; kurallar iç içe gruplanabilir. Segment her zaman güncel kişilerinizi yansıtır.
 
 ## İzin ve abonelikten çıkma
 
@@ -68,7 +70,7 @@ Durumlar: **İzin verdi**, **Bilinmiyor** (her kişi böyle başlar), **Çıkmak
 - Müşteri "İPTAL", "STOP", "DUR" gibi bir durdurma kelimesi yazarsa pazarlama izni hemen kapanır. "BAŞLAT" ya da "START" gibi kelimeler yeniden abone yapar.
 - "Mesaj istemiyorum" gibi kendi cümleleriyle çıkmak isteyen müşteriler **Çıkmak istedi** olarak işaretlenir; bir temsilci onaylayana kadar pazarlama mesajı gönderilmez.
 - Müşteri WhatsApp'ta sizin için "Durdur"u seçerse kişide **WhatsApp'ta durdurdu** işareti görünür ve pazarlama mesajı gönderilmez.
-- İzni kişi sayfasında **Abonelik iznini kaydet** ya da **Abonelikten çıkışı kaydet** ile elle değiştirebilirsiniz. Her değişiklik bir izin kaydı olarak saklanır.
+- İzni kişi sayfasında **İzni değiştir** ile elle değiştirebilirsiniz. Her değişiklik bir izin kaydı olarak saklanır.
 
 Durdurma kelimeleri, onay mesajları ve izni bilinmeyen kişilere pazarlama gönderilip gönderilmeyeceği **Ayarlar → Mesajlaşma → İzin ve abonelikten çıkma** sayfasından ayarlanır. Varsayılan seçenek **Uyarıyla gönder**'dir: kampanya özetinde kaç kişinin kayıtlı izni olmadığı gösterilir.
 
@@ -80,16 +82,16 @@ Durdurma kelimeleri, onay mesajları ve izni bilinmeyen kişilere pazarlama gön
 
 {{shot:contacts-import|Kişileri içe aktar ekranında dosya yükleme ve sütun eşleştirme adımları.}}
 
-1. **Dosya yükleyin:** CSV (.csv) ya da Excel (.xlsx) dosyası, en fazla 50 MB. İlk satırda sütun adları olmalı. Telefon numaraları ülke koduyla (+90…) yazılmalı. CSV dosyalarında virgül, noktalı virgül ya da sekmeyle ayrılmış sütunlar tanınır. **Yükle ve devam et**'e tıklayın.
-2. **Her sütunun ne olduğunu seçin:** Her sütun için **Şu olarak aktar** listesinden Telefon numarası, Ad, E-posta, Değişken 1–5, Etiketler (; , veya | ile ayrılmış) ya da Özel alan seçin; istemediğiniz sütunlar için **İçe aktarma**'yı bırakın. Telefon numarası sütunu zorunludur.
+1. **Dosya yükleyin:** CSV (.csv) ya da Excel (.xlsx) dosyası, en fazla 50 MB. İlk satırda sütun adları olmalı. Telefon numaraları 0532… ya da ülke koduyla +90… biçiminde yazılabilir. CSV dosyalarında virgül, noktalı virgül ya da sekmeyle ayrılmış sütunlar tanınır. **Yükle ve devam et**'e tıklayın.
+2. **Her sütunun ne olduğunu seçin:** Her sütun için **Şu olarak aktar** listesinden Telefon numarası, Ad, E-posta, Değişken 1–5, Etiketler (; , veya | ile ayrılmış) ya da Özel alan seçin; istemediğiniz sütunlar için **Bu sütunu atla**'yı seçin. Telefon numarası sütunu zorunludur. Eşleştirmenin altında kaç yeni kişi ekleneceği, kaçının zaten kayıtlı olduğu ve hangi satırların hatalı olduğu görünür.
 3. **Seçenekler:**
    - **Telefon numarası zaten kayıtlıysa:** **Satırı atla** (mevcut kişiler olduğu gibi kalır) ya da **Kişiyi güncelle** (dolu hücreler kayıtlı değerlerin yerine geçer; etiketler eklenir).
    - **Aktarılan tüm kişileri etiketle:** En fazla 10 etiket.
    - **Aktarılan tüm kişileri bir gruba ekle.**
 
-**İçe aktarmayı başlat**'a tıklayın. Sayfadan ayrılabilirsiniz; içe aktarım arka planda çalışmaya devam eder ve bitince size bildirim gelir. Sonuçta **Oluşturulan**, **Güncellenen**, **Atlanan** ve **Hatalı** satır sayıları görünür. **Hatalı satırları indir** ile sorunlu satırları ve nedenlerini alabilir, düzeltip yeniden aktarabilirsiniz. Geçmiş içe aktarımlar **İçe aktarımlar** bölümünde listelenir.
+**İçe aktarmayı başlat**'a tıklayın. Sayfadan ayrılabilirsiniz; içe aktarım arka planda çalışmaya devam eder ve bitince size bildirim gelir. Sonuçta **Oluşturulan**, **Güncellenen**, **Atlanan** ve **Hatalı** satır sayıları görünür. Atlanan satırlardaki kişiler zaten kayıtlıdır ve oldukları gibi kalır. **Hatalı satırları indir** ile sorunlu satırları kendi sütunlarınız ve nedenleriyle alabilir, düzeltip yeniden aktarabilirsiniz. Yanlış bir dosyayı geri almak için **Bu içe aktarmayla eklenen kişiler**'i açın, tümünü seçip silin. Geçmiş içe aktarımlar **İçe aktarımlar** bölümünde listelenir.
 
-> **İpucu:** Büyük bir listeyi aktarmadan önce birkaç satırlık bir dosyayla deneyin; sütun eşleştirmesini ve telefon biçimini böylece hızlıca kontrol edersiniz.
+> **İpucu:** Hatalı satır sayısı beklediğinizden yüksekse başlatmadan önce telefon numarası sütununu ve eşleştirmeyi kontrol edin.
 
 ## Kişi kotası ve fatura dönemi
 

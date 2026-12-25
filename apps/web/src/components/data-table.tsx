@@ -88,6 +88,9 @@ function scrollToRow(el: HTMLTableRowElement | null) {
 function isRowClick(e: React.MouseEvent<HTMLElement>) {
     const target = e.target as HTMLElement;
     return (
+        // The later clicks of a double or triple click began elsewhere, e.g.
+        // on the button of a dialog that has just closed over this row.
+        e.detail < 2 &&
         e.currentTarget.contains(target) &&
         !target.closest(
             'a,button,input,label,select,textarea,[role="checkbox"],[role="menuitem"]',
@@ -117,6 +120,7 @@ export function DataTable<T>({
     onClearFilters,
     storageKey,
     rowTestId,
+    rowLabel,
     rowMenu,
     onNavigate,
     toolbar,
@@ -146,6 +150,8 @@ export function DataTable<T>({
     /** Remembers hidden columns and density per browser. */
     storageKey: string;
     rowTestId?: string;
+    /** What a row is called ("Ayşe Demir"), for its checkbox. */
+    rowLabel?: (row: T) => string;
     /** Extra right-click items for a row. */
     rowMenu?: (row: T) => MenuGroup[];
     /**
@@ -226,8 +232,10 @@ export function DataTable<T>({
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && (ids.size > 0 || all)) clear();
+            // An open menu or dialog takes the key for itself.
+            if (e.key === 'Escape' && !e.defaultPrevented) clear();
         };
+        if (ids.size === 0 && !all) return;
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [ids, all, clear]);
@@ -346,6 +354,7 @@ export function DataTable<T>({
                 <p
                     className="text-sm text-muted-foreground tabular-nums"
                     data-testid="table-rows"
+                    role="status"
                 >
                     {t(
                         total === 0
@@ -421,6 +430,42 @@ export function DataTable<T>({
                 </div>
             </div>
 
+            {/* Always there, so that a change of it is announced. */}
+            <p className="sr-only" role="status">
+                {selectable && count > 0
+                    ? t(all ? 'table.selectedAll' : 'table.selected', {
+                          count: n(count),
+                      })
+                    : null}
+            </p>
+
+            {/* Floats at the bottom of the window, but follows the toolbar
+                in the document: one Tab away instead of behind every row. */}
+            {selectable && count > 0 && bulkActions && (
+                <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+                    <div className="pointer-events-auto flex max-w-full animate-in flex-wrap items-center gap-2 rounded-2xl border bg-popover/95 p-2 pl-4 text-popover-foreground shadow-2xl shadow-black/15 backdrop-blur-xl fade-in-0 slide-in-from-bottom-4">
+                        <span
+                            className="text-sm font-medium tabular-nums"
+                            aria-hidden
+                        >
+                            {all
+                                ? t('table.selectedAll', { count: n(count) })
+                                : t('table.selected', { count: n(count) })}
+                        </span>
+                        <span className="mx-1 h-5 w-px bg-border" />
+                        {bulkActions(selection, clear)}
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={clear}
+                            aria-label={t('table.clearSelection')}
+                        >
+                            <X />
+                        </Button>
+                    </div>
+                </div>
+            )}
+
             {selectable && (allOnPage || all) && total > pageIds.length && (
                 <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-sm">
                     {all ? (
@@ -456,7 +501,7 @@ export function DataTable<T>({
             {/* inline-size containment: a wide table scrolls here and never
                 widens the grid or flex parents around the table. */}
             <div className="overflow-hidden rounded-2xl border bg-card shadow-xs [contain:inline-size]">
-                <div className="[container-type:inline-size] relative max-h-[calc(100svh-18rem)] overflow-auto">
+                <div className="[container-type:inline-size] relative overflow-auto md:max-h-[calc(100svh-18rem)]">
                     <table
                         className={cn(
                             'w-full caption-bottom text-sm',
@@ -611,9 +656,20 @@ export function DataTable<T>({
                                         {selectable && (
                                             <td className={cn('w-10', cellPad)}>
                                                 <Checkbox
-                                                    aria-label={t(
-                                                        'table.selectRow',
-                                                    )}
+                                                    aria-label={
+                                                        rowLabel
+                                                            ? t(
+                                                                  'table.selectNamed',
+                                                                  {
+                                                                      name: rowLabel(
+                                                                          row,
+                                                                      ),
+                                                                  },
+                                                              )
+                                                            : t(
+                                                                  'table.selectRow',
+                                                              )
+                                                    }
                                                     checked={on}
                                                     onClick={(e) => {
                                                         e.preventDefault();
@@ -756,28 +812,6 @@ export function DataTable<T>({
                     </nav>
                 </div>
             </div>
-
-            {selectable && count > 0 && bulkActions && (
-                <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
-                    <div className="pointer-events-auto flex max-w-full animate-in flex-wrap items-center gap-2 rounded-2xl border bg-popover/95 p-2 pl-4 text-popover-foreground shadow-2xl shadow-black/15 backdrop-blur-xl fade-in-0 slide-in-from-bottom-4">
-                        <span className="text-sm font-medium tabular-nums">
-                            {all
-                                ? t('table.selectedAll', { count: n(count) })
-                                : t('table.selected', { count: n(count) })}
-                        </span>
-                        <span className="mx-1 h-5 w-px bg-border" />
-                        {bulkActions(selection, clear)}
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={clear}
-                            aria-label={t('table.clearSelection')}
-                        >
-                            <X />
-                        </Button>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

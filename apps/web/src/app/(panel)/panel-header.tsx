@@ -19,17 +19,22 @@ export function PageHeading({
     description,
     actions,
     icon,
+    avatar,
 }: {
     title: string;
     description?: string;
     actions?: React.ReactNode;
     /** Overrides the section icon; false hides it. */
     icon?: React.ReactNode | false;
+    /** Shown in the icon's place, e.g. the person the page is about. */
+    avatar?: React.ReactNode;
 }) {
     return (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
-                {icon === undefined ? (
+                {avatar ? (
+                    avatar
+                ) : icon === undefined ? (
                     <SectionIcon />
                 ) : icon === false ? null : (
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary/20 to-primary/5 text-primary ring-1 ring-primary/15 [&_svg]:size-5">

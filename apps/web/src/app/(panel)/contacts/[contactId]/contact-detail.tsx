@@ -72,7 +72,9 @@ import {
     deleteContactNoteAction,
     updateContactAction,
 } from '../actions';
+import { contactChanges, contactValues } from '../contact-changes';
 import { ConsentBadge, ReachabilityBadges } from '../consent-badges';
+import { FormButtons } from '../form-buttons';
 import { TagsInput } from '../tags-input';
 
 type ConsentEvent = Schemas['ConsentEvent'];
@@ -108,6 +110,7 @@ export function ContactForm({
     const t = useT();
     const router = useRouter();
     const [name, setName] = useState(contact.name);
+    const [phone, setPhone] = useState(contact.phone);
     const [email, setEmail] = useState(contact.email ?? '');
     const [contactType, setContactType] = useState(contact.contact_type ?? '');
     const [vars, setVars] = useState<string[]>(
@@ -149,20 +152,30 @@ export function ContactForm({
         }
         const [var1 = '', var2 = '', var3 = '', var4 = '', var5 = ''] = vars;
         startTransition(async () => {
-            const r = await updateContactAction(contact.id, {
-                name,
-                email: email.trim(),
-                var1,
-                var2,
-                var3,
-                var4,
-                var5,
-                contact_type: contactType.trim(),
-                attributes,
-                tags: tagNames,
-                group_ids: groupIds,
-            });
-            setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
+            const r = await updateContactAction(
+                contact.id,
+                contactChanges(contactValues(contact), {
+                    phone: phone.trim(),
+                    name,
+                    email: email.trim(),
+                    var1,
+                    var2,
+                    var3,
+                    var4,
+                    var5,
+                    contact_type: contactType.trim(),
+                    attributes,
+                    tags: tagNames,
+                    group_ids: groupIds,
+                }),
+            );
+            setErrors(
+                r.ok
+                    ? {}
+                    : r.code === 'CONTACT_EXISTS'
+                      ? { phone: t('contacts.detail.phoneTaken') }
+                      : (r.fieldErrors ?? {}),
+            );
             if (notify(r)) router.refresh();
         });
     };
@@ -176,9 +189,6 @@ export function ContactForm({
             <Card>
                 <CardHeader>
                     <CardTitle>{t('contacts.detail.details')}</CardTitle>
-                    <CardDescription>
-                        {t('contacts.detail.detailsHint')}
-                    </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-8">
                     <FieldGroup className="grid gap-4 sm:grid-cols-2">
@@ -206,6 +216,19 @@ export function ContactForm({
                             }
                         />
                         <TextField
+                            label={t('contacts.fields.phone')}
+                            name="phone"
+                            type="tel"
+                            value={phone}
+                            maxLength={24}
+                            readOnly={ro}
+                            onChange={(e) => setPhone(e.target.value)}
+                            error={errors.phone}
+                            hint={
+                                ro ? undefined : t('contacts.create.phoneHint')
+                            }
+                        />
+                        <TextField
                             label={t('contacts.fields.email')}
                             name="email"
                             type="email"
@@ -225,27 +248,37 @@ export function ContactForm({
                             error={errors.contact_type}
                             hint={t('contacts.fields.contactTypeHint')}
                         />
-                        {VARS.map((k, i) => (
-                            <TextField
-                                key={k}
-                                label={t('contacts.detail.variable', {
-                                    n: i + 1,
-                                })}
-                                name={k}
-                                value={vars[i]}
-                                maxLength={500}
-                                readOnly={ro}
-                                onChange={(e) =>
-                                    setVars((v) =>
-                                        v.map((x, j) =>
-                                            j === i ? e.target.value : x,
-                                        ),
-                                    )
-                                }
-                                error={errors[k]}
-                            />
-                        ))}
                     </FieldGroup>
+                    <FieldSet>
+                        <FieldLegend variant="label">
+                            {t('contacts.detail.variables')}
+                        </FieldLegend>
+                        <FieldDescription>
+                            {t('contacts.detail.variablesHint')}
+                        </FieldDescription>
+                        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                            {VARS.map((k, i) => (
+                                <TextField
+                                    key={k}
+                                    label={t('contacts.detail.variable', {
+                                        n: i + 1,
+                                    })}
+                                    name={k}
+                                    value={vars[i]}
+                                    maxLength={500}
+                                    readOnly={ro}
+                                    onChange={(e) =>
+                                        setVars((v) =>
+                                            v.map((x, j) =>
+                                                j === i ? e.target.value : x,
+                                            ),
+                                        )
+                                    }
+                                    error={errors[k]}
+                                />
+                            ))}
+                        </FieldGroup>
+                    </FieldSet>
 
                     <Field data-invalid={errors.tags ? true : undefined}>
                         <FieldLabel htmlFor="contact-tags">
@@ -283,7 +316,7 @@ export function ContactForm({
                                 {groups.map((g) => (
                                     <li
                                         key={g.id}
-                                        className="flex items-center gap-2"
+                                        className="flex min-w-0 items-center gap-2"
                                     >
                                         <Checkbox
                                             id={`group-${g.id}`}
@@ -301,7 +334,8 @@ export function ContactForm({
                                         />
                                         <Label
                                             htmlFor={`group-${g.id}`}
-                                            className="font-normal"
+                                            className="block min-w-0 truncate font-normal"
+                                            title={g.name}
                                         >
                                             {g.name}
                                         </Label>
@@ -544,13 +578,14 @@ export function ConsentCard({
                                         {st.source &&
                                             isSource(st.source) &&
                                             ` · ${t(`consent.sources.${st.source}`)}`}
-                                        {st.reason && (
-                                            <span className="block break-words">
-                                                {t('consent.card.reason', {
-                                                    reason: st.reason,
-                                                })}
-                                            </span>
-                                        )}
+                                        {st.reason &&
+                                            !isPlaceholder(st.reason) && (
+                                                <span className="block break-words">
+                                                    {t('consent.card.reason', {
+                                                        reason: st.reason,
+                                                    })}
+                                                </span>
+                                            )}
                                     </p>
                                 )}
                             </li>
@@ -608,6 +643,9 @@ const SOURCES = [
     'inbound',
     'imported_from_phone',
 ] as const;
+
+/** What bulk changes noted before they asked for a reason. */
+const isPlaceholder = (note: string) => note === 'bulk action';
 
 function isSource(s: string): s is (typeof SOURCES)[number] {
     return (SOURCES as readonly string[]).includes(s);
@@ -728,6 +766,12 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {(status === 'opt_out_requested' ||
+                                status === 'opted_out') && (
+                                <FieldDescription>
+                                    {t(`consent.statusHints.${status}`)}
+                                </FieldDescription>
+                            )}
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="consent-note">
@@ -755,14 +799,12 @@ function ConsentDialog({ contact }: { contact: Contact }) {
                                 {t('consent.dialog.hardNote')}
                             </p>
                         )}
-                    <Button
-                        type="submit"
-                        className="w-full"
-                        disabled={pending || status === current}
+                    <FormButtons
+                        pending={pending}
+                        disabled={status === current}
                     >
-                        {pending && <Spinner />}
                         {t('consent.dialog.save')}
-                    </Button>
+                    </FormButtons>
                 </form>
             </DialogContent>
         </Dialog>
@@ -814,7 +856,7 @@ export function ConsentHistoryCard({
                                             : t('consent.history.both')}
                                     </span>
                                 </p>
-                                {e.note && (
+                                {e.note && !isPlaceholder(e.note) && (
                                     <p className="break-words whitespace-pre-wrap">
                                         {e.note}
                                     </p>

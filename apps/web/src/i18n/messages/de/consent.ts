@@ -245,6 +245,12 @@ const consent: Messages['consent'] = {
         blocked_by_consent: 'Durch Einwilligung gesperrt',
         cancelled: 'Abgebrochen',
     },
+    statusHints: {
+        opt_out_requested:
+            'Hat um Abmeldung gebeten, noch nicht bestätigt. Bis dahin wird kein Marketing gesendet.',
+        opted_out:
+            'Endgültig: Nachrichten dieser Kategorie werden nicht gesendet.',
+    },
 };
 
 export default consent;

@@ -1073,6 +1073,7 @@ const ACTIONS: [string, string, string][] = [
         'Template draft changed',
         'Şablon taslağı değiştirildi',
     ],
+    ['tag.merged', 'Tags merged', 'Etiketler birleştirildi'],
     ['template.create', 'Template created', 'Şablon oluşturuldu'],
     ['template.delete', 'Template deleted', 'Şablon silindi'],
     [

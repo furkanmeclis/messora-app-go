@@ -17,6 +17,7 @@ function NumberField({
     max = Number.MAX_SAFE_INTEGER,
     step = 1,
     allowEmpty = false,
+    live = false,
     className,
     id,
     disabled,
@@ -33,6 +34,8 @@ function NumberField({
     max?: number;
     step?: number;
     allowEmpty?: boolean;
+    /** Reports a number in range while it is typed, not only on leaving. */
+    live?: boolean;
     className?: string;
     id?: string;
     disabled?: boolean;
@@ -96,9 +99,15 @@ function NumberField({
                 aria-valuenow={current ?? undefined}
                 aria-valuemin={min}
                 aria-valuemax={max}
-                onChange={(e) =>
-                    setDraft(e.target.value.replace(/[^\d-]/g, ''))
-                }
+                onChange={(e) => {
+                    const raw = e.target.value.replace(/[^\d-]/g, '');
+                    setDraft(raw);
+                    const v = Number.parseInt(raw, 10);
+                    if (live && v >= min && v <= max) {
+                        if (!controlled) setInner(v);
+                        onValueChange?.(v);
+                    }
+                }}
                 onBlur={() =>
                     commit(
                         text.trim() === ''

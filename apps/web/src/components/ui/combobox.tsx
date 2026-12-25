@@ -114,12 +114,18 @@ function Combobox({
                     <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0">
+            <PopoverContent
+                className="w-(--radix-popover-trigger-width) min-w-64 p-0"
+                aria-label={ariaLabel ?? placeholder}
+            >
                 <div className="flex items-center gap-2 border-b px-3">
                     <Search className="size-4 text-muted-foreground" />
                     <input
                         autoFocus
                         value={query}
+                        aria-label={
+                            searchPlaceholder ?? t('common.searchPlaceholder')
+                        }
                         placeholder={
                             searchPlaceholder ?? t('common.searchPlaceholder')
                         }

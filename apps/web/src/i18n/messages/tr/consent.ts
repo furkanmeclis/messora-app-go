@@ -236,6 +236,11 @@ const consent: Messages['consent'] = {
         blocked_by_consent: 'İzin nedeniyle engellendi',
         cancelled: 'İptal edildi',
     },
+    statusHints: {
+        opt_out_requested:
+            'Mesajları durdurmak istedi, henüz onaylanmadı. Bu sırada pazarlama mesajı gönderilmez.',
+        opted_out: 'Çıkış kesinleşti: bu kategoride hiç mesaj gönderilmez.',
+    },
 };
 
 export default consent;

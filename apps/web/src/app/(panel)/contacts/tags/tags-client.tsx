@@ -1,8 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
-import { Pencil, Plus, Tags } from 'lucide-react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
+import {
+    ExternalLink,
+    Merge,
+    Pencil,
+    Plus,
+    Tags,
+    Trash2,
+    UsersRound,
+} from 'lucide-react';
 import { FormStatus, TextField, fieldError } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -20,8 +28,14 @@ import { Segmented } from '@/components/ui/segmented';
 import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { ActionResult, Tag } from '@/lib/types';
-import { deleteTagAction, saveTagAction } from '../actions';
-import { ConfirmDelete } from '../confirm-delete';
+import { deleteTagAction, mergeTagAction, saveTagAction } from '../actions';
+import { FormButtons } from '../form-buttons';
+import { RowActions } from '../row-actions';
+import { useConfirm } from '@/components/confirm';
+import { notify } from '@/components/notify';
+import type { MenuGroup } from '@/components/context-menu';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { fold } from '@/i18n/text';
 import { TAG_COLORS, TagChip } from '../tag-chip';
 import { useSubmit } from '../use-submit';
 import { useRouter } from 'next/navigation';
@@ -30,34 +44,32 @@ import { TableEmpty } from '@/components/table-empty';
 
 export function TagDialog({
     tag,
+    tags = [],
+    onClose,
     second = false,
 }: {
+    /** The tag to edit: the dialog is open until onClose. */
     tag?: Tag;
+    /** Every tag, to merge with one that has the new name already. */
+    tags?: Tag[];
+    onClose?: () => void;
     /** Another "new" button on the page (the empty table's): only the
      * heading's answers the shortcut. */
     second?: boolean;
 }) {
     const t = useT();
-    const [open, setOpen] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const open = !!tag || creating;
+    const setOpen = (o: boolean) => (tag ? !o && onClose?.() : setCreating(o));
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                {tag ? (
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('contacts.tags.editLabel', {
-                            name: tag.name,
-                        })}
-                    >
-                        <Pencil />
-                    </Button>
-                ) : (
+            {!tag && (
+                <DialogTrigger asChild>
                     <Button shortcut={second ? undefined : 'n'}>
                         <Plus /> {t('contacts.tags.new')}
                     </Button>
-                )}
-            </DialogTrigger>
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
@@ -69,13 +81,71 @@ export function TagDialog({
                             : t('contacts.tags.createHint')}
                     </DialogDescription>
                 </DialogHeader>
-                {open && <TagForm tag={tag} onDone={() => setOpen(false)} />}
+                {open && (
+                    <TagForm
+                        tag={tag}
+                        tags={tags}
+                        onDone={() => setOpen(false)}
+                    />
+                )}
             </DialogContent>
         </Dialog>
     );
 }
 
-function TagForm({ tag, onDone }: { tag?: Tag; onDone: () => void }) {
+/** The new name belongs to another tag: offer to make them one. */
+function MergeOffer({
+    tag,
+    into,
+    onDone,
+}: {
+    tag: Tag;
+    into: Tag;
+    onDone: () => void;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    const [pending, start] = useTransition();
+    return (
+        <Alert>
+            <Merge />
+            <AlertDescription className="space-y-2">
+                <p role="alert">
+                    {t('contacts.tags.mergeOffer', {
+                        count: tag.contact_count,
+                        formatted: number(tag.contact_count),
+                        name: tag.name,
+                        into: into.name,
+                    })}
+                </p>
+                <Button
+                    type="button"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() =>
+                        start(async () => {
+                            if (notify(await mergeTagAction(tag.id, into.id)))
+                                onDone();
+                        })
+                    }
+                >
+                    {pending && <Spinner />}
+                    {t('contacts.tags.merge', { name: into.name })}
+                </Button>
+            </AlertDescription>
+        </Alert>
+    );
+}
+
+function TagForm({
+    tag,
+    tags,
+    onDone,
+}: {
+    tag?: Tag;
+    tags: Tag[];
+    onDone: () => void;
+}) {
     const t = useT();
     const [state, action, pending] = useActionState<
         ActionResult<Tag> | null,
@@ -84,22 +154,37 @@ function TagForm({ tag, onDone }: { tag?: Tag; onDone: () => void }) {
     const [color, setColor] = useState(
         tag && tag.color in TAG_COLORS ? tag.color : 'gray',
     );
-    const submit = useSubmit(action);
+    const [name, setName] = useState(tag?.name ?? '');
+    const [sent, setSent] = useState('');
+    const submit = useSubmit((form) => {
+        setSent(name);
+        action(form);
+    });
+    const taken =
+        tag && state && !state.ok && state.code === 'TAG_EXISTS'
+            ? tags.find(
+                  (x) => x.id !== tag.id && fold(x.name) === fold(sent.trim()),
+              )
+            : undefined;
     useEffect(() => {
         if (state?.ok) onDone();
     }, [state, onDone]);
     const colorError = fieldError(state, 'color');
     return (
-        <form onSubmit={submit} className="space-y-4">
-            <FormStatus state={state?.ok ? null : state} />
+        <form onSubmit={submit} noValidate className="space-y-4">
+            {taken && tag ? (
+                <MergeOffer tag={tag} into={taken} onDone={onDone} />
+            ) : (
+                <FormStatus state={state?.ok ? null : state} />
+            )}
             <FieldGroup>
                 <TextField
                     label={t('contacts.fields.name')}
                     name="name"
                     required
                     autoFocus
-                    maxLength={60}
-                    defaultValue={tag?.name}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     error={fieldError(state, 'name')}
                 />
                 <FieldSet>
@@ -136,10 +221,9 @@ function TagForm({ tag, onDone }: { tag?: Tag; onDone: () => void }) {
                     )}
                 </FieldSet>
             </FieldGroup>
-            <Button type="submit" className="w-full" disabled={pending}>
-                {pending && <Spinner />}
+            <FormButtons pending={pending}>
                 {tag ? t('contacts.tags.save') : t('contacts.tags.create')}
-            </Button>
+            </FormButtons>
         </form>
     );
 }
@@ -154,91 +238,124 @@ export function TagTable({
     const t = useT();
     const { number: fmt } = useNumbers();
     const router = useRouter();
-    return (
-        <ClientDataTable
-            rows={tags}
-            rowId={(tag) => tag.id}
-            storageKey="tags"
-            initialSort="name"
-            searchText={(tag) => tag.name}
-            searchPlaceholder={t('table.search')}
-            empty={
-                <TableEmpty
-                    icon={Tags}
-                    title={t('contacts.tags.empty')}
-                    hint={t('contacts.tags.emptyHint')}
-                >
-                    {canManage && <TagDialog second />}
-                </TableEmpty>
-            }
-            columns={[
-                {
-                    id: 'name',
-                    header: t('contacts.filters.tag'),
-                    hideable: false,
-                    sortValue: (tag) => tag.name,
-                    cell: (tag) => (
-                        <Link
-                            href={`/contacts/tags/${tag.id}`}
-                            className="inline-flex rounded-full outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <TagChip name={tag.name} color={tag.color} />
-                        </Link>
-                    ),
-                },
-                {
-                    id: 'contacts',
-                    header: t('contacts.title'),
-                    className: 'text-right',
-                    sortValue: (tag) => tag.contact_count,
-                    cell: (tag) => (
-                        <Link
-                            href={`/contacts?tag_id=${tag.id}`}
-                            className="tabular-nums hover:underline"
-                            aria-label={t('contacts.tags.showContacts', {
-                                count: tag.contact_count,
-                                name: tag.name,
-                            })}
-                        >
-                            {fmt(tag.contact_count)}
-                        </Link>
-                    ),
-                },
-            ]}
-            rowActions={
-                canManage
-                    ? (tag) => (
-                          <span className="whitespace-nowrap">
-                              <TagDialog tag={tag} />
-                              <ConfirmDelete
-                                  label={t('contacts.tags.deleteLabel', {
+    const ask = useConfirm();
+    const [editing, setEditing] = useState<Tag | null>(null);
+    const menu = (tag: Tag): MenuGroup[] => [
+        [
+            {
+                id: 'open',
+                label: t('contacts.bulk.open'),
+                icon: ExternalLink,
+                run: () => router.push(`/contacts/tags/${tag.id}`),
+            },
+            {
+                id: 'contacts',
+                label: t('contacts.segments.show'),
+                icon: UsersRound,
+                run: () => router.push(`/contacts?tag_id=${tag.id}`),
+            },
+        ],
+        canManage
+            ? [
+                  {
+                      id: 'edit',
+                      label: t('common.edit'),
+                      icon: Pencil,
+                      run: () => setEditing(tag),
+                  },
+                  {
+                      id: 'delete',
+                      label: t('common.delete'),
+                      icon: Trash2,
+                      danger: true,
+                      run: async () => {
+                          if (
+                              await ask({
+                                  destructive: true,
+                                  title: t('contacts.tags.deleteTitle', {
                                       name: tag.name,
-                                  })}
-                                  title={t('contacts.tags.deleteTitle', {
-                                      name: tag.name,
-                                  })}
-                                  description={t('contacts.tags.deleteBody', {
+                                  }),
+                                  description: t('contacts.tags.deleteBody', {
                                       count: tag.contact_count,
                                       formatted: fmt(tag.contact_count),
-                                  })}
-                                  confirm={t('contacts.tags.deleteConfirm')}
-                                  action={() => deleteTagAction(tag.id)}
-                              />
-                          </span>
-                      )
-                    : undefined
-            }
-            rowMenu={(tag) => [
-                [
+                                  }),
+                                  confirmLabel: t(
+                                      'contacts.tags.deleteConfirm',
+                                  ),
+                              })
+                          )
+                              notify(await deleteTagAction(tag.id));
+                      },
+                  },
+              ]
+            : [],
+    ];
+    return (
+        <>
+            {editing && (
+                <TagDialog
+                    tag={editing}
+                    tags={tags}
+                    onClose={() => setEditing(null)}
+                />
+            )}
+            <ClientDataTable
+                rows={tags}
+                rowId={(tag) => tag.id}
+                storageKey="tags"
+                initialSort="name"
+                searchText={(tag) => tag.name}
+                searchPlaceholder={t('table.search')}
+                empty={
+                    <TableEmpty
+                        icon={Tags}
+                        title={t('contacts.tags.empty')}
+                        hint={t('contacts.tags.emptyHint')}
+                    >
+                        {canManage && <TagDialog second />}
+                    </TableEmpty>
+                }
+                columns={[
                     {
-                        id: 'open',
-                        label: tag.name,
-                        icon: Tags,
-                        run: () => router.push(`/contacts/tags/${tag.id}`),
+                        id: 'name',
+                        header: t('contacts.filters.tag'),
+                        hideable: false,
+                        sortValue: (tag) => tag.name,
+                        cell: (tag) => (
+                            <Link
+                                href={`/contacts/tags/${tag.id}`}
+                                className="inline-flex max-w-full rounded-full outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <TagChip name={tag.name} color={tag.color} />
+                            </Link>
+                        ),
                     },
-                ],
-            ]}
-            onRowClick={(tag) => router.push(`/contacts/tags/${tag.id}`)}
-        />
+                    {
+                        id: 'contacts',
+                        header: t('contacts.title'),
+                        className: 'text-right',
+                        sortValue: (tag) => tag.contact_count,
+                        cell: (tag) => (
+                            <Link
+                                href={`/contacts?tag_id=${tag.id}`}
+                                className="tabular-nums hover:underline"
+                                aria-label={t('contacts.tags.showContacts', {
+                                    count: tag.contact_count,
+                                    name: tag.name,
+                                })}
+                            >
+                                {fmt(tag.contact_count)}
+                            </Link>
+                        ),
+                    },
+                ]}
+                rowActions={(tag) => (
+                    <RowActions name={tag.name} groups={menu(tag)} />
+                )}
+                rowMenu={menu}
+                rowLabel={(tag) => tag.name}
+                onRowClick={(tag) => router.push(`/contacts/tags/${tag.id}`)}
+            />
+        </>
     );
 }
