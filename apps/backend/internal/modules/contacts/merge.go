@@ -96,6 +96,8 @@ var mergeOwnHandling = []string{"conversations", "contact_identity_conflicts"}
 // conversations must be listed (TestMergeHandlesEveryContactReference).
 // The ids of moved rows are kept in contact_merge_moves.
 var conversationRepoints = []struct{ table, id string }{
+	{"knowledge_citations", ""}, // no id: one row per answer and document
+	{"knowledge_questions", "id"},
 	{"ai_usage", "id"}, {"automation_runs", "id"}, {"campaign_reply_classifications", "id"},
 	{"contact_field_sources", ""}, // no id: one row per contact and field
 	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
@@ -573,6 +575,10 @@ func mergeConversations(ctx context.Context, tx pgx.Tx, q *db.Queries, mergeID, 
 		}
 		for _, r := range conversationRepoints {
 			sql := "UPDATE " + r.table + " SET conversation_id = $1 WHERE conversation_id = $2"
+			if r.table == "knowledge_questions" {
+				// A question both have stays once; the other goes with its conversation.
+				sql += " AND norm NOT IN (SELECT norm FROM knowledge_questions WHERE conversation_id = $1)"
+			}
 			if r.id != "" {
 				sql += " RETURNING " + r.id
 			}
