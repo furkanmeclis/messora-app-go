@@ -136,6 +136,10 @@ test('a template sent from the inbox shows what the customer received', async ({
     await page.getByRole('combobox', { name: 'Template' }).click();
     await page.getByRole('option', { name: new RegExp(ORDER) }).click();
     await fixed(page, 'header:1', '#1042');
+    await page
+        .getByTestId('param-body:1')
+        .getByRole('radio', { name: 'Contact field' })
+        .click();
     await page.getByRole('combobox', { name: 'Body {{1}}' }).click();
     await page.getByRole('option', { name: 'Full name' }).click();
     await fixed(page, 'body:2', 'TR-77881');

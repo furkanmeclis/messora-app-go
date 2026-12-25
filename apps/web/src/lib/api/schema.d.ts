@@ -18894,8 +18894,20 @@ export interface components {
             keywords: components['schemas']['ConsentKeywords'];
             /** @description Reply with a confirmation after a stop or resume word. */
             confirm: boolean;
-            stop_message: components['schemas']['LocalizedText'];
-            resume_message: components['schemas']['LocalizedText'];
+            stop_message: components['schemas']['ConsentMessages'];
+            resume_message: components['schemas']['ConsentMessages'];
+        };
+        /**
+         * @description The confirmation in each panel language. It is sent in the
+         *     workspace's default language; without a text there, in English.
+         */
+        ConsentMessages: {
+            tr: string;
+            en: string;
+            de?: string;
+            fr?: string;
+            it?: string;
+            es?: string;
         };
         ConsentKeywords: {
             /** @description A message that is exactly one of these opts the contact out of marketing at once. */

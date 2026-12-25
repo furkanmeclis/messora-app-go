@@ -8,7 +8,7 @@ translationKey: "app-vs-api"
 tags: ["WhatsApp Business API", "WhatsApp Business uygulaması", "Karşılaştırma"]
 faq:
   - q: "Aynı numarayı hem WhatsApp Business uygulamasında hem API'de kullanabilir miyim?"
-    a: "Messora'da henüz hayır. WhatsApp'ta kayıtlı bir numara, uygulamadaki hesap silinmeden API'ye kaydedilemez; sonrasında uygulamada çalışmaz ve eski sohbetler gelmez. Meta'nın ikisini birlikte kullandıran bir seçeneği (coexistence) var, ancak Messora bunu henüz sunmuyor. Uygulamayı bırakmak istemiyorsanız ikinci bir numara kullanın."
+    a: "Messora'da henüz hayır. WhatsApp'ta kayıtlı bir numara, uygulamadaki hesap silinmeden API'ye kaydedilemez; sonrasında uygulamada çalışmaz; WhatsApp sohbetleri ve yedeğini de siler. Meta'nın ikisini birlikte kullandıran bir seçeneği (coexistence) var, ancak Messora bunu henüz sunmuyor. Uygulamayı bırakmak istemiyorsanız ikinci bir numara kullanın."
   - q: "WhatsApp Business uygulaması ücretli mi?"
     a: "Uygulamanın temel kullanımı ücretsiz. API'de ise Meta teslim edilen mesajları kategoriye göre ücretlendirir ve genellikle bir platform aboneliği de gerekir."
   - q: "Ne zaman API'ye geçmeliyim?"

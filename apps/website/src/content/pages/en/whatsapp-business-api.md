@@ -11,7 +11,7 @@ faq:
   - q: "How many people can I message?"
     a: "A new business portfolio can start conversations with 250 unique people per rolling 24 hours. Business verification and high-quality sending raise this step by step to 2,000, 10,000, 100,000 and unlimited. Replies to customers who wrote to you don't count."
   - q: "Can I keep my current WhatsApp number?"
-    a: "Yes, but a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and your old chats don’t come over. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
+    a: "Yes, but it then no longer works in the app on your phone: a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and WhatsApp erases its chats and their backup from your phone; export the chats you need beforehand. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
   - q: "Is bulk messaging on the WhatsApp Business API legal?"
     a: "You can message people who opted in, using approved templates and giving them an easy way to opt out. The data protection and advertising rules of the recipient’s country apply too: in the EU, the GDPR and the national marketing rules. Review your processes with a legal adviser."
 ---

@@ -18,7 +18,7 @@ faq:
   - q: "Meta ile bağlan seçeneği neden Yakında görünüyor?"
     a: "Bu yöntem Messora'nın Meta uygulaması üzerinden çalışır ve platformda açık olduğunda kullanılabilir. Kapalıysa kendi Meta uygulamanızla bağlanabilirsiniz; bu yöntem her zaman kullanılabilir."
   - q: "Numaram şu an WhatsApp Business uygulamasında. Bağlayabilir miyim?"
-    a: "Kullanabilirsiniz, ama bir numara yalnızca tek yerde çalışır. Numarayı Messora'ya bağlamak için önce telefonunuzdaki WhatsApp uygulamasında o numaranın hesabını silmeniz gerekir. Bundan sonra numara uygulamada çalışmaz ve eski sohbetleriniz Messora'ya gelmez. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın: SMS ya da arama alabilen bir sabit hat veya yeni bir SIM yeterlidir. Aynı numarayı uygulamada ve Messora'da birlikte kullanma seçeneğini henüz sunmuyoruz."
+    a: "Evet, ama numara artık telefonunuzdaki uygulamada çalışmaz: bir numara yalnızca tek yerde kullanılır. Numarayı Messora'ya bağlamak için önce telefonunuzdaki WhatsApp uygulamasında o numaranın hesabını silmeniz gerekir. Bundan sonra numara uygulamada çalışmaz; WhatsApp telefonunuzdaki sohbetleri ve yedeğini de siler. Size gereken sohbetleri önce dışa aktarın. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın: SMS ya da arama alabilen bir sabit hat veya yeni bir SIM yeterlidir. Aynı numarayı uygulamada ve Messora'da birlikte kullanma seçeneğini henüz sunmuyoruz."
   - q: "Bağlantıyı kesersem konuşmalarım silinir mi?"
     a: "Hayır. Meta ile bağlan yöntemiyle bağlı bir hesabın bağlantısını kestiğinizde konuşmalar ve geçmiş kalır; hesap yalnızca gönderim yapmaz ve olay almaz."
 ---
@@ -46,7 +46,7 @@ Bağlantı ayarları **Ayarlar → Kanallar → WhatsApp bağlantısı** sayfas�
 - WhatsApp ile kullanılacak bir **telefon numarası**. Numara SMS ya da sesli arama ile doğrulama kodu alabilmelidir; sabit hat da olur.
 - Müşterilerinizin göreceği bir **görünen ad**. Meta görünen adı ayrıca inceler; bkz. [Telefon numaraları ve görünen ad](/help/phone-numbers-and-display-name).
 
-> **Numaranız şu an WhatsApp uygulamasında mı?** Bir numara yalnızca tek yerde çalışır. Messora'ya bağlamak için önce uygulamadaki hesabı silmeniz gerekir; numara uygulamada artık çalışmaz ve eski sohbetler Messora'ya gelmez. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın.
+> **Numaranız şu an WhatsApp uygulamasında mı?** Bir numara yalnızca tek yerde çalışır. Messora'ya bağlamak için önce uygulamadaki hesabı silmeniz gerekir; numara uygulamada artık çalışmaz, WhatsApp sohbetleri ve yedeğini de siler. Size gereken sohbetleri önce dışa aktarın (sohbette menü → **Sohbeti dışa aktar**); dışa aktarılan sohbet okunabilir ama geri yüklenemez. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın.
 
 ## Meta ile bağlan
 

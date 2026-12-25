@@ -216,11 +216,9 @@ const consent = {
             'A message that is exactly one of these subscribes the contact to marketing again.',
         confirm: 'Reply with a confirmation',
         confirmHint:
-            'After a stop or resubscribe word, the contact gets this reply in their language.',
+            'After a stop or resubscribe word, the contact gets this reply in your company’s language.',
         stopMessage: 'After a stop word',
         resumeMessage: 'After a resubscribe word',
-        tr: 'Turkish',
-        en: 'English',
         saved: 'Consent settings saved.',
     },
     notification: {

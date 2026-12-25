@@ -431,7 +431,7 @@ export function TechProviderCard({
         <>
             {!inApp && (
                 <div
-                    className="rounded-xl border bg-muted/30 px-4 py-3"
+                    className="rounded-xl border border-warning/50 bg-warning/10 px-4 py-3"
                     data-testid="tp-number-note"
                 >
                     <p className="font-medium">

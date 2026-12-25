@@ -11,7 +11,7 @@ howto:
     - "Kayıt sayfasında adınızı, iş e-postanızı, şifrenizi ve firma adınızı girip Hesap oluştur'a tıklayın."
     - "E-postanıza gelen doğrulama bağlantısını açın ve giriş yapın."
     - "WhatsApp numaranızı Meta ile bağlayın."
-    - "Sektörünüzü seçin; işaretli bıraktığınız mesaj şablonları taslak olarak kaydedilir."
+    - "Sektörünüzü seçin; işaretli bıraktığınız mesaj şablonları Meta onayına gönderilir."
     - "Ekibinizi davet edin ya da kimseyi eklemeden bitirin."
 faq:
   - q: "Kurulum sihirbazını yarıda bırakırsam ne olur?"
@@ -57,7 +57,7 @@ Kayıttan sonra **E-postanızı kontrol edin** ekranı açılır. Gelen kutunuzd
 
 ### Sektör
 
-Sektörünüzü seçin. Sektörünüze uygun birkaç hazır mesaj şablonu işaretli gelir; **Devam et** bunları taslak olarak kaydeder. Siz göndermeden hiçbiri gitmez.
+Sektörünüzü seçin. Sektörünüze uygun birkaç hazır mesaj şablonu işaretli gelir; **Devam et** bunları Meta onayına gönderir. Siz göndermeden hiçbiri müşteriye gitmez; Meta'nın kabul etmediği şablon taslak olarak kalır.
 
 {{shot:wizard-industry|Seçilen sektör için mesaj şablonu önerilen sektör adımı.}}
 

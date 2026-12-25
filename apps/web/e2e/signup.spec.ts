@@ -143,6 +143,8 @@ test('sign-up, e-mail verification and the first sign-in at the shared host', as
 test('a refused sign-up keeps what was typed, and a typo needs no new form', async ({
     page,
 }) => {
+    // A phone: the button is a screen below the top of the form.
+    await page.setViewportSize({ width: 390, height: 664 });
     await page.goto(PLATFORM.platformUrl + '/signup');
     const fill = async (email: string) => {
         await page.getByLabel('Work e-mail').fill(email);
@@ -165,7 +167,7 @@ test('a refused sign-up keeps what was typed, and a typo needs no new form', asy
     // Without a connection the form stays, too.
     await page.context().setOffline(true);
     await fill(`typo+${RUN}@example.com`);
-    await expect(page.getByText(/No connection/)).toBeVisible();
+    await expect(page.getByText(/No connection/)).toBeInViewport();
     await page.context().setOffline(false);
     await page.getByRole('button', { name: 'Create account' }).click();
     await page.getByRole('link', { name: /Wrong address/ }).click();

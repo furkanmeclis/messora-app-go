@@ -430,7 +430,7 @@ const channels: Messages['channels'] = {
             numberTitle:
                 'Wird diese Nummer gerade auf einem Telefon in WhatsApp genutzt?',
             numberBody:
-                'Eine mit Messora verbundene Nummer funktioniert in der WhatsApp-App auf dem Telefon nicht mehr, und die Chats dort werden nicht übernommen; vor dem Verbinden muss das Konto in der App gelöscht werden. Möchten Sie das nicht, nehmen Sie eine zweite Nummer: Jeder Anschluss, der SMS oder Anrufe empfängt, genügt, auch das Festnetz.',
+                'Vor dem Verbinden müssen Sie das Konto in der App löschen. Danach funktioniert die Nummer dort nicht mehr, und WhatsApp löscht die Chats samt Sicherung. Exportieren Sie wichtige Chats vorher oder nehmen Sie eine zweite Nummer: Jeder Anschluss, der SMS oder Anrufe empfängt, genügt, auch das Festnetz.',
             more: 'Gebühren, Berechtigungen und PIN',
             connectAnother: 'Weitere Nummer verbinden',
             askSupport: 'Schreiben Sie unserem Support',

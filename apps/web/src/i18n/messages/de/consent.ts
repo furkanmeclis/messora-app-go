@@ -224,11 +224,9 @@ const consent: Messages['consent'] = {
             'Eine Nachricht, die genau einem dieser Wörter entspricht, meldet den Kontakt wieder für Marketing an.',
         confirm: 'Mit einer Bestätigung antworten',
         confirmHint:
-            'Nach einem Stopp- oder Anmeldewort erhält der Kontakt diese Antwort in seiner Sprache.',
+            'Nach einem Stopp- oder Anmeldewort erhält der Kontakt diese Antwort in der Sprache Ihres Unternehmens.',
         stopMessage: 'Nach einem Stoppwort',
         resumeMessage: 'Nach einem Wort für erneute Anmeldung',
-        tr: 'Türkisch',
-        en: 'Englisch',
         saved: 'Einwilligungseinstellungen gespeichert.',
     },
     notification: {

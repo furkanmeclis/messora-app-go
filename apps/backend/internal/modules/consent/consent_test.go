@@ -73,6 +73,34 @@ func TestKeywordMatch(t *testing.T) {
 	}
 }
 
+// Every panel language starts with words of its own, a valid configuration
+// and a confirmation whose word works.
+func TestDefaultsPerLanguage(t *testing.T) {
+	cases := map[string]map[string]string{
+		"de": {"Stopp": KindStop, "abmelden!": KindStop, "Start": KindResume, "Bitte keine Werbung mehr": KindRequest, "stoppen Sie": ""},
+		"fr": {"arret": KindStop, "Désabonner": KindStop, "s'abonner": KindResume, "Ne m'écrivez plus": KindRequest},
+		"it": {"stop": KindStop, "iscrivimi": KindResume, "non scrivetemi piu": KindRequest},
+		"es": {"Baja": KindStop, "alta": KindResume, "No quiero mas mensajes": KindRequest},
+		"en": {"stop": KindStop, "iptal": KindStop, "start": KindResume},
+		"tr": {"iptal": KindStop, "başlat": KindResume},
+	}
+	for locale, texts := range cases {
+		s := DefaultSettings()
+		s.Keywords = DefaultKeywordsFor(locale)
+		if err := s.Validate(); err != nil {
+			t.Errorf("%s: defaults invalid: %v", locale, err)
+		}
+		for in, want := range texts {
+			if got := s.Keywords.Match(in); got != want {
+				t.Errorf("%s: Match(%q) = %q, want %q", locale, in, got, want)
+			}
+		}
+		if locale != "en" && s.StopMessage.For(locale) == s.StopMessage.EN {
+			t.Errorf("%s: no confirmation of its own", locale)
+		}
+	}
+}
+
 func TestSettingsValidate(t *testing.T) {
 	s := DefaultSettings()
 	if err := s.Validate(); err != nil {

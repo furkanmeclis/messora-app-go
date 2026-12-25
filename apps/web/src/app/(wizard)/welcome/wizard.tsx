@@ -187,7 +187,12 @@ export function Wizard({
                 industry,
                 selection,
                 locale,
+                true,
             );
+            if (c.ok && c.data.submitted > 0)
+                toast.success(
+                    t('guide.submitted', { count: c.data.submitted }),
+                );
             if (c.ok && c.data.templates > 0)
                 toast.success(
                     t('guide.created', { templates: c.data.templates }),
@@ -283,11 +288,16 @@ export function Wizard({
                         >
                             {t(`wizard.${step}.title`)}
                         </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {step === 'whatsapp' && techProvider
-                                ? t('wizard.whatsapp.bodyMeta')
-                                : t(`wizard.${step}.body`)}
-                        </p>
+                        {/* Connected: how to connect is history. */}
+                        {(step !== 'whatsapp' || !hasWhatsApp) && (
+                            <p className="text-sm text-muted-foreground">
+                                {step === 'whatsapp' && techProvider
+                                    ? t('wizard.whatsapp.bodyMeta')
+                                    : step === 'industry' && hasWhatsApp
+                                      ? t('wizard.industry.bodyConnected')
+                                      : t(`wizard.${step}.body`)}
+                            </p>
+                        )}
                     </div>
 
                     {step === 'whatsapp' && (

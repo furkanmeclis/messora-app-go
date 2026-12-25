@@ -28,12 +28,21 @@ const (
 type Messages struct {
 	TR string `json:"tr"`
 	EN string `json:"en"`
+	DE string `json:"de,omitempty"`
+	FR string `json:"fr,omitempty"`
+	IT string `json:"it,omitempty"`
+	ES string `json:"es,omitempty"`
 }
 
-// For returns the text for locale ("tr" or anything else = English).
+// each lists the texts, for cleaning and checks.
+func (m *Messages) each() []*string {
+	return []*string{&m.TR, &m.EN, &m.DE, &m.FR, &m.IT, &m.ES}
+}
+
+// For returns the text for locale; without one English, then Turkish.
 func (m Messages) For(locale string) string {
-	if locale == "tr" && m.TR != "" {
-		return m.TR
+	if text := map[string]string{"tr": m.TR, "de": m.DE, "fr": m.FR, "it": m.IT, "es": m.ES}[locale]; text != "" {
+		return text
 	}
 	if m.EN != "" {
 		return m.EN
@@ -62,10 +71,18 @@ func DefaultSettings() Settings {
 		StopMessage: Messages{
 			TR: "Pazarlama mesajlarımızdan çıkarıldınız. Tekrar almak isterseniz BAŞLAT yazabilirsiniz.",
 			EN: "You will no longer receive marketing messages from us. Reply START to subscribe again.",
+			DE: "Sie erhalten keine Werbenachrichten mehr von uns. Mit START melden Sie sich wieder an.",
+			FR: "Vous ne recevrez plus nos messages publicitaires. Répondez START pour vous réabonner.",
+			IT: "Non riceverà più i nostri messaggi promozionali. Risponda START per iscriversi di nuovo.",
+			ES: "Ya no recibirá nuestros mensajes publicitarios. Responda START para volver a suscribirse.",
 		},
 		ResumeMessage: Messages{
 			TR: "Tekrar abone oldunuz. Çıkmak için istediğiniz zaman İPTAL yazabilirsiniz.",
 			EN: "You are subscribed again. Reply STOP at any time to unsubscribe.",
+			DE: "Sie sind wieder angemeldet. Mit STOPP melden Sie sich jederzeit ab.",
+			FR: "Vous êtes de nouveau abonné. Répondez STOP à tout moment pour vous désabonner.",
+			IT: "È di nuovo iscritto. Risponda STOP quando vuole per annullare l’iscrizione.",
+			ES: "Vuelve a estar suscrito. Responda STOP cuando quiera darse de baja.",
 		},
 	}
 }
@@ -126,22 +143,28 @@ func (s *Settings) Validate() error {
 		}
 	}
 	for field, m := range map[string]*Messages{"stop_message": &s.StopMessage, "resume_message": &s.ResumeMessage} {
-		m.TR, m.EN = strings.TrimSpace(m.TR), strings.TrimSpace(m.EN)
-		if len([]rune(m.TR)) > maxMessageLength || len([]rune(m.EN)) > maxMessageLength {
-			return apperr.Validation(field, fmt.Sprintf("Messages are limited to %d characters.", maxMessageLength))
+		any := false
+		for _, text := range m.each() {
+			*text = strings.TrimSpace(*text)
+			any = any || *text != ""
+			if len([]rune(*text)) > maxMessageLength {
+				return apperr.Validation(field, fmt.Sprintf("Messages are limited to %d characters.", maxMessageLength))
+			}
 		}
-		if s.Confirm && m.TR == "" && m.EN == "" {
+		if s.Confirm && !any {
 			return apperr.Validation(field, "Write the confirmation message or turn confirmations off.")
 		}
 	}
 	return nil
 }
 
-// LoadSettings reads the configuration (defaults when never saved).
+// LoadSettings reads the configuration. Never saved: the defaults, with the
+// words of the workspace's language.
 func LoadSettings(ctx context.Context, q db.Querier) (Settings, error) {
 	out := DefaultSettings()
 	raw, err := q.GetSetting(ctx, settingsKey)
 	if errors.Is(err, pgx.ErrNoRows) {
+		out.Keywords = DefaultKeywordsFor(WorkspaceLocale(ctx, q))
 		return out, nil
 	}
 	if err != nil {

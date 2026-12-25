@@ -36,6 +36,8 @@ const guide: Messages['guide'] = {
     requiresAi: 'Nécessite l’IA',
     create: 'Créer la sélection',
     creating: 'Création…',
+    submitted:
+        '{count} modèle envoyé à Meta pour validation. Cela prend en général quelques minutes.|{count} modèles envoyés à Meta pour validation. Cela prend en général quelques minutes.',
     created: '{templates} brouillons de modèles créés.',
     partial: 'Certains éléments n’ont pas pu être créés : {errors}',
     needsWhatsApp:

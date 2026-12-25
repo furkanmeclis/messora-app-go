@@ -125,7 +125,7 @@ shows it on the review step, with the current unknown-consent policy.
 
 Text (and quick-reply button) messages are normalised — case folded with
 both Turkish i's (`İ I ı i` → `i`), Turkish letters without marks
-(`ç ğ ö ş ü` → `c g o s u`), punctuation and emoji removed, spaces collapsed
+(`ç ğ ö ş ü` → `c g o s u`), other accents dropped, punctuation and emoji removed, spaces collapsed
 — and matched against the company's lists:
 
 | List | Default | Match | Effect |
@@ -134,11 +134,16 @@ both Turkish i's (`İ I ı i` → `i`), Turkish letters without marks
 | Opt-out request phrases | `mesaj istemiyorum`, `bana tekrar yazmayın`, `artık mesaj almak istemiyorum`, `abonelikten çıkmak istiyorum`, … | anywhere, on word boundaries (messages up to 300 characters) | marketing → `opt_out_requested`; the assignee (or every owner and admin) gets a `notification.created` event on their personal channel |
 | Resubscribe words | `BAŞLAT`, `START`, `ABONE OL` | the whole message | marketing (and service, if it was opted out) → `resubscribed`; optional confirmation reply |
 
+These defaults are for companies working in Turkish or English. One working
+in German, French, Italian or Spanish starts with words of its language
+(`STOPP`, `ABMELDEN`; `ARRÊT`; `DISISCRIVIMI`; `BAJA`, …) next to `STOP`,
+`UNSUBSCRIBE` and `START`.
+
 Each match is recorded in the conversation's history (`opted_out`,
 `opt_out_requested`, `resubscribed`) and raises the automation trigger
 `subscription_request` (option `subscription`: `stop`, `request`, `resume`,
-or any). The confirmation reply (TR/EN text in the settings, language from
-the workspace default) is a service message inside the window the
+or any). The confirmation reply (a text per panel language, sent in the
+workspace's default language) is a service message inside the window the
 customer's own message opened; it is never sent when turned off, and a
 refusal never undoes the consent change.
 

@@ -11,7 +11,7 @@ howto:
     - "On the sign-up page enter your name, work e-mail, password and company name, then click Create account."
     - "Open the verification link we e-mail you and sign in."
     - "Connect your WhatsApp number with Meta."
-    - "Pick your sector; the message templates you leave ticked are saved as drafts."
+    - "Pick your sector; the message templates you leave ticked go to Meta for approval."
     - "Invite your team, or finish without inviting anyone."
 faq:
   - q: "What happens if I leave the setup wizard halfway?"
@@ -57,7 +57,7 @@ Click **Connect with Meta**, sign in with Facebook, pick or create your WhatsApp
 
 ### Sector
 
-Pick your sector. A few ready-made message templates for it are ticked; **Continue** saves them as drafts, and none is sent until you send it.
+Pick your sector. A few ready-made message templates for it are ticked; **Continue** sends them to Meta for approval. No customer gets one until you send it; a template Meta refuses stays as a draft.
 
 {{shot:wizard-industry|The sector step with suggested message templates for the chosen sector.}}
 

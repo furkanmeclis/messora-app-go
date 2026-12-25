@@ -37,6 +37,8 @@ export async function saveIndustryAction(
 
 export type CreatedSuggestions = {
     templates: number;
+    /** Sent to Meta at once. */
+    submitted: number;
     errors: string[];
 };
 
@@ -49,6 +51,8 @@ export async function createSuggestionsAction(
     industry: string,
     selection: Selection,
     locale: string,
+    /** Send them to Meta's review at once (one connected account). */
+    submit = false,
 ): Promise<ActionResult<CreatedSuggestions>> {
     if (!isIndustry(industry)) {
         return {
@@ -58,9 +62,29 @@ export async function createSuggestionsAction(
         };
     }
     const guide = sectorGuide(industry, locale);
-    const out: CreatedSuggestions = { templates: 0, errors: [] };
+    const out: CreatedSuggestions = { templates: 0, submitted: 0, errors: [] };
     for (const t of guide.templates) {
         if (!selection.templates.includes(t.key)) continue;
+        if (submit) {
+            const d = templateDraft(t, industry, locale);
+            const sent = await runAction(() =>
+                api('/templates', {
+                    method: 'POST',
+                    body: {
+                        name: d.name,
+                        language: d.language,
+                        category: d.category,
+                        components: d.components,
+                    },
+                    timeoutMs: 30_000,
+                }),
+            );
+            // Refused by Meta: kept as a draft, to be put right there.
+            if (sent.ok) {
+                out.submitted++;
+                continue;
+            }
+        }
         const r = await runAction(() =>
             api('/template-drafts', {
                 method: 'POST',

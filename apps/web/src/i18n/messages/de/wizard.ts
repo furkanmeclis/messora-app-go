@@ -15,6 +15,8 @@ const wizard: Messages['wizard'] = {
     },
     industry: {
         title: 'Ihre Branche',
+        bodyConnected:
+            'Wir reichen passende Nachrichtenvorlagen bei Meta zur Prüfung ein. Kein Kunde erhält eine, bevor Sie sie senden.',
         body: 'Wir legen dafür einige fertige Nachrichtenvorlagen an. Nichts wird verschickt, bevor Sie es selbst senden.',
     },
     whatsappMethod: {

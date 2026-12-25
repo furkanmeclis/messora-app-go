@@ -34,10 +34,20 @@ export function TextField({
                 id={inputId}
                 name={name}
                 aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${inputId}-error` : undefined}
+                aria-describedby={
+                    error
+                        ? `${inputId}-error`
+                        : hint
+                          ? `${inputId}-hint`
+                          : undefined
+                }
                 {...props}
             />
-            {hint && !error && <FieldDescription>{hint}</FieldDescription>}
+            {hint && !error && (
+                <FieldDescription id={`${inputId}-hint`}>
+                    {hint}
+                </FieldDescription>
+            )}
             {error && (
                 <p
                     id={`${inputId}-error`}

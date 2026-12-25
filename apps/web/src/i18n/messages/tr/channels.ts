@@ -423,7 +423,7 @@ const channels: Messages['channels'] = {
             numberTitle:
                 'Bu numara şu an bir telefonda WhatsApp’ta mı kullanılıyor?',
             numberBody:
-                'Messora’ya bağlanan numara telefondaki WhatsApp uygulamasında artık çalışmaz ve oradaki sohbetler taşınmaz; bağlamadan önce uygulamadaki hesabın silinmesi gerekir. Bunu istemiyorsanız ikinci bir numara kullanın: SMS ya da arama alabilen herhangi bir hat, sabit hat da olur.',
+                'Bağlamadan önce uygulamadaki hesabı silmeniz gerekir. Silince numara uygulamada çalışmaz; WhatsApp telefondaki sohbetleri ve yedeğini de siler. Size gereken sohbetleri önce dışa aktarın ya da ikinci bir numara kullanın: SMS ya da arama alabilen herhangi bir hat, sabit hat da olur.',
             more: 'Ücretler, izinler ve PIN',
             connectAnother: 'Başka bir numara bağla',
             askSupport: 'Destek ekibimize yazın',

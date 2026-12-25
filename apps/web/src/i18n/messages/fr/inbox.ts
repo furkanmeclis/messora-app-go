@@ -173,7 +173,7 @@ const inbox: Messages['inbox'] = {
         optedOut:
             'Ce contact s’est désinscrit ; les modèles ne peuvent pas être envoyés.',
         noTemplates:
-            'Aucun modèle approuvé. Synchronisez les modèles dans les paramètres du canal.',
+            'Aucun modèle approuvé pour l’instant. Les brouillons s’envoient en validation depuis la page des modèles.',
         chooseTemplate: 'Choisir un modèle',
         sendTemplate: 'Envoyer le modèle',
         fillIn: 'Remplir',

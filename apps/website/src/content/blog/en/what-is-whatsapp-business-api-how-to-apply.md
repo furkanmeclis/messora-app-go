@@ -10,7 +10,7 @@ faq:
   - q: "Do I need a provider to get the WhatsApp Business API?"
     a: "No. Meta's Cloud API is open to any business. You can create your own Meta app and connect with a System User token. A provider's Embedded Signup flow only shortens the setup."
   - q: "Can I use the number I already have on the WhatsApp app?"
-    a: "Yes, but a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and your old chats don't come over. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
+    a: "Yes, but it then no longer works in the app on your phone: a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and WhatsApp erases its chats and their backup from your phone; export the chats you need beforehand. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
   - q: "Is business verification mandatory?"
     a: "Not to start. A new, unverified portfolio can start conversations with 250 unique people in a rolling 24 hours. Higher limits, more phone numbers and more templates need verification or are much easier with it."
   - q: "How does the messaging limit grow?"

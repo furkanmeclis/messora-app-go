@@ -117,6 +117,7 @@ test('a manager adds a contact', async () => {
 
 test('the contact is edited, tagged, noted and opted out', async () => {
     await page.goto(contactUrl);
+    await page.getByText('Variables 1–5 fill').click();
     await page.getByLabel('Variable 1').fill('Gold');
     const tags = page.getByLabel('Tags', { exact: true });
     await tags.fill('vip');

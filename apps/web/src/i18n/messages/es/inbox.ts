@@ -171,7 +171,7 @@ const inbox: Messages['inbox'] = {
         optedOut:
             'Este contacto se ha dado de baja; no se pueden enviar plantillas.',
         noTemplates:
-            'No hay plantillas aprobadas. Sincronice las plantillas en la configuración del canal.',
+            'Aún no hay plantillas aprobadas. Los borradores se envían a aprobación desde la página de plantillas.',
         chooseTemplate: 'Elegir una plantilla',
         sendTemplate: 'Enviar plantilla',
         fillIn: 'Rellenar',

@@ -36,6 +36,8 @@ const guide: Messages['guide'] = {
     requiresAi: 'Benötigt KI',
     create: 'Diese erstellen',
     creating: 'Wird erstellt…',
+    submitted:
+        '{count} Vorlage zur Prüfung an Meta gesendet. Das dauert meist nur wenige Minuten.|{count} Vorlagen zur Prüfung an Meta gesendet. Das dauert meist nur wenige Minuten.',
     created: '{templates} Vorlagenentwürfe erstellt.',
     partial: 'Einige Elemente konnten nicht erstellt werden: {errors}',
     needsWhatsApp:

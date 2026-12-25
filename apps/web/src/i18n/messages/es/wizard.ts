@@ -15,6 +15,8 @@ const wizard: Messages['wizard'] = {
     },
     industry: {
         title: 'Su sector',
+        bodyConnected:
+            'Enviamos a Meta plantillas de mensaje ya preparadas para su aprobación. Ningún cliente recibe una hasta que usted la envía.',
         body: 'Añadimos algunas plantillas de mensaje listas para usar. Nada se envía hasta que usted lo envíe.',
     },
     whatsappMethod: {

@@ -30,6 +30,40 @@ func DefaultKeywords() Keywords {
 	}
 }
 
+// DefaultKeywordsFor is the initial list of a company working in locale:
+// its own words and the international ones. Turkish and English companies
+// start with the shared list.
+func DefaultKeywordsFor(locale string) Keywords {
+	english := []string{"stop sending me messages", "do not message me"}
+	switch locale {
+	case "de":
+		return Keywords{
+			Stop:    []string{"STOPP", "STOP", "ABMELDEN", "ABBESTELLEN", "UNSUBSCRIBE"},
+			Request: append([]string{"keine Nachrichten mehr", "keine Werbung mehr", "nicht mehr anschreiben", "möchte mich abmelden"}, english...),
+			Resume:  []string{"START", "ANMELDEN"},
+		}
+	case "fr":
+		return Keywords{
+			Stop:    []string{"STOP", "ARRÊT", "DÉSABONNER", "SE DÉSABONNER", "UNSUBSCRIBE"},
+			Request: append([]string{"plus recevoir de messages", "plus de publicité", "ne m’écrivez plus", "je veux me désabonner"}, english...),
+			Resume:  []string{"START", "S’ABONNER"},
+		}
+	case "it":
+		return Keywords{
+			Stop:    []string{"STOP", "DISISCRIVIMI", "CANCELLAMI", "UNSUBSCRIBE"},
+			Request: append([]string{"non voglio più messaggi", "non scrivetemi più", "niente pubblicità", "voglio disiscrivermi"}, english...),
+			Resume:  []string{"START", "ISCRIVIMI"},
+		}
+	case "es":
+		return Keywords{
+			Stop:    []string{"STOP", "BAJA", "DARME DE BAJA", "UNSUBSCRIBE"},
+			Request: append([]string{"no quiero más mensajes", "no me escriban más", "no quiero publicidad", "quiero darme de baja"}, english...),
+			Resume:  []string{"START", "ALTA"},
+		}
+	}
+	return DefaultKeywords()
+}
+
 // maxPhraseMessage bounds the messages scanned for request phrases: a long
 // message quoting a phrase is not an opt-out request.
 const maxPhraseMessage = 300
@@ -37,11 +71,17 @@ const maxPhraseMessage = 300
 // fold maps letters to a case- and accent-insensitive form. Turkish has a
 // dotted and a dotless i in both cases (İ i, I ı); people type either, so
 // all four become "i". Turkish letters with marks lose them (ç→c, ğ→g,
-// ö→o, ş→s, ü→u) because customers often type without them.
+// ö→o, ş→s, ü→u) because customers often type without them; so do the
+// accented letters of the other panel languages.
 var fold = map[rune]rune{
 	'İ': 'i', 'I': 'i', 'ı': 'i', 'i': 'i',
 	'Ç': 'c', 'ç': 'c', 'Ğ': 'g', 'ğ': 'g', 'Ö': 'o', 'ö': 'o', 'Ş': 's', 'ş': 's', 'Ü': 'u', 'ü': 'u',
 	'Â': 'a', 'â': 'a', 'Î': 'i', 'î': 'i', 'Û': 'u', 'û': 'u',
+	'Á': 'a', 'á': 'a', 'À': 'a', 'à': 'a', 'Ä': 'a', 'ä': 'a',
+	'É': 'e', 'é': 'e', 'È': 'e', 'è': 'e', 'Ê': 'e', 'ê': 'e', 'Ë': 'e', 'ë': 'e',
+	'Í': 'i', 'í': 'i', 'Ì': 'i', 'ì': 'i', 'Ï': 'i', 'ï': 'i',
+	'Ó': 'o', 'ó': 'o', 'Ò': 'o', 'ò': 'o', 'Ô': 'o', 'ô': 'o',
+	'Ú': 'u', 'ú': 'u', 'Ù': 'u', 'ù': 'u', 'Ñ': 'n', 'ñ': 'n',
 }
 
 // Normalize folds case and Turkish letters, turns punctuation and symbols

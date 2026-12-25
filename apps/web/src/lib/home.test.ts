@@ -439,24 +439,25 @@ test('summaryPrefersRunningCampaign', () => {
         }),
     });
     assert.equal(
-        summaryClause(o, t, NOW),
+        summaryClause(o, t, NOW)?.text,
         'overview.home.summary.campaign{"name":"New year","percent":64}',
     );
     // Without the campaign: what the AI did in the last 7 days.
     const noCampaign = { ...o, campaigns: undefined };
     assert.equal(
-        summaryClause(noCampaign, t, NOW),
+        summaryClause(noCampaign, t, NOW)?.text,
         'overview.home.summary.aiOnly{"count":212}',
     );
     // Without either: the customer who waits longest.
     const waiting = summaryClause({ ...noCampaign, pulse: undefined }, t, NOW);
     assert.equal(
-        waiting,
+        waiting?.text,
         `overview.home.summary.waiting${JSON.stringify({
             name: 'Ali',
             age: 'overview.home.age.hours{"count":1}',
         })}`,
     );
+    assert.match(waiting?.href ?? '', /^\/inbox\?status=all&c=./);
 });
 
 test('summaryNullWhenNothing', () => {

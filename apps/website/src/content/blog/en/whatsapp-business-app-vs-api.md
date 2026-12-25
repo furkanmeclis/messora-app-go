@@ -8,7 +8,7 @@ translationKey: "app-vs-api"
 tags: ["WhatsApp Business API", "WhatsApp Business app", "Comparison"]
 faq:
   - q: "Can one number be on both the WhatsApp Business app and the API?"
-    a: "Not with Messora yet. A number registered on WhatsApp can't be registered on the API until its app account is deleted; after that it stops working in the app, and old chats don't come over. Meta has an option for using both (coexistence), but Messora doesn't offer it yet. To keep the app, use a second number."
+    a: "Not with Messora yet. A number registered on WhatsApp can't be registered on the API until its app account is deleted; after that it stops working in the app, and WhatsApp erases its chats and their backup. Meta has an option for using both (coexistence), but Messora doesn't offer it yet. To keep the app, use a second number."
   - q: "Is the WhatsApp Business app free?"
     a: "Basic use of the app is free. On the API, Meta charges for delivered messages by category, and you usually pay for a platform subscription as well."
   - q: "When should I move to the API?"

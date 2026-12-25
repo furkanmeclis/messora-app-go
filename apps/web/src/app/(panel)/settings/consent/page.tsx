@@ -13,15 +13,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ConsentSettingsPage() {
     const me = await requirePermission('settings.read');
-    const settings = (
-        await api<Schemas['ConsentSettings']>('/settings/consent')
-    ).data;
+    const [settings, company] = await Promise.all([
+        api<Schemas['ConsentSettings']>('/settings/consent').then(
+            (r) => r.data,
+        ),
+        api<Schemas['Settings']>('/settings').then((r) => r.data),
+    ]);
     return (
         <>
             <SettingsHeading page="consent" />
             <div className="max-w-3xl">
                 <ConsentForm
                     settings={settings}
+                    language={company.default_locale}
                     readOnly={!can(me, 'settings.update')}
                 />
             </div>

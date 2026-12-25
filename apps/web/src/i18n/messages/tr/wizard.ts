@@ -15,6 +15,8 @@ const wizard: Messages['wizard'] = {
     },
     industry: {
         title: 'Sektörünüz',
+        bodyConnected:
+            'Hazır mesaj şablonlarını Meta onayına gönderelim. Siz göndermeden hiçbiri müşteriye gitmez.',
         body: 'Seçiminize göre birkaç hazır mesaj şablonu ekleyelim. Hiçbiri siz göndermeden gitmez.',
     },
     whatsappMethod: {

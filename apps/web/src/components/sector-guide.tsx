@@ -209,9 +209,7 @@ export function SectorGuidePanel({
                         onChange={() => toggle('templates', tpl.key)}
                         title={tpl.title}
                     >
-                        <span className="block truncate">
-                            {exampleText(tpl)}
-                        </span>
+                        <span className="block">{exampleText(tpl)}</span>
                     </Choice>
                 ))}
             </div>

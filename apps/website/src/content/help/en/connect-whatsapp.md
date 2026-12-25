@@ -18,7 +18,7 @@ faq:
   - q: "Why does Connect with Meta say Coming soon?"
     a: "This method runs through Messora's Meta app and can be used when it is turned on for the platform. While it is off, connect with your own Meta app; that method is always available."
   - q: "My number is in the WhatsApp Business app today. Can I connect it?"
-    a: "Yes, but a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and your old chats don't come over. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
+    a: "Yes, but it then no longer works in the app on your phone: a number works in one place only. To connect it to Messora you first delete its account in the WhatsApp app on your phone. The number then stops working in the app, and WhatsApp erases its chats and their backup from your phone; export the chats you need beforehand. If you want to keep the app, use a second number: a landline or a new SIM will do, it only has to receive an SMS or a call. Using the same number in the app and in Messora at once is not offered yet."
   - q: "Are my conversations deleted when I disconnect?"
     a: "No. When you disconnect an account connected with Connect with Meta, conversations and history stay; the account just stops sending and receiving events."
 ---
@@ -46,7 +46,7 @@ If the **Connection method** card shows Messora Tech Provider as **Coming soon**
 - A **phone number** for WhatsApp. It must be able to receive a verification code by SMS or voice call; a landline works too.
 - A **display name** your customers will see. Meta reviews the display name separately; see [Phone numbers and display name](/en/help/phone-numbers-and-display-name).
 
-> **Is your number in the WhatsApp app today?** A number works in one place only. To connect it to Messora you first delete its account in the app; the number then stops working there, and old chats don't come over to Messora. If you want to keep the app, connect a second number.
+> **Is your number in the WhatsApp app today?** A number works in one place only. To connect it to Messora you first delete its account in the app; the number then stops working there, and WhatsApp erases its chats and their backup. Export the chats you need first (in the chat: menu → **Export chat**); an export can be read, but not loaded back. If you want to keep the app, connect a second number.
 
 ## Connect with Meta
 

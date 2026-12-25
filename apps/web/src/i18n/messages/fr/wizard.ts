@@ -15,6 +15,8 @@ const wizard: Messages['wizard'] = {
     },
     industry: {
         title: 'Votre secteur',
+        bodyConnected:
+            'Nous envoyons à Meta des modèles de message prêts à l’emploi pour validation. Aucun client n’en reçoit avant votre envoi.',
         body: 'Nous ajoutons quelques modèles de message prêts à l’emploi. Rien ne part sans que vous l’envoyiez.',
     },
     whatsappMethod: {

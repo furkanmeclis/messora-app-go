@@ -214,6 +214,7 @@ export function TemplateParamsEditor({
     fieldMapping = true,
     disabled,
     fills = {},
+    single = false,
 }: {
     shape: TemplateShape;
     value: ParamValues;
@@ -231,6 +232,8 @@ export function TemplateParamsEditor({
     disabled?: boolean;
     /** What a linked offer fills in (campaigns). */
     fills?: OfferFills;
+    /** For one person: typing comes first, a contact field is the other way. */
+    single?: boolean;
 }) {
     const t = useT();
     const slots = slotsOf(t, shape);
@@ -336,6 +339,7 @@ export function TemplateParamsEditor({
                         fieldMapping={fieldMapping && s.fieldMapping !== false}
                         disabled={disabled}
                         maxLength={s.maxLength}
+                        single={single}
                         testId={`param-${s.key}`}
                     />
                 ),
@@ -386,6 +390,7 @@ export function TemplateParamsEditor({
                             options={options}
                             fieldMapping={fieldMapping}
                             disabled={disabled}
+                            single={single}
                             testId={`param-${s.key}`}
                         />
                     ))}
@@ -455,6 +460,7 @@ function SlotRow({
     fieldMapping,
     disabled,
     maxLength = 1024,
+    single,
     testId,
 }: {
     label: string;
@@ -465,12 +471,13 @@ function SlotRow({
     fieldMapping: boolean;
     disabled?: boolean;
     maxLength?: number;
+    single: boolean;
     testId: string;
 }) {
     const t = useT();
     const mapped = fieldOf(value);
     const [mode, setMode] = useState<'field' | 'text'>(
-        fieldMapping && (mapped !== undefined || value === '')
+        fieldMapping && (mapped !== undefined || (value === '' && !single))
             ? 'field'
             : 'text',
     );
@@ -527,7 +534,11 @@ function SlotRow({
                 <Input
                     aria-label={label}
                     value={value}
-                    placeholder={t('params.textPlaceholder')}
+                    placeholder={t(
+                        single
+                            ? 'params.textPlaceholderOne'
+                            : 'params.textPlaceholder',
+                    )}
                     disabled={disabled}
                     maxLength={maxLength}
                     onChange={(e) => onChange(e.target.value)}

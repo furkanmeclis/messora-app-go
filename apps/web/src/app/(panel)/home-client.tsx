@@ -322,7 +322,7 @@ export function HomeClient(props: HomeProps) {
                                     greeting: props.greeting,
                                 })}
                     </h1>
-                    {fresh && trialEnds && (
+                    {trialEnds && (
                         <p
                             className="mt-1 text-muted-foreground"
                             data-testid="home-trial"
@@ -343,7 +343,12 @@ export function HomeClient(props: HomeProps) {
                             className="mt-1 text-muted-foreground"
                             data-testid="home-summary"
                         >
-                            {summary}
+                            <Link
+                                href={summary.href}
+                                className="underline-offset-2 hover:text-foreground hover:underline"
+                            >
+                                {summary.text}
+                            </Link>
                         </p>
                     )}
                     {(conversations || campaigns) && (

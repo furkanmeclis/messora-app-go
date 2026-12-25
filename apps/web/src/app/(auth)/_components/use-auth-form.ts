@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { ActionResult } from '@/lib/types';
 
@@ -28,6 +28,8 @@ export type Rule = (value: string, form: FormData) => string | undefined;
  *   run and the error summary takes focus.
  * - React resets a form after its action runs; the submitted non-secret
  *   values come back in `state.values` for `defaultValue`.
+ * - A refusal by the server scrolls into view: on a phone the button is far
+ *   below the top of the form, where the message stands.
  * - Server field errors hide once the person edits that field.
  */
 export function useAuthForm<T = undefined>(
@@ -66,6 +68,14 @@ export function useAuthForm<T = undefined>(
     }>({ state: null, names: new Set() });
     const summaryRef = useRef<HTMLDivElement>(null);
     const [showSummary, setShowSummary] = useState(false);
+    const formRef = useRef<HTMLFormElement>(null);
+    useEffect(() => {
+        if (!state || state.ok) return;
+        const alerts = formRef.current?.querySelectorAll('[role="alert"]');
+        [...(alerts ?? [])]
+            .find((el) => el.textContent)
+            ?.scrollIntoView({ block: 'center' });
+    }, [state]);
 
     const server = state && !state.ok ? (state.fieldErrors ?? {}) : {};
     const editedNames =
@@ -83,6 +93,7 @@ export function useAuthForm<T = undefined>(
         client[name] ?? (editedNames.has(name) ? undefined : server[name]);
 
     const formProps = {
+        ref: formRef,
         action: formAction,
         noValidate: true,
         onBlur: (e: React.FocusEvent<HTMLFormElement>) => {

@@ -36,6 +36,8 @@ const guide: Messages['guide'] = {
     requiresAi: 'Yapay zekâ gerekir',
     create: 'Bunları oluştur',
     creating: 'Oluşturuluyor…',
+    submitted:
+        '{count} şablon Meta onayına gönderildi. Onay genellikle birkaç dakika sürer.',
     created: '{templates} şablon taslağı oluşturuldu.',
     partial: 'Bazı öğeler oluşturulamadı: {errors}',
     needsWhatsApp:

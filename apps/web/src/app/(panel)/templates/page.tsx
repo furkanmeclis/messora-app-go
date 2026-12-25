@@ -65,6 +65,7 @@ export default async function TemplatesPage({
             ).values(),
         );
     const manage = can(me, 'templates.manage');
+    const filtered = !!(account || status);
     const t = await getT();
 
     return (
@@ -90,19 +91,26 @@ export default async function TemplatesPage({
                     manage={manage}
                     hasAccounts={!!accounts && accounts.length > 0}
                 />
-                <TemplateFilters
-                    accounts={accountOptions}
-                    account={account}
-                    status={status}
-                />
-                <TemplateList
-                    templates={templates}
-                    manage={manage}
-                    canCampaign={can(me, 'campaigns.create')}
-                    filtered={!!(account || status)}
-                    hasAccounts={accountOptions.length > 0 || !!account}
-                    departments={departments}
-                />
+                {/* Drafts only: no filters and no "no templates" below them. */}
+                {(templates.length > 0 || filtered || drafts.length === 0) && (
+                    <>
+                        {(templates.length > 0 || filtered) && (
+                            <TemplateFilters
+                                accounts={accountOptions}
+                                account={account}
+                                status={status}
+                            />
+                        )}
+                        <TemplateList
+                            templates={templates}
+                            manage={manage}
+                            canCampaign={can(me, 'campaigns.create')}
+                            filtered={filtered}
+                            hasAccounts={accountOptions.length > 0 || !!account}
+                            departments={departments}
+                        />
+                    </>
+                )}
             </div>
         </>
     );

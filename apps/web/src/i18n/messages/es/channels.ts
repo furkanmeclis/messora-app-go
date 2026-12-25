@@ -428,7 +428,7 @@ const channels: Messages['channels'] = {
             numberTitle:
                 '¿Se usa este número ahora en WhatsApp en un teléfono?',
             numberBody:
-                'Un número conectado a Messora deja de funcionar en la aplicación WhatsApp del teléfono y los chats que hay allí no se trasladan; antes de conectarlo hay que eliminar la cuenta en la aplicación. Si no lo desea, use un segundo número: sirve cualquier línea que reciba SMS o llamadas, también una fija.',
+                'Antes de conectarlo debe eliminar la cuenta en la aplicación. El número deja de funcionar allí y WhatsApp borra sus chats y la copia de seguridad. Exporte antes los chats que necesite o use un segundo número: sirve cualquier línea que reciba SMS o llamadas, también una fija.',
             more: 'Tarifas, permisos y PIN',
             connectAnother: 'Conectar otro número',
             askSupport: 'Escriba a nuestro soporte',

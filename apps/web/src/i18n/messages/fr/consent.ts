@@ -221,11 +221,9 @@ const consent: Messages['consent'] = {
             'Un message correspondant exactement à l’un de ces mots réabonne le contact au marketing.',
         confirm: 'Répondre par une confirmation',
         confirmHint:
-            'Après un mot d’arrêt ou de réabonnement, le contact reçoit cette réponse dans sa langue.',
+            'Après un mot d’arrêt ou de réabonnement, le contact reçoit cette réponse dans la langue de votre entreprise.',
         stopMessage: 'Après un mot d’arrêt',
         resumeMessage: 'Après un mot de réabonnement',
-        tr: 'Turc',
-        en: 'Anglais',
         saved: 'Paramètres de consentement enregistrés.',
     },
     notification: {

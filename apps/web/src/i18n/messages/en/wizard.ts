@@ -13,6 +13,8 @@ const wizard = {
     },
     industry: {
         title: 'Your sector',
+        bodyConnected:
+            'We send ready-made templates for it to Meta for approval. No customer gets one until you send it.',
         body: 'We add a few ready-made message templates for it. None is sent until you send it.',
     },
     whatsappMethod: {

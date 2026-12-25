@@ -35,6 +35,8 @@ const guide = {
     requiresAi: 'Needs AI',
     create: 'Create these',
     creating: 'Creating…',
+    submitted:
+        '{count} template sent to Meta for approval. It usually takes a few minutes.|{count} templates sent to Meta for approval. It usually takes a few minutes.',
     created: '{templates} template drafts created.',
     partial: 'Some items could not be created: {errors}',
     needsWhatsApp:

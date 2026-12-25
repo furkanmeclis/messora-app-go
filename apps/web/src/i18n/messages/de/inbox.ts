@@ -172,7 +172,7 @@ const inbox: Messages['inbox'] = {
         optedOut:
             'Dieser Kontakt hat sich abgemeldet; Vorlagen können nicht gesendet werden.',
         noTemplates:
-            'Keine genehmigten Vorlagen. Synchronisieren Sie Vorlagen in den Kanaleinstellungen.',
+            'Noch keine genehmigte Vorlage. Entwürfe reichen Sie auf der Seite Vorlagen zur Prüfung ein.',
         chooseTemplate: 'Vorlage auswählen',
         sendTemplate: 'Vorlage senden',
         fillIn: 'Ausfüllen',

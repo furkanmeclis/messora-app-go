@@ -414,7 +414,7 @@ const channels = {
         tp: {
             numberTitle: 'Is this number in use in WhatsApp on a phone?',
             numberBody:
-                'A number connected to Messora stops working in the WhatsApp app on the phone, and the chats there do not come over; the account in the app must be deleted before you connect. If you do not want that, use a second number: any line that can receive an SMS or a call will do, a landline too.',
+                'You must delete its account in the app before you connect. The number then stops working in the app, and WhatsApp erases its chats and their backup. Export the chats you need first, or use a second number: any line that can receive an SMS or a call will do, a landline too.',
             more: 'Fees, permissions and PIN',
             connectAnother: 'Connect another number',
             askSupport: 'Write to our support team',

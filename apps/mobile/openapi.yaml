@@ -5747,6 +5747,34 @@ components:
         - request
         - resume
       type: object
+    ConsentMessages:
+      additionalProperties: false
+      description: |
+        The confirmation in each panel language. It is sent in the
+        workspace's default language; without a text there, in English.
+      properties:
+        de:
+          maxLength: 1024
+          type: string
+        en:
+          maxLength: 1024
+          type: string
+        es:
+          maxLength: 1024
+          type: string
+        fr:
+          maxLength: 1024
+          type: string
+        it:
+          maxLength: 1024
+          type: string
+        tr:
+          maxLength: 1024
+          type: string
+      required:
+        - tr
+        - en
+      type: object
     ConsentRequest:
       additionalProperties: false
       description: Give kind (legacy, both categories) or status.
@@ -5785,9 +5813,9 @@ components:
         keywords:
           $ref: '#/components/schemas/ConsentKeywords'
         resume_message:
-          $ref: '#/components/schemas/LocalizedText'
+          $ref: '#/components/schemas/ConsentMessages'
         stop_message:
-          $ref: '#/components/schemas/LocalizedText'
+          $ref: '#/components/schemas/ConsentMessages'
         unknown_marketing:
           description: Marketing to contacts whose consent is unknown is sent with
             a warning (allow) or refused (block).

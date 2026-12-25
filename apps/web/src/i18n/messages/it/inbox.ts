@@ -172,7 +172,7 @@ const inbox: Messages['inbox'] = {
         optedOut:
             'Questo contatto si è disiscritto; non è possibile inviare modelli.',
         noTemplates:
-            'Nessun modello approvato. Sincronizzi i modelli nelle impostazioni del canale.',
+            'Ancora nessun modello approvato. Le bozze si inviano in approvazione dalla pagina dei modelli.',
         chooseTemplate: 'Scegli un modello',
         sendTemplate: 'Invia modello',
         fillIn: 'Compila',
