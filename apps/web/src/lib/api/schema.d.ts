@@ -1996,7 +1996,7 @@ export interface paths {
         put?: never;
         /**
          * Try the classifier with a sample message
-         * @description Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency, the HTTP status, the answer and the department it names. The call is logged as a test; it never routes a conversation and never counts toward the breaker.
+         * @description Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency, the HTTP status, the answer, the department it names, and the request and the response as they were on the wire. The call is logged as a test; it never routes a conversation and never counts toward the breaker.
          */
         post: operations['testDepartmentClassifier'];
         delete?: never;
@@ -17066,7 +17066,10 @@ export interface components {
          *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
          *         "code": "billing",
          *         "name": "Muhasebe"
-         *       }
+         *       },
+         *       "request_body": "{\"messages\":[{\"id\":\"00000000-0000-0000-0000-000000000000\",\"text\":\"Faturam yanlış geldi\",\"type\":\"text\",\"media_type\":null}]}",
+         *       "request_signature": "t=1766395864,v1=5f8d",
+         *       "response_body": "{\"department\":\"billing\"}"
          *     }
          */
         DepartmentClassifierTestResult: {
@@ -17081,6 +17084,12 @@ export interface components {
             http_status: number | null;
             answer: components['schemas']['ClassifierAnswer'] | null;
             department: components['schemas']['DepartmentRef'] | null;
+            /** @description The JSON sent, byte for byte (what the signature covers). */
+            request_body: string;
+            /** @description The Messora-Signature header sent. */
+            request_signature: string;
+            /** @description The first 2048 bytes of the response; null when none came. */
+            response_body: string | null;
         };
         DepartmentClassifierTestResponse: {
             data: components['schemas']['DepartmentClassifierTestResult'];

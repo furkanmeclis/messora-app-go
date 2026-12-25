@@ -944,10 +944,9 @@ const apiTexts: ApiTexts = {
         'Unknown purpose.': 'Objectif inconnu.',
         'A department AI profile needs AI access.':
             'Un profil IA de département nécessite un accès à l’IA.',
-        'The classifier needs a public HTTPS address.':
-            'Le classificateur nécessite une adresse HTTPS publique.',
-        'The classifier mode is direct or webhook.':
-            'Le mode du classificateur est direct ou webhook.',
+        'Your system needs a public HTTPS address.':
+            'Votre système nécessite une adresse HTTPS publique.',
+        'The mode is direct or webhook.': 'Le mode est direct ou webhook.',
         'The timeout is 500 to 5000 ms.': 'Le délai est de 500 à 5000 ms.',
         'The waiting time is 10 to 300 seconds.':
             'Le temps d’attente est de 10 à 300 secondes.',
@@ -956,8 +955,8 @@ const apiTexts: ApiTexts = {
             'La réponse ne désigne aucun département actif.',
         'The sample message is 1 to 1000 characters.':
             'Le message d’exemple fait de 1 à 1000 caractères.',
-        "Set the classifier's address and secret first.":
-            'Définissez d’abord l’adresse et le secret du classificateur.',
+        'Enter the address and create the secret first.':
+            'Saisissez d’abord l’adresse et créez la clé.',
         'A transfer note has at most 2000 characters.':
             'Une note de transfert fait au plus 2000 caractères.',
         'Choose an active department.': 'Choisissez un département actif.',
@@ -1450,8 +1449,9 @@ const apiTexts: ApiTexts = {
         'department.routing': 'Routage modifié',
         'department.setup_complete': 'Configuration des départements terminée',
         'ai.access_lost': 'Accès à l’IA perdu',
-        'department.classifier': 'Classificateur modifié',
-        'department.classifier_secret': 'Secret du classificateur renouvelé',
+        'department.classifier': 'Système de routage de l’entreprise modifié',
+        'department.classifier_secret':
+            'Clé du système de l’entreprise renouvelée',
         'account_deletion.cancelled': 'Suppression du compte annulée',
         'account_deletion.completed': 'Compte supprimé',
         'account_deletion.requested': 'Suppression du compte demandée',

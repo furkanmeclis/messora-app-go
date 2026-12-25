@@ -8,11 +8,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Onboarding revised** (docs/reviews/2026-12-onboarding.md): the first
+  sign-in opens a setup of three steps (number, sector, team), the home page
+  of a new company shows its first steps, and the WhatsApp step says
+  beforehand what happens to a number in use. A contact's page starts the
+  first message; imports take national numbers and a consent column. Date
+  format and time zone follow the country. `POST /messages` takes
+  `template.params` for a contact.
 - **E-mails and notifications in six languages**: every e-mail that a customer,
   colleague or contact person can get, and every panel notification, is now
   also in German, French, Italian and Spanish (docs/EMAIL.md,
   docs/NOTIFICATIONS.md). The welcome e-mail says where customers' messages
   arrive, and the invitation says what the role may do.
+- **Departments › Your own system** (before: "External classifier") leads a
+  company's developer through connecting its own routing service: examples
+  built from the form and the company's department codes, sample services in
+  Node.js, PHP, Python and Go, a test that shows the request, the answer and
+  what to fix, and a readable call log. `POST /departments/classifier/test`
+  also returns `request_body`, `request_signature` and `response_body`.
 - **Permanent purge** of a suspended or deleted company, or of an account
   (docs/PURGE.md): a check with counts first, then a typed confirmation in the
   admin panel or `messora purge … --execute`. Companies with invoices or

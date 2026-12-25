@@ -95,7 +95,7 @@ var Catalogue = []EventType{
 	{TypeDepartmentArchived, "A department was archived (Departmanlar extension).", ExtDepartments},
 	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension).", ExtDepartments},
 	{TypeConversationTransferred, "A conversation was transferred to another department, with who did it and the note (Departmanlar extension).", ExtDepartments},
-	{TypeConversationRoutingRequested, "Routing asks your classifier for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension).", ExtDepartments},
+	{TypeConversationRoutingRequested, "Routing asks your own system for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension).", ExtDepartments},
 	{TypeTicketCreated, "A ticket was opened (tickets extension).", ExtTickets},
 	{TypeTicketUpdated, "A ticket's subject, priority, department or assignee changed (tickets extension).", ExtTickets},
 	{TypeTicketStatusChanged, "A ticket's status changed, with the previous one (tickets extension).", ExtTickets},

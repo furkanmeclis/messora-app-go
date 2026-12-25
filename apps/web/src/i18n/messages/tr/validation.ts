@@ -922,10 +922,9 @@ export const validationMessages: Record<string, string> = {
     'Unknown purpose.': 'Bilinmeyen amaç.',
     'A department AI profile needs AI access.':
         'Departman AI profili için yapay zekâ erişimi gerekir.',
-    'The classifier needs a public HTTPS address.':
-        'Sınıflandırıcı herkese açık bir HTTPS adresi ister.',
-    'The classifier mode is direct or webhook.':
-        "Sınıflandırıcı modu direct ya da webhook'tur.",
+    'Your system needs a public HTTPS address.':
+        'Sisteminiz için herkese açık bir HTTPS adresi gerekir.',
+    'The mode is direct or webhook.': 'Mod direct ya da webhook olabilir.',
     'The timeout is 500 to 5000 ms.': "Zaman aşımı 500–5000 ms'dir.",
     'The waiting time is 10 to 300 seconds.':
         'Bekleme süresi 10–300 saniyedir.',
@@ -934,8 +933,8 @@ export const validationMessages: Record<string, string> = {
         'Yanıt etkin bir departman göstermiyor.',
     'The sample message is 1 to 1000 characters.':
         'Örnek mesaj 1–1000 karakterdir.',
-    "Set the classifier's address and secret first.":
-        'Önce sınıflandırıcının adresini ve anahtarını ayarlayın.',
+    'Enter the address and create the secret first.':
+        'Önce adresi girin ve anahtarı oluşturun.',
     'A transfer note has at most 2000 characters.':
         'Aktarma notu en fazla 2000 karakterdir.',
     'Choose an active department.': 'Etkin bir departman seçin.',

@@ -929,10 +929,9 @@ const apiTexts: ApiTexts = {
         'Unknown purpose.': 'Scopo sconosciuto.',
         'A department AI profile needs AI access.':
             'Un profilo IA del reparto richiede l’accesso all’IA.',
-        'The classifier needs a public HTTPS address.':
-            'Il classificatore richiede un indirizzo HTTPS pubblico.',
-        'The classifier mode is direct or webhook.':
-            'La modalità del classificatore è direct o webhook.',
+        'Your system needs a public HTTPS address.':
+            'Il tuo sistema richiede un indirizzo HTTPS pubblico.',
+        'The mode is direct or webhook.': 'La modalità è direct o webhook.',
         'The timeout is 500 to 5000 ms.': 'Il timeout è da 500 a 5000 ms.',
         'The waiting time is 10 to 300 seconds.':
             'Il tempo di attesa è da 10 a 300 secondi.',
@@ -941,8 +940,8 @@ const apiTexts: ApiTexts = {
             'La risposta non indica alcun reparto attivo.',
         'The sample message is 1 to 1000 characters.':
             'Il messaggio di esempio è da 1 a 1000 caratteri.',
-        "Set the classifier's address and secret first.":
-            'Imposta prima l’indirizzo e il segreto del classificatore.',
+        'Enter the address and create the secret first.':
+            'Inserisci prima l’indirizzo e crea la chiave.',
         'A transfer note has at most 2000 characters.':
             'Una nota di trasferimento ha al massimo 2000 caratteri.',
         'Choose an active department.': 'Scegli un reparto attivo.',
@@ -1437,8 +1436,9 @@ const apiTexts: ApiTexts = {
         'department.routing': 'Instradamento modificato',
         'department.setup_complete': 'Configurazione dei reparti completata',
         'ai.access_lost': 'Accesso all’IA perso',
-        'department.classifier': 'Classificatore modificato',
-        'department.classifier_secret': 'Segreto del classificatore rinnovato',
+        'department.classifier':
+            'Sistema proprio per l’instradamento modificato',
+        'department.classifier_secret': 'Chiave del sistema proprio rinnovata',
         'account_deletion.cancelled': 'Eliminazione dell’account annullata',
         'account_deletion.completed': 'Account eliminato',
         'account_deletion.requested': 'Eliminazione dell’account richiesta',

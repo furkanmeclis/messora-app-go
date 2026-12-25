@@ -944,10 +944,10 @@ const apiTexts: ApiTexts = {
         'Unknown purpose.': 'Unbekannter Zweck.',
         'A department AI profile needs AI access.':
             'Ein KI-Profil der Abteilung braucht KI-Zugang.',
-        'The classifier needs a public HTTPS address.':
-            'Der Klassifikator braucht eine öffentliche HTTPS-Adresse.',
-        'The classifier mode is direct or webhook.':
-            'Der Klassifikatormodus ist direct oder webhook.',
+        'Your system needs a public HTTPS address.':
+            'Ihr System braucht eine öffentliche HTTPS-Adresse.',
+        'The mode is direct or webhook.':
+            'Die Variante ist direct oder webhook.',
         'The timeout is 500 to 5000 ms.':
             'Das Zeitlimit beträgt 500 bis 5000 ms.',
         'The waiting time is 10 to 300 seconds.':
@@ -957,8 +957,8 @@ const apiTexts: ApiTexts = {
             'Die Antwort nennt keine aktive Abteilung.',
         'The sample message is 1 to 1000 characters.':
             'Die Beispielnachricht hat 1 bis 1000 Zeichen.',
-        "Set the classifier's address and secret first.":
-            'Legen Sie zuerst Adresse und Schlüssel des Klassifikators fest.',
+        'Enter the address and create the secret first.':
+            'Tragen Sie zuerst die Adresse ein und erstellen Sie den Schlüssel.',
         'A transfer note has at most 2000 characters.':
             'Eine Übergabenotiz hat höchstens 2000 Zeichen.',
         'Choose an active department.': 'Wählen Sie eine aktive Abteilung.',
@@ -1442,8 +1442,10 @@ const apiTexts: ApiTexts = {
         'department.routing': 'Routing geändert',
         'department.setup_complete': 'Abteilungseinrichtung abgeschlossen',
         'ai.access_lost': 'KI-Zugang verloren',
-        'department.classifier': 'Klassifikator geändert',
-        'department.classifier_secret': 'Klassifikator-Schlüssel erneuert',
+        'department.classifier':
+            'Eigenes System für die Weiterleitung geändert',
+        'department.classifier_secret':
+            'Schlüssel des eigenen Systems erneuert',
         'account_deletion.cancelled': 'Kontolöschung abgebrochen',
         'account_deletion.completed': 'Konto gelöscht',
         'account_deletion.requested': 'Kontolöschung beantragt',

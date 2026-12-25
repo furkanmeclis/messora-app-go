@@ -634,7 +634,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		UserAgent: "Messora-Classifier/1"}))
 	out.classifier.SetUnavailableNotifier(func(ctx context.Context, tx pgx.Tx) error {
 		return notify.Send(ctx, tx, notify.Event{Kind: notify.ClassifierUnavailable, Permission: departments.PermManage,
-			Link: "/settings/departments", GroupKey: "classifier"})
+			Link: "/departments/classifier", GroupKey: "classifier"})
 	})
 	out.router.AddMethod(departments.ExternalMethod{C: out.classifier})
 	// Webhook mode: the chain waits for the answer up to wait_seconds (the

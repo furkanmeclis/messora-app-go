@@ -149,7 +149,7 @@ const webhooks: Messages['webhooks'] = {
         conversation_routed:
             'Ein Gespräch wurde durch das Routing einer Abteilung zugewiesen.',
         conversation_routing_requested:
-            'Das Routing fragt Ihren Klassifikator nach der Abteilung eines neuen Gesprächs.',
+            'Das Routing fragt Ihr eigenes System nach der Abteilung eines neuen Gesprächs.',
         conversation_transferred:
             'Ein Gespräch wurde an eine andere Abteilung übergeben.',
         ticket_created: 'Ein Ticket wurde eröffnet.',

@@ -72,7 +72,8 @@ const notifications: Messages['notifications'] = {
         'approval.requested': 'Quelqu’un demande mon approbation',
         'approval.decided': 'Ma demande d’approbation est décidée',
         'ai.access_lost': 'L’entreprise perd l’accès à l’IA',
-        'classifier.unavailable': 'Le classificateur externe ne répond plus',
+        'classifier.unavailable':
+            'Votre propre système de routage ne répond plus',
         'conversation.transferred_in':
             'Une conversation est transférée à mon département ou à moi',
         'ticket.assigned': 'Un ticket m’est attribué',

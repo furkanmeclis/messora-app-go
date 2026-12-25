@@ -939,10 +939,9 @@ const apiTexts: ApiTexts = {
         'Unknown purpose.': 'Propósito desconocido.',
         'A department AI profile needs AI access.':
             'Un perfil de IA del departamento necesita acceso a la IA.',
-        'The classifier needs a public HTTPS address.':
-            'El clasificador necesita una dirección HTTPS pública.',
-        'The classifier mode is direct or webhook.':
-            'El modo del clasificador es direct o webhook.',
+        'Your system needs a public HTTPS address.':
+            'Su sistema necesita una dirección HTTPS pública.',
+        'The mode is direct or webhook.': 'El modo es direct o webhook.',
         'The timeout is 500 to 5000 ms.':
             'El tiempo de espera es de 500 a 5000 ms.',
         'The waiting time is 10 to 300 seconds.':
@@ -952,8 +951,8 @@ const apiTexts: ApiTexts = {
             'La respuesta no indica ningún departamento activo.',
         'The sample message is 1 to 1000 characters.':
             'El mensaje de ejemplo tiene de 1 a 1000 caracteres.',
-        "Set the classifier's address and secret first.":
-            'Primero configure la dirección y la clave del clasificador.',
+        'Enter the address and create the secret first.':
+            'Introduzca primero la dirección y cree la clave.',
         'A transfer note has at most 2000 characters.':
             'Una nota de transferencia tiene como máximo 2000 caracteres.',
         'Choose an active department.': 'Elija un departamento activo.',
@@ -1455,8 +1454,8 @@ const apiTexts: ApiTexts = {
         'department.setup_complete':
             'Configuración de departamentos completada',
         'ai.access_lost': 'Acceso a la IA perdido',
-        'department.classifier': 'Clasificador modificado',
-        'department.classifier_secret': 'Clave del clasificador renovada',
+        'department.classifier': 'Sistema propio de enrutamiento modificado',
+        'department.classifier_secret': 'Clave del sistema propio renovada',
         'account_deletion.cancelled': 'Eliminación de la cuenta cancelada',
         'account_deletion.completed': 'Cuenta eliminada',
         'account_deletion.requested': 'Eliminación de la cuenta solicitada',

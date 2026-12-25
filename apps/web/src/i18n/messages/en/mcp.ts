@@ -51,7 +51,7 @@ const mcp = {
         },
         departments: {
             name: 'Departments',
-            desc: 'Departments, members and routing; transfer or take conversations and set your status (the classifier and company-wide settings stay in the panel).',
+            desc: 'Departments, members and routing; transfer or take conversations and set your status (your own routing system and company-wide settings stay in the panel).',
         },
         tickets: {
             name: 'Tickets',

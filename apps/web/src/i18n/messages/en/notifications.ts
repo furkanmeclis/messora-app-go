@@ -70,7 +70,7 @@ const notifications = {
         'approval.requested': 'Someone asks for my approval',
         'approval.decided': 'My approval request is decided',
         'ai.access_lost': 'The company loses AI access',
-        'classifier.unavailable': 'The external classifier stops answering',
+        'classifier.unavailable': 'Your own routing system stops answering',
         'conversation.transferred_in':
             'A conversation is transferred to my department or to me',
         'ticket.assigned': 'A ticket is assigned to me',

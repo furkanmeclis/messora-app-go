@@ -53,7 +53,7 @@ const mcp: Messages['mcp'] = {
         },
         departments: {
             name: 'Abteilungen',
-            desc: 'Abteilungen, Mitglieder und Routing; Gespräche übergeben oder übernehmen und den eigenen Status setzen (Klassifizierer und firmenweite Einstellungen bleiben im Panel).',
+            desc: 'Abteilungen, Mitglieder und Routing; Gespräche übergeben oder übernehmen und den eigenen Status setzen (eigenes Routing-System und firmenweite Einstellungen bleiben im Panel).',
         },
         tickets: {
             name: 'Tickets',

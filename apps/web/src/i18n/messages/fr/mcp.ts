@@ -53,7 +53,7 @@ const mcp: Messages['mcp'] = {
         },
         departments: {
             name: 'Départements',
-            desc: 'Départements, membres et routage ; transférer ou prendre des conversations et définir votre statut (le classificateur et les réglages de l’entreprise restent dans le panneau).',
+            desc: 'Départements, membres et routage ; transférer ou prendre des conversations et définir votre statut (votre propre système de routage et les réglages de l’entreprise restent dans le panneau).',
         },
         tickets: {
             name: 'Tickets',

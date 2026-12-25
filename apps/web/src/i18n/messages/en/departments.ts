@@ -110,7 +110,7 @@ const departments = {
             number: 'By the number written to',
             tag: 'By the contact’s tags',
             ai: 'By AI',
-            external: 'By your own classifier',
+            external: 'By your own system',
         },
         methodHints: {
             number: 'Each of your numbers can lead to a department.',
@@ -119,7 +119,7 @@ const departments = {
             external: 'Your service answers with a department code.',
         },
         aiUnavailable: 'Needs AI to be on with access to a model.',
-        externalSetup: 'Set up the classifier',
+        externalSetup: 'Set up your system',
         up: 'Move up',
         down: 'Move down',
         defaultLast: 'Then: the default department',
@@ -133,41 +133,187 @@ const departments = {
         noRules: 'No rules yet: this step places nothing.',
     },
     classifier: {
-        title: 'External classifier',
+        title: 'Your own system',
         description:
-            'Your service receives the conversation and answers with a department code.',
-        url: 'URL',
-        secret: 'Signing secret',
-        secretHint:
-            'Requests are signed with it (X-Messora-Signature). It is shown once after rotating.',
-        rotate: 'Rotate secret',
-        rotated: 'New secret: copy it now, it is not shown again.',
-        copy: 'Copy',
-        copied: 'Copied.',
-        mode: 'Mode',
+            'Let your own service choose the department. Example: a customer writes about order 10482, your service looks it up in your ERP and sees that it was returned, and the conversation goes to Returns.',
+        setup: 'Setup',
+        progress: '{done} of {total} steps done',
+        stepDone: 'Done',
+        stepOpen: 'To do',
+        paused: 'Your service failed {count} times in a row. Routing skips it until {time}.',
+        steps: {
+            write: 'Write the service',
+            address: 'Enter its address',
+            secret: 'Create the secret',
+            webhook: 'Connect the webhook and the API key',
+            test: 'Test it',
+            route: 'Switch it on in routing',
+        },
+        mode: 'When does your service answer?',
         modes: {
-            direct: 'Direct: we wait for the answer',
-            webhook: 'Webhook: you answer later through the API',
+            direct: 'At once',
+            webhook: 'Later, through the API',
+        },
+        modeHints: {
+            direct: 'Messora asks your service and waits for the answer, 5 seconds at most. The simplest way: choose it if your system can answer right away.',
+            webhook:
+                'Messora sends a webhook event, and your service sends the answer to the API within 10 to 300 seconds. Choose it if the lookup takes longer.',
         },
         webhookUnavailable: 'Needs the Webhooks and Public API extensions.',
-        timeout: 'Timeout (seconds)',
-        wait: 'Wait for the answer (seconds)',
-        sendFields: 'Contact fields to send',
+        request: 'What Messora sends',
+        requestHint: {
+            direct: 'A POST request to your address for every new conversation that reaches this routing step.',
+            webhook:
+                'The event {event} to your webhook for every new conversation that reaches this routing step.',
+        },
         sendPhone: 'Send the phone number',
-        codes: 'Department codes',
-        test: 'Test with a sample message',
-        sample: 'Sample message',
+        sendFields: 'Contact fields to send',
+        sendFieldsHint:
+            'Field keys, separated by commas. The example below follows your settings.',
+        savedWithAddress:
+            'These settings are saved together with the address in step 2.',
+        exampleRequest: 'Example request',
+        exampleEvent: 'Example event',
+        fields: {
+            messages:
+                'Up to {count} of the customer’s messages, oldest first. media_type is filled for files.',
+            conversation:
+                'The number the customer wrote to, whether the conversation was reopened and when it was last closed.',
+            contact:
+                'The customer: name, tags, language, phone number and the fields you chose. A field the contact does not have is left out.',
+            previous:
+                'Up to {count} departments the conversation was in before, latest first.',
+            departments:
+                'Your active departments. Your answer names one of them.',
+            before: 'Answer before this time.',
+        },
+        signature:
+            'Every request carries the header {header}: the time (t) and an HMAC-SHA256 (v1) of the time, a dot and the raw body, made with your secret. The samples check it and refuse requests older than 5 minutes.',
+        reply: 'What you answer',
+        replyHint: {
+            direct: 'Status 200 with this JSON, {size} KB at most.',
+            webhook:
+                'Send this JSON to the API with your API key. The conversation’s id is in the event.',
+        },
+        exampleAnswer: 'Example answer',
+        answerFields: {
+            department: 'Code or id of an active department.',
+            assignee:
+                'Optional. E-mail address or id of a member of that department; anyone else is ignored.',
+            note: 'Optional. A reason of up to {count} characters, kept with the routing record.',
+        },
+        code: 'Sample service',
+        codeHint:
+            'Complete and ready to run. It finds the order number in example data; replace that part with your own lookup.',
+        codeWebhook:
+            'It also answers the test on this page, which asks the address directly.',
+        language: 'Programming language',
+        start: 'Start it',
+        curlRequest: 'Try your service with curl',
+        curlAnswer: 'Send the answer with curl',
+        address: 'Address',
+        addressHint: {
+            direct: 'A public HTTPS address. Redirects are not followed.',
+            webhook:
+                'A public HTTPS address, the same as in your webhook. In this mode only the test on this page asks it directly, but routing skips the step without it.',
+        },
+        timeout: 'Longest wait for the answer',
+        seconds: '{n} s',
+        wait: 'Longest wait for the answer (seconds)',
+        failures: 'If something goes wrong',
+        failureRules: {
+            next: 'No answer in time, an error status, invalid JSON or an unknown department: the conversation goes on with the next routing step. Messora does not ask again.',
+            fallback:
+                'If no step finds a department, the default department takes the conversation.',
+            pause: 'After {count} failures in a row, routing skips your service for {minutes} minutes and notifies the people who manage departments. An unknown department does not count as a failure.',
+            late: 'No answer in time: the conversation goes on with the next routing step. A later answer gets status 409 and changes nothing.',
+            unknown:
+                'Unknown department: the API answers with status 422. The conversation keeps waiting, so you can send a corrected answer.',
+            reply: 'Automations and the AI reply wait for the department for {seconds} seconds at most.',
+        },
+        secret: 'Signing secret',
+        secretHint:
+            'With it your service checks that a request really comes from Messora.',
+        secretNew:
+            'Copy the secret now, it is not shown again. In the samples it is MESSORA_SECRET.',
+        create: 'Create secret',
+        rotate: 'Renew secret',
+        rotateHint:
+            'The old secret keeps working for {hours} hours: until then every request carries a signature for both.',
+        webhookHint:
+            'The event reaches your service through a webhook; the answer needs an API key.',
+        endpoint: 'Webhook for the event {event}',
+        endpointHint:
+            'Use the same address. The webhook has its own secret, in the samples MESSORA_WEBHOOK_SECRET.',
+        openWebhooks: 'Open webhooks',
+        key: 'API key with the permission {scope}',
+        keyHint: 'In the samples it is MESSORA_API_KEY.',
+        openKeys: 'Open API keys',
+        testHint:
+            'Sends a request with a test contact to the saved address. No conversation changes, and a failed test does not pause your service.',
+        testWebhook:
+            'The test asks the address directly and reads the answer from the response. It does not send the event.',
+        testDirty:
+            'You have unsaved changes. The test uses the saved settings.',
+        testNeeds: 'Enter the address and create the secret first.',
+        samples: 'Sample messages',
+        sampleTexts: {
+            returned: 'I want to return order 10482',
+            shipped: 'Where is my order 10517?',
+            other: 'Hello, when are you open?',
+        },
+        sample: 'Message',
         run: 'Run test',
-        outcome: 'Outcome: {outcome} in {ms} ms',
-        answer: 'Answer',
+        testOk: 'It works: the conversation would go to {name}.',
+        testFailed: 'No department was chosen',
+        duration: '{ms} ms',
+        status: 'HTTP {status}',
+        sent: 'Request sent',
+        received: 'Answer received',
+        outcomes: {
+            ok: 'Department chosen',
+            timeout: 'No answer in time',
+            http_error: 'Error or no connection',
+            invalid_json: 'Not valid JSON',
+            unknown_department: 'Unknown department',
+            breaker_open: 'Skipped, service paused',
+            late: 'Answer came too late',
+            not_member: 'Person not in the department',
+        },
+        fixes: {
+            timeout:
+                'Your service did not answer within {seconds} seconds. Make it faster, allow more time in step 2, or let it answer later through the API.',
+            connection:
+                'Messora could not reach the address. Check that the service is running, that the address is public and that its HTTPS certificate is valid.',
+            redirect:
+                'The address answered with a redirect ({status}). Enter the final address.',
+            signature:
+                'Your service refused the request ({status}). Check that it uses the current secret and signs the raw body, before the JSON is parsed.',
+            path: 'The address answered with {status}. Check the path and that it accepts POST.',
+            status: 'Your service answered with {status}. Look at its error log.',
+            size: 'The answer is larger than {size} KB. Send only the JSON shown in step 1.',
+            json: 'The answer is not a JSON object like the one in step 1.',
+            unknown:
+                'No active department has the code “{code}”. Use one of: {codes}',
+            empty: 'The answer names no department. Use one of: {codes}',
+        },
+        routeOn: 'Routing asks your service as step {n}.',
+        routeOff:
+            'Routing does not ask your service yet. Switch on the step “{step}” there and choose its place in the order.',
+        openRouting: 'Open routing',
         calls: 'Recent calls',
-        noCalls: 'No calls yet.',
-        saved: 'Classifier saved.',
-        connection: 'Connection',
-        codesHint: 'Your service answers with one of these.',
-        sendFieldsHint: 'Field keys, separated by commas.',
+        callsHint: 'The latest 20 calls. Calls are kept for 30 days.',
+        noCalls: 'No calls yet',
+        noCallsHint: 'Tests and the calls of real conversations appear here.',
+        way: 'Way of answering',
+        testCall: 'Test',
         time: 'Time',
         result: 'Result',
+        durationHead: 'Duration',
+        codes: 'Department codes',
+        codesHint: 'Your service answers with one of these.',
+        copyCode: 'Copy the code {code}',
+        saved: 'Settings saved.',
     },
     inbox: {
         all: 'All my departments',
@@ -181,7 +327,7 @@ const departments = {
             number: 'By the number written to',
             tag: 'By a contact tag',
             ai: 'By AI',
-            external: 'By your classifier',
+            external: 'By your own system',
             default: 'Default department',
             manual: 'Placed by hand',
             transfer: 'Transferred',

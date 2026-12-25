@@ -274,6 +274,10 @@ type callResult struct {
 	status  *int
 	latency time.Duration
 	body    []byte
+	// request and signature are what was sent: the body and its
+	// Messora-Signature header (the test call shows them).
+	request   []byte
+	signature string
 }
 
 // post sends body, signed, and reads the answer within timeout.
@@ -286,9 +290,10 @@ func (c *Classifier) post(ctx context.Context, url string, timeout time.Duration
 		return callResult{outcome: OutcomeHTTPError}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(webhooks.HeaderSignature, webhooks.Sign(secret, c.now(), body, prev...))
+	signature := webhooks.Sign(secret, c.now(), body, prev...)
+	req.Header.Set(webhooks.HeaderSignature, signature)
 	res, err := c.client.Do(req)
-	out := callResult{latency: time.Since(start)}
+	out := callResult{latency: time.Since(start), request: body, signature: signature}
 	if err != nil {
 		var ne net.Error
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(cctx.Err(), context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()) {
