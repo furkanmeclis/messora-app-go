@@ -100,6 +100,7 @@ import {
     type Priority,
 } from './campaign-ui';
 import { PreviousAudience } from './previous-audience';
+import { CampaignTest } from './campaign-test';
 import { IysGate } from './iys-gate';
 import { PreflightPanel } from './preflight';
 import {
@@ -150,12 +151,17 @@ type State = {
     replyWindowHours: number;
     /** Turkish numbers without recorded marketing consent are skipped. */
     consentedOnly: boolean;
+    /** Marketing also to people whose consent is unknown. */
+    includeUnknown: boolean;
 };
 
 /** The audience the API expects for the chosen kind. */
 function audienceOf(s: State): CampaignInput['audience'] {
-    const a = baseAudienceOf(s);
-    return s.consentedOnly ? { ...a, consented_only: true } : a;
+    return {
+        ...baseAudienceOf(s),
+        ...(s.consentedOnly ? { consented_only: true } : {}),
+        ...(s.includeUnknown ? { include_unknown_consent: true } : {}),
+    };
 }
 
 function baseAudienceOf(s: State): CampaignInput['audience'] {
@@ -256,6 +262,7 @@ function initialState(
             replyDepartment: '',
             replyWindowHours: 72,
             consentedOnly: false,
+            includeUnknown: false,
         };
     }
     const a = c.audience;
@@ -303,6 +310,7 @@ function initialState(
         replyDepartment: c.reply_department_id ?? '',
         replyWindowHours: c.reply_window_hours ?? 72,
         consentedOnly: a.consented_only === true,
+        includeUnknown: a.include_unknown_consent === true,
     };
 }
 
@@ -317,6 +325,7 @@ const ERRORS_OF: Partial<Record<keyof State, string[]>> = {
     audienceId: ['audience'],
     prevClasses: ['audience'],
     consentedOnly: ['audience'],
+    includeUnknown: ['audience'],
     windowSize: ['window_size'],
     maxMps: ['max_mps'],
     priority: ['priority'],
@@ -580,7 +589,7 @@ function Wizard({
             (s.audienceKind !== 'previous' || s.prevClasses.length > 0));
     const preflightKey =
         template && audienceChosen
-            ? `${audienceKey}|${sender?.id ?? s.phoneNumberId}|${templateKey(template)}|${s.consentedOnly}`
+            ? `${audienceKey}|${sender?.id ?? s.phoneNumberId}|${templateKey(template)}|${s.consentedOnly}|${s.includeUnknown}`
             : null;
     const preflight = preflightKey ? preflights[preflightKey] : undefined;
     useEffect(() => {
@@ -938,6 +947,25 @@ function Wizard({
             coupon={s.params.coupon || offer?.coupon_code || undefined}
         />
     );
+    /** The message as it stands here, for a test (saved or not). */
+    const testInput = () => {
+        const input = buildInput();
+        return (
+            input && {
+                phone_number_id: input.phone_number_id,
+                template_name: input.template_name,
+                template_language: input.template_language,
+                template_params: input.template_params,
+                audience: input.audience,
+                ...(s.offerId ? { offer_id: s.offerId } : {}),
+            }
+        );
+    };
+    // Whom the deliberate choice adds, when the company allows it.
+    const unknownCount =
+        preflight?.ok && preflight.data.unknown_marketing === 'allow'
+            ? (preflight.data.unknown_consent ?? 0)
+            : 0;
     const scheduleAt =
         s.when === 'schedule' ? zonedToUtc(s.scheduledAt, data.timezone) : null;
     const forecast = useForecast(
@@ -1751,6 +1779,13 @@ function Wizard({
                                         {t('campaigns.wizard.preview')}
                                     </h3>
                                     {messagePreview}
+                                    {data.canStart && template && (
+                                        <CampaignTest
+                                            campaignId={savedId}
+                                            input={testInput}
+                                            sender={sender?.id}
+                                        />
+                                    )}
                                 </div>
                             </div>
 
@@ -1761,6 +1796,10 @@ function Wizard({
                                     consentedOnly={s.consentedOnly}
                                     onConsentedOnly={(v) =>
                                         set('consentedOnly', v)
+                                    }
+                                    includeUnknown={s.includeUnknown}
+                                    onIncludeUnknown={(v) =>
+                                        set('includeUnknown', v)
                                     }
                                     onGate={() => setGateOpen(true)}
                                 />
@@ -2005,6 +2044,17 @@ function Wizard({
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <StartFacts result={forecast} />
+                    {s.includeUnknown && unknownCount > 0 && (
+                        <Alert data-testid="start-unknown">
+                            <AlertCircle />
+                            <AlertDescription>
+                                {t('consent.preflight.unknownChoice.confirm', {
+                                    count: unknownCount,
+                                    n: fmt(unknownCount),
+                                })}
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={pending}>
                             {t('campaigns.wizard.cancel')}

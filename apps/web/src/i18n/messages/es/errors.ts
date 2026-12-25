@@ -107,7 +107,9 @@ const errors: Messages['errors'] = {
     OPT_OUT_REQUESTED:
         'El cliente pidió no recibir más mensajes. Confirme o descarte antes la solicitud.',
     CONSENT_UNKNOWN:
-        'Sus ajustes de consentimiento bloquean el marketing a contactos con consentimiento desconocido.',
+        'El consentimiento de marketing de este contacto es desconocido. El marketing solo va a personas con consentimiento registrado, salvo que se incluya a propósito el consentimiento desconocido y la configuración lo permita.',
+    CAMPAIGN_TEST_LIMIT:
+        'Puede enviar como máximo 20 mensajes de prueba por hora. Inténtelo más tarde.',
     BLOCKED_BY_CONSENT: 'El consentimiento del contacto no permite este envío.',
     RATE_LIMITED:
         'Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.',

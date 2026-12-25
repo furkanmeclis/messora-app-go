@@ -31,6 +31,7 @@ export type EditorOptions = {
     templates: {
         name: string;
         language: string;
+        category: string;
         parameter_format: string;
         components: Record<string, unknown>[];
     }[];
@@ -136,6 +137,7 @@ export async function loadEditorOptions(me: Me): Promise<EditorOptions> {
                     ).data.map((t) => ({
                         name: t.name,
                         language: t.language,
+                        category: t.category,
                         parameter_format: t.parameter_format,
                         components: t.components,
                     })),

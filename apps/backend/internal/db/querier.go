@@ -75,6 +75,8 @@ type Querier interface {
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
 	AdvanceCoexistenceEvent(ctx context.Context, arg AdvanceCoexistenceEventParams) error
 	AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnboardingParams) (MetaOnboarding, error)
+	// A waiting step passed over: the customer's last message is that much older.
+	AgeTryWindow(ctx context.Context, arg AgeTryWindowParams) error
 	// Run trace: the step a run just executed.
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
@@ -376,6 +378,7 @@ type Querier interface {
 	// in the calendar month: the volume that selects a rate tier.
 	CountBillableInMonth(ctx context.Context, arg CountBillableInMonthParams) (int64, error)
 	CountBillingEvents(ctx context.Context, kind string) (int64, error)
+	CountCampaignTestsSince(ctx context.Context, arg CountCampaignTestsSinceParams) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
 	// An error that is not about the event's data undid its batch.
@@ -1203,6 +1206,8 @@ type Querier interface {
 	InsertCampaignForecast(ctx context.Context, arg InsertCampaignForecastParams) (int64, error)
 	InsertCampaignMessage(ctx context.Context, arg InsertCampaignMessageParams) (Message, error)
 	InsertCampaignPause(ctx context.Context, arg InsertCampaignPauseParams) (CampaignPause, error)
+	// Test messages of campaigns (campaigns/tests.go).
+	InsertCampaignTest(ctx context.Context, arg InsertCampaignTestParams) (CampaignTest, error)
 	// Card payments through PayTR, stored cards, refunds, PayTR callbacks, the
 	// TCMB exchange rates and the per-period contact quota
 	// (docs/BILLING.md "Card payments", "Exchange rate", docs/ENTITLEMENTS.md
@@ -1425,7 +1430,11 @@ type Querier interface {
 	InsertTicket(ctx context.Context, arg InsertTicketParams) (Ticket, error)
 	InsertTicketEvent(ctx context.Context, arg InsertTicketEventParams) (TicketEvent, error)
 	InsertTicketNote(ctx context.Context, arg InsertTicketNoteParams) (TicketNote, error)
+	InsertTryAutomation(ctx context.Context, arg InsertTryAutomationParams) error
+	// ── Trying a flow (automation/try.go): rows that are always rolled back ─────
+	InsertTryContact(ctx context.Context, arg InsertTryContactParams) error
 	InsertTryPriceRate(ctx context.Context, arg InsertTryPriceRateParams) (uuid.UUID, error)
+	InsertTryRun(ctx context.Context, arg InsertTryRunParams) error
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
 	InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error)
 	// ── Webhook events ──────────────────────────────────────────────────────────
@@ -1468,6 +1477,8 @@ type Querier interface {
 	// The newest of these account events that arrived since.
 	LastAccountEvent(ctx context.Context, arg LastAccountEventParams) (string, error)
 	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
+	// The number a sender's last test went to.
+	LastCampaignTestNumber(ctx context.Context, sentBy uuid.UUID) (string, error)
 	// The last finished onboarding of a number: its PIN is the number's
 	// two-step verification PIN, unless the company changed it at Meta. A
 	// coexistence onboarding never registered one.
@@ -1588,6 +1599,8 @@ type Querier interface {
 	ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignEventsRow, error)
 	ListCampaignExports(ctx context.Context, campaignID uuid.UUID) ([]CampaignExport, error)
 	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignPausesRow, error)
+	// A campaign's tests, or a sender's own without a campaign; newest first.
+	ListCampaignTests(ctx context.Context, arg ListCampaignTestsParams) ([]ListCampaignTestsRow, error)
 	ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error)
 	// The panel's list: what is going on first (sending or paused), then by the
 	// campaign's own date: when it finished, else started, else was created.
@@ -2039,6 +2052,8 @@ type Querier interface {
 	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
+	// One test of a sender at a time, so the hourly limit holds.
+	LockCampaignTests(ctx context.Context, sentBy uuid.UUID) error
 	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	// No row: somebody else is importing this number now.
 	LockCoexistenceImport(ctx context.Context, phoneNumberID string) (CoexistenceImport, error)

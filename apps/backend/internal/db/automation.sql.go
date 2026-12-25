@@ -68,6 +68,22 @@ func (q *Queries) AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomatio
 	return err
 }
 
+const ageTryWindow = `-- name: AgeTryWindow :exec
+UPDATE conversations SET last_inbound_at = last_inbound_at - make_interval(secs => $1::double precision)
+WHERE contact_id = $2 AND last_inbound_at IS NOT NULL
+`
+
+type AgeTryWindowParams struct {
+	Seconds   float64
+	ContactID uuid.UUID
+}
+
+// A waiting step passed over: the customer's last message is that much older.
+func (q *Queries) AgeTryWindow(ctx context.Context, arg AgeTryWindowParams) error {
+	_, err := q.db.Exec(ctx, ageTryWindow, arg.Seconds, arg.ContactID)
+	return err
+}
+
 const appendAutomationRunVisited = `-- name: AppendAutomationRunVisited :exec
 UPDATE automation_runs SET visited = coalesce(visited, '[]'::jsonb) || jsonb_build_array($1::text)
 WHERE id = $2
@@ -493,6 +509,91 @@ type InsertAutomationSendParams struct {
 
 func (q *Queries) InsertAutomationSend(ctx context.Context, arg InsertAutomationSendParams) error {
 	_, err := q.db.Exec(ctx, insertAutomationSend, arg.RunID, arg.Pc, arg.MessageID)
+	return err
+}
+
+const insertTryAutomation = `-- name: InsertTryAutomation :exec
+INSERT INTO automations (id, name, active, trigger_type, trigger, steps, program)
+VALUES ($1, 'try', false, $2, $3, $4, $5)
+`
+
+type InsertTryAutomationParams struct {
+	ID          uuid.UUID
+	TriggerType string
+	Trigger     []byte
+	Steps       []byte
+	Program     []byte
+}
+
+func (q *Queries) InsertTryAutomation(ctx context.Context, arg InsertTryAutomationParams) error {
+	_, err := q.db.Exec(ctx, insertTryAutomation,
+		arg.ID,
+		arg.TriggerType,
+		arg.Trigger,
+		arg.Steps,
+		arg.Program,
+	)
+	return err
+}
+
+const insertTryContact = `-- name: InsertTryContact :exec
+
+INSERT INTO contacts (id, phone_e164, name, email, var1, var2, var3, var4, var5, marketing_consent)
+VALUES ($1, $2::text, $3, $4, $5, $6, $7, $8,
+        $9, $10)
+`
+
+type InsertTryContactParams struct {
+	ID               uuid.UUID
+	PhoneE164        string
+	Name             string
+	Email            *string
+	Var1             *string
+	Var2             *string
+	Var3             *string
+	Var4             *string
+	Var5             *string
+	MarketingConsent string
+}
+
+// ── Trying a flow (automation/try.go): rows that are always rolled back ─────
+func (q *Queries) InsertTryContact(ctx context.Context, arg InsertTryContactParams) error {
+	_, err := q.db.Exec(ctx, insertTryContact,
+		arg.ID,
+		arg.PhoneE164,
+		arg.Name,
+		arg.Email,
+		arg.Var1,
+		arg.Var2,
+		arg.Var3,
+		arg.Var4,
+		arg.Var5,
+		arg.MarketingConsent,
+	)
+	return err
+}
+
+const insertTryRun = `-- name: InsertTryRun :exec
+INSERT INTO automation_runs (id, automation_id, automation_version, event_key, event, contact_id, conversation_id, started_by)
+VALUES ($1, $2, 1, 'try', $3, $4, $5, 'system')
+`
+
+type InsertTryRunParams struct {
+	ID             uuid.UUID
+	AutomationID   uuid.UUID
+	Event          []byte
+	ContactID      *uuid.UUID
+	ConversationID *uuid.UUID
+}
+
+func (q *Queries) InsertTryRun(ctx context.Context, arg InsertTryRunParams) error {
+	_, err := q.db.Exec(ctx, insertTryRun,
+		arg.ID,
+		arg.AutomationID,
+		arg.Event,
+		arg.ContactID,
+		arg.ConversationID,
+	)
 	return err
 }
 

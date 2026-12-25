@@ -494,5 +494,18 @@ const campaigns: Messages['campaigns'] = {
         failed: 'Fehlgeschlagen',
         skipped: 'Übersprungen',
     },
+    test: {
+        button: 'Test an mich senden',
+        title: 'Testnachricht senden',
+        description:
+            'Die echte Nachricht der Kampagne geht an eine einzelne Nummer, mit den Werten einer Person aus der Zielgruppe. Sie zählt nicht zu den Ergebnissen der Kampagne.',
+        to: 'Ihre WhatsApp-Nummer',
+        toHint: 'So, wie Sie sie wählen, oder mit Ländervorwahl. Sie wird für Ihren nächsten Test gemerkt.',
+        send: 'Test senden',
+        sent: 'Die Testnachricht ist unterwegs.',
+        list: 'Gesendete Tests',
+        badge: 'Test',
+        sample: 'Mit den Werten von {name}',
+    },
 };
 export default campaigns;

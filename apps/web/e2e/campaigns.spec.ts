@@ -250,8 +250,9 @@ function seedChannel() {
         SELECT account_id, 'e2e-${TAG}', 'e2e_promo', 'en_US', 'MARKETING', 'APPROVED',
                '[{"type":"BODY","text":"Hi {{1}}, our sale starts today."},{"type":"FOOTER","text":"Reply STOP to opt out"}]'::jsonb
         FROM n;
-        INSERT INTO contacts (phone_e164, name) VALUES
-            ('+90555${TAG}1', 'Ece Alıcı'), ('+90555${TAG}2', 'Can Alıcı'), ('+90555${TAG}3', '');`);
+        INSERT INTO contacts (phone_e164, name, marketing_consent) VALUES
+            ('+90555${TAG}1', 'Ece Alıcı', 'opted_in'), ('+90555${TAG}2', 'Can Alıcı', 'opted_in'),
+            ('+90555${TAG}3', '', 'opted_in');`);
 }
 
 test('a paused campaign resumes and its dashboard follows it live', async ({
@@ -570,6 +571,99 @@ test('the review step shows who consent keeps from the campaign', async ({
     );
     // A hard block cannot be overridden from here.
     await expect(preflight.getByRole('button')).toHaveCount(0);
+    noErrors();
+});
+
+test('marketing leaves out unknown consent until it is included on purpose, and a test comes first', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    // Contact 1 agreed, contact 2 refused, contact 3 never said anything.
+    // The account's currency and a price for Türkiye make the fee known.
+    sql(`
+        UPDATE contacts SET marketing_consent = 'unknown', marketing_consent_at = NULL, marketing_consent_source = NULL
+        WHERE phone_e164 = '+90555${TAG}3';
+        UPDATE whatsapp_accounts SET currency = 'USD'
+        WHERE id = (SELECT account_id FROM phone_numbers WHERE phone_number_id = '9002${TAG}');`);
+
+    await signIn(page);
+    await page.goto('/campaigns/new');
+    const name = `E2E choice ${TAG}`;
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    await page.getByRole('combobox', { name: 'Sender' }).click();
+    await page.getByRole('option', { name: new RegExp(`555 ${TAG}`) }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('combobox', { name: 'Template' }).click();
+    await page.getByRole('option', { name: /e2e_promo/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('combobox', { name: 'Body {{1}}' }).click();
+    await page.getByRole('option', { name: 'First name' }).click();
+    await page.getByLabel('If empty: First name').fill('there');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('radio', { name: 'A tag' }).check();
+    await page.getByRole('combobox', { name: 'Tag', exact: true }).click();
+    await page
+        .getByRole('option', { name: new RegExp(`e2e-consent-${TAG}`) })
+        .click();
+    await page.getByRole('button', { name: 'Next' }).click();
+
+    const eligible = page.getByTestId('preflight-eligible');
+    await expect(eligible).toHaveAttribute('data-count', '1');
+    const choice = page.getByTestId('preflight-unknown');
+    await expect(
+        choice.getByRole('radio', { name: /Only people who gave consent/ }),
+    ).toBeChecked();
+    const include = choice.getByRole('radio', {
+        name: /Also 1 person whose consent is unknown/,
+    });
+    await include.click();
+    await expect(eligible).toHaveAttribute('data-count', '2');
+    // The refusal stays out either way.
+    await expect(
+        page.getByTestId('preflight-reason-opted_out'),
+    ).toHaveAttribute('data-count', '1');
+
+    // The confirmation names them once more; nothing has started yet.
+    await page.getByRole('button', { name: 'Start campaign' }).click();
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm.getByTestId('start-unknown')).toContainText(
+        '1 person whose marketing consent is unknown',
+    );
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+
+    // A test goes to a number of the member's own choice.
+    await page.getByTestId('campaign-test').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Your WhatsApp number').fill(`+90556${TAG}9`);
+    await expect(dialog.getByTestId('template-fee')).toHaveAttribute(
+        'data-status',
+        /charged|unknown/,
+    );
+    await dialog.getByRole('button', { name: 'Send test' }).click();
+    const tests = dialog.getByTestId('campaign-tests');
+    await expect(tests).toContainText('Test');
+    await expect(tests).toContainText(`90556${TAG}9`.slice(-4));
+    expect(
+        sql(`SELECT m.type || '|' || (m.campaign_id IS NULL)
+             FROM campaign_tests t JOIN messages m ON m.id = t.message_id
+             JOIN contacts c ON c.id = m.contact_id WHERE c.phone_e164 = '+90556${TAG}9'`),
+    ).toBe('template|true');
+    // The number is remembered for the next test.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('campaign-test').click();
+    await expect(
+        page.getByRole('dialog').getByLabel('Your WhatsApp number'),
+    ).toHaveValue(new RegExp(`${TAG}9`.slice(-4)));
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect
+        .poll(() =>
+            sql(
+                `SELECT audience->>'include_unknown_consent' FROM campaigns WHERE name = '${name}'`,
+            ),
+        )
+        .toBe('true');
     noErrors();
 });
 

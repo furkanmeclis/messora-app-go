@@ -19,6 +19,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { TemplateFee } from '../templates/template-fee';
 import { goToReply } from './enter-thread';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { useT } from '@/i18n/client';
@@ -48,6 +49,7 @@ export function TemplateComposer({
     optedOut,
     templates,
     contact,
+    contactId,
     pending,
     onSend,
 }: {
@@ -56,6 +58,8 @@ export function TemplateComposer({
     optedOut?: boolean;
     templates: Template[];
     contact: SampleContact;
+    /** Whom it goes to, for Meta's fee; without one the contact's number. */
+    contactId?: string;
     pending: boolean;
     onSend: (
         reply: { name: string; language: string; params: CampaignParams },
@@ -204,7 +208,22 @@ export function TemplateComposer({
                                 mediaName={values.media?.filename}
                             />
                         </div>
-                        <SheetFooter className="flex-row justify-end border-t">
+                        <SheetFooter className="flex-row flex-wrap items-center justify-end border-t">
+                            <TemplateFee
+                                className="mr-auto min-w-48 flex-1"
+                                query={
+                                    open && (contactId || contact.phone)
+                                        ? {
+                                              name: template.name,
+                                              language: template.language,
+                                              phoneNumberId,
+                                              ...(contactId
+                                                  ? { contactId }
+                                                  : { to: contact.phone! }),
+                                          }
+                                        : null
+                                }
+                            />
                             <Button
                                 variant="ghost"
                                 onClick={() => setOpen(false)}

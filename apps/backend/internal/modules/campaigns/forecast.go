@@ -277,15 +277,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 	}
 
 	// Cost.
-	acc, err := s.q.GetWhatsAppAccount(ctx, pn.AccountID)
-	if err != nil {
-		return out, err
-	}
-	currency := ""
-	if acc.Currency != nil {
-		currency = *acc.Currency
-	}
-	card, err := metacost.LoadCard(ctx, s.q, currency)
+	card, currency, err := s.rateCard(ctx, pn)
 	if err != nil {
 		return out, err
 	}

@@ -538,6 +538,7 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 	}
 	in.ContactID, in.PhoneNumberID, in.CreatedBy = &ct.ID, &c.PhoneNumberID, &p.ID
 	in.Source, in.SentBy = "api", string(p.Kind)
+	in.IncludeUnknownConsent = in.IncludeUnknownConsent || p.InPerson()
 	if p.Kind == principal.KindUser {
 		in.Source = "panel"
 	}

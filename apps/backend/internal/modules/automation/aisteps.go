@@ -93,41 +93,9 @@ func aiFailure(err error) *StepError {
 // aiStep runs an AI step: checks, the model call (outside a transaction)
 // and the effects (apply, in the recording transaction).
 func (s *Service) aiStep(ctx context.Context, st *Step, rc runCtx) stepResult {
-	if res := s.extensionGate(ctx, entitlements.AIAgents); res != nil {
-		return *res
-	}
-	if s.ai == nil {
-		return stepResult{err: aiConfigError(CodeAINotConfigured)}
-	}
-	if !s.ai.Enabled(ctx) {
-		return stepResult{err: aiConfigError(CodeAIDisabled)}
-	}
-	if rc.contact.AiDisabled {
-		return stepResult{outcome: "skipped", detail: map[string]any{"reason": "contact_ai_disabled"}}
-	}
-	var prof *ai.Profile
-	if rc.ev.PhoneNumberID != nil {
-		p, err := s.ai.ProfileForNumber(ctx, *rc.ev.PhoneNumberID)
-		switch {
-		case err == nil:
-			prof = &p
-		case !errors.Is(err, ai.ErrNotFound):
-			return stepResult{err: err}
-		}
-	}
-	if writesFields(st) {
-		if prof == nil {
-			return stepResult{err: &StepError{Code: CodeAINoProfile,
-				Message: "Storing contact fields needs an active AI profile on the conversation's number that may update fields: create one in Settings → AI."}}
-		}
-		if !prof.DataCollection.MayUpdateFields {
-			return stepResult{err: &StepError{Code: CodeAINotAllowed,
-				Message: fmt.Sprintf("The AI profile %q may not update contact fields: turn on \"may update fields\" in the profile or remove the step.", prof.Name)}}
-		}
-	}
-	if need := aiAction(st); need != "" && prof != nil && !prof.Allows(need) {
-		return stepResult{err: &StepError{Code: CodeAINotAllowed,
-			Message: fmt.Sprintf("The AI profile %q does not allow %q: allow it in the profile or remove the step.", prof.Name, need)}}
+	prof, stop := s.aiReady(ctx, st, rc)
+	if stop != nil {
+		return *stop
 	}
 	switch st.Type {
 	case "ai_auto_reply":
@@ -137,6 +105,12 @@ func (s *Service) aiStep(ctx context.Context, st *Step, rc runCtx) stepResult {
 	}
 	lang := consent.WorkspaceLocale(ctx, s.q)
 	call := ai.Call{Purpose: ai.PurposeAutomation, ContactID: &rc.contact.ID, ConversationID: rc.ev.ConversationID, AutomationRunID: &rc.id}
+	if rc.trial {
+		call.AutomationRunID = nil // there is no run
+		if rc.sample {
+			call.ContactID = nil
+		}
+	}
 	if prof != nil {
 		call.ProfileID = &prof.ID
 	}
@@ -247,6 +221,9 @@ func (s *Service) aiStep(ctx context.Context, st *Step, rc runCtx) stepResult {
 			}
 		}
 		r := stepResult{outcome: "ok", detail: usageDetail(res, nil)}
+		if rc.trial {
+			r.vars = found // kept for the next try, not a run's variables
+		}
 		r.apply = func(ctx context.Context, tx pgx.Tx, q *db.Queries) stepResult {
 			written, kept, err := s.writeFields(ctx, tx, q, rc, found, usageRef(res))
 			if err != nil {
@@ -341,6 +318,48 @@ func (s *Service) aiStep(ctx context.Context, st *Step, rc runCtx) stepResult {
 		return r
 	}
 	return stepResult{err: fmt.Errorf("unsupported step %q", st.Type)}
+}
+
+// aiReady checks whether an AI step may run, without asking the AI: the
+// number's profile, or the result the step ends with.
+func (s *Service) aiReady(ctx context.Context, st *Step, rc runCtx) (*ai.Profile, *stepResult) {
+	if res := s.extensionGate(ctx, entitlements.AIAgents); res != nil {
+		return nil, res
+	}
+	if s.ai == nil {
+		return nil, &stepResult{err: aiConfigError(CodeAINotConfigured)}
+	}
+	if !s.ai.Enabled(ctx) {
+		return nil, &stepResult{err: aiConfigError(CodeAIDisabled)}
+	}
+	if rc.contact.AiDisabled {
+		return nil, &stepResult{outcome: "skipped", detail: map[string]any{"reason": "contact_ai_disabled"}}
+	}
+	var prof *ai.Profile
+	if rc.ev.PhoneNumberID != nil {
+		p, err := s.ai.ProfileForNumber(ctx, *rc.ev.PhoneNumberID)
+		switch {
+		case err == nil:
+			prof = &p
+		case !errors.Is(err, ai.ErrNotFound):
+			return nil, &stepResult{err: err}
+		}
+	}
+	if writesFields(st) {
+		if prof == nil {
+			return nil, &stepResult{err: &StepError{Code: CodeAINoProfile,
+				Message: "Storing contact fields needs an active AI profile on the conversation's number that may update fields: create one in Settings → AI."}}
+		}
+		if !prof.DataCollection.MayUpdateFields {
+			return nil, &stepResult{err: &StepError{Code: CodeAINotAllowed,
+				Message: fmt.Sprintf("The AI profile %q may not update contact fields: turn on \"may update fields\" in the profile or remove the step.", prof.Name)}}
+		}
+	}
+	if need := aiAction(st); need != "" && prof != nil && !prof.Allows(need) {
+		return nil, &stepResult{err: &StepError{Code: CodeAINotAllowed,
+			Message: fmt.Sprintf("The AI profile %q does not allow %q: allow it in the profile or remove the step.", prof.Name, need)}}
+	}
+	return prof, nil
 }
 
 // aiAutoReply sends one reply of the number's AI profile.

@@ -4,7 +4,7 @@ seoTitle: "How to set up WhatsApp automations | Messora"
 description: "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
 category: "messaging"
 order: 3
-updated: 2026-12-23
+updated: 2026-12-25
 howto:
   name: "How to set up an automation in Messora"
   steps:
@@ -13,6 +13,7 @@ howto:
     - "Drag steps from the Nodes panel onto the canvas and connect the nodes."
     - "Select each node and fill in its fields in the Inspector on the right."
     - "Name the automation and save it with Create automation or Save changes."
+    - "Click Try to see step by step what it would do, without sending anything."
     - "When you are ready, switch on Active and follow the results in Run history."
 faq:
   - q: "Why does my new automation not run?"
@@ -68,7 +69,7 @@ Every trigger has a **Cooldown per contact**: within that time, at most one run 
 Common steps:
 
 - **Reply**: a free-text message; only sent inside the 24-hour window.
-- **Send template**: an approved template message with its variables. For templates with an image header you can pick the image from the [media library](/en/help/media-library). For templates see [Message templates](/en/help/message-templates).
+- **Send template**: an approved template message with its variables. For templates with an image header you can pick the image from the [media library](/en/help/media-library). For templates see [Message templates](/en/help/message-templates). A marketing template goes only to contacts who gave consent; for the others the step is skipped. **Also send when consent is unknown** includes contacts whose consent is unknown, if your company's settings allow it. Contacts who refused never get it.
 - **Add tag**, **Remove tag**, **Add to group**, **Set field**: update the contact.
 - **Assign conversation**, **Close conversation**, **Hand to a person**, **Internal note**: inbox workflow. An internal note is never sent to the customer.
 - **Wait**: pauses the run for 1 second to 30 days. Waits resume where they left off, even after a server restart.
@@ -97,6 +98,18 @@ If you chose your sector in the setup wizard or in the **Suggestions for your se
 A new automation is saved with **Create automation**, an existing one with **Save changes**. To run it, switch on **Active**; inactive automations never start. How many automations can be active at once depends on your plan ([Pricing](/en/pricing)).
 
 > **Tip:** Saving a change to the trigger or the steps cancels that automation's runs in progress. Moving nodes around on the canvas does not affect them.
+
+## Trying an automation
+
+Click **Try** above the canvas to see what the automation would do before it goes live. It uses the flow as it stands on the canvas, saved or not.
+
+1. Choose **Sample data** (a made-up name, tags and consent) or **A contact** from your list.
+2. If the trigger is a message, write what the customer says. Left empty, a message that starts the automation is assumed.
+3. Click **Try it**.
+
+The path is numbered on the canvas, and each step is listed with its result: which way a condition went, which message would be sent and why a step would be skipped. Waits are passed over. **Nothing is sent, no contact changes, no outside address is called and no AI credit is spent.**
+
+Steps that need the outside world (AI, HTTP request, e-mail) show **Not carried out**, and what depends on their answer is marked as not certain. You can carry out one such step, or really send one message to the chosen contact, with the button under it. A confirmation first says what will happen.
 
 ## Run history
 

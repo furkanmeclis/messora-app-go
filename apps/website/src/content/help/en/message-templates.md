@@ -4,7 +4,7 @@ seoTitle: "Creating WhatsApp message templates"
 description: "Build WhatsApp templates in Messora's template builder: categories, components, variable examples, a media header from the library and Meta's approval statuses."
 category: "messaging"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-25
 howto:
   name: "How to create a WhatsApp message template in Messora and submit it for approval"
   steps:
@@ -113,7 +113,7 @@ The **quality** rating Meta gives (green, yellow, red) is shown in the list too.
 
 ## Using an approved template
 
-- **In the inbox:** send it from the **Template** tab while the 24-hour window is closed: [Team inbox](/en/help/team-inbox).
+- **In the inbox:** send it from the **Template** tab while the 24-hour window is closed: [Team inbox](/en/help/team-inbox). The estimated Meta fee is shown before you send, here and on the contact's page; if no price is known, the panel says so.
 - **In campaigns:** send it in bulk to a segment, group or tag: [Campaigns](/en/help/campaigns).
 - **In automations:** send it automatically from a trigger: [Automations](/en/help/automations).
 - **In offers:** link limited-time offer templates to an offer: [Offers](/en/help/offers).

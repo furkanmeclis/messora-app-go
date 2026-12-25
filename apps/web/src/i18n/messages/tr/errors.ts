@@ -89,7 +89,9 @@ const errors: Messages['errors'] = {
     OPT_OUT_REQUESTED:
         'Müşteri mesaj almak istemediğini yazdı. Önce bu isteği onaylayın ya da kaldırın.',
     CONSENT_UNKNOWN:
-        'İzin ayarlarınız, izin durumu bilinmeyen kişilere pazarlama mesajı gönderilmesine izin vermiyor.',
+        'Bu kişinin pazarlama izni bilinmiyor. Pazarlama mesajları yalnızca izni kayıtlı kişilere gider; izni bilinmeyenler ancak özellikle dahil edilirse ve izin ayarları buna izin verirse alır.',
+    CAMPAIGN_TEST_LIMIT:
+        'Saatte en çok 20 test mesajı gönderebilirsiniz. Daha sonra yeniden deneyin.',
     BLOCKED_BY_CONSENT:
         'Kişinin izin durumu bu mesajın gönderilmesine izin vermiyor.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',

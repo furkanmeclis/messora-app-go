@@ -158,7 +158,7 @@ const consent: Messages['consent'] = {
         hard: 'Immer gesperrt',
         category: {
             marketing:
-                'Dies ist eine Marketing-Vorlage: Wer Marketing abgelehnt hat, erhält sie nicht.',
+                'Das ist eine Marketing-Vorlage: Sie geht an Personen mit Marketing-Einwilligung, nie an jene, die abgelehnt haben.',
             utility:
                 'Dies ist eine Utility-Vorlage: Wer Servicenachrichten abgelehnt hat, erhält sie nicht; die Marketing-Einwilligung spielt keine Rolle.',
             authentication:
@@ -166,9 +166,19 @@ const consent: Messages['consent'] = {
         },
         hardNote:
             'An abgemeldete Kontakte, Kunden, die Ihr Marketing in WhatsApp gestoppt haben, und nicht zustellbare Nummern kann nie gesendet werden: Keine Einstellung, kein API-Aufruf und keine Automatisierung hebt das auf.',
-        unknownPolicy: {
-            allow: 'Personen ohne erfasste Einwilligung erhalten sie ebenfalls; sie haben nicht abgelehnt.',
-            block: 'Ihre Einwilligungseinstellungen lassen Personen ohne erfasste Einwilligung aus.',
+        unknownChoice: {
+            title: 'Wer erhält diese Marketing-Nachricht?',
+            only: 'Nur Personen mit Einwilligung',
+            onlyHint:
+                'Empfohlen. Alle anderen in der Zielgruppe werden ausgelassen.',
+            include:
+                'Auch {n} Person mit unbekannter Einwilligung|Auch {n} Personen mit unbekannter Einwilligung',
+            includeHint:
+                'Nichts belegt, dass sie Marketing zugestimmt haben. Schreiben Sie ihnen nur, wenn Ihnen die Einwilligung anderweitig vorliegt.',
+            blocked:
+                'Ihre Einwilligungseinstellungen erlauben kein Marketing an Personen mit unbekannter Einwilligung.',
+            confirm:
+                'Darunter ist {n} Person mit unbekannter Marketing-Einwilligung.|Darunter sind {n} Personen mit unbekannter Marketing-Einwilligung.',
         },
         changePolicy: 'In den Einwilligungseinstellungen ändern',
         newContacts:
@@ -187,10 +197,10 @@ const consent: Messages['consent'] = {
         unknownDescription:
             'Manuell hinzugefügte, importierte oder selbst zuerst schreibende Kontakte haben oft keine erfasste Marketing-Einwilligung.',
         unknown: {
-            allow: 'Mit Warnung senden',
+            allow: 'Nur bei bewusster Auswahl',
             allowHint:
-                'Für den Anfang empfohlen. Die Kampagnenprüfung zeigt, wie viele keine erfasste Einwilligung haben.',
-            block: 'Nicht senden',
+                'Kampagnen und Automatisierungen lassen sie aus, sofern niemand sie bewusst einschließt; die Kampagne zeigt, wie viele es sind.',
+            block: 'Nie',
             blockHint:
                 'Nur Kontakte, die eingewilligt haben oder wieder angemeldet sind, erhalten Marketing.',
         },

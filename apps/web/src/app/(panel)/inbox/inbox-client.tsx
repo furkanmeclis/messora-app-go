@@ -2756,6 +2756,7 @@ function ReplyBox({
                     optedOut={c.contact.opted_out}
                     templates={templates}
                     contact={contact}
+                    contactId={c.contact.id}
                     pending={pending}
                     onSend={(reply, done) =>
                         send({ type: 'template', ...reply }, () => {

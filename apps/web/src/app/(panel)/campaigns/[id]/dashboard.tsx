@@ -79,6 +79,7 @@ import {
     PauseNotice,
     ResumeDialog,
 } from './engine';
+import { CampaignTest } from '../campaign-test';
 import { StartFacts, useForecast } from '../forecast';
 import { CampaignAnalysis } from './analysis';
 import { toneOf } from './analysis-parts';
@@ -288,7 +289,11 @@ export function CampaignDashboard({
                                 campaign={c}
                                 canChange={perms.start}
                             />
-                            <PlannedMessage campaign={c} template={template} />
+                            <PlannedMessage
+                                campaign={c}
+                                template={template}
+                                canTest={perms.start}
+                            />
                         </>
                     ) : (
                         <>
@@ -713,9 +718,11 @@ function Controls({
 function PlannedMessage({
     campaign: c,
     template,
+    canTest,
 }: {
     campaign: Campaign;
     template?: Template;
+    canTest: boolean;
 }) {
     const shape = template ? shapeOf(template) : null;
     const params = shape ? valuesFromParams(c.template_params, shape) : null;
@@ -731,7 +738,21 @@ function PlannedMessage({
                     coupon={params.coupon || undefined}
                 />
             )}
-            <StartForecast campaign={c} />
+            <div className="space-y-4">
+                <StartForecast campaign={c} />
+                {canTest && (
+                    <CampaignTest
+                        campaignId={c.id}
+                        input={() => ({
+                            phone_number_id: c.phone_number_id,
+                            template_name: c.template_name,
+                            template_language: c.template_language,
+                        })}
+                        stored
+                        sender={c.phone_number_id}
+                    />
+                )}
+            </div>
         </div>
     );
 }

@@ -108,6 +108,12 @@ func (p *Principal) ReauthValid(window time.Duration, now time.Time) bool {
 	return p.ReauthAt != nil && now.Sub(*p.ReauthAt) < window
 }
 
+// InPerson reports whether a member acts themselves in the panel or the
+// app: not an API key, a connected AI client or the panel's assistant.
+func (p *Principal) InPerson() bool {
+	return p != nil && p.Kind == KindUser && p.MCP == nil && p.PlatformMCP == nil && p.Assistant == nil
+}
+
 // Key is a stable identifier for rate limits and idempotency. A member
 // acting through an MCP client has a key of that connection's own.
 func (p *Principal) Key() string {

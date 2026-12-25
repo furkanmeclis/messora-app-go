@@ -384,5 +384,19 @@ const templates = {
         namedChars:
             'Named variables use lowercase letters, digits and underscores: {variable} is not allowed.',
     },
+    fee: {
+        label: 'Estimated Meta fee:',
+        free: 'none right now',
+        unknown: 'unknown',
+        hint: 'Meta charges it to your WhatsApp account; it is not part of your Messora plan.',
+        reasons: {
+            no_country:
+                'Without a phone number the country, and so the price, cannot be told.',
+            no_currency:
+                'Meta has not told the currency of your WhatsApp account yet.',
+            no_rate:
+                'There is no price for this country and message category yet. Meta may still charge for it.',
+        },
+    },
 };
 export default templates;

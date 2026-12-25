@@ -2472,9 +2472,29 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code. A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED when the platform requires İYS, the extension is not set up and the contact has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later).
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code. A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED when the platform requires İYS, the extension is not set up and the contact has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later). Marketing goes only to people with recorded marketing consent: a marketing template to a contact whose consent is unknown is refused with 422 CONSENT_UNKNOWN unless include_unknown_consent is true (a member writing by hand in the panel or the app is only warned).
          */
         post: operations['sendMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/templates/fee': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Meta would charge for one template message
+         * @description The estimated Meta fee of one template message now, by the same rules and rate card as a campaign's forecast: the recipient's country, the template's category and, for utility templates, whether the customer service window is open. Name the recipient with `contact_id` or `to` (exactly one). `status` is `unknown`, with the reason, when the rate card has no price; nothing is guessed. Meta bills the company directly, not through Messora.
+         */
+        get: operations['estimateTemplateFee'];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3976,6 +3996,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/campaigns/test-messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Test messages of a campaign, and the number tests went to last
+         * @description The test messages sent for a stored campaign, newest first (at most 20), with how each stands now. `last_to` is the number the caller sent their own last test to, in any campaign, so it can be offered again; null without one. Without `campaign_id` the list holds the caller's own tests.
+         */
+        get: operations['listCampaignTests'];
+        put?: never;
+        /**
+         * Send a campaign's message to one number as a test
+         * @description Sends the real template to one number before the campaign starts: variables filled from a sample recipient, with header media and buttons. Name a stored campaign (`campaign_id`), or give the template fields of one that is not stored yet. The sample is `sample_contact_id`, else the first person of the audience who would get the campaign and has every value (422 when nobody has). It is a real message: Meta may charge for it (GET /templates/fee) and every sending rule applies to the recipient (consent, İYS, the plan's contacts, the account's connection). It is no recipient of the campaign and never counts in its results. A member sends at most 20 tests an hour (429 CAMPAIGN_TEST_LIMIT).
+         */
+        post: operations['sendCampaignTest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/campaigns/{campaignId}': {
         parameters: {
             query?: never;
@@ -5334,6 +5378,26 @@ export interface paths {
         get: operations['listAutomationRuns'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/automations/try': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run an automation step by step without doing anything
+         * @description Runs a flow, saved or not, against a contact or sample data and tells what each step would do: which conditions held, the path taken and the messages it would send. Nothing is sent, stored or changed, no outside address, e-mail server, AI or İYS is asked and no credit is spent. Steps that need the outside world answer `not_run`; what only they know makes later steps `uncertain`. `perform_step_id` really carries out that one step (HTTP request, e-mail, AI, reply or template) and nothing else; send the `vars` it answers back in `results` to keep them in the next try. Waiting steps and quiet hours are named and passed over.
+         */
+        post: operations['tryAutomation'];
         delete?: never;
         options?: never;
         head?: never;
@@ -13677,6 +13741,8 @@ export interface components {
                 /** @description A document header's file name. */
                 filename?: string;
             };
+            /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
+            include_unknown_consent?: boolean;
             /**
              * Format: uuid
              * @description The sending number, when the provider has several (GET /partner/numbers); by default its only number in notification mode, else the default number.
@@ -18810,6 +18876,8 @@ export interface components {
                 message_id: string;
                 emoji: string;
             };
+            /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
+            include_unknown_consent?: boolean;
             /** @description Meta's interactive object (button, list or cta_url). */
             interactive?: {
                 [key: string]: unknown;
@@ -20050,7 +20118,7 @@ export interface components {
         };
         ConsentSettings: {
             /**
-             * @description Marketing to contacts whose consent is unknown is sent with a warning (allow) or refused (block).
+             * @description Marketing to contacts whose consent is unknown: only when a sender deliberately includes them (allow; see include_unknown_consent) or never (block).
              * @enum {string}
              */
             unknown_marketing: 'allow' | 'block';
@@ -21126,6 +21194,8 @@ export interface components {
                 | 'reaction';
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
+            /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
+            include_unknown_consent?: boolean;
             /** @description For type reaction: react to a message of the conversation (one reaction per message; a new emoji replaces the previous one, an empty emoji removes it). */
             reaction?: {
                 /**
@@ -22184,9 +22254,11 @@ export interface components {
             | 'completed'
             | 'cancelled'
             | 'failed';
-        /** @description Exactly one of the sources (every property but consented_only). */
+        /** @description Exactly one of the sources (every property but consented_only and include_unknown_consent). A marketing campaign goes only to people whose marketing consent is recorded, unless include_unknown_consent is true; people who refused are never written to. */
         CampaignAudience: {
-            /** @description Send only to people who have marketing consent recorded in Messora (Turkish +90 numbers; others are unaffected). The others are skipped with the reason iys_no_consent. */
+            /** @description Also send marketing to people whose marketing consent is unknown (the preflight's unknown_consent says how many). Default false: they are skipped with the reason consent_unknown. Has no effect where the company's consent settings block unknown consent. */
+            include_unknown_consent?: boolean;
+            /** @description Together with include_unknown_consent: Turkish (+90) numbers still need marketing consent recorded in Messora; the others among them are skipped with the reason iys_no_consent. Without include_unknown_consent recorded consent is needed anyway. */
             consented_only?: boolean;
             /** Format: uuid */
             segment_id?: string;
@@ -22601,6 +22673,133 @@ export interface components {
             template_name: string;
             template_language: string;
         };
+        /**
+         * @description A stored campaign (campaign_id), or the template fields of one that is not stored; given fields win over the stored ones.
+         * @example {
+         *       "to": "+905551112233",
+         *       "campaign_id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003"
+         *     }
+         */
+        CampaignTestRequest: {
+            /** @description Where the test goes, as dialled in the workspace's country or in international format. */
+            to: string;
+            /** Format: uuid */
+            campaign_id?: string;
+            /**
+             * Format: uuid
+             * @description The sending number; the default one when omitted.
+             */
+            phone_number_id?: string;
+            template_name?: string;
+            template_language?: string;
+            template_params?: components['schemas']['CampaignParams'];
+            /** Format: uuid */
+            offer_id?: string;
+            /** @description Where the sample recipient is taken from. */
+            audience?: components['schemas']['CampaignAudience'];
+            /**
+             * Format: uuid
+             * @description The contact whose values fill the variables.
+             */
+            sample_contact_id?: string;
+            /** @description As in POST /messages, for API keys; a member's own test is only warned. */
+            include_unknown_consent?: boolean;
+        };
+        /**
+         * @description A test message of a campaign; never one of its recipients.
+         * @example {
+         *       "message_id": "019a8c2e-4f1b-7a12-9c3d-5e7a10000012",
+         *       "campaign_id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
+         *       "to": "+905551112233",
+         *       "sample_name": "Ayşe Yılmaz",
+         *       "status": "pending",
+         *       "error_code": null,
+         *       "error_title": null,
+         *       "created_at": "2026-11-25T09:30:00Z"
+         *     }
+         */
+        CampaignTest: {
+            /** Format: uuid */
+            message_id: string;
+            /** Format: uuid */
+            campaign_id: string | null;
+            to: string;
+            /** @description Whose values filled the variables; null when none were needed or the contact is gone. */
+            sample_name: string | null;
+            /** @description As Message.status. */
+            status: string;
+            error_code: string | null;
+            error_title: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CampaignTestResponse: {
+            data: components['schemas']['CampaignTest'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "last_to": "+905551112233",
+         *       "tests": [
+         *         {
+         *           "message_id": "019a8c2e-4f1b-7a12-9c3d-5e7a10000012",
+         *           "campaign_id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
+         *           "to": "+905551112233",
+         *           "sample_name": "Ayşe Yılmaz",
+         *           "status": "read",
+         *           "error_code": null,
+         *           "error_title": null,
+         *           "created_at": "2026-11-25T09:30:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        CampaignTestList: {
+            /** @description The number of the caller's own last test. */
+            last_to: string | null;
+            tests: components['schemas']['CampaignTest'][];
+        };
+        CampaignTestListResponse: {
+            data: components['schemas']['CampaignTestList'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "status": "charged",
+         *       "category": "marketing",
+         *       "currency": "TRY",
+         *       "amount": "0.45",
+         *       "country": "TR",
+         *       "window_open": false,
+         *       "unknown_reason": null
+         *     }
+         */
+        TemplateFee: {
+            /**
+             * @description charged: Meta charges amount; free: Meta charges nothing for it now; unknown: there is no price for it.
+             * @enum {string}
+             */
+            status: 'charged' | 'free' | 'unknown';
+            /** @enum {string} */
+            category: 'marketing' | 'utility' | 'authentication';
+            /** @description The WhatsApp account's billing currency. */
+            currency: string | null;
+            /** @description Decimal string; "0" when free, null when unknown. */
+            amount: string | null;
+            /** @description The recipient's country (ISO 3166-1 alpha-2); null when it cannot be told. */
+            country: string | null;
+            /** @description Whether the recipient wrote to the sending number in the last 24 hours. */
+            window_open: boolean;
+            /**
+             * @description no_country: the contact has no phone number; no_currency: Meta has not told the account's currency; no_rate: the rate card has no price for the country and category.
+             * @enum {string|null}
+             */
+            unknown_reason: 'no_country' | 'no_currency' | 'no_rate' | null;
+        };
+        TemplateFeeResponse: {
+            data: components['schemas']['TemplateFee'];
+            meta: components['schemas']['Meta'];
+        };
         PreflightReason: {
             /**
              * @description iys_required: the platform requires İYS for marketing to +90 numbers and the contact has no recorded consent; iys_ret: İYS records a refusal; iys_unknown: İYS has no record (sent with a warning); iys_unavailable: İYS could not be asked; iys_no_consent: skipped by a consented-only audience. authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
@@ -22630,11 +22829,16 @@ export interface components {
          *       "category": "marketing",
          *       "unknown_marketing": "allow",
          *       "total": 4200,
-         *       "eligible": 4165,
-         *       "warned": 610,
-         *       "blocked": 35,
+         *       "eligible": 3555,
+         *       "warned": 0,
+         *       "blocked": 645,
          *       "hard_blocked": 35,
          *       "blocked_reasons": [
+         *         {
+         *           "reason": "consent_unknown",
+         *           "count": 610,
+         *           "hard": false
+         *         },
          *         {
          *           "reason": "opted_out",
          *           "count": 30,
@@ -22646,13 +22850,8 @@ export interface components {
          *           "hard": true
          *         }
          *       ],
-         *       "warned_reasons": [
-         *         {
-         *           "reason": "consent_unknown",
-         *           "count": 610,
-         *           "hard": false
-         *         }
-         *       ]
+         *       "warned_reasons": [],
+         *       "unknown_consent": 610
          *     }
          */
         CampaignPreflight: {
@@ -22662,7 +22861,7 @@ export interface components {
              */
             category: 'marketing' | 'utility' | 'authentication';
             /**
-             * @description The company's current policy for unknown consent.
+             * @description The company's setting for unknown consent: allow (an audience may deliberately include it) or block (never).
              * @enum {string}
              */
             unknown_marketing: 'allow' | 'block';
@@ -22681,6 +22880,11 @@ export interface components {
             hard_blocked: number;
             blocked_reasons: components['schemas']['PreflightReason'][];
             warned_reasons: components['schemas']['PreflightReason'][];
+            /**
+             * Format: int64
+             * @description People whose marketing consent is unknown and whom nothing else keeps out. They get the campaign only with audience.include_unknown_consent (and unknown_marketing allow); 0 for other categories.
+             */
+            unknown_consent?: number;
             /** @description The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one. */
             throughput_cap_mps?: number | null;
             /**
@@ -24265,7 +24469,7 @@ export interface components {
             };
             cooldown_seconds?: number;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. send_template skips a marketing template for a contact whose marketing consent is unknown (CONSENT_UNKNOWN) unless the step has include_unknown_consent: true. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code) and message.outside_hours (is_true / is_false): whether the customer's message came outside the working hours given in value, a JSON object of days (mon … sun), each a list of up to 3 {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the workspace's time zone; days left out are closed. */
         AutomationStep: {
             type: string;
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
@@ -24444,6 +24648,125 @@ export interface components {
             message?: components['schemas']['AutomationRunMessage'];
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * @description Against `contact_id`, or `sample` (empty without either).
+         * @example {
+         *       "trigger_type": "message_received",
+         *       "trigger": {
+         *         "match": "contains",
+         *         "keywords": [
+         *           "kargo"
+         *         ]
+         *       },
+         *       "message": "kargom nerede",
+         *       "sample": {
+         *         "name": "Ayşe Yılmaz"
+         *       },
+         *       "steps": [
+         *         {
+         *           "id": "s1",
+         *           "type": "reply",
+         *           "text": "Merhaba {{first_name}}"
+         *         }
+         *       ]
+         *     }
+         */
+        AutomationTryRequest: {
+            /**
+             * Format: uuid
+             * @description The saved automation the flow belongs to, to tell whether its waiting time per contact holds it back.
+             */
+            automation_id?: string;
+            trigger_type: components['schemas']['AutomationTriggerType'];
+            trigger?: components['schemas']['AutomationTrigger'];
+            steps: components['schemas']['AutomationStep'][];
+            /** Format: uuid */
+            contact_id?: string;
+            /** @description A made-up contact, never stored. */
+            sample?: {
+                name?: string;
+                phone?: string;
+                email?: string;
+                var1?: string;
+                var2?: string;
+                var3?: string;
+                var4?: string;
+                var5?: string;
+                tags?: string[];
+                /**
+                 * @default opted_in
+                 * @enum {string}
+                 */
+                marketing_consent: 'opted_in' | 'unknown' | 'opted_out';
+            };
+            /**
+             * Format: uuid
+             * @description The company's number the event came to; the trigger's, else the default one.
+             */
+            phone_number_id?: string;
+            /** @description What the customer wrote (or the emoji of a reaction). */
+            message?: string;
+            /** @enum {string} */
+            reaction?: 'positive' | 'negative';
+            /** @description The handoff reason of an ai_escalation. */
+            reason?: string;
+            /** @description The values of an extension event ({{event:<key>}}). */
+            data?: {
+                [key: string]: string;
+            };
+            /** @description What steps carried out in earlier tries answered (vars by step id); they are not carried out again. */
+            results?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** @description The one step to really carry out. */
+            perform_step_id?: string;
+        };
+        AutomationTry: {
+            /** @description Whether the trigger would start the flow; without a match no step is looked at. */
+            matched: boolean;
+            /** @description Why the flow would not start or go on right now although it is shown: muted (the contact's automations are off for a while), cooldown (it ran for the contact recently), read_only (the subscription), quiet_hours (messages wait until they end). */
+            notices: ('muted' | 'cooldown' | 'read_only' | 'quiet_hours')[];
+            steps: components['schemas']['AutomationTryStep'][];
+            /** @description Ids of the steps on the path, in order. */
+            visited: string[];
+            /**
+             * @description failed: a step fails and the flow stops there.
+             * @enum {string}
+             */
+            ended: 'completed' | 'failed' | 'not_started';
+        };
+        AutomationTryStep: {
+            step_id: string;
+            /** @description The step's type. */
+            action: string;
+            /**
+             * @description ok: it would do this; skipped and failed: why, in detail; waiting: a pause, passed over here; not_run: it needs the outside world.
+             * @enum {string}
+             */
+            outcome: 'ok' | 'skipped' | 'failed' | 'waiting' | 'not_run';
+            /** @description As in run logs; for a condition, result. */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** @description The text the customer would get. */
+            message_text?: string;
+            /** @description It depends on the answer of a step that was not carried out. */
+            uncertain: boolean;
+            /** @description This step was really carried out just now. */
+            performed: boolean;
+            /** @description Whether perform_step_id accepts it. */
+            can_perform: boolean;
+            /** @description Values the step gave the flow. */
+            vars?: {
+                [key: string]: string;
+            };
+        };
+        AutomationTryResponse: {
+            data: components['schemas']['AutomationTry'];
+            meta: components['schemas']['Meta'];
         };
         /** @description How the message a step sent stands now. The step itself is done once the message is queued; WhatsApp may still refuse it later. */
         AutomationRunMessage: {
@@ -36084,6 +36407,41 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    estimateTemplateFee: {
+        parameters: {
+            query: {
+                template_name: string;
+                template_language: string;
+                /** @description The sending number; the default one when omitted. */
+                phone_number_id?: string;
+                contact_id?: string;
+                /** @description A phone number, as dialled in the workspace's country or in international format. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estimated fee */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateFeeResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     uploadTemplateSample: {
         parameters: {
             query: {
@@ -39220,6 +39578,67 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listCampaignTests: {
+        parameters: {
+            query?: {
+                campaign_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignTestListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendCampaignTest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CampaignTestRequest'];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignTestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getCampaign: {
         parameters: {
             query?: never;
@@ -41635,6 +42054,36 @@ export interface operations {
                     'application/json': components['schemas']['AutomationRunListResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    tryAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AutomationTryRequest'];
+            };
+        };
+        responses: {
+            /** @description What the flow would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AutomationTryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

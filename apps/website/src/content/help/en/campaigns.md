@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -13,7 +13,7 @@ howto:
     - "In the Template step choose an approved template."
     - "In the Variables step fill each variable with contact data or fixed text and set fallbacks."
     - "In the Audience step choose a segment, group, tag or all contacts."
-    - "In the Review step check the consent summary and the pre-launch analysis."
+    - "In the Review step check the consent summary and the pre-launch analysis, and send yourself a test."
     - "Choose Start now or Schedule, then start, schedule or save the campaign as a draft."
 faq:
   - q: "Do contacts who opted out receive campaigns?"
@@ -72,19 +72,29 @@ Fill each template variable with contact data or fixed text. As contact data you
 
 ### 4. Audience
 
-Choose who receives the campaign: **A segment**, **A group**, **A tag**, **All contacts** or **Not reached before** (re-targets the contacts a finished campaign did not reach, by reason). The approximate number of contacts appears under the choice. Duplicate numbers and people who refused are always left out when the campaign starts. People without a recorded permission receive it unless you choose to send only to people with permission or your company's policy blocks them; the review step shows how many they are.
+Choose who receives the campaign: **A segment**, **A group**, **A tag**, **All contacts** or **Not reached before** (re-targets the contacts a finished campaign did not reach, by reason). The approximate number of contacts appears under the choice. Duplicate numbers and people who refused are always left out when the campaign starts. A marketing campaign goes only to people who gave consent; the review step shows how many people's consent is unknown and lets you include them on purpose.
 
 ### 5. Review
 
 The last step shows everything together:
 
 - **Consent summary:** how many contacts are eligible, warned and blocked, and why.
+- **Who gets this marketing message?** Shown for marketing templates when the consent of some people is unknown. **Only people who gave consent** is selected. The other choice names the number of people it adds; choose it only if you have their consent elsewhere. People who refused never receive it, and your company's settings can rule this choice out: [Contacts and importing](/en/help/contacts-and-import).
 - **Pre-launch analysis:** estimated duration and finish, whether the send fits the messaging limit, the **Estimated Meta cost** (when no price is known for some recipients, the panel says so) and, when there is enough history, the expected delivery, read and reply rates. The forecast is fixed when the campaign starts.
 - **Positive / negative mapping:** label the template's quick reply buttons as positive, negative or neutral; the analysis counts recipients accordingly.
 - **Priority:** campaigns on the same number share its capacity by priority (**High**, **Normal**, **Low**).
 - **Advanced:** an optional rate cap (messages per second) and the number of messages sent at once. Leave them empty if unsure.
 
 Under **When** choose **Start now** or **Schedule**. When scheduling, the date and time are in the time zone of your profile. Then click **Save draft**, **Schedule campaign** or **Start campaign**. Before it starts or is scheduled, a confirmation shows how many people will receive the message and the estimated cost.
+
+### Send yourself a test
+
+Click **Send me a test** on the review step, or on the page of a campaign that has not started. Enter your WhatsApp number and click **Send test**: the campaign's real message arrives, with its image, video or document, its buttons and the values of a person from the audience. Your number is remembered for next time.
+
+- The estimated Meta fee is shown before you send; Meta charges a test like any other message.
+- Tests are marked **Test** in the list and never count in the campaign's results.
+- The sending rules apply to a test too: a number that refused your messages does not get one.
+- You need the permission to start campaigns, and can send at most 20 tests an hour.
 
 > **Note:** Users who cannot start campaigns can save the draft; someone allowed to start campaigns sends it. While your contact quota is exceeded, campaigns cannot start; see [Contacts and importing](/en/help/contacts-and-import).
 

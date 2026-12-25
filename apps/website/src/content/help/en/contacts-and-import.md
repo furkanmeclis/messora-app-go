@@ -84,7 +84,7 @@ Statuses: **Opted in**, **Unknown** (every contact starts here), **Opt-out reque
 - If the customer chooses "Stop" for you in WhatsApp, the contact shows **Stopped in WhatsApp** and no marketing is sent.
 - Change consent by hand on the contact page with **Change consent**. Every change is kept as a consent record.
 
-Stop words, confirmation replies and whether marketing goes to contacts with unknown consent are set in **Settings → Messaging → Consent and opt-out**. The default is **Send with a warning**: the campaign summary shows how many contacts have no recorded consent.
+Stop words, confirmation replies and whether marketing may go to contacts with unknown consent are set in **Settings → Messaging → Consent and opt-out**. Campaigns and automations send marketing only to people who gave consent. With the default, **Only by deliberate choice**, somebody can include contacts with unknown consent on purpose, and the campaign shows how many they are. With **Never** nobody can.
 
 > **Important:** No setting or automation can send marketing to a contact who opted out. Only add contacts you will send marketing to from channels where you obtained their consent.
 
