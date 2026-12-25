@@ -150,7 +150,10 @@ test('the contact is edited, tagged, noted and opted out', async () => {
         await page.getByRole('option', { name: category, exact: true }).click();
         await dialog.getByRole('combobox', { name: 'New status' }).click();
         await page.getByRole('option', { name: status, exact: true }).click();
-        if (reason) await dialog.getByLabel(/^Reason/).fill(reason);
+        if (reason)
+            await dialog
+                .getByLabel(/^(Reason|How did they give permission)/)
+                .fill(reason);
         await dialog.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(dialog).toHaveCount(0);
     };
