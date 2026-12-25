@@ -408,6 +408,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Diese Adresse ist bereits verbunden.',
     SINGLE_CONNECTION:
         'Diese Erweiterung verbindet ein Konto; entfernen Sie zuerst die bestehende Verbindung.',
+    STORE_NOT_CONNECTED:
+        'Die Verbindung des Shops ist nicht aktiv. Prüfen Sie zuerst die Verbindung.',
     CONNECTION_PENDING:
         'Die Verbindung wartet auf die Freigabe beim anderen Dienst.',
     TOO_MANY_DRAFTS:

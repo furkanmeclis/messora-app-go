@@ -2954,6 +2954,17 @@ type StoreCustomer struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type StoreLookup struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	StoreID     pgtype.UUID
+	ExternalID  string
+	Number      string
+	Status      string
+	RequestedAt pgtype.Timestamptz
+	FinishedAt  pgtype.Timestamptz
+}
+
 type StoreOrder struct {
 	ID              pgtype.UUID
 	TenantID        pgtype.UUID
@@ -3022,6 +3033,27 @@ type StoreShipment struct {
 	OriginalStatus string
 	ShippedAt      pgtype.Timestamptz
 	DeliveredAt    pgtype.Timestamptz
+}
+
+type StoreSync struct {
+	StoreID       pgtype.UUID
+	Resource      string
+	TenantID      pgtype.UUID
+	Mode          string
+	RunStartedAt  pgtype.Timestamptz
+	ChangesSince  pgtype.Timestamptz
+	Cursor        string
+	Items         int64
+	Skipped       int64
+	NextRunAt     pgtype.Timestamptz
+	LockedUntil   pgtype.Timestamptz
+	FullRequested bool
+	SyncedTo      pgtype.Timestamptz
+	LastFullAt    pgtype.Timestamptz
+	LastSuccessAt pgtype.Timestamptz
+	Failures      int32
+	ErrorCode     string
+	ErrorMessage  string
 }
 
 type StoreVariant struct {

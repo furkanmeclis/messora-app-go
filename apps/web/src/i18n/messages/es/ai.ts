@@ -265,6 +265,17 @@ const ai: Messages['ai'] = {
         customAttributes: 'Atributos personalizados',
         mayCreate: 'Puede crear un contacto para un número desconocido',
         mayUpdate: 'Puede actualizar campos de contactos existentes',
+        lookups: 'Consultas',
+        lookupsHint:
+            'Lo que la IA puede consultar mientras responde. Solo lee y comparte un pedido únicamente con el número de teléfono con el que se hizo.',
+        lookupGroups: {
+            store: {
+                title: 'Tienda en línea',
+                hint: 'Productos, precios, existencias y los pedidos del propio cliente.',
+            },
+        },
+        lookupsNoStore:
+            'Todavía no hay ninguna tienda conectada; la IA la usará en cuanto conecte una.',
         actions: 'Acciones permitidas',
         actionsHint: 'La IA solo puede realizar las acciones permitidas aquí.',
         actionKinds: {

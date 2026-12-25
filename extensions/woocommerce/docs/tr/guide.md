@@ -45,6 +45,25 @@ Siparişin bilgilerini mesajlarda ve şablon değişkenlerinde kullanın: `{{eve
 
 Adımın sonucu Messora'da kaydedilir; çalışma sonucu beklemez.
 
+## Ürünler ve siparişler
+
+Mağaza bağlandıktan sonra Messora ürünlerinizi ve son 180 günün siparişlerini okur. Bu işlem arka planda, sayfa sayfa ve dakikada en fazla 60 istekle yürür; büyük kataloglarda bir saat ya da daha uzun sürebilir. Sonrasında değişiklikler webhook'larla hemen gelir; Messora ayrıca kaçırılmış değişiklikler için 15 dakikada bir kontrol yapar. Haftada bir tüm ürünleri yeniden okur ve mağazanızda artık bulunmayanları kaldırır.
+
+Messora bir siparişin numarasını, durumunu, ürünlerini, tutarlarını, ödeme yöntemini, kargo takibini ve telefon numarasını en fazla iki yıl saklar. Siparişle birlikte ad, adres ya da not saklamaz.
+
+İki kontrol arasındaki değişiklikleri okumak için WooCommerce 5.8 ya da daha yeni bir sürüm gerekir; eski sürümlerde her kontrolde tüm liste okunur.
+
+Bağlantıdaki **Mağaza sayfası** bu işlemin durumunu gösterir: son güncelleme, saklanan ürün ve sipariş sayısı ve varsa hatalar. Oradaki **Yeniden eşitle** her şeyi baştan okur. Gelen kutusunda konuşmanın yanındaki **Siparişler** sekmesi o müşterinin siparişlerini gösterir.
+
+### Yapay zekânın yanıtları
+
+AI profilinde **Aramalar → İnternet mağazası** anahtarını açın. Yapay zekâ artık "Siparişim nerede?" ya da "Bunun M bedeni var mı?" gibi soruları yanıtlayabilir:
+
+- Sipariş bilgisi yalnızca siparişteki telefon numarası müşterinin yazdığı numarayla aynıysa verilir. Diğer siparişlerde yapay zekâ bilgiyi paylaşamayacağını söyler ve ekibinizden birine aktarmayı önerir.
+- Yapay zekâ yalnızca okur; sipariş iptal edemez, değiştiremez ya da iade edemez.
+- Mağazanız yanıt vermezse yapay zekâ tahmin yürütmez: siparişin Messora'daki son hâlini kullanır ya da konuşmayı ekibinize aktarır.
+- Gizli ve yayımlanmamış ürünler önerilmez.
+
 ## Hazır mesajlar
 
 Kurulum, dört WhatsApp şablonu **taslağı** ve bunları kullanan dört otomasyon ekler. Otomasyonlar **kapalı** olarak gelir:

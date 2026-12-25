@@ -269,6 +269,17 @@ const ai: Messages['ai'] = {
         customAttributes: 'Benutzerdefinierte Attribute',
         mayCreate: 'Darf einen Kontakt für eine unbekannte Nummer anlegen',
         mayUpdate: 'Darf bestehende Kontaktfelder aktualisieren',
+        lookups: 'Abfragen',
+        lookupsHint:
+            'Was die KI beim Antworten nachschlagen darf. Sie liest nur und teilt eine Bestellung nur mit der Telefonnummer, mit der sie aufgegeben wurde.',
+        lookupGroups: {
+            store: {
+                title: 'Onlineshop',
+                hint: 'Produkte, Preise, Bestand und die eigenen Bestellungen des Kunden.',
+            },
+        },
+        lookupsNoStore:
+            'Noch ist kein Shop verbunden; die KI nutzt ihn, sobald Sie einen verbinden.',
         actions: 'Erlaubte Aktionen',
         actionsHint:
             'Die KI darf nur Aktionen ausführen, die hier erlaubt sind.',

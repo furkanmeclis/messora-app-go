@@ -696,6 +696,19 @@ components:
         - on_critical_intents
         - on_unauthorized_action
       type: object
+    AILookupGroup:
+      properties:
+        available:
+          description: Whether the workspace has anything to look up (a connected
+            store).
+          type: boolean
+        key:
+          description: The group, e.g. `store`.
+          type: string
+      required:
+        - key
+        - available
+      type: object
     AILookupUse:
       description: One lookup of an AI turn, without its arguments and answer.
       properties:
@@ -944,6 +957,11 @@ components:
         enabled:
           description: Master switch; while off no AI work runs.
           type: boolean
+        lookup_groups:
+          description: What a profile's `lookups` may name.
+          items:
+            $ref: '#/components/schemas/AILookupGroup'
+          type: array
         max_replies_per_hour:
           description: AI requests per conversation and hour; above it the conversation
             goes to a person.
@@ -960,6 +978,7 @@ components:
         - classify_campaign_replies
         - system_ai_available
         - can_edit
+        - lookup_groups
       type: object
     AISettingsResponse:
       properties:

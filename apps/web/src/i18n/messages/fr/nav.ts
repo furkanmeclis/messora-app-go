@@ -7,6 +7,7 @@ const nav: Messages['nav'] = {
     account: 'Compte',
     overview: 'Vue d’ensemble',
     departments: 'Services',
+    stores: 'Boutiques',
     tickets: 'Tickets',
     inbox: 'Boîte de réception',
     contacts: 'Contacts',

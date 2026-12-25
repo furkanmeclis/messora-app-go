@@ -4,7 +4,7 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
@@ -96,6 +96,8 @@ Yapay zekâ ajanı kullanıyorsanız not yazarken **AI'a not** seçeneğini aça
 ## Müşteri paneli ve etiketler
 
 Sağdaki **Müşteri** panelinde kişinin adı, telefonu, izin durumu ve **Etiketler**'i görünür. **Kişiyi aç** ile kişinin sayfasına gidip etiket, grup ve özel alanlarını düzenleyebilirsiniz. **Geçmiş** bölümü atama, kapatma ve abonelik değişikliklerini sırasıyla listeler.
+
+Bağlı bir internet mağazanız varsa **Siparişler** sekmesi müşterinin son siparişlerini, ödemesini ve kargo takibini gösterir ([WooCommerce](/help/woocommerce)).
 
 Müşteri "İPTAL" ya da "STOP" gibi bir durdurma kelimesi yazarsa pazarlama izni kapanır ve bu, konuşmanın geçmişinde görünür.
 

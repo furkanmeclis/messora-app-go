@@ -4,7 +4,7 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
@@ -96,6 +96,8 @@ If you use an AI agent, you can turn on **Note for AI** while writing a note: th
 ## Customer panel and tags
 
 The **Customer** panel on the right shows the contact's name, phone, consent and **Tags**. **Open contact** takes you to the contact's page, where you edit tags, groups and custom fields. The **History** section lists assignments, closes and subscription changes in order.
+
+With a connected online store, the **Orders** tab shows the customer's latest orders, their payment and shipment tracking ([WooCommerce](/en/help/woocommerce)).
 
 If the customer writes a stop word such as "STOP" or "İPTAL", their marketing consent is turned off and this appears in the conversation's history.
 

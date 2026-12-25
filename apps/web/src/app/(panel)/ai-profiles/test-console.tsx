@@ -105,7 +105,7 @@ export function TestConsole({
                                     <li
                                         key={i}
                                         className={cn(
-                                            'rounded-xl px-3 py-2 text-sm',
+                                            'rounded-xl px-3 py-2 text-sm wrap-anywhere',
                                             ROLE_STYLE[m.role],
                                         )}
                                     >
@@ -242,7 +242,7 @@ function TestResult({
     const fields = r ? Object.entries(r.extracted_fields) : [];
     return (
         <div
-            className="space-y-3 rounded-xl border p-3"
+            className="space-y-3 rounded-xl border p-3 wrap-anywhere"
             data-testid="ai-test-result"
         >
             {r ? (

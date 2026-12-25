@@ -261,6 +261,17 @@ const ai: Messages['ai'] = {
         customAttributes: 'Özel alanlar',
         mayCreate: 'Bilinmeyen numara için kişi oluşturabilir',
         mayUpdate: 'Mevcut kişi alanlarını güncelleyebilir',
+        lookups: 'Aramalar',
+        lookupsHint:
+            'Yapay zekânın müşteriye yanıt verirken bakabileceği yerler. Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır.',
+        lookupGroups: {
+            store: {
+                title: 'İnternet mağazası',
+                hint: 'Ürünler, fiyatlar, stok ve müşterinin kendi siparişleri.',
+            },
+        },
+        lookupsNoStore:
+            'Henüz bağlı mağaza yok. Mağazanızı bağladığınızda yapay zekâ kullanmaya başlar.',
         actions: 'İzin verilen işlemler',
         actionsHint:
             'Yapay zekâ yalnızca burada izin verilen işlemleri yapabilir.',

@@ -1,0 +1,116 @@
+import type { Messages } from '../en';
+
+const stores: Messages['stores'] = {
+    title: 'Shops',
+    description: 'Ihre über den Market verbundenen Onlineshops.',
+    none: 'Kein Shop verbunden',
+    noneHint: 'Verbinden Sie einen über eine Erweiterung wie WooCommerce.',
+    openMarket: 'Market öffnen',
+    page: 'Shop-Seite',
+    connection: 'Verbindung',
+    openStore: 'Shop öffnen',
+    state: {
+        importing: 'Erster Import',
+        syncing: 'Wird gelesen',
+        ok: 'Aktuell',
+        failing: 'Problem',
+        paused: 'Pausiert',
+    },
+    stateHint: {
+        importing:
+            'Produkte und Bestellungen werden zum ersten Mal gelesen. Sie können diese Seite verlassen.',
+        syncing: 'Messora liest die letzten Änderungen.',
+        ok: 'Messora verfolgt die Änderungen des Shops von selbst.',
+        failing:
+            'Der letzte Versuch ist fehlgeschlagen. Messora versucht es von selbst erneut.',
+        paused: 'Die Erweiterung oder ihre Verbindung ist nicht aktiv, daher wird nichts gelesen.',
+    },
+    connectionHint:
+        'Messora kann die Verbindung nicht nutzen. Öffnen Sie sie, um das Problem zu beheben.',
+    products: 'Produkte',
+    orders: 'Bestellungen',
+    currency: 'Währung',
+    lastUpdate: 'Letzte Aktualisierung',
+    never: 'Noch nicht',
+    ai: 'KI-Abfragen',
+    aiOn: 'Die KI darf hier Produkte und Bestellungen nachschlagen, wenn ihr Profil es erlaubt.',
+    aiOff: 'Die Erweiterung erlaubt der KI nicht, diesen Shop zu lesen.',
+    resource: {
+        products: 'Produkte',
+        orders: 'Bestellungen',
+    },
+    ordersHint:
+        'Bestellungen der letzten 180 Tage; gespeichert werden sie zwei Jahre.',
+    productsHint:
+        'Alles, was Ihr Shop zeigt, mit Varianten, Preis und Bestand.',
+    sync: {
+        waiting: 'Wartet',
+        running: 'Wird gelesen',
+        ok: 'Aktuell',
+        failing: 'Problem',
+    },
+    read: '1 Eintrag gelesen|{count} Einträge gelesen',
+    skipped:
+        '1 Eintrag war nicht verwendbar|{count} Einträge waren nicht verwendbar',
+    skippedHint:
+        'Ihnen fehlt der Name oder ihr Preis ist keine Zahl. Korrigieren Sie sie im Shop.',
+    lastSuccess: 'Zuletzt gelesen',
+    lastFull: 'Zuletzt vollständig gelesen',
+    next: 'Nächstes Mal',
+    retry: 'Nächster Versuch',
+    again: 'Erneut synchronisieren',
+    againHint:
+        'Liest alle Produkte und die letzten Bestellungen erneut. Bei großen Shops kann das dauern.',
+    requested: 'Der Shop wird erneut gelesen.',
+    order: {
+        tab: 'Bestellungen',
+        none: 'Keine Bestellung dieses Kunden',
+        noneHint: 'Hier erscheinen Bestellungen mit dieser Telefonnummer.',
+        asOf: 'Stand: {time}',
+        payment: 'Zahlung',
+        shipping: 'Versand',
+        discount: 'Rabatt',
+        track: 'Sendung verfolgen',
+        tracking: 'Sendungsnummer',
+        details: 'Bestellung {number}',
+        unnumbered: 'Bestellung',
+        original: 'Im Shop: {status}',
+    },
+    status: {
+        awaiting_payment: 'Wartet auf Zahlung',
+        on_hold: 'Angehalten',
+        processing: 'In Bearbeitung',
+        shipped: 'Versendet',
+        delivered: 'Zugestellt',
+        completed: 'Abgeschlossen',
+        cancelled: 'Storniert',
+        refunded: 'Erstattet',
+        failed: 'Fehlgeschlagen',
+        other: 'Sonstige',
+    },
+    paymentStatus: {
+        paid: 'Bezahlt',
+        unpaid: 'Nicht bezahlt',
+        refunded: 'Erstattet',
+        partly_refunded: 'Teilweise erstattet',
+        unknown: 'Unbekannt',
+    },
+    paymentMethod: {
+        card: 'Karte',
+        bank_transfer: 'Überweisung',
+        cash_on_delivery: 'Nachnahme',
+        wallet: 'Wallet',
+        other: 'Sonstige',
+        unknown: 'Unbekannt',
+    },
+    shipmentStatus: {
+        preparing: 'Wird vorbereitet',
+        shipped: 'Unterwegs',
+        out_for_delivery: 'In Zustellung',
+        delivered: 'Zugestellt',
+        returned: 'Zurückgesendet',
+        failed: 'Zustellung fehlgeschlagen',
+        unknown: 'Status unbekannt',
+    },
+};
+export default stores;

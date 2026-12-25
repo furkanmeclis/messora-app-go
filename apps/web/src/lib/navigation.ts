@@ -22,6 +22,7 @@ import {
     Settings,
     ShieldCheck,
     Sparkles,
+    Store,
     UserRound,
     Users,
     Webhook,
@@ -140,6 +141,17 @@ export const NAV: NavItem[] = [
         icon: Workflow,
         permission: 'automations.read',
         group: 'workspace',
+    },
+    {
+        // The connected online stores; an extension's connection and the
+        // orders in the inbox link to them.
+        id: 'stores',
+        href: '/stores',
+        label: 'nav.stores',
+        icon: Store,
+        permission: 'commerce.read',
+        group: 'workspace',
+        paletteOnly: true,
     },
     {
         // The extensions market (docs/EXTENSIONS.md): content packs today.

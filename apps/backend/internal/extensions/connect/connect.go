@@ -42,6 +42,12 @@ const (
 	TypeAction = "extensions:action"
 	// TypeRuntime is work a runtime scheduled for later; payload RuntimeTask.
 	TypeRuntime = "extensions:runtime"
+	// TypeStoreSync reads the next page of a store (docs/COMMERCE.md);
+	// payload ConnectionTask.
+	TypeStoreSync = "extensions:store_sync"
+	// TypeStoreLookup reads one order from its store now; payload
+	// LookupTask.
+	TypeStoreLookup = "extensions:store_lookup"
 )
 
 // ConnectionTask names a connection.
@@ -75,6 +81,11 @@ type RuntimeTask struct {
 	ConnectionID uuid.UUID         `json:"connection_id"`
 	Name         string            `json:"name"`
 	Data         map[string]string `json:"data,omitempty"`
+}
+
+// LookupTask names a requested live lookup (store_lookups).
+type LookupTask struct {
+	LookupID uuid.UUID `json:"lookup_id"`
 }
 
 // Connection statuses (extension_connections.status).

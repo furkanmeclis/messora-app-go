@@ -140,6 +140,16 @@ export default async function ExtensionPage({ params }: Params) {
                   )
               ).data
             : [];
+    const stores =
+        connections.length > 0 && can(me, 'commerce.read')
+            ? await api<Schemas['Store'][]>('/stores')
+                  .then((r) =>
+                      Object.fromEntries(
+                          r.data.map((s) => [s.connection_id, s.id]),
+                      ),
+                  )
+                  .catch(() => ({}))
+            : {};
     // Departments start working only once their setup is finished.
     const departmentsSetUp =
         key === 'departments' &&
@@ -305,6 +315,7 @@ export default async function ExtensionPage({ params }: Params) {
                             name={ext.name}
                             spec={ext.connection}
                             initial={connections}
+                            stores={stores}
                         />
                     )}
                     {ext.items.length > 0 && (

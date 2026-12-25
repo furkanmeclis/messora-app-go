@@ -59,6 +59,7 @@ const users: Messages['users'] = {
         approvals: 'Freigaben',
         departments: 'Abteilungen',
         quick_replies: 'Schnellantworten',
+        commerce: 'Shops und Bestellungen',
         tickets: 'Tickets',
         iys: 'İYS',
         knowledge: 'KI-Wissensdatenbank',

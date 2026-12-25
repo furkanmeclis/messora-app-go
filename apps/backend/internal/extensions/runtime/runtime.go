@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 )
 
@@ -58,6 +59,9 @@ type Service struct {
 	q        *db.Queries
 	runtimes map[string]sdk.Runtime
 	log      *slog.Logger
+	commerce *commerce.Service
+	// tidied is when Tick last deleted what is kept for a time only.
+	tidied time.Time
 }
 
 // New returns the service.
@@ -74,7 +78,8 @@ func New(o Options) *Service {
 	if o.HTTP == nil {
 		o.HTTP = &http.Client{Timeout: 20 * time.Second}
 	}
-	s := &Service{o: o, q: db.New(o.Pool), runtimes: map[string]sdk.Runtime{}, log: o.Logger}
+	s := &Service{o: o, q: db.New(o.Pool), runtimes: map[string]sdk.Runtime{}, log: o.Logger,
+		commerce: commerce.New(o.Pool, o.Logger)}
 	for _, r := range o.Runtimes {
 		s.runtimes[r.Key()] = r
 	}
@@ -109,6 +114,9 @@ type manifestInfo struct {
 	WebhooksIn  []struct {
 		Path string `json:"path"`
 	} `json:"webhooks_in"`
+	Limits struct {
+		RequestsPerMinute int `json:"requests_per_minute"`
+	} `json:"limits"`
 	points registry.Contributions
 }
 

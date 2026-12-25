@@ -23,8 +23,18 @@ All notable changes to this project are documented here. The format follows
   the conversation goes to a person.
 - **Common store model** (docs/COMMERCE.md): stores, products, orders and
   shipments of any store extension, with the first AI tools on it. An order is
-  given only to the phone number it was placed with. Nothing fills the model
-  yet.
+  given only to the phone number it was placed with.
+- **Stores stay in sync** (docs/COMMERCE.md "Store adapter"): a store
+  extension implements `sdk.StoreAdapter`; the extensions service imports
+  products and orders page by page, follows webhooks, catches up every 15
+  minutes and reads an order live before the AI answers about it. New manifest
+  permission `stores.write` and extension point `store`. WooCommerce 1.1.0 is
+  the first adapter; its data declaration is version 2.
+- **Stores in the panel** (docs/COMMERCE.md "Panel and API"): a page for each
+  connected store with its import's state, counts, errors and "Sync again";
+  the customer's orders beside a conversation; the AI profile's switch for
+  lookups. New endpoints `/stores`, `/stores/{id}`, `/stores/{id}/sync` and
+  `/conversations/{id}/orders`, and the permission `commerce.read`.
 - **Departments › Your own system** (before: "External classifier") leads a
   company's developer through connecting its own routing service: examples
   built from the form and the company's department codes, sample services in

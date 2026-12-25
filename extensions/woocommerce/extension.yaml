@@ -2,9 +2,10 @@
 # An integration with code (internal/extensions/woocommerce): stores connect
 # through WooCommerce's own key approval (wc-auth) or with REST API keys
 # pasted by hand; their order and customer webhooks start automations and
-# automation steps write order notes and statuses back.
+# automation steps write order notes and statuses back. Its products and
+# orders fill the common store model (docs/COMMERCE.md).
 key: woocommerce
-version: 1.0.1
+version: 1.1.1
 kind: integration
 publisher: messora
 partner:
@@ -64,8 +65,12 @@ previews: [automations, templates]
 permissions:
   - contacts.write             # the order's customer becomes (or is matched to) a contact
   - automations.extend         # order and customer events start automations; order steps
+  - stores.write               # products and orders fill the common store model
 
 contributes:
+  store:                       # docs/COMMERCE.md
+    resources: [products, orders]
+    ai_lookups: true           # the AI may read them, when its profile allows lookups
   automation_triggers:
     - id: order_created
       label: point.trigger.order_created

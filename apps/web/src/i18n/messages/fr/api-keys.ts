@@ -123,6 +123,7 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.transfer': 'Transférer des conversations entre services',
         'conversations.route':
             'Choisir le service d’une conversation (votre propre système)',
+        'commerce.read': 'Voir les boutiques et les commandes des clients',
         'tickets.read': 'Voir les tickets',
         'tickets.manage': 'Créer et modifier des tickets',
     },

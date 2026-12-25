@@ -95,6 +95,8 @@ export type ThreadData = {
     /** null without the tickets extension or the right to see them. */
     tickets: Schemas['Ticket'][] | null;
     canManageTickets: boolean;
+    /** null without a connected store or the right to see orders. */
+    orders: Schemas['StoreOrder'][] | null;
     /** null while SLA is not active. */
     sla: Schemas['SLAStatus'] | null;
 };
@@ -114,6 +116,7 @@ async function loadThread(
             activity,
             runs,
             tickets,
+            orders,
             sla,
             aiSources,
         ] = await Promise.all([
@@ -137,6 +140,11 @@ async function loadThread(
             perms.includes('tickets.read')
                 ? api<Schemas['Ticket'][]>(`/conversations/${id}/tickets`)
                       .then((r) => r.data)
+                      .catch(() => null)
+                : null,
+            perms.includes('commerce.read')
+                ? api<Schemas['CustomerOrders']>(`/conversations/${id}/orders`)
+                      .then((r) => (r.data.connected ? r.data.orders : null))
                       .catch(() => null)
                 : null,
             api<Schemas['SLAStatus']>(`/conversations/${id}/sla`)
@@ -198,6 +206,7 @@ async function loadThread(
                 'nextCursor' in activity ? activity.nextCursor : undefined,
             runs,
             tickets,
+            orders,
             canManageTickets: perms.includes('tickets.manage'),
             sla,
         };

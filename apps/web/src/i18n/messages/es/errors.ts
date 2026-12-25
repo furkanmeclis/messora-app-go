@@ -398,6 +398,8 @@ const errors: Messages['errors'] = {
     CONNECTION_EXISTS: 'Esta dirección ya está conectada.',
     SINGLE_CONNECTION:
         'Esta extensión conecta una sola cuenta; elimina primero la conexión actual.',
+    STORE_NOT_CONNECTED:
+        'La conexión de la tienda no está activa. Compruebe primero la conexión.',
     CONNECTION_PENDING: 'La conexión espera la aprobación en el otro servicio.',
     TOO_MANY_DRAFTS:
         'Elimine primero algunos borradores de plantilla (200 como máximo).',

@@ -4,7 +4,7 @@ seoTitle: "Team, roles and permissions | Messora"
 description: "Inviting team members to Messora, what the Owner, Admin, Manager and Agent roles can do, mandatory two-factor authentication and handing over ownership."
 category: "workspace"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "How to invite a team member to a Messora workspace"
   steps:
@@ -78,6 +78,7 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Departments | View departments (`departments.read`), transfer conversations (`conversations.transfer`) | Yes | Yes | Yes |
 | Departments | Manage departments and routing (`departments.manage`) | Yes | – | – |
 | Tickets | View and manage (`tickets.read`, `tickets.manage`) | Yes | Yes | Yes |
+| Stores | View connected stores and customers' orders (`commerce.read`) | Yes | Yes | Yes |
 | Market | Install and remove extensions (`extensions.manage`) | Yes | – | – |
 | AI | View (`ai.read`) | Yes | Yes | – |
 | AI | Manage settings and profiles (`ai.manage`) | Yes | – | – |

@@ -4,7 +4,7 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
@@ -78,13 +78,17 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 
 **İzin verilen işlemler** AI'ın yapabileceklerini sınırlar: **Kişi oluşturma**, **Kişi alanlarını güncelleme**, **Etiket ekleme**, **Konuşma atama**, **İç not ekleme** ve **Çalıştırabileceği otomasyonlar**.
 
+### Aramalar
+
+**Aramalar** bölümünde AI'ın yanıt verirken nelere bakabileceğini seçersiniz. **İnternet mağazası** açıkken AI, bağlı mağazanızdaki ürünlere, fiyatlara, stoklara ve müşterinin kendi siparişlerine bakar ([WooCommerce](/help/woocommerce)). Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır. Yaptığı aramalar konuşmanın **Aktivite** sekmesinde görünür. AI'ın mağazaya baktığı bir yanıt, birden çok AI isteği yaptığı için daha fazla kredi harcar.
+
 ### Yapay zekâ olduğunu söyleme
 
 **İlk mesajda** (varsayılan), **Sorulduğunda** ya da **Hiçbir zaman**. "Hiçbir zaman" seçilirse panel uyarır, çünkü müşteriler bir insanla konuştuğunu sanabilir.
 
 ### Test konsolu
 
-Kaydettiğiniz profili **Test konsolu**'nda örnek mesajlarla deneyin. Yanıtı, güven değerini, niyeti, devir kararını ve toplanan bilgileri görürsünüz. Müşteriye hiçbir şey gitmez.
+Kaydettiğiniz profili **Test konsolu**'nda örnek mesajlarla deneyin. Yanıtı, güven değerini, niyeti, devir kararını ve toplanan bilgileri görürsünüz. Müşteriye hiçbir şey gitmez. Aramalar açıksa konsol örnek mağaza verileri kullanır.
 
 ## Gelen kutusunda AI
 

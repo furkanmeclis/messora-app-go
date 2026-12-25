@@ -101,7 +101,16 @@ func (h *Handler) respondSettings(w http.ResponseWriter, r *http.Request, s Sett
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.AISettings{SystemAiAvailable: system, Enabled: s.Enabled, CanEdit: s.EditableBy(principal.From(r.Context())),
+	states, err := h.svc.LookupGroupStates(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	groups := make([]api.AILookupGroup, len(states))
+	for i, g := range states {
+		groups[i] = api.AILookupGroup{Key: g.Key, Available: g.Available}
+	}
+	httpx.JSON(w, r, http.StatusOK, api.AISettings{LookupGroups: groups, SystemAiAvailable: system, Enabled: s.Enabled, CanEdit: s.EditableBy(principal.From(r.Context())),
 		Disclosure: api.AITexts{Tr: s.Disclosure.TR, En: s.Disclosure.EN}, DataSharingNotice: api.AITexts{Tr: s.DataSharingNotice.TR, En: s.DataSharingNotice.EN},
 		MaxRepliesPerHour: s.RepliesPerHour(), ContextMessages: s.ContextSize(), ClassifyCampaignReplies: s.ClassifyCampaignReplies})
 }

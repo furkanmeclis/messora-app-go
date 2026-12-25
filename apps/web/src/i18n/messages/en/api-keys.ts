@@ -111,6 +111,7 @@ const apiKeys = {
         'conversations.transfer': 'Transfer conversations between departments',
         'conversations.route':
             'Answer the routing of a conversation (your own system)',
+        'commerce.read': 'View stores and customers’ orders',
         'tickets.read': 'View tickets',
         'tickets.manage': 'Create and change tickets',
     },

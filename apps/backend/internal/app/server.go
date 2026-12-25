@@ -126,6 +126,7 @@ type (
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
 	ticketsHandler      = tickets.Handler
+	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
 	iysHandler          = iys.Handler
 	knowledgeHandler    = knowledge.Handler
@@ -174,6 +175,7 @@ type apiServer struct {
 	*approvalsHandler
 	*departmentsHandler
 	*ticketsHandler
+	*commerceHandler
 	*slaHandler
 	*iysHandler
 	*knowledgeHandler
@@ -273,6 +275,7 @@ type services struct {
 	// members and leads, the package's settings).
 	departments *departments.Service
 	tickets     *tickets.Service
+	commerce    *commerce.Service
 	sla         *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
@@ -466,6 +469,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The AI reply loop: inbound messages of conversations the AI answers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
+	storeModel := commerce.New(pool, log)
 	msg.SetInboundHook(inbox.OnInbound)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)
@@ -546,6 +550,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
 	out.tickets = tickets.New(pool, log)
+	out.commerce = storeModel
 	// Department leads create templates (through approval) while
 	// Departments mode runs.
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
@@ -769,7 +774,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.knowledge.RegisterLifecycle(out.market)
 	inbox.SetCiter(out.knowledge)
 	// What the AI may look up while it answers (docs/AI.md "Lookups").
-	if err := registerLookups(aiSvc, commerce.New(pool, log), out.knowledge); err != nil {
+	if err := registerLookups(aiSvc, storeModel, out.knowledge); err != nil {
 		return nil, err
 	}
 	// Webhook limits and the webhooks feature come from the tenant's plan;
@@ -872,6 +877,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		departmentsHandler: departments.NewHandler(svc.departments, log),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
+		}, log),
+		commerceHandler: commerce.NewHandler(svc.commerce, func(ctx context.Context, p *principal.Principal, id uuid.UUID) (uuid.UUID, error) {
+			c, _, err := svc.inbox.Get(ctx, p, id)
+			return c.ContactID, err
 		}, log),
 		slaHandler: sla.NewHandler(svc.sla, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)

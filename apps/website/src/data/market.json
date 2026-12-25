@@ -709,8 +709,8 @@
   "text": {
    "tr": {
     "name": "WooCommerce",
-    "summary": "WooCommerce mağazalarınızın sipariş ve müşteri olayları WhatsApp otomasyonlarını başlatır; adımlar sipariş notu ve durumu yazar.",
-    "description": "Bir ya da birden fazla WooCommerce mağazası bağlayın. Yeni siparişler, durum değişiklikleri (hazırlanıyor, tamamlandı, kargoda …), ödenmemiş siparişler ve yeni müşteriler WhatsApp otomasyonlarınızı siparişin bilgileriyle başlatır; otomasyon adımları mağazada siparişe not ekleyebilir ya da siparişin durumunu değiştirebilir. Bağlantıyı mağazanızın yönetim panelinde onaylarsınız; Messora WordPress şifrenizi hiçbir zaman görmez.",
+    "summary": "WooCommerce mağazalarınızı bağlayın: sipariş olayları WhatsApp otomasyonlarını başlatır, yapay zekâ sipariş ve ürün sorularını yanıtlar.",
+    "description": "Bir ya da birden fazla WooCommerce mağazası bağlayın. Yeni siparişler, durum değişiklikleri (hazırlanıyor, tamamlandı, kargoda …), ödenmemiş siparişler ve yeni müşteriler WhatsApp otomasyonlarınızı siparişin bilgileriyle başlatır; otomasyon adımları mağazada siparişe not ekleyebilir ya da siparişin durumunu değiştirebilir. Bağlantıyı mağazanızın yönetim panelinde onaylarsınız; Messora WordPress şifrenizi hiçbir zaman görmez. Messora ürünlerinizi ve son siparişlerinizi de güncel tutar; izin verirseniz yapay zekâ müşterinin kendi siparişi, fiyatlar ve stok hakkındaki sorularını yanıtlayabilir.",
     "points": [
      "sipariş oluşturuldu",
      "sipariş durumu değişti",
@@ -722,8 +722,8 @@
    },
    "en": {
     "name": "WooCommerce",
-    "summary": "Order and customer events from your WooCommerce stores start WhatsApp automations; steps write order notes and statuses back.",
-    "description": "Connect one or more WooCommerce stores. New orders, status changes (processing, completed, shipped …), unpaid orders and new customers start your WhatsApp automations with the order's details, and automation steps can add an order note or change an order's status in the store. You approve the connection in your store's admin; Messora never sees your WordPress password.",
+    "summary": "Connect your WooCommerce stores: order events start WhatsApp automations, and the AI answers questions about orders and products.",
+    "description": "Connect one or more WooCommerce stores. New orders, status changes (processing, completed, shipped …), unpaid orders and new customers start your WhatsApp automations with the order's details, and automation steps can add an order note or change an order's status in the store. You approve the connection in your store's admin; Messora never sees your WordPress password. Messora also keeps your products and recent orders up to date, so the AI can answer a customer's questions about their own order, prices and stock when you allow it.",
     "points": [
      "order created",
      "order status changed",
@@ -735,8 +735,8 @@
    },
    "de": {
     "name": "WooCommerce",
-    "summary": "Bestell- und Kundenereignisse Ihrer WooCommerce-Shops starten WhatsApp-Automationen; Schritte schreiben Bestellnotizen und -status zurück.",
-    "description": "Verbinden Sie einen oder mehrere WooCommerce-Shops. Neue Bestellungen, Statuswechsel (in Bearbeitung, abgeschlossen, versendet …), unbezahlte Bestellungen und neue Kunden starten Ihre WhatsApp-Automationen mit den Daten der Bestellung, und Automationsschritte können eine Bestellnotiz hinzufügen oder den Status einer Bestellung im Shop ändern. Sie bestätigen die Verbindung im Adminbereich Ihres Shops; Messora sieht Ihr WordPress-Passwort nie.",
+    "summary": "Verbinden Sie Ihre WooCommerce-Shops: Bestellereignisse starten WhatsApp-Automationen, und die KI beantwortet Fragen zu Bestellungen und Produkten.",
+    "description": "Verbinden Sie einen oder mehrere WooCommerce-Shops. Neue Bestellungen, Statuswechsel (in Bearbeitung, abgeschlossen, versendet …), unbezahlte Bestellungen und neue Kunden starten Ihre WhatsApp-Automationen mit den Daten der Bestellung, und Automationsschritte können eine Bestellnotiz hinzufügen oder den Status einer Bestellung im Shop ändern. Sie bestätigen die Verbindung im Adminbereich Ihres Shops; Messora sieht Ihr WordPress-Passwort nie. Messora hält außerdem Ihre Produkte und die letzten Bestellungen aktuell, damit die KI, wenn Sie es erlauben, Fragen des Kunden zu seiner eigenen Bestellung, zu Preisen und zum Bestand beantworten kann.",
     "points": [
      "Bestellung erstellt",
      "Bestellstatus geändert",
@@ -748,8 +748,8 @@
    },
    "fr": {
     "name": "WooCommerce",
-    "summary": "Les commandes et clients de vos boutiques WooCommerce déclenchent des automatisations WhatsApp ; des étapes écrivent notes et statuts de commande.",
-    "description": "Connectez une ou plusieurs boutiques WooCommerce. Les nouvelles commandes, les changements de statut (en cours, terminée, expédiée …), les commandes impayées et les nouveaux clients déclenchent vos automatisations WhatsApp avec les détails de la commande, et des étapes peuvent ajouter une note à la commande ou modifier son statut dans la boutique. Vous approuvez la connexion dans l’administration de votre boutique ; Messora ne voit jamais votre mot de passe WordPress.",
+    "summary": "Connectez vos boutiques WooCommerce : les commandes déclenchent des automatisations WhatsApp et l’IA répond sur les commandes et les produits.",
+    "description": "Connectez une ou plusieurs boutiques WooCommerce. Les nouvelles commandes, les changements de statut (en cours, terminée, expédiée …), les commandes impayées et les nouveaux clients déclenchent vos automatisations WhatsApp avec les détails de la commande, et des étapes peuvent ajouter une note à la commande ou modifier son statut dans la boutique. Vous approuvez la connexion dans l’administration de votre boutique ; Messora ne voit jamais votre mot de passe WordPress. Messora tient aussi à jour vos produits et vos commandes récentes, afin que l’IA puisse, si vous l’autorisez, répondre aux questions d’un client sur sa propre commande, les prix et le stock.",
     "points": [
      "commande créée",
      "statut de commande modifié",
@@ -761,8 +761,8 @@
    },
    "it": {
     "name": "WooCommerce",
-    "summary": "Ordini e clienti dei tuoi negozi WooCommerce avviano automazioni WhatsApp; i passaggi scrivono note e stati degli ordini.",
-    "description": "Collega uno o più negozi WooCommerce. Nuovi ordini, cambi di stato (in lavorazione, completato, spedito …), ordini non pagati e nuovi clienti avviano le tue automazioni WhatsApp con i dettagli dell’ordine, e i passaggi delle automazioni possono aggiungere una nota all’ordine o cambiarne lo stato nel negozio. Approvi la connessione nell’amministrazione del negozio; Messora non vede mai la tua password di WordPress.",
+    "summary": "Collega i tuoi negozi WooCommerce: gli ordini avviano automazioni WhatsApp e l’IA risponde alle domande su ordini e prodotti.",
+    "description": "Collega uno o più negozi WooCommerce. Nuovi ordini, cambi di stato (in lavorazione, completato, spedito …), ordini non pagati e nuovi clienti avviano le tue automazioni WhatsApp con i dettagli dell’ordine, e i passaggi delle automazioni possono aggiungere una nota all’ordine o cambiarne lo stato nel negozio. Approvi la connessione nell’amministrazione del negozio; Messora non vede mai la tua password di WordPress. Messora tiene aggiornati anche i tuoi prodotti e gli ordini recenti, così l’IA, se lo consenti, può rispondere alle domande del cliente sul proprio ordine, sui prezzi e sulle scorte.",
     "points": [
      "ordine creato",
      "stato dell’ordine cambiato",
@@ -774,8 +774,8 @@
    },
    "es": {
     "name": "WooCommerce",
-    "summary": "Los pedidos y clientes de tus tiendas WooCommerce inician automatizaciones de WhatsApp; los pasos escriben notas y estados de pedido.",
-    "description": "Conecta una o varias tiendas WooCommerce. Los pedidos nuevos, los cambios de estado (procesando, completado, enviado …), los pedidos sin pagar y los clientes nuevos inician tus automatizaciones de WhatsApp con los datos del pedido, y los pasos de automatización pueden añadir una nota al pedido o cambiar su estado en la tienda. Apruebas la conexión en la administración de tu tienda; Messora nunca ve tu contraseña de WordPress.",
+    "summary": "Conecta tus tiendas WooCommerce: los pedidos inician automatizaciones de WhatsApp y la IA responde preguntas sobre pedidos y productos.",
+    "description": "Conecta una o varias tiendas WooCommerce. Los pedidos nuevos, los cambios de estado (procesando, completado, enviado …), los pedidos sin pagar y los clientes nuevos inician tus automatizaciones de WhatsApp con los datos del pedido, y los pasos de automatización pueden añadir una nota al pedido o cambiar su estado en la tienda. Apruebas la conexión en la administración de tu tienda; Messora nunca ve tu contraseña de WordPress. Messora también mantiene al día tus productos y los pedidos recientes, para que la IA, si lo permites, pueda responder a las preguntas del cliente sobre su propio pedido, los precios y las existencias.",
     "points": [
      "pedido creado",
      "estado del pedido cambiado",

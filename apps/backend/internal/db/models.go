@@ -2956,6 +2956,17 @@ type StoreCustomer struct {
 	UpdatedAt  time.Time
 }
 
+type StoreLookup struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	StoreID     uuid.UUID
+	ExternalID  string
+	Number      string
+	Status      string
+	RequestedAt time.Time
+	FinishedAt  *time.Time
+}
+
 type StoreOrder struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID
@@ -3024,6 +3035,27 @@ type StoreShipment struct {
 	OriginalStatus string
 	ShippedAt      *time.Time
 	DeliveredAt    *time.Time
+}
+
+type StoreSync struct {
+	StoreID       uuid.UUID
+	Resource      string
+	TenantID      uuid.UUID
+	Mode          string
+	RunStartedAt  *time.Time
+	ChangesSince  *time.Time
+	Cursor        string
+	Items         int64
+	Skipped       int64
+	NextRunAt     time.Time
+	LockedUntil   *time.Time
+	FullRequested bool
+	SyncedTo      *time.Time
+	LastFullAt    *time.Time
+	LastSuccessAt *time.Time
+	Failures      int32
+	ErrorCode     string
+	ErrorMessage  string
 }
 
 type StoreVariant struct {

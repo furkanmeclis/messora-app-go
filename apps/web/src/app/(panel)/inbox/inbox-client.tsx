@@ -122,6 +122,7 @@ import { useInboxDepartments } from './departments-context';
 import { canTake, RoutingBadge, TakeButton } from './routing-badge';
 import { ContactAvatar } from './contact-avatar';
 import { ConversationHeader } from './conversation-header';
+import { OrdersPanel } from './orders-panel';
 import { TicketPanel } from './ticket-panel';
 import { TemplateBubble } from './template-bubble';
 import { TemplateComposer } from './template-composer';
@@ -1164,7 +1165,7 @@ export function Thread({
     );
 }
 
-type PanelTab = 'customer' | 'activity' | 'tickets';
+type PanelTab = 'customer' | 'orders' | 'activity' | 'tickets';
 
 /** The thread with its panel: beside it on a wide screen, over it on a
  * narrow one. */
@@ -2285,13 +2286,23 @@ function ContactPanel({
     const t = useT();
     return (
         <Tabs
-            value={tab === 'tickets' && !data.tickets ? 'customer' : tab}
+            value={
+                (tab === 'tickets' && !data.tickets) ||
+                (tab === 'orders' && !data.orders)
+                    ? 'customer'
+                    : tab
+            }
             onValueChange={(v) => onTab(v as PanelTab)}
         >
             <TabsList className="mb-4 w-full">
                 <TabsTrigger value="customer">
                     {t('inbox.ai.panel.customer')}
                 </TabsTrigger>
+                {data.orders && (
+                    <TabsTrigger value="orders" data-testid="tab-orders">
+                        {t('stores.order.tab')}
+                    </TabsTrigger>
+                )}
                 {data.tickets && (
                     <TabsTrigger value="tickets" data-testid="tab-tickets">
                         {t('tickets.title')}
@@ -2304,6 +2315,11 @@ function ContactPanel({
             <TabsContent value="customer">
                 <CustomerDetails data={data} canNote={canNote} />
             </TabsContent>
+            {data.orders && (
+                <TabsContent value="orders">
+                    <OrdersPanel orders={data.orders} />
+                </TabsContent>
+            )}
             {data.tickets && (
                 <TabsContent value="tickets">
                     <TicketPanel
