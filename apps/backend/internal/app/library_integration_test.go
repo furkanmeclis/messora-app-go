@@ -375,7 +375,7 @@ func TestMediaLibrary(t *testing.T) {
 	})
 
 	t.Run("a first message to a contact is filled like a reply", func(t *testing.T) {
-		r := h.libUpload(owner, "ilk.png", "image/png", testPNG(t, 64, 64, 9), "")
+		r := h.libUpload(owner, "ilk.png", "image/png", testPNG(t, 64, 64, 77), "")
 		h.expect(r, 201, "")
 		img := r.data()["id"]
 		r = h.do(call{method: "POST", path: "/api/v1/contacts", token: owner, body: map[string]any{"phone": "+905551239901", "name": "Ayşe Yeni"}})
