@@ -252,6 +252,7 @@ export function ActiveSwitch({
     disabled?: boolean;
 }) {
     const t = useT();
+    const ask = useConfirm();
     const [pending, startTransition] = useTransition();
     const [checked, setChecked] = useState(automation.active);
     const [seen, setSeen] = useState(automation.active);
@@ -271,7 +272,20 @@ export function ActiveSwitch({
             aria-label={t('automations.list.activeLabel', {
                 name: automation.name,
             })}
-            onCheckedChange={(v) => {
+            onCheckedChange={async (v) => {
+                // It starts to write to customers: never by a stray or a
+                // double click.
+                if (
+                    v &&
+                    !(await ask({
+                        title: t('automations.list.turnOnTitle', {
+                            name: automation.name,
+                        }),
+                        description: t('automations.list.turnOnBody'),
+                        confirmLabel: t('automations.list.turnOn'),
+                    }))
+                )
+                    return;
                 setChecked(v);
                 startTransition(async () => {
                     if (!notify(await setActiveAction(automation.id, v))) {

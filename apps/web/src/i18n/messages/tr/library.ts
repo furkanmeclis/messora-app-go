@@ -218,5 +218,7 @@ const library: Messages['library'] = {
     existsIn: '“{name}” kütüphanede zaten var, “{folder}” klasöründe.',
     moveHere: 'Buraya taşı',
     openFolder: 'Klasörü aç',
+    noConnection:
+        'Bağlantı kurulamadı; dosya yüklenmedi. İnternet bağlantınızı kontrol edip yeniden deneyin.',
 };
 export default library;

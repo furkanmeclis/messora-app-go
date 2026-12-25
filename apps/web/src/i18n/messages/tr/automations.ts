@@ -26,6 +26,10 @@ const automations: Messages['automations'] = {
         readyMade: 'Hazır otomasyonlar',
         readyMadeHint:
             'Sıfırdan başlamak zorunda değilsiniz: Market’te hazır otomasyonlar var; yükleyip kendinize göre düzenleyebilirsiniz.',
+        turnOnTitle: '“{name}” açılsın mı?',
+        turnOnBody:
+            'Otomasyon hemen çalışmaya başlar ve müşterilerinize mesaj gönderebilir.',
+        turnOn: 'Aç',
     },
     new: {
         title: 'Yeni otomasyon',
@@ -77,7 +81,7 @@ const automations: Messages['automations'] = {
     palette: {
         title: 'Adımlar',
         hint: 'Eklemek için tıklayın (seçili adımın ardına gelir) ya da akışa sürükleyin.',
-        add: '{step} ekle',
+        add: 'Adım ekle: {step}',
         addStep: 'Adım ekle',
         locked: '{extension} eklentisi gerekir',
         openMarket: 'Market’te aç',
@@ -673,6 +677,8 @@ const automations: Messages['automations'] = {
         paramPlaceholders: 'Bu seçenek yer tutucu kabul etmez.',
         workingHours:
             'En az bir gün seçin ve saatleri 09:00 biçiminde yazın; kapanış açılıştan sonra olmalıdır.',
+        placeholder:
+            '{name} doldurulamaz ve müşteriye yanlış gider. “Ekle” menüsünden bir alan seçin.',
     },
     extension: {
         event: 'Olay',

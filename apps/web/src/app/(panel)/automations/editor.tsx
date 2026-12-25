@@ -66,6 +66,7 @@ import type {
     AutomationStep,
     AutomationTriggerType,
 } from '@/lib/types';
+import { changedFields } from '@/lib/changed-fields';
 import { cn } from '@/lib/utils';
 import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import {
@@ -240,6 +241,9 @@ function Editor({
         layout: layoutKey,
         details,
     }));
+    // The version the open flow was read or saved as: a newer one of
+    // somebody else is not overwritten.
+    const [version, setVersion] = useState(automation?.version);
     const redefined = definition !== baseline.definition;
     const dirty =
         redefined ||
@@ -251,9 +255,12 @@ function Editor({
     // ── Active ─────────────────────────────────────────────────────────────
     // The switch of a saved automation without other changes works at once,
     // like the list's; otherwise it is part of the next save.
-    const savedActive =
-        !!automation &&
-        (JSON.parse(baseline.details) as { active: boolean }).active;
+    const saved = JSON.parse(baseline.details) as {
+        name: string;
+        description: string;
+        active: boolean;
+    };
+    const savedActive = !!automation && saved.active;
     const [switching, startSwitch] = useTransition();
     const activePending =
         active === savedActive || switching
@@ -709,10 +716,15 @@ function Editor({
         startTransition(async () => {
             const r = automation
                 ? await updateAutomationAction(automation.id, {
-                      name: name.trim(),
-                      description,
-                      active,
-                      layout,
+                      // Only what changed here: the rest may have been
+                      // changed elsewhere meanwhile.
+                      ...changedFields(
+                          { ...saved, name: saved.name.trim() },
+                          { name: name.trim(), description, active },
+                      ),
+                      ...(redefined || layoutKey !== baseline.layout
+                          ? { layout, version }
+                          : {}),
                       ...(redefined
                           ? {
                                 trigger_type: triggerType,
@@ -733,6 +745,7 @@ function Editor({
             if (r.ok) {
                 setServer(NO_ERRORS);
                 setBaseline({ definition, layout: layoutKey, details });
+                setVersion(r.data.version);
                 if (r.message) toast.success(r.message);
                 if (!automation) router.replace(`/automations/${r.data.id}`);
                 else router.refresh();

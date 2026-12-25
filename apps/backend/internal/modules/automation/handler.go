@@ -284,6 +284,9 @@ func lastRun(has bool, at time.Time) *time.Time {
 	return &at
 }
 
+// errChanged refuses changes to a flow that was saved since they began.
+var errChanged = apperr.Conflict("AUTOMATION_CHANGED", "This automation was changed by someone else or in another tab while you were editing. Your changes were not saved; reload the page and make them again.")
+
 // UpdateAutomation implements api.ServerInterface.
 func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id api.AutomationId) {
 	var req api.UpdateAutomationRequest
@@ -296,6 +299,16 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		return
 	}
 	p := db.UpdateAutomationParams{ID: id, Name: req.Name, Description: req.Description, Active: req.Active}
+	if req.Version != nil {
+		// Checked again by the update itself; here before the steps are, so
+		// the message is about the newer flow and not about its steps.
+		base := int32(*req.Version) //nolint:gosec // bounded by the schema
+		if base != cur.Version {
+			h.fail(w, r, errChanged)
+			return
+		}
+		p.BaseVersion = &base
+	}
 	redefined := req.TriggerType != nil || req.Trigger != nil || req.Steps != nil
 	var pending []SetupItem
 	_ = json.Unmarshal(cur.Setup, &pending)
@@ -360,6 +373,9 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		}
 		var err error
 		a, err = q.UpdateAutomation(r.Context(), p)
+		if errors.Is(err, pgx.ErrNoRows) && p.BaseVersion != nil {
+			return errChanged
+		}
 		if err != nil {
 			return err
 		}

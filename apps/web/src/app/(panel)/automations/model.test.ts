@@ -24,6 +24,7 @@ import {
     triggerFromApi,
     triggerProblems,
     triggerToApi,
+    unknownPlaceholder,
     type EditorStep,
 } from './model.ts';
 
@@ -564,4 +565,14 @@ test('a working-hours condition keeps its hours and needs valid ones', () => {
     ]);
     // The hours themselves are not part of the one-line summary.
     assert.ok(!summarizeStep(s, t).includes('09:00'));
+});
+
+test('a placeholder no run fills in is a problem', () => {
+    const reply = (text: string) => ({ ...newStep('reply'), text });
+    assert.deepEqual(fields(reply('Hi {{first_name}} {{attr:city}}')), []);
+    assert.deepEqual(fields(reply('Hi {{contact.name}}')), ['text']);
+    assert.equal(
+        unknownPlaceholder('{{ name }} {{firstname}}'),
+        '{{firstname}}',
+    );
 });

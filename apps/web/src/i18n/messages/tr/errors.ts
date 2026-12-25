@@ -396,5 +396,7 @@ const errors: Messages['errors'] = {
     IYS_NOT_CONFIGURED: 'Önce İYS entegratörünüzü seçip bilgilerini girin.',
     IYS_NOT_EXEMPT: 'Bu şirket İYS zorunluluğundan muaf değil.',
     IYS_REPORT_STATE: 'Bu İYS bildirimi artık değiştirilemez.',
+    AUTOMATION_CHANGED:
+        'Bu otomasyon siz düzenlerken başka biri tarafından ya da başka bir sekmede değiştirildi. Değişiklikleriniz kaydedilmedi; sayfayı yenileyip yeniden yapın.',
 };
 export default errors;

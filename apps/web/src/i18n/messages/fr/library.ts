@@ -228,5 +228,7 @@ const library: Messages['library'] = {
         '« {name} » est déjà dans la bibliothèque, dans le dossier « {folder} ».',
     moveHere: 'Déplacer ici',
     openFolder: 'Ouvrir le dossier',
+    noConnection:
+        'Pas de connexion : l’envoi n’a pas abouti. Vérifiez votre connexion Internet et réessayez.',
 };
 export default library;

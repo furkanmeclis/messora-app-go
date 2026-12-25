@@ -217,5 +217,7 @@ const library = {
     existsIn: '“{name}” is already in the library, in the folder “{folder}”.',
     moveHere: 'Move here',
     openFolder: 'Open folder',
+    noConnection:
+        'No connection, so the upload did not finish. Check your internet connection and try again.',
 };
 export default library;

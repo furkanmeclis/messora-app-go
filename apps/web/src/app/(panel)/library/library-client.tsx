@@ -405,9 +405,10 @@ export function LibraryClient({
         folder: uploading ? folder : '',
         share: shareNew,
         onExisting: alreadyThere,
-        onDone: () => {
+        onDone: (changed) => {
             if (input.current) input.current.value = '';
-            refresh();
+            // Reading the page again without a connection would leave it.
+            if (changed) refresh();
         },
     });
     const [over, setOver] = useState(false);
@@ -431,6 +432,13 @@ export function LibraryClient({
             <DropdownMenuContent
                 align="end"
                 onClick={(e) => e.stopPropagation()}
+                // Renaming: the cursor belongs in the name, which the open menu
+                // kept it from.
+                onCloseAutoFocus={(e) => {
+                    if (!renaming) return;
+                    e.preventDefault();
+                    document.getElementById('asset-name')?.focus();
+                }}
             >
                 <DropdownMenuItem onSelect={() => setOpen(a.id)}>
                     <Pencil /> {t('library.actions.open')}
@@ -1266,7 +1274,8 @@ function useUploads({
     share: boolean;
     /** The library had the file already; it was not added again. */
     onExisting: (a: MediaAsset) => void;
-    onDone: () => void;
+    /** Finished; `changed`: there is something new to read, and a connection. */
+    onDone: (changed: boolean) => void;
 }) {
     const t = useT();
     const [progress, setProgress] = useState<{
@@ -1277,6 +1286,7 @@ function useUploads({
         if (!files.length || progress) return;
         setProgress({ done: 0, total: files.length });
         let ok = 0;
+        let reached = false;
         for (const [i, f] of files.entries()) {
             const r = await uploadToLibrary(
                 f,
@@ -1284,6 +1294,7 @@ function useUploads({
                 { folder },
             );
             if (r.ok) {
+                reached = true;
                 if (r.deduplicated) {
                     onExisting(r.asset);
                 } else {
@@ -1293,6 +1304,11 @@ function useUploads({
                             t('library.uploadedOne', { name: r.asset.name }),
                         );
                 }
+            } else if (!r.message) {
+                // No connection: the other files would fail the same way.
+                toast.error(t('library.noConnection'));
+                reached = false;
+                break;
             } else {
                 toast.error(
                     t('library.uploadFailed', {
@@ -1306,7 +1322,7 @@ function useUploads({
         if (files.length > 1 && ok > 0)
             toast.success(t('library.uploaded', { count: ok }));
         setProgress(null);
-        onDone();
+        onDone(reached);
     };
     return { progress, start };
 }

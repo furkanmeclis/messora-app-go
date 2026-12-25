@@ -1454,6 +1454,23 @@ export function stepProblems(
     const add = (field: string, key: MessageKey) => {
         if (!open?.has(field)) out.push({ field, message: t(key) });
     };
+    const texts: [string, string | undefined][] =
+        s.type === 'reply'
+            ? [['text', s.text]]
+            : s.type === 'send_email'
+              ? [
+                    ['subject', s.subject],
+                    ['body', s.body],
+                ]
+              : [];
+    for (const [field, text] of texts) {
+        const name = unknownPlaceholder(text ?? '');
+        if (name)
+            out.push({
+                field,
+                message: t('automations.problems.placeholder', { name }),
+            });
+    }
     if (s.retry && isRetryable(s.type) && s.retry.max > 0) {
         if (!(s.retry.max >= 0 && s.retry.max <= MAX_RETRIES)) {
             add('retry.max', 'automations.problems.retryMax');
@@ -1809,6 +1826,16 @@ export const PLACEHOLDERS = [
     '{{message}}',
     '{{var:name}}',
 ] as const;
+
+/** The first "{{…}}" of a text that no run fills in (program.go). */
+export function unknownPlaceholder(text: string): string | undefined {
+    return (text.match(/\{\{[^{}]*\}\}/g) ?? []).find(
+        (m) =>
+            !/^\{\{\s*(name|first_name|phone|email|var[1-5]|message|(attr|var|event):[A-Za-z0-9_ .-]+)\s*\}\}$/.test(
+                m,
+            ),
+    );
+}
 
 const TEXT_OPS = [
     'contains',

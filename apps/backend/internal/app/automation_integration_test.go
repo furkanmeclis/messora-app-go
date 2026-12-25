@@ -70,6 +70,14 @@ func TestAutomationRunsOncePerWebhookAndBranches(t *testing.T) {
 	}
 	h.expect(h.do(call{method: "GET", path: "/api/v1/automations/" + id, token: token}), 200, "")
 
+	// Two people edit the same flow: the second save of an older version is
+	// refused, a change of the name alone is not in the way.
+	sharedSteps := []any{map[string]any{"type": "add_tag", "tag": "x"}}
+	other := h.automation(token, map[string]any{"name": "Shared", "trigger_type": "message_received", "steps": sharedSteps})
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{"name": "Renamed"}}), 200, "")
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{"steps": sharedSteps, "version": 1}}), 200, "")
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + other, token: token, body: map[string]any{"steps": sharedSteps, "version": 1}}), 409, "AUTOMATION_CHANGED")
+
 	// The same message delivered twice (different envelopes, Meta retry).
 	at := time.Now()
 	h.webhook(whatsapptest.InboundText(testPNID, testCustomer, "wamid.auto-1", "Fiyat nedir?", "Ayşe Kaya", at))

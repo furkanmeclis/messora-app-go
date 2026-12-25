@@ -472,5 +472,7 @@ const errors: Messages['errors'] = {
     IYS_NOT_EXEMPT:
         'Dieses Unternehmen ist von der İYS-Pflicht nicht ausgenommen.',
     IYS_REPORT_STATE: 'Diese İYS-Meldung kann nicht mehr geändert werden.',
+    AUTOMATION_CHANGED:
+        'Diese Automatisierung wurde während Ihrer Bearbeitung von jemand anderem oder in einem anderen Tab geändert. Ihre Änderungen wurden nicht gespeichert; laden Sie die Seite neu und nehmen Sie sie erneut vor.',
 };
 export default errors;

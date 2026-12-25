@@ -3,6 +3,8 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+            'Der Text enthält einen unbekannten Platzhalter. Wählen Sie einen aus dem Menü „Einfügen“, z. B. {{first_name}}.',
         'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
             'Als Platzhalter sind nur {{contact.name}} und {{agent.name}} möglich.',
         'Set the working hours: at least one day, each opening ending after it starts.':

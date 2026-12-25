@@ -1012,7 +1012,7 @@ UPDATE automations SET
     setup = coalesce($9, setup),
     version = CASE WHEN $7::jsonb IS NOT NULL OR $5::jsonb IS NOT NULL THEN version + 1 ELSE version END,
     updated_at = now()
-WHERE id = $10
+WHERE id = $10 AND version = coalesce($11::int, version)
 RETURNING id, name, description, active, trigger_type, trigger, steps, program, version, created_by, created_at, updated_at, layout, setup, preset_key, preset_version, tenant_id
 `
 
@@ -1027,8 +1027,10 @@ type UpdateAutomationParams struct {
 	Layout      []byte
 	Setup       []byte
 	ID          uuid.UUID
+	BaseVersion *int32
 }
 
+// base_version: only when nobody saved a newer flow meanwhile.
 func (q *Queries) UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error) {
 	row := q.db.QueryRow(ctx, updateAutomation,
 		arg.Name,
@@ -1041,6 +1043,7 @@ func (q *Queries) UpdateAutomation(ctx context.Context, arg UpdateAutomationPara
 		arg.Layout,
 		arg.Setup,
 		arg.ID,
+		arg.BaseVersion,
 	)
 	var i Automation
 	err := row.Scan(

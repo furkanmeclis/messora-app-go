@@ -19008,6 +19008,13 @@ components:
           $ref: '#/components/schemas/AutomationTrigger'
         trigger_type:
           $ref: '#/components/schemas/AutomationTriggerType'
+        version:
+          description: The version these changes were made to. When the trigger or
+            steps were saved since, nothing is changed and the answer is 409 AUTOMATION_CHANGED.
+            Left out, the changes are saved in any case.
+          maximum: 2147483647
+          minimum: 1
+          type: integer
       type: object
     UpdateCampaignRequest:
       additionalProperties: false
@@ -20465,7 +20472,9 @@ paths:
         - automations
       x-mobile: true
     patch:
-      description: Changing the trigger or steps cancels runs that are still in progress.
+      description: Only the fields sent are changed. Changing the trigger or steps
+        cancels runs that are still in progress. Send `version` to refuse the change
+        when somebody saved a newer flow meanwhile.
       operationId: updateAutomation
       parameters:
         - $ref: '#/components/parameters/AutomationId'

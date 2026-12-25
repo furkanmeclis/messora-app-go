@@ -26,6 +26,10 @@ const automations: Messages['automations'] = {
         readyMade: 'Fertige Automatisierungen',
         readyMadeHint:
             'Sie müssen nicht bei null anfangen: Im Market gibt es fertige Automatisierungen zum Installieren und Anpassen.',
+        turnOnTitle: '„{name}“ einschalten?',
+        turnOnBody:
+            'Die Automatisierung läuft sofort und kann Nachrichten an Ihre Kunden senden.',
+        turnOn: 'Einschalten',
     },
     new: {
         title: 'Neue Automatisierung',
@@ -77,7 +81,7 @@ const automations: Messages['automations'] = {
     palette: {
         title: 'Schritte',
         hint: 'Klicken, um nach dem ausgewählten Schritt hinzuzufügen, oder in den Ablauf ziehen.',
-        add: '{step} hinzufügen',
+        add: 'Schritt hinzufügen: {step}',
         addStep: 'Schritt hinzufügen',
         locked: 'Benötigt die Erweiterung {extension}',
         openMarket: 'Im Market öffnen',
@@ -689,6 +693,8 @@ const automations: Messages['automations'] = {
         paramPlaceholders: 'Diese Option nimmt keine Platzhalter an.',
         workingHours:
             'Wählen Sie mindestens einen Tag und schreiben Sie Uhrzeiten wie 09:00; das Ende muss nach dem Beginn liegen.',
+        placeholder:
+            '{name} kann nicht ausgefüllt werden und käme falsch beim Kunden an. Wählen Sie ein Feld aus dem Menü „Einfügen“.',
     },
     extension: {
         event: 'Ereignis',

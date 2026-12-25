@@ -223,5 +223,7 @@ const library: Messages['library'] = {
     existsIn: '„{name}“ ist bereits in der Bibliothek, im Ordner „{folder}“.',
     moveHere: 'Hierher verschieben',
     openFolder: 'Ordner öffnen',
+    noConnection:
+        'Keine Verbindung, der Upload wurde nicht abgeschlossen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
 };
 export default library;

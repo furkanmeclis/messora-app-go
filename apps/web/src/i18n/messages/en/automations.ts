@@ -24,6 +24,10 @@ const automations = {
         readyMade: 'Ready-made automations',
         readyMadeHint:
             'You do not have to start from scratch: the Market has ready-made automations to install and adjust.',
+        turnOnTitle: 'Turn on “{name}”?',
+        turnOnBody:
+            'It starts working at once and may send messages to your customers.',
+        turnOn: 'Turn on',
     },
     new: {
         title: 'New automation',
@@ -74,7 +78,7 @@ const automations = {
     palette: {
         title: 'Steps',
         hint: 'Click to add after the selected step, or drag into the flow.',
-        add: 'Add {step}',
+        add: 'Add step: {step}',
         addStep: 'Add step',
         locked: 'Needs the {extension} extension',
         openMarket: 'Open in the Market',
@@ -663,6 +667,8 @@ const automations = {
         paramPlaceholders: 'This option takes no placeholders.',
         workingHours:
             'Choose at least one day and write times like 09:00; closing must be after opening.',
+        placeholder:
+            '{name} cannot be filled in and would reach the customer wrong. Choose a field from the Insert menu.',
     },
     extension: {
         event: 'Event',

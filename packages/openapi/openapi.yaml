@@ -7411,7 +7411,10 @@ paths:
       x-mobile: true
       tags: [automations]
       summary: Edit or enable/disable an automation
-      description: Changing the trigger or steps cancels runs that are still in progress.
+      description: >-
+        Only the fields sent are changed. Changing the trigger or steps cancels
+        runs that are still in progress. Send `version` to refuse the change
+        when somebody saved a newer flow meanwhile.
       security: [{ session: [automations.manage] }]
       parameters:
         - { $ref: "#/components/parameters/AutomationId" }
@@ -26272,6 +26275,14 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/AutomationStep" }
         layout: { $ref: "#/components/schemas/AutomationLayout" }
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: >-
+            The version these changes were made to. When the trigger or steps
+            were saved since, nothing is changed and the answer is 409
+            AUTOMATION_CHANGED. Left out, the changes are saved in any case.
 
     AutomationSetupItem:
       type: object

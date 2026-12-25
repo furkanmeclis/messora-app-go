@@ -2804,6 +2804,7 @@ type Querier interface {
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
 	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error
+	// base_version: only when nobody saved a newer flow meanwhile.
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
 	// What may change while a campaign is in progress (and when resuming).

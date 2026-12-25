@@ -421,7 +421,7 @@ export interface paths {
         head?: never;
         /**
          * Edit or enable/disable an automation
-         * @description Changing the trigger or steps cancels runs that are still in progress.
+         * @description Only the fields sent are changed. Changing the trigger or steps cancels runs that are still in progress. Send `version` to refuse the change when somebody saved a newer flow meanwhile.
          */
         patch: operations["updateAutomation"];
         trace?: never;
@@ -14232,6 +14232,8 @@ export interface components {
             steps?: components["schemas"]["AutomationStep"][];
             trigger?: components["schemas"]["AutomationTrigger"];
             trigger_type?: components["schemas"]["AutomationTriggerType"];
+            /** @description The version these changes were made to. When the trigger or steps were saved since, nothing is changed and the answer is 409 AUTOMATION_CHANGED. Left out, the changes are saved in any case. */
+            version?: number;
         };
         /**
          * @example {

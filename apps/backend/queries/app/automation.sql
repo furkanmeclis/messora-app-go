@@ -21,7 +21,8 @@ UPDATE automations SET
     setup = coalesce(sqlc.narg(setup), setup),
     version = CASE WHEN sqlc.narg(program)::jsonb IS NOT NULL OR sqlc.narg(trigger)::jsonb IS NOT NULL THEN version + 1 ELSE version END,
     updated_at = now()
-WHERE id = @id
+-- base_version: only when nobody saved a newer flow meanwhile.
+WHERE id = @id AND version = coalesce(sqlc.narg(base_version)::int, version)
 RETURNING *;
 
 -- name: GetAutomation :one

@@ -439,5 +439,7 @@ const errors: Messages['errors'] = {
         'Scegli prima il tuo integratore İYS e inserisci le sue credenziali.',
     IYS_NOT_EXEMPT: 'Questa azienda non è esentata dall’obbligo İYS.',
     IYS_REPORT_STATE: 'Questa comunicazione İYS non può più essere modificata.',
+    AUTOMATION_CHANGED:
+        'Questa automazione è stata modificata da qualcun altro o in un’altra scheda mentre la modificava. Le sue modifiche non sono state salvate; ricarichi la pagina e le ripeta.',
 };
 export default errors;

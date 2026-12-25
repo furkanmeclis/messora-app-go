@@ -221,5 +221,7 @@ const library: Messages['library'] = {
     existsIn: '“{name}” è già nella libreria, nella cartella “{folder}”.',
     moveHere: 'Sposta qui',
     openFolder: 'Apri cartella',
+    noConnection:
+        'Nessuna connessione: il caricamento non è terminato. Controlli la connessione a Internet e riprovi.',
 };
 export default library;

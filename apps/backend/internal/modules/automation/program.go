@@ -479,6 +479,19 @@ func validField(key string) bool {
 	return fields[key]
 }
 
+// What a text to a customer may hold in {{…}}; anything else would reach
+// the customer as typed or as a gap (campaigns.FillText).
+var (
+	bracesRe      = regexp.MustCompile(`\{\{[^{}]*\}\}`)
+	placeholderRe = regexp.MustCompile(`^\{\{\s*(name|first_name|phone|email|var[1-5]|message|(attr|var|event):[A-Za-z0-9_ .-]+)\s*\}\}$`)
+)
+
+const errPlaceholder = "The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}."
+
+func unknownPlaceholder(text string) bool {
+	return slices.ContainsFunc(bracesRe.FindAllString(text, -1), func(m string) bool { return !placeholderRe.MatchString(m) })
+}
+
 func validateAction(s *Step, p string) error {
 	if !actionTypes[s.Type] {
 		return bad(p+".type", fmt.Sprintf("Unknown step %q.", s.Type))
@@ -504,6 +517,9 @@ func validateAction(s *Step, p string) error {
 	case "reply":
 		if strings.TrimSpace(s.Text) == "" || len([]rune(s.Text)) > maxTextLen {
 			return bad(p+".text", "Reply text is required (up to 4096 characters).")
+		}
+		if unknownPlaceholder(s.Text) {
+			return bad(p+".text", errPlaceholder)
 		}
 	case "send_template":
 		if s.Template == nil || s.Template.Name == "" || s.Template.Language == "" {
@@ -545,6 +561,9 @@ func validateAction(s *Step, p string) error {
 	case "send_email":
 		if !strings.Contains(s.To, "@") || len(s.To) > 254 || strings.TrimSpace(s.Subject) == "" || strings.TrimSpace(s.Body) == "" {
 			return bad(p, "E-mail needs a recipient, subject and body.")
+		}
+		if unknownPlaceholder(s.Subject + s.Body) {
+			return bad(p, errPlaceholder)
 		}
 	case "delay":
 		if s.Seconds < 1 || s.Seconds > MaxDelaySecs {

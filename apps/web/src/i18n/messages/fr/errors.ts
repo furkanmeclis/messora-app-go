@@ -459,5 +459,7 @@ const errors: Messages['errors'] = {
         'Choisissez d’abord votre intégrateur İYS et saisissez ses identifiants.',
     IYS_NOT_EXEMPT: 'Cette entreprise n’est pas exemptée de l’obligation İYS.',
     IYS_REPORT_STATE: 'Cette déclaration İYS ne peut plus être modifiée.',
+    AUTOMATION_CHANGED:
+        'Cette automatisation a été modifiée par quelqu’un d’autre ou dans un autre onglet pendant votre travail. Vos modifications n’ont pas été enregistrées ; rechargez la page et refaites-les.',
 };
 export default errors;

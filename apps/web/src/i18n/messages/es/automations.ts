@@ -26,6 +26,10 @@ const automations: Messages['automations'] = {
         readyMade: 'Automatizaciones listas para usar',
         readyMadeHint:
             'No tiene que empezar de cero: el Market ofrece automatizaciones listas para instalar y adaptar.',
+        turnOnTitle: '¿Activar «{name}»?',
+        turnOnBody:
+            'Empieza a funcionar enseguida y puede enviar mensajes a sus clientes.',
+        turnOn: 'Activar',
     },
     new: {
         title: 'Nueva automatización',
@@ -76,7 +80,7 @@ const automations: Messages['automations'] = {
     palette: {
         title: 'Pasos',
         hint: 'Haga clic para añadir tras el paso seleccionado o arrastre al flujo.',
-        add: 'Añadir {step}',
+        add: 'Añadir paso: {step}',
         addStep: 'Añadir paso',
         locked: 'Necesita la extensión {extension}',
         openMarket: 'Abrir en el Market',
@@ -684,6 +688,8 @@ const automations: Messages['automations'] = {
         paramPlaceholders: 'Esta opción no admite marcadores.',
         workingHours:
             'Elija al menos un día y escriba las horas como 09:00; el cierre debe ser posterior a la apertura.',
+        placeholder:
+            '{name} no se puede rellenar y llegaría mal al cliente. Elija un campo del menú «Insertar».',
     },
     extension: {
         event: 'Evento',
