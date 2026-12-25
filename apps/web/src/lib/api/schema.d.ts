@@ -18270,6 +18270,8 @@ export interface components {
             disclosure_mode: components['schemas']['AIDisclosureMode'];
             /** @enum {string} */
             status: 'active' | 'paused';
+            /** @description What the AI may look up while it answers: store (orders and products of the connected stores). */
+            lookups: string[];
             warnings: ('disclosure_off' | 'no_number')[];
             /** Format: date-time */
             created_at: string;
@@ -18299,6 +18301,8 @@ export interface components {
             disclosure_mode?: components['schemas']['AIDisclosureMode'];
             /** @enum {string} */
             status?: 'active' | 'paused';
+            /** @description What the AI may look up while it answers, e.g. store. An update without it keeps the stored value. */
+            lookups?: string[];
         };
         AIProfileResponse: {
             data: components['schemas']['AIProfile'];
@@ -18331,6 +18335,23 @@ export interface components {
                 [key: string]: string | null;
             };
         };
+        /** @description One lookup of an AI turn, without its arguments and answer. */
+        AILookupUse: {
+            /** @description The tool, e.g. find_orders. */
+            tool: string;
+            /** @description The group it belongs to, e.g. store. */
+            group: string;
+            /**
+             * @description refused: the customer may not have the data; invalid: the AI called the tool wrongly.
+             * @enum {string}
+             */
+            status: 'found' | 'not_found' | 'refused' | 'failed' | 'invalid';
+            /**
+             * Format: int64
+             * @description How many things were found.
+             */
+            count: number;
+        };
         AITestResult: {
             reply: components['schemas']['AIReply'] | null;
             /** @description The raw answer. */
@@ -18344,6 +18365,8 @@ export interface components {
             latency_ms: number;
             /** @description The full instructions sent to the AI (company prompt plus platform rules). */
             instructions: string;
+            /** @description What the AI looked up. The test console answers with sample data. */
+            lookups: components['schemas']['AILookupUse'][];
         };
         AITestResultResponse: {
             data: components['schemas']['AITestResult'];
@@ -20257,7 +20280,8 @@ export interface components {
             | 'profile_completed'
             | 'transferred'
             | 'ai_profile_changed'
-            | 'automation_refused';
+            | 'automation_refused'
+            | 'ai_lookup';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",

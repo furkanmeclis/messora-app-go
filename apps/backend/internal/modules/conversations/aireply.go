@@ -25,6 +25,9 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
+// detailLookupFailed is the handoff detail of a turn whose lookups failed.
+const detailLookupFailed = "lookup_failed"
+
 // TypeAIReply is the worker task of one AI turn (queue ai).
 const TypeAIReply = "ai:reply"
 
@@ -268,6 +271,7 @@ type turn struct {
 	request ai.Request
 	intent  string
 	usageID *uuid.UUID // the AI request of the reply
+	lookups []ai.LookupUse
 }
 
 // HandleAIReply runs the AI turn for customer message msgID (task
@@ -366,7 +370,11 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if !aiOwned {
 		purpose = ai.PurposeSuggest
 	}
-	res, gerr := s.ai.Generate(ctx, ai.Call{Purpose: purpose, ProfileID: &prof.ID, ConversationID: &c.ID, ContactID: &c.ContactID, Request: t.request})
+	// Whose data a lookup may read is decided here, never by the model.
+	res, uses, gerr := s.ai.GenerateWithLookups(ctx, ai.Call{Purpose: purpose, ProfileID: &prof.ID, ConversationID: &c.ID, ContactID: &c.ContactID, Request: t.request},
+		ai.Lookups{Groups: prof.Lookups, Scope: ai.LookupScope{ProfileID: prof.ID, ConversationID: &c.ID, ContactID: &c.ContactID,
+			Phone: t.contact.Phone(), Language: t.lang}})
+	t.lookups = uses
 	if gerr != nil {
 		kind := string(ai.KindOf(gerr))
 		if kind == "" {
@@ -403,6 +411,10 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		usageID = &res.UsageID
 	}
 	t.usageID = usageID
+	if ai.LookupsFailed(uses) {
+		// The AI could not read what it needed: it does not guess.
+		return s.fail(ctx, t, ReasonNoAnswer, detailLookupFailed)
+	}
 	if !aiOwned {
 		return s.draft(ctx, t, "suggestion", reply, usageID)
 	}
@@ -449,6 +461,9 @@ func (s *Service) fail(ctx context.Context, t *turn, reason Reason, detail strin
 		if err := q.SetConversationAIHandled(ctx, db.SetConversationAIHandledParams{ID: t.conv.ID, MessageID: &t.msgID}); err != nil {
 			return err
 		}
+		if err := recordLookups(ctx, tx, q, t); err != nil {
+			return err
+		}
 		if _, err := s.setAIStatus(ctx, tx, q, t.conv.ID, "error", detail); err != nil {
 			return err
 		}
@@ -488,6 +503,18 @@ func (s *Service) summarize(ctx context.Context, t *turn, reason Reason) Summary
 	return sum
 }
 
+// recordLookups puts the turn's lookups on the timeline: which tool, how it
+// ended and how much it found.
+func recordLookups(ctx context.Context, tx pgx.Tx, q *db.Queries, t *turn) error {
+	for _, u := range t.lookups {
+		if _, err := activity.Record(ctx, tx, q, t.conv.ID, activity.AILookup, activity.AI, activity.Data{"tool": u.Tool,
+			"group": u.Group, "status": string(u.Status), "count": u.Count}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // lockTurn locks the conversation and checks that the turn may still act:
 // the AI still owns it (or still drafts in it) and the message is not
 // handled yet. It claims the message. A turn that may not act clears the
@@ -497,7 +524,14 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 	if err != nil {
 		return c, false, err
 	}
-	if (c.AiHandledMessageID != nil && *c.AiHandledMessageID == t.msgID) ||
+	handled := c.AiHandledMessageID != nil && *c.AiHandledMessageID == t.msgID
+	if !handled {
+		// The AI read the data even when its answer is no longer needed.
+		if err := recordLookups(ctx, tx, q, t); err != nil {
+			return c, false, err
+		}
+	}
+	if handled ||
 		(needAI && c.OwnerType != string(OwnerAI)) || (!needAI && c.AiMode != string(ModeSuggest)) {
 		// Done already, or a person took over meanwhile.
 		if c.AiStatus == "thinking" {

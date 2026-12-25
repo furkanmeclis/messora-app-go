@@ -78,6 +78,9 @@ func openAIParams(req Request) responses.ResponseNewParams {
 		}
 		p.Tools = append(p.Tools, tool)
 	}
+	if req.NoToolCalls && len(req.Tools) > 0 {
+		p.ToolChoice = responses.ResponseNewParamsToolChoiceUnion{OfToolChoiceMode: openai.Opt(responses.ToolChoiceOptionsNone)}
+	}
 	if req.Output != nil {
 		f := responses.ResponseFormatTextConfigParamOfJSONSchema(schemaName(req.Output.Name), req.Output.Schema)
 		f.OfJSONSchema.Strict = openai.Bool(true)
