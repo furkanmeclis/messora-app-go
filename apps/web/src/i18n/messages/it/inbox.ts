@@ -187,6 +187,7 @@ const inbox: Messages['inbox'] = {
         placeholder: 'Scriva una risposta. Digiti / per le risposte rapide.',
         sendHint: 'Invia (Invio). Nuova riga: Maiusc+Invio',
         unfilled: '{field} non è compilato. Lo sostituisca prima di inviare.',
+        closed: 'Questa conversazione è chiusa. La risposta parte, ma la conversazione resta chiusa.',
         send: 'Invia',
         uploadFailed: 'Impossibile caricare il file.',
         optedOut:

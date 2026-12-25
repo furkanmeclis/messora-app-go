@@ -183,6 +183,7 @@ const inbox = {
         placeholder: 'Write a reply. Type / for quick replies.',
         sendHint: 'Send (Enter). New line: Shift+Enter',
         unfilled: '{field} is not filled in. Replace it before sending.',
+        closed: 'This conversation is closed. Your reply is sent, but the conversation stays closed.',
         send: 'Send',
         uploadFailed: 'The file could not be uploaded.',
         optedOut: 'This contact opted out; templates cannot be sent.',

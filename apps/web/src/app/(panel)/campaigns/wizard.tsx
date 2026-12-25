@@ -656,6 +656,9 @@ function Wizard({
         };
     }
 
+    // What the draft held when it was opened or last saved.
+    const [saved, setSaved] = useState(() => (savedId ? buildInput() : null));
+
     function showFailure(r: Failure) {
         const fe = r.fieldErrors ?? {};
         setErrors(fe);
@@ -679,13 +682,23 @@ function Wizard({
         }
         const input = buildInput();
         if (!input) return null;
-        const r = await guard(() => saveCampaignAction(savedId, input, idem));
+        const changes = savedId
+            ? changedFields(saved, input, [
+                  'template_name',
+                  'template_language',
+                  'template_params',
+              ])
+            : input;
+        const r = await guard(() =>
+            saveCampaignAction(savedId, changes as CampaignInput, idem),
+        );
         if (!r.ok) {
             if (!savedId) setIdem(newIdempotencyKey());
             showFailure(r);
             return null;
         }
         setClean(JSON.stringify(s));
+        setSaved(input);
         if (!savedId) {
             setSavedId(r.data.id);
             // Later saves edit this draft instead of creating another one.

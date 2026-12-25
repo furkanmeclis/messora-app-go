@@ -186,6 +186,7 @@ const inbox: Messages['inbox'] = {
         sendHint: 'Gönder (Enter). Yeni satır: Shift+Enter',
         unfilled:
             '{field} alanı doldurulmamış. Göndermeden önce yerine metin yazın.',
+        closed: 'Bu konuşma kapalı. Yanıtınız gider ama konuşma kapalı kalır.',
         send: 'Gönder',
         uploadFailed: 'Dosya yüklenemedi.',
         optedOut: 'Bu kişi abonelikten çıktı; şablon gönderilemez.',

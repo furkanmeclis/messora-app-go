@@ -15,6 +15,22 @@ const common: Messages['common'] = {
     skip: 'Vorerst überspringen',
     finish: 'Fertigstellen',
     continue: 'Weiter',
+    noAccess: {
+        title: 'Kein Zugriff auf diese Seite',
+        description:
+            'Ihre Rolle umfasst diese Seite nicht. Wenn Sie sie brauchen, wenden Sie sich an die Administration Ihres Arbeitsbereichs.',
+    },
+    guard: {
+        offline:
+            'Keine Verbindung, noch nicht gesendet. Ihre Eingaben bleiben erhalten und werden gesendet, sobald Sie wieder online sind.',
+        online: 'Wieder online, wird gesendet.',
+        title: 'Ihre Sitzung ist beendet',
+        body: 'Ihre letzte Aktion wurde nicht gespeichert, Ihre Eingaben stehen noch auf dieser Seite. Melden Sie sich in einem neuen Tab an und senden Sie sie danach hier erneut.',
+        signIn: 'In neuem Tab anmelden',
+        retry: 'Erneut senden',
+        discard: 'Verwerfen und verlassen',
+        notYet: 'Sie sind offenbar noch nicht mit demselben Konto angemeldet.',
+    },
     delete: 'Löschen',
     remove: 'Entfernen',
     edit: 'Bearbeiten',

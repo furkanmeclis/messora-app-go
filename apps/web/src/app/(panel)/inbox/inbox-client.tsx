@@ -2267,6 +2267,15 @@ function ReplyBox({
                         }}
                     />
                 )}
+                {c.status === 'closed' && c.window_open && (
+                    <p
+                        role="status"
+                        className="text-xs text-muted-foreground"
+                        data-testid="reply-closed"
+                    >
+                        {t('inbox.reply.closed')}
+                    </p>
+                )}
                 {!c.window_open ? (
                     <Alert data-testid="window-closed">
                         <Clock />

@@ -15,6 +15,22 @@ const common: Messages['common'] = {
     skip: 'Salta per ora',
     finish: 'Fine',
     continue: 'Continua',
+    noAccess: {
+        title: 'Non può aprire questa pagina',
+        description:
+            'Il Suo ruolo non comprende questa pagina. Se Le serve, si rivolga a un amministratore dello spazio di lavoro.',
+    },
+    guard: {
+        offline:
+            'Nessuna connessione, non ancora inviato. Quanto ha scritto resta qui e sarà inviato appena torna la connessione.',
+        online: 'Connessione ripristinata, invio in corso.',
+        title: 'La sessione è scaduta',
+        body: 'L’ultima azione non è stata salvata; quanto ha scritto è ancora in questa pagina. Acceda in una nuova scheda, poi torni qui e invii di nuovo.',
+        signIn: 'Accedi in una nuova scheda',
+        retry: 'Invia di nuovo',
+        discard: 'Rinuncia ed esci',
+        notYet: 'Non risulta ancora un accesso con lo stesso account.',
+    },
     delete: 'Elimina',
     remove: 'Rimuovi',
     edit: 'Modifica',

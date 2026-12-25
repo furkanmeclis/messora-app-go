@@ -15,6 +15,22 @@ const common: Messages['common'] = {
     skip: 'Omitir por ahora',
     finish: 'Finalizar',
     continue: 'Continuar',
+    noAccess: {
+        title: 'No tiene acceso a esta página',
+        description:
+            'Su rol no incluye esta página. Si la necesita, consulte a un administrador de su espacio de trabajo.',
+    },
+    guard: {
+        offline:
+            'Sin conexión, todavía no se ha enviado. Lo que ha escrito se conserva y se enviará al recuperar la conexión.',
+        online: 'Conexión recuperada, enviando.',
+        title: 'Su sesión ha terminado',
+        body: 'Su última acción no se guardó; lo que ha escrito sigue en esta página. Inicie sesión en una pestaña nueva y vuelva aquí para enviarlo de nuevo.',
+        signIn: 'Iniciar sesión en otra pestaña',
+        retry: 'Enviar de nuevo',
+        discard: 'Descartar y salir',
+        notYet: 'Parece que aún no ha iniciado sesión con la misma cuenta.',
+    },
     delete: 'Eliminar',
     remove: 'Quitar',
     edit: 'Editar',

@@ -188,6 +188,7 @@ const inbox: Messages['inbox'] = {
         sendHint: 'Senden (Enter). Neue Zeile: Umschalt+Enter',
         unfilled:
             '{field} ist nicht ausgefüllt. Ersetzen Sie es vor dem Senden.',
+        closed: 'Diese Konversation ist geschlossen. Ihre Antwort wird gesendet, die Konversation bleibt aber geschlossen.',
         send: 'Senden',
         uploadFailed: 'Die Datei konnte nicht hochgeladen werden.',
         optedOut:

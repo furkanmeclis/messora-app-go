@@ -13,6 +13,22 @@ const common = {
     skip: 'Skip for now',
     finish: 'Finish',
     continue: 'Continue',
+    noAccess: {
+        title: 'You may not open this page',
+        description:
+            'Your role does not include this page. If you need it, ask an administrator of your workspace.',
+    },
+    guard: {
+        offline:
+            'No connection, not sent yet. What you typed stays here and is sent once you are back online.',
+        online: 'Back online, sending.',
+        title: 'Your session has ended',
+        body: 'Your last action was not saved; what you typed is still on this page. Sign in in a new tab, then come back and send it again.',
+        signIn: 'Sign in in a new tab',
+        retry: 'Send again',
+        discard: 'Give up and leave',
+        notYet: 'You do not seem to be signed in with the same account yet.',
+    },
     delete: 'Delete',
     remove: 'Remove',
     edit: 'Edit',

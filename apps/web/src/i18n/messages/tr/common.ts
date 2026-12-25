@@ -15,6 +15,22 @@ const common: Messages['common'] = {
     skip: 'Şimdilik atla',
     finish: 'Bitir',
     continue: 'Devam et',
+    noAccess: {
+        title: 'Bu sayfa için yetkiniz yok',
+        description:
+            'Rolünüz bu sayfayı açmaya izin vermiyor. Gerekiyorsa çalışma alanınızın yöneticisinden yetki isteyin.',
+    },
+    guard: {
+        offline:
+            'Bağlantı yok, henüz gönderilmedi. Yazdıklarınız duruyor; bağlantı gelince gönderilir.',
+        online: 'Bağlantı geri geldi, gönderiliyor.',
+        title: 'Oturumunuz sona erdi',
+        body: 'Son işleminiz kaydedilmedi, yazdıklarınız bu sayfada duruyor. Yeni sekmede giriş yapın, sonra buraya dönüp yeniden gönderin.',
+        signIn: 'Yeni sekmede giriş yap',
+        retry: 'Yeniden gönder',
+        discard: 'Vazgeç ve çık',
+        notYet: 'Henüz aynı hesapla giriş yapılmamış görünüyor.',
+    },
     delete: 'Sil',
     remove: 'Kaldır',
     edit: 'Düzenle',

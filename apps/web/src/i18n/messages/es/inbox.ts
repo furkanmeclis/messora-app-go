@@ -188,6 +188,7 @@ const inbox: Messages['inbox'] = {
             'Escriba una respuesta. Escriba / para las respuestas rápidas.',
         sendHint: 'Enviar (Intro). Nueva línea: Mayús+Intro',
         unfilled: '{field} está sin rellenar. Sustitúyalo antes de enviar.',
+        closed: 'Esta conversación está cerrada. Su respuesta se envía, pero la conversación sigue cerrada.',
         send: 'Enviar',
         uploadFailed: 'No se ha podido subir el archivo.',
         optedOut:

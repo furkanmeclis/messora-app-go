@@ -189,6 +189,7 @@ const inbox: Messages['inbox'] = {
         placeholder: 'Écrivez une réponse. Tapez / pour les réponses rapides.',
         sendHint: 'Envoyer (Entrée). Nouvelle ligne : Maj+Entrée',
         unfilled: '{field} n’est pas rempli. Remplacez-le avant l’envoi.',
+        closed: 'Cette conversation est fermée. Votre réponse part, mais la conversation reste fermée.',
         send: 'Envoyer',
         uploadFailed: 'Le fichier n’a pas pu être importé.',
         optedOut:

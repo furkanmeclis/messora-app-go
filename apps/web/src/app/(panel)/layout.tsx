@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
+import { ActionGuard } from '@/components/action-guard';
 import { FocusKeeper, SkipLink } from '@/components/focus-keeper';
 import { Shortcuts } from '@/components/shortcuts';
 import { ContextMenuProvider } from '@/components/context-menu';
@@ -87,6 +88,7 @@ export default async function PanelLayout({
                 <ContextMenuProvider>
                     <SkipLink />
                     <FocusKeeper />
+                    <ActionGuard identity={identity} />
                     <SidebarProvider
                         // As the person left it (ui/sidebar.tsx keeps it).
                         defaultOpen={
