@@ -2224,7 +2224,9 @@ function ReplyBox({
             );
             if (notify(r)) {
                 key.current = newIdempotencyKey();
-                setText('');
+                // What was typed since then is the next message.
+                const now = textarea.current?.value ?? '';
+                if (now === text) setText('');
                 setFile(null);
                 setAsset(null);
                 caret.current = null;
