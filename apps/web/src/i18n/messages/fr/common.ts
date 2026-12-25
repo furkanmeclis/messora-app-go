@@ -23,6 +23,9 @@ const common: Messages['common'] = {
     guard: {
         offline:
             'Pas de connexion, pas encore envoyé. Votre saisie est conservée et partira dès le retour de la connexion.',
+        offlinePage:
+            'Pas de connexion. Votre saisie est conservée ; la page se mettra à jour au retour de la connexion.',
+        onlinePage: 'Connexion rétablie.',
         online: 'Connexion rétablie, envoi en cours.',
         title: 'Votre session a expiré',
         body: 'Votre dernière action n’a pas été enregistrée ; votre saisie est toujours sur cette page. Connectez-vous dans un nouvel onglet, puis revenez ici pour renvoyer.',

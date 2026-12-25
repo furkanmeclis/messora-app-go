@@ -20,10 +20,10 @@ export default async function EditCampaignPage({
     searchParams,
 }: {
     params: Promise<{ id: string }>;
-    searchParams: Promise<{ followup?: string }>;
+    searchParams: Promise<{ followup?: string; step?: string }>;
 }) {
     const { id } = await params;
-    const { followup } = await searchParams;
+    const { followup, step } = await searchParams;
     if (!UUID.test(id)) notFound();
     const me = await requirePermission('campaigns.create');
     let campaign: Campaign;
@@ -52,6 +52,7 @@ export default async function EditCampaignPage({
                 data={data}
                 campaign={campaign}
                 followUp={followup === '1'}
+                startAtReview={step === 'review'}
             />
         </>
     );

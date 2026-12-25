@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -72,6 +73,7 @@ func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, c db
 func input(body any) (Input, error) {
 	raw, _ := json.Marshal(body)
 	var b struct {
+		UnchangedSince   *time.Time         `json:"unchanged_since"`
 		Name             *string            `json:"name"`
 		PhoneNumberID    *uuid.UUID         `json:"phone_number_id"`
 		TemplateName     *string            `json:"template_name"`
@@ -92,7 +94,7 @@ func input(body any) (Input, error) {
 	if err := json.Unmarshal(raw, &b); err != nil {
 		return Input{}, apperr.Validation("", "Invalid campaign.")
 	}
-	return Input{Name: b.Name, PhoneNumberID: b.PhoneNumberID, TemplateName: b.TemplateName, TemplateLanguage: b.TemplateLanguage,
+	return Input{UnchangedSince: b.UnchangedSince, Name: b.Name, PhoneNumberID: b.PhoneNumberID, TemplateName: b.TemplateName, TemplateLanguage: b.TemplateLanguage,
 		Params: b.TemplateParams, Audience: b.Audience, WindowSize: b.WindowSize, OfferID: b.OfferID, ClearOffer: b.ClearOffer,
 		Priority: b.Priority, MaxMPS: b.MaxMPS, ClearMaxMPS: b.ClearMaxMPS, ReactionMap: b.ReactionMap,
 		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours}, nil
@@ -214,7 +216,7 @@ func (h *Handler) StartCampaign(w http.ResponseWriter, r *http.Request, id api.C
 			return
 		}
 	}
-	c, err := h.svc.Start(r.Context(), id, req.ScheduledAt, actor(r))
+	c, err := h.svc.Start(r.Context(), id, StartOptions{At: req.ScheduledAt, UnchangedSince: req.UnchangedSince}, actor(r))
 	h.write(w, r, http.StatusOK, c, err)
 }
 

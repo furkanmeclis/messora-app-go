@@ -5680,6 +5680,12 @@ paths:
               additionalProperties: false
               properties:
                 scheduled_at: { type: string, format: date-time }
+                unchanged_since:
+                  type: string
+                  format: date-time
+                  description: >-
+                    The campaign's `updated_at` as the caller saw it. If the campaign changed
+                    since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
             example: { "scheduled_at": "2026-11-26T07:00:00Z" }
       responses:
         "200":
@@ -25443,6 +25449,12 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        unchanged_since:
+          type: string
+          format: date-time
+          description: >-
+            The campaign's `updated_at` as the caller saw it. If the campaign changed
+            since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
         name: { type: string, minLength: 1, maxLength: 120 }
         phone_number_id: { type: string, format: uuid }
         template_name: { type: string, minLength: 1, maxLength: 512 }

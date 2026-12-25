@@ -184,6 +184,8 @@ const inbox: Messages['inbox'] = {
             'Müşteri son 24 saat içinde yazmadı. Bunun yerine onaylı bir şablon gönderin; müşteri yanıt verdikten sonra serbest metinli mesaj gönderebilirsiniz.',
         label: 'Yanıt',
         attach: 'Dosya ekle',
+        tooLong:
+            'Metin çok uzun: WhatsApp en fazla {max} karakter kabul eder, fazlası eklenmedi.',
         captionPlaceholder: 'Açıklama ekleyin (isteğe bağlı)…',
         placeholder: 'Yanıtınızı yazın. Hazır yanıtlar için / yazın.',
         sendHint: 'Gönder (Enter). Yeni satır: Shift+Enter',

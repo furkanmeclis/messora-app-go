@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { useConfirm } from '@/components/confirm';
 import { Paperclip, Pencil, Plus, Trash2, X, Zap } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
@@ -82,6 +83,7 @@ export function QuickRepliesManager({
     // The reply a dialog shows stays set while the dialog animates out.
     const [editFor, setEditFor] = useState<QuickReply | null>(null);
     const [editing, setEditing] = useState(false);
+    const ask = useConfirm();
     const [form, setForm] = useState<QuickReplyForm>(EMPTY);
     // What the form was opened with: only what differs is saved.
     const [opened, setOpened] = useState<QuickReplyForm>(EMPTY);
@@ -303,7 +305,22 @@ export function QuickRepliesManager({
                 }
             />
 
-            <Sheet modal open={editing} onOpenChange={setEditing}>
+            <Sheet
+                modal
+                open={editing}
+                onOpenChange={(o) => {
+                    if (o || JSON.stringify(form) === JSON.stringify(opened)) {
+                        setEditing(o);
+                        return;
+                    }
+                    void ask({
+                        title: t('settingsNav.unsavedTitle'),
+                        description: t('settingsNav.unsavedBody'),
+                        confirmLabel: t('settingsNav.leave'),
+                        destructive: true,
+                    }).then((yes) => yes && setEditing(false));
+                }}
+            >
                 <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
                     <SheetHeader className="border-b pr-12">
                         <SheetTitle className="text-lg font-semibold">

@@ -19200,6 +19200,11 @@ components:
           type: string
         template_params:
           $ref: '#/components/schemas/CampaignParams'
+        unchanged_since:
+          description: The campaign's `updated_at` as the caller saw it. If the campaign
+            changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+          format: date-time
+          type: string
         window_size:
           maximum: 10000
           minimum: 0
@@ -21759,6 +21764,12 @@ paths:
               additionalProperties: false
               properties:
                 scheduled_at:
+                  format: date-time
+                  type: string
+                unchanged_since:
+                  description: The campaign's `updated_at` as the caller saw it. If
+                    the campaign changed since, nothing happens and the answer is
+                    409 CAMPAIGN_CHANGED.
                   format: date-time
                   type: string
               type: object

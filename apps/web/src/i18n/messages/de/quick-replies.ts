@@ -31,6 +31,7 @@ const quickReplies: Messages['quickReplies'] = {
     deleted: 'Schnellantwort gelöscht.',
     readOnly: 'Nur Inhaber, Admins und Manager können Schnellantworten ändern.',
     pickerLabel: 'Schnellantworten',
+    manage: 'Schnellantworten bearbeiten',
     pickerNone: 'Keine Schnellantwort beginnt mit "/{query}".',
     pickerManage: 'Schnellantworten verwalten',
     truncated:

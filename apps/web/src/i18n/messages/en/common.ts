@@ -21,6 +21,9 @@ const common = {
     guard: {
         offline:
             'No connection, not sent yet. What you typed stays here and is sent once you are back online.',
+        offlinePage:
+            'No connection. What you typed stays; the page updates once you are back online.',
+        onlinePage: 'Back online.',
         online: 'Back online, sending.',
         title: 'Your session has ended',
         body: 'Your last action was not saved; what you typed is still on this page. Sign in in a new tab, then come back and send it again.',

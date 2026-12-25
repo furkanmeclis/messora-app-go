@@ -6,6 +6,7 @@ const search: Messages['search'] = {
     notFound: 'Kayıt bulunamadı. Silinmiş olabilir ya da görme yetkiniz yok.',
     sections: {
         recent: 'Son aramalar',
+        best: 'En iyi eşleşme',
         contacts: 'Kişiler',
         conversations: 'Konuşmalar',
         messages: 'Mesajlar',
@@ -57,6 +58,7 @@ const search: Messages['search'] = {
         language: 'dil lisan language',
         logout: 'çıkış oturumu kapat logout sign out',
         settingsPages: {
+            'quick-replies': 'hazır cevap hızlı cevap kayıtlı mesaj kısayol',
             privacy:
                 'kvkk gdpr kişisel veri talebi dışa aktarım aktar indir anonimleştir anonimleştirme verilerimi sil silme gizlilik',
             referrals:

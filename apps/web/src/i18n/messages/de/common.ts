@@ -23,6 +23,9 @@ const common: Messages['common'] = {
     guard: {
         offline:
             'Keine Verbindung, noch nicht gesendet. Ihre Eingaben bleiben erhalten und werden gesendet, sobald Sie wieder online sind.',
+        offlinePage:
+            'Keine Verbindung. Ihre Eingaben bleiben erhalten; die Seite wird aktualisiert, sobald Sie wieder online sind.',
+        onlinePage: 'Wieder online.',
         online: 'Wieder online, wird gesendet.',
         title: 'Ihre Sitzung ist beendet',
         body: 'Ihre letzte Aktion wurde nicht gespeichert, Ihre Eingaben stehen noch auf dieser Seite. Melden Sie sich in einem neuen Tab an und senden Sie sie danach hier erneut.',

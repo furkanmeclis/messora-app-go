@@ -186,6 +186,8 @@ const inbox: Messages['inbox'] = {
             'Il cliente non ha scritto nelle ultime 24 ore. Invii invece un modello approvato; i messaggi liberi tornano possibili dopo la sua risposta.',
         label: 'Risposta',
         attach: 'Allega un file',
+        tooLong:
+            'Il testo è troppo lungo: WhatsApp accetta al massimo {max} caratteri, il resto non è stato aggiunto.',
         captionPlaceholder: 'Aggiungi una didascalia (facoltativa)…',
         placeholder: 'Scriva una risposta. Digiti / per le risposte rapide.',
         sendHint: 'Invia (Invio). Nuova riga: Maiusc+Invio',

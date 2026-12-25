@@ -182,6 +182,8 @@ const inbox = {
             'The customer has not written in the last 24 hours. Send an approved template instead; free-form messages are possible again after they reply.',
         label: 'Reply',
         attach: 'Attach a file',
+        tooLong:
+            'The text is too long: WhatsApp takes at most {max} characters, the rest was not added.',
         captionPlaceholder: 'Add a caption (optional)…',
         placeholder: 'Write a reply. Type / for quick replies.',
         sendHint: 'Send (Enter). New line: Shift+Enter',

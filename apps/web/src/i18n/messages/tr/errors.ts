@@ -15,6 +15,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Çok fazla başarısız deneme. Daha sonra tekrar deneyin.',
     API_KEY_INVALID: 'API anahtarı geçersiz.',
     CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
+    CAMPAIGN_CHANGED:
+        'Siz bakarken başka biri bu kampanyayı değiştirdi. Sayfayı yenileyip yeni halini kontrol edin; hiçbir şey gönderilmedi.',
     CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
     CAPTCHA_FAILED: 'İnsan olduğunuzu doğrulayamadık. Lütfen tekrar deneyin.',
     CHANNEL_FORBIDDEN: 'Bu kanalı kullanamazsınız.',

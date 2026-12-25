@@ -376,6 +376,9 @@ const campaigns: Messages['campaigns'] = {
             chooseDateTime: 'Choisissez une date et une heure.',
             futureTime: 'Choisissez une heure dans le futur.',
         },
+        saveChanges: 'Enregistrer les modifications',
+        savedScheduled:
+            'Enregistré. La campagne reste programmée et partira le {date}.',
         draftSaved: 'Brouillon enregistré.',
         noPhoneNumber: 'Aucun numéro connecté',
         notSaved: 'La campagne n’a pas été enregistrée',

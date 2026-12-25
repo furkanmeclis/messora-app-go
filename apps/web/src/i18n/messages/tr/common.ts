@@ -23,6 +23,9 @@ const common: Messages['common'] = {
     guard: {
         offline:
             'Bağlantı yok, henüz gönderilmedi. Yazdıklarınız duruyor; bağlantı gelince gönderilir.',
+        offlinePage:
+            'Bağlantı yok. Yazdıklarınız duruyor; bağlantı gelince sayfa güncellenir.',
+        onlinePage: 'Bağlantı geri geldi.',
         online: 'Bağlantı geri geldi, gönderiliyor.',
         title: 'Oturumunuz sona erdi',
         body: 'Son işleminiz kaydedilmedi, yazdıklarınız bu sayfada duruyor. Yeni sekmede giriş yapın, sonra buraya dönüp yeniden gönderin.',

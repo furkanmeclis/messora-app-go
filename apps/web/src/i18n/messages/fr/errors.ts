@@ -19,6 +19,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Trop de tentatives échouées. Réessayez plus tard.',
     API_KEY_INVALID: 'La clé API n’est pas valide.',
     CAMPAIGN_ACTIVE: 'La campagne est en cours. Mettez-la d’abord en pause.',
+    CAMPAIGN_CHANGED:
+        'Quelqu’un d’autre a modifié cette campagne pendant que vous la consultiez. Rechargez la page et vérifiez-la ; rien n’a été envoyé.',
     CAMPAIGN_STARTED: 'La campagne a déjà démarré.',
     CAPTCHA_FAILED:
         'Impossible de vérifier que vous êtes un humain. Veuillez réessayer.',

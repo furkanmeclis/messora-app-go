@@ -356,6 +356,8 @@ type Props = {
      * template is the one they were already sent, so it is not chosen.
      */
     followUp?: boolean;
+    /** Opens at the last step, to choose when it starts. */
+    startAtReview?: boolean;
 };
 
 function Wizard({
@@ -366,6 +368,7 @@ function Wizard({
     initialOffer,
     initialAudience,
     followUp = false,
+    startAtReview = false,
 }: Props) {
     const t = useT();
     const locale = useLocale();
@@ -390,8 +393,11 @@ function Wizard({
     /** What is stored (or was opened): leaving with other values asks. */
     const [clean, setClean] = useState(() => JSON.stringify(s));
     useUnsaved(JSON.stringify(s) !== clean);
-    const [step, setStep] = useState(0);
+    const [step, setStep] = useState(startAtReview ? STEPS.length - 1 : 0);
     const [savedId, setSavedId] = useState<string | null>(campaign?.id ?? null);
+    /** The state this page shows: a colleague's newer one is not started. */
+    const [seen, setSeen] = useState(campaign?.updated_at);
+    const scheduled = campaign?.status === 'scheduled';
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<Failure | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
@@ -678,7 +684,9 @@ function Wizard({
     }
 
     /** Saves and returns the campaign id, or null after showing errors. */
-    async function save(): Promise<string | null> {
+    async function save(
+        toStart = false,
+    ): Promise<{ id: string; seen?: string } | null> {
         for (let i = 0; i < STEPS.length; i++) {
             const e = validateStep(i);
             if (Object.keys(e).length > 0) {
@@ -699,10 +707,19 @@ function Wizard({
         // Only the start time changed: the start call carries it.
         if (savedId && Object.keys(changes).length === 0) {
             setClean(JSON.stringify(s));
-            return savedId;
+            return { id: savedId, seen };
         }
         const r = await guard(() =>
-            saveCampaignAction(savedId, changes as CampaignInput, idem),
+            saveCampaignAction(
+                savedId,
+                {
+                    ...changes,
+                    ...(savedId && toStart && seen
+                        ? { unchanged_since: seen }
+                        : {}),
+                } as CampaignInput,
+                idem,
+            ),
         );
         if (!r.ok) {
             if (!savedId) setIdem(newIdempotencyKey());
@@ -711,6 +728,7 @@ function Wizard({
         }
         setClean(JSON.stringify(s));
         setSaved(input);
+        setSeen(r.data.updated_at);
         if (!savedId) {
             setSavedId(r.data.id);
             // Later saves edit this draft instead of creating another one.
@@ -720,28 +738,39 @@ function Wizard({
                 `/campaigns/${r.data.id}/edit`,
             );
         }
-        return r.data.id;
+        return { id: r.data.id, seen: r.data.updated_at };
     }
 
     const saveDraft = () =>
         startTransition(async () => {
             setFailure(null);
-            const id = await save();
-            if (id) {
-                toast.success(t('campaigns.wizard.draftSaved'));
-                router.push(`/campaigns/${id}`);
+            const done = await save();
+            if (done) {
+                toast.success(
+                    scheduled && campaign?.scheduled_at
+                        ? t('campaigns.wizard.savedScheduled', {
+                              date: formatInZone(
+                                  new Date(campaign.scheduled_at),
+                                  data.timezone,
+                                  intlLocale(locale),
+                              ),
+                          })
+                        : t('campaigns.wizard.draftSaved'),
+                );
+                router.push(`/campaigns/${done.id}`);
             }
         });
 
     const start = () =>
         startTransition(async () => {
             setFailure(null);
-            const id = await save();
-            if (!id) {
+            const done = await save(true);
+            if (!done) {
                 // The reason is on the page behind the dialog.
                 setConfirmOpen(false);
                 return;
             }
+            const { id } = done;
             const at =
                 s.when === 'schedule'
                     ? zonedToUtc(s.scheduledAt, data.timezone)
@@ -751,6 +780,7 @@ function Wizard({
                     id,
                     at ? at.toISOString() : null,
                     newIdempotencyKey(),
+                    done.seen,
                 ),
             );
             setConfirmOpen(false);
@@ -910,6 +940,17 @@ function Wizard({
                                 >
                                     {t('campaigns.wizard.openChannels')}
                                 </Link>
+                            )}
+                            {failure.code === 'CAMPAIGN_CHANGED' && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2"
+                                    onClick={() => window.location.reload()}
+                                >
+                                    {t('common.updated.reload')}
+                                </Button>
                             )}
                         </AlertDescription>
                     </Alert>
@@ -1771,7 +1812,11 @@ function Wizard({
                                 disabled={pending}
                             >
                                 {pending && <Spinner />}{' '}
-                                {t('campaigns.wizard.saveDraft')}
+                                {t(
+                                    scheduled
+                                        ? 'campaigns.wizard.saveChanges'
+                                        : 'campaigns.wizard.saveDraft',
+                                )}
                             </Button>
                             {data.canStart && (
                                 <Button
@@ -1780,7 +1825,19 @@ function Wizard({
                                     onClick={() => {
                                         const e = validateStep(4);
                                         setErrors(e);
-                                        if (Object.keys(e).length > 0) return;
+                                        if (Object.keys(e).length > 0) {
+                                            // It may be above the visible part.
+                                            requestAnimationFrame(() =>
+                                                document
+                                                    .querySelector(
+                                                        '[id^="cw-"][role="alert"]',
+                                                    )
+                                                    ?.scrollIntoView({
+                                                        block: 'center',
+                                                    }),
+                                            );
+                                            return;
+                                        }
                                         setConfirmOpen(true);
                                     }}
                                 >

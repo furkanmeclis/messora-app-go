@@ -31,6 +31,7 @@ const quickReplies: Messages['quickReplies'] = {
     readOnly:
         'Hazır yanıtları yalnızca sahipler, yöneticiler ve müdürler değiştirebilir.',
     pickerLabel: 'Hazır yanıtlar',
+    manage: 'Hazır yanıtları düzenle',
     pickerNone: '"/{query}" ile başlayan hazır yanıt yok.',
     pickerManage: 'Hazır yanıtları yönet',
     truncated: 'Yanıt dosyayla gönderildiği için 1024 karaktere kısaltıldı.',
