@@ -260,9 +260,9 @@ test('invitee joins as an agent and sees only what the role allows', async ({
     await expect(nav.getByRole('link', { name: 'Overview' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Users' })).toHaveCount(0);
     await expect(nav.getByRole('link', { name: 'API keys' })).toHaveCount(0);
-    // Direct navigation is refused too.
+    // Direct navigation is refused too, and says so.
     await page.goto('/users');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/no-access$/);
     noErrors();
     await context.close();
 });

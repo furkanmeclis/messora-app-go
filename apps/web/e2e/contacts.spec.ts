@@ -170,7 +170,8 @@ test('the contact is edited, tagged, noted and opted out', async () => {
         page.getByTestId('consent-event').filter({ hasText: 'Asked by phone' }),
     ).toContainText('Opted out');
 
-    await changeConsent('Both', 'Opted in');
+    // Turning a refusal round needs a reason.
+    await changeConsent('Both', 'Opted in', 'Agreed in the shop');
     await expect(page.getByTestId('consent-marketing')).toHaveAttribute(
         'data-status',
         'opted_in',
@@ -406,14 +407,20 @@ test('recording consent in bulk needs a reason and keeps refusals', async () => 
     await page.keyboard.press('Escape');
     await expect(page.getByText('3 selected').first()).toBeVisible();
     await page.getByRole('button', { name: 'More' }).click();
-    await page.getByRole('menuitem', { name: 'Record marketing consent' }).click();
+    await page
+        .getByRole('menuitem', { name: 'Record marketing consent' })
+        .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Record marketing consent' }).click();
+    await dialog
+        .getByRole('button', { name: 'Record marketing consent' })
+        .click();
     await expect(dialog.getByRole('alert')).toBeVisible();
     await dialog
         .getByLabel('How did they give permission?')
         .fill('Signed the form');
-    await dialog.getByRole('button', { name: 'Record marketing consent' }).click();
+    await dialog
+        .getByRole('button', { name: 'Record marketing consent' })
+        .click();
     await expect(
         page.getByText('1 contact had refused marketing messages'),
     ).toBeVisible();

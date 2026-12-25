@@ -5,7 +5,7 @@ let opened: { id: string; from: Element } | null = null;
  * Goes where the answer is written: the reply box, or with a closed window
  * the template choice; without either, the messages.
  */
-function goToReply() {
+export function goToReply() {
     const thread = document.getElementById('conversation-thread');
     (
         thread?.querySelector<HTMLElement>('[data-shortcut="r"]') ??

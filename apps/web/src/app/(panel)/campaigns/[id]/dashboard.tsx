@@ -283,7 +283,13 @@ export function CampaignDashboard({
                 </CardHeader>
                 <CardContent className="space-y-6">
                     {notStarted ? (
-                        <PlannedMessage campaign={c} template={template} />
+                        <>
+                            <EngineSummary
+                                campaign={c}
+                                canChange={perms.start}
+                            />
+                            <PlannedMessage campaign={c} template={template} />
+                        </>
                     ) : (
                         <>
                             <EngineSummary

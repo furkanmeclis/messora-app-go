@@ -18,6 +18,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { goToReply } from './enter-thread';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
@@ -220,7 +221,11 @@ export function TemplateComposer({
                                                 shape,
                                             ),
                                         },
-                                        () => choose(''),
+                                        () => {
+                                            choose('');
+                                            // Once the panel is gone.
+                                            setTimeout(goToReply, 50);
+                                        },
                                     );
                                 }}
                             >
