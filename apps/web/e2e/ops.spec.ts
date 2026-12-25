@@ -82,8 +82,8 @@ function escalation(
                    SELECT '${pn}', id, 'inbound', 'wamid.ops-${TAG}-${phone.slice(-2)}', 'text', 'Bir insanla görüşmek istiyorum',
                           'received', 'webhook' FROM c RETURNING id, contact_id, occurred_at),
              v AS (INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at,
-                                              unread_count, owner_type)
-                   SELECT contact_id, '${pn}', id, occurred_at, occurred_at, 1, 'human' FROM m RETURNING id)
+                                              unread_count, owner_type, waiting_since)
+                   SELECT contact_id, '${pn}', id, occurred_at, occurred_at, 1, 'human', occurred_at FROM m RETURNING id)
         SELECT id FROM v;`);
     // A statement does not see rows its own CTEs insert: a second one links
     // the pending escalation.
