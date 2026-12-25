@@ -6165,6 +6165,14 @@ components:
             - opt_in
             - delete
           type: string
+        category:
+          description: 'For opt_in and opt_out: the messages the consent is for; all
+            when left out.'
+          enum:
+            - marketing
+            - service
+            - all
+          type: string
         exclude_ids:
           items:
             format: uuid
@@ -6221,6 +6229,23 @@ components:
           description: Contacts selected.
           format: int64
           type: integer
+        skipped_contacts:
+          description: 'opt_in only: those contacts by name, at most 100 (needs contacts.read).'
+          items:
+            properties:
+              id:
+                format: uuid
+                type: string
+              name:
+                description: Saved name, WhatsApp profile name or phone number; may
+                  be empty.
+                type: string
+            required:
+              - id
+              - name
+            type: object
+          maxItems: 100
+          type: array
         skipped_opted_out:
           description: 'opt_in only: contacts left as they are because they refused
             messages.'
@@ -6479,6 +6504,9 @@ components:
             - string
             - "null"
         has_error_report:
+          type: boolean
+        has_skipped_report:
+          description: Skipped rows can be downloaded with their reasons.
           type: boolean
         headers:
           items:
@@ -22406,9 +22434,12 @@ paths:
           schema:
             format: uuid
             type: string
-        - description: 'A file to read in a spreadsheet: column headers in this language
-            and, for CSV, a byte order mark. Without it the headers are the technical
-            field names. The import recognises either.'
+        - description: 'A file for people: headers and values in this language, dates
+            in the member''s time zone (date cells in a workbook), and further columns
+            for the source, the groups and every custom field. CSV has a byte order
+            mark and, except in English, semicolons between the cells. Without it
+            the file has the technical field names and values. The import recognises
+            the headers of either.'
           in: query
           name: lang
           schema:

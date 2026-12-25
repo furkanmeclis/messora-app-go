@@ -119,6 +119,10 @@ const consent: Messages['consent'] = {
             'Un cliente che ha interrotto il marketing in WhatsApp, o un numero a cui Meta non riesce a recapitare, resta bloccato qualunque cosa si scelga qui.',
         save: 'Salva',
         saved: 'Consenso aggiornato.',
+        permission: 'Come ha dato il permesso?',
+        permissionPlaceholder: 'ad es. Ha chiesto le offerte in negozio',
+        permissionRequired:
+            'Questa persona aveva rifiutato i messaggi. Scriva come ha dato ora il permesso.',
     },
     history: {
         title: 'Storico dei consensi',

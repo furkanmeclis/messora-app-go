@@ -50,6 +50,8 @@ const contacts: Messages['contacts'] = {
         phoneHint:
             'Comme vous le composez dans votre pays (06…) ou avec l’indicatif (+33…).',
         submit: 'Ajouter le contact',
+        exists: 'Ce numéro est déjà enregistré : {name}.',
+        openExisting: 'Ouvrir le contact',
     },
     table: {
         empty: 'Aucun contact pour le moment',
@@ -80,8 +82,8 @@ const contacts: Messages['contacts'] = {
         addToGroup: 'Ajouter au groupe',
         removeFromGroup: 'Retirer du groupe',
         group: 'Groupe',
-        optOut: 'Désinscrire',
-        optIn: 'Abonner',
+        optOut: 'Désinscrire de tous les messages',
+        optIn: 'Enregistrer l’accord marketing',
         delete: 'Supprimer',
         more: 'Plus',
         apply: 'Appliquer',
@@ -89,16 +91,18 @@ const contacts: Messages['contacts'] = {
         deleteBody:
             'Leurs conversations, messages et notes sont également supprimés. Cette action est irréversible.',
         optOutTitle:
-            'Désinscrire {formatted} contact ?|Désinscrire {formatted} contacts ?',
+            'Désinscrire {formatted} contact de tous les messages ?|Désinscrire {formatted} contacts de tous les messages ?',
         optOutBody:
-            'Ils ne recevront plus de campagnes ni de messages automatiques. Chaque modification est enregistrée comme un événement de consentement.',
+            'Les messages marketing et de service s’arrêtent : plus de campagnes ni de messages automatiques. Chaque modification est conservée dans l’historique des consentements.',
         tagged: '{count} contact étiqueté {tag}.|{count} contacts étiquetés {tag}.',
         untagged:
             '{tag} retiré de {count} contact.|{tag} retiré de {count} contacts.',
         removedFromGroup:
             '{count} contact retiré de {group}.|{count} contacts retirés de {group}.',
-        optedOut: '{count} contact désinscrit.|{count} contacts désinscrits.',
-        optedIn: '{count} contact abonné.|{count} contacts abonnés.',
+        optedOut:
+            '{count} contact désinscrit de tous les messages.|{count} contacts désinscrits de tous les messages.',
+        optedIn:
+            'Accord marketing enregistré pour {count} contact.|Accord marketing enregistré pour {count} contacts.',
         deleted: '{count} contact supprimé.|{count} contacts supprimés.',
         open: 'Ouvrir',
         lastMessage: 'Dernier message',
@@ -109,15 +113,21 @@ const contacts: Messages['contacts'] = {
         alreadyTagged:
             '{count} contact l’avait déjà.|{count} contacts l’avaient déjà.',
         keptRefusal:
-            '{count} contact avait refusé les messages et reste inchangé.|{count} contacts avaient refusé les messages et restent inchangés.',
+            '{count} contact avait refusé les messages marketing et reste inchangé.|{count} contacts avaient refusé les messages marketing et restent inchangés.',
         optInTitle:
-            'Abonner {formatted} contact ?|Abonner {formatted} contacts ?',
+            'Enregistrer l’accord marketing de {formatted} contact ?|Enregistrer l’accord marketing de {formatted} contacts ?',
         optInBody:
-            'N’abonnez que les personnes qui vous ont donné leur accord. Celles qui ont refusé les messages restent désinscrites.',
+            'Ne choisissez que les personnes qui vous ont donné leur accord. Celles qui ont refusé les messages marketing restent inchangées, et le consentement service ne change pas.',
         optInReason: 'Comment ont-ils donné leur accord ?',
         optInPlaceholder: 'p. ex. Ont coché la case du formulaire de commande',
         optInReasonMissing:
             'Indiquez comment ces personnes ont donné leur accord.',
+        keptTitle: 'Personnes laissées inchangées',
+        keptHint:
+            'Si quelqu’un a changé d’avis, modifiez son consentement sur sa propre page, avec la raison.',
+        keptMore:
+            'et {formatted} autre personne|et {formatted} autres personnes',
+        mergeTwo: 'Sélectionnez exactement deux contacts à fusionner',
     },
     tagsInput: {
         chosen: 'Étiquettes choisies',
@@ -215,6 +225,8 @@ const contacts: Messages['contacts'] = {
         variables: 'Variables',
         variablesHint:
             'Vos informations sur la personne, p. ex. la date d’un rendez-vous. Dans une campagne, elles remplissent les espaces réservés du modèle, comme {{1}}.',
+        phoneTakenBy:
+            '{name} a ce numéro. S’il s’agit de la même personne, utilisez « Fusionner avec un autre contact ».',
     },
     groups: {
         metaTitle: 'Groupes de contacts',
@@ -277,6 +289,12 @@ const contacts: Messages['contacts'] = {
         mergeOffer:
             'L’étiquette {into} existe déjà. Vous pouvez y transférer le {formatted} contact de {name} ; {name} est alors supprimée, et les segments et automatisations utilisent {into}. Cette action est irréversible.|L’étiquette {into} existe déjà. Vous pouvez y transférer les {formatted} contacts de {name} ; {name} est alors supprimée, et les segments et automatisations utilisent {into}. Cette action est irréversible.',
         merge: 'Fusionner avec {name}',
+        mergeWith: 'Fusionner avec une autre étiquette',
+        mergePick: 'Étiquette à conserver',
+        mergeHint: 'Les contacts de {name} reçoivent l’étiquette choisie.',
+        mergeResult:
+            '{formatted} contact de {name} reçoit l’étiquette {into}. {name} est supprimée ; les segments et automatisations utilisent {into}. Cette action est irréversible.|{formatted} contacts de {name} reçoivent l’étiquette {into}. {name} est supprimée ; les segments et automatisations utilisent {into}. Cette action est irréversible.',
+        exists: 'L’étiquette « {name} » existe déjà ; vous pouvez l’utiliser.',
     },
     segments: {
         metaTitle: 'Segment',
@@ -298,11 +316,11 @@ const contacts: Messages['contacts'] = {
         matchNow:
             '{formatted} contact correspond actuellement.|{formatted} contacts correspondent actuellement.',
         formLabel: 'Segment',
-        field: 'Champ',
+        field: 'Champ de la règle {n}',
         condition: 'Condition sur {field}',
         negated: 'inversée',
         negatedHint: 'Cette règle est inversée',
-        removeRule: 'Retirer la règle',
+        removeRule: 'Retirer la règle {n}',
         deletedGroup: 'Groupe supprimé',
         days: 'Nombre de jours',
         date: 'Date',
@@ -403,8 +421,10 @@ const contacts: Messages['contacts'] = {
                 not_in_group: 'ne fait pas partie de',
             },
             consent: {
-                allowed: 'peut recevoir des messages',
-                not_allowed: 'ne doit pas recevoir de messages',
+                allowed:
+                    'peut recevoir des messages (consentement inconnu compris)',
+                not_allowed:
+                    'ne doit pas recevoir de messages (refus ou injoignable)',
                 eq: 'le statut est',
                 neq: 'le statut n’est pas',
                 in: 'le statut est l’un de',
@@ -422,6 +442,8 @@ const contacts: Messages['contacts'] = {
             value: 'Saisissez une valeur.',
             tooLong: '{max} caractères au maximum.',
         },
+        rule: 'Règle {n}',
+        matchCount: '{formatted} contact|{formatted} contacts',
     },
     imports: {
         title: 'Importer des contacts',
@@ -531,7 +553,7 @@ const contacts: Messages['contacts'] = {
         finishedNothing: 'Aucun contact n’a été importé',
         added: 'Contacts ajoutés par cet import',
         skippedHint:
-            'Lignes ignorées : ces contacts existaient déjà et sont restés inchangés.',
+            'Les lignes dont le numéro est déjà enregistré ou figure plus haut dans le fichier sont ignorées. Les contacts enregistrés sont restés inchangés.',
         whyFailed: 'Pourquoi des lignes ont échoué',
         check: {
             running: 'Vérification du fichier…',
@@ -541,7 +563,18 @@ const contacts: Messages['contacts'] = {
             faulty: '{formatted} ligne erronée|{formatted} lignes erronées',
             line: 'Ligne {line} : {reason}',
             more: 'et {formatted} autre ligne|et {formatted} autres lignes',
+            existingRows: 'Déjà enregistrés',
+            repeatedRows: 'En double dans le fichier',
+            different:
+                '{formatted} avec un autre nom|{formatted} avec un autre nom',
+            otherName: 'Autre nom',
+            row: 'Ligne {line}',
+            names: 'enregistré : {stored}, dans le fichier : {name}',
+            sameAs: 'même numéro que la ligne {line}',
         },
+        whySkipped: 'Pourquoi des lignes ont été ignorées',
+        downloadSkipped: 'Télécharger les lignes ignorées',
+        chosen: 'Fichier choisi : {name}',
     },
     conflicts: {
         title: 'Peut-être la même personne',
@@ -590,6 +623,8 @@ const contacts: Messages['contacts'] = {
         keepHint: 'Choisissez le contact à conserver.',
         consequences:
             '{keep} est conservé, avec son nom et son numéro. Les messages, étiquettes, groupes et notes de {drop} y sont transférés ; les champs vides sont complétés et le consentement le plus strict s’applique. {drop} est supprimé. Cette action est irréversible.',
+        otherNumber:
+            'Les messages vont uniquement au {phone}. Le {other} n’est plus affiché et vous ne pouvez plus y écrire ; ce qui en vient arrive toujours chez ce contact.',
     },
 };
 export default contacts;

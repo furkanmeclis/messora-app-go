@@ -296,6 +296,8 @@ type Querier interface {
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
+	// Who has one of the numbers, by the name the team sees.
+	ContactNamesByPhone(ctx context.Context, phones []string) ([]ContactNamesByPhoneRow, error)
 	// The departments the contact's other conversations were in, latest first.
 	ContactPreviousDepartments(ctx context.Context, arg ContactPreviousDepartmentsParams) ([]ContactPreviousDepartmentsRow, error)
 	// Whether the person's latest message in one of their conversations was
@@ -1059,6 +1061,7 @@ type Querier interface {
 	GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error)
 	GiveUpSMBSync(ctx context.Context, id uuid.UUID) (int64, error)
+	GroupNamesForContacts(ctx context.Context, contactIds []uuid.UUID) ([]GroupNamesForContactsRow, error)
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)

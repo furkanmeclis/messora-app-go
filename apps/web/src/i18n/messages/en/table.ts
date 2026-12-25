@@ -8,6 +8,7 @@ const table = {
     selectAll: 'Select all on this page',
     selectRow: 'Select row',
     selected: '{count} selected',
+    toActions: 'Go to actions for the selection',
     selectedAll: 'All {count} selected',
     selectAllMatching: 'Select all {count} matching',
     pageSelected: 'All {count} on this page are selected.',

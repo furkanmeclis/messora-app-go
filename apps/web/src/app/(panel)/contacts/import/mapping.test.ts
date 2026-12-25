@@ -32,7 +32,9 @@ test('columns are recognised by name', () => {
 
 test('an export is recognised in every language', () => {
     const rows = [
-        ...go('exportlabels.go').matchAll(/"(\w\w)": \{([^}]+)\}/g),
+        ...go('exportlabels.go')
+            .split('type exportWords')[0]!
+            .matchAll(/"(\w\w)": \{([^}]+)\}/g),
     ].map((m) => [m[1]!, JSON.parse(`[${m[2]}]`) as string[]] as const);
     assert.equal(rows.length, 6);
     for (const [lang, headers] of rows)
@@ -40,7 +42,7 @@ test('an export is recognised in every language', () => {
             suggest(headers).map((c) => c.target),
             // prettier-ignore
             ['phone', 'name', 'skip', 'email', 'var1', 'var2', 'var3', 'var4', 'var5', 'tags',
-                'skip', 'skip', 'skip', 'skip', 'skip', 'skip'],
+                'skip', 'skip', 'skip', 'skip', 'skip', 'skip', 'skip', 'skip'],
             lang,
         );
 });
@@ -50,16 +52,18 @@ test('the columns an error report adds are left out', () => {
     const pairs = [
         ...src
             .slice(src.indexOf('var reportColumns'))
-            .matchAll(/"\w\w": \{"([^"]+)", "([^"]+)"\}/g),
+            .matchAll(/"\w\w": \{"([^"]+)", "([^"]+)", "([^"]+)"\}/g),
     ];
     assert.equal(pairs.length, 6);
-    for (const [, line, reason] of pairs)
-        assert.deepEqual(
-            suggest([line!, 'Telefon', 'Hata kodu', reason!]).map(
-                (c) => c.target,
-            ),
-            ['skip', 'phone', 'attr', 'skip'],
-        );
+    for (const [, line, ...last] of pairs)
+        for (const reason of last)
+            assert.deepEqual(
+                suggest([line!, 'Telefon', 'Hata kodu', reason]).map(
+                    (c) => c.target,
+                ),
+                ['skip', 'phone', 'attr', 'skip'],
+            );
     // In any other file such a column is one of the user's own.
     assert.equal(suggest(['Telefon', 'Hata'])[1]!.target, 'attr');
+    assert.equal(suggest(['Telefon', 'Kaynak'])[1]!.target, 'attr');
 });

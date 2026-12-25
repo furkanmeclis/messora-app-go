@@ -2,16 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { BrandMark } from '@/components/brand';
+import { firstInitials } from '@/lib/people';
 import { cn } from '@/lib/utils';
-
-export function initials(name: string) {
-    return name
-        .split(/\s+/)
-        .map((p) => p[0])
-        .slice(0, 2)
-        .join('')
-        .toLocaleUpperCase('tr');
-}
 
 /** How often and how long after a failure the logo is asked for again. */
 const RETRIES = 3;
@@ -79,7 +71,7 @@ export function OrgMark({
                 className,
             )}
         >
-            {initials(name)}
+            {firstInitials(name)}
         </span>
     );
 }

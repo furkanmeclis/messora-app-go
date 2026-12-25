@@ -1,5 +1,6 @@
 import { Crown, BriefcaseBusiness, Headset, ShieldCheck } from 'lucide-react';
 import { getT } from '@/i18n/server';
+import { firstInitials } from '@/lib/people';
 import { formatDate, type DisplayPrefs } from '@/lib/format';
 import type { User } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -11,15 +12,6 @@ const ROLE_ICON = {
     manager: BriefcaseBusiness,
     agent: Headset,
 } as const;
-
-function initials(name: string) {
-    return name
-        .split(/\s+/)
-        .map((p) => p[0])
-        .slice(0, 2)
-        .join('')
-        .toLocaleUpperCase('tr');
-}
 
 /** Who the account belongs to, at the top of the profile page. */
 export async function ProfileHero({
@@ -35,7 +27,7 @@ export async function ProfileHero({
     return (
         <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-xs sm:flex-row sm:items-center">
             <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xl font-semibold text-primary">
-                {initials(user.name)}
+                {firstInitials(user.name)}
             </div>
             <div className="min-w-0 flex-1">
                 <h2 className="truncate text-lg font-semibold tracking-tight">

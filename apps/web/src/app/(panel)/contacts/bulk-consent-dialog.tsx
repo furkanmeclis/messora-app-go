@@ -1,21 +1,26 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useNumbers, useT } from '@/i18n/client';
+import type { Schemas } from '@/lib/types';
 import { FormButtons } from './form-buttons';
 
 /**
- * Subscribes or opts out the selected contacts. A permission needs its
- * reason: it is what the company shows when somebody asks.
+ * Records marketing consent for the selected contacts, or opts them out of
+ * everything. A permission needs its reason: it is what the company shows when somebody asks.
  */
 export function BulkConsentDialog({
     action,
@@ -114,6 +119,65 @@ export function BulkConsentDialog({
                         )}
                     </FormButtons>
                 </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export type KeptContacts = {
+    total: number;
+    contacts: NonNullable<Schemas['ContactBulkResult']['skipped_contacts']>;
+};
+
+/** The people a bulk consent left alone because they had refused. */
+export function KeptContactsDialog({
+    kept,
+    onClose,
+}: {
+    kept: KeptContacts;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    const more = kept.total - kept.contacts.length;
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{t('contacts.bulk.keptTitle')}</DialogTitle>
+                    <DialogDescription>
+                        {t('contacts.bulk.keptRefusal', { count: kept.total })}{' '}
+                        {t('contacts.bulk.keptHint')}
+                    </DialogDescription>
+                </DialogHeader>
+                <ul
+                    className="max-h-72 space-y-1 overflow-y-auto text-sm"
+                    data-testid="kept-contacts"
+                >
+                    {kept.contacts.map((c) => (
+                        <li key={c.id}>
+                            <Link
+                                href={`/contacts/${c.id}`}
+                                className="font-medium wrap-anywhere text-primary hover:underline"
+                            >
+                                {c.name || t('contacts.unnamed')}
+                            </Link>
+                        </li>
+                    ))}
+                    {more > 0 && (
+                        <li className="text-muted-foreground">
+                            {t('contacts.bulk.keptMore', {
+                                count: more,
+                                formatted: number(more),
+                            })}
+                        </li>
+                    )}
+                </ul>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline">{t('common.close')}</Button>
+                    </DialogClose>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );

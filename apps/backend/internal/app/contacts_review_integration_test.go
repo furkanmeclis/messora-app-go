@@ -3,11 +3,13 @@
 package app
 
 import (
+	"bytes"
 	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/xuri/excelize/v2"
 
 	"github.com/furkanmeclis/messora-app-go/internal/shared/fold"
 )
@@ -74,12 +76,37 @@ func TestBulkOptInKeepsRefusals(t *testing.T) {
 	if d := r.data(); d["matched"] != float64(5) || d["affected"] != float64(1) || d["skipped_opted_out"] != float64(4) {
 		t.Fatalf("opt_in: %s", r.raw)
 	}
+	if sk := r.data()["skipped_contacts"].([]any); len(sk) != 4 || sk[0].(map[string]any)["name"] != "+905550000002" || sk[0].(map[string]any)["id"] != marketing {
+		t.Fatalf("skipped contacts: %s", r.raw)
+	}
 	if n := h.count("SELECT count(*) FROM contacts WHERE marketing_consent = 'opted_in' AND service_consent = 'opted_in' AND marketing_consent_reason = 'signed the form in the shop' AND id = '" + free + "'"); n != 1 {
 		t.Fatal("the undecided contact was not opted in with its reason")
 	}
 	if n := h.count("SELECT count(*) FROM consent_events WHERE source = 'bulk' AND note = 'signed the form in the shop'"); n != 1 {
 		t.Fatalf("%d consent events, want 1", n)
 	}
+	// Marketing alone: who refused only service messages is not left out, and
+	// their refusal stays.
+	r = h.do(call{method: "POST", path: "/api/v1/contacts/bulk", token: owner, body: map[string]any{
+		"action": "opt_in", "category": "marketing", "note": "newsletter form", "filter": map[string]any{}}})
+	h.expect(r, 200, "")
+	if d := r.data(); d["affected"] != float64(1) || d["skipped_opted_out"] != float64(3) {
+		t.Fatalf("marketing opt_in: %s", r.raw)
+	}
+	if n := h.count("SELECT count(*) FROM contacts c JOIN consent_events e ON e.contact_id = c.id WHERE c.id = '" + asked + "' AND marketing_consent = 'opted_in' AND service_consent = 'opt_out_requested' AND e.category = 'marketing' AND e.note = 'newsletter form'"); n != 1 {
+		t.Fatal("the marketing opt-in changed the wrong category")
+	}
+	// Opting out of one category after the other ends in the flag for both.
+	for i, category := range []string{"marketing", "service"} {
+		h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/bulk", token: owner, body: map[string]any{
+			"action": "opt_out", "category": category, "ids": []string{free}}}), 200, "")
+		if n := h.count("SELECT count(*) FROM contacts WHERE id = '" + free + "' AND opted_out_at IS NOT NULL"); n != i {
+			t.Fatalf("opted_out_at after %s: %d", category, n)
+		}
+	}
+	consent(free, "all", "opted_in")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/bulk", token: owner, body: map[string]any{
+		"action": "opt_in", "category": "x", "filter": map[string]any{}}}), 422, "VALIDATION_ERROR")
 	// One contact at a time stays possible.
 	consent(marketing, "marketing", "opted_in")
 
@@ -247,6 +274,13 @@ func TestImportCheckReportAndUndo(t *testing.T) {
 	if d["new"] != float64(2) || d["existing"] != float64(1) || d["duplicates"] != float64(1) || d["faulty"] != float64(2) {
 		t.Fatalf("check: %s", r.raw)
 	}
+	if ex := d["existing_rows"].([]any); d["different_names"] != float64(1) || len(ex) != 1 || ex[0].(map[string]any)["line"] != float64(2) ||
+		ex[0].(map[string]any)["stored_name"] != "Eski" || ex[0].(map[string]any)["name"] != "Var olan" || ex[0].(map[string]any)["different"] != true {
+		t.Fatalf("existing rows: %s", r.raw)
+	}
+	if rep := d["repeated_rows"].([]any); len(rep) != 1 || rep[0].(map[string]any)["line"] != float64(5) || rep[0].(map[string]any)["first_line"] != float64(4) {
+		t.Fatalf("repeated rows: %s", r.raw)
+	}
 	if ex := d["examples"].([]any); len(ex) != 2 || ex[0].(map[string]any)["line"] != float64(6) || ex[0].(map[string]any)["reason"] != "telefon numarası geçerli değil" {
 		t.Fatalf("examples: %s", r.raw)
 	}
@@ -267,6 +301,12 @@ func TestImportCheckReportAndUndo(t *testing.T) {
 	if string(report) != want {
 		t.Fatalf("report:\n%s\nwant\n%s", report, want)
 	}
+	_, report, _ = h.raw("GET", path+"/skipped", owner, "", nil)
+	want = "\uFEFFSatır;Telefon;Ad;E-posta;Neden\n2;0532 410 00 01;Var olan;;“Eski” adıyla zaten kayıtlı\n5;5324100002;Tekrar;;bu numara dosyada daha önce de var (4. satır)\n"
+	if string(report) != want || d["has_skipped_report"] != true {
+		t.Fatalf("skipped rows:\n%s\nwant\n%s", report, want)
+	}
+	_, report, _ = h.raw("GET", path+"/errors", owner, "", nil)
 
 	// Corrected and imported again; the report of that one has no second
 	// pair of columns.
@@ -284,10 +324,30 @@ func TestImportCheckReportAndUndo(t *testing.T) {
 	if got := h.phones(owner, "sort=oldest&import_id="+id); got != "+905324100002 +905324100004" {
 		t.Fatalf("list of the import: %s", got)
 	}
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE users SET timezone = 'Europe/Istanbul'"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE contacts SET created_at = '2026-03-01 21:30Z', attributes = '{\"şehir\": \"İzmir\", \"ad\": \"x\"}' WHERE phone_e164 = '+905324100004'"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(h.ctx(), "WITH g AS (INSERT INTO contact_groups (tenant_id, name) SELECT tenant_id, 'Bayiler' FROM contacts LIMIT 1 RETURNING tenant_id, id) INSERT INTO contact_group_members (tenant_id, group_id, contact_id) SELECT g.tenant_id, g.id, c.id FROM g, contacts c WHERE c.phone_e164 = '+905324100004'"); err != nil {
+		t.Fatal(err)
+	}
 	_, csv, _ := h.raw("GET", "/api/v1/contact-exports?format=csv&lang=tr&import_id="+id, owner, "", nil)
-	if s := string(csv); strings.Count(s, "\n") != 3 || !strings.HasPrefix(s, "\uFEFFTelefon,Ad,") || !strings.Contains(s, "Pazarlama izni,Hizmet izni\n") ||
-		!strings.Contains(s, "+905324100004,'=1+1,") || !strings.Contains(s, ",unknown,unknown\n") {
+	if s := string(csv); strings.Count(s, "\n") != 3 || !strings.HasPrefix(s, "\uFEFFTelefon;Ad;") || !strings.Contains(s, ";Pazarlama izni;Hizmet izni;Kaynak;Gruplar;ad (2);şehir\n") ||
+		!strings.Contains(s, "+905324100004;'=1+1;") || !strings.Contains(s, ";Hayır;02.03.2026 00:30;;;Bilinmiyor;Bilinmiyor;Dosyadan içe aktarıldı;Bayiler;x;İzmir\n") {
 		t.Fatalf("export: %s", s)
+	}
+	_, book, _ := h.raw("GET", "/api/v1/contact-exports?format=xlsx&lang=tr&import_id="+id, owner, "", nil)
+	f, err := excelize.OpenReader(bytes.NewReader(book))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	shown, _ := f.GetCellValue("Sheet1", "L3")
+	stored, _ := f.GetCellValue("Sheet1", "L3", excelize.Options{RawCellValue: true})
+	if shown != "02.03.2026 00:30" || !strings.HasPrefix(stored, "46083.02") {
+		t.Fatalf("date cell: %q, stored as %q", shown, stored)
 	}
 	_, csv, _ = h.raw("GET", "/api/v1/contact-exports", owner, "", nil)
 	if !strings.HasPrefix(string(csv), "phone,name,") {

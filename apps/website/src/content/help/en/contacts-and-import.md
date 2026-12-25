@@ -4,7 +4,7 @@ seoTitle: "Contacts and CSV/Excel import"
 description: "Manage contacts, tags, groups and segments in Messora, track consent and opt-outs, import contacts from CSV or Excel, and understand the contact quota."
 category: "inbox"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "How to import contacts from a CSV or Excel file"
   steps:
@@ -20,7 +20,7 @@ faq:
   - q: "If my contact quota is full, are customers who write to me lost?"
     a: "No. Customers who write to you are always stored. When the quota is full, only new contacts cannot be added in the panel, through the API or by import; while the quota is exceeded, campaigns cannot start."
   - q: "My file has consent information. Can I import it?"
-    a: "Importing does not change consent; contacts start with unknown consent. Mark the ones who agreed as subscribed on the contact page or with bulk actions, and write how they agreed. Bulk actions never subscribe people who refused messages."
+    a: "Importing does not change consent; contacts start with unknown consent. Record the consent of those who agreed on the contact page or with bulk actions, and write how they agreed. Bulk actions leave people who refused marketing messages as they are."
 ---
 
 **Contacts** is the list of everyone you can message, with their tags, groups, custom fields and consent. Customers who write to you on WhatsApp are added automatically; you can add others by hand or import them from a file.
@@ -31,9 +31,9 @@ Open **Contacts** in the sidebar. At the top there are five sections: **Contacts
 
 {{shot:contacts|The contacts list with search, filters and each contact's tags and consent.}}
 
-Search by name, phone or e-mail; results appear while you type, ignoring case and accents. The **Filters** button holds filters such as tag, group, segment, marketing and service consent; the ones you choose show above the list and can be removed there. Selecting contacts opens the bulk actions: **Add tag**, **Add to group** and, under **More**, **Remove tag**, **Remove from group**, **Subscribe**, **Opt out** and **Delete**. **Export** downloads the filtered list as a file.
+Search by name, phone or e-mail; results appear while you type, ignoring case and accents. The **Filters** button holds filters such as tag, group, segment, marketing and service consent; the ones you choose show above the list and can be removed there. Selecting contacts opens the bulk actions: **Add tag**, **Add to group** and, under **More**, **Remove tag**, **Remove from group**, **Record marketing consent**, **Opt out of all messages** and **Delete**. **Export** downloads the filtered list as a file, with consent, groups and custom fields.
 
-If a customer is saved twice, select both and choose **More → Merge**, or use **Merge with another contact** on the contact's page. Messages, tags, groups and notes end up on the contact that stays, and the stricter consent applies. Merging cannot be undone.
+If a customer is saved twice, select both and choose **More → Merge**, or use **Merge with another contact** on the contact's page, and choose which one stays. Messages, tags, groups and notes end up on the contact that stays, and the stricter consent applies. From then on messages go only to the number of the contact that stays. Merging cannot be undone.
 
 ### Contact details
 
@@ -52,7 +52,7 @@ The contact page also shows where the contact came from (wrote to you on WhatsAp
 
 ## Tags, groups and segments
 
-- **Tags:** coloured labels on contacts. Renaming a tag changes it on every contact that has it. If another tag already has the new name, you can merge the two. Automations and segments can use tags too.
+- **Tags:** coloured labels on contacts. Renaming a tag changes it on every contact that has it. **Merge with another tag** in the row menu makes one tag of two. Automations and segments can use tags too.
 - **Groups:** hand-picked lists of contacts. Add contacts from the list, from a contact's page or while importing. Deleting a group does not delete its contacts.
 - **Segments:** saved filters that pick contacts by rules, such as "tagged VIP and wrote in the last 30 days". Rules can use marketing and service consent, tag, group, name, phone, e-mail, variables, custom fields, date added and last message, and can be nested in groups. A segment always reflects your current contacts.
 
@@ -89,7 +89,7 @@ On the **Contacts** page click **Import**. The **Import contacts** screen has th
    - **Tag every imported contact:** up to 10 tags.
    - **Add every imported contact to a group.**
 
-Click **Start import**. You can leave the page; the import keeps running in the background and you are notified when it finishes. The result shows **Created**, **Updated**, **Skipped** and **Failed** row counts. Skipped rows are contacts that already existed and were left unchanged. **Download failed rows** gives you the problem rows with your own columns and the reasons, so you can fix and import them again. To undo a wrong file, open **Contacts added by this import**, select all and delete them. Past imports are listed under **Imports**.
+Click **Start import**. You can leave the page; the import keeps running in the background and you are notified when it finishes. The result shows **Created**, **Updated**, **Skipped** and **Failed** row counts. Rows are skipped when their number is already saved or repeats in the file; **Download skipped rows** shows which ones. **Download failed rows** gives you the problem rows with your own columns and the reasons, so you can fix and import them again. To undo a wrong file, open **Contacts added by this import**, select all and delete them. Past imports are listed under **Imports**.
 
 > **Tip:** If more rows are faulty than you expected, check the phone number column and the mapping before you start.
 

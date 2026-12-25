@@ -62,6 +62,7 @@ import {
     locateError,
     newGroup,
     newRule,
+    ruleIds,
     splitList,
     toDefinition,
     updateNode,
@@ -83,6 +84,11 @@ type Ctx = {
     groups: Option[];
     problems: Map<string, string>;
     canAdd: boolean;
+    /** The number of each rule, from top to bottom. */
+    numbers: Map<string, number>;
+    /** The rule that was just added: it takes the focus. */
+    added: string | null;
+    onAdd: (node: TreeNode) => void;
     change: (id: string, next: (n: TreeNode) => TreeNode | null) => void;
 };
 
@@ -92,6 +98,7 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
     const t = useT();
     const kind = fieldKind(rule.field);
     const shape = valueShape(rule.operator);
+    const n = ctx.numbers.get(rule.id) ?? 1;
     const problem = ctx.problems.get(rule.id);
     const errId = `${rule.id}-error`;
     const set = (patch: Partial<RuleNode>) =>
@@ -122,7 +129,11 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                     e.preventDefault();
             }}
         >
-            <div className="flex flex-wrap items-start gap-2">
+            <div
+                role="group"
+                aria-label={t('contacts.segments.rule', { n })}
+                className="flex flex-wrap items-start gap-2"
+            >
                 <Select
                     value={rule.field}
                     disabled={ctx.readOnly}
@@ -139,7 +150,8 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                 >
                     <SelectTrigger
                         className="w-48"
-                        aria-label={t('contacts.segments.field')}
+                        autoFocus={ctx.added === rule.id}
+                        aria-label={t('contacts.segments.field', { n })}
                     >
                         <SelectValue />
                     </SelectTrigger>
@@ -225,7 +237,7 @@ function RuleRow({ rule, ctx }: { rule: RuleNode; ctx: Ctx }) {
                         variant="ghost"
                         size="icon-sm"
                         className="ml-auto"
-                        aria-label={t('contacts.segments.removeRule')}
+                        aria-label={t('contacts.segments.removeRule', { n })}
                         onClick={() => ctx.change(rule.id, () => null)}
                     >
                         <X />
@@ -434,11 +446,13 @@ function GroupBox({
 }) {
     const set = (patch: Partial<GroupNode>) =>
         ctx.change(group.id, (n) => ({ ...(n as GroupNode), ...patch }));
-    const add = (node: TreeNode) =>
+    const add = (node: TreeNode) => {
+        ctx.onAdd(node);
         ctx.change(group.id, (n) => ({
             ...(n as GroupNode),
             rules: [...(n as GroupNode).rules, node],
         }));
+    };
     const t = useT();
     const problem = ctx.problems.get(group.id);
     // A nested group's rules sit one level deeper, within MAX_DEPTH.
@@ -584,6 +598,13 @@ function PreviewCard({
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
+                <p className="sr-only" role="status">
+                    {state.kind === 'ok' &&
+                        t('contacts.segments.matchCount', {
+                            count: state.data.count,
+                            formatted: fmt(state.data.count),
+                        })}
+                </p>
                 {state.kind === 'idle' && (
                     <p className="text-muted-foreground">
                         {t('contacts.segments.previewIdle')}
@@ -596,7 +617,7 @@ function PreviewCard({
                     <>
                         <p
                             className="text-3xl font-semibold tabular-nums"
-                            aria-live="polite"
+                            aria-hidden
                             data-testid="segment-count"
                         >
                             {fmt(data.count)}
@@ -688,6 +709,11 @@ export function SegmentBuilder({
     const { definition, paths } = useMemo(() => toDefinition(root), [root]);
     const json = JSON.stringify(definition);
     const rules = countRules(root);
+    const numbers = useMemo(
+        () => new Map(ruleIds(root).map((id, i) => [id, i + 1])),
+        [root],
+    );
+    const [added, setAdded] = useState<string | null>(null);
 
     const problems = useMemo(() => {
         const m = new Map(showLocal ? local : undefined);
@@ -743,6 +769,9 @@ export function SegmentBuilder({
         groups,
         problems,
         canAdd: rules < MAX_RULES,
+        numbers,
+        added,
+        onAdd: (node) => setAdded(ruleIds(node)[0] ?? null),
         change: (id, next) => {
             setApiProblem(null);
             setRoot((r) => updateNode(r, id, next));
@@ -845,12 +874,14 @@ export function SegmentBuilder({
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            onClick={() =>
+                                            onClick={() => {
+                                                const rule = newRule();
+                                                ctx.onAdd(rule);
                                                 setRoot((r) => ({
                                                     ...r,
-                                                    rules: [newRule()],
-                                                }))
-                                            }
+                                                    rules: [rule],
+                                                }));
+                                            }}
                                         >
                                             <Plus />{' '}
                                             {t('contacts.segments.addRule')}

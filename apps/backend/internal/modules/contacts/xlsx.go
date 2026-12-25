@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/xuri/excelize/v2"
 
@@ -73,22 +74,36 @@ type xlsxWriter struct {
 	f  *excelize.File
 	sw *excelize.StreamWriter
 	r  int
+	// date is the style of a time's cell.
+	date int
 }
 
-func newXLSXWriter(tmpDir string) (*xlsxWriter, error) {
+func newXLSXWriter(tmpDir string, people *peopleExport) (*xlsxWriter, error) {
 	f := excelize.NewFile(excelize.Options{TmpDir: tmpDir})
 	sw, err := f.NewStreamWriter("Sheet1")
 	if err != nil {
 		return nil, err
 	}
-	return &xlsxWriter{f: f, sw: sw}, nil
+	x := &xlsxWriter{f: f, sw: sw}
+	if people != nil {
+		if x.date, err = f.NewStyle(&excelize.Style{CustomNumFmt: &people.words.cell}); err != nil {
+			return nil, err
+		}
+		if err := sw.SetColWidth(createdColumn+1, createdColumn+1, 18); err != nil {
+			return nil, err
+		}
+	}
+	return x, nil
 }
 
-func (x *xlsxWriter) Write(row []string) error {
+func (x *xlsxWriter) Write(row []any) error {
 	x.r++
 	cells := make([]any, len(row))
 	for i, v := range row {
-		cells[i] = v // always text: phone numbers must not become numbers
+		cells[i] = v // strings stay text: phone numbers must not become numbers
+		if t, ok := v.(time.Time); ok {
+			cells[i] = excelize.Cell{StyleID: x.date, Value: t}
+		}
 	}
 	cell, _ := excelize.CoordinatesToCellName(1, x.r)
 	return x.sw.SetRow(cell, cells)

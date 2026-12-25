@@ -25,6 +25,7 @@ import type {
 } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { ContactAvatar } from '../../inbox/contact-avatar';
+import { UnsavedGuard } from '@/components/unsaved-guard';
 import { RefreshOnBack } from '../refresh-on-back';
 import { MergeContactButton } from '../merge-dialog';
 import { AIProfileCard } from './ai-profile-card';
@@ -114,7 +115,7 @@ export default async function ContactPage({
     const canUpdate = can(me, 'contacts.update');
 
     return (
-        <>
+        <UnsavedGuard>
             <RefreshOnBack />
             <PageHeading
                 title={contactName(t, contact)}
@@ -152,7 +153,7 @@ export default async function ContactPage({
             />
             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                 <ContactForm
-                    key={contact.updated_at}
+                    key={contact.id}
                     contact={contact}
                     tags={tags.map((t) => ({
                         id: t.id,
@@ -186,6 +187,6 @@ export default async function ContactPage({
                     />
                 </div>
             </div>
-        </>
+        </UnsavedGuard>
     );
 }

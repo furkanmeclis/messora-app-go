@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import {
+    AlertCircle,
     ChevronDown,
     Download,
     ListFilter,
@@ -12,8 +13,10 @@ import {
     UserPlus,
     X,
 } from 'lucide-react';
+import { useConfirm } from '@/components/confirm';
 import { FormStatus, TextField, fieldError } from '@/components/forms';
 import { newIdempotencyKey } from '@/components/notify';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -46,7 +49,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useNumbers, useT } from '@/i18n/client';
-import type { ActionResult, Contact } from '@/lib/types';
 import { CONSENT_STATUSES } from '@/lib/consent';
 import {
     activeContactFilters,
@@ -54,7 +56,11 @@ import {
     type ContactFilterKey,
     type ContactFilterState,
 } from '@/lib/contact-filters';
-import { createContactAction } from './actions';
+import {
+    createContactAction,
+    type ContactResult,
+    type NumberOwner,
+} from './actions';
 import { FormButtons } from './form-buttons';
 import { useSubmit } from './use-submit';
 
@@ -338,8 +344,10 @@ export function NewContactDialog() {
     const [open, setOpen] = useState(false);
     useOpenFromQuery(setOpen);
     const [key, setKey] = useState(newIdempotencyKey);
+    const ask = useConfirm();
+    const form = useRef<HTMLFormElement>(null);
     const [state, action, pending] = useActionState<
-        ActionResult<Contact> | null,
+        ContactResult | null,
         FormData
     >(createContactAction, null);
 
@@ -361,7 +369,23 @@ export function NewContactDialog() {
     return (
         <Dialog
             open={open}
-            onOpenChange={(o) => {
+            onOpenChange={async (o) => {
+                const typed = [
+                    ...(form.current?.querySelectorAll<HTMLInputElement>(
+                        'input:not([type=hidden])',
+                    ) ?? []),
+                ].some((i) => i.value.trim() !== '');
+                if (
+                    !o &&
+                    typed &&
+                    !(await ask({
+                        title: t('settingsNav.unsavedTitle'),
+                        description: t('settingsNav.unsavedBody'),
+                        confirmLabel: t('settingsNav.leave'),
+                        destructive: true,
+                    }))
+                )
+                    return;
                 setOpen(o);
                 if (!o) setKey(newIdempotencyKey());
             }}
@@ -378,9 +402,18 @@ export function NewContactDialog() {
                         {t('contacts.create.description')}
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={submit} noValidate className="space-y-4">
+                <form
+                    ref={form}
+                    onSubmit={submit}
+                    noValidate
+                    className="space-y-4"
+                >
                     <input type="hidden" name="idempotency_key" value={key} />
-                    <FormStatus state={state?.ok ? null : state} />
+                    {state && !state.ok && state.owner ? (
+                        <NumberTaken owner={state.owner} />
+                    ) : (
+                        <FormStatus state={state?.ok ? null : state} />
+                    )}
                     <FieldGroup>
                         <TextField
                             label={t('contacts.fields.phone')}
@@ -412,5 +445,24 @@ export function NewContactDialog() {
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/** The number belongs to somebody: say who, and lead there. */
+function NumberTaken({ owner }: { owner: NumberOwner }) {
+    const t = useT();
+    return (
+        <Alert variant="destructive" data-testid="number-taken">
+            <AlertCircle />
+            <AlertDescription className="wrap-anywhere">
+                <p>{t('contacts.create.exists', { name: owner.name })}</p>
+                <Link
+                    href={`/contacts/${owner.id}`}
+                    className="font-medium underline underline-offset-4"
+                >
+                    {t('contacts.create.openExisting')}
+                </Link>
+            </AlertDescription>
+        </Alert>
     );
 }

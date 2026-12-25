@@ -50,6 +50,8 @@ const contacts: Messages['contacts'] = {
         phoneHint:
             'Wie im Inland gewählt (0151…) oder mit Ländervorwahl (+49…).',
         submit: 'Kontakt hinzufügen',
+        exists: 'Diese Nummer ist bereits gespeichert: {name}.',
+        openExisting: 'Kontakt öffnen',
     },
     table: {
         empty: 'Noch keine Kontakte',
@@ -80,8 +82,8 @@ const contacts: Messages['contacts'] = {
         addToGroup: 'Zu Gruppe hinzufügen',
         removeFromGroup: 'Aus Gruppe entfernen',
         group: 'Gruppe',
-        optOut: 'Abmelden',
-        optIn: 'Anmelden',
+        optOut: 'Von allen Nachrichten abmelden',
+        optIn: 'Marketing-Einwilligung erfassen',
         delete: 'Löschen',
         more: 'Mehr',
         apply: 'Anwenden',
@@ -89,16 +91,18 @@ const contacts: Messages['contacts'] = {
         deleteBody:
             'Ihre Unterhaltungen, Nachrichten und Notizen werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.',
         optOutTitle:
-            '{formatted} Kontakt abmelden?|{formatted} Kontakte abmelden?',
+            '{formatted} Kontakt von allen Nachrichten abmelden?|{formatted} Kontakte von allen Nachrichten abmelden?',
         optOutBody:
-            'Sie erhalten keine Kampagnen oder automatisierten Nachrichten mehr. Jede Änderung wird als Einwilligungsereignis erfasst.',
+            'Marketing- und Service-Nachrichten hören auf: keine Kampagnen und keine automatisierten Nachrichten mehr. Jede Änderung bleibt im Einwilligungsverlauf.',
         tagged: '{count} Kontakt mit {tag} getaggt.|{count} Kontakte mit {tag} getaggt.',
         untagged:
             '{tag} von {count} Kontakt entfernt.|{tag} von {count} Kontakten entfernt.',
         removedFromGroup:
             '{count} Kontakt aus {group} entfernt.|{count} Kontakte aus {group} entfernt.',
-        optedOut: '{count} Kontakt abgemeldet.|{count} Kontakte abgemeldet.',
-        optedIn: '{count} Kontakt angemeldet.|{count} Kontakte angemeldet.',
+        optedOut:
+            '{count} Kontakt von allen Nachrichten abgemeldet.|{count} Kontakte von allen Nachrichten abgemeldet.',
+        optedIn:
+            'Marketing-Einwilligung für {count} Kontakt erfasst.|Marketing-Einwilligung für {count} Kontakte erfasst.',
         deleted: '{count} Kontakt gelöscht.|{count} Kontakte gelöscht.',
         open: 'Öffnen',
         lastMessage: 'Letzte Nachricht',
@@ -109,15 +113,21 @@ const contacts: Messages['contacts'] = {
         alreadyTagged:
             '{count} Kontakt hatte ihn bereits.|{count} Kontakte hatten ihn bereits.',
         keptRefusal:
-            '{count} Kontakt hatte Nachrichten abgelehnt und blieb unverändert.|{count} Kontakte hatten Nachrichten abgelehnt und blieben unverändert.',
+            '{count} Kontakt hatte Marketing-Nachrichten abgelehnt und blieb unverändert.|{count} Kontakte hatten Marketing-Nachrichten abgelehnt und blieben unverändert.',
         optInTitle:
-            '{formatted} Kontakt anmelden?|{formatted} Kontakte anmelden?',
+            'Marketing-Einwilligung für {formatted} Kontakt erfassen?|Marketing-Einwilligung für {formatted} Kontakte erfassen?',
         optInBody:
-            'Melden Sie nur Personen an, die Ihnen die Erlaubnis gegeben haben. Wer Nachrichten abgelehnt hat, bleibt abgemeldet.',
+            'Wählen Sie nur Personen, die Ihnen die Erlaubnis gegeben haben. Wer Marketing-Nachrichten abgelehnt hat, bleibt unverändert, ebenso die Service-Einwilligung.',
         optInReason: 'Wie haben sie die Erlaubnis gegeben?',
         optInPlaceholder: 'z. B. Haben das Feld im Bestellformular angekreuzt',
         optInReasonMissing:
             'Schreiben Sie, wie diese Personen die Erlaubnis gegeben haben.',
+        keptTitle: 'Unveränderte Personen',
+        keptHint:
+            'Hat jemand die Meinung geändert, ändern Sie die Einwilligung mit Begründung auf der Seite der Person.',
+        keptMore:
+            'und {formatted} weitere Person|und {formatted} weitere Personen',
+        mergeTwo: 'Zum Zusammenführen genau zwei Kontakte auswählen',
     },
     tagsInput: {
         chosen: 'Ausgewählte Tags',
@@ -217,6 +227,8 @@ const contacts: Messages['contacts'] = {
         variables: 'Variablen',
         variablesHint:
             'Eigene Angaben zur Person, z. B. ein Termin. In einer Kampagne füllen sie die Platzhalter der Vorlage, etwa {{1}}.',
+        phoneTakenBy:
+            'Diese Nummer gehört {name}. Ist es dieselbe Person, nutzen Sie „Mit anderem Kontakt zusammenführen“.',
     },
     groups: {
         metaTitle: 'Kontaktgruppen',
@@ -278,6 +290,12 @@ const contacts: Messages['contacts'] = {
         mergeOffer:
             'Den Tag {into} gibt es bereits. Sie können den {formatted} Kontakt von {name} dorthin verschieben; {name} wird gelöscht, Segmente und Automationen nutzen dann {into}. Das lässt sich nicht rückgängig machen.|Den Tag {into} gibt es bereits. Sie können die {formatted} Kontakte von {name} dorthin verschieben; {name} wird gelöscht, Segmente und Automationen nutzen dann {into}. Das lässt sich nicht rückgängig machen.',
         merge: 'Mit {name} zusammenführen',
+        mergeWith: 'Mit anderem Tag zusammenführen',
+        mergePick: 'Tag, der bleibt',
+        mergeHint: 'Die Kontakte von {name} erhalten den gewählten Tag.',
+        mergeResult:
+            '{formatted} Kontakt von {name} erhält den Tag {into}. {name} wird gelöscht; Segmente und Automationen nutzen {into}. Das lässt sich nicht rückgängig machen.|{formatted} Kontakte von {name} erhalten den Tag {into}. {name} wird gelöscht; Segmente und Automationen nutzen {into}. Das lässt sich nicht rückgängig machen.',
+        exists: 'Den Tag „{name}“ gibt es bereits; Sie können ihn verwenden.',
     },
     segments: {
         metaTitle: 'Segment',
@@ -299,11 +317,11 @@ const contacts: Messages['contacts'] = {
         matchNow:
             '{formatted} Kontakt passt gerade.|{formatted} Kontakte passen gerade.',
         formLabel: 'Segment',
-        field: 'Feld',
+        field: 'Feld von Regel {n}',
         condition: 'Bedingung für {field}',
         negated: 'negiert',
         negatedHint: 'Diese Regel ist negiert',
-        removeRule: 'Regel entfernen',
+        removeRule: 'Regel {n} entfernen',
         deletedGroup: 'Gelöschte Gruppe',
         days: 'Anzahl der Tage',
         date: 'Datum',
@@ -405,8 +423,10 @@ const contacts: Messages['contacts'] = {
                 not_in_group: 'ist nicht in',
             },
             consent: {
-                allowed: 'darf Nachrichten erhalten',
-                not_allowed: 'darf keine Nachrichten erhalten',
+                allowed:
+                    'darf Nachrichten erhalten (auch ohne bekannte Einwilligung)',
+                not_allowed:
+                    'darf keine Nachrichten erhalten (abgelehnt oder nicht erreichbar)',
                 eq: 'Status ist',
                 neq: 'Status ist nicht',
                 in: 'Status ist einer von',
@@ -424,6 +444,8 @@ const contacts: Messages['contacts'] = {
             value: 'Geben Sie einen Wert ein.',
             tooLong: 'Bis zu {max} Zeichen.',
         },
+        rule: 'Regel {n}',
+        matchCount: '{formatted} Kontakt|{formatted} Kontakte',
     },
     imports: {
         title: 'Kontakte importieren',
@@ -534,7 +556,7 @@ const contacts: Messages['contacts'] = {
         finishedNothing: 'Es wurde kein Kontakt importiert',
         added: 'Durch diesen Import hinzugefügte Kontakte',
         skippedHint:
-            'Übersprungene Zeilen: Diese Kontakte gab es bereits; sie blieben unverändert.',
+            'Zeilen werden übersprungen, wenn ihre Nummer schon gespeichert ist oder weiter oben in der Datei steht. Die gespeicherten Kontakte blieben unverändert.',
         whyFailed: 'Warum Zeilen fehlgeschlagen sind',
         check: {
             running: 'Datei wird geprüft…',
@@ -544,7 +566,18 @@ const contacts: Messages['contacts'] = {
             faulty: '{formatted} fehlerhafte Zeile|{formatted} fehlerhafte Zeilen',
             line: 'Zeile {line}: {reason}',
             more: 'und {formatted} weitere Zeile|und {formatted} weitere Zeilen',
+            existingRows: 'Bereits gespeichert',
+            repeatedRows: 'In der Datei doppelt',
+            different:
+                '{formatted} mit anderem Namen|{formatted} mit anderem Namen',
+            otherName: 'Anderer Name',
+            row: 'Zeile {line}',
+            names: 'gespeichert: {stored}, in der Datei: {name}',
+            sameAs: 'gleiche Nummer wie Zeile {line}',
         },
+        whySkipped: 'Warum Zeilen übersprungen wurden',
+        downloadSkipped: 'Übersprungene Zeilen herunterladen',
+        chosen: 'Gewählte Datei: {name}',
     },
     conflicts: {
         title: 'Möglicherweise dieselbe Person',
@@ -593,6 +626,8 @@ const contacts: Messages['contacts'] = {
         keepHint: 'Wählen Sie den Kontakt, der bleibt.',
         consequences:
             '{keep} bleibt mit Name und Nummer. Nachrichten, Tags, Gruppen und Notizen von {drop} werden dorthin verschoben; leere Felder werden ergänzt und die strengere Einwilligung gilt. {drop} wird gelöscht. Das lässt sich nicht rückgängig machen.',
+        otherNumber:
+            'Nachrichten gehen nur an {phone}. {other} wird nicht mehr angezeigt und Sie können nicht mehr dorthin schreiben; was von dort kommt, landet weiter bei diesem Kontakt.',
     },
 };
 export default contacts;

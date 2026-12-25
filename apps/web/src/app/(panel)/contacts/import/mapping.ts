@@ -41,20 +41,28 @@ const NAMES: [Target, RegExp][] = [
 ];
 
 /**
- * The columns an export has beside those a file can bring in, and the line
- * and reason columns of an error report, in every language of the panel.
- * They are left out when such a file is imported again.
+ * The columns an export has beside those a file can bring in, in every
+ * language of the panel, and the names older exports used. They are left out
+ * when such a file is imported again.
  */
 const LEFT_OUT = new Set(
     [
-        'profile_name opted_out created_at wa_user_id wa_username marketing_consent service_consent',
-        'Profil adı|Abonelikten çıktı|Eklenme tarihi|WhatsApp kimliği|WhatsApp kullanıcı adı|Pazarlama izni|Hizmet izni',
-        'Profile name|Opted out|Added on|WhatsApp ID|WhatsApp username|Marketing consent|Service consent',
-        'Profilname|Abgemeldet|Hinzugefügt am|WhatsApp-ID|WhatsApp-Benutzername|Marketing-Einwilligung|Service-Einwilligung',
-        'Nom du profil|Désinscrit|Ajouté le|Identifiant WhatsApp|Nom d’utilisateur WhatsApp|Consentement marketing|Consentement service',
-        'Nome del profilo|Disiscritto|Aggiunto il|ID WhatsApp|Nome utente WhatsApp|Consenso marketing|Consenso servizio',
-        'Nombre del perfil|Dado de baja|Añadido el|ID de WhatsApp|Usuario de WhatsApp|Consentimiento de marketing|Consentimiento de servicio',
-    ].flatMap((l, i) => l.split(i === 0 ? ' ' : '|').map(plain)),
+        'profile_name|opted_out|created_at|wa_user_id|wa_username|marketing_consent|service_consent',
+        'Profil adı|Tüm mesajlardan çıktı|Eklenme tarihi|WhatsApp kimliği|WhatsApp kullanıcı adı|Pazarlama izni|Hizmet izni',
+        'Profile name|Opted out of all messages|Added on|WhatsApp ID|WhatsApp username|Marketing consent|Service consent',
+        'Profilname|Von allen Nachrichten abgemeldet|Hinzugefügt am|WhatsApp-ID|WhatsApp-Benutzername|Marketing-Einwilligung|Service-Einwilligung',
+        'Nom du profil|Désinscrit de tous les messages|Ajouté le|Identifiant WhatsApp|Nom d’utilisateur WhatsApp|Consentement marketing|Consentement service',
+        'Nome del profilo|Disiscritto da tutti i messaggi|Aggiunto il|ID WhatsApp|Nome utente WhatsApp|Consenso marketing|Consenso servizio',
+        'Nombre del perfil|Dado de baja de todos los mensajes|Añadido el|ID de WhatsApp|Usuario de WhatsApp|Consentimiento de marketing|Consentimiento de servicio',
+        // Older exports.
+        'Abonelikten çıktı|Opted out|Abgemeldet|Désinscrit|Disiscritto|Dado de baja',
+    ].flatMap((l) => l.split('|').map(plain)),
+);
+/** Export columns whose names a file of the user's own may well have. */
+const EXPORT_ONLY = new Set(
+    'Kaynak|Gruplar|Source|Groups|Quelle|Gruppen|Groupes|Origine|Gruppi|Origen|Grupos'
+        .split('|')
+        .map(plain),
 );
 const REPORT_LINE = ['Satır', 'Line', 'Zeile', 'Ligne', 'Riga', 'Línea'];
 const REPORT_REASON = [
@@ -64,6 +72,12 @@ const REPORT_REASON = [
     'Erreur',
     'Errore',
     'Motivo del error',
+    // Of skipped rows.
+    'Neden',
+    'Reason',
+    'Grund',
+    'Motif',
+    'Motivo',
 ];
 
 export function guess(header: string): Target {
@@ -92,9 +106,13 @@ export function suggest(headers: string[]): ColumnChoice[] {
         last > 1 &&
         REPORT_LINE.includes(headers[0]!) &&
         REPORT_REASON.includes(headers[last]!);
+    const exported = headers.some((h) => LEFT_OUT.has(plain(h)));
     return headers.map((h, i) => {
         const attr = attrName(h);
-        let target = report && (i === 0 || i === last) ? 'skip' : guess(h);
+        const added =
+            (report && (i === 0 || i === last)) ||
+            (exported && EXPORT_ONLY.has(plain(h)));
+        let target = added ? 'skip' : guess(h);
         const key = target === 'attr' ? `attr:${attr}` : target;
         if (used.has(key) || key === 'attr:') target = 'skip';
         used.add(key);

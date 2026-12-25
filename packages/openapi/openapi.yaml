@@ -4755,7 +4755,11 @@ paths:
         - { name: import_id, in: query, schema: { type: string, format: uuid }, description: "Only the contacts this import added." }
         - name: lang
           in: query
-          description: "A file to read in a spreadsheet: column headers in this language and, for CSV, a byte order mark. Without it the headers are the technical field names. The import recognises either."
+          description: >-
+            A file for people: headers and values in this language, dates in the member's time zone
+            (date cells in a workbook), and further columns for the source, the groups and every custom
+            field. CSV has a byte order mark and, except in English, semicolons between the cells.
+            Without it the file has the technical field names and values. The import recognises the headers of either.
           schema: { type: string, enum: [tr, en, de, fr, it, es] }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: tag_id, in: query, schema: { type: string, format: uuid } }
@@ -4864,8 +4868,8 @@ paths:
       summary: Try a column mapping without importing anything
       description: >-
         Reads the whole file with the given mapping and says how many rows would add a contact,
-        meet an existing one, repeat a number of the file or fail, with up to five faulty rows.
-        Nothing is changed.
+        meet an existing one, repeat a number of the file or fail, with up to five faulty rows and
+        up to 100 of the rows that meet a contact or repeat a number. Nothing is changed.
       security: [{ session: [contacts.import] }]
       parameters:
         - { $ref: "#/components/parameters/ImportId" }
@@ -4923,6 +4927,28 @@ paths:
           content:
             text/csv:
               schema: { type: string }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contact-imports/{importId}/skipped:
+    get:
+      operationId: getContactImportSkipped
+      tags: [contacts]
+      summary: Rows an import skipped, with the reason, as CSV
+      description: >-
+        The rows left out because their phone number is already stored (with the name it is stored
+        under) or repeats an earlier row of the file, in the form of the error report.
+      security: [{ session: [contacts.import, contacts.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ImportId" }
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
   /tags:
@@ -19666,6 +19692,7 @@ components:
         tag_name: { type: string, minLength: 1, maxLength: 50, description: "For add_tag: creates the tag when it does not exist." }
         group_id: { type: string, format: uuid }
         note: { type: string, maxLength: 500, description: "For opt_in and opt_out: the reason, kept in each contact's consent history." }
+        category: { type: string, enum: [marketing, service, all], description: "For opt_in and opt_out: the messages the consent is for; all when left out." }
     ContactBulkResult:
       example:
         matched: 120
@@ -19676,6 +19703,16 @@ components:
         matched: { type: integer, format: int64, description: Contacts selected. }
         affected: { type: integer, format: int64, description: Contacts actually changed. }
         skipped_opted_out: { type: integer, format: int64, description: "opt_in only: contacts left as they are because they refused messages." }
+        skipped_contacts:
+          type: array
+          maxItems: 100
+          description: "opt_in only: those contacts by name, at most 100 (needs contacts.read)."
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string, description: "Saved name, WhatsApp profile name or phone number; may be empty." }
     ContactBulkResponse:
       type: object
       required: [data, meta]
@@ -23974,6 +24011,7 @@ components:
         skipped_count: { type: integer, format: int64 }
         failed_count: { type: integer, format: int64 }
         has_error_report: { type: boolean }
+        has_skipped_report: { type: boolean, description: "Skipped rows can be downloaded with their reasons." }
         last_error: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
         started_at: { type: [string, "null"], format: date-time }
@@ -23987,8 +24025,13 @@ components:
         faulty: 3
         examples:
           - { line: 14, reason: phone number is missing }
+        different_names: 1
+        existing_rows:
+          - { line: 9, phone: "+905324100137", name: Ayşe Yılmaz, contact_id: 019a8c2e-4f1b-7a09-9c3d-5e7a10000009, stored_name: İrem Şimşek, different: true }
+        repeated_rows:
+          - { line: 21, phone: "+905324100002", name: Selin Ak, first_line: 4 }
       type: object
-      required: [new, existing, duplicates, faulty, examples]
+      required: [new, existing, duplicates, faulty, examples, different_names, existing_rows, repeated_rows]
       properties:
         new: { type: integer, format: int64, description: Rows that would add a contact. }
         existing: { type: integer, format: int64, description: "Rows whose contact exists already (left unchanged or updated, by duplicate_policy)." }
@@ -24003,6 +24046,33 @@ components:
             properties:
               line: { type: integer, format: int64, description: "Line in the file, the header being 1." }
               reason: { type: string }
+        different_names: { type: integer, format: int64, description: Rows whose existing contact has another name than the file. }
+        existing_rows:
+          type: array
+          maxItems: 100
+          description: Rows that meet an existing contact, those with another name first, at most 100.
+          items:
+            type: object
+            required: [line, phone, name, contact_id, stored_name, different]
+            properties:
+              line: { type: integer, format: int64 }
+              phone: { type: string }
+              name: { type: string, description: "Name in the file; empty when it has none." }
+              contact_id: { type: string, format: uuid }
+              stored_name: { type: string, description: "Name of the contact, or its WhatsApp profile name. Empty when it has none, and without contacts.read." }
+              different: { type: boolean, description: The two names differ in more than capitals and accents. }
+        repeated_rows:
+          type: array
+          maxItems: 100
+          description: Rows that repeat the phone number of an earlier row, at most 100.
+          items:
+            type: object
+            required: [line, phone, name, first_line]
+            properties:
+              line: { type: integer, format: int64 }
+              phone: { type: string }
+              name: { type: string }
+              first_line: { type: integer, format: int64, description: The earlier row. }
     ContactImportCheckResponse:
       type: object
       required: [data, meta]

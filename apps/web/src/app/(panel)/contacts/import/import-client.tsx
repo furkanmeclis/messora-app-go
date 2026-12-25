@@ -273,7 +273,9 @@ export function UploadCard() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{t('contacts.imports.step1')}</CardTitle>
+                <CardTitle>
+                    <h2>{t('contacts.imports.step1')}</h2>
+                </CardTitle>
                 <CardDescription>
                     {t('contacts.imports.step1Hint')}
                 </CardDescription>
@@ -286,6 +288,9 @@ export function UploadCard() {
                     onFile={(f) => choose(f ?? undefined)}
                     hint={t('contacts.imports.formats')}
                 />
+                <p role="status" className="sr-only">
+                    {file && t('contacts.imports.chosen', { name: file.name })}
+                </p>
                 {file && (
                     <div className="space-y-2 text-sm">
                         <div className="flex items-center gap-2">
@@ -596,28 +601,150 @@ function CheckResult({
                         )}
                     </p>
                     <Faults rows={check.examples} total={check.faulty} />
+                    <ExistingRows check={check} />
+                    <RepeatedRows check={check} />
                 </>
             )}
         </div>
     );
 }
 
-/** Rows that cannot be imported, with their reasons. */
+/** A list of rows that opens on request, at most 100 of total. */
+function RowList({
+    title,
+    total,
+    shown,
+    children,
+    ...props
+}: {
+    title: React.ReactNode;
+    total: number;
+    shown: number;
+    children: React.ReactNode;
+    /** Open from the start. */
+    open?: boolean;
+    'data-testid'?: string;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    if (shown === 0) return null;
+    return (
+        <details {...props}>
+            <summary className="w-fit cursor-pointer rounded font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {title}
+            </summary>
+            <ul className="mt-1 max-h-60 space-y-1 overflow-y-auto pl-4 text-muted-foreground">
+                {children}
+                {total > shown && (
+                    <li>
+                        {t('contacts.imports.check.more', {
+                            count: total - shown,
+                            formatted: number(total - shown),
+                        })}
+                    </li>
+                )}
+            </ul>
+        </details>
+    );
+}
+
+/** Rows whose number a contact has, those under another name first. */
+function ExistingRows({ check }: { check: ImportCheck }) {
+    const t = useT();
+    const { number } = useNumbers();
+    const different = check.different_names;
+    return (
+        <RowList
+            data-testid="import-existing"
+            open={different > 0}
+            title={
+                t('contacts.imports.check.existingRows') +
+                (different > 0
+                    ? ` · ${t('contacts.imports.check.different', {
+                          count: different,
+                          formatted: number(different),
+                      })}`
+                    : '')
+            }
+            total={check.existing}
+            shown={check.existing_rows.length}
+        >
+            {check.existing_rows.map((r) => (
+                <li key={r.line} className="wrap-anywhere">
+                    {t('contacts.imports.check.row', { line: number(r.line) })}
+                    {' · '}
+                    <a
+                        href={`/contacts/${r.contact_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-foreground tabular-nums hover:underline"
+                    >
+                        {r.phone}
+                    </a>
+                    {' · '}
+                    {r.different
+                        ? t('contacts.imports.check.names', {
+                              stored: r.stored_name,
+                              name: r.name,
+                          })
+                        : r.stored_name || r.name || t('contacts.unnamed')}
+                    {r.different && (
+                        <Badge variant="outline" className="ml-2">
+                            {t('contacts.imports.check.otherName')}
+                        </Badge>
+                    )}
+                </li>
+            ))}
+        </RowList>
+    );
+}
+
+/** Rows that repeat the number of an earlier one. */
+function RepeatedRows({ check }: { check: ImportCheck }) {
+    const t = useT();
+    const { number } = useNumbers();
+    return (
+        <RowList
+            data-testid="import-repeated"
+            title={t('contacts.imports.check.repeatedRows')}
+            total={check.duplicates}
+            shown={check.repeated_rows.length}
+        >
+            {check.repeated_rows.map((r) => (
+                <li key={r.line} className="wrap-anywhere">
+                    {[
+                        t('contacts.imports.check.row', {
+                            line: number(r.line),
+                        }),
+                        r.phone,
+                        r.name,
+                        t('contacts.imports.check.sameAs', {
+                            line: number(r.first_line),
+                        }),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </li>
+            ))}
+        </RowList>
+    );
+}
+
+/** Rows that were not imported, with their reasons. */
 function Faults({
     rows,
     total,
+    'data-testid': testId = 'import-faults',
 }: {
     rows: { line: number; reason: string }[];
     total: number;
+    'data-testid'?: string;
 }) {
     const t = useT();
     const { number } = useNumbers();
     if (rows.length === 0) return null;
     return (
-        <ul
-            className="space-y-0.5 text-muted-foreground"
-            data-testid="import-faults"
-        >
+        <ul className="space-y-0.5 text-muted-foreground" data-testid={testId}>
             {rows.map((r) => (
                 <li key={r.line}>
                     {t('contacts.imports.check.line', {
@@ -725,7 +852,9 @@ function MappingStep({
         <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>{t('contacts.imports.step2')}</CardTitle>
+                    <CardTitle>
+                        <h2>{t('contacts.imports.step2')}</h2>
+                    </CardTitle>
                     <CardDescription>
                         {t('contacts.imports.rowsFound', {
                             count: imp.total_rows,
@@ -846,7 +975,9 @@ function MappingStep({
 
             <Card>
                 <CardHeader>
-                    <CardTitle>{t('contacts.imports.step3')}</CardTitle>
+                    <CardTitle>
+                        <h2>{t('contacts.imports.step3')}</h2>
+                    </CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-6 md:grid-cols-2">
                     <FieldSet>
@@ -956,13 +1087,12 @@ function MappingStep({
 
 const ACTIVE: ContactImport['status'][] = ['queued', 'running'];
 
-const reportHref = (imp: ContactImport) =>
-    `/bff/contact-imports/${imp.id}/errors`;
+const reportHref = (imp: ContactImport, rows: 'errors' | 'skipped') =>
+    `/bff/contact-imports/${imp.id}/${rows}`;
 
-/** The first faulty rows, read from the start of the error report. */
-function useErrorReport(imp: ContactImport) {
+/** The first rows of a report, read from its start; none without href. */
+function useReport(href: string | null) {
     const [rows, setRows] = useState<{ line: number; reason: string }[]>([]);
-    const href = imp.has_error_report ? reportHref(imp) : null;
     useEffect(() => {
         if (!href) return;
         const stop = new AbortController();
@@ -1027,7 +1157,12 @@ function ProgressView({
 
     const result = outcome(imp);
     const bad = result === 'nothing' || result === 'failed';
-    const faults = useErrorReport(imp);
+    const faults = useReport(
+        imp.has_error_report ? reportHref(imp, 'errors') : null,
+    );
+    const skipped = useReport(
+        imp.has_skipped_report ? reportHref(imp, 'skipped') : null,
+    );
 
     const counters = [
         ['created', imp.created_count],
@@ -1049,15 +1184,17 @@ function ProgressView({
                     ) : result === 'completed' ? (
                         <CheckCircle2 className="size-5 text-success" />
                     ) : null}
-                    {t(
-                        active
-                            ? 'contacts.imports.importing'
-                            : bad
-                              ? 'contacts.imports.finishedNothing'
-                              : result === 'partial'
-                                ? 'contacts.imports.finishedPartial'
-                                : 'contacts.imports.finished',
-                    )}
+                    <h2>
+                        {t(
+                            active
+                                ? 'contacts.imports.importing'
+                                : bad
+                                  ? 'contacts.imports.finishedNothing'
+                                  : result === 'partial'
+                                    ? 'contacts.imports.finishedPartial'
+                                    : 'contacts.imports.finished',
+                        )}
+                    </h2>
                     <ImportStatus imp={imp} />
                 </CardTitle>
                 <CardDescription>
@@ -1112,9 +1249,21 @@ function ProgressView({
                     ))}
                 </dl>
                 {imp.skipped_count > 0 && (
-                    <p className="text-sm text-muted-foreground">
-                        {t('contacts.imports.skippedHint')}
-                    </p>
+                    <div className="space-y-1 text-sm">
+                        <p className="font-medium">
+                            {t('contacts.imports.whySkipped')}
+                        </p>
+                        {skipped.length === 0 && (
+                            <p className="text-muted-foreground">
+                                {t('contacts.imports.skippedHint')}
+                            </p>
+                        )}
+                        <Faults
+                            rows={skipped}
+                            total={imp.skipped_count}
+                            data-testid="import-skipped-rows"
+                        />
+                    </div>
                 )}
                 {faults.length > 0 && (
                     <div className="space-y-1 text-sm">
@@ -1152,9 +1301,17 @@ function ProgressView({
                     <>
                         {imp.has_error_report && (
                             <Button asChild>
-                                <a href={reportHref(imp)} download>
+                                <a href={reportHref(imp, 'errors')} download>
                                     <Download />{' '}
                                     {t('contacts.imports.downloadFailed')}
+                                </a>
+                            </Button>
+                        )}
+                        {imp.has_skipped_report && (
+                            <Button variant="outline" asChild>
+                                <a href={reportHref(imp, 'skipped')} download>
+                                    <Download />{' '}
+                                    {t('contacts.imports.downloadSkipped')}
                                 </a>
                             </Button>
                         )}

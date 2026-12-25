@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Merge } from 'lucide-react';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -28,9 +29,10 @@ import {
 import { FormButtons } from './form-buttons';
 import { contactName } from './shared';
 
-/** One contact of a choice: who it is and how they are reached. */
+/** One contact of a choice: who it is, how they are reached, last heard. */
 function ContactChoice({ contact }: { contact: Contact }) {
     const t = useT();
+    const formatDateTime = useFormatDateTime();
     return (
         <RadioCard value={contact.id}>
             <span className="font-medium wrap-anywhere">
@@ -41,32 +43,81 @@ function ContactChoice({ contact }: { contact: Contact }) {
                     .filter(Boolean)
                     .join(' · ')}
             </span>
+            <span className="block text-xs text-muted-foreground">
+                {t('contacts.detail.lastInbound')}:{' '}
+                {formatDateTime(contact.last_inbound_at)}
+            </span>
         </RadioCard>
     );
 }
 
-function Consequences({ keep, drop }: { keep: Contact; drop: Contact }) {
+/** Which of the two stays, and what becomes of the other. */
+function KeepChoice({
+    pair,
+    keepId,
+    onKeep,
+}: {
+    pair: [Contact, Contact];
+    keepId: string;
+    onKeep: (id: string) => void;
+}) {
     const t = useT();
+    const keep = pair.find((c) => c.id === keepId) ?? pair[0];
+    const drop = pair.find((c) => c !== keep) ?? pair[1];
+    // Two people of the same name are told apart by their numbers.
+    const label = (c: Contact) => {
+        const name = contactName(t, c);
+        const address = contactAddress(c);
+        return address && address !== name ? `${name} (${address})` : name;
+    };
     return (
-        <Alert>
-            <AlertDescription className="wrap-anywhere">
-                {t('contacts.merge.consequences', {
-                    keep: contactName(t, keep),
-                    drop: contactName(t, drop),
-                })}
-            </AlertDescription>
-        </Alert>
+        <>
+            <RadioCards
+                name="keep"
+                aria-label={t('contacts.merge.keepHint')}
+                value={keep.id}
+                onValueChange={onKeep}
+            >
+                {pair.map((c) => (
+                    <ContactChoice key={c.id} contact={c} />
+                ))}
+            </RadioCards>
+            <Alert>
+                <AlertDescription
+                    className="space-y-2 wrap-anywhere"
+                    data-testid="merge-consequences"
+                >
+                    <p>
+                        {t('contacts.merge.consequences', {
+                            keep: label(keep),
+                            drop: label(drop),
+                        })}
+                    </p>
+                    {keep.phone && drop.phone && (
+                        <p className="font-medium">
+                            {t('contacts.merge.otherNumber', {
+                                phone: keep.phone,
+                                other: drop.phone,
+                            })}
+                        </p>
+                    )}
+                </AlertDescription>
+            </Alert>
+        </>
     );
 }
 
-/** On a contact's page: find the other contact and take it in. */
+/** On a contact's page: find the other contact and say which one stays. */
 export function MergeContactButton({ contact }: { contact: Contact }) {
     const t = useT();
     const router = useRouter();
+    // Somebody entered twice mostly has the same name.
+    const name = contact.name || contact.profile_name;
     const [open, setOpen] = useState(false);
-    const [q, setQ] = useState('');
+    const [q, setQ] = useState(name);
     const [found, setFound] = useState<Contact[] | null>(null);
     const [other, setOther] = useState<Contact | null>(null);
+    const [keepId, setKeepId] = useState(contact.id);
     const [pending, start] = useTransition();
     const text = q.trim();
 
@@ -97,9 +148,10 @@ export function MergeContactButton({ contact }: { contact: Contact }) {
             open={open}
             onOpenChange={(o) => {
                 setOpen(o);
-                setQ('');
+                setQ(name);
                 setFound(null);
                 setOther(null);
+                setKeepId(contact.id);
             }}
         >
             <DialogTrigger asChild>
@@ -107,7 +159,7 @@ export function MergeContactButton({ contact }: { contact: Contact }) {
                     <Merge /> {t('contacts.merge.with')}
                 </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{t('contacts.merge.with')}</DialogTitle>
                     <DialogDescription>
@@ -121,14 +173,17 @@ export function MergeContactButton({ contact }: { contact: Contact }) {
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (!other) return;
+                        const stays = keepId === other.id;
                         start(async () => {
                             const r = await mergeContactsAction(
-                                contact.id,
-                                other.id,
+                                stays ? other.id : contact.id,
+                                stays ? contact.id : other.id,
                             );
                             if (!notify(r)) return;
                             setOpen(false);
-                            router.refresh();
+                            // This page's contact is gone when the other stays.
+                            if (stays) router.replace(`/contacts/${other.id}`);
+                            else router.refresh();
                         });
                     }}
                 >
@@ -139,9 +194,11 @@ export function MergeContactButton({ contact }: { contact: Contact }) {
                         placeholder={t('contacts.filters.searchPlaceholder')}
                         maxLength={100}
                         value={q}
+                        onFocus={(e) => e.target.select()}
                         onChange={(e) => {
                             setQ(e.target.value);
                             setOther(null);
+                            setKeepId(contact.id);
                         }}
                     />
                     {text.length >= 2 && found && (
@@ -159,16 +216,30 @@ export function MergeContactButton({ contact }: { contact: Contact }) {
                             aria-label={t('contacts.merge.search')}
                             className="max-h-60 overflow-y-auto"
                             value={other?.id ?? ''}
-                            onValueChange={(id) =>
-                                setOther(found.find((c) => c.id === id) ?? null)
-                            }
+                            onValueChange={(id) => {
+                                setOther(
+                                    found.find((c) => c.id === id) ?? null,
+                                );
+                                setKeepId(contact.id);
+                            }}
                         >
                             {found.map((c) => (
                                 <ContactChoice key={c.id} contact={c} />
                             ))}
                         </RadioCards>
                     )}
-                    {other && <Consequences keep={contact} drop={other} />}
+                    {other && (
+                        <>
+                            <p className="text-sm font-medium">
+                                {t('contacts.merge.keepHint')}
+                            </p>
+                            <KeepChoice
+                                pair={[contact, other]}
+                                keepId={keepId}
+                                onKeep={setKeepId}
+                            />
+                        </>
+                    )}
                     <FormButtons pending={pending} disabled={!other}>
                         {t('contacts.conflicts.merge')}
                     </FormButtons>
@@ -243,19 +314,11 @@ export function MergePairDialog({
                     }}
                 >
                     {pair && keep && drop ? (
-                        <>
-                            <RadioCards
-                                name="keep"
-                                aria-label={t('contacts.merge.keepHint')}
-                                value={keepId}
-                                onValueChange={setKeepId}
-                            >
-                                {pair.map((c) => (
-                                    <ContactChoice key={c.id} contact={c} />
-                                ))}
-                            </RadioCards>
-                            <Consequences keep={keep} drop={drop} />
-                        </>
+                        <KeepChoice
+                            pair={pair}
+                            keepId={keepId}
+                            onKeep={setKeepId}
+                        />
                     ) : (
                         <Spinner />
                     )}

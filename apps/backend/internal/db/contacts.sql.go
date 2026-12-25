@@ -127,6 +127,38 @@ func (q *Queries) ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]u
 	return items, nil
 }
 
+const contactNamesByPhone = `-- name: ContactNamesByPhone :many
+SELECT id, coalesce(phone_e164, '')::text AS phone_e164, coalesce(nullif(name, ''), profile_name)::text AS name
+FROM contacts WHERE phone_e164 = ANY($1::text[])
+`
+
+type ContactNamesByPhoneRow struct {
+	ID        uuid.UUID
+	PhoneE164 string
+	Name      string
+}
+
+// Who has one of the numbers, by the name the team sees.
+func (q *Queries) ContactNamesByPhone(ctx context.Context, phones []string) ([]ContactNamesByPhoneRow, error) {
+	rows, err := q.db.Query(ctx, contactNamesByPhone, phones)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ContactNamesByPhoneRow{}
+	for rows.Next() {
+		var i ContactNamesByPhoneRow
+		if err := rows.Scan(&i.ID, &i.PhoneE164, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const contactTags = `-- name: ContactTags :many
 SELECT t.id, t.name, t.color, t.created_at, t.tenant_id FROM tags t JOIN contact_tags ct ON ct.tag_id = t.id WHERE ct.contact_id = $1 ORDER BY lower(t.name)
 `
@@ -232,7 +264,7 @@ func (q *Queries) DeleteTag(ctx context.Context, id uuid.UUID) (int64, error) {
 }
 
 const expiredContactImports = `-- name: ExpiredContactImports :many
-SELECT id, storage_key, error_report_key FROM contact_imports
+SELECT id, storage_key, error_report_key, skipped_report_key FROM contact_imports
 WHERE status IN ('uploaded', 'completed', 'failed', 'cancelled')
   AND coalesce(finished_at, created_at) < $1::timestamptz
 ORDER BY id
@@ -245,9 +277,10 @@ type ExpiredContactImportsParams struct {
 }
 
 type ExpiredContactImportsRow struct {
-	ID             uuid.UUID
-	StorageKey     string
-	ErrorReportKey *string
+	ID               uuid.UUID
+	StorageKey       string
+	ErrorReportKey   *string
+	SkippedReportKey *string
 }
 
 // Imports past the retention period (finished, or uploaded and never
@@ -262,7 +295,12 @@ func (q *Queries) ExpiredContactImports(ctx context.Context, arg ExpiredContactI
 	items := []ExpiredContactImportsRow{}
 	for rows.Next() {
 		var i ExpiredContactImportsRow
-		if err := rows.Scan(&i.ID, &i.StorageKey, &i.ErrorReportKey); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.StorageKey,
+			&i.ErrorReportKey,
+			&i.SkippedReportKey,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -275,21 +313,24 @@ func (q *Queries) ExpiredContactImports(ctx context.Context, arg ExpiredContactI
 
 const finishContactImport = `-- name: FinishContactImport :exec
 UPDATE contact_imports SET status = $1, error_report_key = $2,
-    last_error = $3, finished_at = now(), updated_at = now()
-WHERE id = $4
+    skipped_report_key = $3,
+    last_error = $4, finished_at = now(), updated_at = now()
+WHERE id = $5
 `
 
 type FinishContactImportParams struct {
-	Status         string
-	ErrorReportKey *string
-	LastError      *string
-	ID             uuid.UUID
+	Status           string
+	ErrorReportKey   *string
+	SkippedReportKey *string
+	LastError        *string
+	ID               uuid.UUID
 }
 
 func (q *Queries) FinishContactImport(ctx context.Context, arg FinishContactImportParams) error {
 	_, err := q.db.Exec(ctx, finishContactImport,
 		arg.Status,
 		arg.ErrorReportKey,
+		arg.SkippedReportKey,
 		arg.LastError,
 		arg.ID,
 	)
@@ -368,7 +409,7 @@ func (q *Queries) GetContactGroup(ctx context.Context, id uuid.UUID) (ContactGro
 }
 
 const getContactImport = `-- name: GetContactImport :one
-SELECT id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id FROM contact_imports WHERE id = $1
+SELECT id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id, skipped_report_key FROM contact_imports WHERE id = $1
 `
 
 func (q *Queries) GetContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error) {
@@ -401,6 +442,7 @@ func (q *Queries) GetContactImport(ctx context.Context, id uuid.UUID) (ContactIm
 		&i.FinishedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SkippedReportKey,
 	)
 	return i, err
 }
@@ -440,6 +482,38 @@ func (q *Queries) GetTag(ctx context.Context, id uuid.UUID) (Tag, error) {
 		&i.TenantID,
 	)
 	return i, err
+}
+
+const groupNamesForContacts = `-- name: GroupNamesForContacts :many
+SELECT gm.contact_id, g.name
+FROM contact_group_members gm JOIN contact_groups g ON g.id = gm.group_id
+WHERE gm.contact_id = ANY($1::uuid[])
+ORDER BY lower(g.name)
+`
+
+type GroupNamesForContactsRow struct {
+	ContactID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) GroupNamesForContacts(ctx context.Context, contactIds []uuid.UUID) ([]GroupNamesForContactsRow, error) {
+	rows, err := q.db.Query(ctx, groupNamesForContacts, contactIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GroupNamesForContactsRow{}
+	for rows.Next() {
+		var i GroupNamesForContactsRow
+		if err := rows.Scan(&i.ContactID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertConsentEvent = `-- name: InsertConsentEvent :one
@@ -596,7 +670,7 @@ const insertContactImport = `-- name: InsertContactImport :one
 
 INSERT INTO contact_imports (filename, storage_key, size_bytes, headers, preview, total_rows, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id
+RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id, skipped_report_key
 `
 
 type InsertContactImportParams struct {
@@ -648,6 +722,7 @@ func (q *Queries) InsertContactImport(ctx context.Context, arg InsertContactImpo
 		&i.FinishedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SkippedReportKey,
 	)
 	return i, err
 }
@@ -844,7 +919,7 @@ func (q *Queries) ListContactGroups(ctx context.Context) ([]ListContactGroupsRow
 }
 
 const listContactImports = `-- name: ListContactImports :many
-SELECT id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id FROM contact_imports ORDER BY id DESC LIMIT 50
+SELECT id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id, skipped_report_key FROM contact_imports ORDER BY id DESC LIMIT 50
 `
 
 func (q *Queries) ListContactImports(ctx context.Context) ([]ContactImport, error) {
@@ -883,6 +958,7 @@ func (q *Queries) ListContactImports(ctx context.Context) ([]ContactImport, erro
 			&i.FinishedAt,
 			&i.UpdatedAt,
 			&i.TenantID,
+			&i.SkippedReportKey,
 		); err != nil {
 			return nil, err
 		}
@@ -1187,7 +1263,7 @@ const queueContactImport = `-- name: QueueContactImport :one
 UPDATE contact_imports SET status = 'queued', mapping = $1, duplicate_policy = $2,
     add_tags = $3, group_id = $4, updated_at = now()
 WHERE id = $5 AND status = 'uploaded'
-RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id
+RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id, skipped_report_key
 `
 
 type QueueContactImportParams struct {
@@ -1234,6 +1310,7 @@ func (q *Queries) QueueContactImport(ctx context.Context, arg QueueContactImport
 		&i.FinishedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SkippedReportKey,
 	)
 	return i, err
 }
@@ -1261,7 +1338,7 @@ UPDATE contact_imports SET cancel_requested = true,
     finished_at = CASE WHEN status IN ('uploaded', 'queued') THEN now() ELSE finished_at END,
     updated_at = now()
 WHERE id = $1 AND status IN ('uploaded', 'queued', 'running')
-RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id
+RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id, skipped_report_key
 `
 
 func (q *Queries) RequestImportCancel(ctx context.Context, id uuid.UUID) (ContactImport, error) {
@@ -1294,6 +1371,7 @@ func (q *Queries) RequestImportCancel(ctx context.Context, id uuid.UUID) (Contac
 		&i.FinishedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SkippedReportKey,
 	)
 	return i, err
 }
@@ -1496,7 +1574,7 @@ func (q *Queries) SetSegmentDefinition(ctx context.Context, arg SetSegmentDefini
 const startContactImport = `-- name: StartContactImport :one
 UPDATE contact_imports SET status = 'running', started_at = coalesce(started_at, now()), updated_at = now()
 WHERE id = $1 AND status IN ('queued', 'running') AND NOT cancel_requested
-RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id
+RETURNING id, filename, storage_key, size_bytes, status, headers, preview, mapping, duplicate_policy, add_tags, group_id, total_rows, processed_rows, created_count, updated_count, skipped_count, failed_count, error_report_key, last_error, cancel_requested, created_by, created_at, started_at, finished_at, updated_at, tenant_id, skipped_report_key
 `
 
 func (q *Queries) StartContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error) {
@@ -1529,6 +1607,7 @@ func (q *Queries) StartContactImport(ctx context.Context, id uuid.UUID) (Contact
 		&i.FinishedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SkippedReportKey,
 	)
 	return i, err
 }

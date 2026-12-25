@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contactPatch, type ContactValues } from './contact-changes.ts';
+import {
+    contactChanged,
+    contactPatch,
+    type ContactValues,
+} from './contact-changes.ts';
 
 const opened: ContactValues = {
     phone: '+905321112233',
@@ -40,4 +44,20 @@ test('what a colleague saved meanwhile stays', () => {
         attributes: { city: 'Bursa', colour: 'red' },
         tags: ['vip', 'theirs', 'new'],
     });
+});
+
+test('only a real change counts as unsaved', () => {
+    assert.equal(
+        contactChanged(opened, {
+            ...opened,
+            attributes: { size: 'M', city: 'İzmir' },
+            tags: ['old', 'vip'],
+        }),
+        false,
+    );
+    assert.equal(contactChanged(opened, { ...opened, email: 'a@b.co' }), true);
+    assert.equal(
+        contactChanged(opened, { ...opened, attributes: { city: 'İzmir' } }),
+        true,
+    );
 });

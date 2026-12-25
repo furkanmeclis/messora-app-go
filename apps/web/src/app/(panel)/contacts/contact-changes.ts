@@ -39,6 +39,25 @@ export function contactValues(c: Contact): ContactValues {
     return out;
 }
 
+/** Whether the form holds something else than it was opened with. */
+export function contactChanged(
+    from: ContactValues,
+    to: ContactValues,
+): boolean {
+    // Custom fields come and go in any order.
+    const plain = (v: ContactValues) =>
+        JSON.stringify({
+            ...v,
+            attributes: Object.entries(v.attributes).sort(([a], [b]) =>
+                a < b ? -1 : 1,
+            ),
+            tags: [...v.tags].sort(),
+            group_ids: [...v.group_ids].sort(),
+        });
+    // One key order for both.
+    return plain(from) !== plain({ ...from, ...to });
+}
+
 /**
  * The PATCH body for what was changed since the form was opened (from), and
  * nothing else. The API replaces custom fields, tags and groups as a whole,

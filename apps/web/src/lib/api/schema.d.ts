@@ -3088,7 +3088,7 @@ export interface paths {
         put?: never;
         /**
          * Try a column mapping without importing anything
-         * @description Reads the whole file with the given mapping and says how many rows would add a contact, meet an existing one, repeat a number of the file or fail, with up to five faulty rows. Nothing is changed.
+         * @description Reads the whole file with the given mapping and says how many rows would add a contact, meet an existing one, repeat a number of the file or fail, with up to five faulty rows and up to 100 of the rows that meet a contact or repeat a number. Nothing is changed.
          */
         post: operations['checkContactImport'];
         delete?: never;
@@ -3126,6 +3126,26 @@ export interface paths {
          * @description The faulty rows with the file's own columns and values, a first column with the line and a last column with the reason, in the language of whoever started the import. The file can be corrected and imported again; the two extra columns are not mapped by default.
          */
         get: operations['getContactImportErrors'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contact-imports/{importId}/skipped': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rows an import skipped, with the reason, as CSV
+         * @description The rows left out because their phone number is already stored (with the name it is stored under) or repeats an earlier row of the file, in the form of the error report.
+         */
+        get: operations['getContactImportSkipped'];
         put?: never;
         post?: never;
         delete?: never;
@@ -14414,6 +14434,11 @@ export interface components {
             group_id?: string;
             /** @description For opt_in and opt_out: the reason, kept in each contact's consent history. */
             note?: string;
+            /**
+             * @description For opt_in and opt_out: the messages the consent is for; all when left out.
+             * @enum {string}
+             */
+            category?: 'marketing' | 'service' | 'all';
         };
         /**
          * @example {
@@ -14437,6 +14462,13 @@ export interface components {
              * @description opt_in only: contacts left as they are because they refused messages.
              */
             skipped_opted_out?: number;
+            /** @description opt_in only: those contacts by name, at most 100 (needs contacts.read). */
+            skipped_contacts?: {
+                /** Format: uuid */
+                id: string;
+                /** @description Saved name, WhatsApp profile name or phone number; may be empty. */
+                name: string;
+            }[];
         };
         ContactBulkResponse: {
             data: components['schemas']['ContactBulkResult'];
@@ -19369,6 +19401,8 @@ export interface components {
             /** Format: int64 */
             failed_count: number;
             has_error_report: boolean;
+            /** @description Skipped rows can be downloaded with their reasons. */
+            has_skipped_report?: boolean;
             last_error?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -19387,6 +19421,25 @@ export interface components {
          *         {
          *           "line": 14,
          *           "reason": "phone number is missing"
+         *         }
+         *       ],
+         *       "different_names": 1,
+         *       "existing_rows": [
+         *         {
+         *           "line": 9,
+         *           "phone": "+905324100137",
+         *           "name": "Ayşe Yılmaz",
+         *           "contact_id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+         *           "stored_name": "İrem Şimşek",
+         *           "different": true
+         *         }
+         *       ],
+         *       "repeated_rows": [
+         *         {
+         *           "line": 21,
+         *           "phone": "+905324100002",
+         *           "name": "Selin Ak",
+         *           "first_line": 4
          *         }
          *       ]
          *     }
@@ -19420,6 +19473,37 @@ export interface components {
                  */
                 line: number;
                 reason: string;
+            }[];
+            /**
+             * Format: int64
+             * @description Rows whose existing contact has another name than the file.
+             */
+            different_names: number;
+            /** @description Rows that meet an existing contact, those with another name first, at most 100. */
+            existing_rows: {
+                /** Format: int64 */
+                line: number;
+                phone: string;
+                /** @description Name in the file; empty when it has none. */
+                name: string;
+                /** Format: uuid */
+                contact_id: string;
+                /** @description Name of the contact, or its WhatsApp profile name. Empty when it has none, and without contacts.read. */
+                stored_name: string;
+                /** @description The two names differ in more than capitals and accents. */
+                different: boolean;
+            }[];
+            /** @description Rows that repeat the phone number of an earlier row, at most 100. */
+            repeated_rows: {
+                /** Format: int64 */
+                line: number;
+                phone: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description The earlier row.
+                 */
+                first_line: number;
             }[];
         };
         ContactImportCheckResponse: {
@@ -35628,7 +35712,7 @@ export interface operations {
                 ai_profile?: boolean;
                 /** @description Only the contacts this import added. */
                 import_id?: string;
-                /** @description A file to read in a spreadsheet: column headers in this language and, for CSV, a byte order mark. Without it the headers are the technical field names. The import recognises either. */
+                /** @description A file for people: headers and values in this language, dates in the member's time zone (date cells in a workbook), and further columns for the source, the groups and every custom field. CSV has a byte order mark and, except in English, semicolons between the cells. Without it the file has the technical field names and values. The import recognises the headers of either. */
                 lang?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
                 q?: string;
                 tag_id?: string;
@@ -35832,6 +35916,32 @@ export interface operations {
                     'text/csv': string;
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getContactImportSkipped: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components['parameters']['ImportId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             default: components['responses']['Error'];
         };
     };

@@ -335,10 +335,13 @@ export function localProblems(
     return out;
 }
 
+/** The rules from top to bottom, as they are shown. */
+export function ruleIds(n: TreeNode): string[] {
+    return n.type === 'rule' ? [n.id] : n.rules.flatMap(ruleIds);
+}
+
 export function countRules(n: TreeNode): number {
-    return n.type === 'rule'
-        ? 1
-        : n.rules.reduce((sum, r) => sum + countRules(r), 0);
+    return ruleIds(n).length;
 }
 
 /** Maps an API error ("$.rules[0].value: must be …") to a node id. */

@@ -393,7 +393,7 @@ test('renaming a tag to an existing name offers to merge them', async () => {
     ).toHaveCount(0);
 });
 
-test('subscribing in bulk needs a reason and keeps refusals', async () => {
+test('recording consent in bulk needs a reason and keeps refusals', async () => {
     sql(
         `UPDATE contacts SET marketing_consent = 'opted_out' WHERE name = 'Ali Veli';`,
     );
@@ -406,17 +406,18 @@ test('subscribing in bulk needs a reason and keeps refusals', async () => {
     await page.keyboard.press('Escape');
     await expect(page.getByText('3 selected').first()).toBeVisible();
     await page.getByRole('button', { name: 'More' }).click();
-    await page.getByRole('menuitem', { name: 'Subscribe' }).click();
+    await page.getByRole('menuitem', { name: 'Record marketing consent' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Subscribe' }).click();
+    await dialog.getByRole('button', { name: 'Record marketing consent' }).click();
     await expect(dialog.getByRole('alert')).toBeVisible();
     await dialog
         .getByLabel('How did they give permission?')
         .fill('Signed the form');
-    await dialog.getByRole('button', { name: 'Subscribe' }).click();
+    await dialog.getByRole('button', { name: 'Record marketing consent' }).click();
     await expect(
-        page.getByText('1 contact had refused messages'),
+        page.getByText('1 contact had refused marketing messages'),
     ).toBeVisible();
+    await expect(page.getByTestId('kept-contacts')).toHaveText('Ali Veli');
 });
 
 test('two contacts are merged from the list', async () => {

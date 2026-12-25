@@ -1,10 +1,8 @@
 package contacts
 
 import (
-	"encoding/csv"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -14,7 +12,6 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -449,125 +446,6 @@ func (h *Handler) DeleteContactNote(w http.ResponseWriter, r *http.Request, id a
 	httpx.NoContent(w)
 }
 
-// ── Export ──────────────────────────────────────────────────────────────────
-
-// ExportColumns is the header of exported CSV files (re-importable).
-var ExportColumns = []string{"phone", "name", "profile_name", "email", "var1", "var2", "var3", "var4", "var5", "tags", "opted_out", "created_at",
-	"wa_user_id", "wa_username", "marketing_consent", "service_consent"}
-
-// ExportContacts implements api.ServerInterface. Rows are streamed.
-func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.ExportContactsParams) {
-	f, err := h.filter(r, p.Q, p.TagId, p.GroupId, p.SegmentId, p.OptedOut, p.MarketingConsent, p.ServiceConsent, p.Reachability)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	f.AIProfile, f.ImportID = p.AiProfile, p.ImportId
-	// Validate before the first byte so errors can still be JSON.
-	if _, _, err := f.where(); err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	headers := ExportColumns
-	if p.Lang != nil {
-		headers = exportHeaders[string(*p.Lang)]
-	}
-	var out rowWriter
-	var xw *xlsxWriter
-	if p.Format != nil && *p.Format == api.ExportContactsParamsFormatXlsx {
-		if xw, err = newXLSXWriter(h.svc.imp.tmpDir()); err != nil {
-			h.fail(w, r, err)
-			return
-		}
-		out = xw
-		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-		w.Header().Set("Content-Disposition", `attachment; filename="messora-contacts.xlsx"`)
-	} else {
-		cw := csv.NewWriter(w)
-		out = csvRowWriter{cw}
-		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="messora-contacts.csv"`)
-		if p.Lang != nil { // a file for a person: Excel needs the mark
-			_, _ = io.WriteString(w, utf8BOM)
-		}
-	}
-	_ = out.Write(headers)
-	var batch []db.Contact
-	flush := func() error {
-		ids := make([]uuid.UUID, len(batch))
-		for i, c := range batch {
-			ids[i] = c.ID
-		}
-		tags, err := h.svc.TagsFor(r.Context(), ids)
-		if err != nil {
-			return err
-		}
-		wa, err := h.svc.WhatsAppIDs(r.Context(), ids)
-		if err != nil {
-			return err
-		}
-		for _, c := range batch {
-			names := make([]string, len(tags[c.ID]))
-			for i, t := range tags[c.ID] {
-				names[i] = t.Name
-			}
-			opted := "false"
-			if c.OptedOutAt != nil {
-				opted = "true"
-			}
-			st := consent.StateOf(c)
-			if err := out.Write(safeCSV([]string{c.Phone(), c.Name, c.ProfileName, s(c.Email), s(c.Var1), s(c.Var2), s(c.Var3), s(c.Var4), s(c.Var5),
-				strings.Join(names, ";"), opted, c.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"), wa[c.ID].WaUserID, wa[c.ID].WaUsername,
-				string(st.Marketing.Status), string(st.Service.Status)})); err != nil {
-				return err
-			}
-		}
-		batch = batch[:0]
-		return out.Flush()
-	}
-	err = h.svc.Each(r.Context(), f, func(c db.Contact) error {
-		batch = append(batch, c)
-		if len(batch) == 500 {
-			return flush()
-		}
-		return nil
-	})
-	if err == nil {
-		err = flush()
-	}
-	if err == nil && xw != nil {
-		// A workbook is a zip: it is assembled on disk and sent at the end.
-		err = xw.Finish(w)
-	}
-	if err != nil {
-		// Headers are gone; the truncated file is the signal.
-		h.log.ErrorContext(r.Context(), "contact export aborted", "error", err)
-		return
-	}
-	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "contact.export", EntityType: "contact"})
-}
-
-type rowWriter interface {
-	Write([]string) error
-	Flush() error
-}
-
-type csvRowWriter struct{ w *csv.Writer }
-
-func (c csvRowWriter) Write(r []string) error { return c.w.Write(r) }
-func (c csvRowWriter) Flush() error           { c.w.Flush(); return c.w.Error() }
-
-// safeCSV neutralises spreadsheet formulas (CSV injection); a phone number
-// is none.
-func safeCSV(row []string) []string {
-	for i, v := range row {
-		if v != "" && strings.ContainsRune("=+-@\t\r", rune(v[0])) && !phoneLike(v) {
-			row[i] = "'" + v
-		}
-	}
-	return row
-}
-
 func s(p *string) string {
 	if p == nil {
 		return ""
@@ -973,6 +851,9 @@ func (h *Handler) BulkContacts(w http.ResponseWriter, r *http.Request) {
 	if req.Note != nil {
 		br.Note = strings.TrimSpace(*req.Note)
 	}
+	if req.Category != nil && *req.Category != api.ContactBulkRequestCategoryAll {
+		br.Category = string(*req.Category)
+	}
 	if req.Filter != nil {
 		fl := req.Filter
 		f, err := h.filter(r, fl.Q, fl.TagId, fl.GroupId, fl.SegmentId, fl.OptedOut, fl.MarketingConsent, fl.ServiceConsent, fl.Reachability)
@@ -991,6 +872,16 @@ func (h *Handler) BulkContacts(w http.ResponseWriter, r *http.Request) {
 	out := api.ContactBulkResult{Matched: res.Matched, Affected: res.Affected}
 	if br.Action == BulkOptIn {
 		out.SkippedOptedOut = &res.SkippedOptedOut
+		if p.Has("contacts.read") {
+			skipped := make([]struct {
+				Id   uuid.UUID `json:"id"`
+				Name string    `json:"name"`
+			}, len(res.Skipped))
+			for i, c := range res.Skipped {
+				skipped[i].Id, skipped[i].Name = c.ID, c.Name
+			}
+			out.SkippedContacts = &skipped
+		}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

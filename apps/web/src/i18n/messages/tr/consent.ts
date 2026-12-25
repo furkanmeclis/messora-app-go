@@ -115,6 +115,10 @@ const consent: Messages['consent'] = {
             'WhatsApp’ta pazarlamayı durduran müşterilere ve Meta’nın ulaşamadığı numaralara, burada ne seçilirse seçilsin mesaj gönderilmez.',
         save: 'Kaydet',
         saved: 'İzin güncellendi.',
+        permission: 'Kişi nasıl izin verdi?',
+        permissionPlaceholder: 'ör. Mağazada kampanya almak istediğini söyledi',
+        permissionRequired:
+            'Bu kişi mesaj almak istememişti. Şimdi nasıl izin verdiğini yazın.',
     },
     history: {
         title: 'İzin geçmişi',

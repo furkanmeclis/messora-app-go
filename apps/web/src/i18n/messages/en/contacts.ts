@@ -48,6 +48,8 @@ const contacts = {
         phoneHint:
             'As dialled in your country (0532…) or with the country code (+90…).',
         submit: 'Add contact',
+        exists: 'This number is already saved: {name}.',
+        openExisting: 'Open contact',
     },
     table: {
         empty: 'No contacts yet',
@@ -77,8 +79,8 @@ const contacts = {
         addToGroup: 'Add to group',
         removeFromGroup: 'Remove from group',
         group: 'Group',
-        optOut: 'Opt out',
-        optIn: 'Subscribe',
+        optOut: 'Opt out of all messages',
+        optIn: 'Record marketing consent',
         delete: 'Delete',
         more: 'More',
         apply: 'Apply',
@@ -86,16 +88,18 @@ const contacts = {
         deleteBody:
             'Their conversations, messages and notes are deleted too. This cannot be undone.',
         optOutTitle:
-            'Opt out {formatted} contact?|Opt out {formatted} contacts?',
+            'Opt {formatted} contact out of all messages?|Opt {formatted} contacts out of all messages?',
         optOutBody:
-            'They will not receive campaigns or automated messages. Each change is recorded as a consent event.',
+            'Both marketing and service messages stop: they get no campaigns or automated messages. Each change is kept in the consent history.',
         tagged: 'Tagged {count} contact with {tag}.|Tagged {count} contacts with {tag}.',
         untagged:
             'Removed {tag} from {count} contact.|Removed {tag} from {count} contacts.',
         removedFromGroup:
             'Removed {count} contact from {group}.|Removed {count} contacts from {group}.',
-        optedOut: '{count} contact opted out.|{count} contacts opted out.',
-        optedIn: '{count} contact subscribed.|{count} contacts subscribed.',
+        optedOut:
+            '{count} contact opted out of all messages.|{count} contacts opted out of all messages.',
+        optedIn:
+            'Marketing consent recorded for {count} contact.|Marketing consent recorded for {count} contacts.',
         deleted: '{count} contact deleted.|{count} contacts deleted.',
         open: 'Open',
         lastMessage: 'Last message',
@@ -106,14 +110,19 @@ const contacts = {
         alreadyTagged:
             '{count} contact already had it.|{count} contacts already had it.',
         keptRefusal:
-            '{count} contact had refused messages and was left unchanged.|{count} contacts had refused messages and were left unchanged.',
+            '{count} contact had refused marketing messages and was left unchanged.|{count} contacts had refused marketing messages and were left unchanged.',
         optInTitle:
-            'Subscribe {formatted} contact?|Subscribe {formatted} contacts?',
+            'Record marketing consent for {formatted} contact?|Record marketing consent for {formatted} contacts?',
         optInBody:
-            'Only subscribe people who gave you permission. Anyone who has refused messages stays unsubscribed.',
+            'Only choose people who gave you permission. Anyone who refused marketing messages stays as they are, and the service consent does not change.',
         optInReason: 'How did they give permission?',
         optInPlaceholder: 'e.g. Ticked the box on the order form',
         optInReasonMissing: 'Write how these people gave permission.',
+        keptTitle: 'People left unchanged',
+        keptHint:
+            'If someone changed their mind, change their consent on their own page, with the reason.',
+        keptMore: 'and {formatted} more person|and {formatted} more people',
+        mergeTwo: 'Select exactly two contacts to merge',
     },
     tagsInput: {
         chosen: 'Chosen tags',
@@ -210,6 +219,8 @@ const contacts = {
         variables: 'Variables',
         variablesHint:
             'Your own details about the person, such as an appointment date. In a campaign they fill the placeholders of a template, such as {{1}}.',
+        phoneTakenBy:
+            '{name} has this number. If it is the same person, use “Merge with another contact”.',
     },
     groups: {
         metaTitle: 'Contact groups',
@@ -270,6 +281,12 @@ const contacts = {
         mergeOffer:
             'The tag {into} already exists. You can move the {formatted} contact of {name} to it; {name} is then deleted, and segments and automations use {into}. This cannot be undone.|The tag {into} already exists. You can move the {formatted} contacts of {name} to it; {name} is then deleted, and segments and automations use {into}. This cannot be undone.',
         merge: 'Merge with {name}',
+        mergeWith: 'Merge with another tag',
+        mergePick: 'Tag that stays',
+        mergeHint: 'The contacts of {name} get the tag you choose.',
+        mergeResult:
+            '{formatted} contact of {name} gets the tag {into}. {name} is deleted; segments and automations use {into}. This cannot be undone.|{formatted} contacts of {name} get the tag {into}. {name} is deleted; segments and automations use {into}. This cannot be undone.',
+        exists: 'The tag “{name}” already exists; you can use it.',
     },
     segments: {
         metaTitle: 'Segment',
@@ -289,11 +306,11 @@ const contacts = {
         matchNow:
             '{formatted} contact match right now.|{formatted} contacts match right now.',
         formLabel: 'Segment',
-        field: 'Field',
+        field: 'Field of rule {n}',
         condition: 'Condition on {field}',
         negated: 'negated',
         negatedHint: 'This rule is negated',
-        removeRule: 'Remove rule',
+        removeRule: 'Remove rule {n}',
         deletedGroup: 'Deleted group',
         days: 'Number of days',
         date: 'Date',
@@ -393,8 +410,8 @@ const contacts = {
                 not_in_group: 'is not in',
             },
             consent: {
-                allowed: 'may get messages',
-                not_allowed: 'must not get messages',
+                allowed: 'may get messages (including unknown consent)',
+                not_allowed: 'must not get messages (refused or unreachable)',
                 eq: 'status is',
                 neq: 'status is not',
                 in: 'status is one of',
@@ -412,6 +429,8 @@ const contacts = {
             value: 'Enter a value.',
             tooLong: 'Up to {max} characters.',
         },
+        rule: 'Rule {n}',
+        matchCount: '{formatted} contact|{formatted} contacts',
     },
     imports: {
         title: 'Import contacts',
@@ -517,7 +536,7 @@ const contacts = {
         finishedNothing: 'No contact was imported',
         added: 'Contacts added by this import',
         skippedHint:
-            'Skipped rows: these contacts already existed and were left unchanged.',
+            'Rows are skipped when their number is already saved or came earlier in the file. The saved contacts stayed as they were.',
         whyFailed: 'Why rows failed',
         check: {
             running: 'Checking the file…',
@@ -527,7 +546,18 @@ const contacts = {
             faulty: '{formatted} faulty row|{formatted} faulty rows',
             line: 'Line {line}: {reason}',
             more: 'and {formatted} more row|and {formatted} more rows',
+            existingRows: 'Already saved',
+            repeatedRows: 'Repeated in the file',
+            different:
+                '{formatted} has another name|{formatted} have another name',
+            otherName: 'Different name',
+            row: 'Line {line}',
+            names: 'saved: {stored}, in the file: {name}',
+            sameAs: 'same number as line {line}',
         },
+        whySkipped: 'Why rows were skipped',
+        downloadSkipped: 'Download skipped rows',
+        chosen: 'Chosen file: {name}',
     },
     conflicts: {
         title: 'May be the same person',
@@ -575,6 +605,8 @@ const contacts = {
         keepHint: 'Choose the contact that stays.',
         consequences:
             '{keep} stays, with its name and number. Messages, tags, groups and notes of {drop} move there; empty fields are filled in and the stricter consent applies. {drop} is deleted. This cannot be undone.',
+        otherNumber:
+            'Messages go only to {phone}. {other} is no longer shown and you cannot write to it; what they send from it still arrives with this contact.',
     },
 };
 export default contacts;
