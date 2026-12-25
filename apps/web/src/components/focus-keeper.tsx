@@ -1,6 +1,11 @@
 'use client';
 
 import { useEffect } from 'react';
+import {
+    focusLost,
+    rememberPlace,
+    restorePlace,
+} from '@/components/ui/return-focus';
 import { useT } from '@/i18n/client';
 
 /**
@@ -12,46 +17,16 @@ import { useT } from '@/i18n/client';
  */
 export function FocusKeeper() {
     useEffect(() => {
-        let last: HTMLElement | null = null;
-        let around: HTMLElement[] = [];
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const lost = () =>
-            !document.activeElement || document.activeElement === document.body;
-        const onFocus = (e: FocusEvent) => {
-            last = e.target as HTMLElement;
-            around = [];
-            for (
-                let el = last.parentElement;
-                el && el !== document.body;
-                el = el.parentElement
-            )
-                around.push(el);
-        };
+        const onFocus = (e: FocusEvent) => rememberPlace(e.target as Element);
         // A click beside every control gives the focus up on purpose.
         const onPointer = () => {
-            if (!lost()) return;
-            last = null;
-        };
-        const restore = () => {
-            if (!last || !lost()) return;
-            if (last.isConnected) {
-                last.focus({ preventScroll: true });
-                return;
-            }
-            const main = document.querySelector<HTMLElement>('main');
-            // Not for a page that was left: the new page starts at its top.
-            const near = around.find((el) => el.isConnected);
-            last = null;
-            if (!near || !main?.contains(near) || near === main) return;
-            const next = near.querySelector<HTMLElement>(
-                'button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled)',
-            );
-            next?.focus({ preventScroll: true });
+            if (focusLost()) rememberPlace(null);
         };
         const seen = new MutationObserver(() => {
-            if (!last || !lost()) return;
+            if (!focusLost()) return;
             clearTimeout(timer);
-            timer = setTimeout(restore, 60);
+            timer = setTimeout(restorePlace, 60);
         });
         seen.observe(document.body, {
             subtree: true,

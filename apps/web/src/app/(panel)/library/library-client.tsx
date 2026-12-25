@@ -893,6 +893,7 @@ export function LibraryClient({
             )}
             {picked.length > 0 && layout === 'grid' && (
                 <div
+                    data-bottom-bar
                     className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
                     data-testid="library-bulk"
                 >

@@ -11,9 +11,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
+import { Switch } from '@/components/ui/switch';
 import { mayLeave } from '@/components/unsaved-guard';
+import { useModKey } from '@/hooks/use-mod-key';
+import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useT } from '@/i18n/client';
 import { visibleNav } from '@/lib/navigation';
+import { isTypedText, SINGLE_KEYS_FLAG } from '@/lib/single-keys';
 
 /** True while the user types into a field (shortcuts must not fire). */
 function typing(e: KeyboardEvent) {
@@ -66,8 +70,10 @@ function pageShortcuts(): PageShortcut[] {
  *    (data-shortcut-label names it where its text does not);
  *  - G then a letter opens a section;
  *  - / focuses the page's search field; ? lists everything.
- * Nothing fires while typing or with Ctrl/Cmd/Alt held (except ⌘K, handled
- * by the top bar).
+ * Nothing fires while typing, right after another character (text meant for
+ * a field that is not focused) or with Ctrl/Cmd/Alt held (except ⌘K, handled
+ * by the top bar). The switch in the list turns all of them off but "?",
+ * which only opens the list. data-shortcut-focus: the key only goes there.
  */
 export function Shortcuts({
     permissions,
@@ -87,6 +93,9 @@ export function Shortcuts({
     const [help, setHelp] = useState(false);
     const [page, setPage] = useState<PageShortcut[]>([]);
     const pendingG = useRef<number>(0);
+    const before = useRef<{ key: string; at: number } | null>(null);
+    const [on, setOn] = useStoredFlag(SINGLE_KEYS_FLAG, true);
+    const mod = useModKey();
     const nav = visibleNav(
         permissions,
         restricted,
@@ -98,8 +107,12 @@ export function Shortcuts({
         const onKey = (e: KeyboardEvent) => {
             if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
                 return;
-            if (typing(e)) return;
             const key = e.key.toLowerCase();
+            const last = before.current;
+            const now = Date.now();
+            // Shift and the arrows are no characters.
+            if (e.key.length === 1) before.current = { key, at: now };
+            if (typing(e)) return;
 
             if (e.key === '?') {
                 e.preventDefault();
@@ -107,7 +120,8 @@ export function Shortcuts({
                 setHelp(true);
                 return;
             }
-            if (Date.now() - pendingG.current < 1200) {
+            if (!on) return;
+            if (now - pendingG.current < 1200) {
                 pendingG.current = 0;
                 const item = nav.find((n) => n.goKey === key);
                 if (item) {
@@ -116,8 +130,9 @@ export function Shortcuts({
                 }
                 return;
             }
+            if (isTypedText(last, key, now)) return;
             if (key === 'g' && !restricted) {
-                pendingG.current = Date.now();
+                pendingG.current = now;
                 return;
             }
             if (e.key === '/') {
@@ -142,7 +157,7 @@ export function Shortcuts({
             if (target) {
                 e.preventDefault();
                 target.focus({ preventScroll: true });
-                target.click();
+                if (!('shortcutFocus' in target.dataset)) target.click();
             }
         };
         const openHelp = () => {
@@ -155,7 +170,12 @@ export function Shortcuts({
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('messora:shortcuts-open', openHelp);
         };
-    }, [nav, restricted, router]);
+    }, [nav, restricted, router, on]);
+
+    // The letters on the buttons go with the shortcuts.
+    useEffect(() => {
+        document.documentElement.toggleAttribute('data-keys-off', !on);
+    }, [on]);
 
     const row = (label: string, keys: React.ReactNode) => (
         <li className="flex items-center justify-between gap-4 py-1.5 text-sm">
@@ -178,6 +198,22 @@ export function Shortcuts({
                         {t('shortcuts.description')}
                     </DialogDescription>
                 </DialogHeader>
+                <label className="flex items-start justify-between gap-4 rounded-lg border p-3 text-sm">
+                    <span>
+                        <span className="block font-medium">
+                            {t('shortcuts.singleKeys')}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                            {t('shortcuts.singleKeysHint')}
+                        </span>
+                    </span>
+                    <Switch
+                        checked={on}
+                        onCheckedChange={setOn}
+                        aria-label={t('shortcuts.singleKeys')}
+                        data-testid="single-keys"
+                    />
+                </label>
                 <div className="grid gap-6 sm:grid-cols-2">
                     <div className="space-y-5">
                         <section>
@@ -205,10 +241,7 @@ export function Shortcuts({
                             <ul className="divide-y">
                                 {row(
                                     t('shortcuts.palette'),
-                                    <>
-                                        <Kbd>⌘</Kbd>
-                                        <Kbd>K</Kbd>
-                                    </>,
+                                    <Kbd>{mod('K')}</Kbd>,
                                 )}
                                 {row(t('shortcuts.focusSearch'), <Kbd>/</Kbd>)}
                                 {row(t('shortcuts.help'), <Kbd>?</Kbd>)}

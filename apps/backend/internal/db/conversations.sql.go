@@ -912,6 +912,36 @@ func (q *Queries) ListMediaForMessages(ctx context.Context, messageIds []uuid.UU
 	return items, nil
 }
 
+const listMessageAuthors = `-- name: ListMessageAuthors :many
+SELECT id, name FROM users WHERE id = ANY($1::uuid[])
+`
+
+type ListMessageAuthorsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// The people among those who created messages (an API key's id is none).
+func (q *Queries) ListMessageAuthors(ctx context.Context, ids []uuid.UUID) ([]ListMessageAuthorsRow, error) {
+	rows, err := q.db.Query(ctx, listMessageAuthors, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMessageAuthorsRow{}
+	for rows.Next() {
+		var i ListMessageAuthorsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listThreadMessages = `-- name: ListThreadMessages :many
 SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2

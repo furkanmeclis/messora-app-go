@@ -152,7 +152,7 @@ export function RecipientsPanel({
         rows: RecipientRow[];
         total: number;
     } | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [tick, setTick] = useState(0);
     const [refs, setRefs] = useState<Refs | null>(null);
     const [pending, startTransition] = useTransition();
@@ -426,6 +426,7 @@ export function RecipientsPanel({
                 sort={sort}
                 storageKey="campaign-recipients"
                 rowTestId="recipient-row"
+                rowLabel={(r) => r.name || contactAddress(r)}
                 selectionKey={`${campaign.id}|${filterKey}`}
                 loading={loading || pending}
                 onNavigate={(patch) => {
@@ -1019,6 +1020,12 @@ function ReactionCell({
                     variant="ghost"
                     disabled={pending}
                     className="h-7 px-2"
+                    aria-label={t('analytics.recipients.reactionOf', {
+                        name: row.name || contactAddress(row),
+                        value: reaction
+                            ? label
+                            : t('analytics.recipients.noReaction'),
+                    })}
                 >
                     {badge}
                 </Button>

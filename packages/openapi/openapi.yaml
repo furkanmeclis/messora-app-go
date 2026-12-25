@@ -24459,6 +24459,12 @@ components:
             history: imported from the time before the number was connected. More values can
             follow.
         sent_by: { type: [string, "null"], enum: [user, api_key, system, ai, phone, null], description: "Who wrote an outbound message; ai for AI replies, phone for somebody in the WhatsApp Business app." }
+        author:
+          $ref: "#/components/schemas/UserRef"
+          description: >-
+            The person of the workspace who wrote an outbound message, in the conversation's
+            history; absent when a campaign, an automation, the AI, an API key or the phone
+            sent it.
         placeholder:
           type: string
           enum: [view_in_app]

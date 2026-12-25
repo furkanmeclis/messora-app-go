@@ -117,6 +117,14 @@ const inbox = {
         listLabel: 'Template: {name}',
     },
     thread: {
+        /** Who wrote an outbound message, when it was not a named person. */
+        senders: {
+            phone: 'Phone',
+            campaign: 'Campaign',
+            automation: 'Automatic',
+            api: 'API',
+            team: 'A teammate',
+        },
         notFound: 'Conversation not found',
         select: 'Select a conversation',
         notFoundHint: 'It does not exist or is assigned to someone else.',
@@ -176,6 +184,8 @@ const inbox = {
         },
     },
     reply: {
+        templateSent: 'Template sent',
+        removeTemplate: 'Remove template',
         message: 'Message',
         template: 'Template',
         outsideTitle: 'Outside the 24-hour window',
@@ -213,7 +223,7 @@ const inbox = {
         newNote: 'New note',
         notePlaceholder: 'Internal note',
         addNote: 'Add note',
-        noNotes: 'No notes.',
+        noNotes: 'No notes about this customer.',
         history: 'History',
         noHistory: 'No changes yet.',
         events: {

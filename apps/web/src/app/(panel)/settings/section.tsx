@@ -36,10 +36,7 @@ export function Section({
     return (
         <section
             id={id}
-            className={cn(
-                'scroll-mt-20 rounded-2xl border bg-card shadow-xs',
-                className,
-            )}
+            className={cn('rounded-2xl border bg-card shadow-xs', className)}
         >
             <header className="rounded-t-2xl border-b bg-muted/30 px-5 py-4">
                 <h2 className="font-semibold tracking-tight">{title}</h2>
@@ -52,6 +49,7 @@ export function Section({
             <div className="space-y-6 px-5 py-5">{children}</div>
             {onSave && !readOnly && (
                 <footer
+                    data-bottom-bar={dirty || undefined}
                     className={cn(
                         'flex items-center justify-end gap-2 rounded-b-2xl border-t px-5 py-3 transition-colors',
                         dirty

@@ -135,9 +135,15 @@ function DailyChart({
                 <ChartContainer
                     config={config}
                     className="aspect-auto h-64 w-full"
+                    role="img"
+                    aria-label={title}
                     data-testid={testId}
                 >
-                    <BarChart data={data} margin={{ left: -8, right: 8 }}>
+                    <BarChart
+                        data={data}
+                        margin={{ left: -8, right: 8 }}
+                        accessibilityLayer={false}
+                    >
                         <CartesianGrid vertical={false} />
                         <XAxis
                             dataKey="label"

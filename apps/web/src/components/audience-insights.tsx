@@ -274,9 +274,12 @@ export function AudienceInsightsView({
                         <ChartContainer
                             config={activity}
                             className="aspect-auto h-64 w-full"
+                            role="img"
+                            aria-label={t('insights.activity.title')}
                         >
                             <AreaChart
                                 data={daily}
+                                accessibilityLayer={false}
                                 margin={{ left: 0, right: 8 }}
                             >
                                 <defs>
@@ -419,9 +422,14 @@ export function AudienceInsightsView({
                                     <ChartContainer
                                         config={compare}
                                         className="aspect-auto h-56 w-full"
+                                        role="img"
+                                        aria-label={t(
+                                            'insights.campaigns.compare',
+                                        )}
                                     >
                                         <BarChart
                                             data={byCampaign}
+                                            accessibilityLayer={false}
                                             margin={{ left: 0, right: 8 }}
                                         >
                                             <CartesianGrid vertical={false} />

@@ -14,6 +14,7 @@ const notifications: Messages['notifications'] = {
         unread: 'Non lette',
     },
     markAllRead: 'Segna tutte come lette',
+    allRead: 'Tutte le notifiche sono segnate come lette',
     markRead: 'Segna come letta',
     open: 'Apri',
     seeAll: 'Vedi tutte le notifiche',

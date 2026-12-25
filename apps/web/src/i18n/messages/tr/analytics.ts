@@ -241,6 +241,8 @@ const analytics: Messages['analytics'] = {
         reaction: 'Dönüş',
         setReaction: 'Etiketle',
         clearReaction: 'Etiketi kaldır',
+        noReaction: 'belirtilmemiş',
+        reactionOf: 'Dönüş: {value}, {name}',
         manual: 'elle',
         system: 'sistem',
         empty: 'Eşleşen alıcı yok.',

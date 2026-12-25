@@ -121,6 +121,14 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Modèle : {name}',
     },
     thread: {
+        /** Who wrote an outbound message, when it was not a named person. */
+        senders: {
+            phone: 'Téléphone',
+            campaign: 'Campagne',
+            automation: 'Automatique',
+            api: 'API',
+            team: 'Un membre de l’équipe',
+        },
         notFound: 'Conversation introuvable',
         select: 'Sélectionnez une conversation',
         notFoundHint: 'Elle n’existe pas ou est attribuée à quelqu’un d’autre.',
@@ -182,6 +190,8 @@ const inbox: Messages['inbox'] = {
         },
     },
     reply: {
+        templateSent: 'Modèle envoyé',
+        removeTemplate: 'Retirer le modèle',
         message: 'Message',
         template: 'Modèle',
         outsideTitle: 'En dehors de la fenêtre de 24 heures',
@@ -219,7 +229,7 @@ const inbox: Messages['inbox'] = {
         newNote: 'Nouvelle note',
         notePlaceholder: 'Note interne',
         addNote: 'Ajouter une note',
-        noNotes: 'Aucune note.',
+        noNotes: 'Aucune note sur ce client.',
         history: 'Historique',
         noHistory: 'Aucune modification pour le moment.',
         events: {

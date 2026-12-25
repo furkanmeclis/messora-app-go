@@ -487,6 +487,7 @@ function SlotRow({
                 </div>
                 {fieldMapping && (
                     <Segmented
+                        aria-label={label}
                         value={mode}
                         disabled={disabled}
                         onValueChange={(m) => {
@@ -799,6 +800,9 @@ function MediaPicker({
                     {t('params.media.title', { kind: inSentence(kindLabel) })}
                 </p>
                 <Segmented
+                    aria-label={t('params.media.title', {
+                        kind: inSentence(kindLabel),
+                    })}
                     value={mode}
                     disabled={disabled}
                     onValueChange={setMode}

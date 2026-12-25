@@ -591,11 +591,13 @@ export function TrendCard({
                     },
                 }}
                 className="aspect-auto h-64 w-full"
+                role="img"
+                aria-label={t('overview.home.dashboard.trend')}
             >
                 <ComposedChart
                     data={points}
                     margin={{ left: 0, right: 4, top: 8 }}
-                    accessibilityLayer
+                    accessibilityLayer={false}
                 >
                     <CartesianGrid vertical={false} />
                     <XAxis
@@ -743,8 +745,10 @@ export function NumbersCard(q: CardQuery) {
                         ]),
                     )}
                     className="aspect-square h-36"
+                    role="img"
+                    aria-label={t('overview.home.dashboard.channels')}
                 >
-                    <PieChart>
+                    <PieChart accessibilityLayer={false}>
                         <ChartTooltip
                             wrapperStyle={{ zIndex: 1 }}
                             content={
@@ -752,6 +756,7 @@ export function NumbersCard(q: CardQuery) {
                             }
                         />
                         <Pie
+                            rootTabIndex={-1}
                             data={ring}
                             dataKey="value"
                             nameKey="id"

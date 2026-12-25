@@ -12,6 +12,9 @@ const shortcuts: Messages['shortcuts'] = {
     then: 'después',
     skip: 'Ir al contenido',
     none: 'Esta página no tiene atajos propios.',
+    singleKeys: 'Atajos de una sola tecla',
+    singleKeysHint:
+        'Si se desactivan, solo funcionan ? y los atajos con Ctrl o ⌘. Útil con el control por voz. Se aplica a este navegador.',
     hint: 'Pulse ? para ver los atajos de teclado',
 };
 export default shortcuts;

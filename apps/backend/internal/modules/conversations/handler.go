@@ -338,6 +338,9 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 		if p, ok := extras.Links[m.ID]; ok {
 			out[i].LinkPreview = linkPreviewToAPI(m, p)
 		}
+		if a, ok := extras.Authors[m.ID]; ok {
+			out[i].Author = &a
+		}
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }

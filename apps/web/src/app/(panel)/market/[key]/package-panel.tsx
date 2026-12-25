@@ -447,6 +447,7 @@ export function PackagePanel({
                     })}
                 </ul>
                 <div
+                    data-bottom-bar={selected.size > 0 || undefined}
                     className={cn(
                         'flex flex-wrap items-center gap-2',
                         // The list is long: the actions stay in sight.

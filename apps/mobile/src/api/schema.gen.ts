@@ -10002,6 +10002,8 @@ export interface components {
              * @description The AI request that wrote the message.
              */
             ai_usage_id: string | null;
+            /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
+            author?: components["schemas"]["UserRef"];
             body: string;
             /** Format: date-time */
             created_at: string;

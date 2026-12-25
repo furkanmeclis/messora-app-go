@@ -303,7 +303,10 @@ export function PreferencesForm({
                     </p>
                 </CardContent>
             </Card>
-            <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-xl border bg-card/95 p-3 shadow-xs backdrop-blur">
+            <div
+                data-bottom-bar
+                className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-xl border bg-card/95 p-3 shadow-xs backdrop-blur"
+            >
                 <Button onClick={() => save()} disabled={pending}>
                     {t('notifications.prefs.save')}
                 </Button>

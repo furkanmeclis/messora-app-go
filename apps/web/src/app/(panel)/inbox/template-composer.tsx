@@ -106,6 +106,7 @@ export function TemplateComposer({
                 <Combobox
                     className="min-w-0 flex-1"
                     aria-label={t('inbox.reply.template')}
+                    shortcut="r"
                     value={chosen}
                     onValueChange={choose}
                     placeholder={t('inbox.reply.chooseTemplate')}
@@ -133,7 +134,8 @@ export function TemplateComposer({
                         <Button
                             size="icon"
                             variant="ghost"
-                            aria-label={t('common.close')}
+                            aria-label={t('inbox.reply.removeTemplate')}
+                            title={t('inbox.reply.removeTemplate')}
                             onClick={() => choose('')}
                         >
                             <X />

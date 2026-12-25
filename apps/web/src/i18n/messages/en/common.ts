@@ -78,6 +78,7 @@ const common = {
     hour: 'Hour',
     minute: 'Minute',
     selectDate: 'Pick a date',
+    selectDateTime: 'Pick a date and time',
     selectTime: 'Pick a time',
     managedByEnv: 'Set by an environment variable',
     managedByEnvHint:

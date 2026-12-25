@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -331,8 +332,44 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if x.Links, err = messaging.LinkPreviews(ctx, s.q, rows); err != nil {
 		return nil, ThreadExtras{}, err
 	}
+	if x.Authors, err = s.authors(ctx, rows); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
+}
+
+// authors names the people who wrote messages themselves, by message. What a
+// campaign, an automation or the AI wrote has no author, whoever set it up.
+func (s *Service) authors(ctx context.Context, rows []db.Message) (map[uuid.UUID]api.UserRef, error) {
+	of := map[uuid.UUID]uuid.UUID{}
+	var ids []uuid.UUID
+	for _, m := range rows {
+		if m.CreatedBy == nil || m.Direction != "outbound" || (m.Source != "panel" && m.Source != "api") ||
+			(m.SentBy != nil && *m.SentBy != activity.ActorUser) {
+			continue
+		}
+		of[m.ID] = *m.CreatedBy
+		if !slices.Contains(ids, *m.CreatedBy) {
+			ids = append(ids, *m.CreatedBy)
+		}
+	}
+	out := map[uuid.UUID]api.UserRef{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	people, err := s.q.ListMessageAuthors(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for msg, id := range of {
+		for _, u := range people {
+			if u.ID == id {
+				out[msg] = api.UserRef{Id: u.ID, Name: u.Name}
+			}
+		}
+	}
+	return out, nil
 }
 
 // sentAssets adds the library files messages were sent with (an offer's
@@ -372,13 +409,14 @@ func assetFile(a db.MediaAsset) db.MediaFile {
 }
 
 // ThreadExtras is what a page of messages shows besides the rows: each
-// message's media files, its reactions (by wamid), the preview of its link
-// and the rebuilt look of older template messages.
+// message's media files, its reactions (by wamid), the preview of its link,
+// the person who wrote it and the rebuilt look of older template messages.
 type ThreadExtras struct {
 	Media     map[uuid.UUID][]db.MediaFile
 	Reactions map[string][]api.MessageReaction
 	Templates map[uuid.UUID]messaging.TemplateSnapshot
 	Links     map[uuid.UUID]db.LinkPreview
+	Authors   map[uuid.UUID]api.UserRef
 }
 
 // rebuildTemplates renders template messages stored without a snapshot

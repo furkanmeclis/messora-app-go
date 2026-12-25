@@ -100,6 +100,7 @@ import {
 } from '@/lib/reply-drafts';
 import { fromPhone, importEnd, isEdited } from '@/lib/coexistence';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
+import { senderName, senderOf } from '@/lib/sender';
 import {
     canReact,
     ownReaction,
@@ -133,6 +134,7 @@ import { canTake, RoutingBadge, TakeButton } from './routing-badge';
 import { ConsentBadge } from '../contacts/consent-badges';
 import { ContactTags } from './contact-tags';
 import { ContactAvatar } from './contact-avatar';
+import { openedFromList, threadShown } from './enter-thread';
 import { ConversationHeader } from './conversation-header';
 import { TicketPanel } from './ticket-panel';
 import { TemplateBubble } from './template-bubble';
@@ -372,6 +374,9 @@ export function ConversationList({
                                     c.id === selected ? 'true' : undefined
                                 }
                                 data-testid="conversation-item"
+                                onClick={(e) =>
+                                    openedFromList(e, c.id, c.id === selected)
+                                }
                                 {...(i === at + 1 && {
                                     'data-shortcut': 'j',
                                     'data-shortcut-label': t('inbox.list.next'),
@@ -927,6 +932,12 @@ function quoteKind(t: Translate, type: string): string {
     return text === key ? kindLabel(t, type) : text;
 }
 
+/** Who wrote the quoted message. */
+const quoteAuthor = (t: Translate, q: Quote, contact: string) =>
+    q.direction === 'inbound'
+        ? contact
+        : senderName(t, q.sender ?? { kind: 'team' });
+
 /** What a quote shows: who wrote the message and a line of it. */
 function QuoteContent({ quote, contact }: { quote: Quote; contact: string }) {
     const t = useT();
@@ -946,7 +957,7 @@ function QuoteContent({ quote, contact }: { quote: Quote; contact: string }) {
                         : 'text-sky-700 dark:text-sky-400',
                 )}
             >
-                {out ? t('inbox.quote.you') : contact}
+                {quoteAuthor(t, quote, contact)}
             </span>
             <span className="flex min-w-0 items-start gap-1 text-xs opacity-80">
                 {media && (
@@ -979,7 +990,7 @@ function QuotedBlock({
 }) {
     const t = useT();
     const out = quote?.direction === 'outbound';
-    const name = quote ? (out ? t('inbox.quote.you') : contact) : '';
+    const name = quote ? quoteAuthor(t, quote, contact) : '';
     return (
         <button
             type="button"
@@ -1106,8 +1117,10 @@ function Bubble({
     const formatDateTime = useFormatDateTime();
     const out = m.direction === 'outbound';
     const byAI = isAIMessage(m);
+    const sender = senderOf(m, me);
     const at = m.direction === 'inbound' ? m.occurred_at : m.created_at;
-    const aiLabel = byAI && (
+    // Everybody's messages are on our side: who wrote it, unless it was me.
+    const by = byAI ? (
         <p
             className="flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300"
             data-testid="ai-label"
@@ -1115,6 +1128,18 @@ function Bubble({
             <Sparkles className="size-3" />
             {t('inbox.ai.aiLabel')}
         </p>
+    ) : (
+        out &&
+        !fromPhone(m) &&
+        sender.kind !== 'me' && (
+            <p
+                className="truncate text-[11px] font-medium opacity-70"
+                data-testid="sent-by"
+                aria-hidden
+            >
+                {senderName(t, sender)}
+            </p>
+        )
     );
     // Deleted on WhatsApp: only that is said, whatever is still stored.
     const deleted = !!m.revoked_at;
@@ -1180,11 +1205,7 @@ function Bubble({
                 {/* Side and colour say it to the eye only. */}
                 <span className="sr-only">
                     {t('inbox.thread.sender', {
-                        name: !out
-                            ? contact
-                            : byAI
-                              ? t('inbox.ai.aiLabel')
-                              : t('inbox.quote.you'),
+                        name: out ? senderName(t, sender) : contact,
                         time: formatDateTime(at),
                     })}
                 </span>
@@ -1210,12 +1231,12 @@ function Bubble({
                             <TemplateBubble
                                 conversationId={conversationId}
                                 snapshot={template}
-                                top={aiLabel}
+                                top={by}
                                 chrome={footer}
                             />
                         ) : (
                             <>
-                                {aiLabel}
+                                {by}
                                 {fromPhone(m) && (
                                     <p
                                         className="flex items-center gap-1 text-[11px] font-medium opacity-70"
@@ -1595,7 +1616,8 @@ function ThreadMain({
         const w = m.reply_to_wamid;
         if (!w) return undefined;
         const target = loadedByWamid.get(w);
-        if (target) return { quote: quoteOf(target), state: 'loaded' as const };
+        if (target)
+            return { quote: quoteOf(target, me), state: 'loaded' as const };
         return {
             quote: null,
             state: missing.has(w)
@@ -1670,6 +1692,8 @@ function ThreadMain({
             setSeeking(null);
         }
     };
+
+    useEffect(() => threadShown(c.id), [c.id]);
 
     // A search result leads to its message, not to the end of the chat.
     useEffect(() => {
@@ -1791,7 +1815,7 @@ function ThreadMain({
     };
 
     return (
-        <div className="flex min-h-0 min-w-0 flex-col">
+        <div id="conversation-thread" className="flex min-h-0 min-w-0 flex-col">
             {header}
             {data.pendingHandoff && (
                 <EscalationBanner
@@ -1805,6 +1829,8 @@ function ThreadMain({
                     ref={scroller}
                     className="h-full overflow-y-auto bg-[#efeae2] px-3 py-4 dark:bg-[#0b141a]"
                     tabIndex={0}
+                    role="region"
+                    data-thread-messages
                     aria-label={t('inbox.thread.messages')}
                     onScroll={(e) => {
                         const el = e.currentTarget;
@@ -2002,8 +2028,7 @@ function QuoteBar({
     onClose: () => void;
 }) {
     const t = useT();
-    const name =
-        quote.direction === 'outbound' ? t('inbox.quote.you') : contact;
+    const name = quoteAuthor(t, quote, contact);
     return (
         <div
             className="flex items-center gap-2 rounded-lg border bg-muted/50 p-1.5 pl-2"
@@ -2129,7 +2154,7 @@ function ReplyBox({
     const textarea = useRef<HTMLTextAreaElement>(null);
     // The caret before the emoji picker took the focus.
     const caret = useRef<{ start: number; end: number } | null>(null);
-    const quoted = quote ? quoteOf(quote) : null;
+    const quoted = quote ? quoteOf(quote, me) : null;
 
     // Replying to a message switches to the message tab and its text.
     const [shownQuote, setShownQuote] = useState(quote);
@@ -2679,7 +2704,10 @@ function ReplyBox({
                     contact={contact}
                     pending={pending}
                     onSend={(reply, done) =>
-                        send({ type: 'template', ...reply }, done)
+                        send({ type: 'template', ...reply }, () => {
+                            done();
+                            toast.success(t('inbox.reply.templateSent'));
+                        })
                     }
                 />
             </TabsContent>
@@ -2755,6 +2783,7 @@ function CustomerDetails({
     const formatDateTime = useFormatDateTime();
     const { contact, notes, events } = data;
     const [note, setNote] = useState('');
+    const noteBox = useRef<HTMLTextAreaElement>(null);
     const [pending, startTransition] = useTransition();
     const name = contactLabel(t, data.conversation.contact);
     return (
@@ -2827,8 +2856,10 @@ function CustomerDetails({
                                                 note.trim(),
                                             ),
                                         )
-                                    )
+                                    ) {
                                         setNote('');
+                                        noteBox.current?.focus();
+                                    }
                                 });
                             }}
                         >
@@ -2837,6 +2868,7 @@ function CustomerDetails({
                             </Label>
                             <Textarea
                                 id="note"
+                                ref={noteBox}
                                 rows={2}
                                 maxLength={5000}
                                 value={note}

@@ -29,6 +29,7 @@ function Combobox({
     className,
     disabled,
     'aria-label': ariaLabel,
+    shortcut,
 }: {
     options: ComboboxOption[];
     value?: string;
@@ -42,6 +43,8 @@ function Combobox({
     className?: string;
     disabled?: boolean;
     'aria-label'?: string;
+    /** A single key that goes to the field (see components/shortcuts). */
+    shortcut?: string;
 }) {
     const t = useT();
     const [open, setOpen] = React.useState(false);
@@ -98,6 +101,8 @@ function Combobox({
                     aria-expanded={open}
                     aria-controls={listId}
                     aria-label={ariaLabel}
+                    data-shortcut={shortcut}
+                    data-shortcut-focus={shortcut && ''}
                     className={cn(
                         'flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-2.5 text-left text-sm transition-colors outline-none hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30',
                         className,

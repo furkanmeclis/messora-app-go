@@ -290,7 +290,9 @@ export function NotificationCenter({
                   }
                 : l,
         );
-        void markRead();
+        void markRead().then((left) => {
+            if (left !== null) toast.success(t('notifications.allRead'));
+        });
     };
 
     const items = list?.items ?? [];
@@ -364,8 +366,10 @@ export function NotificationCenter({
                                 size="icon"
                                 aria-label={t('notifications.markAllRead')}
                                 title={t('notifications.markAllRead')}
-                                disabled={unread === 0}
-                                onClick={readAll}
+                                // Not `disabled`: it would lose the focus.
+                                aria-disabled={unread === 0}
+                                className="aria-disabled:cursor-default aria-disabled:opacity-50"
+                                onClick={() => unread > 0 && readAll()}
                             >
                                 <CheckCheck className="size-4" />
                             </Button>

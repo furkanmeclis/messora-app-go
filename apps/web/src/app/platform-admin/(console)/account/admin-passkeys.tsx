@@ -56,7 +56,7 @@ export function AdminPasskeys({
     const [removing, setRemoving] = useState<Passkey | null>(null);
     const [renaming, setRenaming] = useState<string | null>(null);
     return (
-        <Card id="passkeys" className="scroll-mt-20">
+        <Card id="passkeys">
             <CardHeader>
                 <CardTitle>{t('signin.passkeys.title')}</CardTitle>
                 <CardDescription>

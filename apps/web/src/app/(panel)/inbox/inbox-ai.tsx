@@ -389,8 +389,11 @@ export function NoteComposer({
                                 forAI,
                             ),
                         )
-                    )
+                    ) {
                         setText('');
+                        // The button is off now; the next note starts here.
+                        box.current?.focus();
+                    }
                 });
             }}
         >

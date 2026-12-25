@@ -119,6 +119,14 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Plantilla: {name}',
     },
     thread: {
+        /** Who wrote an outbound message, when it was not a named person. */
+        senders: {
+            phone: 'Teléfono',
+            campaign: 'Campaña',
+            automation: 'Automático',
+            api: 'API',
+            team: 'Un miembro del equipo',
+        },
         notFound: 'Conversación no encontrada',
         select: 'Seleccione una conversación',
         notFoundHint: 'No existe o está asignada a otra persona.',
@@ -180,6 +188,8 @@ const inbox: Messages['inbox'] = {
         },
     },
     reply: {
+        templateSent: 'Plantilla enviada',
+        removeTemplate: 'Quitar plantilla',
         message: 'Mensaje',
         template: 'Plantilla',
         outsideTitle: 'Fuera de la ventana de 24 horas',
@@ -219,7 +229,7 @@ const inbox: Messages['inbox'] = {
         newNote: 'Nueva nota',
         notePlaceholder: 'Nota interna',
         addNote: 'Añadir nota',
-        noNotes: 'No hay notas.',
+        noNotes: 'No hay notas sobre este cliente.',
         history: 'Historial',
         noHistory: 'Aún no hay cambios.',
         events: {

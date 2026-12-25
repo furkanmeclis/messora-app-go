@@ -80,6 +80,7 @@ const common: Messages['common'] = {
     hour: 'Hora',
     minute: 'Minuto',
     selectDate: 'Elija una fecha',
+    selectDateTime: 'Elija fecha y hora',
     selectTime: 'Elija una hora',
     managedByEnv: 'Definido por una variable de entorno',
     managedByEnvHint:

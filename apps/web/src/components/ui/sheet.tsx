@@ -6,6 +6,7 @@ import { cn } from 'cn';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
+import { RememberOpener, returnFocus } from '@/components/ui/return-focus';
 import { useBeside, useDock } from '@/hooks/use-dock';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { PinIcon, PinOffIcon, XIcon } from 'lucide-react';
@@ -82,6 +83,7 @@ function SheetContent({
     showCloseButton = true,
     onInteractOutside,
     onEscapeKeyDown,
+    onCloseAutoFocus,
     minPage,
     ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
@@ -137,9 +139,14 @@ function SheetContent({
                         e.preventDefault();
                     }
                 }}
+                onCloseAutoFocus={(e) => {
+                    onCloseAutoFocus?.(e);
+                    returnFocus(e);
+                }}
                 {...props}
             >
                 {children}
+                <RememberOpener />
                 {showCloseButton && (
                     <div className="absolute top-3 right-3 flex items-center gap-0.5">
                         {beside && (

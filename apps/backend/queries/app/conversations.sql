@@ -236,6 +236,10 @@ LIMIT @lim;
 -- name: ListMediaForMessages :many
 SELECT * FROM media_files WHERE message_id = ANY(@message_ids::uuid[]) ORDER BY id;
 
+-- name: ListMessageAuthors :many
+-- The people among those who created messages (an API key's id is none).
+SELECT id, name FROM users WHERE id = ANY(@ids::uuid[]);
+
 -- name: GetAssignableUser :one
 -- Conversations can only be assigned to active users who can read them.
 SELECT u.id, u.name FROM users u

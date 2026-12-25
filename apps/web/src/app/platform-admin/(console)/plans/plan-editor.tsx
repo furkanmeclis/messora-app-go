@@ -756,7 +756,10 @@ export function PlanEditor({
                 )}
             </Tabs>
 
-            <div className="sticky bottom-0 z-30 -mx-4 border-t bg-background/90 backdrop-blur md:-mx-6 xl:-mx-8">
+            <div
+                data-bottom-bar
+                className="sticky bottom-0 z-30 -mx-4 border-t bg-background/90 backdrop-blur md:-mx-6 xl:-mx-8"
+            >
                 <div className="flex items-center justify-end gap-2 px-4 py-3 md:px-6 xl:px-8">
                     <span
                         className="mr-auto text-sm text-muted-foreground"

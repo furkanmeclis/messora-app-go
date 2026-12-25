@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     MAX_EMOJI_VERSION,
+    localTags,
     toPickerData,
     turkishTags,
     type RawEmoji,
@@ -27,6 +28,13 @@ test('turkishTags adds Turkish words for labels and tags', () => {
     assert.deepEqual(turkishTags('red heart', ['heart']), ['kalp']);
     assert.ok(turkishTags('thumbs up', ['good', 'like']).includes('beğen'));
     assert.deepEqual(turkishTags('zzz', []), []);
+});
+
+test('localTags adds words in the language of the panel only', () => {
+    assert.deepEqual(localTags('red heart', ['heart'], 'de'), ['herz']);
+    assert.deepEqual(localTags('red heart', ['heart'], 'es'), ['corazón']);
+    assert.deepEqual(localTags('red heart', ['heart'], 'en'), []);
+    assert.deepEqual(localTags('zzz', [], 'fr'), []);
 });
 
 test('toPickerData keeps shown groups, caps versions and maps skins', () => {

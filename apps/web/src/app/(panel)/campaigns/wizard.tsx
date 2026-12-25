@@ -1353,9 +1353,9 @@ function Wizard({
                             )}
                             {template && (
                                 <div className="space-y-2">
-                                    <p className="text-sm font-medium">
+                                    <h3 className="text-sm font-medium">
                                         {t('campaigns.wizard.preview')}
-                                    </p>
+                                    </h3>
                                     <WhatsAppPreview
                                         components={template.components}
                                         coupon={offer?.coupon_code || undefined}
@@ -1391,7 +1391,7 @@ function Wizard({
                                     )}
                                 </div>
                                 <div className="space-y-2 lg:sticky lg:top-20 lg:self-start">
-                                    <p className="text-sm font-medium">
+                                    <h3 className="text-sm font-medium">
                                         {sample
                                             ? t('params.preview.as', {
                                                   name:
@@ -1402,7 +1402,7 @@ function Wizard({
                                                       ),
                                               })
                                             : t('campaigns.wizard.preview')}
-                                    </p>
+                                    </h3>
                                     {messagePreview}
                                 </div>
                             </div>
@@ -1628,9 +1628,9 @@ function Wizard({
                                     </dd>
                                 </dl>
                                 <div className="space-y-2">
-                                    <p className="text-sm font-medium">
+                                    <h3 className="text-sm font-medium">
                                         {t('campaigns.wizard.preview')}
-                                    </p>
+                                    </h3>
                                     {messagePreview}
                                 </div>
                             </div>
@@ -1874,7 +1874,10 @@ function Wizard({
                 </CardContent>
             </Card>
 
-            <div className="sticky bottom-0 z-10 mt-auto -mb-4 flex flex-wrap justify-between gap-2 bg-background/95 py-3 backdrop-blur">
+            <div
+                data-bottom-bar
+                className="sticky bottom-0 z-10 mt-auto -mb-4 flex flex-wrap justify-between gap-2 bg-background/95 py-3 backdrop-blur"
+            >
                 <Button
                     type="button"
                     variant="outline"
