@@ -66,8 +66,14 @@ import type {
     AutomationStep,
     AutomationTriggerType,
 } from '@/lib/types';
+import { changedFields } from '@/lib/changed-fields';
 import { cn } from '@/lib/utils';
-import { createAutomationAction, updateAutomationAction } from './actions';
+import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
+import {
+    createAutomationAction,
+    setActiveAction,
+    updateAutomationAction,
+} from './actions';
 import { DeleteButton } from './automations-client';
 import { FlowCanvas } from './canvas';
 import type { EditorOptions } from './data';
@@ -178,9 +184,11 @@ export function AutomationEditor(props: {
     canManage: boolean;
 }) {
     return (
-        <ReactFlowProvider>
-            <Editor {...props} />
-        </ReactFlowProvider>
+        <UnsavedGuard>
+            <ReactFlowProvider>
+                <Editor {...props} />
+            </ReactFlowProvider>
+        </UnsavedGuard>
     );
 }
 
@@ -233,18 +241,57 @@ function Editor({
         layout: layoutKey,
         details,
     }));
+    // The version the open flow was read or saved as: a newer one of
+    // somebody else is not overwritten.
+    const [version, setVersion] = useState(automation?.version);
     const redefined = definition !== baseline.definition;
     const dirty =
         redefined ||
         layoutKey !== baseline.layout ||
         details !== baseline.details;
 
-    useEffect(() => {
-        if (!dirty || readOnly) return;
-        const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-        window.addEventListener('beforeunload', onBeforeUnload);
-        return () => window.removeEventListener('beforeunload', onBeforeUnload);
-    }, [dirty, readOnly]);
+    useUnsaved(dirty && !readOnly);
+
+    // ── Active ─────────────────────────────────────────────────────────────
+    // The switch of a saved automation without other changes works at once,
+    // like the list's; otherwise it is part of the next save.
+    const saved = JSON.parse(baseline.details) as {
+        name: string;
+        description: string;
+        active: boolean;
+    };
+    const savedActive = !!automation && saved.active;
+    const [switching, startSwitch] = useTransition();
+    const activePending =
+        active === savedActive || switching
+            ? null
+            : active
+              ? t('automations.inspector.onAfterSave')
+              : t('automations.inspector.offAfterSave');
+    const changeActive = (v: boolean) => {
+        setActive(v);
+        if (server.other.active) {
+            setServer((s) => {
+                const other = { ...s.other };
+                delete other.active;
+                return { ...s, other };
+            });
+        }
+        if (!automation || dirty) return;
+        startSwitch(async () => {
+            if (!notify(await setActiveAction(automation.id, v))) {
+                setActive(!v);
+                return;
+            }
+            setBaseline((b) => ({
+                ...b,
+                details: JSON.stringify({
+                    ...JSON.parse(b.details),
+                    active: v,
+                }),
+            }));
+        });
+    };
 
     // ── Setup of an installed preset (values still to choose) ──────────────
     const setup = useMemo(
@@ -669,10 +716,15 @@ function Editor({
         startTransition(async () => {
             const r = automation
                 ? await updateAutomationAction(automation.id, {
-                      name: name.trim(),
-                      description,
-                      active,
-                      layout,
+                      // Only what changed here: the rest may have been
+                      // changed elsewhere meanwhile.
+                      ...changedFields(
+                          { ...saved, name: saved.name.trim() },
+                          { name: name.trim(), description, active },
+                      ),
+                      ...(redefined || layoutKey !== baseline.layout
+                          ? { layout, version }
+                          : {}),
                       ...(redefined
                           ? {
                                 trigger_type: triggerType,
@@ -693,6 +745,7 @@ function Editor({
             if (r.ok) {
                 setServer(NO_ERRORS);
                 setBaseline({ definition, layout: layoutKey, details });
+                setVersion(r.data.version);
                 if (r.message) toast.success(r.message);
                 if (!automation) router.replace(`/automations/${r.data.id}`);
                 else router.refresh();
@@ -875,28 +928,34 @@ function Editor({
                 {/* Toolbar */}
                 <div className="flex flex-wrap items-center gap-1 border-b bg-background/60 px-2 py-1.5 backdrop-blur">
                     <div className="mr-1 flex min-w-0 items-center gap-2 pl-1">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                        {/* The page's heading names it already on a phone. */}
+                        <span className="hidden size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary sm:flex">
                             <Zap className="size-4" />
                         </span>
-                        <span className="max-w-48 truncate text-sm font-semibold">
+                        <span className="hidden max-w-48 truncate text-sm font-semibold sm:block">
                             {name.trim() || t('automations.editor.untitled')}
                         </span>
                         <span
                             className={cn(
                                 'rounded-full px-2 py-0.5 text-[11px] font-medium',
-                                active
+                                savedActive
                                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                     : 'bg-muted text-muted-foreground',
                             )}
                         >
-                            {active
+                            {savedActive
                                 ? t('automations.status.active')
                                 : t('automations.status.inactive')}
                         </span>
+                        {activePending && (
+                            <span className="hidden text-xs text-amber-700 sm:inline dark:text-amber-400">
+                                {activePending}
+                            </span>
+                        )}
                     </div>
                     {!readOnly && (
                         <>
-                            <span className="mx-1 h-5 w-px bg-border" />
+                            <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
                             {toolbarButton(
                                 t('automations.canvas.undo'),
                                 <Undo2 />,
@@ -911,11 +970,13 @@ function Editor({
                                 !history.canRedo,
                                 '⇧⌘Z',
                             )}
-                            {toolbarButton(
-                                t('automations.canvas.autoLayout'),
-                                <LayoutTemplate />,
-                                arrange,
-                            )}
+                            <span className="hidden sm:block">
+                                {toolbarButton(
+                                    t('automations.canvas.autoLayout'),
+                                    <LayoutTemplate />,
+                                    arrange,
+                                )}
+                            </span>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
@@ -978,23 +1039,16 @@ function Editor({
                         fullscreen ? <Minimize2 /> : <Maximize2 />,
                         () => setFullscreen((f) => !f),
                     )}
-                    <div className="ml-auto flex flex-wrap items-center gap-2">
-                        {automation && redefined && !readOnly && (
-                            <p
-                                className="hidden items-center gap-1.5 text-xs text-amber-700 xl:flex dark:text-amber-400"
-                                data-testid="redefine-warning"
-                            >
-                                <AlertTriangle className="size-3.5 shrink-0" />
-                                {t('automations.editor.redefineWarning')}
-                            </p>
-                        )}
+                    <div className="ml-auto flex flex-wrap items-center gap-1 sm:gap-2">
                         {automation && (
                             <Button asChild variant="ghost" size="sm">
                                 <Link
                                     href={`/automations/${automation.id}/runs`}
                                 >
-                                    <History />{' '}
-                                    {t('automations.editor.runHistory')}
+                                    <History />
+                                    <span className="max-sm:sr-only">
+                                        {t('automations.editor.runHistory')}
+                                    </span>
                                 </Link>
                             </Button>
                         )}
@@ -1027,6 +1081,16 @@ function Editor({
                         )}
                     </div>
                 </div>
+
+                {automation && redefined && !readOnly && (
+                    <p
+                        className="flex items-start gap-1.5 border-b bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300"
+                        data-testid="redefine-warning"
+                    >
+                        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                        {t('automations.editor.redefineWarning')}
+                    </p>
+                )}
 
                 <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                     {!readOnly && (
@@ -1307,23 +1371,11 @@ function Editor({
                                                 id="automation-active"
                                                 checked={active}
                                                 disabled={
-                                                    setupBlocks && !active
+                                                    switching ||
+                                                    pending ||
+                                                    (setupBlocks && !active)
                                                 }
-                                                onCheckedChange={(v) => {
-                                                    setActive(v);
-                                                    if (server.other.active) {
-                                                        setServer((s) => {
-                                                            const other = {
-                                                                ...s.other,
-                                                            };
-                                                            delete other.active;
-                                                            return {
-                                                                ...s,
-                                                                other,
-                                                            };
-                                                        });
-                                                    }
-                                                }}
+                                                onCheckedChange={changeActive}
                                             />
                                             <div>
                                                 <FieldLabel htmlFor="automation-active">
@@ -1339,6 +1391,14 @@ function Editor({
                                                         : t(
                                                               'automations.inspector.activeHint',
                                                           )}
+                                                    {activePending && (
+                                                        <span
+                                                            className="block font-medium text-amber-700 dark:text-amber-400"
+                                                            data-testid="active-pending"
+                                                        >
+                                                            {activePending}
+                                                        </span>
+                                                    )}
                                                 </FieldDescription>
                                                 <FieldMessage
                                                     id="automation-active"

@@ -90,6 +90,7 @@ const templates: Messages['templates'] = {
             YELLOW: 'sarı',
             RED: 'kırmızı',
         },
+        copy: 'Düzeltip yeniden gönder',
     },
     delete: {
         label: '{name} ({language}) şablonunu sil',
@@ -148,7 +149,8 @@ const templates: Messages['templates'] = {
         account: 'Hesap',
         chooseAccount: 'Bir hesap seçin',
         name: 'Ad',
-        nameHint: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi.',
+        nameHint:
+            'Küçük harf (a–z), rakam ve alt çizgi; diğer harfler siz yazarken çevrilir.',
         namePlaceholder: 'siparis_durumu',
         language: 'Dil',
         category: 'Kategori',
@@ -165,7 +167,8 @@ const templates: Messages['templates'] = {
         bodyHintPositional:
             'Değişkenleri sırayla {{1}}, {{2}} … biçiminde ekleyin.',
         examples: 'Örnek değerler',
-        examplesHint: 'Meta şablonu bu değerlerle inceler.',
+        examplesHint:
+            'Meta şablonu bu değerlerle inceler. Müşteriye gidecek değerleri gönderirken seçersiniz.',
         exampleHeader: 'Başlık {variable}',
         exampleBody: 'Gövde {variable}',
         footer: 'Alt bilgi (isteğe bağlı)',
@@ -318,6 +321,22 @@ const templates: Messages['templates'] = {
         previewNote: 'Değişkenlerin yerinde örnek değerler görünür.',
         ltoPreviewNote:
             'Geri sayım örnek bir bitiş gösterir; her mesaj gerçek bitişi taşır.',
+        copied: 'Bu, reddedilen “{name}” şablonunun kopyasıdır. Meta’nın itiraz ettiği yeri düzeltip yeni adıyla gönderin; eski şablon değişmez. Örnek görsel, video veya belgeleri yeniden seçmeniz gerekir.',
+        variableHint:
+            'Değişken ne olsun? Buraya Meta’nın incelemesi için bir örnek yazılır; gerçek değeri şablonu gönderirken seçersiniz.',
+        variableKinds: {
+            customer_name: 'Müşterinin adı',
+            order_number: 'Sipariş numarası',
+            date: 'Tarih',
+            amount: 'Tutar',
+            other: 'Başka bir şey',
+        },
+        variableSamples: {
+            customer_name: 'Ayşe',
+            order_number: '48213',
+            date: '25 Mart',
+            amount: '1.250 TL',
+        },
     },
     validation: {
         headerText: 'Başlık metnini yazın.',

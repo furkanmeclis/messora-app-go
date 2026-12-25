@@ -7495,7 +7495,10 @@ paths:
       x-mobile: true
       tags: [automations]
       summary: Edit or enable/disable an automation
-      description: Changing the trigger or steps cancels runs that are still in progress.
+      description: >-
+        Only the fields sent are changed. Changing the trigger or steps cancels
+        runs that are still in progress. Send `version` to refuse the change
+        when somebody saved a newer flow meanwhile.
       security: [{ session: [automations.manage] }]
       parameters:
         - { $ref: "#/components/parameters/AutomationId" }
@@ -21241,7 +21244,7 @@ components:
         id: { type: string, format: uuid }
         shortcut: { type: string, description: "Typed after \"/\" in the composer; unique in the workspace, case-insensitive." }
         title: { type: string }
-        body: { type: string, description: "The reply text; may hold {{contact.name}} and {{agent.name}}." }
+        body: { type: string, description: "The reply text; may hold {{contact.name}} and {{agent.name}} (other placeholders are refused)." }
         media_asset_id: { type: [string, "null"], format: uuid, description: A media library file sent with the reply. }
         created_by: { type: [string, "null"], format: uuid }
         created_at: { type: string, format: date-time }
@@ -26285,7 +26288,11 @@ components:
         variables AI steps produce) and {{event:<key>}} (the values of an extension event). See
         docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the
         conversation's department fails with assignee_not_in_department and changes nothing; conditions
-        can test conversation.department (equals / not_equals a department code).
+        can test conversation.department (equals / not_equals a department code) and
+        message.outside_hours (is_true / is_false): whether the customer's message came outside the
+        working hours given in value, a JSON object of days (mon … sun), each a list of up to 3
+        {start, end} times as "HH:MM", e.g. {"mon":[{"start":"09:00","end":"18:00"}]}, in the
+        workspace's time zone; days left out are closed.
       required: [type]
       additionalProperties: true
       properties:
@@ -26401,6 +26408,14 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/AutomationStep" }
         layout: { $ref: "#/components/schemas/AutomationLayout" }
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: >-
+            The version these changes were made to. When the trigger or steps
+            were saved since, nothing is changed and the answer is 409
+            AUTOMATION_CHANGED. Left out, the changes are saved in any case.
 
     AutomationSetupItem:
       type: object
@@ -26469,6 +26484,7 @@ components:
           enum: [ok, skipped, failed, waiting, retrying]
           description: "retrying: the attempt failed and the step runs again after detail.retry_in_seconds."
         detail: { type: object, additionalProperties: true }
+        message_text: { type: string, description: The text of the message the step sent. }
         created_at: { type: string, format: date-time }
 
     AutomationRun:
@@ -26478,6 +26494,7 @@ components:
         id: { type: string, format: uuid }
         automation_id: { type: string, format: uuid }
         contact_id: { type: [string, "null"], format: uuid }
+        contact_name: { type: string, description: "The contact's saved name, else the WhatsApp profile name; left out when there is neither." }
         phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
         wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         status: { type: string, enum: [queued, running, waiting, completed, failed, cancelled] }

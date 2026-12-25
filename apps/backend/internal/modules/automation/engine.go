@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/businesshours"
 )
 
 // Task types.
@@ -113,6 +114,8 @@ type Service struct {
 	readOnly func(ctx context.Context) bool
 	// quiet reports the workspace's quiet hours (nil: none).
 	quiet func(ctx context.Context) (time.Time, bool)
+	// zone is the workspace's time zone name (nil or "": UTC).
+	zone func(ctx context.Context) string
 	// points checks extension triggers and actions (nil: refused).
 	points ExtensionPoints
 }
@@ -127,6 +130,35 @@ func (s *Service) SetReadOnly(fn func(ctx context.Context) bool) { s.readOnly = 
 // customer a message inside the window waits until it ends (the run is
 // rescheduled to the window's end and runs the step then).
 func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) { s.quiet = fn }
+
+// SetZone installs the workspace's time zone, which the working hours of
+// conditions are read in.
+func (s *Service) SetZone(fn func(ctx context.Context) string) { s.zone = fn }
+
+// outsideHours reports whether the event's message (without one: now) came
+// outside the working hours in value.
+func (s *Service) outsideHours(ctx context.Context, q *db.Queries, value string, ev trigger.Event) (bool, error) {
+	h, err := businesshours.ParseHours([]byte(value))
+	if err != nil {
+		return false, &StepError{Code: CodeStepFailed, Message: "working hours: " + err.Error()}
+	}
+	loc := time.UTC
+	if s.zone != nil {
+		if l, err := time.LoadLocation(s.zone(ctx)); err == nil {
+			loc = l
+		}
+	}
+	at := s.now()
+	if ev.MessageID != nil {
+		m, err := q.GetMessage(ctx, *ev.MessageID)
+		if err == nil {
+			at = m.OccurredAt
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return false, err
+		}
+	}
+	return !h.Open(at, loc), nil
+}
 
 // sendsMessage reports whether an instruction sends the customer a
 // WhatsApp message (deferred by quiet hours).
@@ -986,6 +1018,12 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 		v = deref(c.Var4)
 	case "contact.var5":
 		v = deref(c.Var5)
+	case "message.outside_hours":
+		outside, err := s.outsideHours(ctx, q, cnd.Value, ev)
+		if err != nil {
+			return false, err
+		}
+		return boolOp(cnd.Operator, outside), nil
 	case "contact.opted_out":
 		return boolOp(cnd.Operator, c.OptedOutAt != nil), nil
 	case "contact.came_from_ad":

@@ -146,7 +146,7 @@ export function Palette({
                                                         className="size-3.5"
                                                     />
                                                 </span>
-                                                <span className="min-w-0 flex-1 truncate">
+                                                <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-words hyphens-auto">
                                                     {stepLabel(s.type, t)}
                                                 </span>
                                                 <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -193,7 +193,7 @@ export function Palette({
                                                     svg={a.ext.icon_svg}
                                                     className="size-7 rounded-md"
                                                 />
-                                                <span className="min-w-0 flex-1 truncate">
+                                                <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-words hyphens-auto">
                                                     {title}
                                                 </span>
                                                 <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -242,7 +242,9 @@ function LockedItem({
             >
                 <StepIcon type={type} className="size-3.5" />
             </span>
-            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 leading-tight break-words hyphens-auto">
+                {label}
+            </span>
             <Link
                 href={marketHref(extension)}
                 className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"

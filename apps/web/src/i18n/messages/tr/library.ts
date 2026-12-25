@@ -10,7 +10,6 @@ const library: Messages['library'] = {
     uploading: '{total} dosyadan {done} tanesi yükleniyor…',
     uploaded: '{count} dosya kütüphaneye eklendi.',
     uploadedOne: '"{name}" kütüphaneye eklendi.',
-    alreadyThere: '"{name}" zaten kütüphanede.',
     uploadFailed: '"{name}" yüklenemedi: {message}',
     shareNew: 'Yeni yüklemeleri ekiple paylaş',
     usage: {
@@ -216,5 +215,10 @@ const library: Messages['library'] = {
         resized: 'Gönderilirken WhatsApp için yeniden boyutlandırılır.',
         gif: 'WhatsApp GIF görsel kabul etmez (hareketli bir GIF tek bir durağan kare olarak görünür). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
     },
+    existsIn: '“{name}” kütüphanede zaten var, “{folder}” klasöründe.',
+    moveHere: 'Buraya taşı',
+    openFolder: 'Klasörü aç',
+    noConnection:
+        'Bağlantı kurulamadı; dosya yüklenmedi. İnternet bağlantınızı kontrol edip yeniden deneyin.',
 };
 export default library;

@@ -24,6 +24,7 @@ import {
     triggerFromApi,
     triggerProblems,
     triggerToApi,
+    unknownPlaceholder,
     type EditorStep,
 } from './model.ts';
 
@@ -547,4 +548,31 @@ test('AI and HTTP steps are locked while their extension is not active', () => {
     );
     assert.equal(lockedStep('add_tag', states), null);
     assert.equal(lockedStep('ai_auto_reply', undefined), null);
+});
+
+test('a working-hours condition keeps its hours and needs valid ones', () => {
+    const value = '{"mon":[{"start":"09:00","end":"18:00"}]}';
+    const raw = {
+        id: 'c1',
+        type: 'condition',
+        if: { field: 'message.outside_hours', operator: 'is_true', value },
+    };
+    const s = stepFromApi(raw, 'c1');
+    assert.deepEqual(stepToApi(s).if, raw.if);
+    assert.deepEqual(fields(s), []);
+    assert.deepEqual(fields({ ...s, if: { ...s.if!, value: '{}' } }), [
+        'if.value',
+    ]);
+    // The hours themselves are not part of the one-line summary.
+    assert.ok(!summarizeStep(s, t).includes('09:00'));
+});
+
+test('a placeholder no run fills in is a problem', () => {
+    const reply = (text: string) => ({ ...newStep('reply'), text });
+    assert.deepEqual(fields(reply('Hi {{first_name}} {{attr:city}}')), []);
+    assert.deepEqual(fields(reply('Hi {{contact.name}}')), ['text']);
+    assert.equal(
+        unknownPlaceholder('{{ name }} {{firstname}}'),
+        '{{firstname}}',
+    );
 });

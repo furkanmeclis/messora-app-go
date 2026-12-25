@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { History, Pencil, Trash2, Workflow } from 'lucide-react';
+import { History, Pencil, Store, Trash2, Workflow } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
@@ -38,12 +38,15 @@ export function AutomationTable({
     campaigns,
     extensions,
     canManage,
+    readyMade,
 }: {
     automations: Automation[];
     phones: Option[];
     campaigns: Option[];
     extensions: ExtensionPoints[];
     canManage: boolean;
+    /** The Market's shelf of ready-made automations, when reachable. */
+    readyMade?: string;
 }) {
     const t = useT();
     const { number: fmt } = useNumbers();
@@ -69,11 +72,29 @@ export function AutomationTable({
                 <HelpLink article="automations" />
                 {canManage && (
                     <EmptyContent>
-                        <Button asChild>
-                            <Link href="/automations/new">
-                                {t('automations.list.createFirst')}
-                            </Link>
-                        </Button>
+                        {readyMade && (
+                            <p className="text-sm text-muted-foreground">
+                                {t('automations.list.readyMadeHint')}
+                            </p>
+                        )}
+                        <div className="flex flex-wrap justify-center gap-2">
+                            {readyMade && (
+                                <Button asChild>
+                                    <Link href={readyMade}>
+                                        <Store />{' '}
+                                        {t('automations.list.readyMade')}
+                                    </Link>
+                                </Button>
+                            )}
+                            <Button
+                                asChild
+                                variant={readyMade ? 'outline' : 'default'}
+                            >
+                                <Link href="/automations/new">
+                                    {t('automations.list.createFirst')}
+                                </Link>
+                            </Button>
+                        </div>
                     </EmptyContent>
                 )}
             </Empty>
@@ -231,6 +252,7 @@ export function ActiveSwitch({
     disabled?: boolean;
 }) {
     const t = useT();
+    const ask = useConfirm();
     const [pending, startTransition] = useTransition();
     const [checked, setChecked] = useState(automation.active);
     const [seen, setSeen] = useState(automation.active);
@@ -250,7 +272,20 @@ export function ActiveSwitch({
             aria-label={t('automations.list.activeLabel', {
                 name: automation.name,
             })}
-            onCheckedChange={(v) => {
+            onCheckedChange={async (v) => {
+                // It starts to write to customers: never by a stray or a
+                // double click.
+                if (
+                    v &&
+                    !(await ask({
+                        title: t('automations.list.turnOnTitle', {
+                            name: automation.name,
+                        }),
+                        description: t('automations.list.turnOnBody'),
+                        confirmLabel: t('automations.list.turnOn'),
+                    }))
+                )
+                    return;
                 setChecked(v);
                 startTransition(async () => {
                     if (!notify(await setActiveAction(automation.id, v))) {

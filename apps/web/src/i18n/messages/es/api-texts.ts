@@ -3,6 +3,12 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Spanish (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+            'El texto contiene un marcador desconocido. Elija uno del menú «Insertar», por ejemplo {{first_name}}.',
+        'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+            'Como marcadores solo se pueden usar {{contact.name}} y {{agent.name}}.',
+        'Set the working hours: at least one day, each opening ending after it starts.':
+            'Defina el horario laboral: al menos un día y cada cierre después de su apertura.',
         'Choose İleti Merkezi, NetGSM or direct İYS access':
             'Elige İleti Merkezi, NetGSM o el acceso directo a İYS',
         "Use the İYS code's digits": 'Introduce los dígitos del código de İYS',

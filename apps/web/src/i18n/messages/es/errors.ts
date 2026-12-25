@@ -471,5 +471,7 @@ const errors: Messages['errors'] = {
         'Elige primero tu integrador de İYS e introduce sus credenciales.',
     IYS_NOT_EXEMPT: 'Esta empresa no está exenta del requisito de İYS.',
     IYS_REPORT_STATE: 'Esta comunicación a İYS ya no se puede cambiar.',
+    AUTOMATION_CHANGED:
+        'Otra persona u otra pestaña cambió esta automatización mientras usted la editaba. Sus cambios no se guardaron; recargue la página y hágalos de nuevo.',
 };
 export default errors;

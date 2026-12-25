@@ -415,5 +415,7 @@ const errors = {
         'Choose your İYS integrator and enter its credentials first.',
     IYS_NOT_EXEMPT: 'This company is not exempt from the İYS requirement.',
     IYS_REPORT_STATE: 'This İYS report can no longer be changed.',
+    AUTOMATION_CHANGED:
+        'This automation was changed by someone else or in another tab while you were editing. Your changes were not saved; reload the page and make them again.',
 };
 export default errors;

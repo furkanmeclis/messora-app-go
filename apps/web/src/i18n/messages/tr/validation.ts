@@ -7,6 +7,12 @@
  * validation.test.ts fails when a listed one no longer exists in the API.
  */
 export const validationMessages: Record<string, string> = {
+    'The text has an unknown placeholder. Choose one from the Insert menu, such as {{first_name}}.':
+        'Metinde bilinmeyen bir yer tutucu var. “Ekle” menüsünden seçin, örneğin {{first_name}}.',
+    'Only {{contact.name}} and {{agent.name}} can be used as placeholders.':
+        'Yer tutucu olarak yalnızca {{contact.name}} ve {{agent.name}} kullanılabilir.',
+    'Set the working hours: at least one day, each opening ending after it starts.':
+        'Çalışma saatlerini ayarlayın: en az bir gün, her aralık başladıktan sonra bitmeli.',
     // İYS
     'Choose İleti Merkezi, NetGSM or direct İYS access':
         'İleti Merkezi, NetGSM ya da doğrudan İYS erişimini seçin',

@@ -1,4 +1,4 @@
-package sla
+package businesshours
 
 import (
 	"testing"
@@ -99,5 +99,30 @@ func TestParseHoursRefuses(t *testing.T) {
 		if _, err := ParseHours([]byte(raw)); err == nil {
 			t.Errorf("accepted %s", raw)
 		}
+	}
+}
+
+func TestOpen(t *testing.T) {
+	h := mustHours(t, `{"mon":[{"start":"09:00","end":"12:00"},{"start":"13:00","end":"18:00"}],"sat":[{"start":"20:00","end":"24:00"}]}`)
+	for _, c := range []struct {
+		at   time.Time
+		want bool
+	}{
+		{time.Date(2026, 12, 21, 8, 59, 59, 0, ist), false}, // Monday
+		{time.Date(2026, 12, 21, 9, 0, 0, 0, ist), true},
+		{time.Date(2026, 12, 21, 12, 30, 0, 0, ist), false},
+		{time.Date(2026, 12, 21, 18, 0, 0, 0, ist), false},
+		{time.Date(2026, 12, 22, 10, 0, 0, 0, ist), false},    // closed on Tuesday
+		{time.Date(2026, 12, 26, 23, 59, 0, 0, ist), true},    // Saturday until midnight
+		{time.Date(2026, 12, 27, 0, 0, 0, 0, ist), false},     // Sunday
+		{time.Date(2026, 12, 21, 6, 0, 0, 0, time.UTC), true}, // 09:00 in Istanbul
+	} {
+		if got := h.Open(c.at, ist); got != c.want {
+			t.Errorf("Open(%v) = %v", c.at, got)
+		}
+	}
+	var always *Hours
+	if !always.Open(time.Now(), ist) {
+		t.Error("nil hours are always open")
 	}
 }

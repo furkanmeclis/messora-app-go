@@ -49,7 +49,6 @@ export function FlowCanvas(
             fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
             minZoom={0.15}
             maxZoom={1.75}
-            attributionPosition="top-right"
             ariaLabelConfig={{
                 'controls.ariaLabel': t('automations.canvas.controls'),
                 'controls.zoomIn.ariaLabel': t('automations.canvas.zoomIn'),

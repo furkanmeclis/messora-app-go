@@ -825,3 +825,8 @@ export function remaining(
         ended: left === 0,
     };
 }
+
+/** Meta sends "NONE" as the reason of a template it did not reject. */
+export function isRejection(reason: string | null | undefined): boolean {
+    return !!reason && reason.toUpperCase() !== 'NONE';
+}

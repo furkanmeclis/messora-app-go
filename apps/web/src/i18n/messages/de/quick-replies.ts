@@ -36,6 +36,8 @@ const quickReplies: Messages['quickReplies'] = {
     truncated:
         'Die Antwort wurde auf 1024 Zeichen gekürzt, weil sie mit einer Datei gesendet wird.',
     pickerHint: 'Enter zum Verwenden',
+    unknownVariable:
+        '{names} käme beim Kunden genau so an. Verwendbar sind nur {{contact.name}} und {{agent.name}}; fügen Sie sie mit den Schaltflächen oben ein.',
 };
 
 export default quickReplies;

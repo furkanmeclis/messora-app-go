@@ -11,7 +11,6 @@ const library: Messages['library'] = {
     uploaded:
         '1 file aggiunto alla libreria.|{count} file aggiunti alla libreria.',
     uploadedOne: '"{name}" aggiunto alla libreria.',
-    alreadyThere: '"{name}" è già nella libreria.',
     uploadFailed: 'Impossibile caricare "{name}": {message}',
     shareNew: 'Condividi i nuovi caricamenti con il team',
     usage: {
@@ -219,5 +218,10 @@ const library: Messages['library'] = {
         resized: 'Ridimensionato per WhatsApp all’invio.',
         gif: 'WhatsApp non accetta immagini GIF (una animata mostrerebbe un solo fotogramma fisso). Inviala come video MP4 o salvala come JPEG o PNG.',
     },
+    existsIn: '“{name}” è già nella libreria, nella cartella “{folder}”.',
+    moveHere: 'Sposta qui',
+    openFolder: 'Apri cartella',
+    noConnection:
+        'Nessuna connessione: il caricamento non è terminato. Controlli la connessione a Internet e riprovi.',
 };
 export default library;

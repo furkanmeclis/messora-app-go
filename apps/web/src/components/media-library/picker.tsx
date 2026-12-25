@@ -32,6 +32,7 @@ import {
     WHATSAPP_LIMITS,
     type AssetKind,
     type UploadChoice,
+    folderName,
 } from '@/lib/media-library';
 import type { SendOptions } from '@/lib/send-file';
 import type { MediaAsset } from '@/lib/types';
@@ -219,7 +220,12 @@ export function MediaLibraryPicker({
                 }
                 if (r.deduplicated) {
                     toast.info(
-                        t('library.alreadyThere', { name: r.asset.name }),
+                        t('library.existsIn', {
+                            name: r.asset.name,
+                            folder:
+                                folderName(r.asset.folder) ||
+                                t('library.noFolder'),
+                        }),
                     );
                 }
                 const p = whatsappProblem(r.asset, use);

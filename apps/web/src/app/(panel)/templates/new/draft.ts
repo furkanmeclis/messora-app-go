@@ -1,4 +1,5 @@
 import type { Translate } from '@/i18n/translate';
+import { fold } from '../../../../i18n/text.ts';
 import { variablesOf } from '../../../../lib/templates.ts';
 
 /**
@@ -211,9 +212,77 @@ export function emptyDraft(
     };
 }
 
+/** Letters a decomposition does not turn into plain ones. */
+const PLAIN: Record<string, string> = {
+    ß: 'ss',
+    æ: 'ae',
+    œ: 'oe',
+    ø: 'o',
+    ł: 'l',
+    đ: 'd',
+    ð: 'd',
+    þ: 'th',
+};
+
+/** What is typed as a template name in the letters Meta takes: "Sipariş
+ * Güncelleme" → "siparis_guncelleme". */
+export function templateName(typed: string): string {
+    return fold(typed)
+        .replace(/[ßæœøłđðþ]/g, (c) => PLAIN[c]!)
+        .replace(/[^a-z0-9_\s-]/g, '')
+        .replace(/[\s-]+/g, '_')
+        .slice(0, 512);
+}
+
+/** A free name for a copy: "sale" → "sale_2", "sale_2" → "sale_3". */
+export function copyName(name: string): string {
+    const m = /^(.*)_(\d{1,3})$/.exec(name);
+    const next = m ? `${m[1]}_${Number(m[2]) + 1}` : `${name}_2`;
+    return next.length > 512 ? name : next;
+}
+
+type Json = Record<string, unknown>;
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
+/** Meta sends some samples as a value, others as a list with one. */
+const sampleOf = (v: unknown) => String((Array.isArray(v) ? v[0] : v) ?? '');
+const list = (v: unknown) => (Array.isArray(v) ? (v as Json[]) : []);
+
+/** The sample values of a component by variable name. */
+function samplesOf(c: Json, field: 'header_text' | 'body_text') {
+    const ex = (c.example ?? {}) as Json;
+    const out: Record<string, string> = {};
+    for (const p of list(ex[`${field}_named_params`]))
+        out[text(p.param_name)] = sampleOf(p.example);
+    const values = ex[field];
+    const row = Array.isArray(values)
+        ? Array.isArray(values[0])
+            ? (values[0] as unknown[])
+            : (values as unknown[])
+        : [];
+    row.forEach((v, i) => (out[String(i + 1)] = String(v)));
+    return out;
+}
+
+/** The value a button of the builder holds (address, number, code, Flow). */
+function buttonValue(b: Json): string {
+    switch (b.type) {
+        case 'URL':
+            return text(b.url);
+        case 'PHONE_NUMBER':
+            return text(b.phone_number);
+        case 'COPY_CODE':
+            return sampleOf(b.example);
+        case 'FLOW':
+            return String(b.flow_id ?? b.flow_name ?? '');
+        default:
+            return '';
+    }
+}
+
 /**
- * A saved template draft (the sector guide's examples) as
- * the builder's starting state: body with its samples and quick replies.
+ * A saved template draft (the sector guide's examples) or an existing
+ * template as the builder's starting state. Sample files are not carried
+ * over: Meta takes each upload once.
  */
 export function draftFromSaved(
     account: string,
@@ -221,7 +290,8 @@ export function draftFromSaved(
         name: string;
         language: string;
         category: string;
-        components: Record<string, unknown>[];
+        parameter_format?: string | null;
+        components: Json[];
     },
     defaults?: TemplateDefaults,
 ): Draft {
@@ -231,43 +301,138 @@ export function draftFromSaved(
     d.language = saved.language;
     if (saved.category === 'MARKETING' || saved.category === 'UTILITY')
         d.category = saved.category;
+    if (saved.parameter_format?.toUpperCase() === 'NAMED') d.format = 'NAMED';
+    if (saved.category === 'AUTHENTICATION') {
+        d.category = 'AUTHENTICATION';
+        d.kind = 'authentication';
+        d.auth.expiry = '';
+    }
     let key = 1;
     for (const c of saved.components) {
-        if (c.type === 'BODY' && typeof c.text === 'string') {
-            d.body = c.text;
-            const ex = (c.example as { body_text?: unknown[][] } | undefined)
-                ?.body_text?.[0];
-            if (Array.isArray(ex))
-                ex.forEach((v, i) => (d.examples[`b:${i + 1}`] = String(v)));
+        const type = text(c.type).toUpperCase();
+        if (d.kind === 'authentication') {
+            if (type === 'BODY')
+                d.auth.security = c.add_security_recommendation === true;
+            if (type === 'FOOTER' && c.code_expiration_minutes)
+                d.auth.expiry = String(c.code_expiration_minutes);
+            const b = type === 'BUTTONS' ? list(c.buttons)[0] : undefined;
+            if (b) {
+                const app = list(b.supported_apps)[0] ?? {};
+                const otp = text(b.otp_type).toUpperCase();
+                if (otp === 'ONE_TAP' || otp === 'ZERO_TAP')
+                    d.auth.otpType = otp;
+                d.auth.text = text(b.text);
+                d.auth.autofill = text(b.autofill_text);
+                d.auth.packageName = text(app.package_name);
+                d.auth.signatureHash = text(app.signature_hash);
+            }
+            continue;
         }
-        if (c.type === 'FOOTER' && typeof c.text === 'string')
-            d.footer = c.text;
-        if (c.type === 'BUTTONS' && Array.isArray(c.buttons)) {
-            for (const b of c.buttons as { type?: string; text?: string }[]) {
-                if (b.type !== 'QUICK_REPLY' || !b.text) continue;
+        if (type === 'HEADER') {
+            const format = text(c.format).toUpperCase() as HeaderKind;
+            if (
+                ['TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT', 'LOCATION'].includes(
+                    format,
+                )
+            )
+                d.headerKind = format;
+            d.header = text(c.text);
+            for (const [v, x] of Object.entries(samplesOf(c, 'header_text')))
+                d.examples[`h:${v}`] = x;
+        }
+        if (type === 'BODY') {
+            d.body = text(c.text);
+            for (const [v, x] of Object.entries(samplesOf(c, 'body_text')))
+                d.examples[`b:${v}`] = x;
+        }
+        if (type === 'FOOTER') d.footer = text(c.text);
+        if (type === 'BUTTONS')
+            for (const b of list(c.buttons)) {
+                if (!(text(b.type) in BUTTON_LIMITS)) continue;
                 d.buttons.push({
                     key: key++,
-                    type: 'QUICK_REPLY',
-                    text: b.text,
-                    value: '',
-                    example: '',
-                    flowAction: 'navigate',
+                    type: b.type as ButtonType,
+                    text: text(b.text),
+                    value: buttonValue(b),
+                    example: b.type === 'URL' ? sampleOf(b.example) : '',
+                    flowAction:
+                        text(b.flow_action).toLowerCase() === 'data_exchange'
+                            ? 'data_exchange'
+                            : 'navigate',
                 });
             }
+        if (type === 'LIMITED_TIME_OFFER') {
+            const o = (c.limited_time_offer ?? {}) as Json;
+            d.kind = 'lto';
+            d.ltoText = text(o.text);
+            d.ltoExpiration = o.has_expiration !== false;
+        }
+        if (type === 'CAROUSEL') {
+            d.kind = 'carousel';
+            const cards = list(c.cards).map((x) => list(x.components));
+            const part = (card: Json[], want: string) =>
+                card.find((x) => text(x.type).toUpperCase() === want);
+            const first = cards[0] ?? [];
+            if (text(part(first, 'HEADER')?.format).toUpperCase() === 'VIDEO')
+                d.cardHeader = 'VIDEO';
+            d.cardBody = !!part(first, 'BODY');
+            d.cardButtons = list(part(first, 'BUTTONS')?.buttons).map(
+                (b) => b.type as CardButtonType,
+            );
+            d.cards = cards.map((card) => {
+                const body = part(card, 'BODY');
+                return {
+                    ...emptyCard(key++, d.cardButtons),
+                    body: text(body?.text),
+                    examples: body ? samplesOf(body, 'body_text') : {},
+                    buttons: list(part(card, 'BUTTONS')?.buttons).map((b) => ({
+                        text: text(b.text),
+                        value: buttonValue(b),
+                        example: b.type === 'URL' ? sampleOf(b.example) : '',
+                    })),
+                };
+            });
         }
     }
+    if (d.kind === 'lto') {
+        const url = d.buttons.find((b) => b.type === 'URL');
+        d.ltoCoupon =
+            d.buttons.find((b) => b.type === 'COPY_CODE')?.value ?? '';
+        if (url)
+            d.ltoUrl = {
+                text: url.text,
+                value: url.value,
+                example: url.example,
+            };
+    }
+    if (d.kind !== 'standard') d.buttons = [];
     return d;
 }
 
+/** What a new variable can stand for: its name and sample follow from it. */
+export const VARIABLE_KINDS = [
+    'customer_name',
+    'order_number',
+    'date',
+    'amount',
+    'other',
+] as const;
+export type VariableKind = (typeof VARIABLE_KINDS)[number];
+
 /** The variable "Add variable" inserts next. */
-export function nextVariable(body: string, named: boolean): string {
+export function nextVariable(
+    body: string,
+    named: boolean,
+    kind: VariableKind = 'other',
+): string {
     const vars = variablesOf(body);
     if (!named) {
         const max = Math.max(0, ...vars.map(Number).filter(Number.isFinite));
         return String(max + 1);
     }
+    const base = kind === 'other' ? 'value' : kind;
     for (let i = 1; ; i++) {
-        const v = i === 1 ? 'name' : `value_${i}`;
+        const v = i === 1 ? base : `${base}_${i}`;
         if (!vars.includes(v)) return v;
     }
 }

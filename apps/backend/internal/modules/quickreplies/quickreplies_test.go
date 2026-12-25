@@ -25,3 +25,19 @@ func TestNormalizeShortcut(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckBodyPlaceholders(t *testing.T) {
+	for body, ok := range map[string]bool{
+		"Merhaba {{contact.name}}, ben {{ agent.name }}.": true,
+		"Fiyat {100} TL":          true,
+		"Merhaba {{first_name}}":  false,
+		"Merhaba {{1}}":           false,
+		"{{contact.name}} {{ }}":  false,
+		"{{Contact.Name}} Hanım":  false,
+		"{{contact.name}} {{x}}!": false,
+	} {
+		if err := checkBody(body); (err == nil) != ok {
+			t.Errorf("checkBody(%q) = %v", body, err)
+		}
+	}
+}

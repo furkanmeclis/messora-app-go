@@ -40,9 +40,13 @@ import { useT } from '@/i18n/client';
 import {
     QUICK_REPLY_VARIABLES,
     normalizeShortcut,
+    quickReplyParts,
     renderQuickReply,
+    unknownVariables,
 } from '@/lib/quick-replies';
+import { changedFields } from '@/lib/changed-fields';
 import type { QuickReply } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import {
     createQuickReplyAction,
     deleteQuickReplyAction,
@@ -51,6 +55,9 @@ import {
 } from './actions';
 
 const MAX_BODY = 4096;
+const MAX_TITLE = 120;
+/** Characters as the server counts them. */
+const len = (s: string) => [...s].length;
 
 const EMPTY: QuickReplyForm = {
     shortcut: '',
@@ -76,6 +83,8 @@ export function QuickRepliesManager({
     const [editFor, setEditFor] = useState<QuickReply | null>(null);
     const [editing, setEditing] = useState(false);
     const [form, setForm] = useState<QuickReplyForm>(EMPTY);
+    // What the form was opened with: only what differs is saved.
+    const [opened, setOpened] = useState<QuickReplyForm>(EMPTY);
     const [assetName, setAssetName] = useState('');
     const [highlight, setHighlight] = useState<string>();
     const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -101,16 +110,16 @@ export function QuickRepliesManager({
     const open = (r: QuickReply | null) => {
         setEditFor(r);
         setAssetName('');
-        setForm(
-            r
-                ? {
-                      shortcut: r.shortcut,
-                      title: r.title,
-                      body: r.body,
-                      media_asset_id: r.media_asset_id ?? '',
-                  }
-                : EMPTY,
-        );
+        const start = r
+            ? {
+                  shortcut: r.shortcut,
+                  title: r.title,
+                  body: r.body,
+                  media_asset_id: r.media_asset_id ?? '',
+              }
+            : EMPTY;
+        setForm(start);
+        setOpened(start);
         setEditing(true);
     };
     // Search results link here with ?id=…: the reply opens for who may
@@ -121,12 +130,27 @@ export function QuickRepliesManager({
     );
     const save = () =>
         startTransition(async () => {
+            const patch = changedFields(opened, {
+                ...form,
+                shortcut: form.shortcut.trim(),
+                title: form.title.trim(),
+            });
+            if (editFor && Object.keys(patch).length === 0) {
+                setEditing(false);
+                return;
+            }
             const r = editFor
-                ? await updateQuickReplyAction(editFor.id, form)
+                ? await updateQuickReplyAction(editFor.id, patch)
                 : await createQuickReplyAction(form);
             if (notify(r)) setEditing(false);
         });
-    const canSave = form.shortcut.trim() !== '' && form.body.trim() !== '';
+    const unknown = unknownVariables(form.body);
+    const canSave =
+        form.shortcut.trim() !== '' &&
+        form.body.trim() !== '' &&
+        unknown.length === 0 &&
+        len(form.title) <= MAX_TITLE &&
+        len(form.body) <= MAX_BODY;
 
     return (
         <>
@@ -182,7 +206,7 @@ export function QuickRepliesManager({
                         hideable: false,
                         sortValue: (r) => r.shortcut,
                         cell: (r) => (
-                            <span className="font-medium text-primary">
+                            <span className="font-medium whitespace-nowrap text-primary">
                                 /{r.shortcut}
                             </span>
                         ),
@@ -192,7 +216,10 @@ export function QuickRepliesManager({
                         header: t('quickReplies.titleField'),
                         sortValue: (r) => r.title,
                         cell: (r) => (
-                            <span className="text-sm">
+                            <span
+                                className="block max-w-56 truncate text-sm"
+                                title={r.title}
+                            >
                                 {r.title !== r.shortcut ? r.title : '—'}
                             </span>
                         ),
@@ -225,6 +252,32 @@ export function QuickRepliesManager({
                         ),
                     },
                 ]}
+                rowActions={
+                    canManage
+                        ? (r) => (
+                              <div className="flex justify-end gap-1">
+                                  <Button
+                                      type="button"
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      aria-label={`${t('quickReplies.edit')}: /${r.shortcut}`}
+                                      onClick={() => open(r)}
+                                  >
+                                      <Pencil />
+                                  </Button>
+                                  <Button
+                                      type="button"
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      aria-label={`${t('quickReplies.remove')}: /${r.shortcut}`}
+                                      onClick={() => setConfirm(r)}
+                                  >
+                                      <Trash2 />
+                                  </Button>
+                              </div>
+                          )
+                        : undefined
+                }
                 rowMenu={
                     canManage
                         ? (r) => [
@@ -250,7 +303,7 @@ export function QuickRepliesManager({
                 }
             />
 
-            <Sheet open={editing} onOpenChange={setEditing}>
+            <Sheet modal open={editing} onOpenChange={setEditing}>
                 <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
                     <SheetHeader className="border-b pr-12">
                         <SheetTitle className="text-lg font-semibold">
@@ -307,10 +360,19 @@ export function QuickRepliesManager({
                                     <Input
                                         id="quick-reply-title"
                                         value={form.title}
-                                        maxLength={120}
+                                        aria-invalid={
+                                            len(form.title) > MAX_TITLE ||
+                                            undefined
+                                        }
+                                        aria-describedby="quick-reply-title-count"
                                         onChange={(e) =>
                                             set('title', e.target.value)
                                         }
+                                    />
+                                    <LengthNote
+                                        id="quick-reply-title-count"
+                                        value={form.title}
+                                        max={MAX_TITLE}
                                     />
                                 </div>
                                 <p className="text-xs text-muted-foreground sm:col-span-2">
@@ -347,14 +409,36 @@ export function QuickRepliesManager({
                                     ref={bodyRef}
                                     rows={7}
                                     value={form.body}
-                                    maxLength={MAX_BODY}
+                                    aria-invalid={
+                                        unknown.length > 0 ||
+                                        len(form.body) > MAX_BODY ||
+                                        undefined
+                                    }
+                                    aria-describedby={
+                                        unknown.length > 0
+                                            ? 'quick-reply-body-error'
+                                            : undefined
+                                    }
                                     onChange={(e) =>
                                         set('body', e.target.value)
                                     }
                                 />
-                                <p className="text-right text-xs text-muted-foreground tabular-nums">
-                                    {form.body.length} / {MAX_BODY}
-                                </p>
+                                {unknown.length > 0 && (
+                                    <p
+                                        id="quick-reply-body-error"
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {t('quickReplies.unknownVariable', {
+                                            names: unknown.join(', '),
+                                        })}
+                                    </p>
+                                )}
+                                <LengthNote
+                                    value={form.body}
+                                    max={MAX_BODY}
+                                    always
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label>{t('quickReplies.attachment')}</Label>
@@ -409,11 +493,24 @@ export function QuickRepliesManager({
                                                     t('quickReplies.attached')}
                                             </span>
                                         )}
-                                        {renderQuickReply(
-                                            form.body,
-                                            t('quickReplies.sampleContact'),
-                                            agentName,
-                                        ) || '…'}
+                                        {quickReplyParts(
+                                            renderQuickReply(
+                                                form.body,
+                                                t('quickReplies.sampleContact'),
+                                                agentName,
+                                            ) || '…',
+                                        ).map((p, i) =>
+                                            p.unknown ? (
+                                                <mark
+                                                    key={i}
+                                                    className="rounded-sm bg-destructive/15 px-0.5 text-destructive"
+                                                >
+                                                    {p.text}
+                                                </mark>
+                                            ) : (
+                                                p.text
+                                            ),
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -473,5 +570,39 @@ export function QuickRepliesManager({
                 </AlertDialogContent>
             </AlertDialog>
         </>
+    );
+}
+
+/**
+ * How long a limited text is. Nothing is cut off while typing or pasting:
+ * too much is said in red, and always shows where the count matters.
+ */
+function LengthNote({
+    id,
+    value,
+    max,
+    always = false,
+}: {
+    id?: string;
+    value: string;
+    max: number;
+    always?: boolean;
+}) {
+    const t = useT();
+    const n = len(value);
+    const over = n > max;
+    if (!always && !over) return null;
+    return (
+        <p
+            id={id}
+            role={over ? 'alert' : undefined}
+            className={cn(
+                'text-right text-xs text-muted-foreground tabular-nums',
+                over && 'text-destructive',
+            )}
+        >
+            {over && <>{t('templates.validation.max', { max })} </>}
+            {n} / {max}
+        </p>
     );
 }

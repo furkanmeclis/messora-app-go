@@ -3,11 +3,11 @@ import { redirect } from 'next/navigation';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
-import type { Schemas, WhatsAppAccount } from '@/lib/types';
+import type { Schemas, Template, WhatsAppAccount } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { templateDepartments } from '../departments';
 import { TemplateBuilder } from './builder';
-import { draftFromSaved, type TemplateDefaults } from './draft';
+import { copyName, draftFromSaved, type TemplateDefaults } from './draft';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -37,6 +37,14 @@ export default async function NewTemplatePage({
                   .then((r) => r.data)
                   .catch(() => null)
             : null;
+    // ?copy=<id>: start from an existing template under a new name. Meta
+    // keeps a rejected one as it is.
+    const source =
+        !saved && sp.copy && UUID.test(sp.copy)
+            ? await api<Template>(`/templates/${sp.copy}`)
+                  .then((r) => r.data)
+                  .catch(() => null)
+            : null;
     // The workspace's defaults prefill a new template (Settings → Template
     // defaults); without them the builder's own defaults apply.
     const defaults = await api<TemplateDefaults>('/settings/template-defaults')
@@ -59,10 +67,26 @@ export default async function NewTemplatePage({
                               saved,
                               defaults,
                           )
-                        : undefined
+                        : source
+                          ? draftFromSaved(
+                                source.account_id,
+                                {
+                                    ...source,
+                                    name: copyName(source.name),
+                                    category: source.category.toUpperCase(),
+                                    components: source.components as Record<
+                                        string,
+                                        unknown
+                                    >[],
+                                },
+                                // Its own parts only, without a default footer.
+                                undefined,
+                            )
+                          : undefined
                 }
                 defaults={defaults}
                 draftId={saved?.id}
+                copiedFrom={source ?? undefined}
                 departments={departments}
             />
         </>
