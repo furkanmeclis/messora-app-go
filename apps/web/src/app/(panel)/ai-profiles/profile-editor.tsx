@@ -89,6 +89,7 @@ function fromProfile(
         allowed_actions: p?.allowed_actions ?? [],
         disclosure_mode: p?.disclosure_mode ?? 'always_first_message',
         status: p?.status ?? 'active',
+        lookups: p?.lookups ?? [],
     };
 }
 

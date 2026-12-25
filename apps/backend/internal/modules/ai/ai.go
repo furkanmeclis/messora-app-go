@@ -48,7 +48,7 @@ const (
 	RoleOperatorNote Role = "operator_note"
 	// RoleTool carries the results of the previous assistant turn's tool
 	// calls (ToolResults), for a tool-calling loop (the in-panel
-	// assistant).
+	// assistant, the lookups of an AI turn).
 	RoleTool Role = "tool"
 )
 
@@ -88,10 +88,13 @@ type OutputSchema struct {
 
 // Request is a provider-neutral generation request.
 type Request struct {
-	Model       string
-	System      string
-	Messages    []Message
-	Tools       []Tool
+	Model    string
+	System   string
+	Messages []Message
+	Tools    []Tool
+	// NoToolCalls keeps the tools defined (a history with tool calls needs
+	// them) but the model must answer instead of calling one.
+	NoToolCalls bool
 	Output      *OutputSchema // nil = free text
 	MaxTokens   int64         // 0 = DefaultMaxTokens
 	Temperature *float64      // nil = provider default; ignored where the model has none

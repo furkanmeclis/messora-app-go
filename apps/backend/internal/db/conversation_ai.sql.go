@@ -52,12 +52,13 @@ func (q *Queries) AcceptConversationHandoff(ctx context.Context, arg AcceptConve
 
 const countConversationAIRequests = `-- name: CountConversationAIRequests :one
 SELECT count(*) FROM ai_usage
-WHERE conversation_id = $1 AND purpose IN ('reply', 'suggest')
+WHERE conversation_id = $1 AND purpose IN ('reply', 'suggest') AND round = 0
   AND created_at > now() - interval '1 hour'
 `
 
 // AI reply and suggestion requests of a conversation in the last hour (the
-// per-conversation rate and cost guard), failures included.
+// per-conversation rate and cost guard), failures included. A turn that
+// looks things up makes several requests and counts once.
 func (q *Queries) CountConversationAIRequests(ctx context.Context, conversationID *uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countConversationAIRequests, conversationID)
 	var count int64

@@ -99,6 +99,7 @@ const meta = { request_id: 'r' };
 const profile: AIProfile = {
     id: 'p1',
     name: 'Store assistant',
+    lookups: [],
     phone_number_id: 'n1',
     phone_display: '+90 532 000 00 00',
     system_prompt: 'You are friendly.',

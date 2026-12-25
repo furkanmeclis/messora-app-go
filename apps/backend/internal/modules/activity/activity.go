@@ -52,6 +52,9 @@ const (
 	AIProfileChanged = "ai_profile_changed"
 	// AutomationRefused: Departments mode refused an automation step.
 	AutomationRefused = "automation_refused"
+	// AILookup: the AI looked something up for its answer (tool, status
+	// and count, never the data).
+	AILookup = "ai_lookup"
 )
 
 // Actor types.

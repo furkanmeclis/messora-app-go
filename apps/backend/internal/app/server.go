@@ -29,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
@@ -465,6 +466,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The AI reply loop: inbound messages of conversations the AI answers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
+	// What the AI may look up while it answers (docs/AI.md "Lookups").
+	if err := registerLookups(aiSvc, commerce.New(pool, log)); err != nil {
+		return nil, err
+	}
 	msg.SetInboundHook(inbox.OnInbound)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)

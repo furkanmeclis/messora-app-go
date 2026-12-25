@@ -89,6 +89,9 @@ func anthropicParams(req Request) anthropic.MessageNewParams {
 	if len(req.Tools) > 0 {
 		// Forced tool choice returns 400 on Opus 5.5 / Sonnet 5.5; auto only.
 		p.ToolChoice = anthropic.ToolChoiceUnionParam{OfAuto: &anthropic.ToolChoiceAutoParam{}}
+		if req.NoToolCalls {
+			p.ToolChoice = anthropic.ToolChoiceUnionParam{OfNone: &anthropic.ToolChoiceNoneParam{}}
+		}
 	}
 	if req.Output != nil {
 		p.OutputConfig = anthropic.OutputConfigParam{Format: anthropic.JSONOutputFormatParam{Schema: req.Output.Schema}}

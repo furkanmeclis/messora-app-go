@@ -309,6 +309,8 @@ const ai = {
         credits: 'Paid with {credits} AI credits',
         latency: '{ms} ms',
         instructions: 'Instructions sent to the model',
+        lookups: 'Looked up',
+        lookupsNote: 'The answers were sample data.',
         useReply: 'Add to the conversation',
         empty: 'Add at least one customer message.',
     },
