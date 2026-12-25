@@ -2,7 +2,7 @@
 
 ## Cosa fa
 
-Raccoglie ciò che la tua IA deve sapere: il sito, i file e le domande con le risposte da dare. Messora li trasforma in testo e ti mostra quel testo. Questa versione prepara i contenuti; i tuoi profili IA inizieranno a rispondere da questi con la prossima versione.
+Raccoglie ciò che la tua IA deve sapere: il sito, i file e le domande con le risposte da dare. Messora li trasforma in testo e ti mostra quel testo.
 
 ## Aggiungere fonti
 
@@ -11,6 +11,14 @@ Apri **Base di conoscenza IA** nel menu.
 - **Sito web**: una pagina, o l’intero sito tramite la sitemap (se manca, tramite i link della pagina indicata). Un’anteprima mostra quali pagine verranno lette. Vengono lette solo pagine https pubbliche, rispettando il file robots.txt.
 - **File**: PDF, DOCX, TXT o MD, fino a 20 MB. Un PDF scansionato non contiene testo e non può essere letto.
 - **Domande e risposte**: scrivile o importa un file CSV con una colonna per la domanda e una per la risposta.
+
+## Rispondere dai contenuti
+
+In **Profili IA** attiva i profili che devono rispondere dalla base di conoscenza e scegli tutte le fonti o solo alcune. Quando un cliente chiede qualcosa, il profilo cerca lì e risponde solo ciò che le fonti o le sue istruzioni permettono. Se non trova nulla, lo dice o passa la conversazione a una persona. Nella casella il tuo team vede su quali fonti si basa una risposta dell’IA; i clienti no.
+
+**Prova una domanda** mostra una risposta con i passaggi su cui si basa, senza inviare nulla. Consuma crediti IA.
+
+**Domande senza risposta** elenca ciò che i clienti hanno chiesto e l’IA non ha saputo rispondere. **Aggiungi la risposta** la trasforma in una domanda con risposta.
 
 ## Controllare ciò che è stato letto
 

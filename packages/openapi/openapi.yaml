@@ -3845,6 +3845,149 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /knowledge/profiles:
+    get:
+      operationId: listKnowledgeProfiles
+      tags: [knowledge]
+      summary: Which AI profiles answer from the knowledge base
+      description: >-
+        Every AI profile, whether it searches the knowledge base, and the sources it uses (`all_sources`, or `source_ids`).
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      responses:
+        "200":
+          description: Profiles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeProfileListResponse" }
+              example: {"data": [{"id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000004", "name": "Destek", "active": true, "enabled": true, "all_sources": true, "source_ids": []}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/profiles/{profileId}:
+    put:
+      operationId: updateKnowledgeProfile
+      tags: [knowledge]
+      summary: Choose what an AI profile uses of the knowledge base
+      description: >-
+        Switches the search on or off for the profile and chooses its sources. With `all_sources` new sources are used at once.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { name: profileId, in: path, required: true, schema: { type: string, format: uuid }, description: The AI profile. }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateKnowledgeProfileRequest" }
+            example: { "enabled": true, "all_sources": true }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions:
+    get:
+      operationId: listUnansweredQuestions
+      tags: [knowledge]
+      summary: Questions the AI could not answer, most asked first
+      description: >-
+        What customers asked and neither the instructions nor the knowledge base answered, at most 200. The same question of
+        several conversations is one line. Phone numbers, e-mail addresses and links are removed; a question goes with its conversation, and after 180 days.
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      responses:
+        "200":
+          description: Questions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnansweredQuestionListResponse" }
+              example: {"data": [{"id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000005", "question": "Hediye paketi yapıyor musunuz?", "asked": 4, "last_asked_at": "2026-12-20T09:30:00Z", "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006"}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}:
+    delete:
+      operationId: dismissUnansweredQuestion
+      tags: [knowledge]
+      summary: Take a question off the list
+      description: It comes back when a customer asks it again.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: The question. }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/answer:
+    post:
+      operationId: answerUnansweredQuestion
+      tags: [knowledge]
+      summary: Turn a question into one with an answer
+      description: >-
+        Adds the question with its answer to a list of questions (`source_id`), or to a new list called `list_name`, and takes it off this list.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: The question. }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerQuestionRequest" }
+            example: { "list_name": "Sık sorulanlar", "question": "Hediye paketi yapıyor musunuz?", "answer": "Evet, ücretsiz." }
+      responses:
+        "201":
+          description: The new entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02", "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "title": "Is there cash on delivery?", "text": "Yes, for an extra 25 TL.", "excerpt_only": false, "text_bytes": 47, "status": "ready", "pending": false, "read_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/ask:
+    post:
+      operationId: askKnowledge
+      tags: [knowledge]
+      summary: Try a question
+      description: >-
+        Answers a question as the AI profile would, with the knowledge base only, and shows the passages it was given.
+        Nothing is sent to a customer. It costs AI credits like the profile's test console.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AskKnowledgeRequest" }
+            example: { "profile_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001", "question": "Kargo ücreti ne kadar?" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeAnswerResponse" }
+              example: {"data": {"reply": "Kargo ücreti 49,90 TL.", "escalate": false, "confidence": 0.95, "searched": true, "credits": 2, "passages": [{"source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002", "source_name": "Kargo bilgileri", "source_kind": "faq", "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003", "title": "Kargo ücreti ne kadar?", "url": null, "heading": "", "text": "750 TL altında 49,90 TL.", "used": true}]}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /knowledge/sources:
     get:
       operationId: listKnowledgeSources
@@ -7590,6 +7733,34 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConversationActivityListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/ai-sources:
+    get:
+      operationId: listConversationAISources
+      tags: [conversations]
+      summary: What the AI's answers in a conversation are based on
+      description: >-
+        The knowledge base documents the AI named as the basis of its answers and drafts. `ai_usage_id` is the one of the message or draft. For the team only; customers never see sources.
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+        - { apiKey: [conversations.read] }
+        - { apiKey: [conversations.read_all] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: Sources
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIAnswerSourceListResponse" }
+              example: {"data": [{"ai_usage_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001", "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002", "source_name": "Kargo bilgileri", "source_kind": "faq", "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003", "title": "Kargo ücreti ne kadar?", "url": null}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -22603,6 +22774,107 @@ components:
         sources: { $ref: "#/components/schemas/KnowledgeUsageItem" }
         pages: { $ref: "#/components/schemas/KnowledgeUsageItem" }
         text_bytes: { $ref: "#/components/schemas/KnowledgeUsageItem" }
+    KnowledgeProfile:
+      type: object
+      required: [id, name, active, enabled, all_sources, source_ids]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        active: { type: boolean, description: Whether the AI profile is switched on. }
+        enabled: { type: boolean, description: Whether it searches the knowledge base. }
+        all_sources: { type: boolean }
+        source_ids: { type: array, items: { type: string, format: uuid }, description: "The chosen sources (empty with all_sources)." }
+    KnowledgeProfileListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/KnowledgeProfile" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    UpdateKnowledgeProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled, all_sources]
+      properties:
+        enabled: { type: boolean }
+        all_sources: { type: boolean }
+        source_ids: { type: array, maxItems: 500, items: { type: string, format: uuid }, description: Needed without all_sources. }
+    AskKnowledgeRequest:
+      type: object
+      additionalProperties: false
+      required: [profile_id, question]
+      properties:
+        profile_id: { type: string, format: uuid }
+        question: { type: string, minLength: 1, maxLength: 1000 }
+    KnowledgePassage:
+      type: object
+      required: [source_id, source_name, source_kind, document_id, title, url, heading, text, used]
+      properties:
+        source_id: { type: string, format: uuid }
+        source_name: { type: string }
+        source_kind: { type: string }
+        document_id: { type: string, format: uuid }
+        title: { type: string }
+        url: { type: [string, "null"] }
+        heading: { type: string }
+        text: { type: string }
+        used: { type: boolean, description: Whether the AI named it as a basis of its answer. }
+    KnowledgeAnswer:
+      type: object
+      required: [reply, escalate, confidence, searched, credits, passages]
+      properties:
+        reply: { type: string }
+        escalate: { type: boolean, description: Whether the AI would hand over to a person. }
+        confidence: { type: number, format: double }
+        searched: { type: boolean, description: Whether the AI searched the knowledge base at all. }
+        credits: { type: number, format: double, description: AI credits this answer cost. }
+        passages: { type: array, items: { $ref: "#/components/schemas/KnowledgePassage" } }
+    KnowledgeAnswerResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeAnswer" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AIAnswerSource:
+      type: object
+      required: [ai_usage_id, source_id, source_name, source_kind, document_id, title, url]
+      properties:
+        ai_usage_id: { type: string, format: uuid }
+        source_id: { type: string, format: uuid }
+        source_name: { type: string }
+        source_kind: { type: string }
+        document_id: { type: string, format: uuid }
+        title: { type: string }
+        url: { type: [string, "null"] }
+    AIAnswerSourceListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AIAnswerSource" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    UnansweredQuestion:
+      type: object
+      required: [id, question, asked, last_asked_at, conversation_id]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string }
+        asked: { type: integer, format: int64, description: In how many conversations. }
+        last_asked_at: { type: string, format: date-time }
+        conversation_id: { type: string, format: uuid, description: The latest conversation. }
+    UnansweredQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/UnansweredQuestion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        source_id: { type: string, format: uuid, description: The list it goes into. }
+        list_name: { type: string, maxLength: 200, description: "Without source_id: the name of the new list." }
+        question: { type: string, maxLength: 500 }
+        answer: { type: string, maxLength: 8000 }
     CreateKnowledgeSourceRequest:
       type: object
       additionalProperties: false
@@ -25290,6 +25562,7 @@ components:
         intent: { type: string }
         status: { type: string, enum: [pending, accepted, edited, rejected, superseded] }
         message_id: { type: [string, "null"], format: uuid, description: The customer message the draft answers. }
+        ai_usage_id: { type: string, format: uuid, description: The AI request that wrote it (see ai-sources). }
         sent_message_id: { type: [string, "null"], format: uuid }
         decided_by: { type: [string, "null"], format: uuid }
         decided_at: { type: [string, "null"], format: date-time }

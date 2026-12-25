@@ -1201,6 +1201,10 @@ const apiTexts: ApiTexts = {
         'knowledge.entry_update':
             'Question de la base de connaissances modifiée',
         'knowledge.import': 'Questions importées dans la base de connaissances',
+        'knowledge.profile_update':
+            'Sources de la base de connaissances d’un profil IA modifiées',
+        'knowledge.question_dismiss':
+            'Question sans réponse retirée de la liste',
         'knowledge.source_create': 'Source ajoutée à la base de connaissances',
         'knowledge.source_delete':
             'Source de la base de connaissances supprimée',

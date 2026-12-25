@@ -2500,6 +2500,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/knowledge/profiles': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which AI profiles answer from the knowledge base
+         * @description Every AI profile, whether it searches the knowledge base, and the sources it uses (`all_sources`, or `source_ids`).
+         */
+        get: operations['listKnowledgeProfiles'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/profiles/{profileId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose what an AI profile uses of the knowledge base
+         * @description Switches the search on or off for the profile and chooses its sources. With `all_sources` new sources are used at once.
+         */
+        put: operations['updateKnowledgeProfile'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions the AI could not answer, most asked first
+         * @description What customers asked and neither the instructions nor the knowledge base answered, at most 200. The same question of several conversations is one line. Phone numbers, e-mail addresses and links are removed; a question goes with its conversation, and after 180 days.
+         */
+        get: operations['listUnansweredQuestions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a question off the list
+         * @description It comes back when a customer asks it again.
+         */
+        delete: operations['dismissUnansweredQuestion'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/answer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a question into one with an answer
+         * @description Adds the question with its answer to a list of questions (`source_id`), or to a new list called `list_name`, and takes it off this list.
+         */
+        post: operations['answerUnansweredQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/ask': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a question
+         * @description Answers a question as the AI profile would, with the knowledge base only, and shows the passages it was given. Nothing is sent to a customer. It costs AI credits like the profile's test console.
+         */
+        post: operations['askKnowledge'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/knowledge/sources': {
         parameters: {
             query?: never;
@@ -4702,6 +4822,26 @@ export interface paths {
          * @description One typed stream: handoffs, assignee changes, AI actions and replies, notes, automation runs, sent and failed messages and escalations. A page holds the latest items oldest first; `meta.next_cursor` fetches the page before it. New items are announced with `conversation.activity` on the conversation's realtime channel.
          */
         get: operations['listConversationActivity'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/ai-sources': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the AI's answers in a conversation are based on
+         * @description The knowledge base documents the AI named as the basis of its answers and drafts. `ai_usage_id` is the one of the message or draft. For the team only; customers never see sources.
+         */
+        get: operations['listConversationAISources'];
         put?: never;
         post?: never;
         delete?: never;
@@ -17893,6 +18033,114 @@ export interface components {
             pages: components['schemas']['KnowledgeUsageItem'];
             text_bytes: components['schemas']['KnowledgeUsageItem'];
         };
+        KnowledgeProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Whether the AI profile is switched on. */
+            active: boolean;
+            /** @description Whether it searches the knowledge base. */
+            enabled: boolean;
+            all_sources: boolean;
+            /** @description The chosen sources (empty with all_sources). */
+            source_ids: string[];
+        };
+        KnowledgeProfileListResponse: {
+            data: components['schemas']['KnowledgeProfile'][];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateKnowledgeProfileRequest: {
+            enabled: boolean;
+            all_sources: boolean;
+            /** @description Needed without all_sources. */
+            source_ids?: string[];
+        };
+        AskKnowledgeRequest: {
+            /** Format: uuid */
+            profile_id: string;
+            question: string;
+        };
+        KnowledgePassage: {
+            /** Format: uuid */
+            source_id: string;
+            source_name: string;
+            source_kind: string;
+            /** Format: uuid */
+            document_id: string;
+            title: string;
+            url: string | null;
+            heading: string;
+            text: string;
+            /** @description Whether the AI named it as a basis of its answer. */
+            used: boolean;
+        };
+        KnowledgeAnswer: {
+            reply: string;
+            /** @description Whether the AI would hand over to a person. */
+            escalate: boolean;
+            /** Format: double */
+            confidence: number;
+            /** @description Whether the AI searched the knowledge base at all. */
+            searched: boolean;
+            /**
+             * Format: double
+             * @description AI credits this answer cost.
+             */
+            credits: number;
+            passages: components['schemas']['KnowledgePassage'][];
+        };
+        KnowledgeAnswerResponse: {
+            data: components['schemas']['KnowledgeAnswer'];
+            meta: components['schemas']['Meta'];
+        };
+        AIAnswerSource: {
+            /** Format: uuid */
+            ai_usage_id: string;
+            /** Format: uuid */
+            source_id: string;
+            source_name: string;
+            source_kind: string;
+            /** Format: uuid */
+            document_id: string;
+            title: string;
+            url: string | null;
+        };
+        AIAnswerSourceListResponse: {
+            data: components['schemas']['AIAnswerSource'][];
+            meta: components['schemas']['Meta'];
+        };
+        UnansweredQuestion: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations.
+             */
+            asked: number;
+            /** Format: date-time */
+            last_asked_at: string;
+            /**
+             * Format: uuid
+             * @description The latest conversation.
+             */
+            conversation_id: string;
+        };
+        UnansweredQuestionListResponse: {
+            data: components['schemas']['UnansweredQuestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerQuestionRequest: {
+            /**
+             * Format: uuid
+             * @description The list it goes into.
+             */
+            source_id?: string;
+            /** @description Without source_id: the name of the new list. */
+            list_name?: string;
+            question: string;
+            answer: string;
+        };
         CreateKnowledgeSourceRequest: {
             /** @enum {string} */
             kind: 'website' | 'faq';
@@ -20782,6 +21030,11 @@ export interface components {
              * @description The customer message the draft answers.
              */
             message_id: string | null;
+            /**
+             * Format: uuid
+             * @description The AI request that wrote it (see ai-sources).
+             */
+            ai_usage_id?: string;
             /** Format: uuid */
             sent_message_id: string | null;
             /** Format: uuid */
@@ -34780,6 +35033,273 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listKnowledgeProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profiles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000004",
+                     *           "name": "Destek",
+                     *           "active": true,
+                     *           "enabled": true,
+                     *           "all_sources": true,
+                     *           "source_ids": []
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeProfileListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateKnowledgeProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI profile. */
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "enabled": true,
+                 *       "all_sources": true
+                 *     }
+                 */
+                'application/json': components['schemas']['UpdateKnowledgeProfileRequest'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listUnansweredQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Questions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000005",
+                     *           "question": "Hediye paketi yapıyor musunuz?",
+                     *           "asked": 4,
+                     *           "last_asked_at": "2026-12-20T09:30:00Z",
+                     *           "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['UnansweredQuestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    dismissUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    answerUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "list_name": "Sık sorulanlar",
+                 *       "question": "Hediye paketi yapıyor musunuz?",
+                 *       "answer": "Evet, ücretsiz."
+                 *     }
+                 */
+                'application/json': components['schemas']['AnswerQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description The new entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "title": "Is there cash on delivery?",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    askKnowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "profile_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
+                 *       "question": "Kargo ücreti ne kadar?"
+                 *     }
+                 */
+                'application/json': components['schemas']['AskKnowledgeRequest'];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "reply": "Kargo ücreti 49,90 TL.",
+                     *         "escalate": false,
+                     *         "confidence": 0.95,
+                     *         "searched": true,
+                     *         "credits": 2,
+                     *         "passages": [
+                     *           {
+                     *             "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002",
+                     *             "source_name": "Kargo bilgileri",
+                     *             "source_kind": "faq",
+                     *             "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003",
+                     *             "title": "Kargo ücreti ne kadar?",
+                     *             "url": null,
+                     *             "heading": "",
+                     *             "text": "750 TL altında 49,90 TL.",
+                     *             "used": true
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeAnswerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listKnowledgeSources: {
         parameters: {
             query?: never;
@@ -39152,6 +39672,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConversationActivityListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationAISources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "ai_usage_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
+                     *           "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002",
+                     *           "source_name": "Kargo bilgileri",
+                     *           "source_kind": "faq",
+                     *           "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003",
+                     *           "title": "Kargo ücreti ne kadar?",
+                     *           "url": null
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['AIAnswerSourceListResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

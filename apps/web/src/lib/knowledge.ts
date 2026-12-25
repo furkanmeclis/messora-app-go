@@ -3,6 +3,10 @@ import type { Schemas } from '@/lib/types';
 
 type Source = Schemas['KnowledgeSource'];
 
+/** The knowledge base page's parts. */
+export const TABS = ['sources', 'questions', 'profiles', 'ask'] as const;
+export type Tab = (typeof TABS)[number];
+
 /** Whether a source is waiting or being read. */
 export const isRunning = (s: Pick<Source, 'status'>) =>
     s.status === 'waiting' || s.status === 'reading';

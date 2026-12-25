@@ -411,6 +411,11 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		usageID = &res.UsageID
 	}
 	t.usageID = usageID
+	if s.citer != nil && strings.TrimSpace(reply.Unanswered) != "" {
+		if err := s.citer.Unanswered(ctx, c.ID, reply.Unanswered); err != nil {
+			s.log.WarnContext(ctx, "unanswered question not kept", "conversation_id", c.ID, "err", err)
+		}
+	}
 	if ai.LookupsFailed(uses) {
 		// The AI could not read what it needed: it does not guess.
 		return s.fail(ctx, t, ReasonNoAnswer, detailLookupFailed)
@@ -501,6 +506,25 @@ func (s *Service) summarize(ctx context.Context, t *turn, reason Reason) Summary
 		sum.NextAction = fallback.NextAction
 	}
 	return sum
+}
+
+// Citer keeps which records an AI answer is based on, so that people in
+// the inbox can see them (the knowledge base).
+type Citer interface {
+	Cite(ctx context.Context, q *db.Queries, conversation, usage uuid.UUID, records []uuid.UUID) error
+	// Unanswered keeps a question the AI could not answer.
+	Unanswered(ctx context.Context, conversation uuid.UUID, question string) error
+}
+
+// SetCiter connects the knowledge base.
+func (s *Service) SetCiter(c Citer) { s.citer = c }
+
+func (s *Service) cite(ctx context.Context, q *db.Queries, t *turn, reply ai.Reply) error {
+	ids := ai.Cited(reply, t.lookups)
+	if s.citer == nil || t.usageID == nil || len(ids) == 0 {
+		return nil
+	}
+	return s.citer.Cite(ctx, q, t.conv.ID, *t.usageID, ids)
 }
 
 // recordLookups puts the turn's lookups on the timeline: which tool, how it
@@ -737,6 +761,9 @@ func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uu
 			"confidence": reply.Confidence, "intent": reply.Intent}); err != nil {
 			return err
 		}
+		if err := s.cite(ctx, q, t, reply); err != nil {
+			return err
+		}
 		completed, err := s.act(ctx, tx, q, c, t, reply, d)
 		if err != nil {
 			return err
@@ -777,6 +804,9 @@ func (s *Service) draft(ctx context.Context, t *turn, kind string, reply ai.Repl
 			}
 			if _, err := activity.Record(ctx, tx, q, c.ID, activity.AIDraftCreated, activity.AI, activity.Data{"draft_id": dr.ID,
 				"kind": kind, "confidence": reply.Confidence, "intent": reply.Intent}); err != nil {
+				return err
+			}
+			if err := s.cite(ctx, q, t, reply); err != nil {
 				return err
 			}
 		}

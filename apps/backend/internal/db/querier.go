@@ -65,6 +65,7 @@ type Querier interface {
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
+	AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error
 	// An identity named by old information: added behind the ones of its kind
 	// the contact has, so it is not the one shown or sent to. Returns the
 	// contact that has it.
@@ -227,6 +228,7 @@ type Querier interface {
 	ClearDefaultDepartment(ctx context.Context, id uuid.UUID) error
 	ClearDefaultPhoneNumber(ctx context.Context) error
 	ClearIysCredentials(ctx context.Context) error
+	ClearKnowledgeProfileSources(ctx context.Context, profileID uuid.UUID) error
 	// ── Uses ─────────────────────────────────────────────────────────────────────
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
 	// Expo said the token is gone (DeviceNotRegistered); only if unchanged.
@@ -503,6 +505,7 @@ type Querier interface {
 	DeferMessage(ctx context.Context, arg DeferMessageParams) error
 	DeleteAIPrice(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProfile(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteAllKnowledgeQuestions(ctx context.Context) error
 	// The extension is removed: every source goes, with its documents. Returns
 	// the stored files to delete.
 	DeleteAllKnowledgeSources(ctx context.Context) ([]*string, error)
@@ -537,6 +540,8 @@ type Querier interface {
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	DeleteKnowledgeDocuments(ctx context.Context, sourceID uuid.UUID) error
 	DeleteKnowledgeEntry(ctx context.Context, arg DeleteKnowledgeEntryParams) (int64, error)
+	DeleteKnowledgePassages(ctx context.Context, documentID uuid.UUID) error
+	DeleteKnowledgeQuestions(ctx context.Context, norm string) error
 	DeleteKnowledgeSource(ctx context.Context, id uuid.UUID) (KnowledgeSource, error)
 	DeleteLimitTemplate(ctx context.Context, id uuid.UUID) (PlanLimitTemplate, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
@@ -550,6 +555,7 @@ type Querier interface {
 	DeleteOldClassifierCalls(ctx context.Context) (int64, error)
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
+	DeleteOldKnowledgeQuestions(ctx context.Context) error
 	DeleteOldNotificationReceipts(ctx context.Context, days int32) (int64, error)
 	// Retention: read notifications after read_days, all after all_days.
 	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
@@ -896,6 +902,9 @@ type Querier interface {
 	GetIysSettings(ctx context.Context) (IysSetting, error)
 	GetIysStatuses(ctx context.Context, phones []string) ([]IysStatus, error)
 	GetKnowledgeDocument(ctx context.Context, id uuid.UUID) (KnowledgeDocument, error)
+	GetKnowledgePassages(ctx context.Context, ids []uuid.UUID) ([]GetKnowledgePassagesRow, error)
+	GetKnowledgeProfileSources(ctx context.Context, profileID uuid.UUID) ([]uuid.UUID, error)
+	GetKnowledgeQuestion(ctx context.Context, id uuid.UUID) (KnowledgeQuestion, error)
 	GetKnowledgeSource(ctx context.Context, id uuid.UUID) (KnowledgeSource, error)
 	GetLinkPreview(ctx context.Context, id uuid.UUID) (LinkPreview, error)
 	// Link previews of chat messages (docs/WHATSAPP.md, "Link previews").
@@ -1073,6 +1082,7 @@ type Querier interface {
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
+	HasKnowledgePassages(ctx context.Context) (bool, error)
 	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
 	// The workspace has a store the AI may read.
 	HasLookupStores(ctx context.Context) (bool, error)
@@ -1223,7 +1233,9 @@ type Querier interface {
 	InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (Invoice, error)
 	InsertIysExemption(ctx context.Context, arg InsertIysExemptionParams) (IysExemption, error)
 	InsertIysReport(ctx context.Context, arg InsertIysReportParams) (IysReport, error)
+	InsertKnowledgeCitations(ctx context.Context, arg InsertKnowledgeCitationsParams) error
 	InsertKnowledgeDocument(ctx context.Context, arg InsertKnowledgeDocumentParams) (KnowledgeDocument, error)
+	InsertKnowledgePassage(ctx context.Context, arg InsertKnowledgePassageParams) error
 	// The AI knowledge base (docs/KNOWLEDGE.md). Every query runs in the
 	// tenant's context under row-level security.
 	InsertKnowledgeSource(ctx context.Context, arg InsertKnowledgeSourceParams) (KnowledgeSource, error)
@@ -1399,7 +1411,11 @@ type Querier interface {
 	// replaced by another signup (the events may come before it is finished),
 	// and not cancelled by a person.
 	KeepsCoexistenceEvents(ctx context.Context, arg KeepsCoexistenceEventsParams) (bool, error)
+	// What a search looks through; sources NULL = all of them.
+	KnowledgeCorpus(ctx context.Context, sources []uuid.UUID) (KnowledgeCorpusRow, error)
 	KnowledgeDocumentStats(ctx context.Context, sourceID uuid.UUID) (KnowledgeDocumentStatsRow, error)
+	// Texts whose passages were built by an older version, or never.
+	KnowledgeDocumentsWithoutWords(ctx context.Context, arg KnowledgeDocumentsWithoutWordsParams) ([]KnowledgeDocument, error)
 	KnowledgePagesOfOthers(ctx context.Context, sourceID uuid.UUID) (int64, error)
 	// What counts toward the plan: sources, website pages and bytes of text.
 	KnowledgeUsage(ctx context.Context) (KnowledgeUsageRow, error)
@@ -1634,10 +1650,13 @@ type Querier interface {
 	// Reports waiting for approval that are due before a moment and were not
 	// escalated yet.
 	ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time) ([]IysReport, error)
+	// The documents the AI's answers in a conversation used.
+	ListKnowledgeCitations(ctx context.Context, conversationID uuid.UUID) ([]ListKnowledgeCitationsRow, error)
 	// A page of a source's documents: only the start of the text.
 	ListKnowledgeDocuments(ctx context.Context, arg ListKnowledgeDocumentsParams) ([]ListKnowledgeDocumentsRow, error)
 	// A page the read found: a new document, or the known one to fetch again.
 	ListKnowledgePage(ctx context.Context, arg ListKnowledgePageParams) error
+	ListKnowledgeProfiles(ctx context.Context) ([]ListKnowledgeProfilesRow, error)
 	ListKnowledgeQuestions(ctx context.Context, sourceID uuid.UUID) ([]ListKnowledgeQuestionsRow, error)
 	// Every source with what its documents add up to, newest first.
 	ListKnowledgeSources(ctx context.Context, id *uuid.UUID) ([]ListKnowledgeSourcesRow, error)
@@ -1904,6 +1923,8 @@ type Querier interface {
 	// ── The TL price rate ───────────────────────────────────────────────────────
 	// Every rate, newest first (about two a month: read whole).
 	ListTryPriceRates(ctx context.Context) ([]ListTryPriceRatesRow, error)
+	// The same question of several conversations is one line, most asked first.
+	ListUnansweredQuestions(ctx context.Context) ([]ListUnansweredQuestionsRow, error)
 	// Usage rows of conversations without a campaign since @since (the
 	// reconcile job retries them for late-arriving campaign data).
 	ListUnattributedAIUsage(ctx context.Context, arg ListUnattributedAIUsageParams) ([]ListUnattributedAIUsageRow, error)
@@ -2062,6 +2083,9 @@ type Querier interface {
 	MarkWhatsAppAccountSynced(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) error
 	MatchBankTransfer(ctx context.Context, arg MatchBankTransferParams) (BankTransfer, error)
+	// Passages with at least one word of the question, and how often each word
+	// occurs, in the question's order.
+	MatchKnowledgePassages(ctx context.Context, arg MatchKnowledgePassagesParams) ([]MatchKnowledgePassagesRow, error)
 	MediaAssetIDsOfRef(ctx context.Context, arg MediaAssetIDsOfRefParams) ([]uuid.UUID, error)
 	// Where an asset is used, with whether that use is live: a campaign that
 	// has not finished, an active automation, an offer that has not expired.
@@ -2616,7 +2640,9 @@ type Querier interface {
 	SetIysReportResult(ctx context.Context, arg SetIysReportResultParams) error
 	SetIysSoleTraderID(ctx context.Context, soleTraderIDEnc []byte) error
 	SetIysWebhookToken(ctx context.Context, webhookTokenEnc []byte) error
+	SetKnowledgeProfileSources(ctx context.Context, arg SetKnowledgeProfileSourcesParams) error
 	SetKnowledgeRunListed(ctx context.Context, arg SetKnowledgeRunListedParams) (int64, error)
+	SetKnowledgeWordsVersion(ctx context.Context, arg SetKnowledgeWordsVersionParams) error
 	SetMaterializeCursor(ctx context.Context, arg SetMaterializeCursorParams) error
 	SetMembershipStatus(ctx context.Context, arg SetMembershipStatusParams) error
 	// Meta's own state for paced templates (accepted, held_for_quality_assessment, paused).
@@ -2786,6 +2812,8 @@ type Querier interface {
 	// A newer draft (or a person's own reply) replaces the pending ones.
 	SupersedeAIDrafts(ctx context.Context, conversationID uuid.UUID) error
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
+	// Switches the search on or off in an AI profile.
+	SwitchKnowledgeProfile(ctx context.Context, arg SwitchKnowledgeProfileParams) (int64, error)
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
 	// The conversation's waiting messages, oldest first, removed as they are
 	// taken (a second call in another transaction waits and finds none).

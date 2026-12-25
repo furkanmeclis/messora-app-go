@@ -551,6 +551,14 @@ func (s *Service) Drafts(ctx context.Context, p *principal.Principal, id uuid.UU
 	return s.q.ListAIDrafts(ctx, db.ListAIDraftsParams{ConversationID: id, OnlyPending: pendingOnly, Lim: 20})
 }
 
+// AISources lists the knowledge base documents behind the AI's answers.
+func (s *Service) AISources(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListKnowledgeCitationsRow, error) {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
+		return nil, err
+	}
+	return s.q.ListKnowledgeCitations(ctx, id)
+}
+
 var errDraftDecided = apperr.Conflict("DRAFT_DECIDED", "Someone already decided on this draft.")
 
 // AcceptDraft sends an AI draft, as written or with the edited body.

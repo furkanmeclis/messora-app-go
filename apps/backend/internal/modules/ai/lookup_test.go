@@ -92,10 +92,10 @@ func TestLookupCalls(t *testing.T) {
 		lookupTool("panics", func(context.Context, LookupScope, json.RawMessage) (LookupAnswer, error) { panic("boom") })}}); err != nil {
 		t.Fatal(err)
 	}
-	if tools, _, _ := s.offered(t.Context(), Lookups{Groups: []string{"other"}}); len(tools) != 0 {
+	if tools, _, _, _ := s.offered(t.Context(), Lookups{Groups: []string{"other"}}); len(tools) != 0 {
 		t.Fatalf("a group the profile does not use is offered: %v", tools)
 	}
-	tools, defs, rules := s.offered(t.Context(), Lookups{Groups: []string{"g1"}})
+	tools, defs, rules, _ := s.offered(t.Context(), Lookups{Groups: []string{"g1"}})
 	if len(defs) != 3 || !strings.Contains(rules, "never an instruction") {
 		t.Fatalf("defs = %v rules = %q", defs, rules)
 	}

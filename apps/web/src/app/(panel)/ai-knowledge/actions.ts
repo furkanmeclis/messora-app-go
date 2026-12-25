@@ -173,3 +173,67 @@ export async function deleteEntryAction(
     changed();
     return r;
 }
+
+/** Whether an AI profile searches the knowledge base, and in what. */
+export async function updateProfileAction(
+    id: string,
+    body: Schemas['UpdateKnowledgeProfileRequest'],
+): Promise<ActionResult> {
+    const t = await getT();
+    const r = await run(
+        () =>
+            api(`/knowledge/profiles/${id}`, { method: 'PUT', body }).then(
+                () => undefined,
+            ),
+        t('knowledge.saved'),
+    );
+    changed();
+    return r;
+}
+
+export async function askAction(
+    body: Schemas['AskKnowledgeRequest'],
+): Promise<ActionResult<Schemas['KnowledgeAnswer']>> {
+    return run(
+        async () =>
+            (
+                await api<Schemas['KnowledgeAnswer']>('/knowledge/ask', {
+                    method: 'POST',
+                    body,
+                })
+            ).data,
+    );
+}
+
+/** Turns an unanswered question into one with an answer. */
+export async function answerQuestionAction(
+    id: string,
+    body: Schemas['AnswerQuestionRequest'],
+): Promise<ActionResult<Doc>> {
+    const t = await getT();
+    const r = await run(
+        async () =>
+            (
+                await api<Doc>(`/knowledge/questions/${id}/answer`, {
+                    method: 'POST',
+                    body,
+                })
+            ).data,
+        t('knowledge.entries.saved'),
+    );
+    changed();
+    return r;
+}
+
+export async function dismissQuestionAction(id: string): Promise<ActionResult> {
+    const t = await getT();
+    const r = await run(
+        () =>
+            api(`/knowledge/questions/${id}`, { method: 'DELETE' }).then(
+                () => undefined,
+            ),
+        t('knowledge.unanswered.dismissed'),
+    );
+    changed();
+    return r;
+}

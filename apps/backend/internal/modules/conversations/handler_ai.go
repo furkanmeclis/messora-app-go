@@ -165,7 +165,7 @@ func (h *Handler) ListConversationActivity(w http.ResponseWriter, r *http.Reques
 func draftToAPI(d db.ConversationAiDraft) api.AIDraft {
 	return api.AIDraft{Id: d.ID, Kind: api.AIDraftKind(d.Kind), Body: d.Body, Confidence: d.Confidence, Intent: d.Intent,
 		Status: api.AIDraftStatus(d.Status), MessageId: d.MessageID, SentMessageId: d.SentMessageID, DecidedBy: d.DecidedBy,
-		DecidedAt: d.DecidedAt, CreatedAt: d.CreatedAt}
+		DecidedAt: d.DecidedAt, CreatedAt: d.CreatedAt, AiUsageId: d.AiUsageID}
 }
 
 // ListConversationAIDrafts implements api.ServerInterface.
@@ -178,6 +178,21 @@ func (h *Handler) ListConversationAIDrafts(w http.ResponseWriter, r *http.Reques
 	out := make([]api.AIDraft, len(rows))
 	for i, d := range rows {
 		out[i] = draftToAPI(d)
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ListConversationAISources implements api.ServerInterface.
+func (h *Handler) ListConversationAISources(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	rows, err := h.svc.AISources(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.AIAnswerSource, len(rows))
+	for i, x := range rows {
+		out[i] = api.AIAnswerSource{AiUsageId: x.AiUsageID, SourceId: x.SourceID, SourceName: x.SourceName, SourceKind: x.SourceKind,
+			DocumentId: x.DocumentID, Title: x.Title, Url: x.Url}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

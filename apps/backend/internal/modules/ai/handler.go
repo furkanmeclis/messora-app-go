@@ -34,6 +34,11 @@ func NewHandler(svc *Service, log *slog.Logger) *Handler { return &Handler{svc: 
 // fail renders service errors. Provider messages are already scrubbed of
 // keys.
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	httpx.WriteError(w, r, APIError(err), h.log)
+}
+
+// APIError turns an error of this package into the API's.
+func APIError(err error) error {
 	var fe *FieldError
 	var ae *Error
 	switch {
@@ -44,7 +49,7 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &ae):
 		err = apiError(ae)
 	}
-	httpx.WriteError(w, r, err, h.log)
+	return err
 }
 
 // apiError maps a typed AI error to the API. Codes: AI_DISABLED,

@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-138 operations.
+145 operations.
 
 ## Messaging
 
@@ -55,6 +55,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/conversations/{conversationId}/ai-drafts/{draftId}/accept` | Send an AI draft, as written or edited | `conversations.reply` | 300/min per key |
 | POST | `/conversations/{conversationId}/ai-drafts/{draftId}/reject` | Discard an AI draft | `conversations.reply` | 300/min per key |
 | PUT | `/conversations/{conversationId}/ai-mode` | Set how the AI works in the conversation | `conversations.reply` | 300/min per key |
+| GET | `/conversations/{conversationId}/ai-sources` | What the AI's answers in a conversation are based on | `conversations.read`, `conversations.read_all` | 300/min per key |
 | PUT | `/conversations/{conversationId}/assignment` | Assign the conversation to a user, or unassign it with null | `conversations.assign` | 300/min per key |
 | GET | `/conversations/{conversationId}/automation-runs` | Automation runs of the conversation, newest first (last 50) | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/close` | Close the conversation; the next customer message reopens it | `conversations.assign` | 300/min per key |
@@ -207,6 +208,12 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
+| POST | `/knowledge/ask` | Try a question | `knowledge.manage` | 300/min per key |
+| GET | `/knowledge/profiles` | Which AI profiles answer from the knowledge base | `knowledge.read` | 300/min per key |
+| PUT | `/knowledge/profiles/{profileId}` | Choose what an AI profile uses of the knowledge base | `knowledge.manage` | 300/min per key |
+| GET | `/knowledge/questions` | Questions the AI could not answer, most asked first | `knowledge.read` | 300/min per key |
+| DELETE | `/knowledge/questions/{questionId}` | Take a question off the list | `knowledge.manage` | 300/min per key |
+| POST | `/knowledge/questions/{questionId}/answer` | Turn a question into one with an answer | `knowledge.manage` | 300/min per key |
 | GET | `/knowledge/sources` | Sources of the AI knowledge base, newest first | `knowledge.read` | 300/min per key |
 | POST | `/knowledge/sources` | Add a website or a list of questions | `knowledge.manage` | 300/min per key |
 | POST | `/knowledge/sources/preview` | What a website source would read | `knowledge.manage` | 300/min per key |

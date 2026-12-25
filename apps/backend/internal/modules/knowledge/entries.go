@@ -107,6 +107,9 @@ func (s *Service) AddEntry(ctx context.Context, id uuid.UUID, question, answer s
 			Content: answer, ContentHash: hash(question, answer)}); err != nil {
 			return err
 		}
+		if err := index(ctx, q, id, out.ID, question, answer); err != nil {
+			return err
+		}
 		if err := q.TouchKnowledgeSource(ctx, id); err != nil {
 			return err
 		}
@@ -139,6 +142,9 @@ func (s *Service) UpdateEntry(ctx context.Context, id, entry uuid.UUID, question
 		}
 		if out, err = q.UpdateKnowledgeEntry(ctx, db.UpdateKnowledgeEntryParams{ID: entry, SourceID: id, Title: question, Content: answer,
 			ContentHash: hash(question, answer)}); err != nil {
+			return err
+		}
+		if err := index(ctx, q, id, entry, question, answer); err != nil {
 			return err
 		}
 		if err := q.TouchKnowledgeSource(ctx, id); err != nil {
@@ -338,6 +344,9 @@ func (s *Service) Import(ctx context.Context, id uuid.UUID, body io.Reader) (Imp
 				if _, err := q.UpdateKnowledgeEntry(ctx, db.UpdateKnowledgeEntryParams{ID: old, SourceID: id, Title: question, Content: answer, ContentHash: h}); err != nil {
 					return err
 				}
+				if err := index(ctx, q, id, old, question, answer); err != nil {
+					return err
+				}
 				used += size
 				out.Updated++
 				continue
@@ -353,6 +362,9 @@ func (s *Service) Import(ctx context.Context, id uuid.UUID, body io.Reader) (Imp
 			pos++
 			d, err := q.InsertKnowledgeDocument(ctx, db.InsertKnowledgeDocumentParams{SourceID: id, Position: pos, Title: question, Content: answer, ContentHash: h})
 			if err != nil {
+				return err
+			}
+			if err := index(ctx, q, id, d.ID, question, answer); err != nil {
 				return err
 			}
 			known[same(question)] = d.ID

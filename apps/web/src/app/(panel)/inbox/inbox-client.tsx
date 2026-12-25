@@ -112,6 +112,7 @@ import type {
     InboxMessage,
     MediaAsset,
     QuickReply,
+    Schemas,
     Template,
 } from '@/lib/types';
 import type { ThreadData } from './page';
@@ -134,6 +135,7 @@ import {
     NoteBubble,
     NoteComposer,
 } from './inbox-ai';
+import { AISources } from './ai-sources';
 import {
     addNoteAction,
     markReadAction,
@@ -890,6 +892,8 @@ function Bubble({
     quoted,
     onJump,
     highlighted,
+    sources,
+    canOpenSources,
 }: {
     conversationId: string;
     m: InboxMessage;
@@ -909,6 +913,9 @@ function Bubble({
     onJump?: () => void;
     /** Briefly marks the message (the target of a quote that was clicked). */
     highlighted?: boolean;
+    /** What the AI's answer rests on. */
+    sources: Schemas['AIAnswerSource'][];
+    canOpenSources: boolean;
 }) {
     const t = useT();
     const menu = useContextMenu(() =>
@@ -944,6 +951,7 @@ function Bubble({
     const failure = deliveryError(t, m.error_code, m.error_title);
     const footer = (
         <>
+            {byAI && <AISources sources={sources} canOpen={canOpenSources} />}
             {m.status === 'skipped' && (
                 <p
                     className="flex items-start gap-1 text-xs text-destructive"
@@ -1313,6 +1321,8 @@ function ThreadMain({
         entries.map((e) => (e.kind === 'm' ? e.m : undefined)),
     );
     const draft = data.drafts.find((d) => d.status === 'pending');
+    const sourcesOf = (usage: string | null | undefined) =>
+        usage ? data.aiSources.filter((s) => s.ai_usage_id === usage) : [];
 
     // A refreshed history (the action's revalidation or a realtime event)
     // carries our settled reactions; older pages keep their local copy.
@@ -1605,6 +1615,8 @@ function ThreadMain({
                                                 if (w) void goToQuoted(w);
                                             }}
                                             highlighted={highlight === e.m.id}
+                                            sources={sourcesOf(e.m.ai_usage_id)}
+                                            canOpenSources={data.canOpenSources}
                                         />
                                     ) : (
                                         <NoteBubble n={e.n} />
@@ -1625,7 +1637,19 @@ function ThreadMain({
                 )}
             </div>
             <div className="space-y-2 border-t bg-background p-3">
-                {draft && <DraftCard c={c} draft={draft} canReply={canReply} />}
+                {draft && (
+                    <DraftCard
+                        c={c}
+                        draft={draft}
+                        canReply={canReply}
+                        sources={
+                            <AISources
+                                sources={sourcesOf(draft.ai_usage_id)}
+                                canOpen={data.canOpenSources}
+                            />
+                        }
+                    />
+                )}
                 {canReply ? (
                     <ReplyBox
                         c={c}

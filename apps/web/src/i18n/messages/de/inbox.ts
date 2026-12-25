@@ -240,6 +240,8 @@ const inbox: Messages['inbox'] = {
             requires_inactive:
                 'Die KI-Erweiterung benötigt eine andere Erweiterung, die nicht aktiv ist. Prüfen Sie sie im Market.',
         },
+        sources: '{count} Quelle|{count} Quellen',
+        sourcesHint: 'Worauf diese Antwort beruht. Nur Ihr Team sieht das.',
         aiLabel: 'KI',
         filters: {
             label: 'KI',
@@ -373,6 +375,7 @@ const inbox: Messages['inbox'] = {
                     find_orders: 'Bestellungen des Kunden',
                     get_order: 'Bestellung',
                     search_products: 'Produkte',
+                    search_knowledge: 'die Wissensdatenbank',
                     get_product: 'Preis und Bestand eines Produkts',
                     other: 'Informationen',
                 },

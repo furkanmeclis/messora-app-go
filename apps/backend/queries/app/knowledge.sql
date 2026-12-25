@@ -157,3 +157,93 @@ SELECT (SELECT count(*) FROM knowledge_sources) AS sources,
 
 -- name: KnowledgePagesOfOthers :one
 SELECT count(*) FROM knowledge_documents WHERE url IS NOT NULL AND source_id <> @source_id;
+
+-- name: DeleteKnowledgePassages :exec
+DELETE FROM knowledge_passages WHERE document_id = @document_id;
+
+-- name: InsertKnowledgePassage :exec
+INSERT INTO knowledge_passages (source_id, document_id, position, heading, content, words)
+VALUES (@source_id, @document_id, @position, @heading, @content, @words::text[]);
+
+-- name: SetKnowledgeWordsVersion :exec
+UPDATE knowledge_documents SET words_version = @version WHERE id = @id;
+
+-- name: KnowledgeDocumentsWithoutWords :many
+-- Texts whose passages were built by an older version, or never.
+SELECT * FROM knowledge_documents WHERE words_version <> @version AND content <> '' ORDER BY id LIMIT @lim FOR UPDATE SKIP LOCKED;
+
+-- name: HasKnowledgePassages :one
+SELECT EXISTS (SELECT 1 FROM knowledge_passages);
+
+-- name: KnowledgeCorpus :one
+-- What a search looks through; sources NULL = all of them.
+SELECT count(*) AS passages, coalesce(avg(word_count), 0)::float8 AS mean_words
+FROM knowledge_passages WHERE (sqlc.narg(sources)::uuid[] IS NULL OR source_id = ANY (sqlc.narg(sources)::uuid[]));
+
+-- name: MatchKnowledgePassages :many
+-- Passages with at least one word of the question, and how often each word
+-- occurs, in the question's order.
+SELECT id, word_count::bigint AS word_count,
+    ARRAY(SELECT cardinality(array_positions(p.words, u.w)) FROM unnest(@query::text[]) WITH ORDINALITY AS u (w, o) ORDER BY u.o)::bigint[] AS found
+FROM knowledge_passages p
+WHERE (sqlc.narg(sources)::uuid[] IS NULL OR p.source_id = ANY (sqlc.narg(sources)::uuid[])) AND p.words && @query::text[];
+
+-- name: GetKnowledgePassages :many
+SELECT p.id, p.source_id, p.document_id, p.heading, p.content, d.title, d.url, s.name AS source_name, s.kind AS source_kind
+FROM knowledge_passages p JOIN knowledge_documents d ON d.id = p.document_id JOIN knowledge_sources s ON s.id = p.source_id
+WHERE p.id = ANY (@ids::uuid[]);
+
+-- name: ListKnowledgeProfiles :many
+SELECT a.id, a.name, a.status, a.lookups, k.source_ids
+FROM ai_profiles a LEFT JOIN knowledge_profiles k ON k.profile_id = a.id ORDER BY lower(a.name), a.id;
+
+-- name: GetKnowledgeProfileSources :one
+SELECT source_ids FROM knowledge_profiles WHERE profile_id = @profile_id;
+
+-- name: SetKnowledgeProfileSources :exec
+INSERT INTO knowledge_profiles (profile_id, source_ids) VALUES (@profile_id, @source_ids::uuid[])
+ON CONFLICT (profile_id) DO UPDATE SET source_ids = excluded.source_ids, updated_at = now();
+
+-- name: ClearKnowledgeProfileSources :exec
+DELETE FROM knowledge_profiles WHERE profile_id = @profile_id;
+
+-- name: SwitchKnowledgeProfile :execrows
+-- Switches the search on or off in an AI profile.
+UPDATE ai_profiles SET updated_at = now(),
+    lookups = (lookups - 'knowledge') || CASE WHEN @enabled::boolean THEN '["knowledge"]'::jsonb ELSE '[]'::jsonb END
+WHERE id = @id;
+
+-- name: InsertKnowledgeCitations :exec
+INSERT INTO knowledge_citations (ai_usage_id, conversation_id, document_id)
+SELECT DISTINCT @ai_usage_id::uuid, @conversation_id::uuid, document_id FROM knowledge_passages WHERE id = ANY (@passages::uuid[])
+ON CONFLICT DO NOTHING;
+
+-- name: ListKnowledgeCitations :many
+-- The documents the AI's answers in a conversation used.
+SELECT c.ai_usage_id, d.id AS document_id, d.title, d.url, s.id AS source_id, s.name AS source_name, s.kind AS source_kind
+FROM knowledge_citations c JOIN knowledge_documents d ON d.id = c.document_id JOIN knowledge_sources s ON s.id = d.source_id
+WHERE c.conversation_id = @conversation_id ORDER BY c.created_at DESC, d.position, d.id LIMIT 500;
+
+-- name: AddKnowledgeQuestion :exec
+INSERT INTO knowledge_questions (conversation_id, question, norm) VALUES (@conversation_id, @question, @norm)
+ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, asked_at = now();
+
+-- name: ListUnansweredQuestions :many
+-- The same question of several conversations is one line, most asked first.
+SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id,
+    (array_agg(question ORDER BY asked_at DESC, id DESC))[1]::text AS question,
+    (array_agg(conversation_id ORDER BY asked_at DESC, id DESC))[1]::uuid AS conversation_id,
+    count(*) AS asked, max(asked_at)::timestamptz AS last_asked_at
+FROM knowledge_questions GROUP BY norm ORDER BY count(*) DESC, max(asked_at) DESC LIMIT 200;
+
+-- name: GetKnowledgeQuestion :one
+SELECT * FROM knowledge_questions WHERE id = @id;
+
+-- name: DeleteKnowledgeQuestions :exec
+DELETE FROM knowledge_questions WHERE norm = @norm;
+
+-- name: DeleteOldKnowledgeQuestions :exec
+DELETE FROM knowledge_questions WHERE asked_at < now() - interval '180 days';
+
+-- name: DeleteAllKnowledgeQuestions :exec
+DELETE FROM knowledge_questions;

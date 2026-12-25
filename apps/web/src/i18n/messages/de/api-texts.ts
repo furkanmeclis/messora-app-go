@@ -1195,6 +1195,10 @@ const apiTexts: ApiTexts = {
         'knowledge.entry_delete': 'Frage der Wissensdatenbank gelöscht',
         'knowledge.entry_update': 'Frage der Wissensdatenbank geändert',
         'knowledge.import': 'Fragen in die Wissensdatenbank importiert',
+        'knowledge.profile_update':
+            'Quellen eines KI-Profils aus der Wissensdatenbank geändert',
+        'knowledge.question_dismiss':
+            'Unbeantwortete Frage von der Liste entfernt',
         'knowledge.source_create': 'Quelle zur Wissensdatenbank hinzugefügt',
         'knowledge.source_delete': 'Quelle der Wissensdatenbank gelöscht',
         'knowledge.source_refresh': 'Quelle der Wissensdatenbank aktualisiert',

@@ -12,8 +12,10 @@ All notable changes to this project are documented here. The format follows
   workspaces with AI agents: add websites (one page or a whole site, with a
   preview), PDF, DOCX, TXT and MD files, and questions with answers, typed or
   imported from CSV. The panel shows each source's state, the text that was
-  read and what went wrong. Limits come from the plan. The AI answers from
-  this content with the next step.
+  read and what went wrong. Limits come from the plan. The AI profiles you
+  choose search this content while they answer; the inbox shows the team which
+  sources an answer used, a question can be tried first, and questions the AI
+  could not answer are listed and answered in one step.
 - **AI lookups** (docs/AI.md "Lookups"): while the AI answers a customer it can
   call read-only tools that modules register. At most four rounds and eight
   calls a turn; every round has its own usage row and credits; the timeline

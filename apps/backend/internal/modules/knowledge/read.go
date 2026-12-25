@@ -11,6 +11,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/extract"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/find"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/site"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -88,7 +89,13 @@ func (s *Service) Tick(ctx context.Context) error {
 	if err != nil || !ok {
 		return err
 	}
+	if err := s.indexMissing(ctx); err != nil {
+		return err
+	}
 	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if err := q.DeleteOldKnowledgeQuestions(ctx); err != nil {
+			return err
+		}
 		due, err := q.DueKnowledgeSources(ctx)
 		if err != nil {
 			return err
@@ -232,8 +239,12 @@ func (s *Service) readFile(ctx context.Context, src db.KnowledgeSource, p ReadPa
 			if !ok {
 				problem = problemPlanText
 			} else {
-				if _, err := q.InsertKnowledgeDocument(ctx, db.InsertKnowledgeDocumentParams{SourceID: src.ID, Title: t.Title, Content: t.Body,
-					ContentHash: hash(t.Title, t.Body)}); err != nil {
+				d, err := q.InsertKnowledgeDocument(ctx, db.InsertKnowledgeDocumentParams{SourceID: src.ID, Title: t.Title, Content: t.Body,
+					ContentHash: hash(t.Title, t.Body)})
+				if err != nil {
+					return err
+				}
+				if err := index(ctx, q, src.ID, d.ID, t.Title, t.Body); err != nil {
 					return err
 				}
 				if t.Truncated {
@@ -446,12 +457,25 @@ func (s *Service) savePage(ctx context.Context, p ReadPayload, doc db.KnowledgeD
 				if page.Truncated {
 					kept = problemTruncated
 				}
-				return q.SaveKnowledgeDocument(ctx, db.SaveKnowledgeDocumentParams{ID: doc.ID, Title: page.Title, Content: page.Body,
-					ContentHash: hash(page.Title, page.Body), Problem: ptr(kept)})
+				h := hash(page.Title, page.Body)
+				if err := q.SaveKnowledgeDocument(ctx, db.SaveKnowledgeDocumentParams{ID: doc.ID, Title: page.Title, Content: page.Body,
+					ContentHash: h, Problem: ptr(kept)}); err != nil {
+					return err
+				}
+				if h == doc.ContentHash && doc.WordsVersion == find.Version {
+					return nil // the passages, and who cited them, stay
+				}
+				return index(ctx, q, doc.SourceID, doc.ID, page.Title, page.Body)
 			}
 			problem = problemPlanText
 		}
-		return q.FailKnowledgeDocument(ctx, db.FailKnowledgeDocumentParams{ID: doc.ID, Problem: problem, Forget: gone(problem) || problem == problemPlanText})
+		forget := gone(problem) || problem == problemPlanText
+		if forget {
+			if err := q.DeleteKnowledgePassages(ctx, doc.ID); err != nil {
+				return err
+			}
+		}
+		return q.FailKnowledgeDocument(ctx, db.FailKnowledgeDocumentParams{ID: doc.ID, Problem: problem, Forget: forget})
 	})
 }
 

@@ -40,7 +40,7 @@ func (h *harness) useAIEmulator() *aitest.Server {
 		bases[ai.Kind(k)] = v
 	}
 	h.svc.ai = ai.New(h.pool, h.sealer(), ai.Options{AllowFake: true, HTTP: emu.Client(), BaseURLs: bases}, testutil.DiscardLogger())
-	if err := registerLookups(h.svc.ai, commerce.New(h.pool, testutil.DiscardLogger())); err != nil {
+	if err := registerLookups(h.svc.ai, commerce.New(h.pool, testutil.DiscardLogger()), h.svc.knowledge); err != nil {
 		h.t.Fatal(err)
 	}
 	h.svc.ai.SetPlans(h.svc.planOf())

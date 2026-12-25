@@ -1,98 +1,21 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { TextField } from '@/components/forms';
 import { notify } from '@/components/notify';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { FileDrop } from '@/components/ui/file-drop';
 import { NumberField } from '@/components/ui/number-field';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import { isProblem, problemText } from '@/lib/knowledge';
 import { sendFile } from '@/lib/send-file';
 import type { Schemas } from '@/lib/types';
 import { saveEntryAction, updateSourceAction } from '../actions';
+import { FormDialog } from '../form-dialog';
 import { RefreshSelect } from '../refresh-select';
 import type { Source } from '../source-ui';
-
-/** A dialog with a form, closed when saving worked. */
-function FormDialog({
-    title,
-    description,
-    submitLabel,
-    onSubmit,
-    onClose,
-    done,
-    children,
-}: {
-    title: string;
-    description?: string;
-    submitLabel: string;
-    /** Resolves with whether the dialog is done. */
-    onSubmit: () => Promise<boolean>;
-    onClose: () => void;
-    /** Nothing is left to cancel. */
-    done?: boolean;
-    children: React.ReactNode;
-}) {
-    const t = useT();
-    const router = useRouter();
-    const [pending, start] = useTransition();
-    return (
-        <Dialog open onOpenChange={(o) => !o && onClose()}>
-            <DialogContent
-                className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
-                {...(description ? {} : { 'aria-describedby': undefined })}
-            >
-                <form
-                    className="grid gap-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        start(async () => {
-                            if (await onSubmit()) onClose();
-                            router.refresh();
-                        });
-                    }}
-                >
-                    <DialogHeader>
-                        <DialogTitle>{title}</DialogTitle>
-                        {description && (
-                            <DialogDescription>{description}</DialogDescription>
-                        )}
-                    </DialogHeader>
-                    {children}
-                    <DialogFooter>
-                        {!done && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={onClose}
-                            >
-                                {t('common.cancel')}
-                            </Button>
-                        )}
-                        <Button type="submit" disabled={pending}>
-                            {pending && <Spinner />}
-                            {submitLabel}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
 
 /** The name, and for a website how it is read again. */
 export function SettingsDialog({

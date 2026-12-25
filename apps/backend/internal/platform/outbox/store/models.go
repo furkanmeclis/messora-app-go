@@ -1529,23 +1529,60 @@ type IysStatus struct {
 	CheckedAt     pgtype.Timestamptz
 }
 
+type KnowledgeCitation struct {
+	AiUsageID      pgtype.UUID
+	DocumentID     pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
 type KnowledgeDocument struct {
-	ID          pgtype.UUID
-	TenantID    pgtype.UUID
-	SourceID    pgtype.UUID
-	Position    int64
-	Url         *string
-	Title       string
-	Content     string
-	TextBytes   *int64
-	ContentHash string
-	Status      string
-	Problem     *string
-	ListedRun   pgtype.UUID
-	PendingRun  pgtype.UUID
-	ReadAt      pgtype.Timestamptz
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	SourceID     pgtype.UUID
+	Position     int64
+	Url          *string
+	Title        string
+	Content      string
+	TextBytes    *int64
+	ContentHash  string
+	Status       string
+	Problem      *string
+	ListedRun    pgtype.UUID
+	PendingRun   pgtype.UUID
+	ReadAt       pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	WordsVersion int64
+}
+
+type KnowledgePassage struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	SourceID   pgtype.UUID
+	DocumentID pgtype.UUID
+	Position   int64
+	Heading    string
+	Content    string
+	Words      []string
+	WordCount  *int64
+}
+
+type KnowledgeProfile struct {
+	ProfileID pgtype.UUID
+	TenantID  pgtype.UUID
+	SourceIds []pgtype.UUID
+	UpdatedAt pgtype.Timestamptz
+}
+
+type KnowledgeQuestion struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	Question       string
+	Norm           string
+	AskedAt        pgtype.Timestamptz
 }
 
 type KnowledgeSource struct {

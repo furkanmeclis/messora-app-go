@@ -466,10 +466,6 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The AI reply loop: inbound messages of conversations the AI answers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
-	// What the AI may look up while it answers (docs/AI.md "Lookups").
-	if err := registerLookups(aiSvc, commerce.New(pool, log)); err != nil {
-		return nil, err
-	}
 	msg.SetInboundHook(inbox.OnInbound)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)
@@ -771,6 +767,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.knowledge = knowledge.New(pool, knowledge.Options{Plans: func() entitlements.Provider { return out.plans }, Stores: stores,
 		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
 	out.knowledge.RegisterLifecycle(out.market)
+	inbox.SetCiter(out.knowledge)
+	// What the AI may look up while it answers (docs/AI.md "Lookups").
+	if err := registerLookups(aiSvc, commerce.New(pool, log), out.knowledge); err != nil {
+		return nil, err
+	}
 	// Webhook limits and the webhooks feature come from the tenant's plan;
 	// an endpoint switched off automatically is reported to the
 	// workspace's owners and admins by e-mail.

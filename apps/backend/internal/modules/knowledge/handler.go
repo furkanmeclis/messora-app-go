@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -292,4 +293,85 @@ func (h *Handler) ImportKnowledgeEntries(w http.ResponseWriter, r *http.Request,
 		out.Errors[i].Row, out.Errors[i].Code = e.Row, api.KnowledgeImportErrorsCode(e.Code)
 	}
 	h.respond(w, r, http.StatusOK, out, err)
+}
+
+// ListKnowledgeProfiles implements api.ServerInterface.
+func (h *Handler) ListKnowledgeProfiles(w http.ResponseWriter, r *http.Request) {
+	if !h.gate(w, r) {
+		return
+	}
+	rows, err := h.svc.Profiles(r.Context())
+	out := make([]api.KnowledgeProfile, len(rows))
+	for i, p := range rows {
+		out[i] = api.KnowledgeProfile{Id: p.ID, Name: p.Name, Active: p.Active, Enabled: p.Enabled, AllSources: p.Sources == nil, SourceIds: p.Sources}
+		if p.Sources == nil {
+			out[i].SourceIds = []uuid.UUID{}
+		}
+	}
+	h.respond(w, r, http.StatusOK, out, err)
+}
+
+// UpdateKnowledgeProfile implements api.ServerInterface.
+func (h *Handler) UpdateKnowledgeProfile(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	var req api.UpdateKnowledgeProfileRequest
+	if !h.input(w, r, &req) {
+		return
+	}
+	var sources []uuid.UUID
+	if !req.AllSources {
+		sources = append([]uuid.UUID{}, deref(req.SourceIds)...)
+	}
+	h.respond(w, r, http.StatusNoContent, nil, h.svc.SetProfile(r.Context(), id, req.Enabled, sources))
+}
+
+// AskKnowledge implements api.ServerInterface.
+func (h *Handler) AskKnowledge(w http.ResponseWriter, r *http.Request) {
+	var req api.AskKnowledgeRequest
+	if !h.input(w, r, &req) {
+		return
+	}
+	a, err := h.svc.Ask(r.Context(), req.ProfileId, req.Question)
+	if err != nil {
+		httpx.WriteError(w, r, ai.APIError(err), h.log)
+		return
+	}
+	out := api.KnowledgeAnswer{Searched: len(a.Lookups) > 0, Credits: ai.CreditsToAPI(a.Credits), Passages: make([]api.KnowledgePassage, len(a.Hits))}
+	if a.Reply != nil {
+		out.Reply, out.Escalate, out.Confidence = a.Reply.Reply, a.Reply.Escalate, a.Reply.Confidence
+	}
+	for i, p := range a.Hits {
+		out.Passages[i] = api.KnowledgePassage{SourceId: p.SourceID, SourceName: p.SourceName, SourceKind: p.SourceKind, DocumentId: p.DocumentID,
+			Title: p.Title, Url: p.Url, Heading: p.Heading, Text: p.Content, Used: a.Used[p.ID]}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ListUnansweredQuestions implements api.ServerInterface.
+func (h *Handler) ListUnansweredQuestions(w http.ResponseWriter, r *http.Request) {
+	if !h.gate(w, r) {
+		return
+	}
+	rows, err := h.svc.Questions(r.Context())
+	out := make([]api.UnansweredQuestion, len(rows))
+	for i, q := range rows {
+		out[i] = api.UnansweredQuestion{Id: q.ID, Question: q.Question, Asked: q.Asked, LastAskedAt: q.LastAskedAt, ConversationId: q.ConversationID}
+	}
+	h.respond(w, r, http.StatusOK, out, err)
+}
+
+// AnswerUnansweredQuestion implements api.ServerInterface.
+func (h *Handler) AnswerUnansweredQuestion(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	var req api.AnswerQuestionRequest
+	if !h.input(w, r, &req) {
+		return
+	}
+	d, err := h.svc.AnswerQuestion(r.Context(), id, AnswerInput{Source: req.SourceId, ListName: deref(req.ListName), Question: req.Question, Answer: req.Answer})
+	h.respond(w, r, http.StatusCreated, documentToAPI(d), err)
+}
+
+// DismissUnansweredQuestion implements api.ServerInterface.
+func (h *Handler) DismissUnansweredQuestion(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	if h.gate(w, r) {
+		h.respond(w, r, http.StatusNoContent, nil, h.svc.DismissQuestion(r.Context(), id))
+	}
 }

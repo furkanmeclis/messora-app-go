@@ -86,6 +86,9 @@ export type ThreadData = {
     /** The pending escalation, when one waits for a person. */
     pendingHandoff?: ConversationHandoff;
     drafts: AIDraft[];
+    /** What the AI's answers and drafts rest on (the knowledge base). */
+    aiSources: Schemas['AIAnswerSource'][];
+    canOpenSources: boolean;
     activity: ConversationActivity[];
     activityCursor?: string;
     runs: ConversationAutomationRun[];
@@ -112,6 +115,7 @@ async function loadThread(
             runs,
             tickets,
             sla,
+            aiSources,
         ] = await Promise.all([
             api<Conversation>(`/conversations/${id}`),
             api<InboxMessage[]>(`/conversations/${id}/messages?limit=50`),
@@ -138,6 +142,9 @@ async function loadThread(
             api<Schemas['SLAStatus']>(`/conversations/${id}/sla`)
                 .then((r) => r.data)
                 .catch(() => null),
+            api<Schemas['AIAnswerSource'][]>(`/conversations/${id}/ai-sources`)
+                .then((r) => r.data)
+                .catch(() => [] as Schemas['AIAnswerSource'][]),
         ]);
         const pendingId = conversation.data.pending_handoff_id;
         const pendingHandoff = pendingId
@@ -184,6 +191,8 @@ async function loadThread(
             convNotes,
             pendingHandoff,
             drafts,
+            aiSources,
+            canOpenSources: perms.includes('knowledge.read'),
             activity: activity.data,
             activityCursor:
                 'nextCursor' in activity ? activity.nextCursor : undefined,

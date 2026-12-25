@@ -1,7 +1,8 @@
 # The data declaration of the AI knowledge base: content the company chooses,
-# read and kept by Messora. This version sends none of it to an AI provider.
+# read and kept by Messora. The passages that fit a customer's question go to
+# the AI provider that writes the answer; nothing is sent for indexing.
 # Texts are locale keys (locales/*.json).
-version: 1
+version: 2
 role: privacy.role
 flows:
   - id: read_websites
@@ -11,8 +12,23 @@ flows:
     trigger: on_request
     destination: { party: customer_chosen, location: privacy.location.your_websites }
     optional: true
+  - id: to_platform_provider
+    direction: messora_to_third_party
+    data: [knowledge.passages]
+    purpose: privacy.purpose.to_ai_provider
+    trigger: on_event
+    destination: { party: messora, location: privacy.location.platform_providers }
+    optional: true
+  - id: to_own_provider
+    direction: messora_to_third_party
+    data: [knowledge.passages]
+    purpose: privacy.purpose.to_ai_provider
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.own_provider }
+    optional: true
 stored_by_messora:
   - { data: [knowledge.sources, knowledge.texts, knowledge.files], form: plain, retention: until_uninstalled, purpose: privacy.purpose.stored }
-not_done: [privacy.not.ai_provider, privacy.not.sell, privacy.not.train]
+  - { data: [knowledge.unanswered_questions], form: plain, retention: until_deleted, purpose: privacy.purpose.unanswered }
+not_done: [privacy.not.sell, privacy.not.train]
 responsibility: privacy.responsibility
-subprocessor: false
+subprocessor: true        # with Messora's AI keys the AI providers are Messora's sub-processors

@@ -240,6 +240,9 @@ const inbox: Messages['inbox'] = {
             requires_inactive:
                 'L’extension IA a besoin d’une autre extension qui n’est pas active. Vérifiez-la dans le Market.',
         },
+        sources: '{count} source|{count} sources',
+        sourcesHint:
+            'Ce sur quoi repose cette réponse. Seule votre équipe le voit.',
         aiLabel: 'IA',
         filters: {
             label: 'IA',
@@ -368,6 +371,7 @@ const inbox: Messages['inbox'] = {
                     find_orders: 'les commandes du client',
                     get_order: 'une commande',
                     search_products: 'les produits',
+                    search_knowledge: 'la base de connaissances',
                     get_product: 'le prix et le stock d’un produit',
                     other: 'des informations',
                 },

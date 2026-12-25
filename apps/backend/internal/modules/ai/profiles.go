@@ -288,9 +288,18 @@ type TestResult struct {
 // purpose "test". Lookups answer with sample data and nothing is sent to
 // any customer.
 func (s *Service) TestProfile(ctx context.Context, id uuid.UUID, msgs []Message, lang Language) (TestResult, error) {
+	return s.TestProfileWith(ctx, id, msgs, lang, nil)
+}
+
+// TestProfileWith is TestProfile with these lookup groups instead of the
+// profile's own (nil = the profile's).
+func (s *Service) TestProfileWith(ctx context.Context, id uuid.UUID, msgs []Message, lang Language, groups []string) (TestResult, error) {
 	p, err := s.GetProfile(ctx, id)
 	if err != nil {
 		return TestResult{}, err
+	}
+	if groups != nil {
+		p.Lookups = groups
 	}
 	st, err := s.Settings(ctx)
 	if err != nil {

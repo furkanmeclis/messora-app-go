@@ -570,6 +570,10 @@ components:
         sent_message_id: null
         status: pending
       properties:
+        ai_usage_id:
+          description: The AI request that wrote it (see ai-sources).
+          format: uuid
+          type: string
         body:
           type: string
         confidence:

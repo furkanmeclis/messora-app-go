@@ -1,15 +1,15 @@
 ---
 title: "Sous-traitants ultérieurs"
 description: "Sous-traitants ultérieurs de Messora : hébergement, e-mail, IA et paiement, avec leur localisation et la procédure de notification des changements de la liste."
-updated: 2026-12-08
-version: "1.5"
+updated: 2026-12-25
+version: "1.6"
 ---
 
 Cette page répertorie les prestataires de services tiers qui traitent des données à caractère personnel lorsque {{unvan}} (« **{{marka}}** ») fournit le Service. La liste est publiée au titre de l’article 8 de l’[Accord de traitement des données](/fr/legal/dpa).
 
 La présente version française est fournie pour des raisons de commodité ; en cas de divergence, la version turque prévaut.
 
-**Dernière mise à jour :** 4 décembre 2026
+**Dernière mise à jour :** 25 décembre 2026
 
 ## 1. Infrastructure du Service
 
@@ -20,7 +20,7 @@ La présente version française est fournie pour des raisons de commodité ; en
 
 ## 2. Fournisseurs d’intelligence artificielle
 
-Les fournisseurs suivants n’interviennent **que lorsque le Client active les fonctionnalités d’intelligence artificielle**, et uniquement lorsque cette fonctionnalité est utilisée. Avec {{marka}} AI, {{marka}} détermine le fournisseur parmi ceux de cette liste ; DeepSeek n’est pas utilisé pour {{marka}} AI. Le contenu de la conversation nécessaire pour générer une réponse et les instructions de l’agent IA du Client sont envoyés au fournisseur. Les conversations ne sont pas utilisées pour l’entraînement de modèles.
+Les fournisseurs suivants n’interviennent **que lorsque le Client active les fonctionnalités d’intelligence artificielle**, et uniquement lorsque cette fonctionnalité est utilisée. Avec {{marka}} AI, {{marka}} détermine le fournisseur parmi ceux de cette liste ; DeepSeek n’est pas utilisé pour {{marka}} AI. Le contenu de la conversation nécessaire pour générer une réponse, les instructions de l’agent IA du Client et, si le Client utilise la base de connaissances IA, les passages de son contenu en rapport avec la question sont envoyés au fournisseur. Les conversations ne sont pas utilisées pour l’entraînement de modèles.
 
 | Sous-traitant ultérieur | Localisation | Service | Remarque |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 
 ## What it does
 
-Collects what your AI should know: your website, your files, and questions with the answers you want given. Messora turns them into text and shows you that text. This version prepares the content; your AI profiles start answering from it with the next version.
+Collects what your AI should know: your website, your files, and questions with the answers you want given. Messora turns them into text and shows you that text.
 
 ## Adding sources
 
@@ -11,6 +11,14 @@ Open **AI knowledge base** in the menu.
 - **Website**: one page, or a whole site through its sitemap (without one, through the links on the page you give). A preview shows which pages will be read. Only public https pages are read, and the site’s robots.txt is respected.
 - **File**: PDF, DOCX, TXT or MD, up to 20 MB. A scanned PDF has no text and cannot be read.
 - **Questions and answers**: type them, or import a CSV file with a question column and an answer column.
+
+## Answering from it
+
+Under **AI profiles**, switch on the profiles that should answer from the knowledge base and choose all sources or only some. When a customer asks, the profile searches there and answers only what the sources or its instructions support. If nothing fits, it says so or hands over to a person. In the inbox your team sees which sources an AI answer used; customers do not.
+
+**Try a question** shows an answer with the passages it rests on, without sending anything. It costs AI credits.
+
+**Unanswered questions** lists what customers asked and the AI could not answer. **Add the answer** turns one into a question with an answer.
 
 ## Checking what was read
 

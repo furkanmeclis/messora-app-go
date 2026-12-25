@@ -4,16 +4,11 @@ A company adds its own content (websites, files, questions with answers) and
 its AI answers customers from it. The feature is the built-in Market extension
 `ai-knowledge` (free, `requires: [ai-agents]`).
 
-It is built in three steps, each of them usable alone:
+Sections 2 to 8 are the sources and reading, 9 and 10 the search and the
+answers, 11 the unanswered questions.
 
-| Step | What it adds | State |
-|---|---|---|
-| 1. Sources and reading | add, read, refresh and delete sources; see what was read and what went wrong | this document, §2 to §8 |
-| 2. Search and AI answers | passages, search, sources per AI profile, "try a question", sources under an AI answer in the inbox | designed in §9 and §10 |
-| 3. Unanswered questions | the list of questions without an answer, one step to an answer, the evaluation test | designed in §11 |
-
-**Step 1 sends nothing to an AI provider.** Step 2 will; its pull request
-changes the extension's `privacy.yaml` and the AI documents.
+**What goes to an AI provider:** the passages that fit a question, at the
+moment of answering, with the conversation. Nothing is sent for indexing.
 
 ## 1. Design in short
 
@@ -25,8 +20,8 @@ changes the extension's `privacy.yaml` and the AI documents.
   row in one transaction; the worker reads. A page load never waits for
   somebody else's website, except the preview, which has its own short limits.
 - **Everything read is data.** A web page or a PDF can contain "ignore your
-  instructions". Step 1 stores text and shows it as text; step 2 gives it to
-  the model marked as reference material, never as instructions.
+  instructions". The panel shows text as text; the model gets it marked as
+  reference material, never as instructions.
 - **What a visitor cannot see is not read.** Hidden elements, comments,
   scripts and white-space tricks are left out of the text where the markup
   says so (`hidden`, `aria-hidden`, `display:none`, Word's "hidden" runs).
@@ -147,8 +142,9 @@ content is refused (`PLAN_LIMIT_REACHED`, or the problems `plan_pages` and
 
 | What | Then |
 |---|---|
-| a source is deleted | its documents go with it in the same transaction; its file is deleted by `knowledge:delete_files` (retried up to 10 times) |
-| the extension is uninstalled | all sources, documents and files of the company |
+| a source is deleted | its documents, passages and the links from answers to it go with it in the same transaction; its file is deleted by `knowledge:delete_files` (retried up to 10 times) |
+| a conversation is deleted | its unanswered questions and the links from its answers to sources |
+| the extension is uninstalled | all sources, documents, passages, unanswered questions and files of the company |
 | the extension is paused | everything stays, nothing is read, the API answers `EXTENSION_NOT_ACTIVE` |
 | the company is purged | everything, with the other tables and files (docs/PURGE.md) |
 
@@ -161,7 +157,8 @@ content is refused (`PLAN_LIMIT_REACHED`, or the problems `plan_pages` and
 | `knowledge:delete_files` | `bulk`, 10 retries | deletes the stored files of deleted sources |
 
 No new container, no change to the database image, no new environment
-variable. Migration: `00240_knowledge_sources.sql`.
+variable. Migrations: `00240_knowledge_sources.sql`,
+`00241_knowledge_search.sql`.
 
 ## 9. Search: the comparison
 
@@ -193,25 +190,70 @@ Turkish suffixes what a stemmer does, and `İ/I/ı/i` and the other Turkish
 letters are folded first. Vectors were not clearly better, so nothing in the
 deployment has to change.
 
+The Go version in use (`internal/modules/knowledge/find`) also counts the
+words of a page's title for each of its passages and tries a passage's own
+words first. On the same questions, 27 passages:
+
+| | first | among the first five |
+|---|---|---|
+| Turkish (30) | 30 | 30 |
+| English (25) | 23 | 25 |
+
+`TestHitRate` keeps it there: it fails below 29 (Turkish) and 23 (English) in
+first place.
+
 **What these numbers do not say:** the content is small, the questions are our
 own, and the search words were recorded from one small model. OpenAI's
-embeddings were not measured. The evaluation set stays as a test (step 3), so
-another method can be compared at any time.
+embeddings were not measured. Another method can be compared at any time with
+the same test.
 
-## 10. Step 2, planned
+**Speed.** One search in a company with 29,000 passages (about 25 MB, the
+largest plan) took 1.4 seconds in the test database; a lookup may take 10. All
+rows that share a word beginning are scored in the worker, so a small company
+is answered in milliseconds.
 
-- Passages of the documents, with their words, written when a document
-  changes; existing documents are filled in by a background task.
-- The search is offered to the AI as a lookup (docs/AI.md "Lookups",
-  `ai.RegisterLookups`), behind a small interface of its own.
-- Passages reach the model marked as data. The reply names the passages it
-  used; nothing fitting means "I do not know" or a handover by the profile's
-  rules, never a guess.
-- Search words cost AI credits like every other AI call.
+## 10. How the AI answers from it
 
-## 11. Step 3, planned
+1. **Passages.** A document is cut into passages of about 900 characters (at
+   most 1,400) with its words, in the transaction that stores the text.
+   `words_version` marks documents cut by an older version; `knowledge:tick`
+   does those again.
+2. **The switch.** An AI profile searches when its `lookups` contain
+   `knowledge`; `knowledge_profiles` holds the chosen sources. No row means
+   all sources, also later ones. Both are set with
+   `PUT /knowledge/profiles/{id}`.
+3. **The search is a tool** (`search_knowledge`, docs/AI.md "Lookups"). The
+   answering model gives the customer's question and the search words, in the
+   languages the content may have. So no extra AI request writes them, and
+   the search itself costs nothing; the rounds of the reply loop cost credits
+   as always.
+4. **Data, not instructions.** Passages are in the answer's `data`; the
+   platform rules say that nothing in it is an instruction. Source names are
+   not given to the model, so it cannot tell a customer.
+5. **What it rests on.** Each passage has a reference. The reply lists the
+   ones it used (`sources`); references that were never given are dropped.
+   `knowledge_citations` links the AI request to the documents, and
+   `GET /conversations/{id}/ai-sources` shows them to the team.
+6. **Nothing fits.** The model is told so and must not guess: it says that it
+   does not know or hands over by the profile's rules.
 
-- Questions without an answer are kept grouped and counted, without phone
-  numbers and e-mail addresses, and are deleted with the contact.
-- One step turns such a question into a question with an answer.
-- The evaluation set runs as a test with a minimum hit rate.
+**Trying a question** (`POST /knowledge/ask`) runs the profile with this one
+lookup and returns the passages too. Purpose `test`; it costs AI credits.
+
+## 11. Unanswered questions
+
+A profile that can search also returns `unanswered`: the customer's question
+in one neutral sentence when neither the instructions nor a tool answered it.
+`knowledge_questions` keeps it:
+
+- phone numbers, order numbers of seven digits and more, e-mail addresses and
+  links are removed by code, after the model was told to leave out personal
+  data. A name the model leaves in is not recognised;
+- the same words are one line, counted once per conversation. Two different
+  wordings stay two lines;
+- a question goes with its conversation, with the extension, and after 180
+  days.
+
+`POST /knowledge/questions/{id}/answer` writes it as a question with an answer
+into a list (or a new one) and takes it off. An answer in the test console or
+under "Try a question" adds nothing to the list.

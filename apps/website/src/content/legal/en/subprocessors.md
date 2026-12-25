@@ -2,15 +2,15 @@
 title: "Sub-processors"
 seoTitle: "Sub-processors: providers and locations"
 description: "The sub-processors Messora uses to provide its service: hosting, e-mail, AI and payment providers, where they are located and how changes are notified."
-updated: 2026-12-08
-version: "1.5"
+updated: 2026-12-25
+version: "1.6"
 ---
 
 This page lists the third-party service providers that process personal data while {{unvan}} ("**{{marka}}**") provides the Service. The list is published under clause 8 of the [Data Processing Agreement](/en/legal/dpa).
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
-**Last updated:** 4 December 2026
+**Last updated:** 25 December 2026
 
 ## 1. Service infrastructure
 
@@ -21,7 +21,7 @@ This English version is provided for convenience; the Turkish version prevails i
 
 ## 2. Artificial intelligence providers
 
-The following providers are engaged **only when the Customer enables artificial intelligence features**, and only when that feature is used. With {{marka}} AI, {{marka}} picks the provider from this list; DeepSeek is not used for {{marka}} AI. The conversation content needed to generate a reply and the Customer's AI agent instructions are sent to the provider. Conversations are not used for model training.
+The following providers are engaged **only when the Customer enables artificial intelligence features**, and only when that feature is used. With {{marka}} AI, {{marka}} picks the provider from this list; DeepSeek is not used for {{marka}} AI. The conversation content needed to generate a reply, the Customer's AI agent instructions and, where the Customer uses the AI knowledge base, the passages of its content that relate to the question are sent to the provider. Conversations are not used for model training.
 
 | Sub-processor | Location | Service | Note |
 |---|---|---|---|

@@ -4,7 +4,7 @@ seoTitle: "How to set up the AI knowledge base | Messora"
 description: "Add your website, PDF, Word and text files and questions with answers to the Messora AI knowledge base; see what was read, refresh it and fix problems."
 category: "ai"
 order: 3
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "How to add a source to the AI knowledge base"
   steps:
@@ -13,18 +13,19 @@ howto:
     - "Choose Website, File or Questions and answers."
     - "For a website, enter the address and click Preview to see which pages will be read."
     - "Click Add and read, then open the source to check the text that was read."
+    - "Open the AI profiles tab and switch on the profiles that should answer from it."
 faq:
   - q: "Can I add a scanned PDF?"
     a: "No. A scanned document contains pictures of text, not text. Messora says that no readable text was found; add a version with real text or type the content as questions with answers."
   - q: "My website was down during a refresh. Is my content gone?"
     a: "No. When a site does not answer, the text that was read earlier stays. Text is removed only when the site clearly says that a page is gone or may not be read."
   - q: "Is my content sent to an AI provider?"
-    a: "Not in this version: it only collects and reads your content. The extension's privacy information in the Market always says what is sent where."
+    a: "Only the passages that fit a question, together with the conversation, when an AI profile answers from the knowledge base. Your files and whole texts are not sent for indexing. The extension's privacy information in the Market says what is sent where."
+  - q: "Do customers see where an answer comes from?"
+    a: "No. Your team sees the sources under the AI's message in the inbox; the customer sees only the answer."
 ---
 
-The knowledge base collects what your AI should know in one place: your website, your files and the questions customers ask, with the answers you want given.
-
-> **Note:** This version collects and reads your content. Your AI profiles start answering from it with the next version. Until then, keep the important facts in the profile's instructions; see [AI agents](/en/help/ai-agents).
+The knowledge base collects what your AI should know in one place: your website, your files and the questions customers ask, with the answers you want given. The AI profiles you choose answer customers from it.
 
 ## Before you start
 
@@ -62,6 +63,33 @@ Open a source to see the text Messora read from every page. If something importa
 | **Reading** | Messora is reading it; the page updates by itself |
 | **Ready** | It was read; pages that could not be read are listed under **With a problem** |
 | **Failed** | Nothing could be read; the reason is next to it |
+
+## Letting your AI profiles answer from it
+
+1. Open the **AI profiles** tab.
+2. Switch on every profile that should answer from the knowledge base.
+3. Choose **All sources**, which includes sources you add later, or **Only chosen ones**.
+4. Click **Save**.
+
+When a customer asks about your business, the profile searches the sources and answers only what they or its instructions support. It also finds Turkish content for a question in English. When nothing fits, it does not guess: it says that it does not know, or hands the conversation to a person by the profile's rules.
+
+## Trying a question
+
+Open **Try a question**, choose a profile and write a question the way a customer would. You see the answer, the passages the AI found and which of them it used. Nothing is sent to a customer. An answer costs AI credits.
+
+## Seeing the sources of an answer
+
+In the inbox, an AI message or draft that rests on the knowledge base shows its number of sources. Click it to see which ones. Only your team sees this.
+
+## Unanswered questions
+
+This list is how your knowledge base gets better. It collects what customers asked and the AI could not answer, most asked first. Phone numbers, e-mail addresses and links are removed, and a question is deleted after 180 days or with its conversation.
+
+1. Open **Unanswered questions**.
+2. Click **Add the answer**, change the question if needed and write the answer.
+3. Choose the list it goes into and click **Save**.
+
+The AI knows the answer from the next question on. **Remove from the list** in the row's menu takes away a question you do not want to answer; it comes back when a customer asks it again.
 
 ## Common problems
 

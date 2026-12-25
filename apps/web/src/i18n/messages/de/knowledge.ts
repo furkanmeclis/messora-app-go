@@ -5,7 +5,6 @@ const knowledge: Messages['knowledge'] = {
     description: 'Websites, Dateien und Antworten, die Ihre KI kennen soll.',
     notInstalled:
         'Installieren Sie die KI-Wissensdatenbank im Market, um sie zu nutzen.',
-    soon: 'Diese Version sammelt und liest Ihre Inhalte. Ihre KI-Profile antworten ab der nächsten Version daraus.',
     usage: { sources: 'Quellen', pages: 'Webseiten', text: 'Text' },
     add: 'Quelle hinzufügen',
     empty: 'Noch keine Quellen',
@@ -41,6 +40,9 @@ const knowledge: Messages['knowledge'] = {
     },
     neverRead: 'Noch nicht',
     problems: {
+        no_source: 'Wählen Sie mindestens eine oder alle Quellen.',
+        unknown_source:
+            'Eine der Quellen gibt es nicht mehr. Laden Sie die Seite neu.',
         unreachable: 'Die Website hat nicht geantwortet.',
         timeout: 'Die Website hat zu lange gebraucht.',
         blocked_address: 'Das ist keine öffentliche https-Adresse.',
@@ -161,6 +163,62 @@ const knowledge: Messages['knowledge'] = {
         submit: 'Importieren',
         done: '{added} hinzugefügt, {updated} aktualisiert, {unchanged} unverändert, {skipped} ausgelassen.',
         row: 'Zeile {row}: {problem}',
+    },
+    tabs: {
+        sources: 'Quellen',
+        questions: 'Unbeantwortete Fragen',
+        profiles: 'KI-Profile',
+        ask: 'Frage testen',
+    },
+    profiles: {
+        hint: 'Wählen Sie, welche KI-Profile aus diesen Inhalten antworten. Ein eingeschaltetes Profil sucht darin, sobald ein Kunde nach Ihrem Unternehmen fragt.',
+        on: 'Antwortet aus der Wissensdatenbank',
+        off: 'Kennt nur seine Anweisungen',
+        paused: 'Pausiert',
+        sources: 'Verwendete Quellen',
+        all: 'Alle Quellen',
+        some: 'Nur ausgewählte',
+        unused: 'Noch nutzt kein KI-Profil diese Inhalte.',
+        choose: 'Profil auswählen',
+        empty: 'Noch kein KI-Profil',
+        emptyHint:
+            'Legen Sie zuerst ein KI-Profil an und wählen Sie dann hier, was es nutzen darf.',
+        open: 'KI-Profile öffnen',
+    },
+    unanswered: {
+        hint: 'Was Kunden gefragt haben und Ihre KI nicht beantworten konnte. Tragen Sie die Antwort einmal ein, dann kennt sie sie. Telefonnummern, E-Mail-Adressen und Links werden entfernt; Fragen bleiben 180 Tage gespeichert.',
+        empty: 'Keine unbeantworteten Fragen',
+        emptyHint:
+            'Fragt ein Kunde etwas, das Ihre KI nicht beantworten kann, erscheint es hier.',
+        asked: 'Gefragt',
+        times: 'in {count} Unterhaltung|in {count} Unterhaltungen',
+        last: 'Zuletzt gefragt',
+        answer: 'Antwort hinzufügen',
+        answerHint:
+            'Die Frage kommt mit dieser Antwort in Ihre Wissensdatenbank.',
+        conversation: 'Unterhaltung öffnen',
+        dismiss: 'Von der Liste entfernen',
+        dismissed: 'Von der Liste entfernt.',
+        list: 'Hinzufügen zu',
+        newList: 'Eine neue Liste',
+        newListName: 'Name der neuen Liste',
+        listName: 'Kundenfragen',
+    },
+    ask: {
+        noProfile:
+            'Schalten Sie zuerst ein KI-Profil für die Wissensdatenbank ein:',
+        profile: 'Antwortet als',
+        placeholder: 'Schreiben Sie, wie ein Kunde fragen würde.',
+        hint: 'Es wird nichts an Kunden gesendet. Eine Antwort kostet KI-Guthaben.',
+        submit: 'Fragen',
+        answer: 'Antwort',
+        noReply: 'Die KI hat nicht geantwortet.',
+        escalate: 'Würde an einen Menschen übergeben',
+        passages: 'Gefundene Stellen',
+        nothingFound: 'In den Quellen passt nichts zu dieser Frage.',
+        notSearched: 'Die KI hat hierfür nicht gesucht.',
+        used: 'In der Antwort verwendet',
+        credits: '{count} KI-Credit verbraucht|{count} KI-Credits verbraucht',
     },
 };
 

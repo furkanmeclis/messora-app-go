@@ -27,6 +27,40 @@ func (q *Queries) AbandonKnowledgePages(ctx context.Context, sourceID uuid.UUID)
 	return result.RowsAffected(), nil
 }
 
+const addKnowledgeQuestion = `-- name: AddKnowledgeQuestion :exec
+INSERT INTO knowledge_questions (conversation_id, question, norm) VALUES ($1, $2, $3)
+ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, asked_at = now()
+`
+
+type AddKnowledgeQuestionParams struct {
+	ConversationID uuid.UUID
+	Question       string
+	Norm           string
+}
+
+func (q *Queries) AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error {
+	_, err := q.db.Exec(ctx, addKnowledgeQuestion, arg.ConversationID, arg.Question, arg.Norm)
+	return err
+}
+
+const clearKnowledgeProfileSources = `-- name: ClearKnowledgeProfileSources :exec
+DELETE FROM knowledge_profiles WHERE profile_id = $1
+`
+
+func (q *Queries) ClearKnowledgeProfileSources(ctx context.Context, profileID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearKnowledgeProfileSources, profileID)
+	return err
+}
+
+const deleteAllKnowledgeQuestions = `-- name: DeleteAllKnowledgeQuestions :exec
+DELETE FROM knowledge_questions
+`
+
+func (q *Queries) DeleteAllKnowledgeQuestions(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteAllKnowledgeQuestions)
+	return err
+}
+
 const deleteAllKnowledgeSources = `-- name: DeleteAllKnowledgeSources :many
 DELETE FROM knowledge_sources RETURNING storage_key
 `
@@ -79,6 +113,24 @@ func (q *Queries) DeleteKnowledgeEntry(ctx context.Context, arg DeleteKnowledgeE
 	return result.RowsAffected(), nil
 }
 
+const deleteKnowledgePassages = `-- name: DeleteKnowledgePassages :exec
+DELETE FROM knowledge_passages WHERE document_id = $1
+`
+
+func (q *Queries) DeleteKnowledgePassages(ctx context.Context, documentID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteKnowledgePassages, documentID)
+	return err
+}
+
+const deleteKnowledgeQuestions = `-- name: DeleteKnowledgeQuestions :exec
+DELETE FROM knowledge_questions WHERE norm = $1
+`
+
+func (q *Queries) DeleteKnowledgeQuestions(ctx context.Context, norm string) error {
+	_, err := q.db.Exec(ctx, deleteKnowledgeQuestions, norm)
+	return err
+}
+
 const deleteKnowledgeSource = `-- name: DeleteKnowledgeSource :one
 DELETE FROM knowledge_sources WHERE id = $1 RETURNING id, tenant_id, kind, name, status, problem, url, scope, page_limit, refresh_every, next_read_at, file_name, mime_type, storage_key, size_bytes, run_id, run_listed, run_seen_at, last_read_at, created_by, created_at, updated_at
 `
@@ -111,6 +163,15 @@ func (q *Queries) DeleteKnowledgeSource(ctx context.Context, id uuid.UUID) (Know
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deleteOldKnowledgeQuestions = `-- name: DeleteOldKnowledgeQuestions :exec
+DELETE FROM knowledge_questions WHERE asked_at < now() - interval '180 days'
+`
+
+func (q *Queries) DeleteOldKnowledgeQuestions(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteOldKnowledgeQuestions)
+	return err
 }
 
 const deleteUnlistedKnowledgePages = `-- name: DeleteUnlistedKnowledgePages :execrows
@@ -207,7 +268,7 @@ func (q *Queries) FinishKnowledgeRun(ctx context.Context, arg FinishKnowledgeRun
 }
 
 const getKnowledgeDocument = `-- name: GetKnowledgeDocument :one
-SELECT id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at FROM knowledge_documents WHERE id = $1
+SELECT id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at, words_version FROM knowledge_documents WHERE id = $1
 `
 
 func (q *Queries) GetKnowledgeDocument(ctx context.Context, id uuid.UUID) (KnowledgeDocument, error) {
@@ -230,6 +291,84 @@ func (q *Queries) GetKnowledgeDocument(ctx context.Context, id uuid.UUID) (Knowl
 		&i.ReadAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WordsVersion,
+	)
+	return i, err
+}
+
+const getKnowledgePassages = `-- name: GetKnowledgePassages :many
+SELECT p.id, p.source_id, p.document_id, p.heading, p.content, d.title, d.url, s.name AS source_name, s.kind AS source_kind
+FROM knowledge_passages p JOIN knowledge_documents d ON d.id = p.document_id JOIN knowledge_sources s ON s.id = p.source_id
+WHERE p.id = ANY ($1::uuid[])
+`
+
+type GetKnowledgePassagesRow struct {
+	ID         uuid.UUID
+	SourceID   uuid.UUID
+	DocumentID uuid.UUID
+	Heading    string
+	Content    string
+	Title      string
+	Url        *string
+	SourceName string
+	SourceKind string
+}
+
+func (q *Queries) GetKnowledgePassages(ctx context.Context, ids []uuid.UUID) ([]GetKnowledgePassagesRow, error) {
+	rows, err := q.db.Query(ctx, getKnowledgePassages, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetKnowledgePassagesRow{}
+	for rows.Next() {
+		var i GetKnowledgePassagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SourceID,
+			&i.DocumentID,
+			&i.Heading,
+			&i.Content,
+			&i.Title,
+			&i.Url,
+			&i.SourceName,
+			&i.SourceKind,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getKnowledgeProfileSources = `-- name: GetKnowledgeProfileSources :one
+SELECT source_ids FROM knowledge_profiles WHERE profile_id = $1
+`
+
+func (q *Queries) GetKnowledgeProfileSources(ctx context.Context, profileID uuid.UUID) ([]uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getKnowledgeProfileSources, profileID)
+	var source_ids []uuid.UUID
+	err := row.Scan(&source_ids)
+	return source_ids, err
+}
+
+const getKnowledgeQuestion = `-- name: GetKnowledgeQuestion :one
+SELECT id, tenant_id, conversation_id, question, norm, asked_at FROM knowledge_questions WHERE id = $1
+`
+
+func (q *Queries) GetKnowledgeQuestion(ctx context.Context, id uuid.UUID) (KnowledgeQuestion, error) {
+	row := q.db.QueryRow(ctx, getKnowledgeQuestion, id)
+	var i KnowledgeQuestion
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ConversationID,
+		&i.Question,
+		&i.Norm,
+		&i.AskedAt,
 	)
 	return i, err
 }
@@ -268,10 +407,38 @@ func (q *Queries) GetKnowledgeSource(ctx context.Context, id uuid.UUID) (Knowled
 	return i, err
 }
 
+const hasKnowledgePassages = `-- name: HasKnowledgePassages :one
+SELECT EXISTS (SELECT 1 FROM knowledge_passages)
+`
+
+func (q *Queries) HasKnowledgePassages(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasKnowledgePassages)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const insertKnowledgeCitations = `-- name: InsertKnowledgeCitations :exec
+INSERT INTO knowledge_citations (ai_usage_id, conversation_id, document_id)
+SELECT DISTINCT $1::uuid, $2::uuid, document_id FROM knowledge_passages WHERE id = ANY ($3::uuid[])
+ON CONFLICT DO NOTHING
+`
+
+type InsertKnowledgeCitationsParams struct {
+	AiUsageID      uuid.UUID
+	ConversationID uuid.UUID
+	Passages       []uuid.UUID
+}
+
+func (q *Queries) InsertKnowledgeCitations(ctx context.Context, arg InsertKnowledgeCitationsParams) error {
+	_, err := q.db.Exec(ctx, insertKnowledgeCitations, arg.AiUsageID, arg.ConversationID, arg.Passages)
+	return err
+}
+
 const insertKnowledgeDocument = `-- name: InsertKnowledgeDocument :one
 INSERT INTO knowledge_documents (source_id, position, title, content, content_hash, status, read_at)
 VALUES ($1, $2, $3, $4, $5, 'ready', now())
-RETURNING id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at
+RETURNING id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at, words_version
 `
 
 type InsertKnowledgeDocumentParams struct {
@@ -308,8 +475,35 @@ func (q *Queries) InsertKnowledgeDocument(ctx context.Context, arg InsertKnowled
 		&i.ReadAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WordsVersion,
 	)
 	return i, err
+}
+
+const insertKnowledgePassage = `-- name: InsertKnowledgePassage :exec
+INSERT INTO knowledge_passages (source_id, document_id, position, heading, content, words)
+VALUES ($1, $2, $3, $4, $5, $6::text[])
+`
+
+type InsertKnowledgePassageParams struct {
+	SourceID   uuid.UUID
+	DocumentID uuid.UUID
+	Position   int64
+	Heading    string
+	Content    string
+	Words      []string
+}
+
+func (q *Queries) InsertKnowledgePassage(ctx context.Context, arg InsertKnowledgePassageParams) error {
+	_, err := q.db.Exec(ctx, insertKnowledgePassage,
+		arg.SourceID,
+		arg.DocumentID,
+		arg.Position,
+		arg.Heading,
+		arg.Content,
+		arg.Words,
+	)
+	return err
 }
 
 const insertKnowledgeSource = `-- name: InsertKnowledgeSource :one
@@ -385,6 +579,24 @@ func (q *Queries) InsertKnowledgeSource(ctx context.Context, arg InsertKnowledge
 	return i, err
 }
 
+const knowledgeCorpus = `-- name: KnowledgeCorpus :one
+SELECT count(*) AS passages, coalesce(avg(word_count), 0)::float8 AS mean_words
+FROM knowledge_passages WHERE ($1::uuid[] IS NULL OR source_id = ANY ($1::uuid[]))
+`
+
+type KnowledgeCorpusRow struct {
+	Passages  int64
+	MeanWords float64
+}
+
+// What a search looks through; sources NULL = all of them.
+func (q *Queries) KnowledgeCorpus(ctx context.Context, sources []uuid.UUID) (KnowledgeCorpusRow, error) {
+	row := q.db.QueryRow(ctx, knowledgeCorpus, sources)
+	var i KnowledgeCorpusRow
+	err := row.Scan(&i.Passages, &i.MeanWords)
+	return i, err
+}
+
 const knowledgeDocumentStats = `-- name: KnowledgeDocumentStats :one
 SELECT count(*) AS documents, count(*) FILTER (WHERE status = 'ready')::bigint AS ready,
     coalesce(max(position), 0)::bigint AS last_position,
@@ -409,6 +621,54 @@ func (q *Queries) KnowledgeDocumentStats(ctx context.Context, sourceID uuid.UUID
 		&i.FirstProblem,
 	)
 	return i, err
+}
+
+const knowledgeDocumentsWithoutWords = `-- name: KnowledgeDocumentsWithoutWords :many
+SELECT id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at, words_version FROM knowledge_documents WHERE words_version <> $1 AND content <> '' ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED
+`
+
+type KnowledgeDocumentsWithoutWordsParams struct {
+	Version int64
+	Lim     int32
+}
+
+// Texts whose passages were built by an older version, or never.
+func (q *Queries) KnowledgeDocumentsWithoutWords(ctx context.Context, arg KnowledgeDocumentsWithoutWordsParams) ([]KnowledgeDocument, error) {
+	rows, err := q.db.Query(ctx, knowledgeDocumentsWithoutWords, arg.Version, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []KnowledgeDocument{}
+	for rows.Next() {
+		var i KnowledgeDocument
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SourceID,
+			&i.Position,
+			&i.Url,
+			&i.Title,
+			&i.Content,
+			&i.TextBytes,
+			&i.ContentHash,
+			&i.Status,
+			&i.Problem,
+			&i.ListedRun,
+			&i.PendingRun,
+			&i.ReadAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.WordsVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const knowledgePagesOfOthers = `-- name: KnowledgePagesOfOthers :one
@@ -440,6 +700,51 @@ func (q *Queries) KnowledgeUsage(ctx context.Context) (KnowledgeUsageRow, error)
 	var i KnowledgeUsageRow
 	err := row.Scan(&i.Sources, &i.Pages, &i.TextBytes)
 	return i, err
+}
+
+const listKnowledgeCitations = `-- name: ListKnowledgeCitations :many
+SELECT c.ai_usage_id, d.id AS document_id, d.title, d.url, s.id AS source_id, s.name AS source_name, s.kind AS source_kind
+FROM knowledge_citations c JOIN knowledge_documents d ON d.id = c.document_id JOIN knowledge_sources s ON s.id = d.source_id
+WHERE c.conversation_id = $1 ORDER BY c.created_at DESC, d.position, d.id LIMIT 500
+`
+
+type ListKnowledgeCitationsRow struct {
+	AiUsageID  uuid.UUID
+	DocumentID uuid.UUID
+	Title      string
+	Url        *string
+	SourceID   uuid.UUID
+	SourceName string
+	SourceKind string
+}
+
+// The documents the AI's answers in a conversation used.
+func (q *Queries) ListKnowledgeCitations(ctx context.Context, conversationID uuid.UUID) ([]ListKnowledgeCitationsRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeCitations, conversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListKnowledgeCitationsRow{}
+	for rows.Next() {
+		var i ListKnowledgeCitationsRow
+		if err := rows.Scan(
+			&i.AiUsageID,
+			&i.DocumentID,
+			&i.Title,
+			&i.Url,
+			&i.SourceID,
+			&i.SourceName,
+			&i.SourceKind,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listKnowledgeDocuments = `-- name: ListKnowledgeDocuments :many
@@ -544,6 +849,45 @@ func (q *Queries) ListKnowledgePage(ctx context.Context, arg ListKnowledgePagePa
 	return err
 }
 
+const listKnowledgeProfiles = `-- name: ListKnowledgeProfiles :many
+SELECT a.id, a.name, a.status, a.lookups, k.source_ids
+FROM ai_profiles a LEFT JOIN knowledge_profiles k ON k.profile_id = a.id ORDER BY lower(a.name), a.id
+`
+
+type ListKnowledgeProfilesRow struct {
+	ID        uuid.UUID
+	Name      string
+	Status    string
+	Lookups   []byte
+	SourceIds []uuid.UUID
+}
+
+func (q *Queries) ListKnowledgeProfiles(ctx context.Context) ([]ListKnowledgeProfilesRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeProfiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListKnowledgeProfilesRow{}
+	for rows.Next() {
+		var i ListKnowledgeProfilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Status,
+			&i.Lookups,
+			&i.SourceIds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listKnowledgeQuestions = `-- name: ListKnowledgeQuestions :many
 SELECT id, title FROM knowledge_documents WHERE source_id = $1
 `
@@ -645,6 +989,49 @@ func (q *Queries) ListKnowledgeSources(ctx context.Context, id *uuid.UUID) ([]Li
 	return items, nil
 }
 
+const listUnansweredQuestions = `-- name: ListUnansweredQuestions :many
+SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id,
+    (array_agg(question ORDER BY asked_at DESC, id DESC))[1]::text AS question,
+    (array_agg(conversation_id ORDER BY asked_at DESC, id DESC))[1]::uuid AS conversation_id,
+    count(*) AS asked, max(asked_at)::timestamptz AS last_asked_at
+FROM knowledge_questions GROUP BY norm ORDER BY count(*) DESC, max(asked_at) DESC LIMIT 200
+`
+
+type ListUnansweredQuestionsRow struct {
+	ID             uuid.UUID
+	Question       string
+	ConversationID uuid.UUID
+	Asked          int64
+	LastAskedAt    time.Time
+}
+
+// The same question of several conversations is one line, most asked first.
+func (q *Queries) ListUnansweredQuestions(ctx context.Context) ([]ListUnansweredQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listUnansweredQuestions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnansweredQuestionsRow{}
+	for rows.Next() {
+		var i ListUnansweredQuestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Question,
+			&i.ConversationID,
+			&i.Asked,
+			&i.LastAskedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockKnowledgeSource = `-- name: LockKnowledgeSource :one
 SELECT id, tenant_id, kind, name, status, problem, url, scope, page_limit, refresh_every, next_read_at, file_name, mime_type, storage_key, size_bytes, run_id, run_listed, run_seen_at, last_read_at, created_by, created_at, updated_at FROM knowledge_sources WHERE id = $1 FOR UPDATE
 `
@@ -679,8 +1066,48 @@ func (q *Queries) LockKnowledgeSource(ctx context.Context, id uuid.UUID) (Knowle
 	return i, err
 }
 
+const matchKnowledgePassages = `-- name: MatchKnowledgePassages :many
+SELECT id, word_count::bigint AS word_count,
+    ARRAY(SELECT cardinality(array_positions(p.words, u.w)) FROM unnest($1::text[]) WITH ORDINALITY AS u (w, o) ORDER BY u.o)::bigint[] AS found
+FROM knowledge_passages p
+WHERE ($2::uuid[] IS NULL OR p.source_id = ANY ($2::uuid[])) AND p.words && $1::text[]
+`
+
+type MatchKnowledgePassagesParams struct {
+	Query   []string
+	Sources []uuid.UUID
+}
+
+type MatchKnowledgePassagesRow struct {
+	ID        uuid.UUID
+	WordCount int64
+	Found     []int64
+}
+
+// Passages with at least one word of the question, and how often each word
+// occurs, in the question's order.
+func (q *Queries) MatchKnowledgePassages(ctx context.Context, arg MatchKnowledgePassagesParams) ([]MatchKnowledgePassagesRow, error) {
+	rows, err := q.db.Query(ctx, matchKnowledgePassages, arg.Query, arg.Sources)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchKnowledgePassagesRow{}
+	for rows.Next() {
+		var i MatchKnowledgePassagesRow
+		if err := rows.Scan(&i.ID, &i.WordCount, &i.Found); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nextKnowledgePage = `-- name: NextKnowledgePage :one
-SELECT id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at FROM knowledge_documents WHERE source_id = $1 AND pending_run = $2::uuid ORDER BY position, id LIMIT 1
+SELECT id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at, words_version FROM knowledge_documents WHERE source_id = $1 AND pending_run = $2::uuid ORDER BY position, id LIMIT 1
 `
 
 type NextKnowledgePageParams struct {
@@ -708,6 +1135,7 @@ func (q *Queries) NextKnowledgePage(ctx context.Context, arg NextKnowledgePagePa
 		&i.ReadAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WordsVersion,
 	)
 	return i, err
 }
@@ -738,6 +1166,21 @@ func (q *Queries) SaveKnowledgeDocument(ctx context.Context, arg SaveKnowledgeDo
 	return err
 }
 
+const setKnowledgeProfileSources = `-- name: SetKnowledgeProfileSources :exec
+INSERT INTO knowledge_profiles (profile_id, source_ids) VALUES ($1, $2::uuid[])
+ON CONFLICT (profile_id) DO UPDATE SET source_ids = excluded.source_ids, updated_at = now()
+`
+
+type SetKnowledgeProfileSourcesParams struct {
+	ProfileID uuid.UUID
+	SourceIds []uuid.UUID
+}
+
+func (q *Queries) SetKnowledgeProfileSources(ctx context.Context, arg SetKnowledgeProfileSourcesParams) error {
+	_, err := q.db.Exec(ctx, setKnowledgeProfileSources, arg.ProfileID, arg.SourceIds)
+	return err
+}
+
 const setKnowledgeRunListed = `-- name: SetKnowledgeRunListed :execrows
 UPDATE knowledge_sources SET run_listed = true, run_seen_at = now(), problem = $1 WHERE id = $2 AND run_id = $3
 `
@@ -754,6 +1197,20 @@ func (q *Queries) SetKnowledgeRunListed(ctx context.Context, arg SetKnowledgeRun
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setKnowledgeWordsVersion = `-- name: SetKnowledgeWordsVersion :exec
+UPDATE knowledge_documents SET words_version = $1 WHERE id = $2
+`
+
+type SetKnowledgeWordsVersionParams struct {
+	Version int64
+	ID      uuid.UUID
+}
+
+func (q *Queries) SetKnowledgeWordsVersion(ctx context.Context, arg SetKnowledgeWordsVersionParams) error {
+	_, err := q.db.Exec(ctx, setKnowledgeWordsVersion, arg.Version, arg.ID)
+	return err
 }
 
 const staleKnowledgeRuns = `-- name: StaleKnowledgeRuns :many
@@ -830,6 +1287,26 @@ func (q *Queries) StartKnowledgeRun(ctx context.Context, arg StartKnowledgeRunPa
 	return i, err
 }
 
+const switchKnowledgeProfile = `-- name: SwitchKnowledgeProfile :execrows
+UPDATE ai_profiles SET updated_at = now(),
+    lookups = (lookups - 'knowledge') || CASE WHEN $1::boolean THEN '["knowledge"]'::jsonb ELSE '[]'::jsonb END
+WHERE id = $2
+`
+
+type SwitchKnowledgeProfileParams struct {
+	Enabled bool
+	ID      uuid.UUID
+}
+
+// Switches the search on or off in an AI profile.
+func (q *Queries) SwitchKnowledgeProfile(ctx context.Context, arg SwitchKnowledgeProfileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, switchKnowledgeProfile, arg.Enabled, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const touchKnowledgeRun = `-- name: TouchKnowledgeRun :execrows
 UPDATE knowledge_sources SET run_seen_at = now(), status = 'reading' WHERE id = $1 AND run_id = $2
 `
@@ -860,7 +1337,7 @@ func (q *Queries) TouchKnowledgeSource(ctx context.Context, id uuid.UUID) error 
 const updateKnowledgeEntry = `-- name: UpdateKnowledgeEntry :one
 UPDATE knowledge_documents SET title = $1, content = $2, content_hash = $3, updated_at = now(), read_at = now()
 WHERE id = $4 AND source_id = $5
-RETURNING id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at
+RETURNING id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at, words_version
 `
 
 type UpdateKnowledgeEntryParams struct {
@@ -897,6 +1374,7 @@ func (q *Queries) UpdateKnowledgeEntry(ctx context.Context, arg UpdateKnowledgeE
 		&i.ReadAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WordsVersion,
 	)
 	return i, err
 }

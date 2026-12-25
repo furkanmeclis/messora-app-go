@@ -179,10 +179,13 @@ export function DraftCard({
     c,
     draft,
     canReply,
+    sources,
 }: {
     c: Conversation;
     draft: AIDraft;
     canReply: boolean;
+    /** What the draft rests on. */
+    sources?: React.ReactNode;
 }) {
     const t = useT();
     const [pending, start] = useTransition();
@@ -236,6 +239,7 @@ export function DraftCard({
                     {draft.body}
                 </p>
             )}
+            {sources}
             {canReply && (
                 <div className="flex flex-wrap gap-2">
                     {editing ? (

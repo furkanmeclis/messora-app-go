@@ -97,6 +97,7 @@ type Service struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	o    Options
+	ai   Asker
 	// budget is how long one task reads before it hands over to the next.
 	budget time.Duration
 }
@@ -448,7 +449,11 @@ func (s *Service) RegisterLifecycle(ext ExtensionHooks) {
 		if active {
 			return nil
 		}
-		keys, err := db.New(tx).DeleteAllKnowledgeSources(ctx)
+		q := db.New(tx)
+		if err := q.DeleteAllKnowledgeQuestions(ctx); err != nil {
+			return err
+		}
+		keys, err := q.DeleteAllKnowledgeSources(ctx)
 		if err != nil {
 			return err
 		}

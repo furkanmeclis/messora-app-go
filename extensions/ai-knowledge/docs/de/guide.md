@@ -2,7 +2,7 @@
 
 ## Was sie tut
 
-Sammelt, was Ihre KI wissen soll: Ihre Website, Ihre Dateien und Fragen mit den gewünschten Antworten. Messora macht daraus Text und zeigt ihn Ihnen. Diese Version bereitet die Inhalte vor; Ihre KI-Profile antworten ab der nächsten Version daraus.
+Sammelt, was Ihre KI wissen soll: Ihre Website, Ihre Dateien und Fragen mit den gewünschten Antworten. Messora macht daraus Text und zeigt ihn Ihnen.
 
 ## Quellen hinzufügen
 
@@ -11,6 +11,14 @@ Sammelt, was Ihre KI wissen soll: Ihre Website, Ihre Dateien und Fragen mit den 
 - **Website**: eine Seite oder die ganze Website über ihre Sitemap (ohne Sitemap über die Links der angegebenen Seite). Eine Vorschau zeigt, welche Seiten gelesen werden. Nur öffentliche https-Seiten werden gelesen, und die robots.txt wird beachtet.
 - **Datei**: PDF, DOCX, TXT oder MD bis 20 MB. Ein eingescanntes PDF enthält keinen Text und kann nicht gelesen werden.
 - **Fragen und Antworten**: eintippen oder eine CSV-Datei mit einer Fragen- und einer Antwortspalte importieren.
+
+## Daraus antworten
+
+Schalten Sie unter **KI-Profile** die Profile ein, die aus der Wissensdatenbank antworten sollen, und wählen Sie alle oder nur einige Quellen. Fragt ein Kunde, sucht das Profil dort und antwortet nur, was Quellen oder Anweisungen hergeben. Passt nichts, sagt es das oder übergibt an einen Menschen. Im Posteingang sieht Ihr Team, auf welchen Quellen eine KI-Antwort beruht; Kunden sehen das nicht.
+
+**Frage testen** zeigt eine Antwort mit den Stellen, auf denen sie beruht, ohne etwas zu senden. Das kostet KI-Guthaben.
+
+**Unbeantwortete Fragen** listet, was Kunden gefragt haben und die KI nicht beantworten konnte. **Antwort hinzufügen** macht daraus eine Frage mit Antwort.
 
 ## Gelesenes prüfen
 

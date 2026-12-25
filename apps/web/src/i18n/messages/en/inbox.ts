@@ -235,6 +235,8 @@ const inbox = {
             requires_inactive:
                 'The AI extension needs another extension that is not active. Check it in the Market.',
         },
+        sources: '{count} source|{count} sources',
+        sourcesHint: 'What this answer is based on. Only your team sees this.',
         aiLabel: 'AI',
         filters: {
             label: 'AI',
@@ -357,6 +359,7 @@ const inbox = {
                     find_orders: 'the customer’s orders',
                     get_order: 'an order',
                     search_products: 'products',
+                    search_knowledge: 'the knowledge base',
                     get_product: 'a product’s price and stock',
                     other: 'information',
                 },

@@ -83,6 +83,16 @@ type LookupAnswer struct {
 	// Note is Messora's own instruction about this answer. Never put text
 	// from outside into it.
 	Note string
+	// Refs name the parts of Data an answer can be based on (a group with
+	// Cites); the reply lists the ones it used.
+	Refs []LookupRef
+}
+
+// LookupRef is a part of an answer: the short name the model sees and the
+// record behind it.
+type LookupRef struct {
+	Ref string
+	ID  uuid.UUID
 }
 
 // LookupFunc runs a lookup. args match the tool's Parameters.
@@ -113,7 +123,10 @@ type LookupGroup struct {
 	// Available reports whether the workspace has anything to look up (a
 	// connected store); nil = always. Without it the tools are not offered.
 	Available func(ctx context.Context) (bool, error)
-	Tools     []LookupTool
+	// Cites asks the model for the refs its reply is based on
+	// (Reply.Sources).
+	Cites bool
+	Tools []LookupTool
 }
 
 // LookupUse is one lookup of a turn: what the timeline shows. It carries
@@ -123,6 +136,22 @@ type LookupUse struct {
 	Group  string       `json:"group"`
 	Status LookupStatus `json:"status"`
 	Count  int          `json:"count"`
+	// Refs is what the model was shown; it stays inside Messora.
+	Refs []LookupRef `json:"-"`
+}
+
+// Cited are the records behind the refs a reply names. A ref that no
+// lookup of the turn gave is ignored.
+func Cited(r Reply, uses []LookupUse) []uuid.UUID {
+	var out []uuid.UUID
+	for _, u := range uses {
+		for _, x := range u.Refs {
+			if slices.Contains(r.Sources, x.Ref) && !slices.Contains(out, x.ID) {
+				out = append(out, x.ID)
+			}
+		}
+	}
+	return out
 }
 
 // LookupsFailed reports that the turn needed data it could not get: a
@@ -197,10 +226,11 @@ type boundTool struct {
 }
 
 // offered returns the tools of a turn and the rules that come with them.
-func (s *Service) offered(ctx context.Context, l Lookups) (map[string]boundTool, []Tool, string) {
+func (s *Service) offered(ctx context.Context, l Lookups) (map[string]boundTool, []Tool, string, bool) {
 	tools := map[string]boundTool{}
 	var defs []Tool
 	var rules strings.Builder
+	cites := false
 	for _, g := range s.lookups {
 		if !slices.Contains(l.Groups, g.Key) {
 			continue
@@ -220,14 +250,15 @@ func (s *Service) offered(ctx context.Context, l Lookups) (map[string]boundTool,
 			tools[t.Name] = boundTool{t, g.Key}
 			defs = append(defs, Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
 		}
+		cites = cites || g.Cites
 		if g.Rules != "" {
 			rules.WriteString(strings.TrimSpace(g.Rules) + "\n")
 		}
 	}
 	if len(defs) == 0 {
-		return nil, nil, ""
+		return nil, nil, "", false
 	}
-	return tools, defs, lookupRules + rules.String()
+	return tools, defs, lookupRules + rules.String(), cites
 }
 
 const lookupRules = `
@@ -246,13 +277,16 @@ const lookupRules = `
 // round's answer with the turn's summed usage, credits and time. Without a
 // tool to offer it is Generate. The uses are returned with an error too.
 func (s *Service) GenerateWithLookups(ctx context.Context, c Call, l Lookups) (Result, []LookupUse, error) {
-	tools, defs, rules := s.offered(ctx, l)
+	tools, defs, rules, cites := s.offered(ctx, l)
 	if len(defs) == 0 {
 		res, err := s.Generate(ctx, c)
 		return res, nil, err
 	}
 	c.Request.System += "\n" + rules
 	c.Request.Tools = defs
+	if cites {
+		c.Request.Output = citing(c.Request.Output)
+	}
 	c.Request.Messages = slices.Clone(c.Request.Messages)
 	run := &lookupRun{svc: s, tools: tools, lookups: l, answers: map[string]ToolResult{}}
 	var sum Result
@@ -280,6 +314,25 @@ func (s *Service) GenerateWithLookups(ctx context.Context, c Call, l Lookups) (R
 			Message{Role: RoleAssistant, Text: res.Text, ToolCalls: res.ToolCalls},
 			Message{Role: RoleTool, ToolResults: run.answer(ctx, res.ToolCalls)})
 	}
+}
+
+// citing adds the list of used refs to a reply's schema.
+func citing(o *OutputSchema) *OutputSchema {
+	if o == nil || o.Name != ReplySchemaName {
+		return o
+	}
+	props, _ := o.Schema["properties"].(map[string]any)
+	required, _ := o.Schema["required"].([]any)
+	props, schema := maps.Clone(props), maps.Clone(o.Schema)
+	props["sources"] = map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+		"description": "The ref of every passage the reply is based on (empty when none). Internal: never mention them in the reply."}
+	props["unanswered"] = map[string]any{"type": "string",
+		"description": "When the customer asked something about the business that neither the company's instructions nor a tool answered: that question, " +
+			"complete, in one short sentence in the customer's language, without names, numbers of orders or phones, addresses or other personal data. Otherwise empty."}
+	schema["properties"], schema["required"] = props, append(slices.Clone(required), "sources", "unanswered")
+	out := *o
+	out.Schema = schema
+	return &out
 }
 
 // addRound sums a turn: the answer of the last round, the usage, credits,
@@ -366,7 +419,7 @@ func (r *lookupRun) one(ctx context.Context, call ToolCall) ToolResult {
 		r.svc.log.WarnContext(ctx, "ai lookup failed", "tool", t.Name, "err", err)
 		return toolError("The lookup failed. Do not guess the answer: say that you cannot check it right now, or hand over to a person.")
 	}
-	use.Status, use.Count = ans.Status, ans.Count
+	use.Status, use.Count, use.Refs = ans.Status, ans.Count, ans.Refs
 	return ToolResult{Content: content}
 }
 

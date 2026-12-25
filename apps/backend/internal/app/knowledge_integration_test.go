@@ -428,9 +428,20 @@ func TestKnowledgeTenantIsolation(t *testing.T) {
 	o.kb(tok, "POST", "/sources/"+id+"/entries", entry, 404, "")
 	o.kb(tok, "PUT", "/sources/"+id+"/entries/"+doc, entry, 404, "")
 	o.kb(tok, "DELETE", "/sources/"+id, nil, 404, "")
+	// The search finds nothing of the other company, with or without its ID.
+	src := uuid.MustParse(id)
+	for _, only := range [][]uuid.UUID{nil, {src}} {
+		if hits, err := h.svc.knowledge.Search(o.ctx(), "Gizli mi?", "gizli evet", only); err != nil || len(hits) != 0 {
+			t.Fatalf("%d passages of another company (%v)", len(hits), err)
+		}
+	}
+	if hits, err := h.svc.knowledge.Search(h.ctx(), "Gizli mi?", "gizli evet", nil); err != nil || len(hits) != 1 {
+		t.Fatalf("%d own passages (%v)", len(hits), err)
+	}
 	// The database itself keeps them apart, also for a query without a filter.
 	var n int
-	if err := h.pool.QueryRow(o.ctx(), `SELECT (SELECT count(*) FROM knowledge_sources) + (SELECT count(*) FROM knowledge_documents)`).Scan(&n); err != nil || n != 0 {
+	if err := h.pool.QueryRow(o.ctx(), `SELECT (SELECT count(*) FROM knowledge_sources) + (SELECT count(*) FROM knowledge_documents) +
+		(SELECT count(*) FROM knowledge_passages) + (SELECT count(*) FROM knowledge_profiles) + (SELECT count(*) FROM knowledge_citations) + (SELECT count(*) FROM knowledge_questions)`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("%d rows of another company (%v)", n, err)
 	}
 	if _, err := h.pool.Exec(o.ctx(), `INSERT INTO knowledge_documents (source_id, title, content, content_hash, status) VALUES ($1, 'x', 'y', 'z', 'ready')`, uuid.MustParse(id)); err == nil {

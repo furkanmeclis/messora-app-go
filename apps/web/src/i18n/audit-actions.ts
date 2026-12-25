@@ -576,6 +576,16 @@ const ACTIONS: [string, string, string][] = [
         'Bilgi bankası soruları içe aktarıldı',
     ],
     [
+        'knowledge.profile_update',
+        'AI profile’s knowledge base sources changed',
+        'AI profilinin bilgi bankası kaynakları değiştirildi',
+    ],
+    [
+        'knowledge.question_dismiss',
+        'Unanswered question removed from the list',
+        'Yanıtlanamayan soru listeden kaldırıldı',
+    ],
+    [
         'knowledge.source_create',
         'Knowledge base source added',
         'Bilgi bankası kaynağı eklendi',

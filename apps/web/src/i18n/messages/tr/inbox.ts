@@ -236,6 +236,9 @@ const inbox: Messages['inbox'] = {
             requires_inactive:
                 'AI eklentisi, etkin olmayan başka bir eklentiye ihtiyaç duyuyor. Market’te kontrol edin.',
         },
+        sources: '{count} kaynak',
+        sourcesHint:
+            'Bu yanıtın dayandığı kaynaklar. Bunu yalnızca ekibiniz görür.',
         aiLabel: 'AI',
         filters: {
             label: 'AI',
@@ -357,6 +360,7 @@ const inbox: Messages['inbox'] = {
                     find_orders: 'müşterinin siparişleri',
                     get_order: 'sipariş',
                     search_products: 'ürünler',
+                    search_knowledge: 'bilgi bankası',
                     get_product: 'ürün fiyatı ve stoku',
                     other: 'bilgi',
                 },

@@ -1,8 +1,8 @@
 ---
 title: "Datenschutzerklärung"
 description: "So schützen wir personenbezogene Daten auf der Messora-Website und im WhatsApp-Business-API-Dienst: unsere Rollen, erhobene Daten, Sicherheit und Ihre Rechte."
-updated: 2026-12-08
-version: "1.6"
+updated: 2026-12-25
+version: "1.7"
 ---
 
 Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
@@ -55,7 +55,7 @@ Wir verkaufen Ihre personenbezogenen Daten nicht. Wir verwenden Kundendaten nich
 
 ## 5. Funktionen der künstlichen Intelligenz
 
-Die Funktionen der künstlichen Intelligenz im Dienst (KI-Agenten, die Kundenfragen beantworten, Informationserfassung, Vorschläge im Posteingang) laufen **nur, wenn der Kunde sie aktiviert**. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus der veröffentlichten Liste der [Unterauftragsverarbeiter](/de/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Verbindet der Kunde seinen eigenen Anbieterschlüssel (Enterprise-Tarif), wählt er den Anbieter (OpenAI, Anthropic, Google Gemini oder DeepSeek) selbst und hat einen eigenen Vertrag mit ihm. Werden diese Funktionen genutzt, wird der betreffende Unterhaltungsinhalt nur an den Anbieter gesendet, der die Anfrage beantwortet.
+Die Funktionen der künstlichen Intelligenz im Dienst (KI-Agenten, die Kundenfragen beantworten, Informationserfassung, Vorschläge im Posteingang) laufen **nur, wenn der Kunde sie aktiviert**. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus der veröffentlichten Liste der [Unterauftragsverarbeiter](/de/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Verbindet der Kunde seinen eigenen Anbieterschlüssel (Enterprise-Tarif), wählt er den Anbieter (OpenAI, Anthropic, Google Gemini oder DeepSeek) selbst und hat einen eigenen Vertrag mit ihm. Werden diese Funktionen genutzt, werden der betreffende Unterhaltungsinhalt und, falls genutzt, die passenden Abschnitte der KI-Wissensdatenbank nur an den Anbieter gesendet, der die Anfrage beantwortet.
 
 - Anfragen an OpenAI werden mit der Option `store: false` gesendet; OpenAI verwendet API-Daten standardmäßig nicht zum Training von Modellen.
 - Nach seinen kommerziellen Bedingungen verwendet Anthropic API-Daten nicht zum Training von Modellen.

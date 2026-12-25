@@ -4,7 +4,7 @@ seoTitle: "AI bilgi bankası nasıl kurulur | Messora"
 description: "Messora AI bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
 category: "ai"
 order: 3
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "AI bilgi bankasına nasıl kaynak eklenir"
   steps:
@@ -13,18 +13,19 @@ howto:
     - "Web sitesi, Dosya ya da Sorular ve yanıtlar türünü seçin."
     - "Web sitesi için adresi yazın ve okunacak sayfaları görmek için Önizle'ye tıklayın."
     - "Ekle ve oku'ya tıklayın, ardından kaynağı açıp okunan metni kontrol edin."
+    - "AI profilleri sekmesini açın ve bu içerikten yanıt verecek profilleri açın."
 faq:
   - q: "Taranmış bir PDF ekleyebilir miyim?"
     a: "Hayır. Taranmış belgede metin değil, metnin resmi bulunur. Messora okunabilir metin bulunamadığını söyler; gerçek metin içeren bir sürüm ekleyin ya da içeriği soru ve yanıt olarak yazın."
   - q: "Yenileme sırasında web sitem kapalıydı. İçeriğim silindi mi?"
     a: "Hayır. Site yanıt vermediğinde daha önce okunan metin kalır. Metin, yalnızca site bir sayfanın kaldırıldığını ya da okunamayacağını açıkça bildirdiğinde silinir."
   - q: "İçeriğim bir AI sağlayıcısına gönderiliyor mu?"
-    a: "Bu sürümde gönderilmiyor: içerik yalnızca toplanır ve okunur. Eklentinin Market'teki gizlilik bilgileri, neyin nereye gönderildiğini her zaman gösterir."
+    a: "Yalnızca soruyla ilgili bölümler, bir AI profili bilgi bankasından yanıt verirken konuşmayla birlikte gönderilir. Dosyalarınız ve metinlerinizin tamamı dizin oluşturmak için gönderilmez. Neyin nereye gönderildiği eklentinin Market'teki gizlilik bilgilerinde yazar."
+  - q: "Müşteriler yanıtın hangi kaynaktan geldiğini görür mü?"
+    a: "Hayır. Kaynakları, gelen kutusunda yapay zekânın mesajının altında yalnızca ekibiniz görür; müşteri yalnızca yanıtı görür."
 ---
 
-Bilgi bankası, yapay zekânızın bilmesi gerekenleri tek yerde toplar: web siteniz, dosyalarınız ve müşterilerinizin sorduğu sorular ile verilmesini istediğiniz yanıtlar.
-
-> **Not:** Bu sürüm içeriğinizi toplar ve okur. AI profilleriniz bir sonraki sürümle bu içerikten yanıt vermeye başlar. O zamana kadar önemli bilgileri profilin talimatlarında tutun; bkz. [AI ajanları](/help/ai-agents).
+Bilgi bankası, yapay zekânızın bilmesi gerekenleri tek yerde toplar: web siteniz, dosyalarınız ve müşterilerinizin sorduğu sorular ile verilmesini istediğiniz yanıtlar. Seçtiğiniz AI profilleri müşterilerinizi bu içerikten yanıtlar.
 
 ## Başlamadan önce
 
@@ -62,6 +63,33 @@ Messora'nın her sayfadan okuduğu metni görmek için kaynağı açın. Önemli
 | **Okunuyor** | Messora kaynağı okuyor; sayfa kendiliğinden güncellenir |
 | **Hazır** | Okundu; okunamayan sayfalar **Sorunlu olanlar** altında listelenir |
 | **Başarısız** | Hiçbir şey okunamadı; nedeni yanında yazar |
+
+## AI profillerinin bu içerikten yanıt vermesi
+
+1. **AI profilleri** sekmesini açın.
+2. Bilgi bankasından yanıt verecek her profili açın.
+3. Sonradan ekleyeceğiniz kaynakları da kapsayan **Tüm kaynaklar** ya da **Yalnızca seçtiklerim** seçeneğini belirleyin.
+4. **Kaydet**'e tıklayın.
+
+Müşteri işletmenizle ilgili bir şey sorduğunda profil kaynaklarda arama yapar ve yalnızca kaynakların ya da talimatlarının desteklediği yanıtı verir. İngilizce sorulan bir soru için Türkçe içeriği de bulur. Uygun bir şey yoksa tahmin etmez: bilmediğini söyler ya da profilin kurallarına göre konuşmayı bir kişiye devreder.
+
+## Soru deneme
+
+**Soru deneyin** sekmesini açın, bir profil seçin ve soruyu bir müşterinin yazacağı gibi yazın. Yanıtı, yapay zekânın bulduğu bölümleri ve bunlardan hangilerini kullandığını görürsünüz. Müşteriye hiçbir şey gönderilmez. Her yanıt AI kredisi harcar.
+
+## Bir yanıtın kaynaklarını görme
+
+Gelen kutusunda, bilgi bankasına dayanan bir AI mesajı ya da taslağı kaynak sayısını gösterir. Hangi kaynaklar olduğunu görmek için tıklayın. Bunu yalnızca ekibiniz görür.
+
+## Yanıtlanamayan sorular
+
+Bilgi bankanız bu listeyle gelişir. Müşterilerin sorduğu ve yapay zekânın yanıtlayamadığı sorular, en çok sorulandan başlayarak burada toplanır. Telefon numaraları, e-posta adresleri ve bağlantılar çıkarılır; soru 180 gün sonra ya da konuşmasıyla birlikte silinir.
+
+1. **Yanıtlanamayan sorular** sekmesini açın.
+2. **Yanıtı ekle**'ye tıklayın, gerekirse soruyu düzeltin ve yanıtı yazın.
+3. Ekleneceği listeyi seçip **Kaydet**'e tıklayın.
+
+Yapay zekâ bir sonraki sorudan itibaren yanıtı bilir. Yanıtlamak istemediğiniz soruyu satırın menüsündeki **Listeden kaldır** ile çıkarabilirsiniz; bir müşteri yeniden sorarsa geri gelir.
 
 ## Sık karşılaşılan sorunlar
 

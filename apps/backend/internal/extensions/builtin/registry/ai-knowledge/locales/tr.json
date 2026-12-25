@@ -1,12 +1,15 @@
 {
   "name": "AI bilgi bankası",
   "summary": "Yapay zekânıza web sitenizi, dosyalarınızı ve yanıtlarınızı verin.",
-  "description": "Yapay zekânızın bilmesi gerekenleri tek yerde toplayın: web siteniz, PDF, Word ve metin dosyalarınız, sorular ve verilmesini istediğiniz yanıtlar. Messora bunları okur, okuduğu metni size aynen gösterir ve web sitelerini istediğiniz sıklıkta yeniden okur. Bu sürüm içeriği hazırlar; AI profilleriniz bir sonraki sürümle bu içerikten yanıt vermeye başlar. Kaç kaynak, sayfa ve ne kadar metin tutabileceğiniz planınızdan gelir. AI ajanları eklentisi gerekir.",
+  "description": "Yapay zekânızın bilmesi gerekenleri tek yerde toplayın: web siteniz, PDF, Word ve metin dosyalarınız, sorular ve verilmesini istediğiniz yanıtlar. Messora bunları okur, okuduğu metni size aynen gösterir ve web sitelerini istediğiniz sıklıkta yeniden okur. Seçtiğiniz AI profilleri bu içerikten yanıt verir; ekibiniz bir yanıtın hangi kaynağa dayandığını görür, yanıtlanamayan sorular da tek adımda yanıt ekleyebileceğiniz bir listede toplanır. Kaç kaynak, sayfa ve ne kadar metin tutabileceğiniz planınızdan gelir. AI ajanları eklentisi gerekir.",
   "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
   "privacy.purpose.read_websites": "Messora, eklediğiniz web sitelerinin herkese açık sayfalarını eklediğinizde ve seçtiğiniz aralıklarla okur; sitenin robots.txt kurallarına uyar.",
   "privacy.location.your_websites": "Yalnızca eklediğiniz web siteleri",
   "privacy.purpose.stored": "Kaynaklarınız: web adresleri, oralardan okunan metin, dosyalarınız, sorularınız ve yanıtları. Kaynağı silene veya eklentiyi kaldırana kadar tutulur; eklentiyi kaldırmak hepsini siler.",
-  "privacy.not.ai_provider": "Bu sürüm bu içeriğin hiçbirini bir AI sağlayıcısına göndermez.",
+  "privacy.purpose.to_ai_provider": "Bir soruyu yanıtlamak için AI sağlayıcısına, konuşmayla birlikte kaynaklarınızın o soruyla ilgili bölümleri gider (bkz. AI ajanları). Dosyalarınız ve metinlerinizin tamamı dizin oluşturmak için hiçbir yere gönderilmez.",
+  "privacy.purpose.unanswered": "Müşterilerin sorduğu ve yapay zekânın yanıtlayamadığı sorular; telefon numaraları, e-posta adresleri ve bağlantılar çıkarılır. En fazla 180 gün ya da siz yanıtlayana, kaldırana veya konuşma silinene kadar tutulur.",
+  "privacy.location.platform_providers": "Messora'nın AI anahtarlarıyla: Messora'nın alt işleyen olarak listelediği AI sağlayıcıları",
+  "privacy.location.own_provider": "Kendi AI anahtarınızla: seçtiğiniz AI sağlayıcısı",
   "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
   "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
   "privacy.responsibility": "Yalnızca kullanma hakkınız olan ve müşterilerinizin görebileceği içeriği ekleyin; kişisel veri, parola veya şirket içi belge eklemeyin. İçeriğin doğru ve güncel olmasından siz sorumlusunuz."

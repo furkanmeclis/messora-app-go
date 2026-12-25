@@ -54,6 +54,7 @@ type Service struct {
 	msg      *messaging.Service
 	media    *messaging.MediaStore
 	ai       *ai.Service // nil: no AI reply loop
+	citer    Citer       // nil without the knowledge base
 	debounce time.Duration
 	log      *slog.Logger
 	// readOnly reports a read-only subscription: the AI

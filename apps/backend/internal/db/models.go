@@ -1531,23 +1531,60 @@ type IysStatus struct {
 	CheckedAt     time.Time
 }
 
+type KnowledgeCitation struct {
+	AiUsageID      uuid.UUID
+	DocumentID     uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	CreatedAt      time.Time
+}
+
 type KnowledgeDocument struct {
-	ID          uuid.UUID
-	TenantID    uuid.UUID
-	SourceID    uuid.UUID
-	Position    int64
-	Url         *string
-	Title       string
-	Content     string
-	TextBytes   *int64
-	ContentHash string
-	Status      string
-	Problem     *string
-	ListedRun   *uuid.UUID
-	PendingRun  *uuid.UUID
-	ReadAt      *time.Time
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SourceID     uuid.UUID
+	Position     int64
+	Url          *string
+	Title        string
+	Content      string
+	TextBytes    *int64
+	ContentHash  string
+	Status       string
+	Problem      *string
+	ListedRun    *uuid.UUID
+	PendingRun   *uuid.UUID
+	ReadAt       *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	WordsVersion int64
+}
+
+type KnowledgePassage struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	SourceID   uuid.UUID
+	DocumentID uuid.UUID
+	Position   int64
+	Heading    string
+	Content    string
+	Words      []string
+	WordCount  *int64
+}
+
+type KnowledgeProfile struct {
+	ProfileID uuid.UUID
+	TenantID  uuid.UUID
+	SourceIds []uuid.UUID
+	UpdatedAt time.Time
+}
+
+type KnowledgeQuestion struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	Question       string
+	Norm           string
+	AskedAt        time.Time
 }
 
 type KnowledgeSource struct {
