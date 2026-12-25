@@ -116,7 +116,7 @@ test('the owner chooses who changes the AI settings', async ({ browser }) => {
     // An admin who was not chosen only reads.
     await page.goto('/settings/ai');
     await expect(page.getByTestId('ai-settings-readonly')).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'AI is on' })).toBeDisabled();
+    await expect(page.getByRole('switch', { name: 'Use AI' })).toBeDisabled();
     await expect(
         page
             .getByTestId('ai-settings-editors')
@@ -142,7 +142,7 @@ test('turn AI on: no provider, model or price to choose', async () => {
     await expect(page.getByRole('combobox', { name: 'Provider' })).toHaveCount(
         0,
     );
-    const on = page.getByRole('switch', { name: 'AI is on' });
+    const on = page.getByRole('switch', { name: 'Use AI' });
     if ((await on.getAttribute('aria-checked')) !== 'true') {
         await on.click();
         await page
@@ -163,7 +163,7 @@ test('create a profile on a number and run the test console', async () => {
     await page.getByLabel('WhatsApp number').click();
     await page.getByRole('option', { name: display, exact: false }).click();
     await page
-        .getByLabel('Instructions (system prompt)')
+        .getByLabel('Instructions', { exact: true })
         .fill('You are the sales assistant of Acme. Be brief.');
     await expect(page.getByTestId('ai-prompt-tokens')).toContainText('≈ 12');
     // Handoff on request is locked on (Meta policy).

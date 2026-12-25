@@ -136,7 +136,7 @@ test('settings have their own grouped navigation', async ({ page }) => {
     await rail.getByRole('link', { name: 'Plan and usage' }).click();
     const ask = page.getByRole('alertdialog');
     await expect(ask.getByText('Leave without saving?')).toBeVisible();
-    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await ask.getByRole('button', { name: 'Stay on the page' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await rail.getByRole('link', { name: 'Plan and usage' }).click();
     await page
@@ -252,7 +252,7 @@ test('a module outside the plan shows a lock and its intro', async ({
     // The public API is a Market extension: installed in beta, but the
     // Starter plan does not include it, so the way out is the Market.
     await expect(intro.getByTestId('feature-intro-market')).toContainText(
-        'your plan does not include',
+        /plan does not include/,
     );
     await expect(
         intro.getByRole('link', { name: 'Get it in the Market' }),

@@ -58,6 +58,10 @@ async function assignPlan(page: Page, name: string) {
     await page.getByTestId('tenant-plan-select').click();
     await page.getByRole('option', { name, exact: true }).click();
     await page.getByTestId('tenant-plan-save').click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Save plan' })
+        .click();
     await expect(page.getByText('Plan saved.')).toBeVisible();
     await expect(page.getByTestId('tenant-plan-key')).toHaveText(name);
 }
