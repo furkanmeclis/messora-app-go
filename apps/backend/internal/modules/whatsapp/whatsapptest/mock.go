@@ -258,6 +258,17 @@ func (s *Server) SetThroughput(waba, phoneNumberID, level string) {
 	}
 }
 
+// SetNameStatus changes a registered number's name_status and new_name_status.
+func (s *Server) SetNameStatus(waba, phoneNumberID, status, newStatus string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.numbers[waba] {
+		if s.numbers[waba][i].ID == phoneNumberID {
+			s.numbers[waba][i].NameStatus, s.numbers[waba][i].NewNameStatus = status, newStatus
+		}
+	}
+}
+
 // SetOnBizApp changes a registered number's is_on_biz_app and platform_type.
 func (s *Server) SetOnBizApp(waba, phoneNumberID string, on *bool, platformType string) {
 	s.mu.Lock()
@@ -1428,6 +1439,16 @@ func QualityUpdate(waba, displayPhoneNumber, event, currentLimit, limit string) 
 		v["max_daily_conversations_per_business"] = limit
 	}
 	return AccountChange(waba, "phone_number_quality_update", v)
+}
+
+// NameUpdate builds a "phone_number_name_update" notification.
+func NameUpdate(waba, displayPhoneNumber, decision, name, rejection string) []byte {
+	v := map[string]any{"display_phone_number": displayPhoneNumber, "decision": decision,
+		"requested_verified_name": name, "rejection_reason": nil}
+	if rejection != "" {
+		v["rejection_reason"] = rejection
+	}
+	return AccountChange(waba, "phone_number_name_update", v)
 }
 
 // AccountUpdate builds an "account_update" notification; extra fields

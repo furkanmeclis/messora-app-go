@@ -150,12 +150,14 @@ SELECT count(*) FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
 -- Called with Meta's current values (connect, sync and the hourly signal
 -- sync); a throughput Meta did not report keeps the stored one, and so do
 -- is_on_biz_app and the messaging limit (Meta sometimes leaves it empty). coexistence and throughput_cap_mps are not Meta's to change.
+-- A display name that is approved now has the number registered again
+-- (DueNameRegistrations).
 INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name, quality_rating,
                            messaging_limit, throughput_level, throughput_mps, code_verification_status, meta_status,
-                           is_on_biz_app, signals_checked_at)
+                           is_on_biz_app, name_status, new_name_status, signals_checked_at)
 VALUES (@account_id, @phone_number_id, @display_phone_number, @verified_name, @quality_rating,
         @messaging_limit, @throughput_level, sqlc.narg(throughput_mps), @code_verification_status, @meta_status,
-        sqlc.narg(is_on_biz_app), now())
+        sqlc.narg(is_on_biz_app), @name_status, @new_name_status, now())
 ON CONFLICT (phone_number_id) DO UPDATE SET
     display_phone_number     = excluded.display_phone_number,
     verified_name            = excluded.verified_name,
@@ -164,12 +166,38 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
     throughput_level         = excluded.throughput_level,
     throughput_mps           = coalesce(excluded.throughput_mps, phone_numbers.throughput_mps),
     is_on_biz_app            = coalesce(excluded.is_on_biz_app, phone_numbers.is_on_biz_app),
+    name_approved_at         = CASE WHEN (excluded.name_status = 'APPROVED' AND NOT phone_numbers.coexistence
+        AND (phone_numbers.name_status NOT IN ('', 'APPROVED')
+             OR (phone_numbers.new_name_status = 'PENDING_REVIEW' AND excluded.new_name_status NOT IN ('PENDING_REVIEW', 'DECLINED', 'EXPIRED')))) THEN now() ELSE phone_numbers.name_approved_at END,
+    name_registration_at     = CASE WHEN (excluded.name_status = 'APPROVED' AND NOT phone_numbers.coexistence
+        AND (phone_numbers.name_status NOT IN ('', 'APPROVED')
+             OR (phone_numbers.new_name_status = 'PENDING_REVIEW' AND excluded.new_name_status NOT IN ('PENDING_REVIEW', 'DECLINED', 'EXPIRED')))) THEN now() ELSE phone_numbers.name_registration_at END,
+    name_status              = coalesce(nullif(excluded.name_status, ''), phone_numbers.name_status),
+    new_name_status          = excluded.new_name_status,
     signals_checked_at       = excluded.signals_checked_at,
     code_verification_status = excluded.code_verification_status,
     meta_status              = excluded.meta_status,
     updated_at               = now()
 WHERE phone_numbers.account_id = excluded.account_id
 RETURNING *;
+
+-- name: MarkNameApproved :exec
+-- Meta approved the number's display name. A number that stays in the
+-- WhatsApp Business app is never registered: that would take it out of it.
+UPDATE phone_numbers SET name_approved_at = now(), name_registration_at = now(), updated_at = now()
+WHERE id = @id AND NOT coexistence;
+
+-- name: DueNameRegistrations :many
+-- The account's numbers to register again for an approved name. The next
+-- attempt is set first: Meta allows ten registrations in 72 hours, and the
+-- name must be registered within 14 days.
+UPDATE phone_numbers SET name_registration_at = now() + interval '12 hours', updated_at = now()
+WHERE account_id = @account_id AND name_registration_at <= now() AND name_approved_at > now() - interval '14 days'
+  AND NOT coexistence AND is_on_biz_app IS NOT TRUE
+RETURNING *;
+
+-- name: ClearNameRegistration :exec
+UPDATE phone_numbers SET name_registration_at = NULL, updated_at = now() WHERE id = @id;
 
 -- name: MovePhoneNumber :execrows
 -- A number stored under another account of the same workspace moves to the

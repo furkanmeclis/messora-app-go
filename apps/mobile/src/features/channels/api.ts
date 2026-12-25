@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { unwrap, type Schemas } from '@/api/client';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
+import type { MessageKey, Translate } from '@/i18n/translate';
 
 export type PhoneNumber = Schemas['PhoneNumber'];
 export type WhatsAppAccount = Schemas['WhatsAppAccount'];
@@ -65,4 +66,18 @@ export function groupNumbers(
     );
     if (orphan.length) out.push({ account: null, numbers: orphan });
     return out;
+}
+
+/** Meta's review of a number's display name, while it is not settled. */
+export function nameReview(
+    t: Translate,
+    n: Pick<PhoneNumber, 'name_status' | 'new_name_status'>,
+): string | undefined {
+    const status = n.name_status ?? '';
+    if (['PENDING_REVIEW', 'DECLINED', 'EXPIRED'].includes(status))
+        return t(`channels.nameStatus.${status}` as MessageKey);
+    const next = n.new_name_status ?? '';
+    if (['PENDING_REVIEW', 'DECLINED'].includes(next))
+        return t(`channels.newNameStatus.${next}` as MessageKey);
+    return undefined;
 }

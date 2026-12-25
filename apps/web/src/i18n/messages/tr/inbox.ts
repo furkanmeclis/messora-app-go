@@ -44,6 +44,8 @@ const inbox: Messages['inbox'] = {
     failures: {
         130472: 'Kişi, Meta’nın bir denemesinde olduğu için pazarlama mesajı iletilmedi.',
         131026: 'Mesaj iletilemedi: numara WhatsApp’ta olmayabilir ya da mesaj alamıyor.',
+
+        131037: 'Gönderilmedi: Meta numaranın görünen adını onaylamadı. Durumunu WhatsApp Manager’da Hesap araçları, Telefon numaraları altında görürsünüz.',
         131047: '24 saatlik yanıt süresi doldu. Yeniden yazmak için şablon gönderin.',
         131048: 'Meta, mesajlarınız istenmeyen olarak bildirildiği için gönderimi sınırladı.',
         131049: 'Meta, kişi çok sayıda pazarlama mesajı aldığı için bu mesajı iletmedi.',

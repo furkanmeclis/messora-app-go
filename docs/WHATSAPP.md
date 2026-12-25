@@ -194,7 +194,7 @@ shows the workspace's own values for the Meta App dashboard:
 |---|---|
 | Callback URL | `https://hooks.<TENANT_BASE_DOMAIN>/meta/<webhook key>` — unique to the workspace, unguessable (32 random bytes). Base: `HOOKS_PUBLIC_URL`, default `https://hooks.<TENANT_BASE_DOMAIN>`, or `<PUBLIC_APP_URL>/webhooks` without a base domain. The same key also answers under `/webhooks/meta/<key>`. |
 | Verify token | generated per workspace, rotatable |
-| Fields | `messages`, `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `account_update`, `business_capability_update`, `user_preferences` |
+| Fields | `messages`, `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `business_capability_update`, `user_preferences` |
 
 Subscribe the app to **every** field in the list (Meta App dashboard →
 WhatsApp → Configuration → Webhook fields → *Subscribe*). Fields that are not
@@ -207,6 +207,7 @@ is used for:
 | `message_template_status_update` | template review results, pausing and disabling |
 | `message_template_quality_update` | template quality score (`GREEN`/`YELLOW`/`RED`/`UNKNOWN`) on the template |
 | `phone_number_quality_update` | portfolio messaging limit and throughput upgrades; triggers a re-read of the number's quality rating |
+| `phone_number_name_update` | Meta reviewed a display name: the status is read again and an approved name takes effect (see below) |
 | `business_capability_update` | portfolio messaging limit changes |
 | `account_update` | restrictions, violations, bans, offboarding … — stored as account events |
 | `history`, `smb_app_state_sync`, `smb_message_echoes` | numbers that stay in the WhatsApp Business app (through Messora's app only): chat history, contacts and messages sent from the phone, see [Phone app data](#phone-app-data) |
@@ -427,8 +428,19 @@ Webhooks keep these current between syncs: `phone_number_quality_update`
 (limit changes, `THROUGHPUT_UPGRADE`; it also triggers a sync because it
 does not carry the quality rating), `business_capability_update` (limit),
 `message_template_quality_update` (the template's `quality_score`).
+`phone_number_name_update` (the result of a display name review; it also
+triggers a sync).
 These and `account_update` alerts (restrictions, violations, bans,
 offboarding …) are kept in `whatsapp_account_events`.
+
+**Display name.** Every sync also reads `name_status` and `new_name_status`.
+While the name is in review, declined or expired, Meta refuses messages with
+error `131037`; the number's row, the campaign check and the error text say
+so. An approved name only takes effect once the number is registered again,
+within 14 days: Messora does that by itself with the PIN it registered the
+number with (every 12 hours until it works). A number of the company's own
+Meta app, whose PIN Messora does not know, is registered again by the company.
+A number that stays in the WhatsApp Business app is never registered.
 
 `user_preferences` (a customer chose *Stop* or *Resume* for the business's
 marketing messages in WhatsApp) is stored append-only in

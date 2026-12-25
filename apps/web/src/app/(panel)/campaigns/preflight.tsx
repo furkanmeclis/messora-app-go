@@ -125,6 +125,15 @@ export function PreflightPanel({
                 </p>
             </div>
 
+            {p.name_problem && (
+                <Alert variant="destructive" data-testid="preflight-name">
+                    <TriangleAlert />
+                    <AlertDescription>
+                        {t(`channels.numbers.nameProblem.${p.name_problem}`)}
+                    </AlertDescription>
+                </Alert>
+            )}
+
             {p.throughput_cap_mps != null && (
                 <Alert data-testid="preflight-cap">
                     <TriangleAlert className="text-amber-600" />

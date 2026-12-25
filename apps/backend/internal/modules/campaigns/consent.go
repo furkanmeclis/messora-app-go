@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -180,6 +181,9 @@ type Preflight struct {
 	// yet; Room is the plan's contact limit.
 	NewContacts int64
 	Room        entitlements.CampaignRoom
+	// NameProblem is why Meta does not send from the number because of its
+	// display name (whatsapp.NameProblem), "" without one.
+	NameProblem string
 	// IYS is the İYS rule for a marketing template (nil otherwise).
 	IYS *IYSPreflight
 }
@@ -222,7 +226,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	if err != nil {
 		return Preflight{}, err
 	}
-	out := Preflight{Category: rules.category, UnknownMarketing: consent.UnknownAllow, ThroughputCapMPS: capOf(pn)}
+	out := Preflight{Category: rules.category, UnknownMarketing: consent.UnknownAllow, ThroughputCapMPS: capOf(pn), NameProblem: whatsapp.NameProblem(pn.NameStatus)}
 	if rules.company.BlockUnknownMarketing {
 		out.UnknownMarketing = consent.UnknownBlock
 	}

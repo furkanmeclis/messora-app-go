@@ -249,6 +249,26 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 		// current signals from Meta.
 		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(channels.TypeSignalSync), map[string]string{"account_id": acc.ID.String()}, 0)
 		return err
+	case "phone_number_name_update":
+		var v whatsapp.NameUpdateValue
+		if err := json.Unmarshal(c.Value, &v); err != nil {
+			return err
+		}
+		pn, err := number(v.DisplayPhoneNumber)
+		if err != nil {
+			return err
+		}
+		if pn != nil && v.Decision == "APPROVED" {
+			if err := q.MarkNameApproved(ctx, *pn); err != nil {
+				return err
+			}
+		}
+		if err := record("phone_number_name_update."+strings.ToLower(v.Decision), pn); err != nil {
+			return err
+		}
+		// Reads the name's status and registers an approved one.
+		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(channels.TypeSignalSync), map[string]string{"account_id": acc.ID.String()}, 0)
+		return err
 	case "account_update":
 		var v whatsapp.AccountUpdateValue
 		if err := json.Unmarshal(c.Value, &v); err != nil {

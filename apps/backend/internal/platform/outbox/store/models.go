@@ -2434,6 +2434,10 @@ type PhoneNumber struct {
 	Coexistence            bool
 	IsOnBizApp             *bool
 	ThroughputCapMps       *int32
+	NameStatus             string
+	NewNameStatus          string
+	NameApprovedAt         pgtype.Timestamptz
+	NameRegistrationAt     pgtype.Timestamptz
 }
 
 type Plan struct {

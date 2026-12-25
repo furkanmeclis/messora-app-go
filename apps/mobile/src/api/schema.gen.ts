@@ -7357,6 +7357,11 @@ export interface components {
             hard_blocked: number;
             iys?: components["schemas"]["CampaignPreflightIys"];
             /**
+             * @description Meta has not approved the sending number's display name and refuses its messages (131037) until it has; absent otherwise.
+             * @enum {string}
+             */
+            name_problem?: "pending_review" | "declined" | "expired";
+            /**
              * Format: int64
              * @description Of eligible: people who do not count towards the plan's contacts yet (imported from a phone, nothing exchanged through Messora). Sending to them counts them.
              */
@@ -12291,6 +12296,10 @@ export interface components {
             readonly is_on_biz_app?: boolean | null;
             /** @description The business portfolio's messaging limit (TIER_250, TIER_2K, TIER_10K, TIER_100K, TIER_UNLIMITED); empty when unknown. */
             messaging_limit: string;
+            /** @description Meta's review of the display name (APPROVED, AVAILABLE_WITHOUT_REVIEW, PENDING_REVIEW, DECLINED, EXPIRED, NONE); empty when unknown. Meta refuses messages (131037) from a number whose name is not approved. */
+            readonly name_status?: string;
+            /** @description The review of a display name asked for later, with the same values; empty without one. */
+            readonly new_name_status?: string;
             phone_number_id: string;
             /** @description Meta's messaging quality rating: GREEN, YELLOW, RED, NA or UNKNOWN. */
             quality_rating: string;

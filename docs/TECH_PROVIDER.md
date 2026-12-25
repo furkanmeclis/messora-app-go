@@ -48,7 +48,7 @@ Messora'nın kendi işletme hesabında (Meta Business Portfolio) yapılır.
 1. App Dashboard → **WhatsApp → Configuration → Webhook**:
    - **Callback URL:** `https://hooks.messora.tech/meta/tp` (alt alan adı TLS'i yoksa `https://<PUBLIC_APP_URL>/webhooks/meta/tp`).
    - **Verify token:** `messora tech-provider show` çıktısındaki değer (aşağıda).
-   - **Verify and save**, sonra alanlara abone olun: en az `messages`; ayrıca `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `account_update`, `business_capability_update`, `user_preferences`. Telefonda kalan numaralar (8. bölüm) için ayrıca `history`, `smb_app_state_sync` ve `smb_message_echoes`.
+   - **Verify and save**, sonra alanlara abone olun: en az `messages`; ayrıca `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `business_capability_update`, `user_preferences`. Telefonda kalan numaralar (8. bölüm) için ayrıca `history`, `smb_app_state_sync` ve `smb_message_echoes`.
 2. Firmaların WABA'ları bu uygulamaya `subscribed_apps` ile Messora tarafından abone edilir; bütün olaylar bu tek adrese gelir ve WABA kimliğiyle firmaya yönlendirilir.
 
 ## 5. System user token

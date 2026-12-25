@@ -26,6 +26,23 @@ const channels: Messages['channels'] = {
         'Meta n’a pas encore communiqué la limite de messagerie. D’ici là, les campagnes touchent au maximum {count} personnes par jour.',
     throughput: 'Débit',
     throughputValue: '{mps} msg/s',
+    nameStatus: {
+        PENDING_REVIEW: 'Nom affiché en cours d’examen',
+        DECLINED: 'Nom affiché refusé',
+        EXPIRED: 'Nom affiché expiré',
+    },
+    newNameStatus: {
+        PENDING_REVIEW: 'Nouveau nom en cours d’examen',
+        DECLINED: 'Nouveau nom refusé',
+    },
+    nameProblem: {
+        pending_review:
+            'Meta examine encore le nom affiché du numéro. Tant qu’il n’est pas approuvé, Meta refuse la plupart des messages : attendez pour cette campagne. Le statut se trouve dans WhatsApp Manager, sous Outils du compte, Numéros de téléphone.',
+        declined:
+            'Meta a refusé le nom affiché du numéro et n’accepte pas ses messages. Modifiez le nom dans WhatsApp Manager, sous Outils du compte, Numéros de téléphone.',
+        expired:
+            'L’approbation du nom affiché a expiré et Meta n’accepte pas les messages du numéro. Soumettez de nouveau le nom dans WhatsApp Manager, sous Outils du compte, Numéros de téléphone.',
+    },
     checked: 'Vérifié {when}',
     account: {
         reconnectOnWeb:

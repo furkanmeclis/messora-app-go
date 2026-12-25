@@ -27,6 +27,23 @@ const channels: Messages['channels'] = {
         'Meta mesajlaşma limitini henüz bildirmedi. Bildirene kadar kampanyalar günde en fazla {count} kişiye gider.',
     throughput: 'Hız',
     throughputValue: '{mps} mesaj/sn',
+    nameStatus: {
+        PENDING_REVIEW: 'Görünen ad incelemede',
+        DECLINED: 'Görünen ad reddedildi',
+        EXPIRED: 'Görünen adın süresi doldu',
+    },
+    newNameStatus: {
+        PENDING_REVIEW: 'Yeni ad incelemede',
+        DECLINED: 'Yeni ad reddedildi',
+    },
+    nameProblem: {
+        pending_review:
+            'Meta numaranın görünen adını hâlâ inceliyor. Onaylanana kadar mesajların çoğunu reddeder; bu kampanya için bekleyin. Durum WhatsApp Manager’da Hesap araçları, Telefon numaraları altındadır.',
+        declined:
+            'Meta numaranın görünen adını reddetti ve mesajlarını kabul etmiyor. Adı WhatsApp Manager’da Hesap araçları, Telefon numaraları altında değiştirin.',
+        expired:
+            'Numaranın görünen ad onayının süresi doldu ve Meta mesajlarını kabul etmiyor. Adı WhatsApp Manager’da Hesap araçları, Telefon numaraları altında yeniden gönderin.',
+    },
     checked: 'Kontrol: {when}',
     account: {
         reconnectOnWeb:

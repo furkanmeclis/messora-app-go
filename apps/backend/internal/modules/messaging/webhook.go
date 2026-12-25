@@ -522,7 +522,7 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		}
 		return 0, nil, s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, TemplateName: v.MessageTemplateName,
 			TemplateLanguage: v.MessageTemplateLanguage, TemplateStatus: v.Event})
-	case "phone_number_quality_update", "account_update", "message_template_quality_update",
+	case "phone_number_quality_update", "phone_number_name_update", "account_update", "message_template_quality_update",
 		"business_capability_update", "user_preferences":
 		return 0, nil, s.accountChange(ctx, tx, q, e, c)
 	}

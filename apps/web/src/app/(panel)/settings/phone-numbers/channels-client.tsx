@@ -1,6 +1,11 @@
 'use client';
 
-import { assumedLimit, numberLimit, throughputLevel } from '@/i18n/meta-terms';
+import {
+    assumedLimit,
+    nameReview,
+    numberLimit,
+    throughputLevel,
+} from '@/i18n/meta-terms';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
@@ -884,6 +889,26 @@ function NotificationModeSwitch({
     );
 }
 
+/** The display name, with Meta's review of it while that is not settled. */
+function VerifiedName({ n }: { n: PhoneNumber }) {
+    const t = useT();
+    const review = nameReview(t, n);
+    return (
+        <span className="flex flex-col items-start gap-1">
+            {n.verified_name || '—'}
+            {review && (
+                <Badge
+                    variant={review.blocks ? 'destructive' : 'outline'}
+                    title={review.hint}
+                    data-testid="number-name-review"
+                >
+                    {review.label}
+                </Badge>
+            )}
+        </span>
+    );
+}
+
 export function PhoneNumberTable({
     numbers,
     manage,
@@ -947,7 +972,7 @@ export function PhoneNumberTable({
                     id: 'verifiedName',
                     header: t('channels.numbers.verifiedName'),
                     sortValue: (n) => n.verified_name || undefined,
-                    cell: (n) => n.verified_name || '—',
+                    cell: (n) => <VerifiedName n={n} />,
                 },
                 // Next to the number, so the switch stays in view without
                 // scrolling the table sideways.

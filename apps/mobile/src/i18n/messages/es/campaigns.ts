@@ -361,6 +361,9 @@ const campaigns: Messages['campaigns'] = {
             'No entregado: la persona forma parte de un experimento de Meta sobre mensajes de marketing.',
         '131026':
             'No entregado: puede que el número no esté en WhatsApp o que no pueda recibir mensajes.',
+
+        '131037':
+            'No enviado: Meta no ha aprobado el nombre visible del número. Verá su estado en WhatsApp Manager, en Herramientas de la cuenta, Números de teléfono.',
         '131047':
             'Se ha cerrado la ventana de respuesta de 24 horas. Envíe una plantilla para volver a escribir.',
         '131048':

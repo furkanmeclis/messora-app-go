@@ -203,6 +203,15 @@ func (q *Queries) ClearDefaultPhoneNumber(ctx context.Context) error {
 	return err
 }
 
+const clearNameRegistration = `-- name: ClearNameRegistration :exec
+UPDATE phone_numbers SET name_registration_at = NULL, updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) ClearNameRegistration(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearNameRegistration, id)
+	return err
+}
+
 const clearWhatsAppTokenError = `-- name: ClearWhatsAppTokenError :exec
 UPDATE whatsapp_accounts SET token_error_at = NULL, updated_at = now() WHERE id = $1 AND token_error_at < $2
 `
@@ -374,6 +383,61 @@ func (q *Queries) DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int6
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const dueNameRegistrations = `-- name: DueNameRegistrations :many
+UPDATE phone_numbers SET name_registration_at = now() + interval '12 hours', updated_at = now()
+WHERE account_id = $1 AND name_registration_at <= now() AND name_approved_at > now() - interval '14 days'
+  AND NOT coexistence AND is_on_biz_app IS NOT TRUE
+RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps, name_status, new_name_status, name_approved_at, name_registration_at
+`
+
+// The account's numbers to register again for an approved name. The next
+// attempt is set first: Meta allows ten registrations in 72 hours, and the
+// name must be registered within 14 days.
+func (q *Queries) DueNameRegistrations(ctx context.Context, accountID uuid.UUID) ([]PhoneNumber, error) {
+	rows, err := q.db.Query(ctx, dueNameRegistrations, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PhoneNumber{}
+	for rows.Next() {
+		var i PhoneNumber
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.PhoneNumberID,
+			&i.DisplayPhoneNumber,
+			&i.VerifiedName,
+			&i.QualityRating,
+			&i.MessagingLimit,
+			&i.ThroughputLevel,
+			&i.CodeVerificationStatus,
+			&i.MetaStatus,
+			&i.IsDefault,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ThroughputMps,
+			&i.SignalsCheckedAt,
+			&i.TenantID,
+			&i.NotificationOnly,
+			&i.Coexistence,
+			&i.IsOnBizApp,
+			&i.ThroughputCapMps,
+			&i.NameStatus,
+			&i.NewNameStatus,
+			&i.NameApprovedAt,
+			&i.NameRegistrationAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const failDisconnectedMessage = `-- name: FailDisconnectedMessage :one
@@ -625,7 +689,7 @@ func (q *Queries) GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 }
 
 const getDefaultPhoneNumber = `-- name: GetDefaultPhoneNumber :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers ORDER BY is_default DESC, created_at LIMIT 1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps, name_status, new_name_status, name_approved_at, name_registration_at FROM phone_numbers ORDER BY is_default DESC, created_at LIMIT 1
 `
 
 func (q *Queries) GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error) {
@@ -652,6 +716,10 @@ func (q *Queries) GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error
 		&i.Coexistence,
 		&i.IsOnBizApp,
 		&i.ThroughputCapMps,
+		&i.NameStatus,
+		&i.NewNameStatus,
+		&i.NameApprovedAt,
+		&i.NameRegistrationAt,
 	)
 	return i, err
 }
@@ -794,7 +862,7 @@ func (q *Queries) GetMessageByWAMID(ctx context.Context, wamid *string) (Message
 }
 
 const getPhoneNumber = `-- name: GetPhoneNumber :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers WHERE id = $1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps, name_status, new_name_status, name_approved_at, name_registration_at FROM phone_numbers WHERE id = $1
 `
 
 func (q *Queries) GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber, error) {
@@ -821,12 +889,16 @@ func (q *Queries) GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber
 		&i.Coexistence,
 		&i.IsOnBizApp,
 		&i.ThroughputCapMps,
+		&i.NameStatus,
+		&i.NewNameStatus,
+		&i.NameApprovedAt,
+		&i.NameRegistrationAt,
 	)
 	return i, err
 }
 
 const getPhoneNumberByMetaID = `-- name: GetPhoneNumberByMetaID :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers WHERE phone_number_id = $1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps, name_status, new_name_status, name_approved_at, name_registration_at FROM phone_numbers WHERE phone_number_id = $1
 `
 
 func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID string) (PhoneNumber, error) {
@@ -853,6 +925,10 @@ func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID stri
 		&i.Coexistence,
 		&i.IsOnBizApp,
 		&i.ThroughputCapMps,
+		&i.NameStatus,
+		&i.NewNameStatus,
+		&i.NameApprovedAt,
+		&i.NameRegistrationAt,
 	)
 	return i, err
 }
@@ -1645,7 +1721,7 @@ func (q *Queries) ListPhoneNumberIDsOfAccount(ctx context.Context, accountID uui
 }
 
 const listPhoneNumbers = `-- name: ListPhoneNumbers :many
-SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, p.notification_only, p.coexistence, p.is_on_biz_app, p.throughput_cap_mps, a.name AS account_name, a.waba_id
+SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, p.notification_only, p.coexistence, p.is_on_biz_app, p.throughput_cap_mps, p.name_status, p.new_name_status, p.name_approved_at, p.name_registration_at, a.name AS account_name, a.waba_id
 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id
 ORDER BY p.is_default DESC, p.created_at
 `
@@ -1671,6 +1747,10 @@ type ListPhoneNumbersRow struct {
 	Coexistence            bool
 	IsOnBizApp             *bool
 	ThroughputCapMps       *int32
+	NameStatus             string
+	NewNameStatus          string
+	NameApprovedAt         *time.Time
+	NameRegistrationAt     *time.Time
 	AccountName            string
 	WabaID                 string
 }
@@ -1705,6 +1785,10 @@ func (q *Queries) ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, 
 			&i.Coexistence,
 			&i.IsOnBizApp,
 			&i.ThroughputCapMps,
+			&i.NameStatus,
+			&i.NewNameStatus,
+			&i.NameApprovedAt,
+			&i.NameRegistrationAt,
 			&i.AccountName,
 			&i.WabaID,
 		); err != nil {
@@ -2196,6 +2280,18 @@ type MarkMessageUnknownParams struct {
 
 func (q *Queries) MarkMessageUnknown(ctx context.Context, arg MarkMessageUnknownParams) error {
 	_, err := q.db.Exec(ctx, markMessageUnknown, arg.ErrorTitle, arg.ID)
+	return err
+}
+
+const markNameApproved = `-- name: MarkNameApproved :exec
+UPDATE phone_numbers SET name_approved_at = now(), name_registration_at = now(), updated_at = now()
+WHERE id = $1 AND NOT coexistence
+`
+
+// Meta approved the number's display name. A number that stays in the
+// WhatsApp Business app is never registered: that would take it out of it.
+func (q *Queries) MarkNameApproved(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markNameApproved, id)
 	return err
 }
 
@@ -3102,10 +3198,10 @@ const upsertPhoneNumber = `-- name: UpsertPhoneNumber :one
 
 INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name, quality_rating,
                            messaging_limit, throughput_level, throughput_mps, code_verification_status, meta_status,
-                           is_on_biz_app, signals_checked_at)
+                           is_on_biz_app, name_status, new_name_status, signals_checked_at)
 VALUES ($1, $2, $3, $4, $5,
         $6, $7, $8, $9, $10,
-        $11, now())
+        $11, $12, $13, now())
 ON CONFLICT (phone_number_id) DO UPDATE SET
     display_phone_number     = excluded.display_phone_number,
     verified_name            = excluded.verified_name,
@@ -3114,12 +3210,20 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
     throughput_level         = excluded.throughput_level,
     throughput_mps           = coalesce(excluded.throughput_mps, phone_numbers.throughput_mps),
     is_on_biz_app            = coalesce(excluded.is_on_biz_app, phone_numbers.is_on_biz_app),
+    name_approved_at         = CASE WHEN (excluded.name_status = 'APPROVED' AND NOT phone_numbers.coexistence
+        AND (phone_numbers.name_status NOT IN ('', 'APPROVED')
+             OR (phone_numbers.new_name_status = 'PENDING_REVIEW' AND excluded.new_name_status NOT IN ('PENDING_REVIEW', 'DECLINED', 'EXPIRED')))) THEN now() ELSE phone_numbers.name_approved_at END,
+    name_registration_at     = CASE WHEN (excluded.name_status = 'APPROVED' AND NOT phone_numbers.coexistence
+        AND (phone_numbers.name_status NOT IN ('', 'APPROVED')
+             OR (phone_numbers.new_name_status = 'PENDING_REVIEW' AND excluded.new_name_status NOT IN ('PENDING_REVIEW', 'DECLINED', 'EXPIRED')))) THEN now() ELSE phone_numbers.name_registration_at END,
+    name_status              = coalesce(nullif(excluded.name_status, ''), phone_numbers.name_status),
+    new_name_status          = excluded.new_name_status,
     signals_checked_at       = excluded.signals_checked_at,
     code_verification_status = excluded.code_verification_status,
     meta_status              = excluded.meta_status,
     updated_at               = now()
 WHERE phone_numbers.account_id = excluded.account_id
-RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps
+RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps, name_status, new_name_status, name_approved_at, name_registration_at
 `
 
 type UpsertPhoneNumberParams struct {
@@ -3134,12 +3238,16 @@ type UpsertPhoneNumberParams struct {
 	CodeVerificationStatus string
 	MetaStatus             string
 	IsOnBizApp             *bool
+	NameStatus             string
+	NewNameStatus          string
 }
 
 // ── Phone numbers ───────────────────────────────────────────────────────────
 // Called with Meta's current values (connect, sync and the hourly signal
 // sync); a throughput Meta did not report keeps the stored one, and so do
 // is_on_biz_app and the messaging limit (Meta sometimes leaves it empty). coexistence and throughput_cap_mps are not Meta's to change.
+// A display name that is approved now has the number registered again
+// (DueNameRegistrations).
 func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error) {
 	row := q.db.QueryRow(ctx, upsertPhoneNumber,
 		arg.AccountID,
@@ -3153,6 +3261,8 @@ func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberPa
 		arg.CodeVerificationStatus,
 		arg.MetaStatus,
 		arg.IsOnBizApp,
+		arg.NameStatus,
+		arg.NewNameStatus,
 	)
 	var i PhoneNumber
 	err := row.Scan(
@@ -3176,6 +3286,10 @@ func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberPa
 		&i.Coexistence,
 		&i.IsOnBizApp,
 		&i.ThroughputCapMps,
+		&i.NameStatus,
+		&i.NewNameStatus,
+		&i.NameApprovedAt,
+		&i.NameRegistrationAt,
 	)
 	return i, err
 }

@@ -366,6 +366,9 @@ const campaigns: Messages['campaigns'] = {
             'Nicht zugestellt: Die Person nimmt an einem Meta-Experiment zu Marketingnachrichten teil.',
         '131026':
             'Nicht zugestellt: Die Nummer ist möglicherweise nicht bei WhatsApp oder kann keine Nachrichten empfangen.',
+
+        '131037':
+            'Nicht gesendet: Meta hat den Anzeigenamen der Nummer nicht genehmigt. Den Status sehen Sie im WhatsApp Manager unter Konto-Tools, Telefonnummern.',
         '131047':
             'Das 24-Stunden-Antwortfenster ist geschlossen. Senden Sie eine Vorlage, um erneut zu schreiben.',
         '131048':

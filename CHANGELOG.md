@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The review of a number's display name** (docs/WHATSAPP.md "Display name"):
+  the number's row in the panel and the app shows it, a campaign warns before
+  it starts, and Meta's refusal (131037) is explained in six languages. After
+  Meta approves the name, Messora registers the number again by itself.
 - **Cancel the subscription in the panel** (docs/BILLING.md "Cancelling"): an
   owner sees the end date, the grace period and what happens to the data, then
   confirms; until the end everything works and the cancellation can be taken

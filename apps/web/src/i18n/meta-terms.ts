@@ -70,6 +70,7 @@ export function rejectionReason(t: Translate, value: string): string {
 const FAILURES = [
     '130472',
     '131026',
+    '131037',
     '131047',
     '131048',
     '131049',
@@ -95,4 +96,30 @@ export function deliveryError(
     return code && FAILURES.includes(code)
         ? t(`inbox.failures.${code}` as MessageKey)
         : (title ?? '');
+}
+
+/**
+ * Meta's review of a number's display name, while there is something to
+ * know: blocks when Meta refuses the number's messages because of it.
+ */
+export function nameReview(
+    t: Translate,
+    n: { name_status?: string; new_name_status?: string },
+): { label: string; hint?: string; blocks: boolean } | undefined {
+    const status = n.name_status ?? '';
+    if (['PENDING_REVIEW', 'DECLINED', 'EXPIRED'].includes(status))
+        return {
+            label: t(`channels.numbers.nameStatus.${status}` as MessageKey),
+            hint: t(
+                `channels.numbers.nameProblem.${status.toLowerCase()}` as MessageKey,
+            ),
+            blocks: true,
+        };
+    const next = n.new_name_status ?? '';
+    if (['PENDING_REVIEW', 'DECLINED'].includes(next))
+        return {
+            label: t(`channels.numbers.newNameStatus.${next}` as MessageKey),
+            blocks: false,
+        };
+    return undefined;
 }

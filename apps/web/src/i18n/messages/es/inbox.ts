@@ -46,6 +46,8 @@ const inbox: Messages['inbox'] = {
     failures: {
         130472: 'No entregado: la persona forma parte de un experimento de Meta sobre mensajes de marketing.',
         131026: 'No entregado: puede que el número no esté en WhatsApp o que no pueda recibir mensajes.',
+
+        131037: 'No enviado: Meta no ha aprobado el nombre visible del número. Verá su estado en WhatsApp Manager, en Herramientas de la cuenta, Números de teléfono.',
         131047: 'Se ha cerrado la ventana de respuesta de 24 horas. Envíe una plantilla para volver a escribir.',
         131048: 'Meta ha limitado el envío porque sus mensajes se han denunciado como spam.',
         131049: 'Meta no ha entregado este mensaje porque la persona ha recibido muchos mensajes de marketing.',
