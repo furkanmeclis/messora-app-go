@@ -22,7 +22,7 @@ import {
     stepFromApi,
     stepProblems,
     stepToApi,
-} from './model';
+} from './model.ts';
 
 export const TRIGGER_ID = 'trigger';
 
@@ -382,6 +382,12 @@ export type Problems = {
     global: string[];
 };
 
+/** Whether a problem's field ("if.value") is one of the inputs ("if-value"). */
+export function leftField(left: readonly string[], field: string): boolean {
+    const plain = (s: string) => s.replace(/[^a-z0-9]+/gi, '_');
+    return left.some((f) => plain(f) === plain(field));
+}
+
 /** Structural and field problems, shown on the nodes while editing. */
 export function validateGraph(
     nodes: FlowNode[],
@@ -391,6 +397,11 @@ export function validateGraph(
     open?: ReadonlyMap<string, ReadonlySet<string>>,
     /** The installed extensions (extension actions' params are checked). */
     extensions?: readonly ExtensionPoints[],
+    /**
+     * A step just added: of its own problems only those of the fields the
+     * person has left already are told.
+     */
+    fresh?: { id: string; left: readonly string[] },
 ): Problems {
     const tree = graphToSteps(nodes, edges);
     const problems: Problems = { nodes: {}, global: [] };
@@ -414,12 +425,13 @@ export function validateGraph(
         }
         if (step.type === 'condition') {
             const outs = out.get(n.id);
-            if (!outs?.get('yes') && !outs?.get('no')) {
+            if (n.id !== fresh?.id && !outs?.get('yes') && !outs?.get('no')) {
                 add(n.id, t('automations.problems.noBranch'));
             }
         }
         for (const p of stepProblems(step, t, open?.get(n.id), extensions))
-            add(n.id, p.message);
+            if (n.id !== fresh?.id || leftField(fresh.left, p.field))
+                add(n.id, p.message);
     }
     return problems;
 }

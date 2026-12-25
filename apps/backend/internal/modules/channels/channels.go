@@ -737,6 +737,13 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (db.Mess
 	if err != nil {
 		return db.MessageTemplate{}, err
 	}
+	// Storing it below would replace the template that has this name now.
+	switch _, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: acc.ID, Name: in.Name, Language: in.Language}); {
+	case err == nil:
+		return db.MessageTemplate{}, apperr.Validation("name", "A template with this name and language exists already. Choose another name.")
+	case !errors.Is(err, pgx.ErrNoRows):
+		return db.MessageTemplate{}, err
+	}
 	body, _ := json.Marshal(map[string]any{"name": in.Name, "language": in.Language, "category": in.Category,
 		"parameter_format": in.ParameterFormat, "components": in.Components})
 	metaID, status, err := s.wa.CreateTemplate(ctx, acc.WabaID, token, body)

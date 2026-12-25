@@ -178,6 +178,9 @@ const library: Messages['library'] = {
         saved: 'Bibliothekseinstellungen gespeichert.',
     },
     picker: {
+        folder: 'Ordner',
+        allFolders: 'Alle Ordner',
+        emptyHere: 'Hier gibt es nichts: {kind}.',
         uploadTab: 'Hochladen',
         libraryTab: 'Bibliothek',
         saveToLibrary: 'In der Bibliothek speichern',

@@ -2088,6 +2088,7 @@ export function TriggerFields({
     options,
     errors,
     readOnly,
+    cooldownNote,
 }: {
     type: AutomationTriggerType;
     trigger: TriggerForm;
@@ -2098,6 +2099,8 @@ export function TriggerFields({
     /** API errors by path ("trigger.tag", "trigger_type" …). */
     errors: Record<string, string>;
     readOnly: boolean;
+    /** Said about the waiting time instead of its usual hint. */
+    cooldownNote?: string;
 }) {
     const t = useT();
     const local = triggerProblems(type, trigger, t, options.extensions);
@@ -2452,7 +2455,7 @@ export function TriggerFields({
                 max={MAX_MUTE_SECONDS}
                 disabled={readOnly}
                 error={tErr('cooldown_seconds')}
-                hint={t('automations.trigger.cooldownHint')}
+                hint={cooldownNote ?? t('automations.trigger.cooldownHint')}
             />
             {other.map((m) => (
                 <p key={m} role="alert" className="text-sm text-destructive">

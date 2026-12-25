@@ -47,7 +47,7 @@ const templates: Messages['templates'] = {
         ABUSIVE_CONTENT: 'el contenido se consideró abusivo o engañoso',
         INCORRECT_CATEGORY: 'la categoría no coincide con el contenido',
         INVALID_FORMAT:
-            'el formato no es válido (revise las variables y los caracteres especiales)',
+            'el formato incumple una regla. Causas frecuentes: el texto empieza o termina con una variable, dos variables están juntas, un texto corto tiene demasiadas variables o las variables no están numeradas en orden',
         PROMOTIONAL: 'el contenido es promocional; use la categoría Marketing',
         SCAM: 'el contenido parece una estafa',
         TAG_CONTENT_MISMATCH:
@@ -344,6 +344,18 @@ const templates: Messages['templates'] = {
         },
     },
     validation: {
+        variableStart:
+            'El texto no puede empezar con una variable, Meta lo rechaza: escriba unas palabras antes de {variable}, por ejemplo «Hola».',
+        variableEnd:
+            'El texto no puede terminar con una variable, Meta lo rechaza: añada unas palabras o un punto después de {variable}.',
+        variablesTogether:
+            '{first} y {second} están una junto a la otra y Meta puede rechazarlo: escriba texto entre ambas.',
+        tooManyVariables:
+            'El texto es demasiado corto para {count} variables; Meta lo rechaza. Escriba más texto o use menos variables.',
+        nameTaken:
+            'Ya existe una plantilla con este nombre en este idioma. Elija otro nombre.',
+        unchanged:
+            'Solo ha cambiado el nombre; Meta volvería a rechazar el mismo texto. Corrija primero lo que se rechazó.',
         headerText: 'Escriba el texto del encabezado.',
         headerSample: 'Suba un archivo de ejemplo para el encabezado.',
         sampleUploading:

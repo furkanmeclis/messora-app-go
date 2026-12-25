@@ -326,6 +326,8 @@ const apiTexts: ApiTexts = {
         'Unknown template.': 'Modèle introuvable.',
         'Limited-time offer templates take coupon codes of at most 15 characters.':
             'Les modèles d’offre à durée limitée acceptent des codes promo de 15 caractères maximum.',
+        'A template with this name and language exists already. Choose another name.':
+            'Un modèle avec ce nom et cette langue existe déjà. Choisissez un autre nom.',
         'Use lowercase letters, digits and underscores.':
             'Utilisez des lettres minuscules, des chiffres et des tirets bas.',
         'A BODY component is required.': 'Un composant BODY est obligatoire.',

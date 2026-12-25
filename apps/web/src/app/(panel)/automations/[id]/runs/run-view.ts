@@ -25,6 +25,29 @@ export function outcomeOf(
     return outcome === 'waiting' ? 'waited' : 'retried';
 }
 
+export type Delivery =
+    'onTheWay' | 'sent' | 'delivered' | 'read' | 'unknown' | 'undelivered';
+
+/**
+ * Where the message of a step stands now. The step is done once the message
+ * is queued; WhatsApp may still refuse it afterwards.
+ */
+export function deliveryOf(status: string): Delivery {
+    switch (status) {
+        case 'sent':
+        case 'delivered':
+        case 'read':
+        case 'unknown':
+            return status;
+        case 'failed':
+        case 'skipped':
+        case 'cancelled':
+            return 'undelivered';
+        default:
+            return 'onTheWay';
+    }
+}
+
 /** Log entries that say nothing to a person (ids aside). */
 const INTERNAL = new Set([
     'deduplicated',

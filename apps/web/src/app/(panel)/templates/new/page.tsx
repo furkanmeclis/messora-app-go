@@ -50,6 +50,16 @@ export default async function NewTemplatePage({
     const defaults = await api<TemplateDefaults>('/settings/template-defaults')
         .then((r) => r.data)
         .catch(() => undefined);
+    // Names in use: a copy gets a free one, and a taken one is refused.
+    const existing = await api<Template[]>('/templates')
+        .then((r) =>
+            r.data.map(({ account_id, name, language }) => ({
+                account_id,
+                name,
+                language,
+            })),
+        )
+        .catch(() => []);
     const departments = await templateDepartments(me);
     const t = await getT();
     return (
@@ -72,7 +82,16 @@ export default async function NewTemplatePage({
                                 source.account_id,
                                 {
                                     ...source,
-                                    name: copyName(source.name),
+                                    name: copyName(
+                                        source.name,
+                                        existing
+                                            .filter(
+                                                (x) =>
+                                                    x.account_id ===
+                                                    source.account_id,
+                                            )
+                                            .map((x) => x.name),
+                                    ),
                                     category: source.category.toUpperCase(),
                                     components: source.components as Record<
                                         string,
@@ -88,6 +107,7 @@ export default async function NewTemplatePage({
                 draftId={saved?.id}
                 copiedFrom={source ?? undefined}
                 departments={departments}
+                existing={existing}
             />
         </>
     );

@@ -347,6 +347,61 @@ export function triggerFromApi(t: AutomationTrigger | undefined): TriggerForm {
     };
 }
 
+/** What the checks below read of a step (its branches are untyped JSON). */
+type FlowStep = {
+    type: string;
+    if?: { field?: string };
+    then?: FlowStep[];
+    else?: FlowStep[];
+};
+
+export const DEFAULT_COOLDOWN_SECONDS = 3600;
+
+/** Whether every incoming message gets the flow's fixed answer. */
+function answersAlways(steps: readonly FlowStep[]): boolean {
+    return steps.some((s) => {
+        if (s.type === 'reply' || s.type === 'send_template') return true;
+        if (s.type !== 'condition') return false;
+        // Conditions on what was written choose their messages themselves.
+        const field = s.if?.field ?? '';
+        if (
+            field === 'message.body' ||
+            field === 'message.type' ||
+            isVarField(field)
+        )
+            return false;
+        return answersAlways([...(s.then ?? []), ...(s.else ?? [])]);
+    });
+}
+
+function usesAI(steps: readonly FlowStep[]): boolean {
+    return steps.some(
+        (s) =>
+            isAIStep(s.type) ||
+            s.type === 'handoff_to_ai' ||
+            usesAI([...(s.then ?? []), ...(s.else ?? [])]),
+    );
+}
+
+/**
+ * The waiting time per person a flow should have: an hour when any incoming
+ * message gets the same answer, so that nobody receives it with every line
+ * they write. 0 for the others: keywords choose their messages, and the AI
+ * answers each one anew.
+ */
+export function suggestedCooldown(
+    type: string,
+    match: string,
+    steps: readonly AutomationStep[],
+): number {
+    return type === 'message_received' &&
+        match === 'any' &&
+        answersAlways(steps as readonly FlowStep[]) &&
+        !usesAI(steps as readonly FlowStep[])
+        ? DEFAULT_COOLDOWN_SECONDS
+        : 0;
+}
+
 /** Minutes of a time-based trigger as the engine applies them. */
 export function triggerMinutes(type: string, f: TriggerForm): number {
     if (type === 'window_closing')
@@ -1827,6 +1882,18 @@ export const PLACEHOLDERS = [
     '{{var:name}}',
 ] as const;
 
+/** What a placeholder stands for, in plain words. */
+export function placeholderLabel(
+    ph: (typeof PLACEHOLDERS)[number],
+    t: Translate,
+): string {
+    const key = ph.slice(2, -2);
+    const n = /^var([1-5])$/.exec(key)?.[1];
+    return n
+        ? t('automations.contactFields.var', { n })
+        : t(mk(`automations.inputs.names.${key.split(':')[0]}`));
+}
+
 /** The first "{{…}}" of a text that no run fills in (program.go). */
 export function unknownPlaceholder(text: string): string | undefined {
     return (text.match(/\{\{[^{}]*\}\}/g) ?? []).find(
@@ -1851,8 +1918,8 @@ const TAG_OPS = ['equals', 'not_equals'];
 
 export const CONDITION_FIELDS: { value: string; ops: string[] }[] = [
     { value: 'message.body', ops: TEXT_OPS },
-    { value: 'message.type', ops: TEXT_OPS },
     { value: OUTSIDE_HOURS, ops: BOOL_OPS },
+    { value: 'message.type', ops: TEXT_OPS },
     { value: 'contact.name', ops: TEXT_OPS },
     { value: 'contact.email', ops: TEXT_OPS },
     { value: 'contact.phone', ops: TEXT_OPS },

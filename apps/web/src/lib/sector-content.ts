@@ -121,7 +121,7 @@ export const SECTOR_CONTENT: Record<string, SectorContent> = {
                 category: 'UTILITY',
                 tr: {
                     name: 'urun_hazir',
-                    body: 'Merhaba {{1}}, ayırttığınız {{2}} {{3}} mağazamızda sizi bekliyor. Ürün {{4}} tarihine kadar sizin için ayrıldı.',
+                    body: 'Merhaba {{1}}, ayırttığınız {{2}} sizi {{3}} mağazamızda bekliyor. Ürün {{4}} tarihine kadar sizin için ayrıldı.',
                     buttons: ['Yol tarifi al'],
                 },
                 en: {

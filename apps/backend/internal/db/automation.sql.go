@@ -496,6 +496,46 @@ func (q *Queries) InsertAutomationSend(ctx context.Context, arg InsertAutomation
 	return err
 }
 
+const listAutomationRunMessages = `-- name: ListAutomationRunMessages :many
+SELECT s.pc, m.body, m.status, m.error_code, m.error_title FROM automation_sends s JOIN messages m ON m.id = s.message_id
+WHERE s.run_id = $1
+`
+
+type ListAutomationRunMessagesRow struct {
+	Pc         int32
+	Body       string
+	Status     string
+	ErrorCode  *string
+	ErrorTitle *string
+}
+
+// The messages a run sent, by step, as they stand now.
+func (q *Queries) ListAutomationRunMessages(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunMessagesRow, error) {
+	rows, err := q.db.Query(ctx, listAutomationRunMessages, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAutomationRunMessagesRow{}
+	for rows.Next() {
+		var i ListAutomationRunMessagesRow
+		if err := rows.Scan(
+			&i.Pc,
+			&i.Body,
+			&i.Status,
+			&i.ErrorCode,
+			&i.ErrorTitle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAutomationRunSteps = `-- name: ListAutomationRunSteps :many
 SELECT id, run_id, pc, action, outcome, detail, created_at, tenant_id FROM automation_run_steps WHERE run_id = $1 ORDER BY id
 `
@@ -529,40 +569,11 @@ func (q *Queries) ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) (
 	return items, nil
 }
 
-const listAutomationRunTexts = `-- name: ListAutomationRunTexts :many
-SELECT s.pc, m.body FROM automation_sends s JOIN messages m ON m.id = s.message_id
-WHERE s.run_id = $1
-`
-
-type ListAutomationRunTextsRow struct {
-	Pc   int32
-	Body string
-}
-
-// The messages a run sent, by step.
-func (q *Queries) ListAutomationRunTexts(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunTextsRow, error) {
-	rows, err := q.db.Query(ctx, listAutomationRunTexts, runID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAutomationRunTextsRow{}
-	for rows.Next() {
-		var i ListAutomationRunTextsRow
-		if err := rows.Scan(&i.Pc, &i.Body); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listAutomationRuns = `-- name: ListAutomationRuns :many
 SELECT r.id, r.automation_id, r.automation_version, r.event_key, r.event, r.contact_id, r.status, r.pc, r.steps_executed, r.resume_at, r.error, r.created_at, r.updated_at, r.finished_at, r.visited, r.conversation_id, r.started_by, r.vars, r.attempt, r.error_code, r.tenant_id, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username,
-    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name
+    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name,
+    EXISTS (SELECT 1 FROM automation_sends s JOIN messages m ON m.id = s.message_id
+            WHERE s.run_id = r.id AND m.status IN ('failed', 'skipped')) AS undelivered
 FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
 WHERE r.automation_id = $1
   AND ($2::uuid IS NULL OR r.id < $2::uuid)
@@ -600,6 +611,7 @@ type ListAutomationRunsRow struct {
 	Phone             string
 	WaUsername        string
 	ContactName       string
+	Undelivered       bool
 }
 
 func (q *Queries) ListAutomationRuns(ctx context.Context, arg ListAutomationRunsParams) ([]ListAutomationRunsRow, error) {
@@ -636,6 +648,7 @@ func (q *Queries) ListAutomationRuns(ctx context.Context, arg ListAutomationRuns
 			&i.Phone,
 			&i.WaUsername,
 			&i.ContactName,
+			&i.Undelivered,
 		); err != nil {
 			return nil, err
 		}
@@ -926,8 +939,10 @@ func (q *Queries) OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error) {
 }
 
 const recentRunForContact = `-- name: RecentRunForContact :one
-SELECT EXISTS (SELECT 1 FROM automation_runs WHERE automation_id = $1 AND contact_id = $2
-               AND created_at > now() - make_interval(secs => $3::double precision))
+SELECT EXISTS (SELECT 1 FROM automation_runs r WHERE r.automation_id = $1 AND r.contact_id = $2
+               AND r.created_at > now() - make_interval(secs => $3::double precision)
+               AND (r.status <> 'completed' OR EXISTS (
+                    SELECT 1 FROM automation_run_steps s WHERE s.run_id = r.id AND s.action <> 'condition')))
 `
 
 type RecentRunForContactParams struct {
@@ -936,6 +951,9 @@ type RecentRunForContactParams struct {
 	WithinSeconds float64
 }
 
+// A finished run that only checked conditions did nothing for the contact and
+// does not use up the waiting time: a message during working hours must not
+// hold back the answer to one after them.
 func (q *Queries) RecentRunForContact(ctx context.Context, arg RecentRunForContactParams) (bool, error) {
 	row := q.db.QueryRow(ctx, recentRunForContact, arg.AutomationID, arg.ContactID, arg.WithinSeconds)
 	var exists bool
@@ -1017,24 +1035,28 @@ UPDATE automations SET
     version = CASE WHEN $7::jsonb IS NOT NULL OR $5::jsonb IS NOT NULL THEN version + 1 ELSE version END,
     updated_at = now()
 WHERE id = $10 AND version = coalesce($11::int, version)
+  AND name = coalesce($12::text, name)
+  AND description = coalesce($13::text, description)
 RETURNING id, name, description, active, trigger_type, trigger, steps, program, version, created_by, created_at, updated_at, layout, setup, preset_key, preset_version, tenant_id
 `
 
 type UpdateAutomationParams struct {
-	Name        *string
-	Description *string
-	Active      *bool
-	TriggerType *string
-	Trigger     []byte
-	Steps       []byte
-	Program     []byte
-	Layout      []byte
-	Setup       []byte
-	ID          uuid.UUID
-	BaseVersion *int32
+	Name            *string
+	Description     *string
+	Active          *bool
+	TriggerType     *string
+	Trigger         []byte
+	Steps           []byte
+	Program         []byte
+	Layout          []byte
+	Setup           []byte
+	ID              uuid.UUID
+	BaseVersion     *int32
+	BaseName        *string
+	BaseDescription *string
 }
 
-// base_version: only when nobody saved a newer flow meanwhile.
+// base_*: only when nobody saved a newer flow, name or description meanwhile.
 func (q *Queries) UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error) {
 	row := q.db.QueryRow(ctx, updateAutomation,
 		arg.Name,
@@ -1048,6 +1070,8 @@ func (q *Queries) UpdateAutomation(ctx context.Context, arg UpdateAutomationPara
 		arg.Setup,
 		arg.ID,
 		arg.BaseVersion,
+		arg.BaseName,
+		arg.BaseDescription,
 	)
 	var i Automation
 	err := row.Scan(

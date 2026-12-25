@@ -48,7 +48,7 @@ const templates: Messages['templates'] = {
             'der Inhalt wurde als missbräuchlich oder irreführend eingestuft',
         INCORRECT_CATEGORY: 'die Kategorie passt nicht zum Inhalt',
         INVALID_FORMAT:
-            'das Format ist ungültig (prüfen Sie Variablen und Sonderzeichen)',
+            'das Format verstößt gegen eine Regel. Häufige Ursachen: Der Text beginnt oder endet mit einer Variablen, zwei Variablen stehen direkt nebeneinander, ein kurzer Text enthält zu viele Variablen oder die Variablen sind nicht der Reihe nach nummeriert',
         PROMOTIONAL:
             'der Inhalt ist werblich; verwenden Sie die Kategorie Marketing',
         SCAM: 'der Inhalt wirkt betrügerisch',
@@ -348,6 +348,18 @@ const templates: Messages['templates'] = {
         },
     },
     validation: {
+        variableStart:
+            'Der Text darf nicht mit einer Variablen beginnen, Meta lehnt ihn sonst ab: Schreiben Sie vor {variable} ein paar Wörter, z. B. „Hallo“.',
+        variableEnd:
+            'Der Text darf nicht mit einer Variablen enden, Meta lehnt ihn sonst ab: Ergänzen Sie nach {variable} ein paar Wörter oder einen Punkt.',
+        variablesTogether:
+            '{first} und {second} stehen direkt nebeneinander, das kann Meta ablehnen: Schreiben Sie Text dazwischen.',
+        tooManyVariables:
+            'Der Text ist für {count} Variablen zu kurz; Meta lehnt ihn ab. Schreiben Sie mehr Text oder verwenden Sie weniger Variablen.',
+        nameTaken:
+            'Eine Vorlage mit diesem Namen und dieser Sprache gibt es schon. Wählen Sie einen anderen Namen.',
+        unchanged:
+            'Außer dem Namen wurde nichts geändert; Meta würde denselben Text wieder ablehnen. Korrigieren Sie zuerst, was abgelehnt wurde.',
         headerText: 'Geben Sie den Kopfzeilentext ein.',
         headerSample: 'Laden Sie eine Beispieldatei für die Kopfzeile hoch.',
         sampleUploading: 'Warten Sie, bis die Beispieldatei hochgeladen ist.',

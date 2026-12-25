@@ -37,7 +37,15 @@ import { contactAddress, contactLabel } from '@/lib/contact-label';
 import { validationMessage } from '@/i18n/validation';
 import { getRunAction, moreRunsAction } from '../../actions';
 import { formatDuration, mk, stepLabel, triggerLabel } from '../../model';
-import { outcomeOf, readable, type StepOutcome } from './run-view';
+import { isConsentReason } from '@/lib/consent';
+import { deliveryError } from '@/i18n/meta-terms';
+import {
+    deliveryOf,
+    outcomeOf,
+    readable,
+    type Delivery,
+    type StepOutcome,
+} from './run-view';
 
 const STATUS_CLASS: Record<AutomationRun['status'], string> = {
     queued: 'bg-muted text-muted-foreground',
@@ -74,6 +82,15 @@ const OUTCOME: Record<StepOutcome, { className: string; dot: string }> = {
         className: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
         dot: 'bg-orange-500',
     },
+};
+
+const DELIVERY: Record<Delivery, { className: string; dot: string }> = {
+    onTheWay: OUTCOME.waiting,
+    unknown: OUTCOME.waiting,
+    sent: DONE,
+    delivered: OUTCOME.ok,
+    read: OUTCOME.ok,
+    undelivered: OUTCOME.failed,
 };
 
 const REASONS = [
@@ -123,6 +140,36 @@ export function StatusBadge({ status }: { status: AutomationRun['status'] }) {
                 : status}
         </Badge>
     );
+}
+
+/** A run that did its steps, but whose message never reached the customer. */
+function UndeliveredMark({ run }: { run: AutomationRun }) {
+    const t = useT();
+    if (!run.undelivered) return null;
+    return (
+        <div
+            className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive"
+            data-testid="run-undelivered"
+        >
+            <AlertCircle className="size-3.5 shrink-0" />
+            {t('automations.runs.undelivered')}
+        </div>
+    );
+}
+
+/** Why a message did not reach the customer, in plain words. */
+function undeliveredReason(
+    m: NonNullable<AutomationRunStep['message']>,
+    t: Translate,
+): string {
+    if (m.status === 'cancelled') return t('inbox.status.cancelled');
+    if (m.status !== 'skipped')
+        return deliveryError(t, m.error_code, m.error_title);
+    return isConsentReason(m.error_code)
+        ? t(`consent.reasons.${m.error_code}`)
+        : m.error_code === 'replied_from_phone'
+          ? t('inbox.status.repliedFromPhone')
+          : t('inbox.status.skipped');
 }
 
 export function RunList({
@@ -195,6 +242,7 @@ export function RunList({
                         cell: (r) => (
                             <>
                                 <StatusBadge status={r.status} />
+                                <UndeliveredMark run={r} />
                                 {r.status === 'waiting' && r.resume_at && (
                                     <div className="mt-1 text-xs text-muted-foreground">
                                         {t('automations.runs.until', {
@@ -421,6 +469,7 @@ export function RunSummary({ run }: { run: AutomationRun }) {
             </dt>
             <dd>
                 <StatusBadge status={run.status} />
+                <UndeliveredMark run={run} />
             </dd>
             {(run.contact_id || contactAddress(run)) && (
                 <>
@@ -590,7 +639,13 @@ export function TimelineItem({
     const t = useT();
     const formatPrecise = useFormatPrecise();
     const locale = useLocale();
-    const o = OUTCOME[outcome] ?? OUTCOME.ok;
+    // A sent message tells more than "done": where it stands now.
+    const delivery = step.message ? deliveryOf(step.message.status) : null;
+    const o = delivery ? DELIVERY[delivery] : (OUTCOME[outcome] ?? OUTCOME.ok);
+    const failure =
+        step.message && delivery === 'undelivered'
+            ? undeliveredReason(step.message, t)
+            : '';
     const isBranch = step.action === 'branch';
     const detail = { ...step.detail };
     let note: string | undefined;
@@ -666,7 +721,11 @@ export function TimelineItem({
         rows.unshift([t('automations.runs.sentMessage'), step.message_text]);
     const label = stepLabel(step.action, t);
     return (
-        <li data-testid="run-step" data-outcome={outcome}>
+        <li
+            data-testid="run-step"
+            data-outcome={outcome}
+            data-delivery={delivery ?? undefined}
+        >
             <span
                 className={cn(
                     'absolute -left-[5px] mt-1.5 size-2.5 rounded-full',
@@ -690,13 +749,18 @@ export function TimelineItem({
                     variant="outline"
                     className={cn('border-0', o.className)}
                 >
-                    {t(mk(`automations.runs.outcome.${outcome}`))}
+                    {delivery
+                        ? t(`automations.runs.delivery.${delivery}`)
+                        : t(mk(`automations.runs.outcome.${outcome}`))}
                 </Badge>
                 <span className="ml-auto text-xs text-muted-foreground">
                     {formatPrecise(step.created_at)}
                 </span>
             </div>
             {note && <p className="mt-1 text-sm">{note}</p>}
+            {failure && (
+                <p className="mt-1 text-sm text-destructive">{failure}</p>
+            )}
             {rows.length > 0 && (
                 <div className="mt-2">
                     <DetailList rows={rows} />

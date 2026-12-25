@@ -17,6 +17,10 @@ import {
     triggerTitle,
     newStep,
     pendingSetup,
+    placeholderLabel,
+    PLACEHOLDERS,
+    CONDITION_FIELDS,
+    suggestedCooldown,
     stepFromApi,
     stepProblems,
     stepToApi,
@@ -27,6 +31,11 @@ import {
     unknownPlaceholder,
     type EditorStep,
 } from './model.ts';
+import automations from '../../../i18n/messages/en/automations.ts';
+import { createTranslator } from '../../../i18n/translate.ts';
+import type { AutomationStep } from '../../../lib/types.ts';
+
+const en = createTranslator({ automations } as never, 'en') as typeof t;
 
 // Messages are not needed: keys stand in for them.
 const t = ((key: string) => key) as unknown as Parameters<
@@ -574,5 +583,41 @@ test('a placeholder no run fills in is a problem', () => {
     assert.equal(
         unknownPlaceholder('{{ name }} {{firstname}}'),
         '{{firstname}}',
+    );
+});
+
+test('a fixed answer to any message waits an hour per person', () => {
+    const reply = { type: 'reply', text: 'Hi' } as const;
+    const branch = (field: string, then: unknown[]) =>
+        ({
+            type: 'condition',
+            if: { field, operator: 'is_true' },
+            then,
+        }) as unknown as AutomationStep;
+    const any = (...steps: AutomationStep[]) =>
+        suggestedCooldown('message_received', 'any', steps);
+    assert.equal(any(reply), 3600);
+    assert.equal(any({ type: 'add_tag', tag: 'a' }), 0);
+    assert.equal(any(branch('message.outside_hours', [reply])), 3600);
+    // What the message says chooses the answer.
+    assert.equal(any(branch('message.body', [reply])), 0);
+    assert.equal(any(branch('var.intent', [reply])), 0);
+    // The AI answers every message anew.
+    assert.equal(any(reply, { type: 'ai_auto_reply' }), 0);
+    assert.equal(suggestedCooldown('message_received', 'contains', [reply]), 0);
+    assert.equal(suggestedCooldown('contact_created', 'any', [reply]), 0);
+});
+
+test('the insert menu names every value', () => {
+    for (const p of PLACEHOLDERS)
+        assert.doesNotMatch(placeholderLabel(p, en), /[{}]|automations\./, p);
+    assert.equal(placeholderLabel('{{name}}', en), 'Customer’s name');
+    assert.equal(placeholderLabel('{{var2}}', en), 'Variable 2');
+});
+
+test('conditions about the message come first', () => {
+    assert.deepEqual(
+        CONDITION_FIELDS.slice(0, 3).map((f) => f.value),
+        ['message.body', 'message.outside_hours', 'message.type'],
     );
 });

@@ -21,8 +21,10 @@ UPDATE automations SET
     setup = coalesce(sqlc.narg(setup), setup),
     version = CASE WHEN sqlc.narg(program)::jsonb IS NOT NULL OR sqlc.narg(trigger)::jsonb IS NOT NULL THEN version + 1 ELSE version END,
     updated_at = now()
--- base_version: only when nobody saved a newer flow meanwhile.
+-- base_*: only when nobody saved a newer flow, name or description meanwhile.
 WHERE id = @id AND version = coalesce(sqlc.narg(base_version)::int, version)
+  AND name = coalesce(sqlc.narg(base_name)::text, name)
+  AND description = coalesce(sqlc.narg(base_description)::text, description)
 RETURNING *;
 
 -- name: GetAutomation :one
@@ -60,8 +62,13 @@ ON CONFLICT (automation_id, event_key) DO NOTHING
 RETURNING id;
 
 -- name: RecentRunForContact :one
-SELECT EXISTS (SELECT 1 FROM automation_runs WHERE automation_id = @automation_id AND contact_id = @contact_id
-               AND created_at > now() - make_interval(secs => @within_seconds::double precision));
+-- A finished run that only checked conditions did nothing for the contact and
+-- does not use up the waiting time: a message during working hours must not
+-- hold back the answer to one after them.
+SELECT EXISTS (SELECT 1 FROM automation_runs r WHERE r.automation_id = @automation_id AND r.contact_id = @contact_id
+               AND r.created_at > now() - make_interval(secs => @within_seconds::double precision)
+               AND (r.status <> 'completed' OR EXISTS (
+                    SELECT 1 FROM automation_run_steps s WHERE s.run_id = r.id AND s.action <> 'condition')));
 
 -- name: LockAutomationRun :one
 SELECT * FROM automation_runs WHERE id = @id FOR UPDATE;
@@ -171,7 +178,9 @@ INSERT INTO automation_run_steps (run_id, pc, action, outcome, detail) VALUES (@
 
 -- name: ListAutomationRuns :many
 SELECT r.*, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username,
-    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name
+    coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name,
+    EXISTS (SELECT 1 FROM automation_sends s JOIN messages m ON m.id = s.message_id
+            WHERE s.run_id = r.id AND m.status IN ('failed', 'skipped')) AS undelivered
 FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
 WHERE r.automation_id = @automation_id
   AND (sqlc.narg(before_id)::uuid IS NULL OR r.id < sqlc.narg(before_id)::uuid)
@@ -190,9 +199,9 @@ SELECT sqlc.embed(r), coalesce(c.phone_e164, '')::text AS phone, coalesce(contac
 FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
 WHERE r.id = @id;
 
--- name: ListAutomationRunTexts :many
--- The messages a run sent, by step.
-SELECT s.pc, m.body FROM automation_sends s JOIN messages m ON m.id = s.message_id
+-- name: ListAutomationRunMessages :many
+-- The messages a run sent, by step, as they stand now.
+SELECT s.pc, m.body, m.status, m.error_code, m.error_title FROM automation_sends s JOIN messages m ON m.id = s.message_id
 WHERE s.run_id = @run_id;
 
 -- name: OverdueWaitingRuns :many

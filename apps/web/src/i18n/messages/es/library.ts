@@ -179,6 +179,9 @@ const library: Messages['library'] = {
         saved: 'Configuración de la biblioteca guardada.',
     },
     picker: {
+        folder: 'Carpeta',
+        allFolders: 'Todas las carpetas',
+        emptyHere: 'No hay nada aquí: {kind}.',
         uploadTab: 'Subir',
         libraryTab: 'Biblioteca',
         saveToLibrary: 'Guardar en la biblioteca',

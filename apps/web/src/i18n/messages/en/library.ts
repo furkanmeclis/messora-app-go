@@ -175,6 +175,9 @@ const library = {
         saved: 'Library settings saved.',
     },
     picker: {
+        folder: 'Folder',
+        allFolders: 'All folders',
+        emptyHere: 'No {kind} here.',
         uploadTab: 'Upload',
         libraryTab: 'Library',
         saveToLibrary: 'Save to library',

@@ -17,6 +17,8 @@ type Options = {
     title?: string;
     description?: React.ReactNode;
     confirmLabel?: string;
+    /** For questions where a plain "Cancel" could mean either answer. */
+    cancelLabel?: string;
     destructive?: boolean;
 };
 
@@ -57,7 +59,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => close(false)}>
-                            {t('common.cancel')}
+                            {state?.cancelLabel ?? t('common.cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
                             variant={

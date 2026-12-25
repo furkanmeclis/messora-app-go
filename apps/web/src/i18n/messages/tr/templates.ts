@@ -47,7 +47,7 @@ const templates: Messages['templates'] = {
         ABUSIVE_CONTENT: 'içerik rahatsız edici ya da aldatıcı bulundu',
         INCORRECT_CATEGORY: 'kategori içerikle uyuşmuyor',
         INVALID_FORMAT:
-            'biçim geçersiz (değişkenleri ve özel karakterleri kontrol edin)',
+            'biçim kurallara uymuyor. Sık görülen nedenler: metin bir değişkenle başlıyor ya da bitiyor, iki değişken yan yana duruyor, kısa metinde çok değişken var veya değişkenlerin numarası sırayla gitmiyor',
         PROMOTIONAL: 'içerik tanıtım amaçlı; kategoriyi Pazarlama yapın',
         SCAM: 'içerik dolandırıcılık şüphesi taşıyor',
         TAG_CONTENT_MISMATCH: 'dil ya da kategori içerikle uyuşmuyor',
@@ -339,6 +339,17 @@ const templates: Messages['templates'] = {
         },
     },
     validation: {
+        variableStart:
+            'Metin değişkenle başlayamaz, Meta reddeder: {variable} öncesine birkaç kelime yazın, ör. “Merhaba”.',
+        variableEnd:
+            'Metin değişkenle bitemez, Meta reddeder: {variable} sonrasına birkaç kelime ya da nokta ekleyin.',
+        variablesTogether:
+            '{first} ile {second} yan yana duruyor, Meta bunu reddedebilir: aralarına metin yazın.',
+        tooManyVariables:
+            'Metin, içindeki {count} değişken için çok kısa; Meta reddeder. Metni uzatın ya da değişken sayısını azaltın.',
+        nameTaken: 'Bu adda ve dilde bir şablon zaten var. Başka bir ad yazın.',
+        unchanged:
+            'Şablonda addan başka bir şey değişmedi; Meta aynı metni yeniden reddeder. Önce reddedilen yeri düzeltin.',
         headerText: 'Başlık metnini yazın.',
         headerSample: 'Başlık için örnek bir dosya yükleyin.',
         sampleUploading: 'Örnek dosyanın yüklenmesi bitene kadar bekleyin.',

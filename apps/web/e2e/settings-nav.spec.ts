@@ -136,12 +136,12 @@ test('settings have their own grouped navigation', async ({ page }) => {
     await rail.getByRole('link', { name: 'Plan and usage' }).click();
     const ask = page.getByRole('alertdialog');
     await expect(ask.getByText('Leave without saving?')).toBeVisible();
-    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await ask.getByRole('button', { name: 'Stay on this page' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await rail.getByRole('link', { name: 'Plan and usage' }).click();
     await page
         .getByRole('alertdialog')
-        .getByRole('button', { name: 'Leave' })
+        .getByRole('button', { name: 'Leave without saving' })
         .click();
     await expect(page).toHaveURL(/\/settings\/plan$/);
 

@@ -41,7 +41,7 @@ Tuval üç bölümden oluşur:
 - **Tuval** (orta): tetikleyici en üsttedir. İki düğümü bağlamak için bir düğümün alttaki noktasından diğerinin üstteki noktasına sürükleyin. Her düğüme yalnızca bir bağlantı gelir.
 - **Özellikler** (sağ): seçili düğümün, tetikleyicinin ya da otomasyonun kendisinin (ad, açıklama, **Etkin**) ayarları.
 
-Tuval denetimlerinde **Yakınlaştır**, **Uzaklaştır**, **Ekrana sığdır**, **Genel bakış haritası**, **Yerleşimi düzenle** (otomatik hizalama) ve **Tam ekran** bulunur. ⌘/Ctrl+Z geri alır, ⇧⌘/Ctrl+Shift+Z yineler, Backspace ya da Delete seçimi kaldırır. İki düğüm arasındaki bir adımı silerseniz önceki ve sonraki düğüm birbirine bağlanır. Eksik bir değer, bağlanmamış bir düğüm ya da çok derin bir iç içe koşul, düğümün üzerinde kırmızı çerçeve ve açıklamayla gösterilir.
+Tuval denetimlerinde **Yakınlaştır**, **Uzaklaştır**, **Ekrana sığdır**, **Genel bakış haritası**, **Yerleşimi düzenle** (otomatik hizalama) ve **Tam ekran** bulunur. ⌘/Ctrl+Z geri alır, ⇧⌘/Ctrl+Shift+Z yineler, ⌘/Ctrl+S kaydeder, Backspace ya da Delete seçimi kaldırır. İki düğüm arasındaki bir adımı silerseniz önceki ve sonraki düğüm birbirine bağlanır. Yeni eklediğiniz bir adımın eksikleri, o alandan ya da adımdan çıktığınızda gösterilir. Eksik bir değer, bağlanmamış bir düğüm ya da çok derin bir iç içe koşul, düğümün üzerinde kırmızı çerçeve ve açıklamayla gösterilir.
 
 ## Tetikleyiciler
 
@@ -59,7 +59,7 @@ Tuval denetimlerinde **Yakınlaştır**, **Uzaklaştır**, **Ekrana sığdır**,
 | **Tepki** | Müşteri olumlu ya da olumsuz bir tepki verir (emoji ya da kampanya tepkisi) |
 | **AI devri** | AI bir görüşmeyi bir kişiye devreder |
 
-Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre içinde aynı kişi için en fazla bir çalışma olur.
+Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre içinde aynı kişi için en fazla bir çalışma olur. Yalnızca bir koşula bakıp hiçbir şey yapmadan biten çalışmalar sayılmaz. Her mesaja aynı yanıtı veren yeni bir otomasyonda süre 1 saat olarak gelir; böylece müşteri yazdığı her mesajda aynı yanıtı almaz. İsterseniz değiştirebilirsiniz.
 
 > **Önemli:** WhatsApp'ta 24 saatlik pencereyi yalnızca müşterinin mesajı yeniden açar. **Pencere kapanıyor** tetikleyicisini müşteriye gerçekten faydalı bir cevap vermek ya da ekibinizi uyarmak için kullanın; pencereyi "açık tutmak" için anlamsız mesaj göndermeyin.
 
@@ -72,11 +72,11 @@ Sık kullanılan adımlar:
 - **Etiket ekle**, **Etiketi kaldır**, **Gruba ekle**, **Alanı ayarla**: kişi bilgilerini günceller.
 - **Görüşmeyi ata**, **Görüşmeyi kapat**, **Bir kişiye devret**, **İç not**: gelen kutusunda iş akışı. İç not müşteriye asla gönderilmez.
 - **Bekle**: çalışmayı 1 saniye ile 30 gün arasında duraklatır. Beklemeler sunucu yeniden başlasa da kaldığı yerden devam eder.
-- **Koşul**: akışı ikiye ayırır. **Evet** ve **Hayır** yollarından biri çalışır; **Sonra** çıkışına bağlı adımlar her iki durumda da ardından çalışır. Koşul; mesaj metni, kişi alanları, etiketler, pencerenin açık olup olmadığı gibi alanlara bakabilir.
+- **Koşul**: akışı ikiye ayırır. **Evet** ve **Hayır** yollarından biri çalışır; **Sonra** çıkışına bağlı adımlar her iki durumda da ardından çalışır. Koşul; mesaj metni, mesajın çalışma saatleri dışında gelip gelmediği, kişi alanları, etiketler, pencerenin açık olup olmadığı gibi alanlara bakabilir.
 - **Otomasyonları sustur**: kişi için belirli bir süre hiçbir otomasyon başlamaz.
 - **HTTP isteği** ve **E-posta gönder**: dış sistemlere bildirim (e-posta için SMTP yapılandırılmış olmalıdır).
 
-Metin alanlarında `{{name}}`, `{{first_name}}`, `{{phone}}`, `{{email}}`, `{{var1}}`–`{{var5}}` ve tetikleyen mesaj için `{{message}}` gibi yer tutucular kullanılabilir.
+Metin alanlarındaki **Ekle** menüsü, metne eklenebilecek bilgileri adlarıyla listeler: müşterinin adı, telefon numarası, müşterinin mesajı gibi. Seçtiğiniz bilgi metne `{{name}}` ya da `{{message}}` gibi bir yer tutucu olarak yazılır ve gönderirken doldurulur.
 
 Uygulanamayan bir adım (pencere kapalı, kişi abonelikten çıkmış, şablon değişkeni boş) **Atlandı** olarak kaydedilir ve çalışma devam eder. Hata veren bir adım çalışmayı **Başarısız** olarak durdurur.
 
@@ -88,7 +88,7 @@ AI adımları için çalışma alanında yapay zekânın açık olması gerekir;
 
 ## Hazır otomasyonlar ve sektör önerileri
 
-Hazır otomasyonlar, **Market**'te **Hazır otomasyonlar** kategorisindeki ücretsiz içerik paketleridir: yeni müşteri karşılama, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü ve dahası. Kenar çubuğundan **Market**'i açın ve bu kategoriyi seçin. Birini açın, neler eklediğine bakın ve gizlilik beyanını onaylayarak istediğiniz dilde kurun (sahip ve yöneticiler). Otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. Yapay zekâyla yanıt veren ya da bilgi okuyanlar için AI ajanları eklentisinin kurulu ve etkin olması gerekir.
+Hazır otomasyonlar, **Market**'te **Hazır otomasyonlar** kategorisindeki ücretsiz içerik paketleridir: yeni müşteri karşılama, çalışma saatleri dışında yanıt, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü ve dahası. Kenar çubuğundan **Market**'i açın ve bu kategoriyi seçin. Birini açın, neler eklediğine bakın ve gizlilik beyanını onaylayarak istediğiniz dilde kurun (sahip ve yöneticiler). Otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. Yapay zekâyla yanıt veren ya da bilgi okuyanlar için AI ajanları eklentisinin kurulu ve etkin olması gerekir.
 
 Kurulum sihirbazında ya da genel bakış sayfasındaki **Sektörünüz için öneriler** kartında sektörünüzü seçtiyseniz, **Önerilen otomasyonlar** sektörünüze uyan hazır otomasyonları listeler; her biri Market sayfasını açar.
 
@@ -100,4 +100,4 @@ Yeni bir otomasyon **Otomasyonu oluştur** ile, var olan bir otomasyon **Değiş
 
 ## Çalışma geçmişi
 
-Editördeki **Çalışma geçmişi** bağlantısı otomasyonun bütün çalışmalarını listeler: durum (**Sırada**, **Çalışıyor**, **Bekliyor**, **Tamamlandı**, **Başarısız**, **İptal edildi**), kişi, başlangıç ve bitiş zamanı, hata. **Ayrıntılar** her adımın sonucunu gösterir. **Tuvalde göster** ise çalışmanın izlediği yolu tuval üzerinde numaralandırır; ulaşılmayan adımlar soluk görünür, başarısız olunan ya da beklenen adım işaretlenir. Başarısız çalışmalar, açık bildirimleriniz varsa [bildirim merkezine](/help/notifications) de düşer.
+Editördeki **Çalışma geçmişi** bağlantısı otomasyonun bütün çalışmalarını listeler: durum (**Sırada**, **Çalışıyor**, **Bekliyor**, **Tamamlandı**, **Başarısız**, **İptal edildi**), kişi, başlangıç ve bitiş zamanı, hata. **Ayrıntılar** her adımın sonucunu gösterir. Mesaj gönderen adımlarda mesajın şu anki durumu yazar: **Gönderiliyor**, **Gönderildi**, **İletildi**, **Okundu** ya da nedeniyle birlikte **Ulaşmadı**. Bir mesajı ulaşmayan çalışma listede **Mesaj müşteriye ulaşmadı** diye işaretlenir. **Tuvalde göster** ise çalışmanın izlediği yolu tuval üzerinde numaralandırır; ulaşılmayan adımlar soluk görünür, başarısız olunan ya da beklenen adım işaretlenir. Başarısız çalışmalar, açık bildirimleriniz varsa [bildirim merkezine](/help/notifications) de düşer.

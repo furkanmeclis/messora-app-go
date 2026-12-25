@@ -234,11 +234,44 @@ export function templateName(typed: string): string {
         .slice(0, 512);
 }
 
-/** A free name for a copy: "sale" → "sale_2", "sale_2" → "sale_3". */
-export function copyName(name: string): string {
+/** The next free name for a copy: "sale" → "sale_2", "sale_2" → "sale_3". */
+export function copyName(name: string, taken: readonly string[] = []): string {
     const m = /^(.*)_(\d{1,3})$/.exec(name);
-    const next = m ? `${m[1]}_${Number(m[2]) + 1}` : `${name}_2`;
-    return next.length > 512 ? name : next;
+    const base = m ? m[1]! : name;
+    for (let n = m ? Number(m[2]) + 1 : 2; ; n++) {
+        const next = `${base.slice(0, 511 - String(n).length)}_${n}`;
+        if (!taken.includes(next)) return next;
+    }
+}
+
+/** What tells one template of an account from another. */
+export type TemplateName = {
+    account_id: string;
+    name: string;
+    language: string;
+};
+
+/** Whether the draft would replace a template that exists already. */
+export function nameTaken(d: Draft, existing: readonly TemplateName[]) {
+    return existing.some(
+        (x) =>
+            x.account_id === d.account_id &&
+            x.name === d.name &&
+            x.language === d.language.trim(),
+    );
+}
+
+/** Whether Meta would get the same template again, only under another name. */
+export function sameTemplate(a: Draft, b: Draft): boolean {
+    const content = (d: Draft) =>
+        JSON.stringify([
+            d.account_id,
+            d.language.trim(),
+            d.category,
+            d.format,
+            buildComponents(d),
+        ]);
+    return content(a) === content(b);
 }
 
 type Json = Record<string, unknown>;
@@ -676,6 +709,58 @@ function checkVariables(
         : null;
 }
 
+/**
+ * What Meta refuses about the variables of a body: their names, a text that
+ * starts or ends with one, or hardly any words around them.
+ * Meta does not publish the share of words it wants; the check only catches
+ * texts with no more words of their own than variables.
+ */
+export function variableProblem(
+    t: Translate,
+    body: string,
+    named: boolean,
+): string | null {
+    const vars = variablesOf(body);
+    if (vars.length === 0) return null;
+    const bad = checkVariables(t, vars, named);
+    if (bad) return bad;
+    const text = body.trim();
+    const start = /^\{\{[^{}]*\}\}/.exec(text);
+    if (start)
+        return t('templates.validation.variableStart', { variable: start[0] });
+    const end = /\{\{[^{}]*\}\}$/.exec(text);
+    if (end) return t('templates.validation.variableEnd', { variable: end[0] });
+    const count = text.match(/\{\{[^{}]*\}\}/g)!.length;
+    const words = text
+        .replace(/\{\{[^{}]*\}\}/g, ' ')
+        .split(/\s+/)
+        .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    return words <= count
+        ? t('templates.validation.tooManyVariables', { count })
+        : null;
+}
+
+/**
+ * What to say about a body while it is typed: what is refused, and two
+ * variables in a row. Meta names no rule for those, so they are only advised
+ * against.
+ */
+export function variableAdvice(
+    t: Translate,
+    body: string,
+    named: boolean,
+): string | null {
+    const problem = variableProblem(t, body, named);
+    if (problem) return problem;
+    const pair = /(\{\{[^{}]*\}\})\s*(\{\{[^{}]*\}\})/.exec(body);
+    return pair
+        ? t('templates.validation.variablesTogether', {
+              first: pair[1]!,
+              second: pair[2]!,
+          })
+        : null;
+}
+
 function checkUrl(
     t: Translate,
     e: Record<string, string>,
@@ -768,7 +853,7 @@ export function validateDraft(t: Translate, d: Draft): Record<string, string> {
     const max = d.kind === 'lto' ? LIMITS.ltoBody : LIMITS.body;
     if (!d.body.trim()) e.body = t('templates.validation.bodyRequired');
     else if (len(d.body) > max) e.body = t('templates.validation.max', { max });
-    const bodyProblem = checkVariables(t, variablesOf(d.body), named);
+    const bodyProblem = variableProblem(t, d.body, named);
     if (bodyProblem) e.body = bodyProblem;
     for (const v of variablesOf(d.body))
         if (!d.examples[`b:${v}`]?.trim())
@@ -864,7 +949,7 @@ export function validateDraft(t: Translate, d: Draft): Record<string, string> {
                     e[f('body')] = t('templates.validation.max', {
                         max: LIMITS.cardBody,
                     });
-                const p = checkVariables(t, variablesOf(c.body), named);
+                const p = variableProblem(t, c.body, named);
                 if (p) e[f('body')] = p;
                 for (const v of variablesOf(c.body))
                     if (!c.examples[v]?.trim())

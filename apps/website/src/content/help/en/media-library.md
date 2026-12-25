@@ -74,7 +74,7 @@ Wherever you choose a file in the panel (campaigns, templates, the inbox, automa
 - **Upload**: a new file from your computer, with two options:
   - **Save to library**: the file is stored once and reused in later campaigns and messages. It is on by default for images and videos, off for documents and audio.
   - **Share with the team**: everyone in the workspace can pick the saved file. Its starting value comes from the library setting.
-- **Library**: search the library, pick a file and click **Use this file**.
+- **Library**: search the library or choose a folder, pick a file and click **Use this file**.
 
 > **Tip:** Owners, admins and managers can switch **Share new uploads with the team by default** on or off with the settings button (**Library settings**) at the top of the library page. Everyone can still keep their own file private.
 

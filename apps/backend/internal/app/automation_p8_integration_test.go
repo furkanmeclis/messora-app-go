@@ -360,6 +360,7 @@ var presetPacks = map[string]string{
 	"collect_customer_info": "automation-collect-info", "handoff_to_agent": "automation-handoff", "ai_auto_reply": "automation-ai-reply",
 	"positive_feedback": "automation-positive", "negative_feedback": "automation-negative", "detect_silent_customers": "automation-silent",
 	"unsubscribe_request": "automation-unsubscribe", "window_reminder": "automation-window-reminder",
+	"outside_hours": "automation-outside-hours",
 }
 
 // installPack installs a ready-automation pack in Turkish and returns the
@@ -426,7 +427,7 @@ func TestEveryPresetInstallsAndCompiles(t *testing.T) {
 		}
 		enabled++
 	}
-	if n := h.count("SELECT count(*) FROM automations WHERE active"); n != enabled || enabled != 9 {
+	if n := h.count("SELECT count(*) FROM automations WHERE active"); n != enabled || enabled != 10 {
 		t.Fatalf("%d active automations, %d enabled", n, enabled)
 	}
 }
