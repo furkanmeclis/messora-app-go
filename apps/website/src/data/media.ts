@@ -5,11 +5,9 @@ import type { Lang } from './types';
 
 export const MEDIA_BASE = 'https://cdn.messora.tech/site';
 
-/** The product film (apps/product-film) is rendered in Turkish and English; the
- * other languages show the English one until theirs is rendered and uploaded.
+/** The product film (apps/product-film), rendered in every language of the site.
  * `loop` has no sound; `film` is the same cut with music. */
-export const promo = (page: Lang) => {
-  const lang = page === 'tr' ? 'tr' : 'en';
+export const promo = (lang: Lang) => {
   const f = (name: string) => `${MEDIA_BASE}/product-film-1-${lang}-${name}`;
   return {
     poster: f('poster.webp'),
