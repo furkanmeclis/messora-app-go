@@ -13,6 +13,20 @@ const library: Messages['library'] = {
     uploadedOne: '„{name}“ zur Bibliothek hinzugefügt.',
     uploadFailed: '„{name}“ konnte nicht hochgeladen werden: {message}',
     shareNew: 'Neue Uploads mit dem Team teilen',
+    fromTemplates: {
+        action: 'Vorlagenbilder holen',
+        hint: 'Synchronisiert die Vorlagen mit Meta und speichert ihre Kopfbilder in den Dateien des Teams.',
+        choice: 'Bilder auch in der Bibliothek speichern',
+        folder: 'Vorlagenbilder',
+        working: 'Vorlagenbilder werden geholt …',
+        saved: '1 Vorlagenbild in der Bibliothek gespeichert.|{count} Vorlagenbilder in der Bibliothek gespeichert.',
+        nothingNew: 'Alle Vorlagenbilder sind bereits in der Bibliothek.',
+        none: 'Die Vorlagen enthalten keine Bilder.',
+        failed: '1 Vorlagenbild konnte nicht geholt werden. Synchronisieren Sie die Vorlagen und versuchen Sie es erneut.|{count} Vorlagenbilder konnten nicht geholt werden. Synchronisieren Sie die Vorlagen und versuchen Sie es erneut.',
+        storageFull:
+            'Ihr Speicher ist voll: Die übrigen Vorlagenbilder wurden nicht gespeichert.',
+        noAccounts: 'Verbinden Sie zuerst ein WhatsApp-Konto.',
+    },
     usage: {
         title: 'Speicher',
         library:

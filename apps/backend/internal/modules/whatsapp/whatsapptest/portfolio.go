@@ -11,7 +11,8 @@ import (
 // system user token that works in it.
 type portfolio struct {
 	token, appID, businessID string
-	owned, assigned          []whatsapp.BusinessAccount
+	owned, assigned, client  []whatsapp.BusinessAccount
+	unlisted                 bool
 	reach                    map[string]bool // wabas the token may use
 }
 
@@ -53,6 +54,22 @@ func (s *Server) AssignAccount(waba, name string) {
 	s.mu.Unlock()
 }
 
+// ShareAccount adds a WABA another business shares with the portfolio.
+func (s *Server) ShareAccount(waba, name string) {
+	s.mu.Lock()
+	s.portfolio.client = append(s.portfolio.client, whatsapp.BusinessAccount{ID: waba, Name: name})
+	s.portfolio.reach[waba] = true
+	s.mu.Unlock()
+}
+
+// HideBusiness makes me/businesses empty, as Meta answers some system
+// users.
+func (s *Server) HideBusiness() {
+	s.mu.Lock()
+	s.portfolio.unlisted = true
+	s.mu.Unlock()
+}
+
 // ReachAccount lets the token use a WABA that no list names.
 func (s *Server) ReachAccount(waba string) {
 	s.mu.Lock()
@@ -89,13 +106,14 @@ func (s *Server) portfolioRequest(w http.ResponseWriter, r *http.Request, id, ed
 	switch {
 	case id == "me" && edge == "assigned_whatsapp_business_accounts":
 		return list(p.assigned)
+	case id == "me" && edge == "businesses" && p.unlisted:
+		return list(nil)
 	case id == "me" && edge == "businesses":
 		return list([]whatsapp.BusinessAccount{{ID: p.businessID, Name: "Portfolio"}})
 	case id == p.businessID && edge == "owned_whatsapp_business_accounts":
 		return list(p.owned)
-	case id == p.appID && edge == "" && r.URL.Query().Get("fields") == "owner_business":
-		writeJSON(w, http.StatusOK, map[string]any{"id": id, "owner_business": map[string]string{"id": p.businessID, "name": "Portfolio"}})
-		return true
+	case id == p.businessID && edge == "client_whatsapp_business_accounts":
+		return list(p.client)
 	}
 	waba := id
 	for owner, numbers := range s.numbers {
@@ -109,7 +127,7 @@ func (s *Server) portfolioRequest(w http.ResponseWriter, r *http.Request, id, ed
 	}
 	if id == waba && edge == "" && r.URL.Query().Get("fields") == "id,name" {
 		a := whatsapp.BusinessAccount{ID: waba}
-		for _, x := range append(slices.Clone(p.owned), p.assigned...) {
+		for _, x := range slices.Concat(p.owned, p.assigned, p.client) {
 			if x.ID == waba {
 				a = x
 			}

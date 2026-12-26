@@ -174,6 +174,7 @@ export function TechProviderForm({ config: c }: { config: Config }) {
     const [pending, start] = useTransition();
     const [appId, setAppId] = useState(c.app_id ?? '');
     const [configId, setConfigId] = useState(c.configuration_id ?? '');
+    const [businessId, setBusinessId] = useState(c.business_id ?? '');
     const [version, setVersion] = useState(c.graph_api_version ?? '');
     const [secret, setSecret] = useState('');
     const [systemToken, setSystemToken] = useState('');
@@ -269,6 +270,7 @@ export function TechProviderForm({ config: c }: { config: Config }) {
                                 {
                                     app_id: appId.trim(),
                                     configuration_id: configId.trim(),
+                                    business_id: businessId.trim(),
                                     graph_api_version: version.trim(),
                                 };
                             if (secret.trim()) body.app_secret = secret.trim();
@@ -358,7 +360,27 @@ export function TechProviderForm({ config: c }: { config: Config }) {
                                     }
                                 />
                             </div>
-                            <div className="grid gap-1.5">
+                            <div className="grid content-start gap-1.5">
+                                <Label htmlFor="tp-business-id">
+                                    {t('platform.techProvider.businessId')}
+                                </Label>
+                                <Input
+                                    id="tp-business-id"
+                                    inputMode="numeric"
+                                    aria-describedby="tp-business-id-hint"
+                                    value={businessId}
+                                    onChange={(e) =>
+                                        setBusinessId(e.target.value)
+                                    }
+                                />
+                                <p
+                                    id="tp-business-id-hint"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    {t('platform.techProvider.businessIdHint')}
+                                </p>
+                            </div>
+                            <div className="grid content-start gap-1.5">
                                 <Label htmlFor="tp-version">
                                     {t('platform.techProvider.version')}
                                 </Label>

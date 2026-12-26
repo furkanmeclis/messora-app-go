@@ -99,6 +99,9 @@ const company = {
             empty: 'The system user reaches no WhatsApp account',
             emptyHint:
                 'In Meta Business Settings → Users → System users, choose Messora’s system user, assign the WhatsApp account to it with full control under “Assign assets”, then try again.',
+            noBusiness: 'No business ID set',
+            noBusinessHint:
+                'Meta lists the accounts only by business ID. Enter it in the Meta Tech Provider settings, or find the WhatsApp Business account by its ID below.',
             incomplete:
                 'Meta refused one of the lists; if the account is missing, enter its ID.',
             manual: 'Not in the list? WhatsApp Business account ID',

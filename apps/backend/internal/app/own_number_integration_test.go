@@ -263,6 +263,30 @@ func TestOwnNumberEmptyListExplains(t *testing.T) {
 	}
 }
 
+// Meta lists no business for some system users: the portfolio's accounts are
+// found by the business ID of the settings.
+func TestOwnNumberBusinessFromSettings(t *testing.T) {
+	h := newHarness(t)
+	h.enableTechProvider()
+	h.meta.SetPortfolio(tpSystemToken, tpAppID, ownBusiness)
+	h.meta.HideBusiness()
+	h.meta.OwnAccount(ownWABA1, "Own One")
+	h.meta.ShareAccount(ownWABA2, "Shared Two")
+	d := h.ownList("")
+	if hint, _ := d["hint"].(string); len(d["accounts"].([]any)) != 0 || d["business_missing"] != true || !strings.Contains(hint, "business portfolio ID") {
+		t.Fatalf("without the business: %v", d)
+	}
+	h.expect(h.adminDo(call{method: "PATCH", path: "/meta/tech-provider", body: map[string]any{"business_id": "abc"}}), 422, "VALIDATION_ERROR")
+	r := h.adminDo(call{method: "PATCH", path: "/meta/tech-provider", body: map[string]any{"business_id": ownBusiness}})
+	h.expect(r, 200, "")
+	if r.data()["business_id"] != ownBusiness {
+		t.Fatalf("settings: %s", r.raw)
+	}
+	if d = h.ownList(""); len(d["accounts"].([]any)) != 2 || d["business_missing"] != false || d["hint"] != nil {
+		t.Fatalf("with the business: %v", d)
+	}
+}
+
 func TestOwnNumberTakeoverIsConfirmed(t *testing.T) {
 	h := newHarness(t)
 	h.setupOwner()

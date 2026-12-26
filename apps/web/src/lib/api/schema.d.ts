@@ -3055,6 +3055,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/library/template-media': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the templates' images to the library
+         * @description Copies the header images (and carousel card images) of the synced templates to the team's files, each content once, and records the templates that use them. Sync first: Meta's image addresses expire. A request works for about 20 seconds; ask again while `remaining` is not 0.
+         */
+        post: operations['importTemplateMedia'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/templates/samples/library': {
         parameters: {
             query?: never;
@@ -16874,6 +16894,8 @@ export interface components {
             accounts: components['schemas']['PlatformOwnWhatsAppAccount'][];
             /** @description Meta refused one of the lists, so an account may be missing. */
             incomplete: boolean;
+            /** @description Messora's business portfolio is not known, so its accounts are not listed (Tech Provider settings, business_id). */
+            business_missing: boolean;
             /** @description What to do when the list is empty (assign the WhatsApp account to the system user in Meta Business Settings). */
             hint: string | null;
         };
@@ -16971,6 +16993,8 @@ export interface components {
             ready: boolean;
             app_id: string | null;
             configuration_id: string | null;
+            /** @description Messora's own business portfolio, whose WhatsApp accounts are listed. */
+            business_id: string | null;
             /** @description Null uses the platform default. */
             graph_api_version: string | null;
             default_graph_api_version: string;
@@ -16996,6 +17020,8 @@ export interface components {
             /** @description Empty removes it. */
             app_id?: string;
             configuration_id?: string;
+            /** @description Empty removes it. */
+            business_id?: string;
             /** @description Like v26.0; empty uses the platform default. */
             graph_api_version?: string;
             app_secret?: string;
@@ -19098,6 +19124,31 @@ export interface components {
         };
         LibrarySettingsResponse: {
             data: components['schemas']['LibrarySettings'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateMediaImportRequest: {
+            /**
+             * Format: uuid
+             * @description Only this WhatsApp account's templates; all when missing.
+             */
+            account_id?: string;
+            /** @description The folder of new files; a file the library already has stays where it is. */
+            folder?: string;
+        };
+        TemplateMediaImport: {
+            /** @description New files. */
+            saved: number;
+            /** @description Images the library already had. */
+            existing: number;
+            /** @description Images that could not be downloaded or stored. */
+            failed: number;
+            /** @description Templates not reached yet; ask again. */
+            remaining: number;
+            /** @description The plan's storage limit stopped the import. */
+            storage_full: boolean;
+        };
+        TemplateMediaImportResponse: {
+            data: components['schemas']['TemplateMediaImport'];
             meta: components['schemas']['Meta'];
         };
         MediaFolder: {
@@ -38292,6 +38343,31 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['MediaAssetLinkResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    importTemplateMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TemplateMediaImportRequest'];
+            };
+        };
+        responses: {
+            /** @description What was saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateMediaImportResponse'];
                 };
             };
             default: components['responses']['Error'];

@@ -467,6 +467,9 @@ const platform = {
             "App ID and App secret (App settings → Basic), the Embedded Signup configuration (Facebook Login for Business → Configurations) and a system user token of Messora's business. Secrets are stored encrypted and never shown.",
         appId: 'App ID',
         configurationId: 'Embedded Signup configuration ID',
+        businessId: 'Business portfolio ID',
+        businessIdHint:
+            'Messora’s Meta business. Our own numbers are listed from this business’s WhatsApp accounts.',
         appSecret: 'App secret',
         systemToken: 'System user token',
         secretPlaceholder: 'Leave empty to keep',

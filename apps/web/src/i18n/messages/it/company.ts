@@ -102,6 +102,9 @@ const company: Messages['company'] = {
             empty: 'L’utente di sistema non accede ad alcun account WhatsApp',
             emptyHint:
                 'In Impostazioni business di Meta → Utenti → Utenti di sistema, scelga l’utente di sistema di Messora, gli assegni l’account WhatsApp con controllo completo in «Assegna risorse» e riprovi.',
+            noBusiness: 'Nessun ID azienda impostato',
+            noBusinessHint:
+                'Meta elenca gli account solo tramite l’ID azienda. Lo inserisca nelle impostazioni Meta Tech Provider oppure cerchi qui sotto l’account WhatsApp Business tramite il suo ID.',
             incomplete:
                 'Meta ha rifiutato uno degli elenchi; se l’account manca, ne inserisca l’ID.',
             manual: 'Non è nell’elenco? ID dell’account WhatsApp Business',

@@ -185,7 +185,7 @@ func (h *Handler) writePlatformTechProvider(w http.ResponseWriter, r *http.Reque
 func (h *Handler) platformTechProviderToAPI(c TechProviderConfig) api.PlatformTechProvider {
 	n, last := Unrouted()
 	out := api.PlatformTechProvider{Enabled: c.Enabled, Ready: c.Ready(), AppId: nonEmpty(c.AppID), ConfigurationId: nonEmpty(c.ConfigurationID),
-		GraphApiVersion: nonEmpty(c.GraphAPIVersion), DefaultGraphApiVersion: h.svc.wa.Version(),
+		BusinessId: nonEmpty(c.BusinessID), GraphApiVersion: nonEmpty(c.GraphAPIVersion), DefaultGraphApiVersion: h.svc.wa.Version(),
 		AppSecretConfigured: c.AppSecret != "", SystemUserTokenConfigured: c.SystemUserToken != "",
 		VerifyToken: nonEmpty(c.VerifyToken), CallbackUrl: h.tpCallbackURL(), Scopes: append([]string(nil), TechProviderScopes...),
 		UnroutedEntries: n, LastUnroutedWabaId: nonEmpty(last), UpdatedAt: c.UpdatedAt,
@@ -214,7 +214,7 @@ func (h *Handler) UpdatePlatformTechProvider(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	ctx := tenant.Platform(r.Context())
-	p := TechProviderPatch{Enabled: req.Enabled, AppID: req.AppId, ConfigurationID: req.ConfigurationId, GraphAPIVersion: req.GraphApiVersion,
+	p := TechProviderPatch{Enabled: req.Enabled, AppID: req.AppId, ConfigurationID: req.ConfigurationId, BusinessID: req.BusinessId, GraphAPIVersion: req.GraphApiVersion,
 		AppSecret: req.AppSecret, SystemUserToken: req.SystemUserToken, RotateVerifyToken: req.RotateVerifyToken != nil && *req.RotateVerifyToken,
 		CoexistenceEnabled: req.CoexistenceEnabled, CoexistenceWorkspaces: req.CoexistenceWorkspaceIds, OwnAppEnabled: req.OwnAppEnabled}
 	if req.CoexistenceRollout != nil {
@@ -251,12 +251,19 @@ func (h *Handler) TestPlatformTechProvider(w http.ResponseWriter, r *http.Reques
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
+// noBusinessHint tells the platform admin what the list needs.
+const noBusinessHint = "Messora's business portfolio is not set, so its WhatsApp accounts are not listed. Enter the business portfolio ID in the Tech Provider settings, or name the account by its ID."
+
 // ownAccountsHint tells the platform admin why Meta lists nothing.
 const ownAccountsHint = "The system user reaches no WhatsApp Business Account. In Meta Business Settings open Users → System users, choose Messora's system user, press Assign assets → WhatsApp accounts and give it full control of the account."
 
 func ownAccountsToAPI(o OwnAccounts) api.PlatformOwnWhatsAppAccounts {
-	out := api.PlatformOwnWhatsAppAccounts{Accounts: []api.PlatformOwnWhatsAppAccount{}, Incomplete: o.Incomplete}
-	if len(o.Accounts) == 0 {
+	out := api.PlatformOwnWhatsAppAccounts{Accounts: []api.PlatformOwnWhatsAppAccount{}, Incomplete: o.Incomplete, BusinessMissing: o.NoBusiness}
+	switch {
+	case len(o.Accounts) > 0:
+	case o.NoBusiness:
+		out.Hint = ptrS(noBusinessHint)
+	default:
 		out.Hint = ptrS(ownAccountsHint)
 	}
 	for _, a := range o.Accounts {

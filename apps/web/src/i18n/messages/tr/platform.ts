@@ -469,6 +469,9 @@ const platform: Messages['platform'] = {
             "App ID ve App secret (App settings → Basic), Embedded Signup yapılandırması (Facebook Login for Business → Configurations) ve Messora işletmesinin bir system user token'ı. Sırlar şifreli saklanır, hiç gösterilmez.",
         appId: 'App ID',
         configurationId: 'Embedded Signup yapılandırma kimliği',
+        businessId: 'İşletme portföyü kimliği',
+        businessIdHint:
+            'Messora’nın Meta işletmesi. Kendi numaralarımız bu işletmenin WhatsApp hesaplarından listelenir.',
         appSecret: 'App secret',
         systemToken: "System user token'ı",
         secretPlaceholder: 'Değiştirmemek için boş bırakın',

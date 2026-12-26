@@ -312,6 +312,26 @@ func (h *Handler) CreateMediaAssetLink(w http.ResponseWriter, r *http.Request, i
 	httpx.JSON(w, r, http.StatusOK, api.MediaAssetLink{Url: u, ExpiresAt: exp})
 }
 
+// ImportTemplateMedia implements api.ServerInterface.
+func (h *Handler) ImportTemplateMedia(w http.ResponseWriter, r *http.Request) {
+	var req api.TemplateMediaImportRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	folder := ""
+	if req.Folder != nil {
+		folder = *req.Folder
+	}
+	m, err := h.svc.ImportTemplateMedia(r.Context(), req.AccountId, folder)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.TemplateMediaImport{Saved: m.Saved, Existing: m.Existing, Failed: m.Failed, Remaining: m.Remaining,
+		StorageFull: m.StorageFull})
+}
+
 // UploadTemplateSampleFromLibrary implements api.ServerInterface.
 func (h *Handler) UploadTemplateSampleFromLibrary(w http.ResponseWriter, r *http.Request) {
 	var req api.UploadTemplateSampleFromLibraryJSONBody

@@ -12,6 +12,20 @@ const library: Messages['library'] = {
     uploadedOne: '"{name}" kütüphaneye eklendi.',
     uploadFailed: '"{name}" yüklenemedi: {message}',
     shareNew: 'Yeni yüklemeleri ekiple paylaş',
+    fromTemplates: {
+        action: 'Şablon görsellerini al',
+        hint: 'Şablonları Meta’dan eşitler ve başlık görsellerini ekibin dosyalarına kaydeder.',
+        choice: 'Görselleri kütüphaneye de kaydet',
+        folder: 'Şablon görselleri',
+        working: 'Şablon görselleri alınıyor…',
+        saved: '{count} şablon görseli kütüphaneye kaydedildi.',
+        nothingNew: 'Şablon görsellerinin hepsi zaten kütüphanede.',
+        none: 'Şablonlarda kaydedilecek görsel yok.',
+        failed: '{count} şablon görseli alınamadı. Şablonları yeniden eşitleyip deneyin.',
+        storageFull:
+            'Depolama alanınız dolu: kalan şablon görselleri kaydedilmedi.',
+        noAccounts: 'Önce bir WhatsApp hesabı bağlayın.',
+    },
     usage: {
         title: 'Depolama',
         library: 'Kütüphane: {count} dosyada {size}',

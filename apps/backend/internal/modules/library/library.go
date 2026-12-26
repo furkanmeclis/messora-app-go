@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -81,6 +82,8 @@ type Service struct {
 	// limits reports a refused upload's storage notification after its
 	// transaction (nil: not reported).
 	limits *notify.Limits
+	// images downloads template headers from Meta's CDN.
+	images *safehttp.Client
 }
 
 // SetLimits installs the plan-limit notification reporter.
@@ -89,7 +92,7 @@ func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 // New returns the library on the private store; send uploads to Meta
 // through msg.
 func New(pool *pgxpool.Pool, stores *storage.Stores, msg *messaging.Service, plans entitlements.Provider, log *slog.Logger) *Service {
-	s := &Service{pool: pool, q: db.New(pool), stores: stores, plans: plans, log: log, now: time.Now}
+	s := &Service{pool: pool, q: db.New(pool), stores: stores, plans: plans, log: log, now: time.Now, images: metaImages()}
 	s.upload = func(ctx context.Context, pn uuid.UUID, a db.MediaAsset) (messaging.UploadedMedia, error) {
 		name, mime, size, rc, err := s.whatsAppFile(ctx, a)
 		if err != nil {

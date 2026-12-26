@@ -479,6 +479,9 @@ const platform: Messages['platform'] = {
             'App ID et App secret (App settings → Basic), la configuration de l’inscription intégrée (Facebook Login for Business → Configurations) et un jeton d’utilisateur système de l’entreprise Messora. Les secrets sont stockés chiffrés et ne sont jamais affichés.',
         appId: 'App ID',
         configurationId: 'ID de configuration de l’inscription intégrée',
+        businessId: 'ID du portefeuille business',
+        businessIdHint:
+            'L’entreprise Meta de Messora. Nos propres numéros sont listés à partir de ses comptes WhatsApp.',
         appSecret: 'App secret',
         systemToken: 'Jeton d’utilisateur système',
         secretPlaceholder: 'Laisser vide pour conserver',

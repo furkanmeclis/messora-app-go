@@ -478,6 +478,9 @@ const platform: Messages['platform'] = {
             'ID y secreto de la aplicación (Configuración de la aplicación → Información básica), la configuración del registro insertado (Inicio de sesión con Facebook para empresas → Configuraciones) y un token de usuario del sistema del negocio de Messora. Los secretos se guardan cifrados y nunca se muestran.',
         appId: 'ID de la aplicación',
         configurationId: 'ID de configuración del registro insertado',
+        businessId: 'ID del portfolio comercial',
+        businessIdHint:
+            'El negocio de Meta de Messora. Nuestros propios números se listan desde sus cuentas de WhatsApp.',
         appSecret: 'Secreto de la aplicación',
         systemToken: 'Token de usuario del sistema',
         secretPlaceholder: 'Déjelo vacío para conservarlo',

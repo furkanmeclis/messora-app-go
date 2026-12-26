@@ -79,6 +79,8 @@ function OwnNumberDialog({
     const id = useId();
     const [accounts, setAccounts] = useState<Account[] | null>(null);
     const [incomplete, setIncomplete] = useState(false);
+    // Messora's business is not in the settings: Meta cannot list its accounts.
+    const [noBusiness, setNoBusiness] = useState(false);
     const [problem, setProblem] = useState<Problem | null>(null);
     const [manual, setManual] = useState('');
     const [choice, setChoice] = useState(''); // waba:phone
@@ -102,6 +104,7 @@ function OwnNumberDialog({
             if (!wabaId) {
                 setAccounts(got);
                 setIncomplete(r.data.incomplete);
+                setNoBusiness(r.data.business_missing);
                 return;
             }
             setAccounts((old) => [
@@ -196,10 +199,18 @@ function OwnNumberDialog({
                         <Alert data-testid="own-number-empty">
                             <CircleAlert />
                             <AlertTitle>
-                                {t('company.whatsapp.own.empty')}
+                                {t(
+                                    noBusiness
+                                        ? 'company.whatsapp.own.noBusiness'
+                                        : 'company.whatsapp.own.empty',
+                                )}
                             </AlertTitle>
                             <AlertDescription>
-                                {t('company.whatsapp.own.emptyHint')}
+                                {t(
+                                    noBusiness
+                                        ? 'company.whatsapp.own.noBusinessHint'
+                                        : 'company.whatsapp.own.emptyHint',
+                                )}
                             </AlertDescription>
                         </Alert>
                     )}

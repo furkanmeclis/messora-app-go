@@ -55,6 +55,7 @@ type tpStored struct {
 	Enabled            bool       `json:"enabled"`
 	AppID              *string    `json:"app_id"`
 	ConfigurationID    *string    `json:"configuration_id"`
+	BusinessID         *string    `json:"business_id,omitempty"`
 	GraphAPIVersion    *string    `json:"graph_api_version"`
 	AppSecretEnc       []byte     `json:"app_secret_enc,omitempty"`
 	SystemUserTokenEnc []byte     `json:"system_user_token_enc,omitempty"`
@@ -76,6 +77,7 @@ type TechProviderConfig struct {
 	Enabled         bool
 	AppID           string
 	ConfigurationID string
+	BusinessID      string // Messora's own business portfolio, whose WhatsApp accounts are listed
 	GraphAPIVersion string // "" = the platform default (META_GRAPH_API_VERSION)
 	AppSecret       string
 	SystemUserToken string
@@ -130,7 +132,7 @@ func (s *Service) openTechProvider(raw []byte) (TechProviderConfig, error) {
 		return TechProviderConfig{}, fmt.Errorf("tech provider settings: %w", err)
 	}
 	c := TechProviderConfig{Enabled: st.Enabled, AppID: deref0(st.AppID), ConfigurationID: deref0(st.ConfigurationID),
-		GraphAPIVersion: deref0(st.GraphAPIVersion), UpdatedAt: st.UpdatedAt,
+		BusinessID: deref0(st.BusinessID), GraphAPIVersion: deref0(st.GraphAPIVersion), UpdatedAt: st.UpdatedAt,
 		CoexistenceEnabled: st.CoexistenceEnabled, CoexistenceRollout: RolloutWorkspaces, CoexistenceWorkspaces: st.CoexistenceWorkspaces,
 		OwnAppEnabled: st.OwnAppEnabled}
 	if st.CoexistenceRollout == RolloutAll {
@@ -215,6 +217,7 @@ func (s *Service) tpClient(c TechProviderConfig) *whatsapp.Client {
 type TechProviderPatch struct {
 	Enabled                        *bool
 	AppID, ConfigurationID         *string
+	BusinessID                     *string // "" removes it
 	GraphAPIVersion                *string // "" = the platform default
 	AppSecret, SystemUserToken     *string // "" removes the system user token
 	RotateVerifyToken, ClearSecret bool
@@ -319,6 +322,9 @@ func (s *Service) UpdateTechProvider(ctx context.Context, w Execer, p TechProvid
 		return TechProviderConfig{}, nil, err
 	}
 	if err := set("configuration_id", &st.ConfigurationID, p.ConfigurationID, digits, "The Embedded Signup configuration ID must be numeric."); err != nil {
+		return TechProviderConfig{}, nil, err
+	}
+	if err := set("business_id", &st.BusinessID, p.BusinessID, digits, "The business portfolio ID must be numeric."); err != nil {
 		return TechProviderConfig{}, nil, err
 	}
 	if err := set("graph_api_version", &st.GraphAPIVersion, p.GraphAPIVersion, graphVersion, "The Graph API version looks like v26.0."); err != nil {

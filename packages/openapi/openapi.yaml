@@ -4736,6 +4736,31 @@ paths:
               schema: { $ref: "#/components/schemas/MediaAssetLinkResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /library/template-media:
+    post:
+      operationId: importTemplateMedia
+      tags: [library]
+      summary: Save the templates' images to the library
+      description: >-
+        Copies the header images (and carousel card images) of the synced
+        templates to the team's files, each content once, and records the
+        templates that use them. Sync first: Meta's image addresses expire.
+        A request works for about 20 seconds; ask again while `remaining` is
+        not 0.
+      security: [{ session: [channels.manage, library.upload] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateMediaImportRequest" }
+      responses:
+        "200":
+          description: What was saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateMediaImportResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /templates/samples/library:
     post:
       operationId: uploadTemplateSampleFromLibrary
@@ -22492,10 +22517,11 @@ components:
 
     PlatformOwnWhatsAppAccounts:
       type: object
-      required: [accounts, incomplete, hint]
+      required: [accounts, incomplete, business_missing, hint]
       properties:
         accounts: { type: array, items: { $ref: "#/components/schemas/PlatformOwnWhatsAppAccount" } }
         incomplete: { type: boolean, description: "Meta refused one of the lists, so an account may be missing." }
+        business_missing: { type: boolean, description: "Messora's business portfolio is not known, so its accounts are not listed (Tech Provider settings, business_id)." }
         hint:
           type: [string, "null"]
           description: >-
@@ -22605,7 +22631,7 @@ components:
 
     PlatformTechProvider:
       type: object
-      required: [enabled, ready, app_id, configuration_id, graph_api_version, default_graph_api_version, app_secret_configured,
+      required: [enabled, ready, app_id, configuration_id, business_id, graph_api_version, default_graph_api_version, app_secret_configured,
         system_user_token_configured, verify_token, callback_url, scopes, unrouted_entries, last_unrouted_waba_id,
         coexistence_enabled, coexistence_rollout, coexistence_workspaces, own_app_enabled, updated_at]
       properties:
@@ -22627,6 +22653,7 @@ components:
         ready: { type: boolean, description: "App ID, App secret, configuration ID and verify token are set." }
         app_id: { type: [string, "null"] }
         configuration_id: { type: [string, "null"] }
+        business_id: { type: [string, "null"], description: "Messora's own business portfolio, whose WhatsApp accounts are listed." }
         graph_api_version: { type: [string, "null"], description: Null uses the platform default. }
         default_graph_api_version: { type: string }
         app_secret_configured: { type: boolean }
@@ -22648,6 +22675,7 @@ components:
         enabled: { type: boolean }
         app_id: { type: string, maxLength: 32, description: Empty removes it. }
         configuration_id: { type: string, maxLength: 32 }
+        business_id: { type: string, maxLength: 32, description: Empty removes it. }
         graph_api_version: { type: string, maxLength: 10, description: Like v26.0; empty uses the platform default. }
         app_secret: { type: string, minLength: 16, maxLength: 256, writeOnly: true }
         system_user_token: { type: string, maxLength: 1024, writeOnly: true, description: Empty removes it. }
@@ -24164,6 +24192,25 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/LibrarySettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TemplateMediaImportRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        account_id: { type: string, format: uuid, description: Only this WhatsApp account's templates; all when missing. }
+        folder: { type: string, maxLength: 120, description: The folder of new files; a file the library already has stays where it is. }
+    TemplateMediaImport:
+      type: object
+      required: [saved, existing, failed, remaining, storage_full]
+      properties:
+        saved: { type: integer, description: New files. }
+        existing: { type: integer, description: Images the library already had. }
+        failed: { type: integer, description: Images that could not be downloaded or stored. }
+        remaining: { type: integer, description: Templates not reached yet; ask again. }
+        storage_full: { type: boolean, description: The plan's storage limit stopped the import. }
+    TemplateMediaImportResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TemplateMediaImport" }, meta: { $ref: "#/components/schemas/Meta" } }
     MediaFolder:
       type: object
       required: [path, files, can_edit]

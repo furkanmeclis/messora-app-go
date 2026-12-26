@@ -101,6 +101,9 @@ const company: Messages['company'] = {
             empty: 'Sistem kullanıcısı hiçbir WhatsApp hesabına erişemiyor',
             emptyHint:
                 'Meta Business Ayarları → Kullanıcılar → Sistem kullanıcıları bölümünde Messora’nın sistem kullanıcısını seçin, “Varlık ata” ile WhatsApp hesabını tam denetimle atayın, sonra yeniden deneyin.',
+            noBusiness: 'İşletme kimliği girilmemiş',
+            noBusinessHint:
+                'Meta, hesapları ancak işletme kimliğiyle listeler. Kimliği Meta Tech Provider ayarlarına yazın ya da WhatsApp Business hesabını aşağıda kimliğiyle bulun.',
             incomplete:
                 'Meta listelerden birini vermedi; aradığınız hesap yoksa kimliğini yazın.',
             manual: 'Listede yok mu? WhatsApp Business hesabı kimliği',

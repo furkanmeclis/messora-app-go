@@ -151,7 +151,7 @@ ON CONFLICT (asset_id, ref_kind, ref_id) DO UPDATE SET label = EXCLUDED.label, u
 -- has not finished, an active automation, an offer that has not expired.
 -- A template keeps its own copy at Meta (never live).
 SELECT u.ref_kind, u.ref_id, u.used_at,
-       coalesce(c.name, au.name, o.title, u.label)::text AS label,
+       coalesce(c.name, au.name, o.title, mt.name, u.label)::text AS label,
        coalesce(c.status, CASE WHEN au.active THEN 'active' WHEN au.id IS NOT NULL THEN 'inactive' END, o.status, '')::text AS status,
        -- coalesce: a template use (no campaign, no offer) makes the IN
        -- checks NULL, and NULL OR false is NULL.
@@ -162,10 +162,20 @@ FROM media_asset_uses u
 LEFT JOIN campaigns c ON u.ref_kind = 'campaign' AND c.id = u.ref_id
 LEFT JOIN automations au ON u.ref_kind = 'automation' AND au.id = u.ref_id
 LEFT JOIN offers o ON u.ref_kind = 'offer' AND o.id = u.ref_id
+LEFT JOIN message_templates mt ON u.ref_kind = 'template' AND mt.id = u.ref_id
 WHERE u.asset_id = @asset_id
-  AND (u.ref_kind = 'template' OR c.id IS NOT NULL OR au.id IS NOT NULL OR o.id IS NOT NULL)
+  AND (mt.id IS NOT NULL OR c.id IS NOT NULL OR au.id IS NOT NULL OR o.id IS NOT NULL)
 ORDER BY u.used_at DESC
 LIMIT 100;
+
+-- name: TemplatesForMedia :many
+-- The synced templates with a header (or cards), those without a saved
+-- image first.
+SELECT t.id, t.name, t.language, t.components,
+       EXISTS (SELECT 1 FROM media_asset_uses u WHERE u.ref_kind = 'template' AND u.ref_id = t.id) AS linked
+FROM message_templates t
+WHERE (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_id)) AND t.components::text LIKE '%header_handle%'
+ORDER BY linked, t.name, t.language;
 
 -- ── Meta media ids ───────────────────────────────────────────────────────────
 

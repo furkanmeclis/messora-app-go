@@ -76,7 +76,10 @@ export default async function TemplatesPage({
                 actions={
                     <div className="flex flex-wrap gap-2">
                         {can(me, 'channels.manage') && accounts && (
-                            <SyncTemplatesButton accounts={accounts} />
+                            <SyncTemplatesButton
+                                accounts={accounts}
+                                canSaveMedia={can(me, 'library.upload')}
+                            />
                         )}
                         {manage && accounts && accounts.length > 0 && (
                             <NewTemplateButton />

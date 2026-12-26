@@ -75,6 +75,11 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import {
+    SaveTemplateMediaChoice,
+    useSaveTemplateMedia,
+    useTemplateMediaImport,
+} from '../library/template-media';
 import { syncAccountAction } from '../settings/phone-numbers/actions';
 import { STATUS_TONE, TEMPLATE_STATUS_ICON } from '@/lib/status-icons';
 import type { Schemas, Template } from '@/lib/types';
@@ -747,12 +752,21 @@ function TemplateDetails({
 }
 
 /** Pulls templates (and numbers) from Meta for every account. */
-export function SyncTemplatesButton({ accounts }: { accounts: Option[] }) {
+export function SyncTemplatesButton({
+    accounts,
+    canSaveMedia,
+}: {
+    accounts: Option[];
+    /** May also save the templates' images to the library. */
+    canSaveMedia: boolean;
+}) {
     const t = useT();
     const router = useRouter();
     const { guard } = useReauth();
     const [pending, start] = useTransition();
-    return (
+    const [saveMedia] = useSaveTemplateMedia();
+    const importMedia = useTemplateMediaImport();
+    const button = (
         <Button
             variant="outline"
             shortcut="s"
@@ -760,6 +774,7 @@ export function SyncTemplatesButton({ accounts }: { accounts: Option[] }) {
             onClick={() =>
                 start(async () => {
                     let templates = 0;
+                    const synced: string[] = [];
                     for (const a of accounts) {
                         const r = await guard(() => syncAccountAction(a.id));
                         if (!r.ok) {
@@ -767,8 +782,12 @@ export function SyncTemplatesButton({ accounts }: { accounts: Option[] }) {
                             continue;
                         }
                         templates += r.data.templates;
+                        synced.push(a.id);
                     }
                     toast.success(t('templates.synced', { count: templates }));
+                    if (canSaveMedia && saveMedia && synced.length > 0) {
+                        await importMedia(synced);
+                    }
                     router.refresh();
                 })
             }
@@ -776,6 +795,13 @@ export function SyncTemplatesButton({ accounts }: { accounts: Option[] }) {
             {pending ? <Spinner /> : <RefreshCw />}{' '}
             {t('templates.syncFromMeta')}
         </Button>
+    );
+    if (!canSaveMedia || accounts.length === 0) return button;
+    return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <SaveTemplateMediaChoice disabled={pending} />
+            {button}
+        </div>
     );
 }
 

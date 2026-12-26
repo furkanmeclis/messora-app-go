@@ -11,7 +11,6 @@ const base: CspInput = {
     turnstile: '',
     paytr: '',
     remoteImages: false,
-    adImages: false,
     framedBySelf: false,
     assetOrigin: '',
 };
@@ -33,7 +32,7 @@ test('without a CDN the policy keeps files to the own origin', () => {
             "default-src 'self'",
             "script-src 'self' 'nonce-abc' 'strict-dynamic'",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob: https://*.messora.tech",
+            "img-src 'self' data: blob: https://*.whatsapp.net https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.messora.tech",
             "media-src 'self' blob:",
             "font-src 'self'",
             "connect-src 'self' wss://app.messora.tech",
@@ -53,7 +52,7 @@ test('the CDN origin is allowed for images and media only', () => {
     );
     assert.equal(
         d.get('img-src'),
-        "'self' data: blob: https://*.messora.tech https://cdn.messora.tech",
+        "'self' data: blob: https://*.whatsapp.net https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.messora.tech https://cdn.messora.tech",
     );
     assert.equal(d.get('media-src'), "'self' blob: https://cdn.messora.tech");
     // Nothing reads the files' bytes from the CDN: no connect-src entry.
@@ -139,10 +138,9 @@ test('unusable PUBLIC_ASSET_BASE_URL values are rejected', () => {
     }
 });
 
-test('contact pages load ad thumbnails from Meta hosts only', () => {
-    const d = directives(panelCsp({ ...base, adImages: true }));
+test('every page loads Meta images, and no other remote ones', () => {
     assert.equal(
-        d.get('img-src'),
-        "'self' data: blob: https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.messora.tech",
+        directives(panelCsp(base)).get('img-src'),
+        "'self' data: blob: https://*.whatsapp.net https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.messora.tech",
     );
 });

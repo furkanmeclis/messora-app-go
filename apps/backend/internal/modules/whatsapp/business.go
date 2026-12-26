@@ -45,6 +45,12 @@ func (c *Client) OwnedAccounts(ctx context.Context, businessID, token string) ([
 	return c.listAll(ctx, url.PathEscape(businessID)+"/owned_whatsapp_business_accounts", token)
 }
 
+// ClientAccounts lists the WhatsApp Business Accounts other businesses
+// share with a business portfolio.
+func (c *Client) ClientAccounts(ctx context.Context, businessID, token string) ([]BusinessAccount, error) {
+	return c.listAll(ctx, url.PathEscape(businessID)+"/client_whatsapp_business_accounts", token)
+}
+
 // AssignedAccounts lists the WhatsApp Business Accounts assigned to the
 // (system) user of token.
 func (c *Client) AssignedAccounts(ctx context.Context, token string) ([]BusinessAccount, error) {
@@ -59,16 +65,6 @@ func (c *Client) Businesses(ctx context.Context, token string) ([]string, error)
 		ids[i] = b.ID
 	}
 	return ids, err
-}
-
-// AppOwnerBusiness is the id of the portfolio that owns a Meta app (""
-// when Meta names none).
-func (c *Client) AppOwnerBusiness(ctx context.Context, appID, token string) (string, error) {
-	var out struct {
-		Owner BusinessAccount `json:"owner_business"`
-	}
-	_, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(appID), url.Values{"fields": {"owner_business"}}), token, nil, "", &out)
-	return out.Owner.ID, err
 }
 
 // GetBusinessAccount reads one WhatsApp Business Account.

@@ -60,7 +60,7 @@ Messora'nın kendi işletmesinde: Business Settings → System users → **Add**
 Messora'nın Meta uygulamasının sahibi olan işletme portföyündeki bir numarayı Meta penceresi kabul etmez ("app already installed"). Böyle bir numarayı firmaya platform yöneticisi, system user token'ıyla bağlar:
 
 1. **Meta'da:** Business Settings → Users → System users → Messora'nın sistem kullanıcısı → **Assign assets** → **WhatsApp accounts** → hesabı seçin, tam denetim (**Full control**) verin.
-2. **Yönetici panelinde:** Firmalar → firma → WhatsApp → **İşletmemizin numarasını bağla**. Hesabı ve numarayı seçin. Hesap listede yoksa (Employee sistem kullanıcısında listeler boş gelebilir) WABA kimliğini yazıp **Bul** deyin.
+2. **Yönetici panelinde:** Firmalar → firma → WhatsApp → **İşletmemizin numarasını bağla**. Hesabı ve numarayı seçin. Liste, ayarlardaki **İşletme portföyü kimliği** ile dolar (6. adım): Meta, uygulamanın sahibi olan işletmeyi söylemez ve bazı sistem kullanıcılarına işletme listesini boş verir. Hesap yine de listede yoksa WABA kimliğini yazıp **Bul** deyin.
 3. Numara telefondaki WhatsApp Business uygulamasındaysa ya da Messora dışında bağlıysa panel uyarır ve onay ister; onaysız kayıt yapılmaz. Numaranın bilinmeyen bir iki adımlı doğrulama PIN'i varsa kayıt adımı hata verir; PIN'i yazıp yeniden deneyin.
 
 Bilinmesi gerekenler:
@@ -72,7 +72,7 @@ Bilinmesi gerekenler:
 
 ## 6. Messora'ya girme ve açma
 
-**Yönetici paneli:** admin.<domain> → Katalog → **Meta Tech Provider**. App ID, configuration ID, App secret ve system user token'ı girip **Kaydet** (sırlar bir daha gösterilmez; boş bırakılan sır değişmez). Callback URL ile doğrulama belirtecini kopyalayıp Meta'ya girin (4. adım), **Test et** ile kontrol edin, sonra anahtarı açın. Her değişiklik platform denetim kaydına yazılır.
+**Yönetici paneli:** admin.<domain> → Katalog → **Meta Tech Provider**. App ID, configuration ID, işletme portföyü kimliği (Meta Business Settings → Business info), App secret ve system user token'ı girip **Kaydet** (sırlar bir daha gösterilmez; boş bırakılan sır değişmez). Callback URL ile doğrulama belirtecini kopyalayıp Meta'ya girin (4. adım), **Test et** ile kontrol edin, sonra anahtarı açın. Her değişiklik platform denetim kaydına yazılır.
 
 **Komut satırı** (aynı ayarlar; panele erişim yoksa): komut `messora migrate` gibi veritabanı sahibi olarak yazar, denetim kaydı yerine loglar. Sırlar ortamdan okunur, komut satırına yazılmaz:
 
@@ -83,6 +83,7 @@ docker compose exec -T \
   -e MESSORA_TP_SYSTEM_USER_TOKEN='<system user token>' \
   messora-api messora tech-provider set \
   -app-id <App ID> -configuration-id <Configuration ID>
+# İsteğe bağlı: -business-id <işletme portföyü kimliği> (kendi hesaplarımızı listeler)
 # İsteğe bağlı: -graph-api-version v26.0 (boş: META_GRAPH_API_VERSION)
 
 # Callback URL ve verify token'ı görün; Meta'ya girin (4. adım):

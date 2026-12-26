@@ -70,6 +70,11 @@ import {
     updateAccountAction,
 } from './actions';
 import {
+    SaveTemplateMediaChoice,
+    useSaveTemplateMedia,
+    useTemplateMediaImport,
+} from '../../library/template-media';
+import {
     AccountProblem,
     MetaProblem,
     SystemUserGuide,
@@ -280,11 +285,14 @@ export function AccountList({
     accounts,
     numbers,
     manage,
+    canSaveMedia,
     ownApp,
 }: {
     accounts: WhatsAppAccount[];
     numbers: PhoneNumber[];
     manage: boolean;
+    /** May also save the templates' images to the library. */
+    canSaveMedia: boolean;
     /** The platform allows Meta apps of the company's own. */
     ownApp: boolean;
 }) {
@@ -317,6 +325,7 @@ export function AccountList({
                         (n) => n.account_id === a.id && n.coexistence,
                     )}
                     manage={manage}
+                    canSaveMedia={canSaveMedia}
                     ownApp={ownApp}
                 />
             ))}
@@ -328,12 +337,15 @@ function AccountRow({
     account: a,
     coexistence,
     manage,
+    canSaveMedia,
     ownApp,
 }: {
     account: WhatsAppAccount;
     /** Its number is also used in the WhatsApp Business app. */
     coexistence: boolean;
     manage: boolean;
+    /** May also save the templates' images to the library. */
+    canSaveMedia: boolean;
     ownApp: boolean;
 }) {
     const t = useT();
@@ -341,6 +353,8 @@ function AccountRow({
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
     const [syncResult, setSyncResult] = useState<string | null>(null);
+    const [saveMedia] = useSaveTemplateMedia();
+    const importMedia = useTemplateMediaImport();
     // Tokens and app secrets exist only with a Meta app of the company's own.
     const credentials = ownApp && a.connection_method !== 'tech_provider';
 
@@ -354,6 +368,7 @@ function AccountRow({
                 });
                 setSyncResult(text);
                 toast.success(text);
+                if (canSaveMedia && saveMedia) await importMedia([a.id]);
             } else {
                 setSyncResult(null);
                 void notify(r);
@@ -405,7 +420,10 @@ function AccountRow({
                     </dl>
                 </div>
                 {manage && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canSaveMedia && a.status !== 'disabled' && (
+                            <SaveTemplateMediaChoice disabled={pending} />
+                        )}
                         <Button
                             size="sm"
                             variant="outline"

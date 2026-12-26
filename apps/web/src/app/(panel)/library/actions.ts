@@ -11,6 +11,7 @@ import type {
     MediaFolder,
     MediaLibrarySummary,
     Schemas,
+    WhatsAppAccount,
 } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -277,4 +278,41 @@ export async function templateSampleFromLibraryAction(
                 )
             ).data,
     );
+}
+
+/** The connected WhatsApp accounts whose templates can be read from Meta. */
+export async function templateAccountsAction(): Promise<
+    ActionResult<{ id: string; name: string }[]>
+> {
+    return runAction(async () =>
+        (await api<WhatsAppAccount[]>('/channels/accounts')).data
+            .filter((a) => a.status !== 'disabled')
+            .map((a) => ({ id: a.id, name: a.name })),
+    );
+}
+
+/** Copies the images of an account's synced templates to the team's files. */
+export async function importTemplateMediaAction(
+    accountId: string,
+): Promise<ActionResult<Schemas['TemplateMediaImport']>> {
+    if (!UUID.test(accountId)) throw new Error('invalid id');
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['TemplateMediaImport']>(
+                    '/library/template-media',
+                    {
+                        method: 'POST',
+                        body: {
+                            account_id: accountId,
+                            folder: t('library.fromTemplates.folder'),
+                        },
+                        timeoutMs: 60_000,
+                    },
+                )
+            ).data,
+    );
+    revalidatePath('/library');
+    return res;
 }
