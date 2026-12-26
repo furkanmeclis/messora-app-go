@@ -1906,6 +1906,8 @@ type MetaOnboarding struct {
 	SyncFailedAt            pgtype.Timestamptz
 	LeftAppConfirmedAt      pgtype.Timestamptz
 	LeftAppConfirmedBy      pgtype.UUID
+	PlatformManaged         bool
+	TakeoverConfirmedAt     pgtype.Timestamptz
 }
 
 type MetaRate struct {
@@ -3657,6 +3659,7 @@ type WhatsappAccount struct {
 	TokenErrorAt             pgtype.Timestamptz
 	TokenProbeAt             pgtype.Timestamptz
 	LastErrorCode            *int64
+	PlatformManaged          bool
 }
 
 type WhatsappAccountEvent struct {

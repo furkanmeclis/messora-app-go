@@ -240,7 +240,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
 	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if rep.token != token {
+		if rep.token != token && !acc.PlatformManaged {
 			sealed, err := s.sealer.Seal([]byte(rep.token), tokenAD(id))
 			if err != nil {
 				return err
@@ -276,7 +276,9 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 	}
 	var errs []error
 	for _, a := range accs {
-		if a.Status == StatusDisconnected || justReconnected(a) {
+		// The next system user token brings a managed one back.
+		waits := a.PlatformManaged && deref(a.DisconnectReason) == ReasonTokenLost
+		if a.Status == StatusDisconnected && !waits || justReconnected(a) {
 			continue
 		}
 		if _, err := s.CheckToken(ctx, a.ID); err != nil {

@@ -21,6 +21,9 @@ const channels = {
             reconnect: 'Reconnect',
             reconnectHint:
                 'Choose the same WhatsApp Business account and number in Meta’s window. Waiting replies are sent and paused campaigns go on where they stopped.',
+            reconnectManaged: 'Connect again',
+            reconnectManagedHint:
+                'Messora connected this number for you, so Meta’s window does not open. Waiting replies are sent and paused campaigns go on where they stopped.',
             reconnectOwnHint:
                 'Enter a new access token. Waiting replies are sent and paused campaigns go on where they stopped.',
             since: 'Nothing has been sent since {when}. Inbox replies are waiting and campaigns are paused.',
@@ -571,6 +574,12 @@ const channels = {
                     'This number is used in the WhatsApp Business app on a phone. Nothing was changed. Connect again with “On the phone and in Messora” above.',
                 coexistence_disabled:
                     'New numbers that stay on the phone cannot be connected in this workspace yet. In Meta’s window, choose the number you had connected before.',
+                system_token_invalid:
+                    'Messora’s access to Meta does not work right now. Write to our support team.',
+                system_token_no_access:
+                    'Messora has no access to this WhatsApp Business account. Write to our support team.',
+                takeover_unconfirmed:
+                    'The number is in the WhatsApp Business app on a phone and was left alone. If it should leave the app, write to our support team.',
                 left_app_unconfirmed:
                     'This number was connected together with the app on the phone before, and Meta does not say whether it still is there. If it is no longer used there, confirm it and retry.',
                 number_check_failed:

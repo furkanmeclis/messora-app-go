@@ -91,6 +91,38 @@ const company: Messages['company'] = {
         idle: 'Todavía sin entregas',
     },
     whatsapp: {
+        own: {
+            action: 'Conectar un número de nuestra empresa',
+            title: 'Conectar un número de nuestra empresa',
+            description:
+                'Para números del mismo portafolio comercial que la aplicación de Meta de Messora. La ventana de Meta los rechaza; aquí se conectan con el acceso del usuario del sistema.',
+            loading: 'Leyendo las cuentas de WhatsApp desde Meta…',
+            choose: 'Número',
+            empty: 'El usuario del sistema no accede a ninguna cuenta de WhatsApp',
+            emptyHint:
+                'En Configuración del negocio de Meta → Usuarios → Usuarios del sistema, elija el usuario del sistema de Messora, asígnele la cuenta de WhatsApp con control total en «Asignar activos» y vuelva a intentarlo.',
+            incomplete:
+                'Meta rechazó una de las listas; si falta la cuenta, escriba su ID.',
+            manual: '¿No está en la lista? ID de la cuenta de WhatsApp Business',
+            find: 'Buscar',
+            noNumbers: 'Esta cuenta no tiene números.',
+            connected: 'Conectado a esta empresa',
+            elsewhere: 'En {name}',
+            inApp: 'En la aplicación WhatsApp Business',
+            outside: 'Conectado fuera de Messora',
+            whole: 'Todos los números de la cuenta aparecen en el panel de esta empresa. El número elegido se registra en Meta si aún no lo está.',
+            warnInApp:
+                'Este número se usa en la aplicación WhatsApp Business de un teléfono. Al conectarlo, sale de la aplicación y deja de funcionar en ella.',
+            warnOutside:
+                'Este número está conectado fuera de Messora. Ese proveedor podría dejar de recibir o enviar sus mensajes.',
+            confirm: 'Entendido, que el número pase a Messora.',
+            pin: 'PIN de verificación en dos pasos del número',
+            connect: 'Conectar',
+            done: 'El número está conectado',
+            donePin:
+                'Messora asignó al número este PIN de verificación en dos pasos. Solo se muestra ahora; guárdelo en un lugar seguro:',
+            failed: 'La conexión no se completó',
+        },
         empty: 'Ninguna cuenta de WhatsApp conectada',
         emptyHint:
             'La cuenta y sus números aparecen aquí cuando la empresa conecta una.',

@@ -256,6 +256,29 @@ const errors: Messages['errors'] = {
         'Ce compte est déjà en cours de connexion ; patientez un instant.',
     ONBOARDING_FINISHED:
         'Cette connexion est terminée ; démarrez-en une nouvelle.',
+    TECH_PROVIDER_OFF:
+        'Terminez d’abord les paramètres Tech Provider et activez-les.',
+    SYSTEM_TOKEN_MISSING:
+        'Aucun jeton d’utilisateur système n’est enregistré dans les paramètres Tech Provider.',
+    SYSTEM_TOKEN_INVALID:
+        'Meta n’accepte pas le jeton de l’utilisateur système : il est invalide, appartient à une autre application ou il lui manque whatsapp_business_management ou whatsapp_business_messaging.',
+    SYSTEM_TOKEN_IN_USE:
+        'Des comptes WhatsApp connectés utilisent ce jeton. Remplacez-le par un autre ou déconnectez d’abord ces comptes.',
+    WABA_NOT_REACHABLE:
+        'L’utilisateur système n’a pas accès à ce compte WhatsApp. Attribuez-le-lui dans les paramètres Meta Business.',
+    PHONE_NOT_IN_WABA: 'Ce numéro n’appartient pas au compte WhatsApp choisi.',
+    WABA_IN_USE:
+        'Ce compte WhatsApp est connecté à un autre espace de travail.',
+    NUMBER_IN_USE:
+        'Un numéro de ce compte est connecté à un autre espace de travail.',
+    WABA_CONNECTED_OWN_APP:
+        'Ce compte WhatsApp est connecté avec l’application Meta de l’entreprise ; désactivez d’abord ce compte.',
+    NUMBER_ALREADY_CONNECTED: 'Ce numéro est déjà connecté à cette entreprise.',
+    TAKEOVER_CONFIRMATION_REQUIRED:
+        'Le numéro est utilisé ailleurs. Confirmez qu’il passe chez Messora.',
+    NUMBER_MANAGED_BY_MESSORA:
+        'Messora a connecté ce numéro pour vous ; la fenêtre de Meta est inutile.',
+    NOT_MANAGED_BY_MESSORA: 'Reconnectez ce compte avec Meta.',
     MANAGED_BY_MESSORA:
         'Ce compte est connecté via l’application Meta de Messora ; Messora gère ses identifiants.',
     TECH_PROVIDER_DISCONNECTED:

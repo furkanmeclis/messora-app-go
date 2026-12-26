@@ -24,6 +24,9 @@ const channels: Messages['channels'] = {
             reconnect: 'Reconnecter',
             reconnectHint:
                 'Choisissez le même compte WhatsApp Business et le même numéro dans la fenêtre de Meta. Les réponses en attente sont envoyées et les campagnes en pause reprennent là où elles se sont arrêtées.',
+            reconnectManaged: 'Reconnecter',
+            reconnectManagedHint:
+                'Messora a connecté ce numéro pour vous ; la fenêtre de Meta ne s’ouvre pas. Les réponses en attente sont envoyées et les campagnes en pause reprennent là où elles se sont arrêtées.',
             reconnectOwnHint:
                 'Saisissez un nouveau jeton d’accès. Les réponses en attente sont envoyées et les campagnes en pause reprennent là où elles se sont arrêtées.',
             since: 'Rien n’est envoyé depuis le {when}. Les réponses de la boîte de réception attendent et les campagnes sont en pause.',
@@ -590,6 +593,12 @@ const channels: Messages['channels'] = {
                     'Ce numéro est utilisé dans l’application WhatsApp Business d’un téléphone. Rien n’a été modifié. Reconnectez-le avec « Sur le téléphone et dans Messora » ci-dessus.',
                 coexistence_disabled:
                     'Les nouveaux numéros qui restent sur le téléphone ne peuvent pas encore être connectés dans cet espace de travail. Dans la fenêtre de Meta, choisissez le numéro déjà connecté auparavant.',
+                system_token_invalid:
+                    'L’accès de Messora à Meta ne fonctionne pas pour le moment. Écrivez à notre équipe d’assistance.',
+                system_token_no_access:
+                    'Messora n’a pas accès à ce compte WhatsApp Business. Écrivez à notre équipe d’assistance.',
+                takeover_unconfirmed:
+                    'Le numéro est dans l’application WhatsApp Business d’un téléphone et n’a pas été touché. S’il doit quitter l’application, écrivez à notre équipe d’assistance.',
                 left_app_unconfirmed:
                     'Ce numéro était connecté avec l’application du téléphone et Meta n’indique pas s’il y est encore. S’il n’y est plus utilisé, confirmez-le et réessayez.',
                 number_check_failed:

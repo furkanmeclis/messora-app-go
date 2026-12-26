@@ -74,6 +74,12 @@ type OnboardingInput struct {
 	// person confirmed that the company may hand over its contacts and
 	// chats (KVKKConfirmed).
 	Coexistence, KVKKConfirmed bool
+	// PlatformManaged: a number of Messora's own business portfolio, which
+	// Meta's popup refuses. No code; every step uses the system user token
+	// (own_number.go). Only the server sets it, never what a company posts.
+	// TakeoverConfirmed: the platform admin confirmed that the number
+	// leaves the WhatsApp Business app or its present provider.
+	PlatformManaged, TakeoverConfirmed bool
 }
 
 // Onboarding is an Embedded Signup with what the panel may show.
@@ -146,7 +152,7 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	in.Code, in.WABAID, in.PhoneNumberID = strings.TrimSpace(in.Code), strings.TrimSpace(in.WABAID), strings.TrimSpace(in.PhoneNumberID)
 	in.BusinessID, in.Name, in.PIN = strings.TrimSpace(in.BusinessID), strings.TrimSpace(in.Name), strings.TrimSpace(in.PIN)
 	switch {
-	case in.Code == "" || len(in.Code) > 2048:
+	case in.Code == "" && !in.PlatformManaged || len(in.Code) > 2048:
 		return Onboarding{}, apperr.Validation("code", "The code from Meta's popup is missing.")
 	case !digits.MatchString(in.WABAID):
 		return Onboarding{}, apperr.Validation("waba_id", "WhatsApp Business Account ID must be numeric.")
@@ -180,7 +186,7 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 			// new onboarding takes its place. It is not cancelled like
 			// another one: Meta takes its syncs once.
 			replaces = &open
-		case open.Coexistence != in.Coexistence || open.PhoneNumberID != in.PhoneNumberID:
+		case open.Coexistence != in.Coexistence || open.PhoneNumberID != in.PhoneNumberID || open.PlatformManaged != in.PlatformManaged:
 			// Another number of the same WABA: the unfinished one ends. If
 			// it had replaced a coexistence one, the data of that one still
 			// arrives, through this WABA's subscription, route and account:
@@ -197,7 +203,7 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 				}
 			}
 		default:
-			return s.RetryOnboarding(ctx, open.ID, RetryInput{Code: in.Code, PIN: in.PIN}, actor)
+			return s.RetryOnboarding(ctx, open.ID, RetryInput{Code: in.Code, PIN: in.PIN, TakeoverConfirmed: in.TakeoverConfirmed}, actor)
 		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return Onboarding{}, err
@@ -239,7 +245,8 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 		}
 		p := db.InsertMetaOnboardingParams{ID: id, WabaID: in.WABAID, PhoneNumberID: in.PhoneNumberID,
 			BusinessID: nonEmpty(in.BusinessID), Name: in.Name, PinEnc: pin, PinGenerated: generated, CreatedBy: actor,
-			Coexistence: in.Coexistence, ReconnectAccountID: in.ReconnectAccountID}
+			Coexistence: in.Coexistence, ReconnectAccountID: in.ReconnectAccountID,
+			PlatformManaged: in.PlatformManaged, TakeoverConfirmed: in.TakeoverConfirmed}
 		changes := map[string]any{"waba_id": in.WABAID, "phone_number_id": in.PhoneNumberID, "pin_generated": generated}
 		if replaces != nil {
 			p.AccountID, changes["replaces"] = replaces.AccountID, replaces.ID.String()
@@ -248,6 +255,9 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 			} else if err != nil {
 				return err
 			}
+		}
+		if in.PlatformManaged {
+			changes["platform_managed"], changes["takeover_confirmed"] = true, in.TakeoverConfirmed
 		}
 		if in.Coexistence {
 			p.KvkkConfirmedBy = actor
@@ -277,6 +287,8 @@ type RetryInput struct {
 	// onboarding. LeftAppConfirmed: the number is no longer used in the
 	// WhatsApp Business app.
 	KVKKConfirmed, LeftAppConfirmed bool
+	// TakeoverConfirmed is OnboardingInput's.
+	TakeoverConfirmed bool
 }
 
 // RetryOnboarding resumes a failed onboarding at its failed step. A new
@@ -298,7 +310,11 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, in RetryInp
 	}
 	// With the coexistence switch off, what has not reached the number's
 	// syncs stops here; the rest is finished.
-	if cur, err := s.q.GetMetaOnboarding(ctx, id); err == nil && cur.Coexistence {
+	cur, err := s.q.GetMetaOnboarding(ctx, id)
+	if err == nil && cur.PlatformManaged && code != "" {
+		return Onboarding{}, errManagedByMessora()
+	}
+	if err == nil && cur.Coexistence {
 		if code != "" && (cur.Status == OnboardingFailed || cur.Status == OnboardingRunning) {
 			return s.StartOnboarding(ctx, OnboardingInput{Code: code, WABAID: cur.WabaID, BusinessID: deref(cur.BusinessID), Name: cur.Name,
 				PhoneNumberID: cur.PhoneNumberID, ReconnectAccountID: cur.ReconnectAccountID, Coexistence: true, KVKKConfirmed: in.KVKKConfirmed}, actor)
@@ -326,7 +342,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, in RetryInp
 	if err != nil {
 		return Onboarding{}, err
 	}
-	p := db.SetMetaOnboardingInputParams{ID: id, ResetToken: code != ""}
+	p := db.SetMetaOnboardingInputParams{ID: id, ResetToken: code != "", TakeoverConfirmed: in.TakeoverConfirmed && row.PlatformManaged}
 	if pin != "" {
 		if p.PinEnc, err = s.sealer.Seal([]byte(pin), onboardingPinAD(id)); err != nil {
 			return Onboarding{}, err
@@ -335,7 +351,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, in RetryInp
 	if in.LeftAppConfirmed {
 		p.LeftAppConfirmedBy = actor
 	}
-	if p.ResetToken || p.PinEnc != nil || p.LeftAppConfirmedBy != nil {
+	if p.ResetToken || p.PinEnc != nil || p.LeftAppConfirmedBy != nil || p.TakeoverConfirmed {
 		if row, err = s.q.SetMetaOnboardingInput(ctx, p); err != nil {
 			return Onboarding{}, err
 		}
@@ -377,12 +393,12 @@ func (s *Service) CancelOnboarding(ctx context.Context, id uuid.UUID) (Onboardin
 	}
 	if !live && cur.AccountID != nil {
 		holder := cur
-		if len(cur.BusinessTokenEnc) == 0 { // it stopped before it had one
+		if len(cur.BusinessTokenEnc) == 0 && !cur.PlatformManaged { // it stopped before it had one
 			if prev, err := s.q.GetReplacedOnboarding(ctx, cur.WabaID); err == nil {
 				holder = prev
 			}
 		}
-		if tok, err := s.onboardingToken(holder); err == nil && tok != "" {
+		if tok, err := s.onboardingToken(ctx, holder); err == nil && tok != "" {
 			cfg, _ := s.TechProvider(ctx)
 			if err := s.tpClient(cfg).UnsubscribeApp(ctx, cur.WabaID, tok); err != nil {
 				s.log.WarnContext(ctx, "cancel onboarding: unsubscribe the app", "waba_id", cur.WabaID, "error", err)
@@ -432,7 +448,16 @@ func deleteIfNoHistory(ctx context.Context, q *db.Queries, id uuid.UUID) error {
 	return err
 }
 
-func (s *Service) onboardingToken(row db.MetaOnboarding) (string, error) {
+// onboardingToken is the token of row's steps: its business token ("" before
+// the exchange), or the system user token stored now.
+func (s *Service) onboardingToken(ctx context.Context, row db.MetaOnboarding) (string, error) {
+	if row.PlatformManaged {
+		cfg, err := s.TechProvider(ctx)
+		if err == nil && cfg.SystemUserToken == "" {
+			err = failStep("system_token_invalid", "No system user token is stored in Messora's Tech Provider settings.")
+		}
+		return cfg.SystemUserToken, err
+	}
 	if len(row.BusinessTokenEnc) == 0 {
 		return "", nil
 	}
@@ -527,7 +552,7 @@ func (s *Service) failOnboarding(ctx context.Context, row db.MetaOnboarding, err
 // and that the number belongs to it.
 func (s *Service) stepExchange(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding, code string) (db.MetaOnboarding, error) {
 	wa := s.tpClient(cfg)
-	token, err := s.onboardingToken(row)
+	token, err := s.onboardingToken(ctx, row)
 	if err != nil {
 		return row, err
 	}
@@ -551,16 +576,26 @@ func (s *Service) stepExchange(ctx context.Context, cfg TechProviderConfig, row 
 	switch {
 	case err != nil:
 		return row, metaStepError("token_check_failed", err)
+	case row.PlatformManaged:
+		if p := systemTokenProblem(cfg, info); p != "" {
+			return row, failStep("system_token_invalid", p)
+		}
+		if ids := info.Targets["whatsapp_business_management"]; len(ids) > 0 && !slices.Contains(ids, row.WabaID) {
+			return row, failStep("system_token_no_access", noAccessMsg(row.WabaID))
+		}
 	case !info.Valid:
 		return row, failStep("token_invalid", "Meta says the business token is not valid: "+info.Error)
 	case info.AppID != "" && info.AppID != cfg.AppID:
 		return row, failStep("token_other_app", fmt.Sprintf("The business token belongs to app %s, not to Messora's app.", info.AppID))
 	}
-	if ids, ok := info.Targets["whatsapp_business_management"]; !ok || !slices.Contains(ids, row.WabaID) {
+	if ids, ok := info.Targets["whatsapp_business_management"]; !row.PlatformManaged && (!ok || !slices.Contains(ids, row.WabaID)) {
 		return row, failStep("waba_not_granted", fmt.Sprintf("Meta's popup did not grant access to WhatsApp Business Account %s.", row.WabaID))
 	}
 	numbers, err := wa.ListPhoneNumbers(ctx, row.WabaID, token)
 	if err != nil {
+		if row.PlatformManaged && refusesAccess(err) {
+			return row, metaStepError("system_token_no_access", err)
+		}
 		return row, metaStepError("token_check_failed", err)
 	}
 	if row.PhoneNumberID == "" {
@@ -600,9 +635,12 @@ const errRouteTaken = "MS001"
 // stepClaim routes the WABA to the tenant and stores its account
 // (disabled until finish), in one transaction.
 func (s *Service) stepClaim(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding) (db.MetaOnboarding, error) {
-	token, err := s.onboardingToken(row)
+	token, err := s.onboardingToken(ctx, row)
 	if err != nil {
 		return row, err
+	}
+	if row.PlatformManaged {
+		token = managedMarker // never a copy of the system user token
 	}
 	var accID uuid.UUID
 	var next db.MetaOnboarding
@@ -623,9 +661,10 @@ func (s *Service) stepClaim(ctx context.Context, cfg TechProviderConfig, row db.
 			}
 			if acc.ConnectionMethod == MethodOwnApp {
 				_, err = q.ConvertAccountToTechProvider(ctx, db.ConvertAccountToTechProviderParams{ID: acc.ID, AppID: &cfg.AppID,
-					AccessTokenEnc: sealed, LastError: ptrS(pending)})
+					AccessTokenEnc: sealed, LastError: ptrS(pending), PlatformManaged: row.PlatformManaged})
 			} else {
-				_, err = q.SetTechProviderAccountToken(ctx, db.SetTechProviderAccountTokenParams{ID: acc.ID, AccessTokenEnc: sealed, AppID: &cfg.AppID})
+				_, err = q.SetTechProviderAccountToken(ctx, db.SetTechProviderAccountTokenParams{ID: acc.ID, AccessTokenEnc: sealed, AppID: &cfg.AppID,
+					PlatformManaged: row.PlatformManaged})
 			}
 			if err != nil {
 				return err
@@ -637,7 +676,8 @@ func (s *Service) stepClaim(ctx context.Context, cfg TechProviderConfig, row db.
 				return err
 			}
 			if _, err := q.InsertTechProviderAccount(ctx, db.InsertTechProviderAccountParams{ID: accID, Name: row.Name, WabaID: row.WabaID,
-				AppID: &cfg.AppID, AccessTokenEnc: sealed, LastError: ptrS(pending), CreatedBy: row.CreatedBy}); err != nil {
+				AppID: &cfg.AppID, AccessTokenEnc: sealed, LastError: ptrS(pending), CreatedBy: row.CreatedBy,
+				PlatformManaged: row.PlatformManaged}); err != nil {
 				return err
 			}
 		default:
@@ -659,7 +699,7 @@ func (s *Service) stepClaim(ctx context.Context, cfg TechProviderConfig, row db.
 }
 
 func (s *Service) stepSubscribe(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding) (db.MetaOnboarding, error) {
-	token, err := s.onboardingToken(row)
+	token, err := s.onboardingToken(ctx, row)
 	if err != nil {
 		return row, err
 	}
@@ -674,7 +714,7 @@ func (s *Service) stepSubscribe(ctx context.Context, cfg TechProviderConfig, row
 }
 
 func (s *Service) stepRegister(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding, pin string) (db.MetaOnboarding, error) {
-	token, err := s.onboardingToken(row)
+	token, err := s.onboardingToken(ctx, row)
 	if err != nil {
 		return row, err
 	}
@@ -711,7 +751,7 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 	if row.AccountID == nil {
 		return row, errors.New("onboarding has no account")
 	}
-	token, err := s.onboardingToken(row)
+	token, err := s.onboardingToken(ctx, row)
 	if err != nil {
 		return row, err
 	}
@@ -723,6 +763,9 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 	if err != nil {
 		var p *tokenProblem
 		if errors.As(err, &p) {
+			if row.PlatformManaged {
+				return row, failStep("system_token_invalid", p.msg)
+			}
 			return row, failStep("token_invalid", p.msg)
 		}
 		return row, metaStepError("finish_failed", err)
@@ -833,9 +876,9 @@ func (s *Service) DisconnectTechProvider(ctx context.Context, id uuid.UUID) (db.
 
 // unsubscribeTP removes Messora's app from the account's WABA, best effort.
 func (s *Service) unsubscribeTP(ctx context.Context, cfg TechProviderConfig, acc db.WhatsappAccount) string {
-	tok, err := s.sealer.Open(acc.AccessTokenEnc, tokenAD(acc.ID))
+	tok, err := s.openToken(ctx, acc)
 	if err == nil {
-		err = s.tpClient(cfg).UnsubscribeApp(ctx, acc.WabaID, string(tok))
+		err = s.tpClient(cfg).UnsubscribeApp(ctx, acc.WabaID, tok)
 	}
 	if err != nil {
 		s.log.WarnContext(ctx, "unsubscribe Messora's app from the WABA", "waba_id", acc.WabaID, "error", err)

@@ -2413,6 +2413,25 @@ paths:
               schema: { $ref: "#/components/schemas/TechProviderOnboardingResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /channels/accounts/{accountId}/tech-provider/reconnect:
+    post:
+      operationId: reconnectManagedAccount
+      tags: [channels]
+      summary: Connect an account again that Messora connected
+      description: >-
+        For the accounts in `managed_account_ids` of `GET /channels/tech-provider`: Messora's platform admin
+        connected them, and Meta's popup refuses their number. No code is needed.
+      security: [{ session: [channels.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+      responses:
+        "200":
+          description: The onboarding (completed or failed at a step)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TechProviderOnboardingResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /channels/accounts/{accountId}/tech-provider/disconnect:
     post:
       operationId: disconnectTechProviderAccount
@@ -10578,6 +10597,35 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformTenantInsightResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/tenants/{tenantId}/own-business-number:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    post:
+      operationId: connectPlatformOwnNumber
+      tags: [platform]
+      summary: Connect a number of Messora's own business to a company
+      description: >-
+        For a number in the business portfolio that owns Messora's Meta app, which Meta's popup refuses. Runs the
+        onboarding with the system user token instead of a code, as the company; the result is an ordinary Tech
+        Provider account. What can be refused beforehand answers 409 and changes nothing: `SYSTEM_TOKEN_MISSING`,
+        `SYSTEM_TOKEN_INVALID`, `WABA_NOT_REACHABLE`, `PHONE_NOT_IN_WABA`, `WABA_IN_USE`, `NUMBER_IN_USE`,
+        `WABA_CONNECTED_OWN_APP`, `NUMBER_ALREADY_CONNECTED`, `TENANT_NOT_ACTIVE` and
+        `TAKEOVER_CONFIRMATION_REQUIRED`; the plan's number limit as anywhere. A step that fails later answers 200
+        with the failed onboarding; posting again (for example with the number's PIN) goes on from that step.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectPlatformOwnNumberRequest" }
+      responses:
+        "200":
+          description: The onboarding (completed or failed at a step)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TechProviderOnboardingResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/iys:
     get:
       operationId: getPlatformIysSettings
@@ -11488,6 +11536,31 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTechProviderTestResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/meta/tech-provider/accounts:
+    get:
+      operationId: listPlatformOwnWhatsAppAccounts
+      tags: [platform]
+      summary: The WhatsApp accounts Messora's system user reaches
+      description: >-
+        Asks Meta for the WhatsApp Business Accounts of the business portfolio that owns Messora's app and for those
+        assigned to the system user, with their numbers and the company each is connected to. An account no list
+        names (an Employee system user) is read with `waba_id`. Refused with `409 SYSTEM_TOKEN_MISSING`,
+        `SYSTEM_TOKEN_INVALID` or `WABA_NOT_REACHABLE`.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: waba_id
+          in: query
+          description: Read only this account.
+          schema: { type: string, pattern: "^[0-9]{1,32}$" }
+      responses:
+        "200":
+          description: The accounts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOwnWhatsAppAccountsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/runtime-settings:
@@ -22332,6 +22405,12 @@ components:
           type: array
           items: { type: string, format: uuid }
           description: The accounts with a number that is also used in the WhatsApp Business app.
+        managed_account_ids:
+          type: array
+          items: { type: string, format: uuid }
+          description: >-
+            The accounts Messora's platform admin connected. They are connected again without Meta's popup
+            (reconnectManagedAccount). Always sent.
         coexistence_enabled:
           type: boolean
           description: Whether this workspace may connect a number that stays in the WhatsApp Business app.
@@ -22367,7 +22446,8 @@ components:
             phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, coexistence_required (the
             number is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled,
             left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app,
-            subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal.
+            subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal. With
+            platform_managed also system_token_invalid, system_token_no_access and takeover_unconfirmed.
         error_message: { type: [string, "null"] }
         # Present when the onboarding failed; explains the failure in plain language.
         explanation:
@@ -22377,6 +22457,9 @@ components:
           type: [string, "null"]
           description: The generated PIN, only in the response of the request that completed the onboarding.
         coexistence: { type: boolean, description: The number stays in the WhatsApp Business app. }
+        platform_managed:
+          type: boolean
+          description: Messora's platform admin connects this number; it needs no code from Meta's popup. Always sent.
         coexistence_sync:
           oneOf: [{ $ref: "#/components/schemas/CoexistenceSync" }, { type: "null" }]
         cancel_loses_data:
@@ -22406,6 +22489,60 @@ components:
         it was requested before, and not by Messora, or by Messora before the business declined to share the
         history; nothing arrives. failed: the day is over, it was not
         transferred.
+
+    PlatformOwnWhatsAppAccounts:
+      type: object
+      required: [accounts, incomplete, hint]
+      properties:
+        accounts: { type: array, items: { $ref: "#/components/schemas/PlatformOwnWhatsAppAccount" } }
+        incomplete: { type: boolean, description: "Meta refused one of the lists, so an account may be missing." }
+        hint:
+          type: [string, "null"]
+          description: >-
+            What to do when the list is empty (assign the WhatsApp account to the system user in Meta Business
+            Settings).
+    PlatformOwnWhatsAppAccount:
+      type: object
+      required: [waba_id, name, workspace, error, phone_numbers]
+      properties:
+        waba_id: { type: string }
+        name: { type: string }
+        workspace:
+          description: The company this account is stored for; it can be connected to no other.
+          oneOf: [{ $ref: "#/components/schemas/TenantRef" }, { type: "null" }]
+        error: { type: [string, "null"], description: Why its numbers could not be read. }
+        phone_numbers: { type: array, items: { $ref: "#/components/schemas/PlatformOwnPhoneNumber" } }
+    PlatformOwnPhoneNumber:
+      type: object
+      required: [id, display_phone_number, verified_name, status, on_business_app, workspace, connected, takeover]
+      properties:
+        id: { type: string }
+        display_phone_number: { type: string }
+        verified_name: { type: string }
+        status: { type: string, description: "Meta's status, for example CONNECTED or PENDING." }
+        on_business_app: { type: [boolean, "null"], description: Whether it is in the WhatsApp Business app; null when Meta does not say. }
+        workspace:
+          description: The company that has this number.
+          oneOf: [{ $ref: "#/components/schemas/TenantRef" }, { type: "null" }]
+        connected: { type: boolean, description: It is connected to that company and its account is active. }
+        takeover:
+          type: string
+          enum: [none, in_app, connected_elsewhere]
+          description: >-
+            What connecting it takes it away from: the WhatsApp Business app, or whoever connected it outside
+            Messora. Other than none it needs confirm_takeover.
+    ConnectPlatformOwnNumberRequest:
+      type: object
+      additionalProperties: false
+      required: [waba_id, phone_number_id]
+      properties:
+        waba_id: { type: string, pattern: "^[0-9]{1,32}$" }
+        phone_number_id: { type: string, pattern: "^[0-9]{1,32}$" }
+        name: { type: string, maxLength: 120, description: The account's name in Messora (default the number's verified name). }
+        pin: { type: string, pattern: "^[0-9]{6}$", description: The number's two-step verification PIN; generated when omitted. }
+        confirm_takeover:
+          type: boolean
+          description: The admin confirms that the number leaves the WhatsApp Business app or its present provider.
 
     StartTechProviderOnboardingRequest:
       type: object
@@ -24906,6 +25043,10 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/TechProviderDisconnect" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformOwnWhatsAppAccountsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformOwnWhatsAppAccounts" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformTechProviderResponse:
       type: object
       required: [data, meta]

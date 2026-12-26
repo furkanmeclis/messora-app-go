@@ -257,6 +257,30 @@ const errors: Messages['errors'] = {
         'Solo el propietario elige quién puede cambiar esta configuración.',
     ONBOARDING_RUNNING: 'Esta cuenta ya se está conectando; espere un momento.',
     ONBOARDING_FINISHED: 'Esta conexión ha terminado; inicie una nueva.',
+    TECH_PROVIDER_OFF:
+        'Complete primero la configuración de Tech Provider y actívela.',
+    SYSTEM_TOKEN_MISSING:
+        'No hay ningún token de usuario del sistema en la configuración de Tech Provider.',
+    SYSTEM_TOKEN_INVALID:
+        'Meta no acepta el token del usuario del sistema: no es válido, pertenece a otra aplicación o le falta whatsapp_business_management o whatsapp_business_messaging.',
+    SYSTEM_TOKEN_IN_USE:
+        'Hay cuentas de WhatsApp conectadas que usan este token. Sustitúyalo por otro o desconecte antes esas cuentas.',
+    WABA_NOT_REACHABLE:
+        'El usuario del sistema no tiene acceso a esta cuenta de WhatsApp. Asígnesela en Configuración del negocio de Meta.',
+    PHONE_NOT_IN_WABA:
+        'Este número no pertenece a la cuenta de WhatsApp elegida.',
+    WABA_IN_USE:
+        'Esta cuenta de WhatsApp está conectada a otro espacio de trabajo.',
+    NUMBER_IN_USE:
+        'Un número de esta cuenta está conectado a otro espacio de trabajo.',
+    WABA_CONNECTED_OWN_APP:
+        'Esta cuenta de WhatsApp está conectada con la aplicación de Meta de la empresa; desactive antes esa cuenta.',
+    NUMBER_ALREADY_CONNECTED: 'Este número ya está conectado a esta empresa.',
+    TAKEOVER_CONFIRMATION_REQUIRED:
+        'El número está en uso en otro lugar. Confirme que pasa a Messora.',
+    NUMBER_MANAGED_BY_MESSORA:
+        'Messora conectó este número por usted; no hace falta la ventana de Meta.',
+    NOT_MANAGED_BY_MESSORA: 'Vuelva a conectar esta cuenta con Meta.',
     MANAGED_BY_MESSORA:
         'Esta cuenta está conectada a través de la aplicación de Meta de Messora; Messora gestiona sus credenciales.',
     TECH_PROVIDER_DISCONNECTED:

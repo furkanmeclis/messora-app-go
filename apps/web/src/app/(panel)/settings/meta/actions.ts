@@ -183,6 +183,25 @@ export async function retryOnboardingAction(
     return res;
 }
 
+/** Connects an account again that Messora's platform admin connected. */
+export async function reconnectManagedAction(
+    id: string,
+): Promise<ActionResult<TechProviderOnboarding>> {
+    if (!UUID.test(id)) throw new Error('invalid id');
+    const locale = await getLocale();
+    const res = await runAction(
+        async () =>
+            (
+                await api<TechProviderOnboarding>(
+                    `/channels/accounts/${id}/tech-provider/reconnect`,
+                    { method: 'POST', locale, timeoutMs: 70_000 },
+                )
+            ).data,
+    );
+    refresh();
+    return res;
+}
+
 /** Abandons an unfinished onboarding. */
 export async function cancelOnboardingAction(
     id: string,

@@ -24,6 +24,9 @@ const channels: Messages['channels'] = {
             reconnect: 'Yeniden bağla',
             reconnectHint:
                 'Meta penceresinde aynı WhatsApp Business hesabını ve numarayı seçin. Bekleyen yanıtlar gönderilir, duraklatılan kampanyalar kaldığı yerden devam eder.',
+            reconnectManaged: 'Yeniden bağla',
+            reconnectManagedHint:
+                'Bu numarayı sizin için Messora bağladı; Meta penceresi açılmaz. Bekleyen yanıtlar gönderilir, duraklatılan kampanyalar kaldığı yerden devam eder.',
             reconnectOwnHint:
                 'Yeni bir erişim anahtarı girin. Bekleyen yanıtlar gönderilir, duraklatılan kampanyalar kaldığı yerden devam eder.',
             since: '{when} tarihinden beri mesaj gönderilmiyor. Gelen kutusundan yazılanlar bekliyor, kampanyalar duraklatıldı.',
@@ -581,6 +584,12 @@ const channels: Messages['channels'] = {
                     'Bu numara telefondaki WhatsApp Business uygulamasında kullanılıyor. Hiçbir şey değiştirilmedi. Yukarıda “Hem telefonda hem Messora’da” seçeneğiyle yeniden bağlanın.',
                 coexistence_disabled:
                     'Telefonda kalan yeni numaralar bu çalışma alanında henüz bağlanamıyor. Meta penceresinde daha önce bağladığınız numarayı seçin.',
+                system_token_invalid:
+                    'Messora’nın Meta erişimi şu anda çalışmıyor. Destek ekibimize yazın.',
+                system_token_no_access:
+                    'Messora’nın bu WhatsApp Business hesabına erişimi yok. Destek ekibimize yazın.',
+                takeover_unconfirmed:
+                    'Numara telefondaki WhatsApp Business uygulamasında; ona dokunulmadı. Uygulamadan çıkmasını istiyorsanız destek ekibimize yazın.',
                 left_app_unconfirmed:
                     'Bu numara daha önce telefondaki uygulamayla birlikte bağlanmıştı ve Meta hâlâ orada olup olmadığını söylemiyor. Artık kullanılmıyorsa onaylayıp yeniden deneyin.',
                 number_check_failed:

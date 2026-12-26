@@ -1374,6 +1374,7 @@ const apiTexts: ApiTexts = {
         'support.ticket_reply': 'Réponse envoyée à l’assistance',
         'support.ticket_update': 'Demande d’assistance modifiée',
         'tech_provider.onboarding_abandon': 'Connexion WhatsApp abandonnée',
+        'tech_provider.number_connect': 'Numéro de notre entreprise connecté',
         'tech_provider.onboarding_retry': 'Connexion WhatsApp relancée',
         'template_draft.create': 'Brouillon de modèle créé',
         'template_draft.update': 'Brouillon de modèle modifié',

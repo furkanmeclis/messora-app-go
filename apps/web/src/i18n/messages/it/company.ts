@@ -92,6 +92,38 @@ const company: Messages['company'] = {
         idle: 'Ancora nessun invio',
     },
     whatsapp: {
+        own: {
+            action: 'Collega un numero della nostra azienda',
+            title: 'Collega un numero della nostra azienda',
+            description:
+                'Per i numeri dello stesso portafoglio business dell’app Meta di Messora. La finestra di Meta li rifiuta; qui si collegano con l’accesso dell’utente di sistema.',
+            loading: 'Lettura degli account WhatsApp da Meta…',
+            choose: 'Numero',
+            empty: 'L’utente di sistema non accede ad alcun account WhatsApp',
+            emptyHint:
+                'In Impostazioni business di Meta → Utenti → Utenti di sistema, scelga l’utente di sistema di Messora, gli assegni l’account WhatsApp con controllo completo in «Assegna risorse» e riprovi.',
+            incomplete:
+                'Meta ha rifiutato uno degli elenchi; se l’account manca, ne inserisca l’ID.',
+            manual: 'Non è nell’elenco? ID dell’account WhatsApp Business',
+            find: 'Cerca',
+            noNumbers: 'Questo account non ha numeri.',
+            connected: 'Collegato a questa azienda',
+            elsewhere: 'Presso {name}',
+            inApp: 'Nell’app WhatsApp Business',
+            outside: 'Collegato al di fuori di Messora',
+            whole: 'Tutti i numeri dell’account compaiono nel pannello di questa azienda. Il numero scelto viene registrato presso Meta se non lo è ancora.',
+            warnInApp:
+                'Questo numero è usato nell’app WhatsApp Business su un telefono. Collegandolo, esce dall’app e lì smette di funzionare.',
+            warnOutside:
+                'Questo numero è collegato al di fuori di Messora. Quel fornitore potrebbe non ricevere o inviare più i suoi messaggi.',
+            confirm: 'Ho capito, il numero passi a Messora.',
+            pin: 'PIN della verifica in due passaggi del numero',
+            connect: 'Collega',
+            done: 'Il numero è collegato',
+            donePin:
+                'Messora ha assegnato al numero questo PIN per la verifica in due passaggi. Viene mostrato solo ora; lo conservi in un luogo sicuro:',
+            failed: 'Il collegamento non è stato completato',
+        },
         empty: 'Nessun account WhatsApp collegato',
         emptyHint:
             'L’account e i numeri compaiono qui quando l’azienda ne collega uno.',

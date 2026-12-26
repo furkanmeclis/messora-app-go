@@ -53,7 +53,22 @@ Messora'nın kendi işletme hesabında (Meta Business Portfolio) yapılır.
 
 ## 5. System user token
 
-Messora'nın kendi işletmesinde: Business Settings → System users → **Add** (Admin) → uygulamayı atayın → **Generate new token**, **Never**, izinler: `whatsapp_business_management`, `whatsapp_business_messaging`, `business_management`. Bu token yapılandırma testinde (`debug_token`) ve Messora'nın kendi varlıklarını yönetmekte kullanılır; firmaların işleri her zaman onların Embedded Signup'ta verdiği business token'la yapılır.
+Messora'nın kendi işletmesinde: Business Settings → System users → **Add** (Admin) → uygulamayı atayın → **Generate new token**, **Never**, izinler: `whatsapp_business_management`, `whatsapp_business_messaging`, `business_management`. Bu token yapılandırma testinde (`debug_token`) ve Messora'nın kendi varlıklarını yönetmekte kullanılır; firmaların işleri onların Embedded Signup'ta verdiği business token'la yapılır. Tek istisna aşağıdaki numaralardır.
+
+### Kendi işletmemizin numarasını bağlama
+
+Messora'nın Meta uygulamasının sahibi olan işletme portföyündeki bir numarayı Meta penceresi kabul etmez ("app already installed"). Böyle bir numarayı firmaya platform yöneticisi, system user token'ıyla bağlar:
+
+1. **Meta'da:** Business Settings → Users → System users → Messora'nın sistem kullanıcısı → **Assign assets** → **WhatsApp accounts** → hesabı seçin, tam denetim (**Full control**) verin.
+2. **Yönetici panelinde:** Firmalar → firma → WhatsApp → **İşletmemizin numarasını bağla**. Hesabı ve numarayı seçin. Hesap listede yoksa (Employee sistem kullanıcısında listeler boş gelebilir) WABA kimliğini yazıp **Bul** deyin.
+3. Numara telefondaki WhatsApp Business uygulamasındaysa ya da Messora dışında bağlıysa panel uyarır ve onay ister; onaysız kayıt yapılmaz. Numaranın bilinmeyen bir iki adımlı doğrulama PIN'i varsa kayıt adımı hata verir; PIN'i yazıp yeniden deneyin.
+
+Bilinmesi gerekenler:
+
+- Sonuç normal bir `tech_provider` hesabıdır (webhook, izleme sayfası, yeniden deneme, bağlantıyı kesme aynıdır). Hesaptaki bütün numaralar firmanın panelinde görünür.
+- Hesap kendi token'ını saklamaz, her zaman ayarlardaki system user token'ını kullanır. Token değiştirilince bağlı hesaplar yenisiyle çalışır; yeni token'ın da bu WhatsApp hesaplarına atanmış olması gerekir. Hesaplar bağlıyken token silinemez (`409 SYSTEM_TOKEN_IN_USE`).
+- Bağlantısı kesilen hesabı firma kendi panelinden **Yeniden bağla** ile bağlar; Meta penceresi açılmaz.
+- Yetki, Tech Provider ayarlarını değiştirme yetkisiyle aynıdır. İşlem hem platformun hem firmanın denetim kaydına yazılır (`tech_provider.number_connect`).
 
 ## 6. Messora'ya girme ve açma
 

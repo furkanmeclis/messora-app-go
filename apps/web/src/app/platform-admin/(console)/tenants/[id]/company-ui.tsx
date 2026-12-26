@@ -43,6 +43,7 @@ import { EmptyState } from '../../admin-table';
 import { DailyChart } from '../../daily-chart';
 import { useNum } from '../../google/google-ui';
 import { ToneBadge } from '../../ops-ui';
+import { ConnectOwnNumber } from './own-number';
 
 type Insight = Schemas['PlatformTenantInsight'];
 
@@ -588,7 +589,13 @@ const QUALITY: Record<string, 'ok' | 'warn' | 'fail'> = {
 };
 
 /** The company's WhatsApp accounts with their numbers. */
-export function AccountsSection({ insight: i }: { insight: Insight }) {
+export function AccountsSection({
+    insight: i,
+    tenantId,
+}: {
+    insight: Insight;
+    tenantId: string;
+}) {
     const t = useT();
     const when = useFormatDateTime();
     if (i.accounts.length === 0) {
@@ -598,12 +605,16 @@ export function AccountsSection({ insight: i }: { insight: Insight }) {
                     icon={<Phone />}
                     title={t('company.whatsapp.empty')}
                     hint={t('company.whatsapp.emptyHint')}
+                    action={<ConnectOwnNumber tenantId={tenantId} />}
                 />
             </Card>
         );
     }
     return (
         <>
+            <div className="flex justify-end">
+                <ConnectOwnNumber tenantId={tenantId} />
+            </div>
             {i.accounts.map((a) => (
                 <Card key={a.id} data-testid="company-account">
                     <CardHeader>

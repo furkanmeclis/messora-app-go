@@ -262,6 +262,31 @@ const errors: Messages['errors'] = {
         'Dieses Konto wird bereits verbunden; warten Sie einen Moment.',
     ONBOARDING_FINISHED:
         'Diese Verbindung ist abgeschlossen; starten Sie eine neue.',
+    TECH_PROVIDER_OFF:
+        'Schließen Sie zuerst die Tech-Provider-Einstellungen ab und schalten Sie sie ein.',
+    SYSTEM_TOKEN_MISSING:
+        'In den Tech-Provider-Einstellungen ist kein Systemnutzer-Token gespeichert.',
+    SYSTEM_TOKEN_INVALID:
+        'Meta akzeptiert das Systemnutzer-Token nicht: Es ist ungültig, gehört zu einer anderen App oder ihm fehlt whatsapp_business_management oder whatsapp_business_messaging.',
+    SYSTEM_TOKEN_IN_USE:
+        'Verbundene WhatsApp-Konten nutzen dieses Token. Ersetzen Sie es durch ein neues oder trennen Sie zuerst diese Konten.',
+    WABA_NOT_REACHABLE:
+        'Der Systemnutzer hat keinen Zugriff auf dieses WhatsApp-Konto. Weisen Sie es ihm in den Meta-Unternehmenseinstellungen zu.',
+    PHONE_NOT_IN_WABA:
+        'Diese Nummer gehört nicht zum gewählten WhatsApp-Konto.',
+    WABA_IN_USE:
+        'Dieses WhatsApp-Konto ist mit einem anderen Arbeitsbereich verbunden.',
+    NUMBER_IN_USE:
+        'Eine Nummer dieses Kontos ist mit einem anderen Arbeitsbereich verbunden.',
+    WABA_CONNECTED_OWN_APP:
+        'Dieses WhatsApp-Konto ist mit der eigenen Meta-App des Unternehmens verbunden; deaktivieren Sie zuerst dieses Konto.',
+    NUMBER_ALREADY_CONNECTED:
+        'Diese Nummer ist bereits mit diesem Unternehmen verbunden.',
+    TAKEOVER_CONFIRMATION_REQUIRED:
+        'Die Nummer wird anderswo genutzt. Bestätigen Sie, dass sie zu Messora wechselt.',
+    NUMBER_MANAGED_BY_MESSORA:
+        'Messora hat diese Nummer für Sie verbunden; das Fenster von Meta ist nicht nötig.',
+    NOT_MANAGED_BY_MESSORA: 'Verbinden Sie dieses Konto erneut mit Meta.',
     MANAGED_BY_MESSORA:
         'Dieses Konto ist über die Meta-App von Messora verbunden; Messora verwaltet seine Zugangsdaten.',
     TECH_PROVIDER_DISCONNECTED:
