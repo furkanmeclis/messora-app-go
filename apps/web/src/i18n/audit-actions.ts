@@ -1156,6 +1156,11 @@ const ACTIONS: [string, string, string][] = [
         'Destek talebi değiştirildi',
     ],
     [
+        'tech_provider.number_connect',
+        'Number of our own business connected',
+        'İşletmemizin numarası bağlandı',
+    ],
+    [
         'tech_provider.onboarding_abandon',
         'WhatsApp connection given up',
         'WhatsApp bağlantısı bırakıldı',

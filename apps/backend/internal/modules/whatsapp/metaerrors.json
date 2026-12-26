@@ -443,6 +443,54 @@
       }
     },
     {
+      "key": "step_takeover_unconfirmed",
+      "step": "takeover_unconfirmed",
+      "tr": {
+        "title": "Numara WhatsApp Business uygulamasında",
+        "what": "Numarayı burada bağlamak onu telefondaki WhatsApp Business uygulamasından çıkarır. Bu onaylanmadığı için numaraya dokunulmadı.",
+        "fix": "Numaranın uygulamadan çıkmasını istiyorsanız Messora destek ekibine yazın; bağlantıyı onaylayıp tamamlarlar.",
+        "where": "Ayarlar → Meta bağlantısı"
+      },
+      "en": {
+        "title": "The number is in the WhatsApp Business app",
+        "what": "Connecting the number here takes it out of the WhatsApp Business app on the phone. Nobody confirmed that, so the number was left alone.",
+        "fix": "If the number should leave the app, write to Messora support; they confirm it and finish the connection.",
+        "where": "Settings → Meta connection"
+      }
+    },
+    {
+      "key": "step_system_token_invalid",
+      "step": "system_token_invalid",
+      "tr": {
+        "title": "Messora'nın Meta erişimi çalışmıyor",
+        "what": "Bu numara Messora'nın kendi Meta erişimiyle bağlanıyor ve Meta bu erişimi şu anda kabul etmiyor. Sizin yapmanız gereken bir şey yok.",
+        "fix": "Messora destek ekibine yazın. Platform yöneticisi sistem kullanıcısı anahtarını yeniledikten sonra yeniden denenebilir.",
+        "where": "Ayarlar → Meta bağlantısı"
+      },
+      "en": {
+        "title": "Messora's access to Meta does not work",
+        "what": "This number is connected with Messora's own access to Meta, and Meta does not accept it right now. There is nothing for you to change.",
+        "fix": "Write to Messora support. It can be tried again after the platform admin has replaced the system user token.",
+        "where": "Settings → Meta connection"
+      }
+    },
+    {
+      "key": "step_system_token_no_access",
+      "step": "system_token_no_access",
+      "tr": {
+        "title": "Messora bu WhatsApp hesabına erişemiyor",
+        "what": "WhatsApp Business hesabı, Messora'nın Meta'daki sistem kullanıcısına atanmamış.",
+        "fix": "Platform yöneticisi Meta Business Ayarları'nda hesabı sistem kullanıcısına tam denetimle atamalı, sonra yeniden denemeli.",
+        "where": "Meta Business Ayarları → Kullanıcılar → Sistem kullanıcıları"
+      },
+      "en": {
+        "title": "Messora cannot reach this WhatsApp account",
+        "what": "The WhatsApp Business account is not assigned to Messora's system user at Meta.",
+        "fix": "The platform admin has to assign the account to the system user with full control in Meta Business Settings, then try again.",
+        "where": "Meta Business Settings → Users → System users"
+      }
+    },
+    {
       "key": "step_number_check_failed",
       "step": "number_check_failed",
       "tr": {

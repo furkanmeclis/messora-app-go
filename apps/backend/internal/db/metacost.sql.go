@@ -297,7 +297,7 @@ func (q *Queries) LatestMetaUserPreferenceByUserID(ctx context.Context, arg Late
 }
 
 const listActiveWhatsAppAccounts = `-- name: ListActiveWhatsAppAccounts :many
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts WHERE status = 'active' ORDER BY created_at
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed FROM whatsapp_accounts WHERE status = 'active' ORDER BY created_at
 `
 
 func (q *Queries) ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error) {
@@ -339,6 +339,7 @@ func (q *Queries) ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAcc
 			&i.TokenErrorAt,
 			&i.TokenProbeAt,
 			&i.LastErrorCode,
+			&i.PlatformManaged,
 		); err != nil {
 			return nil, err
 		}

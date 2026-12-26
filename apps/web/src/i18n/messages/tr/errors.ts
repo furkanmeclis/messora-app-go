@@ -157,6 +157,26 @@ const errors: Messages['errors'] = {
         'Bu ayarları kimlerin değiştirebileceğini yalnızca sahip seçer.',
     ONBOARDING_RUNNING: 'Bu hesap zaten bağlanıyor; biraz bekleyin.',
     ONBOARDING_FINISHED: 'Bu bağlantı tamamlandı; yeni bir bağlantı başlatın.',
+    TECH_PROVIDER_OFF: 'Önce Tech Provider ayarlarını tamamlayıp açın.',
+    SYSTEM_TOKEN_MISSING:
+        'Tech Provider ayarlarında sistem kullanıcısı anahtarı kayıtlı değil.',
+    SYSTEM_TOKEN_INVALID:
+        'Meta sistem kullanıcısı anahtarını kabul etmiyor: geçersiz, başka bir uygulamaya ait ya da whatsapp_business_management ve whatsapp_business_messaging izinlerinden biri eksik.',
+    SYSTEM_TOKEN_IN_USE:
+        'Bağlı WhatsApp hesapları bu anahtarı kullanıyor. Yenisiyle değiştirin ya da önce o hesapların bağlantısını kesin.',
+    WABA_NOT_REACHABLE:
+        'Sistem kullanıcısının bu WhatsApp hesabına erişimi yok. Hesabı Meta Business Ayarları’nda sistem kullanıcısına atayın.',
+    PHONE_NOT_IN_WABA: 'Bu numara seçilen WhatsApp hesabına ait değil.',
+    WABA_IN_USE: 'Bu WhatsApp hesabı başka bir çalışma alanına bağlı.',
+    NUMBER_IN_USE: 'Bu hesabın bir numarası başka bir çalışma alanına bağlı.',
+    WABA_CONNECTED_OWN_APP:
+        'Bu WhatsApp hesabı firmanın kendi Meta uygulamasıyla bağlı; önce o hesabı kapatın.',
+    NUMBER_ALREADY_CONNECTED: 'Bu numara bu firmaya zaten bağlı.',
+    TAKEOVER_CONFIRMATION_REQUIRED:
+        'Numara şu an başka yerde kullanılıyor. Messora’ya geçeceğini onaylayın.',
+    NUMBER_MANAGED_BY_MESSORA:
+        'Bu numarayı sizin için Messora bağladı; Meta penceresine gerek yok.',
+    NOT_MANAGED_BY_MESSORA: 'Bu hesabı Meta ile yeniden bağlayın.',
     MANAGED_BY_MESSORA:
         "Bu hesap Messora'nın Meta uygulamasıyla bağlı; bilgilerini Messora yönetir.",
     TECH_PROVIDER_DISCONNECTED:

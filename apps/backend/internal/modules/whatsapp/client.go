@@ -140,8 +140,13 @@ func (c *Client) do(ctx context.Context, method, endpoint, token string, body io
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
+	hide := secretsOf(req.URL, token)
 	resp, err := c.http.Do(req)
 	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) { // it names the whole address
+			ue.URL, _, _ = strings.Cut(ue.URL, "?")
+		}
 		return written.Load(), err
 	}
 	defer resp.Body.Close()
@@ -155,9 +160,11 @@ func (c *Client) do(ctx context.Context, method, endpoint, token string, body io
 		}
 		if json.Unmarshal(raw, &env) == nil && env.Error != nil {
 			env.Error.HTTPStatus = resp.StatusCode
+			env.Error.Message, env.Error.Data.Details = hide.Replace(env.Error.Message), hide.Replace(env.Error.Data.Details)
 			return true, env.Error
 		}
-		return true, &httpError{status: resp.StatusCode, body: string(raw[:min(len(raw), 200)])}
+		body := hide.Replace(string(raw))
+		return true, &httpError{status: resp.StatusCode, body: body[:min(len(body), 200)]}
 	}
 	if out != nil {
 		if err := json.Unmarshal(raw, out); err != nil {
@@ -165,6 +172,23 @@ func (c *Client) do(ctx context.Context, method, endpoint, token string, body io
 		}
 	}
 	return true, nil
+}
+
+// secretsOf hides the token and the secrets of a request's address in what
+// Meta answers: its errors are shown and logged.
+func secretsOf(u *url.URL, token string) *strings.Replacer {
+	pairs := []string{}
+	add := func(v string) {
+		if len(v) >= 8 {
+			pairs = append(pairs, v, "[hidden]")
+		}
+	}
+	add(token)
+	q := u.Query()
+	for _, k := range []string{"input_token", "fb_exchange_token", "client_secret", "code"} {
+		add(q.Get(k))
+	}
+	return strings.NewReplacer(pairs...)
 }
 
 type httpError struct {

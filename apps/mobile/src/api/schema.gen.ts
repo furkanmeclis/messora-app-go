@@ -13764,6 +13764,8 @@ export interface components {
             configuration_id: string;
             /** @description The Graph API version for the JavaScript SDK (FB.init version). */
             graph_api_version: string;
+            /** @description The accounts Messora's platform admin connected. They are connected again without Meta's popup (reconnectManagedAccount). Always sent. */
+            managed_account_ids?: string[];
             onboardings: components["schemas"]["TechProviderOnboarding"][];
             /** @description The permissions the company grants Messora's app. */
             scopes: string[];
@@ -13791,7 +13793,7 @@ export interface components {
             completed_at: string | null;
             /** Format: date-time */
             created_at: string;
-            /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, coexistence_required (the number is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled, left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app, subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal. */
+            /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, coexistence_required (the number is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled, left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app, subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal. With platform_managed also system_token_invalid, system_token_no_access and takeover_unconfirmed. */
             error_code: string | null;
             error_message: string | null;
             explanation?: components["schemas"]["MetaErrorExplanation"];
@@ -13804,6 +13806,8 @@ export interface components {
             pin: string | null;
             /** @description Messora chose the number's two-step verification PIN. */
             pin_generated: boolean;
+            /** @description Messora's platform admin connects this number; it needs no code from Meta's popup. Always sent. */
+            platform_managed?: boolean;
             /** @enum {string} */
             status: "running" | "failed" | "completed" | "cancelled";
             /**

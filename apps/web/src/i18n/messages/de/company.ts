@@ -92,6 +92,38 @@ const company: Messages['company'] = {
         idle: 'Noch keine Zustellung',
     },
     whatsapp: {
+        own: {
+            action: 'Nummer unseres Unternehmens verbinden',
+            title: 'Nummer unseres Unternehmens verbinden',
+            description:
+                'Für Nummern im selben Unternehmensportfolio wie die Meta-App von Messora. Das Fenster von Meta lehnt sie ab; hier werden sie mit dem Zugriff des Systemnutzers verbunden.',
+            loading: 'WhatsApp-Konten werden von Meta gelesen …',
+            choose: 'Nummer',
+            empty: 'Der Systemnutzer erreicht kein WhatsApp-Konto',
+            emptyHint:
+                'Wählen Sie in den Meta-Unternehmenseinstellungen → Nutzer → Systemnutzer den Systemnutzer von Messora, weisen Sie ihm unter „Assets zuweisen“ das WhatsApp-Konto mit voller Kontrolle zu und versuchen Sie es erneut.',
+            incomplete:
+                'Meta hat eine der Listen verweigert; fehlt das Konto, geben Sie seine ID ein.',
+            manual: 'Nicht in der Liste? ID des WhatsApp-Business-Kontos',
+            find: 'Suchen',
+            noNumbers: 'Dieses Konto hat keine Nummer.',
+            connected: 'Mit diesem Unternehmen verbunden',
+            elsewhere: 'Bei {name}',
+            inApp: 'In der WhatsApp Business App',
+            outside: 'Außerhalb von Messora verbunden',
+            whole: 'Alle Nummern des Kontos erscheinen im Panel dieses Unternehmens. Die gewählte Nummer wird bei Meta registriert, falls sie es noch nicht ist.',
+            warnInApp:
+                'Diese Nummer wird in der WhatsApp Business App auf einem Telefon genutzt. Beim Verbinden wird sie aus der App entfernt und funktioniert dort nicht mehr.',
+            warnOutside:
+                'Diese Nummer ist außerhalb von Messora verbunden. Der dortige Anbieter empfängt oder sendet ihre Nachrichten möglicherweise nicht mehr.',
+            confirm: 'Verstanden, die Nummer soll zu Messora wechseln.',
+            pin: 'PIN der Nummer für die zweistufige Verifizierung',
+            connect: 'Verbinden',
+            done: 'Die Nummer ist verbunden',
+            donePin:
+                'Messora hat der Nummer diese PIN für die zweistufige Verifizierung gegeben. Sie wird nur jetzt angezeigt; bewahren Sie sie sicher auf:',
+            failed: 'Die Verbindung wurde nicht abgeschlossen',
+        },
         empty: 'Noch kein WhatsApp-Konto verbunden',
         emptyHint:
             'Konto und Nummern erscheinen hier, sobald das Unternehmen eines verbindet.',

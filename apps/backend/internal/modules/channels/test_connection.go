@@ -152,7 +152,7 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 	add(s.webhookCheck(ctx))
 
 	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if rep.token != token {
+		if rep.token != token && !acc.PlatformManaged {
 			sealed, err := s.sealer.Seal([]byte(rep.token), tokenAD(id))
 			if err != nil {
 				return err

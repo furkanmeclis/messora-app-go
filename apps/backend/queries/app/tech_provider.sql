@@ -2,14 +2,15 @@
 
 -- name: InsertTechProviderAccount :one
 -- The account of an Embedded Signup; disabled until the onboarding finishes.
-INSERT INTO whatsapp_accounts (id, name, waba_id, app_id, access_token_enc, connection_method, status, last_error, created_by)
-VALUES (@id, @name, @waba_id, @app_id, @access_token_enc, 'tech_provider', 'disabled', @last_error, sqlc.narg(created_by))
+INSERT INTO whatsapp_accounts (id, name, waba_id, app_id, access_token_enc, connection_method, status, last_error, created_by, platform_managed)
+VALUES (@id, @name, @waba_id, @app_id, @access_token_enc, 'tech_provider', 'disabled', @last_error, sqlc.narg(created_by), @platform_managed)
 RETURNING *;
 
 -- name: ConvertAccountToTechProvider :one
 -- A disabled own-app account (its history is kept) switches to Messora's
 -- app: Messora's app id, no app secret, the business token.
 UPDATE whatsapp_accounts SET connection_method = 'tech_provider', app_id = @app_id, app_secret_enc = NULL,
+    platform_managed = @platform_managed,
     access_token_enc = @access_token_enc, status = 'disabled', last_error = @last_error,
     disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = @id
@@ -17,14 +18,14 @@ RETURNING *;
 
 -- name: ConvertAccountToOwnApp :one
 -- A disconnected Tech Provider account switches back to the company's own app.
-UPDATE whatsapp_accounts SET connection_method = 'own_app', name = @name, app_id = @app_id, app_secret_enc = @app_secret_enc,
+UPDATE whatsapp_accounts SET connection_method = 'own_app', platform_managed = false, name = @name, app_id = @app_id, app_secret_enc = @app_secret_enc,
     access_token_enc = @access_token_enc, status = 'active', last_error = NULL, token_notified_at = NULL,
     disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, last_error_code = NULL, updated_at = now()
 WHERE id = @id AND connection_method = 'tech_provider'
 RETURNING *;
 
 -- name: SetTechProviderAccountToken :one
-UPDATE whatsapp_accounts SET access_token_enc = @access_token_enc, app_id = @app_id, updated_at = now()
+UPDATE whatsapp_accounts SET access_token_enc = @access_token_enc, app_id = @app_id, platform_managed = @platform_managed, updated_at = now()
 WHERE id = @id AND connection_method = 'tech_provider'
 RETURNING *;
 
@@ -47,10 +48,12 @@ SELECT count(*) FROM whatsapp_accounts WHERE connection_method = 'tech_provider'
 -- for the syncs for a day. account_id is what an onboarding it replaces had
 -- connected so far.
 INSERT INTO meta_onboardings (id, waba_id, phone_number_id, business_id, name, business_token_enc, pin_enc, pin_generated, created_by,
-                              coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, account_id, sync_until)
+                              coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, account_id, sync_until, platform_managed,
+                              takeover_confirmed_at)
 VALUES (@id, @waba_id, @phone_number_id, sqlc.narg(business_id), @name, sqlc.narg(business_token_enc), @pin_enc, @pin_generated, sqlc.narg(created_by),
         @coexistence, sqlc.narg(reconnect_account_id), CASE WHEN @coexistence::boolean THEN now() END, sqlc.narg(kvkk_confirmed_by), sqlc.narg(account_id),
-        CASE WHEN @coexistence::boolean THEN now() + interval '24 hours' END)
+        CASE WHEN @coexistence::boolean THEN now() + interval '24 hours' END, @platform_managed,
+        CASE WHEN @takeover_confirmed::boolean THEN now() END)
 RETURNING *;
 
 -- name: GetMetaOnboarding :one
@@ -92,6 +95,7 @@ UPDATE meta_onboardings SET
     name               = coalesce(sqlc.narg(name), name),
     left_app_confirmed_at = CASE WHEN sqlc.narg(left_app_confirmed_by)::uuid IS NOT NULL THEN now() WHEN @reset_token::boolean THEN NULL ELSE left_app_confirmed_at END,
     left_app_confirmed_by = CASE WHEN sqlc.narg(left_app_confirmed_by)::uuid IS NOT NULL THEN sqlc.narg(left_app_confirmed_by)::uuid WHEN @reset_token::boolean THEN NULL ELSE left_app_confirmed_by END,
+    takeover_confirmed_at = CASE WHEN @takeover_confirmed::boolean THEN now() ELSE takeover_confirmed_at END,
     updated_at         = now()
 WHERE id = @id
 RETURNING *;
@@ -177,6 +181,31 @@ WHERE o.status = 'cancelled' AND o.business_token_enc IS NOT NULL
   AND ((o.contacts_sync_requested_at IS NOT NULL AND o.history_sync_requested_at IS NOT NULL) OR o.sync_failed_at IS NOT NULL
        OR (o.sync_until < now() AND o.step NOT IN ('sync_contacts', 'sync_history', 'finish')))
   AND NOT EXISTS (SELECT 1 FROM meta_onboardings n WHERE n.waba_id = o.waba_id AND n.status IN ('running', 'failed'));
+
+-- ── Numbers of Messora's own business (own_number.go) ─────────────────────
+
+-- name: ListPlatformManagedAccountIDs :many
+SELECT id FROM whatsapp_accounts WHERE platform_managed ORDER BY id;
+
+-- name: LastPlatformManagedNumber :one
+-- The number a platform admin connected the account with.
+SELECT phone_number_id FROM meta_onboardings WHERE account_id = @account_id AND platform_managed
+ORDER BY id DESC LIMIT 1;
+
+-- name: PlatformManagedAccounts :many
+-- Platform work: the accounts of every company that use the system user token.
+SELECT id, tenant_id FROM whatsapp_accounts WHERE platform_managed AND status <> 'disabled' ORDER BY tenant_id, id;
+
+-- name: PlatformAccountsByWABA :many
+-- Platform work: which company has each of these WhatsApp Business Accounts.
+SELECT a.waba_id, a.status, t.id AS tenant_id, t.slug, t.name FROM whatsapp_accounts a JOIN tenants t ON t.id = a.tenant_id
+WHERE a.waba_id = ANY(@waba_ids::text[]);
+
+-- name: PlatformNumbersByMetaID :many
+-- Platform work: which company has each of these phone numbers.
+SELECT p.phone_number_id, a.status, t.id AS tenant_id, t.slug, t.name FROM phone_numbers p
+JOIN whatsapp_accounts a ON a.id = p.account_id JOIN tenants t ON t.id = p.tenant_id
+WHERE p.phone_number_id = ANY(@phone_number_ids::text[]);
 
 -- ── Coexistence (numbers that stay in the WhatsApp Business app) ──────────
 

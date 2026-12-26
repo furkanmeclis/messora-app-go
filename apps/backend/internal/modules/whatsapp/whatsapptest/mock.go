@@ -100,11 +100,13 @@ type Server struct {
 	delays     map[string]time.Duration
 	calls      map[string]int // requests by "METHOD edge"
 	autoSignup bool
-	markReads  []MarkReadCall
-	smbSyncs   []SMBSyncCall
-	smbErrors  map[whatsapp.SMBSyncKind]int
-	smbDone    map[string]bool               // phone number ID + kind Meta accepted: it does so once
-	smbDrops   map[whatsapp.SMBSyncKind]bool // accept the next request, lose the answer
+	// Messora's own business (portfolio.go).
+	portfolio portfolio
+	markReads []MarkReadCall
+	smbSyncs  []SMBSyncCall
+	smbErrors map[whatsapp.SMBSyncKind]int
+	smbDone   map[string]bool               // phone number ID + kind Meta accepted: it does so once
+	smbDrops  map[whatsapp.SMBSyncKind]bool // accept the next request, lose the answer
 }
 
 type signupCode struct {
@@ -869,6 +871,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := parts[1]
+	if s.portfolioRequest(w, r, id, edge, token) {
+		return
+	}
 	switch {
 	case r.Method == http.MethodPost && edge == "messages":
 		s.send(w, r, id, token)

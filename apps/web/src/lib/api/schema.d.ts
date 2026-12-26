@@ -1683,6 +1683,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/channels/accounts/{accountId}/tech-provider/reconnect': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect an account again that Messora connected
+         * @description For the accounts in `managed_account_ids` of `GET /channels/tech-provider`: Messora's platform admin connected them, and Meta's popup refuses their number. No code is needed.
+         */
+        post: operations['reconnectManagedAccount'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/channels/accounts/{accountId}/tech-provider/disconnect': {
         parameters: {
             query?: never;
@@ -6808,6 +6828,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/tenants/{tenantId}/own-business-number': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a number of Messora's own business to a company
+         * @description For a number in the business portfolio that owns Messora's Meta app, which Meta's popup refuses. Runs the onboarding with the system user token instead of a code, as the company; the result is an ordinary Tech Provider account. What can be refused beforehand answers 409 and changes nothing: `SYSTEM_TOKEN_MISSING`, `SYSTEM_TOKEN_INVALID`, `WABA_NOT_REACHABLE`, `PHONE_NOT_IN_WABA`, `WABA_IN_USE`, `NUMBER_IN_USE`, `WABA_CONNECTED_OWN_APP`, `NUMBER_ALREADY_CONNECTED`, `TENANT_NOT_ACTIVE` and `TAKEOVER_CONFIRMATION_REQUIRED`; the plan's number limit as anywhere. A step that fails later answers 200 with the failed onboarding; posting again (for example with the number's PIN) goes on from that step.
+         */
+        post: operations['connectPlatformOwnNumber'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/iys': {
         parameters: {
             query?: never;
@@ -7559,6 +7601,26 @@ export interface paths {
          * @description debug_token of the system user token with the app token (proves the App secret), the configuration ID, and the app's webhook subscription (GET /{app-id}/subscriptions), which must point at the platform webhook address.
          */
         post: operations['testPlatformTechProvider'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/meta/tech-provider/accounts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The WhatsApp accounts Messora's system user reaches
+         * @description Asks Meta for the WhatsApp Business Accounts of the business portfolio that owns Messora's app and for those assigned to the system user, with their numbers and the company each is connected to. An account no list names (an Employee system user) is read with `waba_id`. Refused with `409 SYSTEM_TOKEN_MISSING`, `SYSTEM_TOKEN_INVALID` or `WABA_NOT_REACHABLE`.
+         */
+        get: operations['listPlatformOwnWhatsAppAccounts'];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16726,6 +16788,8 @@ export interface components {
         TechProvider: {
             /** @description The accounts with a number that is also used in the WhatsApp Business app. */
             coexistence_account_ids: string[];
+            /** @description The accounts Messora's platform admin connected. They are connected again without Meta's popup (reconnectManagedAccount). Always sent. */
+            managed_account_ids?: string[];
             /** @description Whether this workspace may connect a number that stays in the WhatsApp Business app. */
             coexistence_enabled: boolean;
             /** @description Messora's Meta app (FB.init appId). */
@@ -16764,7 +16828,7 @@ export interface components {
             /** Format: uuid */
             account_id: string | null;
             attempts: number;
-            /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, coexistence_required (the number is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled, left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app, subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal. */
+            /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, coexistence_required (the number is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled, left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app, subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal. With platform_managed also system_token_invalid, system_token_no_access and takeover_unconfirmed. */
             error_code: string | null;
             error_message: string | null;
             explanation?: components['schemas']['MetaErrorExplanation'];
@@ -16774,6 +16838,8 @@ export interface components {
             pin: string | null;
             /** @description The number stays in the WhatsApp Business app. */
             coexistence: boolean;
+            /** @description Messora's platform admin connects this number; it needs no code from Meta's popup. Always sent. */
+            platform_managed?: boolean;
             coexistence_sync: components['schemas']['CoexistenceSync'] | null;
             /** @description Cancelling this onboarding loses contacts or chats for good: Meta accepted to send them, for this onboarding or for one it replaced, and sends them once. */
             cancel_loses_data: boolean;
@@ -16804,6 +16870,50 @@ export interface components {
             | 'transferred_earlier'
             | 'requested_elsewhere'
             | 'failed';
+        PlatformOwnWhatsAppAccounts: {
+            accounts: components['schemas']['PlatformOwnWhatsAppAccount'][];
+            /** @description Meta refused one of the lists, so an account may be missing. */
+            incomplete: boolean;
+            /** @description What to do when the list is empty (assign the WhatsApp account to the system user in Meta Business Settings). */
+            hint: string | null;
+        };
+        PlatformOwnWhatsAppAccount: {
+            waba_id: string;
+            name: string;
+            /** @description The company this account is stored for; it can be connected to no other. */
+            workspace: components['schemas']['TenantRef'] | null;
+            /** @description Why its numbers could not be read. */
+            error: string | null;
+            phone_numbers: components['schemas']['PlatformOwnPhoneNumber'][];
+        };
+        PlatformOwnPhoneNumber: {
+            id: string;
+            display_phone_number: string;
+            verified_name: string;
+            /** @description Meta's status, for example CONNECTED or PENDING. */
+            status: string;
+            /** @description Whether it is in the WhatsApp Business app; null when Meta does not say. */
+            on_business_app: boolean | null;
+            /** @description The company that has this number. */
+            workspace: components['schemas']['TenantRef'] | null;
+            /** @description It is connected to that company and its account is active. */
+            connected: boolean;
+            /**
+             * @description What connecting it takes it away from: the WhatsApp Business app, or whoever connected it outside Messora. Other than none it needs confirm_takeover.
+             * @enum {string}
+             */
+            takeover: 'none' | 'in_app' | 'connected_elsewhere';
+        };
+        ConnectPlatformOwnNumberRequest: {
+            waba_id: string;
+            phone_number_id: string;
+            /** @description The account's name in Messora (default the number's verified name). */
+            name?: string;
+            /** @description The number's two-step verification PIN; generated when omitted. */
+            pin?: string;
+            /** @description The admin confirms that the number leaves the WhatsApp Business app or its present provider. */
+            confirm_takeover?: boolean;
+        };
         StartTechProviderOnboardingRequest: {
             /** @description The code FB.login returned (valid five minutes, single use). */
             code: string;
@@ -19886,6 +19996,10 @@ export interface components {
         };
         TechProviderDisconnectResponse: {
             data: components['schemas']['TechProviderDisconnect'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformOwnWhatsAppAccountsResponse: {
+            data: components['schemas']['PlatformOwnWhatsAppAccounts'];
             meta: components['schemas']['Meta'];
         };
         PlatformTechProviderResponse: {
@@ -35137,6 +35251,29 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    reconnectManagedAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components['parameters']['AccountId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The onboarding (completed or failed at a step) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TechProviderOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     disconnectTechProviderAccount: {
         parameters: {
             query?: never;
@@ -44596,6 +44733,33 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    connectPlatformOwnNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ConnectPlatformOwnNumberRequest'];
+            };
+        };
+        responses: {
+            /** @description The onboarding (completed or failed at a step) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TechProviderOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformIysSettings: {
         parameters: {
             query?: never;
@@ -45701,6 +45865,30 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTechProviderTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformOwnWhatsAppAccounts: {
+        parameters: {
+            query?: {
+                /** @description Read only this account. */
+                waba_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOwnWhatsAppAccountsResponse'];
                 };
             };
             default: components['responses']['Error'];

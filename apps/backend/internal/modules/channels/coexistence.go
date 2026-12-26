@@ -120,8 +120,13 @@ func (s *Service) checkPhoneApp(ctx context.Context, cfg TechProviderConfig, row
 		return false, err
 	}
 	on := n.OnBizApp()
+	inApp := on != nil && *on
 	switch {
-	case on != nil && *on:
+	case row.PlatformManaged && (inApp || stored) && row.TakeoverConfirmedAt != nil:
+		return true, nil
+	case row.PlatformManaged && inApp:
+		return false, failStep("takeover_unconfirmed", "The number is in the WhatsApp Business app, and connecting it here takes it out. Messora's platform admin has to confirm that.")
+	case inApp:
 		return false, failStep("coexistence_required", "The number is in the WhatsApp Business app. Connect it as a number that stays in the app; registering it here would take it out.")
 	case !stored:
 		return false, nil
@@ -194,7 +199,7 @@ func (s *Service) setSignupNumber(ctx context.Context, row db.MetaOnboarding, id
 // stepSync requests one sync and goes on either way: a refused request is
 // WatchCoexistence's to repeat and does not hold up the connection.
 func (s *Service) stepSync(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding, kind whatsapp.SMBSyncKind, next string) (db.MetaOnboarding, error) {
-	token, err := s.onboardingToken(row)
+	token, err := s.onboardingToken(ctx, row)
 	if err != nil {
 		return row, err
 	}
@@ -344,7 +349,7 @@ func (s *Service) watchSync(ctx context.Context, cfg TechProviderConfig, row db.
 // not arrive.
 func (s *Service) syncToken(ctx context.Context, row db.MetaOnboarding) (string, error) {
 	if row.Status != OnboardingCompleted {
-		return s.onboardingToken(row)
+		return s.onboardingToken(ctx, row)
 	}
 	if row.AccountID == nil {
 		return "", nil

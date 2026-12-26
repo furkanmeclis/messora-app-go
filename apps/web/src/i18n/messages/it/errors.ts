@@ -245,6 +245,30 @@ const errors: Messages['errors'] = {
     ONBOARDING_RUNNING:
         'Questo account è già in fase di collegamento; attenda un momento.',
     ONBOARDING_FINISHED: 'Questo collegamento è terminato; ne avvii uno nuovo.',
+    TECH_PROVIDER_OFF:
+        'Completi prima le impostazioni Tech Provider e le attivi.',
+    SYSTEM_TOKEN_MISSING:
+        'Nelle impostazioni Tech Provider non è salvato alcun token dell’utente di sistema.',
+    SYSTEM_TOKEN_INVALID:
+        'Meta non accetta il token dell’utente di sistema: non è valido, appartiene a un’altra app o gli manca whatsapp_business_management o whatsapp_business_messaging.',
+    SYSTEM_TOKEN_IN_USE:
+        'Alcuni account WhatsApp collegati usano questo token. Lo sostituisca con uno nuovo o scolleghi prima quegli account.',
+    WABA_NOT_REACHABLE:
+        'L’utente di sistema non ha accesso a questo account WhatsApp. Glielo assegni nelle Impostazioni business di Meta.',
+    PHONE_NOT_IN_WABA:
+        'Questo numero non appartiene all’account WhatsApp scelto.',
+    WABA_IN_USE:
+        'Questo account WhatsApp è collegato a un altro spazio di lavoro.',
+    NUMBER_IN_USE:
+        'Un numero di questo account è collegato a un altro spazio di lavoro.',
+    WABA_CONNECTED_OWN_APP:
+        'Questo account WhatsApp è collegato con l’app Meta dell’azienda; disattivi prima quell’account.',
+    NUMBER_ALREADY_CONNECTED: 'Questo numero è già collegato a questa azienda.',
+    TAKEOVER_CONFIRMATION_REQUIRED:
+        'Il numero è in uso altrove. Confermi che passa a Messora.',
+    NUMBER_MANAGED_BY_MESSORA:
+        'Messora ha collegato questo numero per Lei; la finestra di Meta non serve.',
+    NOT_MANAGED_BY_MESSORA: 'Ricolleghi questo account con Meta.',
     MANAGED_BY_MESSORA:
         'Questo account è collegato tramite l’app Meta di Messora; Messora ne gestisce le credenziali.',
     TECH_PROVIDER_DISCONNECTED:

@@ -1525,6 +1525,8 @@ type Querier interface {
 	// The newest send to a recipient from a number (reply attribution).
 	LastPartnerMessageTo(ctx context.Context, arg LastPartnerMessageToParams) (PartnerMessage, error)
 	LastPartnerSend(ctx context.Context) (time.Time, error)
+	// The number a platform admin connected the account with.
+	LastPlatformManagedNumber(ctx context.Context, accountID *uuid.UUID) (string, error)
 	// The newest automatic charge of a proforma (renewal retries).
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
 	// When an operator last resumed the campaign from a spam protection pause.
@@ -1924,6 +1926,8 @@ type Querier interface {
 	ListPlatformAuditLogs(ctx context.Context, arg ListPlatformAuditLogsParams) ([]ListPlatformAuditLogsRow, error)
 	ListPlatformCardPayments(ctx context.Context, arg ListPlatformCardPaymentsParams) ([]ListPlatformCardPaymentsRow, error)
 	ListPlatformInvoices(ctx context.Context, arg ListPlatformInvoicesParams) ([]ListPlatformInvoicesRow, error)
+	// ── Numbers of Messora's own business (own_number.go) ─────────────────────
+	ListPlatformManagedAccountIDs(ctx context.Context) ([]uuid.UUID, error)
 	// Every admin's connections: live ones first, newest first.
 	ListPlatformOAuthAdminGrants(ctx context.Context) ([]ListPlatformOAuthAdminGrantsRow, error)
 	ListPlatformProformas(ctx context.Context, arg ListPlatformProformasParams) ([]ListPlatformProformasRow, error)
@@ -2475,6 +2479,8 @@ type Querier interface {
 	// The last change of any plan (the public catalogue's Last-Modified; a
 	// plan hidden or switched off changes it too).
 	PlansUpdatedAt(ctx context.Context) (time.Time, error)
+	// Platform work: which company has each of these WhatsApp Business Accounts.
+	PlatformAccountsByWABA(ctx context.Context, wabaIds []string) ([]PlatformAccountsByWABARow, error)
 	// Every workspace's assistant use since @since (platform admin panel).
 	PlatformAssistantUsage(ctx context.Context, since time.Time) ([]PlatformAssistantUsageRow, error)
 	// E-mail tickets (no company) waiting for the requester (or resolved)
@@ -2501,6 +2507,10 @@ type Querier interface {
 	// ── Platform ───────────────────────────────────────────────────────────────
 	// Every company's tickets for the support inbox (platform role).
 	PlatformListSupportTickets(ctx context.Context, arg PlatformListSupportTicketsParams) ([]PlatformListSupportTicketsRow, error)
+	// Platform work: the accounts of every company that use the system user token.
+	PlatformManagedAccounts(ctx context.Context) ([]PlatformManagedAccountsRow, error)
+	// Platform work: which company has each of these phone numbers.
+	PlatformNumbersByMetaID(ctx context.Context, phoneNumberIds []string) ([]PlatformNumbersByMetaIDRow, error)
 	PlatformRevokeOAuthGrant(ctx context.Context, id uuid.UUID) (PlatformRevokeOAuthGrantRow, error)
 	PlatformSupportStatusCounts(ctx context.Context) ([]PlatformSupportStatusCountsRow, error)
 	// Open tickets of @categories whose resolution is due before @before and

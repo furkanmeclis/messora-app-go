@@ -25,6 +25,9 @@ const channels: Messages['channels'] = {
             reconnect: 'Volver a conectar',
             reconnectHint:
                 'Elija la misma cuenta de WhatsApp Business y el mismo número en la ventana de Meta. Las respuestas en espera se envían y las campañas en pausa siguen donde se detuvieron.',
+            reconnectManaged: 'Volver a conectar',
+            reconnectManagedHint:
+                'Messora conectó este número por usted, así que no se abre la ventana de Meta. Las respuestas en espera se envían y las campañas en pausa siguen donde se detuvieron.',
             reconnectOwnHint:
                 'Introduzca un nuevo token de acceso. Las respuestas en espera se envían y las campañas en pausa siguen donde se detuvieron.',
             since: 'No se envía nada desde el {when}. Las respuestas de la bandeja de entrada esperan y las campañas están en pausa.',
@@ -590,6 +593,12 @@ const channels: Messages['channels'] = {
                     'Este número se usa en la aplicación WhatsApp Business de un teléfono. No se cambió nada. Vuelva a conectarlo con «En el teléfono y en Messora» arriba.',
                 coexistence_disabled:
                     'En este espacio de trabajo aún no se pueden conectar números nuevos que sigan en el teléfono. En la ventana de Meta, elija el número que ya había conectado.',
+                system_token_invalid:
+                    'El acceso de Messora a Meta no funciona en este momento. Escriba a nuestro equipo de soporte.',
+                system_token_no_access:
+                    'Messora no tiene acceso a esta cuenta de WhatsApp Business. Escriba a nuestro equipo de soporte.',
+                takeover_unconfirmed:
+                    'El número está en la aplicación WhatsApp Business de un teléfono y no se tocó. Si debe salir de la aplicación, escriba a nuestro equipo de soporte.',
                 left_app_unconfirmed:
                     'Este número estaba conectado junto con la aplicación del teléfono y Meta no indica si sigue ahí. Si ya no se usa allí, confírmelo y reintente.',
                 number_check_failed:

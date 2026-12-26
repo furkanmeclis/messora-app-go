@@ -1908,6 +1908,8 @@ type MetaOnboarding struct {
 	SyncFailedAt            *time.Time
 	LeftAppConfirmedAt      *time.Time
 	LeftAppConfirmedBy      *uuid.UUID
+	PlatformManaged         bool
+	TakeoverConfirmedAt     *time.Time
 }
 
 type MetaRate struct {
@@ -3659,6 +3661,7 @@ type WhatsappAccount struct {
 	TokenErrorAt             *time.Time
 	TokenProbeAt             *time.Time
 	LastErrorCode            *int64
+	PlatformManaged          bool
 }
 
 type WhatsappAccountEvent struct {

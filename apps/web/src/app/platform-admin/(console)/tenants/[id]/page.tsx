@@ -126,7 +126,7 @@ export default async function TenantPage({
         whatsapp: async () =>
             insight ? (
                 <div className="grid gap-6">
-                    <AccountsSection insight={insight} />
+                    <AccountsSection insight={insight} tenantId={id} />
                     <FailuresCard insight={insight} />
                 </div>
             ) : (

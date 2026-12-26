@@ -1361,6 +1361,7 @@ const apiTexts: ApiTexts = {
         'support.ticket_reply': 'Antwort an den Support gesendet',
         'support.ticket_update': 'Support-Anfrage geändert',
         'tech_provider.onboarding_abandon': 'WhatsApp-Verbindung aufgegeben',
+        'tech_provider.number_connect': 'Nummer unseres Unternehmens verbunden',
         'tech_provider.onboarding_retry': 'WhatsApp-Verbindung erneut versucht',
         'template_draft.create': 'Vorlagenentwurf erstellt',
         'template_draft.update': 'Vorlagenentwurf geändert',

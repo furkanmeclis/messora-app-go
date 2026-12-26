@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Connect a number of our own business** (docs/TECH_PROVIDER.md section 5):
+  Meta's popup refuses numbers in the portfolio that owns Messora's Meta app;
+  a platform admin now connects one to a company from the company's page, with
+  the stored system user token. A number in use elsewhere needs a confirmation.
 - **The review of a number's display name** (docs/WHATSAPP.md "Display name"):
   the number's row in the panel and the app shows it, a campaign warns before
   it starts, and Meta's refusal (131037) is explained in six languages. After

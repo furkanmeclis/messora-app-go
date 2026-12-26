@@ -67,6 +67,7 @@ import {
     cancelOnboardingAction,
     connectedNumberAction,
     disconnectTechProviderAction,
+    reconnectManagedAction,
     retryOnboardingAction,
     startOnboardingAction,
 } from './actions';
@@ -387,6 +388,22 @@ export function TechProviderCard({
             );
     };
 
+    /** Connects an account again that Messora connected: no popup. */
+    const reconnectManaged = (id: string) => {
+        setPhase({ kind: 'running', coexistence: false });
+        start(async () => {
+            const r = await guard(() => reconnectManagedAction(id));
+            if (r.ok) finished(r.data);
+            else
+                setPhase({
+                    kind: 'message',
+                    tone: 'error',
+                    text: r.message,
+                    explanation: r.explanation,
+                });
+        });
+    };
+
     const busy =
         phase.kind === 'loading' ||
         phase.kind === 'popup' ||
@@ -404,25 +421,34 @@ export function TechProviderCard({
                 {t('channels.meta.tp.accountsTitle')}
             </h4>
             <ul className="space-y-2" data-testid="tp-accounts">
-                {tpAccounts.map((a) => (
-                    <TPAccount
-                        key={a.id}
-                        account={a}
-                        coexistence={config.coexistence_account_ids.includes(
-                            a.id,
-                        )}
-                        sync={
-                            config.onboardings.find(
-                                (o) =>
-                                    o.account_id === a.id &&
-                                    o.status === 'completed',
-                            )?.coexistence_sync ?? null
-                        }
-                        needsConfirm={!inApp}
-                        disabled={busy || !ready}
-                        onReconnect={() => connect(undefined, a.id)}
-                    />
-                ))}
+                {tpAccounts.map((a) => {
+                    const managed =
+                        config.managed_account_ids?.includes(a.id) ?? false;
+                    return (
+                        <TPAccount
+                            key={a.id}
+                            account={a}
+                            managed={managed}
+                            coexistence={config.coexistence_account_ids.includes(
+                                a.id,
+                            )}
+                            sync={
+                                config.onboardings.find(
+                                    (o) =>
+                                        o.account_id === a.id &&
+                                        o.status === 'completed',
+                                )?.coexistence_sync ?? null
+                            }
+                            needsConfirm={!inApp}
+                            disabled={busy || (!managed && !ready)}
+                            onReconnect={() =>
+                                managed
+                                    ? reconnectManaged(a.id)
+                                    : connect(undefined, a.id)
+                            }
+                        />
+                    );
+                })}
             </ul>
         </section>
     );
@@ -1114,6 +1140,7 @@ function Failure({
 
 function TPAccount({
     account: a,
+    managed,
     coexistence,
     sync,
     needsConfirm,
@@ -1121,6 +1148,8 @@ function TPAccount({
     onReconnect,
 }: {
     account: WhatsAppAccount;
+    /** Messora connected it: it is connected again without Meta's popup. */
+    managed: boolean;
     /** Its number is also used in the WhatsApp Business app. */
     coexistence: boolean;
     sync: Schemas['CoexistenceSync'] | null;
@@ -1172,10 +1201,12 @@ function TPAccount({
                             <>
                                 <p>
                                     {t(
-                                        'channels.accounts.disconnected.reconnectHint',
+                                        managed
+                                            ? 'channels.accounts.disconnected.reconnectManagedHint'
+                                            : 'channels.accounts.disconnected.reconnectHint',
                                     )}
                                 </p>
-                                {coexistence && needsConfirm && (
+                                {!managed && coexistence && needsConfirm && (
                                     <p>
                                         {t('channels.meta.tp.app.confirmFirst')}
                                     </p>
@@ -1184,20 +1215,37 @@ function TPAccount({
                                     size="sm"
                                     disabled={
                                         disabled ||
-                                        (coexistence && needsConfirm)
+                                        (!managed &&
+                                            coexistence &&
+                                            needsConfirm)
                                     }
                                     onClick={onReconnect}
                                     data-testid="tp-reconnect"
                                 >
-                                    <MetaMark />{' '}
+                                    {managed ? <RotateCcw /> : <MetaMark />}{' '}
                                     {t(
-                                        'channels.accounts.disconnected.reconnect',
+                                        managed
+                                            ? 'channels.accounts.disconnected.reconnectManaged'
+                                            : 'channels.accounts.disconnected.reconnect',
                                     )}
                                 </Button>
                             </>
                         }
                     />
                 </div>
+            )}
+            {managed && a.status === 'disabled' && (
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto"
+                    disabled={disabled}
+                    onClick={onReconnect}
+                    data-testid="tp-reconnect"
+                >
+                    <RotateCcw />{' '}
+                    {t('channels.accounts.disconnected.reconnectManaged')}
+                </Button>
             )}
             {a.status !== 'disabled' && (
                 <AlertDialog>

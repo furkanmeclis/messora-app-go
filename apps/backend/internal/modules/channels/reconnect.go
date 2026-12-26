@@ -3,7 +3,6 @@ package channels
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/google/uuid"
@@ -115,11 +114,11 @@ func (s *Service) checkSwitchOn(ctx context.Context, acc db.WhatsappAccount) err
 	if acc.Status != "disabled" {
 		return nil
 	}
-	token, err := s.sealer.Open(acc.AccessTokenEnc, tokenAD(acc.ID))
+	token, err := s.openToken(ctx, acc)
 	if err != nil {
-		return fmt.Errorf("decrypt access token: %w", err)
+		return err
 	}
-	err = s.askAboutToken(ctx, acc, string(token))
+	err = s.askAboutToken(ctx, acc, token)
 	switch {
 	case err == nil, errors.Is(err, whatsapp.ErrDryRun):
 		return nil
@@ -137,7 +136,7 @@ func errNeedsReconnect() error {
 // the account is disconnected, so its messages wait for a new one.
 func (s *Service) TokenMissing(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	acc, err := db.New(tx).LockWhatsAppAccount(ctx, id)
-	if err != nil || len(acc.AccessTokenEnc) > 0 || acc.Status == StatusDisconnected {
+	if err != nil || len(acc.AccessTokenEnc) > 0 && !acc.PlatformManaged || acc.Status == StatusDisconnected {
 		return err
 	}
 	return s.MarkDisconnected(ctx, tx, id, ReasonTokenLost)

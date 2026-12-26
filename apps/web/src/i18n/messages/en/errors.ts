@@ -227,6 +227,30 @@ const errors = {
     ONBOARDING_RUNNING:
         'This account is being connected already; wait a moment.',
     ONBOARDING_FINISHED: 'This connection has finished; start a new one.',
+    TECH_PROVIDER_OFF:
+        'Complete the Tech Provider settings and turn them on first.',
+    SYSTEM_TOKEN_MISSING:
+        'No system user token is stored in the Tech Provider settings.',
+    SYSTEM_TOKEN_INVALID:
+        'Meta does not accept the system user token: it is invalid, belongs to another app, or lacks whatsapp_business_management or whatsapp_business_messaging.',
+    SYSTEM_TOKEN_IN_USE:
+        'Connected WhatsApp accounts use this token. Replace it with a new one, or disconnect those accounts first.',
+    WABA_NOT_REACHABLE:
+        'The system user has no access to this WhatsApp account. Assign the account to it in Meta Business Settings.',
+    PHONE_NOT_IN_WABA:
+        'This number does not belong to the chosen WhatsApp account.',
+    WABA_IN_USE: 'This WhatsApp account is connected to another workspace.',
+    NUMBER_IN_USE:
+        'A number of this account is connected to another workspace.',
+    WABA_CONNECTED_OWN_APP:
+        'This WhatsApp account is connected with the company’s own Meta app; disable that account first.',
+    NUMBER_ALREADY_CONNECTED:
+        'This number is connected to this company already.',
+    TAKEOVER_CONFIRMATION_REQUIRED:
+        'The number is in use elsewhere. Confirm that it moves to Messora.',
+    NUMBER_MANAGED_BY_MESSORA:
+        'Messora connected this number for you; Meta’s window is not needed.',
+    NOT_MANAGED_BY_MESSORA: 'Connect this account again with Meta.',
     MANAGED_BY_MESSORA:
         "This account is connected through Messora's Meta app; Messora manages its credentials.",
     TECH_PROVIDER_DISCONNECTED:

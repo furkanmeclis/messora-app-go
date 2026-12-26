@@ -38,7 +38,7 @@ func onboardingView(o db.MetaOnboarding, t api.TenantRef, detail bool) api.Platf
 	v := api.PlatformOnboarding{Id: o.ID, Tenant: t, WabaId: o.WabaID, PhoneNumberId: o.PhoneNumberID, BusinessId: o.BusinessID,
 		Name: o.Name, Status: api.OnboardingStatus(o.Status), Step: api.OnboardingStep(o.Step), Attempts: o.Attempts,
 		ErrorCode: o.ErrorCode, ErrorMessage: o.ErrorMessage, AccountId: o.AccountID, PinGenerated: o.PinGenerated,
-		CanRetry:  o.Status == channels.OnboardingFailed && o.Step != channels.StepExchange,
+		CanRetry:  o.Status == channels.OnboardingFailed && (o.Step != channels.StepExchange || o.PlatformManaged),
 		CreatedAt: o.CreatedAt, UpdatedAt: o.UpdatedAt, CompletedAt: o.CompletedAt}
 	if !detail {
 		return v
@@ -77,13 +77,13 @@ func onboardingView(o db.MetaOnboarding, t api.TenantRef, detail bool) api.Platf
 }
 
 const onboardingCols = `o.id, o.tenant_id, o.waba_id, o.phone_number_id, o.business_id, o.name, o.status, o.step, o.pin_generated, o.account_id,
-	o.attempts, o.error_code, o.error_message, o.created_at, o.updated_at, o.completed_at, o.coexistence, t.slug, t.name`
+	o.attempts, o.error_code, o.error_message, o.created_at, o.updated_at, o.completed_at, o.coexistence, o.platform_managed, t.slug, t.name`
 
 func scanOnboarding(r pgx.Row) (db.MetaOnboarding, api.TenantRef, error) {
 	var o db.MetaOnboarding
 	var t api.TenantRef
 	err := r.Scan(&o.ID, &o.TenantID, &o.WabaID, &o.PhoneNumberID, &o.BusinessID, &o.Name, &o.Status, &o.Step, &o.PinGenerated,
-		&o.AccountID, &o.Attempts, &o.ErrorCode, &o.ErrorMessage, &o.CreatedAt, &o.UpdatedAt, &o.CompletedAt, &o.Coexistence, &t.Slug, &t.Name)
+		&o.AccountID, &o.Attempts, &o.ErrorCode, &o.ErrorMessage, &o.CreatedAt, &o.UpdatedAt, &o.CompletedAt, &o.Coexistence, &o.PlatformManaged, &t.Slug, &t.Name)
 	t.Id = o.TenantID
 	return o, t, err
 }
@@ -192,7 +192,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID) (api.Platfo
 		return api.PlatformOnboarding{}, apperr.Conflict("ONBOARDING_RUNNING", "This onboarding is running; wait for it to finish.")
 	case o.Status != channels.OnboardingFailed:
 		return api.PlatformOnboarding{}, apperr.Conflict("ONBOARDING_FINISHED", "This onboarding has finished.")
-	case o.Step == channels.StepExchange:
+	case o.Step == channels.StepExchange && !o.PlatformManaged:
 		return api.PlatformOnboarding{}, apperr.Conflict("ONBOARDING_CODE_REQUIRED",
 			"The code exchange failed: the company must connect with Meta again from its panel.")
 	}

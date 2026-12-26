@@ -899,14 +899,28 @@ func (s *Service) accountToken(ctx context.Context, id uuid.UUID) (db.WhatsappAc
 	if acc.Status == "disabled" {
 		return acc, "", apperr.Conflict("ACCOUNT_DISABLED", "This WhatsApp account is disabled.")
 	}
+	tok, err := s.openToken(ctx, acc)
+	return acc, tok, err
+}
+
+// openToken is the access token acc works with: its own, or the system user
+// token of the platform settings for one Messora manages (own_number.go).
+func (s *Service) openToken(ctx context.Context, acc db.WhatsappAccount) (string, error) {
 	if len(acc.AccessTokenEnc) == 0 {
-		return acc, "", ErrDisconnected() // RetireWhatsAppAccount
+		return "", ErrDisconnected() // RetireWhatsAppAccount
+	}
+	if acc.PlatformManaged {
+		cfg, err := s.TechProvider(ctx)
+		if err == nil && cfg.SystemUserToken == "" {
+			err = ErrDisconnected()
+		}
+		return cfg.SystemUserToken, err
 	}
 	tok, err := s.sealer.Open(acc.AccessTokenEnc, tokenAD(acc.ID))
 	if err != nil {
-		return acc, "", fmt.Errorf("decrypt access token: %w", err)
+		return "", fmt.Errorf("decrypt access token: %w", err)
 	}
-	return acc, string(tok), nil
+	return string(tok), nil
 }
 
 func (s *Service) tx(ctx context.Context, fn func(*db.Queries) error) error {

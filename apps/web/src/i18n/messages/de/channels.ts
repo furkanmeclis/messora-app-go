@@ -24,6 +24,9 @@ const channels: Messages['channels'] = {
             reconnect: 'Wieder verbinden',
             reconnectHint:
                 'Wählen Sie im Fenster von Meta dasselbe WhatsApp-Business-Konto und dieselbe Nummer. Wartende Antworten werden gesendet und pausierte Kampagnen gehen dort weiter, wo sie aufgehört haben.',
+            reconnectManaged: 'Erneut verbinden',
+            reconnectManagedHint:
+                'Messora hat diese Nummer für Sie verbunden; das Fenster von Meta öffnet sich nicht. Wartende Antworten werden gesendet und pausierte Kampagnen gehen dort weiter, wo sie aufgehört haben.',
             reconnectOwnHint:
                 'Geben Sie ein neues Zugriffstoken ein. Wartende Antworten werden gesendet und pausierte Kampagnen gehen dort weiter, wo sie aufgehört haben.',
             since: 'Seit {when} wird nichts gesendet. Antworten aus dem Posteingang warten, Kampagnen sind pausiert.',
@@ -589,6 +592,12 @@ const channels: Messages['channels'] = {
                     'Diese Nummer wird in der WhatsApp-Business-App auf einem Telefon genutzt. Es wurde nichts geändert. Verbinden Sie sie oben mit „Auf dem Telefon und in Messora“.',
                 coexistence_disabled:
                     'Neue Nummern, die auf dem Telefon bleiben, können in diesem Arbeitsbereich noch nicht verbunden werden. Wählen Sie im Fenster von Meta die zuvor verbundene Nummer.',
+                system_token_invalid:
+                    'Der Zugriff von Messora auf Meta funktioniert derzeit nicht. Schreiben Sie unserem Support.',
+                system_token_no_access:
+                    'Messora hat keinen Zugriff auf dieses WhatsApp-Business-Konto. Schreiben Sie unserem Support.',
+                takeover_unconfirmed:
+                    'Die Nummer ist in der WhatsApp Business App auf einem Telefon und wurde nicht angetastet. Soll sie die App verlassen, schreiben Sie unserem Support.',
                 left_app_unconfirmed:
                     'Diese Nummer war zusammen mit der App auf dem Telefon verbunden, und Meta teilt nicht mit, ob sie dort noch genutzt wird. Falls nicht, bestätigen Sie das und versuchen Sie es erneut.',
                 number_check_failed:

@@ -342,6 +342,13 @@ func (s *Service) UpdateTechProvider(ctx context.Context, w Execer, p TechProvid
 	}
 	if p.SystemUserToken != nil {
 		if strings.TrimSpace(*p.SystemUserToken) == "" {
+			used, err := db.New(tx).PlatformManagedAccounts(ctx)
+			if err != nil {
+				return TechProviderConfig{}, nil, err
+			}
+			if len(used) > 0 {
+				return TechProviderConfig{}, nil, apperr.Conflict("SYSTEM_TOKEN_IN_USE", "Connected WhatsApp accounts of Messora's own business use the system user token. Replace it with another one, or disconnect those accounts first.")
+			}
 			st.SystemUserTokenEnc = nil
 			changed = append(changed, "system_user_token")
 		} else if st.SystemUserTokenEnc, err = seal("system_user_token", *p.SystemUserToken, tpSystemTokenAD, 20); err != nil {

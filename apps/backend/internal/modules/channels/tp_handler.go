@@ -1,6 +1,7 @@
 package channels
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"time"
@@ -21,7 +22,7 @@ func onboardingToAPI(o Onboarding, holding []uuid.UUID, acceptLanguage string) a
 	out := api.TechProviderOnboarding{Id: r.ID, WabaId: r.WabaID, PhoneNumberId: r.PhoneNumberID, BusinessId: r.BusinessID,
 		Name: r.Name, Status: api.TechProviderOnboardingStatus(r.Status), Step: api.TechProviderOnboardingStep(r.Step),
 		AccountId: r.AccountID, Attempts: int(r.Attempts), ErrorCode: r.ErrorCode, ErrorMessage: r.ErrorMessage,
-		PinGenerated: r.PinGenerated, Coexistence: r.Coexistence, CoexistenceSync: syncToAPI(r), CancelLosesData: slices.Contains(holding, r.ID), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
+		PlatformManaged: &r.PlatformManaged, PinGenerated: r.PinGenerated, Coexistence: r.Coexistence, CoexistenceSync: syncToAPI(r), CancelLosesData: slices.Contains(holding, r.ID), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
 	if r.Status == OnboardingFailed {
 		out.Explanation = onboardingExplanation(r.ErrorCode, r.ErrorMeta, acceptLanguage)
 	}
@@ -76,6 +77,11 @@ func (h *Handler) GetTechProvider(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	managed, err := h.svc.q.ListPlatformManagedAccountIDs(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	list := make([]api.TechProviderOnboarding, len(rows))
 	for i, row := range rows {
 		list[i] = onboardingToAPI(Onboarding{Row: row}, holding, r.Header.Get("Accept-Language"))
@@ -86,7 +92,7 @@ func (h *Handler) GetTechProvider(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, r, http.StatusOK, api.TechProvider{AppId: cfg.AppID, ConfigurationId: cfg.ConfigurationID, GraphApiVersion: version,
 		Scopes: append([]string(nil), TechProviderScopes...), CoexistenceEnabled: cfg.CoexistenceFor(tenant.ID(r.Context())),
-		CoexistenceAccountIds: append([]uuid.UUID{}, inApp...), Onboardings: list})
+		CoexistenceAccountIds: append([]uuid.UUID{}, inApp...), ManagedAccountIds: ptrTo(append([]uuid.UUID{}, managed...)), Onboardings: list})
 }
 
 // StartTechProviderOnboarding implements api.ServerInterface.
@@ -214,10 +220,13 @@ func (h *Handler) UpdatePlatformTechProvider(w http.ResponseWriter, r *http.Requ
 	if req.CoexistenceRollout != nil {
 		p.CoexistenceRollout = ptrTo(string(*req.CoexistenceRollout))
 	}
-	c, _, err := h.svc.UpdateTechProvider(ctx, h.svc.pool, p)
+	c, changed, err := h.svc.UpdateTechProvider(ctx, h.svc.pool, p)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
+	}
+	if slices.Contains(changed, "system_user_token") {
+		go h.svc.recheckManaged(context.WithoutCancel(r.Context()))
 	}
 	h.writePlatformTechProvider(w, r, c)
 }
@@ -240,4 +249,63 @@ func (h *Handler) TestPlatformTechProvider(w http.ResponseWriter, r *http.Reques
 		out.Ok = out.Ok && c.Status != CheckError
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ownAccountsHint tells the platform admin why Meta lists nothing.
+const ownAccountsHint = "The system user reaches no WhatsApp Business Account. In Meta Business Settings open Users → System users, choose Messora's system user, press Assign assets → WhatsApp accounts and give it full control of the account."
+
+func ownAccountsToAPI(o OwnAccounts) api.PlatformOwnWhatsAppAccounts {
+	out := api.PlatformOwnWhatsAppAccounts{Accounts: []api.PlatformOwnWhatsAppAccount{}, Incomplete: o.Incomplete}
+	if len(o.Accounts) == 0 {
+		out.Hint = ptrS(ownAccountsHint)
+	}
+	for _, a := range o.Accounts {
+		x := api.PlatformOwnWhatsAppAccount{WabaId: a.WABAID, Name: a.Name, Error: nonEmpty(a.Error), PhoneNumbers: []api.PlatformOwnPhoneNumber{}}
+		if t := a.Workspace; t != nil {
+			x.Workspace = &api.TenantRef{Id: t.TenantID, Slug: t.Slug, Name: t.Name}
+		}
+		for _, n := range a.Numbers {
+			y := api.PlatformOwnPhoneNumber{Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, Status: n.Status,
+				OnBusinessApp: n.OnBizApp(), Takeover: api.PlatformOwnPhoneNumberTakeover(n.Takeover)}
+			if t := n.Workspace; t != nil {
+				y.Workspace, y.Connected = &api.TenantRef{Id: t.TenantID, Slug: t.Slug, Name: t.Name}, t.Status == "active"
+			}
+			x.PhoneNumbers = append(x.PhoneNumbers, y)
+		}
+		out.Accounts = append(out.Accounts, x)
+	}
+	return out
+}
+
+// ListPlatformOwnWhatsAppAccounts implements api.ServerInterface.
+func (h *Handler) ListPlatformOwnWhatsAppAccounts(w http.ResponseWriter, r *http.Request, p api.ListPlatformOwnWhatsAppAccountsParams) {
+	list, err := h.svc.ListOwnAccounts(tenant.Platform(r.Context()), deref(p.WabaId))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, ownAccountsToAPI(list))
+}
+
+// ConnectPlatformOwnNumber implements api.ServerInterface.
+func (h *Handler) ConnectPlatformOwnNumber(w http.ResponseWriter, r *http.Request, id api.TenantId) {
+	var req api.ConnectPlatformOwnNumberRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	o, err := h.svc.ConnectOwnNumber(tenant.Platform(r.Context()), id, OwnNumberInput{WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId,
+		Name: deref(req.Name), PIN: deref(req.Pin), ConfirmTakeover: req.ConfirmTakeover != nil && *req.ConfirmTakeover})
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, onboardingToAPI(o, nil, r.Header.Get("Accept-Language")))
+}
+
+// ReconnectManagedAccount implements api.ServerInterface.
+func (h *Handler) ReconnectManagedAccount(w http.ResponseWriter, r *http.Request, id api.AccountId) {
+	actor := principal.From(r.Context())
+	o, err := h.svc.ReconnectOwnNumber(r.Context(), id, &actor.ID)
+	h.writeOnboarding(w, r, o, err)
 }

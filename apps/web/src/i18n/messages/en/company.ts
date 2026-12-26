@@ -89,6 +89,38 @@ const company = {
         idle: 'No delivery yet',
     },
     whatsapp: {
+        own: {
+            action: 'Connect a number of our own business',
+            title: 'Connect a number of our own business',
+            description:
+                'For numbers in the same business portfolio as Messora’s Meta app. Meta’s window refuses them; here they are connected with the system user’s access.',
+            loading: 'Reading the WhatsApp accounts from Meta…',
+            choose: 'Number',
+            empty: 'The system user reaches no WhatsApp account',
+            emptyHint:
+                'In Meta Business Settings → Users → System users, choose Messora’s system user, assign the WhatsApp account to it with full control under “Assign assets”, then try again.',
+            incomplete:
+                'Meta refused one of the lists; if the account is missing, enter its ID.',
+            manual: 'Not in the list? WhatsApp Business account ID',
+            find: 'Find',
+            noNumbers: 'This account has no number.',
+            connected: 'Connected to this company',
+            elsewhere: 'With {name}',
+            inApp: 'In the WhatsApp Business app',
+            outside: 'Connected outside Messora',
+            whole: 'All numbers of the account appear in this company’s panel. The chosen number is registered at Meta if it is not yet.',
+            warnInApp:
+                'This number is used in the WhatsApp Business app on a phone. Connecting it takes it out of the app, where it stops working.',
+            warnOutside:
+                'This number is connected somewhere outside Messora. That provider may stop receiving or sending its messages.',
+            confirm: 'I understand; move the number to Messora.',
+            pin: 'The number’s two-step verification PIN',
+            connect: 'Connect',
+            done: 'The number is connected',
+            donePin:
+                'Messora gave the number this two-step verification PIN. It is shown only now; keep it in a safe place:',
+            failed: 'The connection did not finish',
+        },
         empty: 'No WhatsApp account connected yet',
         emptyHint:
             'The account and its numbers appear here once the company connects one.',

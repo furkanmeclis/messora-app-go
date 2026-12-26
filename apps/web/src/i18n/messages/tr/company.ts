@@ -91,6 +91,38 @@ const company: Messages['company'] = {
         idle: 'Henüz teslimat yok',
     },
     whatsapp: {
+        own: {
+            action: 'İşletmemizin numarasını bağla',
+            title: 'İşletmemizin numarasını bağla',
+            description:
+                'Messora’nın Meta uygulamasıyla aynı işletme portföyündeki numaralar için. Meta penceresi bu numaraları kabul etmez; burada sistem kullanıcısının erişimiyle bağlanırlar.',
+            loading: 'WhatsApp hesapları Meta’dan okunuyor…',
+            choose: 'Numara',
+            empty: 'Sistem kullanıcısı hiçbir WhatsApp hesabına erişemiyor',
+            emptyHint:
+                'Meta Business Ayarları → Kullanıcılar → Sistem kullanıcıları bölümünde Messora’nın sistem kullanıcısını seçin, “Varlık ata” ile WhatsApp hesabını tam denetimle atayın, sonra yeniden deneyin.',
+            incomplete:
+                'Meta listelerden birini vermedi; aradığınız hesap yoksa kimliğini yazın.',
+            manual: 'Listede yok mu? WhatsApp Business hesabı kimliği',
+            find: 'Bul',
+            noNumbers: 'Bu hesapta numara yok.',
+            connected: 'Bu firmaya bağlı',
+            elsewhere: '{name} firmasında',
+            inApp: 'WhatsApp Business uygulamasında',
+            outside: 'Messora dışında bağlı',
+            whole: 'Hesaptaki bütün numaralar bu firmanın panelinde görünür. Seçtiğiniz numara, Meta’da henüz kayıtlı değilse kaydedilir.',
+            warnInApp:
+                'Bu numara telefondaki WhatsApp Business uygulamasında kullanılıyor. Bağlayınca uygulamadan çıkar ve orada çalışmaz.',
+            warnOutside:
+                'Bu numara Messora dışında bir yere bağlı. Oradaki sağlayıcı mesaj almayı ya da göndermeyi bırakabilir.',
+            confirm: 'Anladım, numara Messora’ya geçsin.',
+            pin: 'Numaranın iki adımlı doğrulama PIN’i',
+            connect: 'Bağla',
+            done: 'Numara bağlandı',
+            donePin:
+                'Messora numaraya şu iki adımlı doğrulama PIN’ini verdi. Yalnızca şimdi gösterilir; güvenli bir yere yazın:',
+            failed: 'Bağlantı tamamlanmadı',
+        },
         empty: 'Henüz WhatsApp hesabı bağlanmamış',
         emptyHint:
             'Firma numarasını bağladığında hesap ve numaralar burada görünür.',

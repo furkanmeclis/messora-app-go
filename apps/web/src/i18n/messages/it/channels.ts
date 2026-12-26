@@ -24,6 +24,9 @@ const channels: Messages['channels'] = {
             reconnect: 'Ricollega',
             reconnectHint:
                 'Scelga lo stesso account WhatsApp Business e lo stesso numero nella finestra di Meta. Le risposte in attesa vengono inviate e le campagne in pausa riprendono da dove si erano fermate.',
+            reconnectManaged: 'Ricollega',
+            reconnectManagedHint:
+                'Messora ha collegato questo numero per Lei; la finestra di Meta non si apre. Le risposte in attesa vengono inviate e le campagne in pausa riprendono da dove si erano fermate.',
             reconnectOwnHint:
                 'Inserisca un nuovo token di accesso. Le risposte in attesa vengono inviate e le campagne in pausa riprendono da dove si erano fermate.',
             since: 'Dal {when} non viene inviato nulla. Le risposte della posta in arrivo attendono e le campagne sono in pausa.',
@@ -585,6 +588,12 @@ const channels: Messages['channels'] = {
                     'Questo numero è usato nell’app WhatsApp Business di un telefono. Non è stato modificato nulla. Lo ricolleghi con «Sul telefono e in Messora» qui sopra.',
                 coexistence_disabled:
                     'In questo spazio di lavoro non si possono ancora collegare nuovi numeri che restano sul telefono. Nella finestra di Meta scelga il numero già collegato in precedenza.',
+                system_token_invalid:
+                    'L’accesso di Messora a Meta al momento non funziona. Scriva al nostro team di assistenza.',
+                system_token_no_access:
+                    'Messora non ha accesso a questo account WhatsApp Business. Scriva al nostro team di assistenza.',
+                takeover_unconfirmed:
+                    'Il numero è nell’app WhatsApp Business su un telefono e non è stato toccato. Se deve uscire dall’app, scriva al nostro team di assistenza.',
                 left_app_unconfirmed:
                     'Questo numero era collegato insieme all’app del telefono e Meta non indica se è ancora lì. Se non vi è più usato, lo confermi e riprovi.',
                 number_check_failed:

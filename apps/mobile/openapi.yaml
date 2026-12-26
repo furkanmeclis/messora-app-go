@@ -18063,6 +18063,13 @@ components:
         graph_api_version:
           description: The Graph API version for the JavaScript SDK (FB.init version).
           type: string
+        managed_account_ids:
+          description: The accounts Messora's platform admin connected. They are connected
+            again without Meta's popup (reconnectManagedAccount). Always sent.
+          items:
+            format: uuid
+            type: string
+          type: array
         onboardings:
           items:
             $ref: '#/components/schemas/TechProviderOnboarding'
@@ -18144,7 +18151,8 @@ components:
             is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled,
             left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app,
             subscribe_failed, number_check_failed, register_failed, finish_failed,
-            number_in_use or internal.'
+            number_in_use or internal. With platform_managed also system_token_invalid,
+            system_token_no_access and takeover_unconfirmed.'
           type:
             - string
             - "null"
@@ -18171,6 +18179,10 @@ components:
             - "null"
         pin_generated:
           description: Messora chose the number's two-step verification PIN.
+          type: boolean
+        platform_managed:
+          description: Messora's platform admin connects this number; it needs no
+            code from Meta's popup. Always sent.
           type: boolean
         status:
           enum:
