@@ -50,6 +50,9 @@ export default async function LibraryPage({
                 me={me.user.id}
                 canUpload={can(me, 'library.upload')}
                 canManage={can(me, 'library.manage')}
+                canImport={
+                    can(me, 'library.upload') && can(me, 'channels.manage')
+                }
                 openAsset={asset}
                 focusUpload={sp.upload === '1'}
             />

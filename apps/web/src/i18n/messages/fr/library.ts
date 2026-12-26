@@ -13,6 +13,21 @@ const library: Messages['library'] = {
     uploadedOne: '« {name} » ajouté à la bibliothèque.',
     uploadFailed: '« {name} » n’a pas pu être importé : {message}',
     shareNew: 'Partager les nouveaux imports avec l’équipe',
+    fromTemplates: {
+        action: 'Récupérer les images des modèles',
+        hint: 'Synchronise les modèles depuis Meta et enregistre leurs images d’en-tête dans les fichiers de l’équipe.',
+        choice: 'Enregistrer aussi les images dans la médiathèque',
+        folder: 'Images des modèles',
+        working: 'Récupération des images…',
+        saved: '{count} image de modèle enregistrée dans la médiathèque.|{count} images de modèles enregistrées dans la médiathèque.',
+        nothingNew:
+            'Toutes les images des modèles sont déjà dans la médiathèque.',
+        none: 'Les modèles ne contiennent aucune image à enregistrer.',
+        failed: '{count} image de modèle n’a pas pu être récupérée. Synchronisez les modèles et réessayez.|{count} images de modèles n’ont pas pu être récupérées. Synchronisez les modèles et réessayez.',
+        storageFull:
+            'Votre espace de stockage est plein : les images restantes n’ont pas été enregistrées.',
+        noAccounts: 'Connectez d’abord un compte WhatsApp.',
+    },
     usage: {
         title: 'Stockage',
         library:

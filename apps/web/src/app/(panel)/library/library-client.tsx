@@ -111,6 +111,7 @@ import {
     useFolderDrop,
     type FolderEdit,
 } from './folders';
+import { ImportTemplateMediaButton } from './template-media';
 
 const ALL = '__all';
 const PAGE = 200;
@@ -148,6 +149,7 @@ export function LibraryClient({
     me,
     canUpload,
     canManage,
+    canImport,
     openAsset,
     focusUpload,
 }: {
@@ -160,6 +162,8 @@ export function LibraryClient({
     me: string;
     canUpload: boolean;
     canManage: boolean;
+    /** May sync the templates and save their images. */
+    canImport: boolean;
     /** A file to open at once (?asset=). */
     openAsset?: string;
     /** Focus the upload area (?upload=1). */
@@ -667,6 +671,11 @@ export function LibraryClient({
                                 )}
                                 {canUpload && (
                                     <>
+                                        {canImport && (
+                                            <ImportTemplateMediaButton
+                                                onDone={refresh}
+                                            />
+                                        )}
                                         <Button
                                             variant="outline"
                                             size="sm"

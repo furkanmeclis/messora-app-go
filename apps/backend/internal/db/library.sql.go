@@ -546,7 +546,7 @@ func (q *Queries) MediaAssetIDsOfRef(ctx context.Context, arg MediaAssetIDsOfRef
 
 const mediaAssetUses = `-- name: MediaAssetUses :many
 SELECT u.ref_kind, u.ref_id, u.used_at,
-       coalesce(c.name, au.name, o.title, u.label)::text AS label,
+       coalesce(c.name, au.name, o.title, mt.name, u.label)::text AS label,
        coalesce(c.status, CASE WHEN au.active THEN 'active' WHEN au.id IS NOT NULL THEN 'inactive' END, o.status, '')::text AS status,
        -- coalesce: a template use (no campaign, no offer) makes the IN
        -- checks NULL, and NULL OR false is NULL.
@@ -557,8 +557,9 @@ FROM media_asset_uses u
 LEFT JOIN campaigns c ON u.ref_kind = 'campaign' AND c.id = u.ref_id
 LEFT JOIN automations au ON u.ref_kind = 'automation' AND au.id = u.ref_id
 LEFT JOIN offers o ON u.ref_kind = 'offer' AND o.id = u.ref_id
+LEFT JOIN message_templates mt ON u.ref_kind = 'template' AND mt.id = u.ref_id
 WHERE u.asset_id = $1
-  AND (u.ref_kind = 'template' OR c.id IS NOT NULL OR au.id IS NOT NULL OR o.id IS NOT NULL)
+  AND (mt.id IS NOT NULL OR c.id IS NOT NULL OR au.id IS NOT NULL OR o.id IS NOT NULL)
 ORDER BY u.used_at DESC
 LIMIT 100
 `
@@ -827,6 +828,50 @@ type RenameMediaFoldersParams struct {
 func (q *Queries) RenameMediaFolders(ctx context.Context, arg RenameMediaFoldersParams) error {
 	_, err := q.db.Exec(ctx, renameMediaFolders, arg.NewPath, arg.Path)
 	return err
+}
+
+const templatesForMedia = `-- name: TemplatesForMedia :many
+SELECT t.id, t.name, t.language, t.components,
+       EXISTS (SELECT 1 FROM media_asset_uses u WHERE u.ref_kind = 'template' AND u.ref_id = t.id) AS linked
+FROM message_templates t
+WHERE ($1::uuid IS NULL OR t.account_id = $1) AND t.components::text LIKE '%header_handle%'
+ORDER BY linked, t.name, t.language
+`
+
+type TemplatesForMediaRow struct {
+	ID         uuid.UUID
+	Name       string
+	Language   string
+	Components []byte
+	Linked     bool
+}
+
+// The synced templates with a header (or cards), those without a saved
+// image first.
+func (q *Queries) TemplatesForMedia(ctx context.Context, accountID *uuid.UUID) ([]TemplatesForMediaRow, error) {
+	rows, err := q.db.Query(ctx, templatesForMedia, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TemplatesForMediaRow{}
+	for rows.Next() {
+		var i TemplatesForMediaRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Language,
+			&i.Components,
+			&i.Linked,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateMediaAsset = `-- name: UpdateMediaAsset :one

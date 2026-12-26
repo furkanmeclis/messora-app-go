@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -275,7 +277,7 @@ func (s *Service) VersionImpact(ctx context.Context, platform, minimum string) (
 		return Impact{}, err
 	}
 	out := Impact{Platform: platform, Minimum: minimum, Versions: []VersionCount{}}
-	for _, c := range counts {
+	for _, c := range mergeBuilds(counts) {
 		out.Total += c.Devices
 		if _, ok := ParseVersion(c.Version); !ok {
 			out.Unknown += c.Devices
@@ -287,6 +289,28 @@ func (s *Service) VersionImpact(ctx context.Context, platform, minimum string) (
 	sortVersionCounts(out.Versions)
 	return out, nil
 }
+
+// mergeBuilds counts the builds of one version together: the app reports its
+// version with the build number, "1.0.1 (1)".
+func mergeBuilds(in []VersionCount) []VersionCount {
+	var out []VersionCount
+	for _, c := range in {
+		if v := reBuild.ReplaceAllString(strings.TrimSpace(c.Version), ""); v != c.Version {
+			if p, ok := ParseVersion(v); ok {
+				c.Version = p.String()
+			}
+		}
+		if i := slices.IndexFunc(out, func(o VersionCount) bool { return o.Version == c.Version }); i >= 0 {
+			out[i].Devices += c.Devices
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// reBuild is the build number after a device's app version.
+var reBuild = regexp.MustCompile(`\s*\([0-9A-Za-z.-]{1,40}\)$`)
 
 // sortVersionCounts orders newest version first, unknown ones last.
 func sortVersionCounts(v []VersionCount) {

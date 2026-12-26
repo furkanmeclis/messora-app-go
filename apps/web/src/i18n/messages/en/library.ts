@@ -11,6 +11,20 @@ const library = {
     uploadedOne: '"{name}" added to the library.',
     uploadFailed: '"{name}" could not be uploaded: {message}',
     shareNew: 'Share new uploads with the team',
+    fromTemplates: {
+        action: 'Get template images',
+        hint: 'Syncs the templates from Meta and saves their header images to the team’s files.',
+        choice: 'Also save images to the library',
+        folder: 'Template images',
+        working: 'Getting template images…',
+        saved: '1 template image saved to the library.|{count} template images saved to the library.',
+        nothingNew: 'All template images are already in the library.',
+        none: 'The templates have no images to save.',
+        failed: '1 template image could not be fetched. Sync the templates and try again.|{count} template images could not be fetched. Sync the templates and try again.',
+        storageFull:
+            'Your storage is full: the remaining template images were not saved.',
+        noAccounts: 'Connect a WhatsApp account first.',
+    },
     usage: {
         title: 'Storage',
         library: 'Library: {size} in 1 file|Library: {size} in {count} files',

@@ -3068,6 +3068,9 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TemplateDepartmentIDs(ctx context.Context, templateID uuid.UUID) ([]uuid.UUID, error)
 	TemplateInDepartment(ctx context.Context, arg TemplateInDepartmentParams) (bool, error)
+	// The synced templates with a header (or cards), those without a saved
+	// image first.
+	TemplatesForMedia(ctx context.Context, accountID *uuid.UUID) ([]TemplatesForMediaRow, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
 	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// Whether the transaction's tenant has a proforma or an invoice: after the

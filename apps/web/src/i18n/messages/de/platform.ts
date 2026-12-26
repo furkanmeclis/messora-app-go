@@ -475,6 +475,9 @@ const platform: Messages['platform'] = {
             'App-ID und App-Geheimcode (App-Einstellungen → Allgemeines), die Embedded-Signup-Konfiguration (Facebook Login for Business → Konfigurationen) und ein System-User-Token des Unternehmens von Messora. Geheimnisse werden verschlüsselt gespeichert und nie angezeigt.',
         appId: 'App-ID',
         configurationId: 'Konfigurations-ID für Embedded Signup',
+        businessId: 'ID des Unternehmensportfolios',
+        businessIdHint:
+            'Das Meta-Unternehmen von Messora. Unsere eigenen Nummern werden aus dessen WhatsApp-Konten aufgelistet.',
         appSecret: 'App-Geheimcode',
         systemToken: 'System-User-Token',
         secretPlaceholder: 'Leer lassen, um beizubehalten',

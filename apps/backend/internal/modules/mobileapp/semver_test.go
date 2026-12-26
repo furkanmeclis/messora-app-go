@@ -1,6 +1,9 @@
 package mobileapp
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestParseVersion(t *testing.T) {
 	for in, want := range map[string]string{
@@ -99,5 +102,18 @@ func TestSortVersionCounts(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("order = %v", got)
 		}
+	}
+}
+
+// The app reports "1.0.1 (1)": builds of one version are counted together,
+// and what is no version stays as it is.
+func TestMergeBuilds(t *testing.T) {
+	got := mergeBuilds([]VersionCount{{"1.0.1 (1)", 2}, {"1.0.1 (45)", 1}, {"1.0.1", 4}, {"0.1.0 (3)", 5}, {"", 6}, {"dev (x)", 7}})
+	want := []VersionCount{{"1.0.1", 7}, {"0.1.0", 5}, {"", 6}, {"dev (x)", 7}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if _, ok := ParseVersion("1.0.1 (1)"); ok {
+		t.Error("a build number is accepted in the version settings")
 	}
 }

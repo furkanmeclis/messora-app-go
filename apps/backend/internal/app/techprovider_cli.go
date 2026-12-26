@@ -37,6 +37,7 @@ set flags:
   -enable / -disable             turn the method on or off for every company
   -app-id ID                     Messora's Meta app
   -configuration-id ID           the Embedded Signup configuration
+  -business-id ID                Messora's business portfolio (lists its WhatsApp accounts)
   -graph-api-version vNN.N       empty: META_GRAPH_API_VERSION
   -own-app=true|false            let companies connect with a Meta app of their own (default off)
   -rotate-verify-token           a new webhook verify token
@@ -86,6 +87,7 @@ func RunTechProvider(ctx context.Context, args []string) error {
 		disable := fs.Bool("disable", false, "turn the method off")
 		appID := fs.String("app-id", "", "Messora's Meta app ID")
 		confID := fs.String("configuration-id", "", "Embedded Signup configuration ID")
+		businessID := fs.String("business-id", "", "Messora's business portfolio ID")
 		version := fs.String("graph-api-version", "", "Graph API version")
 		rotate := fs.Bool("rotate-verify-token", false, "new webhook verify token")
 		ownApp := fs.Bool("own-app", false, "let companies connect with their own Meta app")
@@ -103,6 +105,8 @@ func RunTechProvider(ctx context.Context, args []string) error {
 				p.AppID = appID
 			case "configuration-id":
 				p.ConfigurationID = confID
+			case "business-id":
+				p.BusinessID = businessID
 			case "graph-api-version":
 				p.GraphAPIVersion = version
 			case "own-app":
@@ -169,6 +173,7 @@ func printTechProvider(w io.Writer, c channels.TechProviderConfig, callback, def
 	_, _ = fmt.Fprintf(w, "Enabled:            %v (ready: %v)\n", c.Enabled, c.Ready())
 	_, _ = fmt.Fprintf(w, "App ID:             %s\n", or(c.AppID, "not set"))
 	_, _ = fmt.Fprintf(w, "Configuration ID:   %s\n", or(c.ConfigurationID, "not set"))
+	_, _ = fmt.Fprintf(w, "Business ID:        %s\n", or(c.BusinessID, "not set"))
 	_, _ = fmt.Fprintf(w, "Graph API version:  %s\n", or(c.GraphAPIVersion, defaultVersion+" (platform default)"))
 	_, _ = fmt.Fprintf(w, "App secret:         %s\n", set(c.AppSecret))
 	_, _ = fmt.Fprintf(w, "System user token:  %s\n", set(c.SystemUserToken))

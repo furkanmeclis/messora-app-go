@@ -59,6 +59,27 @@ caches Meta media ids per file and sending number.
   WP3): they open only at the workspace's own address (or the shared app
   host for the session's tenant), never at another workspace's.
 
+## Images of synced templates
+
+Meta names a template's example image by an address on its CDN that
+expires. `POST /library/template-media` (`channels.manage` and
+`library.upload`) copies the header images of the synced templates, carousel
+cards included, to the team's files: each content once, named
+`<template>_<language>`, in the given folder, and recorded as a use of the
+template. Videos and documents are not copied.
+
+- In the panel: **Get template images** on the library page syncs every
+  account and then saves the images; the choice **Also save images to the
+  library** beside the sync buttons (templates, phone numbers) does the same
+  after a sync. The choice is kept in the browser and starts off.
+- Only https addresses on Meta's CDN are fetched (`platform/safehttp`), at
+  most 8 MB each. A broken image is counted (`failed`) and stops nothing; a
+  full plan stops the import (`storage_full`).
+- A request starts downloads for 20 seconds and reports the templates it did
+  not reach (`remaining`); the panel asks again. Templates that already have
+  a saved image come last and are looked at again, because Meta's image may
+  have been replaced.
+
 ## WhatsApp limits
 
 The library keeps files WhatsApp cannot send (a 20 MB image, a WAV file).

@@ -127,10 +127,13 @@ type OwnAccounts struct {
 	// Incomplete: Meta refused one of the lists, so an account may be
 	// missing; it can still be named by its ID.
 	Incomplete bool
+	// NoBusiness: Messora's business portfolio is not known (neither in the
+	// settings nor from Meta), so the accounts it owns are not listed.
+	NoBusiness bool
 }
 
 // ListOwnAccounts asks Meta for the WhatsApp Business Accounts of Messora's
-// business and those assigned to the system user, and for wabaID when one
+// business, those shared with it and those assigned to the system user, and for wabaID when one
 // is given. ctx is platform work.
 func (s *Service) ListOwnAccounts(ctx context.Context, wabaID string) (OwnAccounts, error) {
 	var out OwnAccounts
@@ -178,12 +181,16 @@ func (s *Service) ListOwnAccounts(ctx context.Context, wabaID string) (OwnAccoun
 		assigned, err := wa.AssignedAccounts(ctx, token)
 		note("assigned", err)
 		add(assigned...)
-		businesses, err := s.ownBusinesses(ctx, wa, cfg)
+		businesses, err := ownBusinesses(ctx, wa, cfg)
 		note("businesses", err)
+		out.NoBusiness = len(businesses) == 0
 		for _, b := range businesses {
 			owned, err := wa.OwnedAccounts(ctx, b, token)
 			note("owned", err)
 			add(owned...)
+			shared, err := wa.ClientAccounts(ctx, b, token)
+			note("client", err)
+			add(shared...)
 		}
 		for _, id := range info.Targets["whatsapp_business_management"] {
 			add(whatsapp.BusinessAccount{ID: id})
@@ -215,12 +222,12 @@ func (s *Service) ListOwnAccounts(ctx context.Context, wabaID string) (OwnAccoun
 	return out, s.ownWorkspaces(ctx, out.Accounts)
 }
 
-// ownBusinesses are the ids of Messora's business portfolio: the owner of
-// its Meta app, or those the system user belongs to when Meta does not say.
-func (s *Service) ownBusinesses(ctx context.Context, wa *whatsapp.Client, cfg TechProviderConfig) ([]string, error) {
-	id, err := wa.AppOwnerBusiness(ctx, cfg.AppID, cfg.SystemUserToken)
-	if err == nil && id != "" {
-		return []string{id}, nil
+// ownBusinesses are the ids of Messora's business portfolio: the one in the
+// settings, or those Meta lists for the system user. Meta lists none for
+// some system users and has no field that names an app's owner.
+func ownBusinesses(ctx context.Context, wa *whatsapp.Client, cfg TechProviderConfig) ([]string, error) {
+	if cfg.BusinessID != "" {
+		return []string{cfg.BusinessID}, nil
 	}
 	return wa.Businesses(ctx, cfg.SystemUserToken)
 }

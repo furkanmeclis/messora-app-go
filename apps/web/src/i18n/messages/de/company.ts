@@ -102,6 +102,9 @@ const company: Messages['company'] = {
             empty: 'Der Systemnutzer erreicht kein WhatsApp-Konto',
             emptyHint:
                 'Wählen Sie in den Meta-Unternehmenseinstellungen → Nutzer → Systemnutzer den Systemnutzer von Messora, weisen Sie ihm unter „Assets zuweisen“ das WhatsApp-Konto mit voller Kontrolle zu und versuchen Sie es erneut.',
+            noBusiness: 'Keine Unternehmens-ID eingetragen',
+            noBusinessHint:
+                'Meta listet die Konten nur über die Unternehmens-ID auf. Tragen Sie sie in den Meta-Tech-Provider-Einstellungen ein oder suchen Sie das WhatsApp-Business-Konto unten über seine ID.',
             incomplete:
                 'Meta hat eine der Listen verweigert; fehlt das Konto, geben Sie seine ID ein.',
             manual: 'Nicht in der Liste? ID des WhatsApp-Business-Kontos',

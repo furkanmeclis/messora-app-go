@@ -13,6 +13,20 @@ const library: Messages['library'] = {
     uploadedOne: '"{name}" aggiunto alla libreria.',
     uploadFailed: 'Impossibile caricare "{name}": {message}',
     shareNew: 'Condividi i nuovi caricamenti con il team',
+    fromTemplates: {
+        action: 'Recupera le immagini dei modelli',
+        hint: 'Sincronizza i modelli da Meta e salva le immagini di intestazione tra i file del team.',
+        choice: 'Salva le immagini anche nella libreria',
+        folder: 'Immagini dei modelli',
+        working: 'Recupero delle immagini…',
+        saved: '1 immagine di modello salvata nella libreria.|{count} immagini di modelli salvate nella libreria.',
+        nothingNew: 'Tutte le immagini dei modelli sono già nella libreria.',
+        none: 'I modelli non contengono immagini da salvare.',
+        failed: 'Impossibile recuperare 1 immagine di modello. Sincronizzi i modelli e riprovi.|Impossibile recuperare {count} immagini di modelli. Sincronizzi i modelli e riprovi.',
+        storageFull:
+            'Lo spazio di archiviazione è pieno: le immagini rimanenti non sono state salvate.',
+        noAccounts: 'Colleghi prima un account WhatsApp.',
+    },
     usage: {
         title: 'Spazio di archiviazione',
         library: 'Libreria: {size} in 1 file|Libreria: {size} in {count} file',

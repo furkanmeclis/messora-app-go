@@ -13,6 +13,21 @@ const library: Messages['library'] = {
     uploadedOne: '«{name}» se ha añadido a la biblioteca.',
     uploadFailed: 'No se ha podido subir «{name}»: {message}',
     shareNew: 'Compartir las nuevas subidas con el equipo',
+    fromTemplates: {
+        action: 'Obtener imágenes de plantillas',
+        hint: 'Sincroniza las plantillas desde Meta y guarda sus imágenes de encabezado en los archivos del equipo.',
+        choice: 'Guardar también las imágenes en la biblioteca',
+        folder: 'Imágenes de plantillas',
+        working: 'Obteniendo imágenes…',
+        saved: '1 imagen de plantilla guardada en la biblioteca.|{count} imágenes de plantillas guardadas en la biblioteca.',
+        nothingNew:
+            'Todas las imágenes de las plantillas ya están en la biblioteca.',
+        none: 'Las plantillas no tienen imágenes que guardar.',
+        failed: 'No se ha podido obtener 1 imagen de plantilla. Sincronice las plantillas e inténtelo de nuevo.|No se han podido obtener {count} imágenes de plantillas. Sincronice las plantillas e inténtelo de nuevo.',
+        storageFull:
+            'Su almacenamiento está lleno: las imágenes restantes no se han guardado.',
+        noAccounts: 'Conecte primero una cuenta de WhatsApp.',
+    },
     usage: {
         title: 'Almacenamiento',
         library:

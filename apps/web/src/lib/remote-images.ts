@@ -2,7 +2,7 @@
  * Pages that show WhatsApp template previews. A template's header image may
  * live on any https host (Meta accepts a public URL), so these pages allow
  * remote https images; the rest of the panel keeps img-src to its own origin
- * so that user-written content (support tickets, notes) cannot load tracking
+ * and Meta's CDN, so that user-written content (support tickets, notes) cannot load tracking
  * pixels.
  */
 const PREVIEW_PAGES = ['/templates', '/campaigns', '/inbox'];
@@ -14,16 +14,10 @@ export function allowsRemoteImages(pathname: string): boolean {
 }
 
 /**
- * Meta's image CDN hosts: the thumbnail of the click-to-WhatsApp ad a
- * contact came from lives there. The contact page may load images from
- * these hosts only (not from any https host: it also shows user-written
- * notes).
+ * Meta's image CDN hosts: template header examples and the thumbnails of
+ * click-to-WhatsApp ads. Every panel page allows them: the browser keeps the
+ * policy of the page it loaded first, so a template opened from another page
+ * would otherwise show no image. Nobody else can serve files from them.
  */
-export const META_AD_IMAGE_HOSTS =
-    'https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com';
-
-export function allowsAdImages(pathname: string): boolean {
-    return /^\/contacts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(
-        pathname,
-    );
-}
+export const META_IMAGE_HOSTS =
+    'https://*.whatsapp.net https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com';

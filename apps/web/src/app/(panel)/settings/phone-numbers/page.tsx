@@ -96,6 +96,7 @@ export default async function ChannelsPage() {
                             accounts={accounts}
                             numbers={numbers}
                             manage={manage}
+                            canSaveMedia={can(me, 'library.upload')}
                             ownApp={connection?.own_app_enabled ?? false}
                         />
                     </CardContent>
