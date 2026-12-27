@@ -135,7 +135,7 @@ test('a code on a new device, none on a recognised one', async ({
         const wrong = code === '123456' ? '654321' : '123456';
         await digit(page, 1).fill(wrong);
         await page.getByRole('button', { name: 'Sign in' }).click();
-        await expect(page.getByText('The code is incorrect.')).toBeVisible();
+        await expect(page.getByText('The code is incorrect')).toBeVisible();
         await shot(page, '04-code-wrong-phone');
 
         // Pasted as one text, with a space in it.

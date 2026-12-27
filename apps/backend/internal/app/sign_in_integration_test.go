@@ -442,14 +442,14 @@ func TestRecognizedDevices(t *testing.T) {
 	})
 
 	t.Run("signing out keeps it, ending its session does not", func(t *testing.T) {
-		session, cookie := enter()
+		_, cookie := enter()
 		// Two more sessions of the browser; the last one signs out.
 		if status(cookie) != "authenticated" {
 			t.Fatal("not recognised")
 		}
 		again := h.browserLogin(sharedHost, ada, password, cookie)
 		h.expect(again, 200, "")
-		session = again.data()["session"].(map[string]any)["session_token"].(string)
+		session := again.data()["session"].(map[string]any)["session_token"].(string)
 		h.expect(h.do(call{host: sharedHost, method: "POST", path: "/api/v1/auth/logout", token: session}), 204, "")
 		if status(cookie) != "authenticated" {
 			t.Fatal("forgotten at sign-out")
