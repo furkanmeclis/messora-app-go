@@ -156,6 +156,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Les crédits IA de ce mois sont épuisés.',
     SUBSCRIPTION_ENDING:
         'L’abonnement est résilié. Annulez la résiliation avant de changer de forfait.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Lisez et acceptez d’abord le formulaire d’information précontractuelle et le contrat de vente à distance.',
+    CONTRACT_TEXT_CHANGED:
+        'Les contrats ont changé depuis leur affichage. Veuillez les relire et les accepter à nouveau.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Seul un membre de l’entreprise connecté au panneau peut accepter les contrats et commander.',
     SUBSCRIPTION_OWNER_ONLY:
         'Seul un propriétaire de l’espace de travail peut résilier l’abonnement ou annuler la résiliation.',
     SUBSCRIPTION_NOT_RUNNING: 'Aucun abonnement en cours à résilier.',

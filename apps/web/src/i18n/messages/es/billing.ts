@@ -101,6 +101,24 @@ const billing: Messages['billing'] = {
         planned: 'Previsto',
         compare: 'Comparar lo que incluyen los planes',
     },
+    order: {
+        title: 'Confirme su pedido',
+        description:
+            'Revise el pedido y lea los dos textos antes de aceptarlos.',
+        version: 'Versión {version}',
+        back: 'Volver al pedido',
+        website: 'Abrir en el sitio web',
+        accept: 'He leído y acepto el formulario de información precontractual y el contrato de venta a distancia',
+        immediate:
+            'Opcional: pido que el servicio empiece antes de que termine el plazo de desistimiento y sé que entonces pierdo el derecho de desistimiento en los casos que indica el contrato.',
+        place: 'Realizar pedido',
+        pay: 'Aceptar y pagar',
+        scheduled:
+            'El cambio se aplica en la próxima renovación. El importe es el precio de hoy por un periodo; ahora no se cobra nada.',
+        pending:
+            'La extensión se añade a la primera proforma de su plan. El importe es el precio de hoy por un periodo; ahora no se cobra nada.',
+        buyer: 'Comprador',
+    },
     buy: {
         packs: 'Paquetes de créditos de IA',
         hint: 'Se usan cuando se agotan los créditos del plan. La compra crea una proforma; los créditos se añaden al pagarla.',
@@ -373,6 +391,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Cancelada el {date}',
             noProfile: 'Aún no hay datos de facturación.',
             payments: 'Pagos',
+            contracts: 'Contratos aceptados',
+            contractsHint:
+                'Quién aceptó el formulario de información precontractual y el contrato de venta a distancia, y para qué pedido. Los PDF muestran el texto tal como se aceptó.',
+            immediateYes: 'inicio inmediato solicitado',
+            mailed: 'Copia enviada por correo',
+            notMailed: 'Copia aún no enviada',
+            preInformation: 'Formulario de información v{version}',
+            distanceSales: 'Contrato de venta a distancia v{version}',
+            noProforma: 'sin proforma',
             entries: 'Saldo a favor',
             action: 'Acción',
             reason: 'Motivo (obligatorio)',

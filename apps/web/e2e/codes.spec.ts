@@ -105,6 +105,8 @@ test('a company applies the code at checkout', async ({ page }) => {
     );
     await expect(growth.getByTestId('plan-price-before')).toBeVisible();
     await growth.getByTestId('choose-plan').click();
+    await page.getByTestId('accept-contracts').click();
+    await page.getByTestId('place-order').click();
     await expect(page.getByTestId('plan-change-result')).toBeVisible();
     const card = page.getByTestId('proforma-card').first();
     await expect(card.getByTestId('proforma-discount')).toContainText('-');

@@ -926,6 +926,8 @@ type Querier interface {
 	GetContactGroup(ctx context.Context, id uuid.UUID) (ContactGroup, error)
 	GetContactIdentityConflict(ctx context.Context, id uuid.UUID) (ContactIdentityConflict, error)
 	GetContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
+	GetContractAcceptance(ctx context.Context, id uuid.UUID) (ContractAcceptance, error)
+	GetContractText(ctx context.Context, sha256 string) (ContractText, error)
 	GetConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	GetConversationByThread(ctx context.Context, arg GetConversationByThreadParams) (Conversation, error)
 	GetConversationRow(ctx context.Context, arg GetConversationRowParams) (GetConversationRowRow, error)
@@ -1161,6 +1163,7 @@ type Querier interface {
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
+	HasContractAcceptance(ctx context.Context, proformaID uuid.UUID) (bool, error)
 	HasKnowledgePassages(ctx context.Context) (bool, error)
 	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
 	// The workspace has a store the AI may read.
@@ -1272,6 +1275,7 @@ type Querier interface {
 	// Click-to-WhatsApp ad data on contacts (docs/WHATSAPP.md).
 	// One row per inbound ad message; a retry of the same message adds nothing.
 	InsertContactReferral(ctx context.Context, arg InsertContactReferralParams) error
+	InsertContractAcceptance(ctx context.Context, arg InsertContractAcceptanceParams) (ContractAcceptance, error)
 	// ── Activity ───────────────────────────────────────────────────────────────
 	InsertConversationActivity(ctx context.Context, arg InsertConversationActivityParams) (ConversationActivity, error)
 	InsertConversationEvent(ctx context.Context, arg InsertConversationEventParams) (ConversationEvent, error)
@@ -1676,6 +1680,7 @@ type Querier interface {
 	ListContactOrders(ctx context.Context, arg ListContactOrdersParams) ([]ListContactOrdersRow, error)
 	ListContactReferrals(ctx context.Context, contactID uuid.UUID) ([]ContactReferral, error)
 	ListContactTypes(ctx context.Context) ([]ListContactTypesRow, error)
+	ListContractAcceptances(ctx context.Context, tenantID uuid.UUID) ([]ListContractAcceptancesRow, error)
 	// A page of the timeline, newest first, before the cursor item (the
 	// service returns it oldest first).
 	ListConversationActivity(ctx context.Context, arg ListConversationActivityParams) ([]ListConversationActivityRow, error)
@@ -2060,6 +2065,7 @@ type Querier interface {
 	// Usage rows of conversations without a campaign since @since (the
 	// reconcile job retries them for late-arriving campaign data).
 	ListUnattributedAIUsage(ctx context.Context, arg ListUnattributedAIUsageParams) ([]ListUnattributedAIUsageRow, error)
+	ListUnmailedContractAcceptances(ctx context.Context) ([]uuid.UUID, error)
 	// The setup's backfill: open conversations without a department (not
 	// being routed), in id order after after_id.
 	ListUnplacedOpenConversations(ctx context.Context, arg ListUnplacedOpenConversationsParams) ([]Conversation, error)
@@ -2181,6 +2187,7 @@ type Querier interface {
 	MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPaidParams) (CardPayment, error)
 	// The number stays in the WhatsApp Business app; its throughput is fixed.
 	MarkCoexistenceNumber(ctx context.Context, arg MarkCoexistenceNumberParams) (uuid.UUID, error)
+	MarkContractMailed(ctx context.Context, id uuid.UUID) error
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
@@ -2757,6 +2764,9 @@ type Querier interface {
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
 	// The caller holds the row's lock.
 	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
+	// Which contract texts a buyer accepted for which order
+	// (docs/BILLING.md "Contract consent").
+	SaveContractText(ctx context.Context, arg SaveContractTextParams) error
 	SaveGoogleInspection(ctx context.Context, arg SaveGoogleInspectionParams) (GoogleUrlInspection, error)
 	SaveGoogleInspectionError(ctx context.Context, arg SaveGoogleInspectionErrorParams) error
 	// What a part of a run stored; written after each part, so the next run

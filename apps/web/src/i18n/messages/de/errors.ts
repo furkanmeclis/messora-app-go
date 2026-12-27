@@ -158,6 +158,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_ENDING:
         'Das Abonnement ist gekündigt. Nehmen Sie die Kündigung zurück, bevor Sie den Tarif wechseln.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Lesen Sie zuerst das vorvertragliche Informationsformular und den Fernabsatzvertrag und stimmen Sie zu.',
+    CONTRACT_TEXT_CHANGED:
+        'Die Verträge wurden geändert, seit sie angezeigt wurden. Bitte lesen Sie sie erneut und stimmen Sie zu.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Nur ein im Panel angemeldetes Mitglied des Unternehmens kann den Verträgen zustimmen und bestellen.',
     SUBSCRIPTION_OWNER_ONLY:
         'Nur ein Inhaber des Workspace kann das Abonnement kündigen oder die Kündigung zurücknehmen.',
     SUBSCRIPTION_NOT_RUNNING:

@@ -21,6 +21,7 @@ import {
 import { useConfirm } from '@/components/confirm';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { useOrderConsent } from '@/components/order-consent';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -565,6 +566,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
     const [cycle, setCycle] = useState<Cycle>(o.subscription.billing_cycle);
     const [pending, start] = useTransition();
     const [result, setResult] = useState<string | null>(null);
+    const order = useOrderConsent();
     const tax = o.offer.tax;
     const locale = useLocale();
     const tr = locale === 'tr';
@@ -623,14 +625,17 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
     const choose = (key: string) =>
         start(async () => {
             const q = quoteOf(key);
-            const r = await changeBillingPlanAction({
+            const plan = {
                 plan_key: key,
                 billing_cycle: cycle,
                 ...(tiers[key] ? { contact_tier: tiers[key] } : {}),
                 ...(promo && q?.applicable
                     ? { discount_code: promo.code }
                     : {}),
-            });
+            };
+            const consent = await order([{ plan }]);
+            if (!consent) return;
+            const r = await changeBillingPlanAction({ ...plan, ...consent });
             if (!notify(r)) return;
             const f = r.data.proforma;
             setResult(
@@ -904,9 +909,16 @@ function Purchases({ overview: o }: { overview: Overview }) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const tax = o.offer.tax;
-    const buy = (body: Schemas['CreateBillingProformaRequest']) =>
+    const order = useOrderConsent();
+    const buy = (pack: string) =>
         start(async () => {
-            const r = await createBillingProformaAction(body);
+            const consent = await order([{ pack_key: pack }]);
+            if (!consent) return;
+            const r = await createBillingProformaAction({
+                kind: 'ai_credits',
+                pack_key: pack,
+                ...consent,
+            });
             if (
                 notify({
                     ...r,
@@ -1003,9 +1015,7 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 variant={cheapest ? 'default' : 'outline'}
                                 disabled={pending}
                                 aria-label={`${t('billing.buy.buy')}: ${t('billing.buy.credits', { credits: formatCredits(p.credits, locale) })}`}
-                                onClick={() =>
-                                    buy({ kind: 'ai_credits', pack_key: p.key })
-                                }
+                                onClick={() => buy(p.key)}
                             >
                                 {t('billing.buy.buy')}
                             </Button>

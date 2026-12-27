@@ -896,6 +896,33 @@ type ContactTag struct {
 	TenantID  pgtype.UUID
 }
 
+type ContractAcceptance struct {
+	ID                   pgtype.UUID
+	TenantID             pgtype.UUID
+	UserID               pgtype.UUID
+	UserName             string
+	UserEmail            string
+	AcceptedAt           pgtype.Timestamptz
+	OrderKind            string
+	ProformaID           pgtype.UUID
+	OrderSummary         []byte
+	DistanceSalesSha256  string
+	PreInformationSha256 string
+	ImmediateStart       bool
+	MailedAt             pgtype.Timestamptz
+}
+
+type ContractText struct {
+	Sha256    string
+	Document  string
+	Language  string
+	Version   string
+	UpdatedOn pgtype.Date
+	Title     string
+	Body      string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Conversation struct {
 	ID                 pgtype.UUID
 	ContactID          pgtype.UUID

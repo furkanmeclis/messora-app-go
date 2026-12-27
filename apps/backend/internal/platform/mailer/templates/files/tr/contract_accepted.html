@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>Siparişinizle birlikte onayladığınız ön bilgilendirme formu ve mesafeli satış sözleşmesi bu e-postanın ekinde PDF olarak yer alıyor. Lütfen kayıtlarınız için saklayın.</p>
+{{template "rows" (rows "Sipariş" .D.Order "Proforma no" .D.OrderNo "Toplam (vergi dahil)" (money .D.Amount) "Onay zamanı" (datetime .D.AcceptedAt))}}
+{{template "button" (dict "URL" .D.BillingURL "Label" "Faturalandırma sayfasını aç")}}
+{{end}}

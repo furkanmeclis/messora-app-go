@@ -1,0 +1,11 @@
+{{define "subject"}}Los textos contractuales que aceptó{{end}}
+{{define "preheader"}}Se adjuntan el formulario de información precontractual y el contrato de venta a distancia.{{end}}
+{{define "title"}}Los textos contractuales que aceptó{{end}}
+{{define "reason"}}Recibe este correo porque ha hecho un pedido en Messora.{{end}}
+{{define "content"}}El formulario de información precontractual y el contrato de venta a distancia que aceptó con su pedido se adjuntan a este correo en PDF. Consérvelos para sus registros.
+
+{{template "rows" (rows "Pedido" .D.Order "N.º de proforma" .D.OrderNo "Total (impuestos incluidos)" (money .D.Amount) "Aceptado el" (datetime .D.AcceptedAt))}}
+
+Abrir la página de facturación:
+{{.D.BillingURL}}
+{{end}}

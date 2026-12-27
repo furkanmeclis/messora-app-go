@@ -101,6 +101,24 @@ const billing: Messages['billing'] = {
         planned: 'Previsto',
         compare: 'Confronta il contenuto dei piani',
     },
+    order: {
+        title: 'Confermi l’ordine',
+        description:
+            'Controlli l’ordine e legga i due testi prima di accettarli.',
+        version: 'Versione {version}',
+        back: 'Torna all’ordine',
+        website: 'Apri sul sito',
+        accept: 'Ho letto e accetto il modulo informativo precontrattuale e il contratto di vendita a distanza',
+        immediate:
+            'Facoltativo: chiedo che il servizio inizi prima della fine del termine di recesso e so che in tal caso perdo il diritto di recesso nei casi previsti dal contratto.',
+        place: 'Invia l’ordine',
+        pay: 'Accetta e paga',
+        scheduled:
+            'La modifica vale dal prossimo rinnovo. L’importo è il prezzo di oggi per un periodo; ora non viene addebitato nulla.',
+        pending:
+            'L’estensione si aggiunge alla prima proforma del piano. L’importo è il prezzo di oggi per un periodo; ora non viene addebitato nulla.',
+        buyer: 'Acquirente',
+    },
     buy: {
         packs: 'Pacchetti di crediti IA',
         hint: 'Si usano quando finiscono i crediti del piano. L’acquisto crea una proforma; i crediti si aggiungono dopo il pagamento.',
@@ -374,6 +392,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Disdetto il {date}',
             noProfile: 'Nessun dato di fatturazione.',
             payments: 'Pagamenti',
+            contracts: 'Contratti accettati',
+            contractsHint:
+                'Chi ha accettato il modulo informativo precontrattuale e il contratto di vendita a distanza, e per quale ordine. I PDF mostrano il testo esattamente come è stato accettato.',
+            immediateYes: 'inizio immediato richiesto',
+            mailed: 'Copia inviata per e-mail',
+            notMailed: 'Copia non ancora inviata',
+            preInformation: 'Modulo informativo v{version}',
+            distanceSales: 'Contratto di vendita a distanza v{version}',
+            noProforma: 'senza proforma',
             entries: 'Credito sul conto',
             action: 'Azione',
             reason: 'Motivo (obbligatorio)',

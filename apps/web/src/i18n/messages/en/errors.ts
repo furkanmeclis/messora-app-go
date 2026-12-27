@@ -133,6 +133,12 @@ const errors = {
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_ENDING:
         'The subscription is cancelled. Take the cancellation back before you change the plan.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Read and accept the distance sales agreement and the pre-contract information form first.',
+    CONTRACT_TEXT_CHANGED:
+        'The contracts changed since they were shown. Please read and accept them again.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Only a member of the company, signed in to the panel, can accept the contracts and order.',
     SUBSCRIPTION_OWNER_ONLY:
         'Only an owner of the workspace can cancel the subscription or take that back.',
     SUBSCRIPTION_NOT_RUNNING: 'There is no running subscription to cancel.',

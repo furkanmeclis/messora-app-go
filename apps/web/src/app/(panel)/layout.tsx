@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers';
 import { HardRedirect } from '@/components/hard-redirect';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
+import { OrderConsentProvider } from '@/components/order-consent';
 import { ActionGuard } from '@/components/action-guard';
 import { FocusKeeper, SkipLink } from '@/components/focus-keeper';
 import { Shortcuts } from '@/components/shortcuts';
@@ -183,9 +184,11 @@ export default async function PanelLayout({
                                             dateFormat={appearance.date_format}
                                             timeFormat={appearance.time_format}
                                         >
-                                            <UnsavedGuard>
-                                                {children}
-                                            </UnsavedGuard>
+                                            <OrderConsentProvider>
+                                                <UnsavedGuard>
+                                                    {children}
+                                                </UnsavedGuard>
+                                            </OrderConsentProvider>
                                             {!me.mfa_required &&
                                                 !me.support && (
                                                     <AppPrompt

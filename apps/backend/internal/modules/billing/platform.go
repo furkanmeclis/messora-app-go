@@ -541,7 +541,7 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 		return api.PlatformTenantBilling{}, err
 	}
 	out := api.PlatformTenantBilling{Tenant: api.TenantRef{Id: t.ID, Slug: t.Slug, Name: t.Name}, Proformas: []api.Proforma{}, Invoices: []api.Invoice{},
-		Payments: []api.BillingPayment{}, AccountEntries: []api.BillingAccountEntry{}}
+		Payments: []api.BillingPayment{}, AccountEntries: []api.BillingAccountEntry{}, ContractAcceptances: []api.ContractAcceptance{}}
 	err = s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, _ *effects) error {
 		sub, err := s.ensure(ctx, q)
 		if err != nil {
@@ -589,6 +589,17 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 		for _, e := range entries {
 			out.AccountEntries = append(out.AccountEntries, api.BillingAccountEntry{Id: e.ID, Amount: FormatKurus(e.AmountKurus), Currency: api.BillingCurrency(e.Currency),
 				BalanceAfter: FormatKurus(e.BalanceAfter), Reason: api.BillingAccountEntryReason(e.Reason), Note: e.Note, CreatedAt: e.CreatedAt})
+		}
+		accepted, err := q.ListContractAcceptances(ctx, id)
+		if err != nil {
+			return err
+		}
+		for _, r := range accepted {
+			v, err := acceptanceToAPI(r)
+			if err != nil {
+				return err
+			}
+			out.ContractAcceptances = append(out.ContractAcceptances, v)
 		}
 		return nil
 	})

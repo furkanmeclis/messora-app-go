@@ -93,3 +93,27 @@ func (d SubscriptionCancelledData) validate(v *validator) {
 	v.time("ReadOnlyAt", d.ReadOnlyAt)
 	v.url("BillingURL", d.BillingURL, true)
 }
+
+// ContractAccepted sends a buyer the contract texts accepted with an order
+// (attached as PDFs).
+const ContractAccepted Kind = "contract_accepted"
+
+// ContractAcceptedData is the payload of ContractAccepted.
+type ContractAcceptedData struct {
+	Common
+	AcceptedAt time.Time
+	OrderNo    string // optional: the proforma's number
+	Order      string // what was ordered
+	Amount     Money  // tax included
+	BillingURL string
+}
+
+func (ContractAcceptedData) kind() Kind { return ContractAccepted }
+
+func (d ContractAcceptedData) validate(v *validator) {
+	v.time("AcceptedAt", d.AcceptedAt)
+	if d.Order == "" {
+		v.missing("Order")
+	}
+	v.url("BillingURL", d.BillingURL, true)
+}

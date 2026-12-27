@@ -1519,6 +1519,7 @@ const apiTexts: ApiTexts = {
         'account_deletion.cancelled': 'Suppression du compte annulée',
         'account_deletion.completed': 'Compte supprimé',
         'account_deletion.requested': 'Suppression du compte demandée',
+        'billing.contract_accept': 'Contrats acceptés',
         'billing.extension_cancel': 'Extension résiliée',
         'billing.extension_pending_dropped': 'Extension achetée abandonnée',
         'billing.extension_pause_notice':

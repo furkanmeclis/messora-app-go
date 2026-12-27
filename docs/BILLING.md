@@ -148,6 +148,40 @@ invoice details, branded, in each person's language.
 Yearly costs ten monthly prices (12 months for 10) unless the plan has
 its own yearly list price.
 
+## Contract consent
+
+Every order in the panel needs the buyer's consent to the pre-contract
+information form and the distance sales agreement (the texts of
+`apps/website/src/content/legal`; `internal/modules/billing/contracts`).
+
+- **Where:** a plan or cycle change, an AI credit pack, a paid extension, and
+  the first card payment of a proforma that was issued without an order (a
+  renewal). Not needed for a free extension trial, a bonus code, a bank
+  transfer or an automatic renewal of what was ordered.
+- **The dialog** (`components/order-consent.tsx`) shows the order as the server
+  prices it (`POST /billing/order-preview`, which places nothing), both texts
+  in full and the box that accepts them, never ticked beforehand. A second,
+  optional box asks for the service to start within the withdrawal period. The
+  order button works only with the first box ticked.
+- **The server refuses an order without it:** 409 `CONTRACT_CONSENT_REQUIRED`;
+  409 `CONTRACT_TEXT_CHANGED` when the texts shown are not today's (the consent
+  names each text by its sha256); 403 `CONTRACT_CONSENT_PERSON_ONLY` in a
+  support session or through an API key: only a member of the company accepts.
+- **The record:** `contract_acceptances` (who, when, which order with its lines,
+  amounts and buyer, both texts, the immediate start) in the transaction of the
+  order, and the audit action `billing.contract_accept`. `contract_texts` keeps
+  each accepted text once, by content; neither is changed afterwards, so the
+  text can be shown as it was accepted.
+- **The copy:** the member who ordered gets both texts as PDF by e-mail
+  (`contract_accepted`); the billing job tries again for 7 days.
+- **Platform admins** see the records on the company's page (Billing) and
+  download the PDFs.
+- An erasure keeps the records, like proformas, with e-mail and phone masked.
+
+The texts come from the website: `make contract-texts` copies them into the
+backend and a test fails when the copies differ. A changed text needs a new
+`version` in its front matter.
+
 ## Cancelling
 
 `POST /billing/cancellation` ends the subscription, `DELETE` takes that back

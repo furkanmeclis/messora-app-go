@@ -158,6 +158,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de IA de este mes.',
     SUBSCRIPTION_ENDING:
         'La suscripción está cancelada. Deshaga la cancelación antes de cambiar de plan.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Lea y acepte primero el formulario de información precontractual y el contrato de venta a distancia.',
+    CONTRACT_TEXT_CHANGED:
+        'Los contratos han cambiado desde que se mostraron. Vuelva a leerlos y aceptarlos.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Solo un miembro de la empresa con sesión iniciada en el panel puede aceptar los contratos y hacer pedidos.',
     SUBSCRIPTION_OWNER_ONLY:
         'Solo un propietario del espacio de trabajo puede cancelar la suscripción o deshacer la cancelación.',
     SUBSCRIPTION_NOT_RUNNING: 'No hay ninguna suscripción activa que cancelar.',

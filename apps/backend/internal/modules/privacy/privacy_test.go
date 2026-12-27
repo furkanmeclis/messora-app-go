@@ -176,7 +176,7 @@ func TestEntitiesAndRetention(t *testing.T) {
 			t.Errorf("export lacks %s", want)
 		}
 	}
-	for _, keep := range []string{"invoices", "proformas", "billing_payments", "data_requests", "data_request_events", "tenants"} {
+	for _, keep := range []string{"invoices", "proformas", "billing_payments", "data_requests", "data_request_events", "tenants", "contract_acceptances"} {
 		if !slices.Contains(Retained(), keep) {
 			t.Errorf("deletion would remove %s", keep)
 		}

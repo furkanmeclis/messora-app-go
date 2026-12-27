@@ -190,6 +190,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
     SUBSCRIPTION_ENDING:
         'Abonelik iptal edildi. Plan değiştirmek için önce iptali geri alın.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Önce ön bilgilendirme formunu ve mesafeli satış sözleşmesini okuyup onaylayın.',
+    CONTRACT_TEXT_CHANGED:
+        'Sözleşmeler size gösterildikten sonra değişti. Lütfen yeniden okuyup onaylayın.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Sözleşmeleri yalnızca panelde oturum açmış bir şirket üyesi onaylayıp sipariş verebilir.',
     SUBSCRIPTION_OWNER_ONLY:
         'Aboneliği yalnızca çalışma alanının sahibi iptal edebilir veya iptali geri alabilir.',
     SUBSCRIPTION_NOT_RUNNING: 'İptal edilecek etkin bir abonelik yok.',

@@ -102,6 +102,24 @@ const billing: Messages['billing'] = {
         planned: 'Geplant',
         compare: 'Inhalte der Pläne vergleichen',
     },
+    order: {
+        title: 'Bestellung bestätigen',
+        description:
+            'Prüfen Sie die Bestellung und lesen Sie die beiden Texte, bevor Sie zustimmen.',
+        version: 'Version {version}',
+        back: 'Zurück zur Bestellung',
+        website: 'Auf der Website öffnen',
+        accept: 'Ich habe das vorvertragliche Informationsformular und den Fernabsatzvertrag gelesen und stimme ihnen zu',
+        immediate:
+            'Optional: Ich wünsche, dass die Leistung vor Ablauf der Widerrufsfrist beginnt, und weiß, dass ich dann in den im Vertrag genannten Fällen mein Widerrufsrecht verliere.',
+        place: 'Bestellen',
+        pay: 'Zustimmen und bezahlen',
+        scheduled:
+            'Die Änderung gilt ab der nächsten Verlängerung. Der Betrag ist der heutige Preis für einen Zeitraum; jetzt wird nichts berechnet.',
+        pending:
+            'Die Erweiterung kommt auf Ihre erste Plan-Proforma. Der Betrag ist der heutige Preis für einen Zeitraum; jetzt wird nichts berechnet.',
+        buyer: 'Käufer',
+    },
     buy: {
         packs: 'KI-Credit-Pakete',
         hint: 'Werden genutzt, wenn die Credits des Tarifs aufgebraucht sind. Beim Kauf entsteht eine Proforma; nach der Zahlung werden die Credits gutgeschrieben.',
@@ -377,6 +395,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Gekündigt am {date}',
             noProfile: 'Noch keine Rechnungsdaten.',
             payments: 'Zahlungen',
+            contracts: 'Angenommene Verträge',
+            contractsHint:
+                'Wer dem vorvertraglichen Informationsformular und dem Fernabsatzvertrag für welche Bestellung zugestimmt hat. Die PDFs zeigen den Text genau so, wie er angenommen wurde.',
+            immediateYes: 'sofortiger Beginn gewünscht',
+            mailed: 'Kopie per E-Mail gesendet',
+            notMailed: 'Kopie noch nicht gesendet',
+            preInformation: 'Informationsformular v{version}',
+            distanceSales: 'Fernabsatzvertrag v{version}',
+            noProforma: 'ohne Proforma',
             entries: 'Kontoguthaben',
             action: 'Aktion',
             reason: 'Grund (erforderlich)',

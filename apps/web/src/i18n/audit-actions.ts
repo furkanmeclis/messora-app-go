@@ -156,6 +156,7 @@ const ACTIONS: [string, string, string][] = [
     ['billing.code_redeem', 'Code redeemed', 'Kod kullanıldı'],
     ['billing.code_release', 'Code released', 'Kodun ayrılması kaldırıldı'],
     ['billing.code_reserve', 'Code reserved', 'Kod ayrıldı'],
+    ['billing.contract_accept', 'Contracts accepted', 'Sözleşmeler onaylandı'],
     ['billing.extension_cancel', 'Extension cancelled', 'Eklenti iptal edildi'],
     [
         'billing.extension_pending_dropped',

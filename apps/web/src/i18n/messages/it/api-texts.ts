@@ -1499,6 +1499,7 @@ const apiTexts: ApiTexts = {
         'account_deletion.cancelled': 'Eliminazione dell’account annullata',
         'account_deletion.completed': 'Account eliminato',
         'account_deletion.requested': 'Eliminazione dell’account richiesta',
+        'billing.contract_accept': 'Contratti accettati',
         'billing.extension_cancel': 'Estensione disdetta',
         'billing.extension_pending_dropped': 'Estensione acquistata scartata',
         'billing.extension_pause_notice':

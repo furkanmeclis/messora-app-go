@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
@@ -189,6 +190,15 @@ const (
 type ChangeResult struct {
 	Effect   string
 	Proforma *db.Proforma
+	// quote prices one period of the choice when no proforma was issued.
+	quote db.Proforma
+}
+
+func (r ChangeResult) order() order {
+	if r.Proforma != nil {
+		return order{kind: orderPlan, effect: r.Effect, f: *r.Proforma}
+	}
+	return order{kind: orderPlan, effect: r.Effect, f: r.quote}
 }
 
 // ChangePlan applies a workspace's choice of plan and cycle
@@ -203,18 +213,13 @@ type ChangeResult struct {
 //   - a lower plan or another cycle: scheduled for the next renewal;
 //   - inside the renewal window (an unpaid renewal is open) every change is
 //     scheduled and the renewal is re-issued with the new terms.
-func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, planKey, cycle string, tier ...string) (ChangeResult, error) {
-	t := ""
-	if len(tier) > 0 {
-		t = tier[0]
-	}
-	return s.ChangePlanWithCode(ctx, actor, planKey, cycle, t, "")
-}
-
-// ChangePlanWithCode is ChangePlan with a contact tier ("" = the default)
-// and a discount code for the period proforma ("" = none; refused during a
-// paid period, where a code is redeemed for the renewals instead).
-func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Principal, planKey, cycle, tier, code string) (ChangeResult, error) {
+//
+// tier is a contact tier ("" = the default) and code a discount code for
+// the period proforma ("" = none; refused during a paid period, where a
+// code is redeemed for the renewals instead). consent is the buyer's
+// consent to the contracts (docs/BILLING.md "Contract consent").
+func (s *Service) ChangePlan(ctx context.Context, actor *principal.Principal, planKey, cycle, tier, code string,
+	consent *api.ContractConsent) (ChangeResult, error) {
 	var wantTierKey *string
 	if tier != "" {
 		wantTierKey = &tier
@@ -224,8 +229,12 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 	if cycle != CycleMonthly && cycle != CycleYearly {
 		return ChangeResult{}, apperr.Validation("billing_cycle", "Choose monthly or yearly.")
 	}
+	acc, err := s.accept(ctx, actor, consent)
+	if err != nil {
+		return ChangeResult{}, err
+	}
 	var out ChangeResult
-	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
+	err = s.orderTx(ctx, id, acc, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		sub, err := s.ensure(ctx, q)
 		if err != nil {
 			return err
@@ -349,10 +358,17 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 				return err
 			}
 		}
-		out = ChangeResult{Effect: EffectScheduled}
+		quote, err := s.quote(ctx, q, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier), prices: pr}, func() (int64, []line) {
+			pp, tp, _ := TermsPriceIn(pr, want, wantTier, cycle, nil)
+			return pp + tp, termsLines(want, wantTier, cycle, pp, tp, nil, nil)
+		})
+		if err != nil {
+			return err
+		}
+		out = ChangeResult{Effect: EffectScheduled, quote: quote}
 		return s.auditChange(ctx, q, id, "billing.change_scheduled", map[string]any{"pending_plan": sub.PendingPlanKey, "pending_cycle": sub.PendingCycle,
 			"pending_contact_tier": sub.PendingContactTier})
-	})
+	}, func() order { return out.order() })
 	return out, err
 }
 
@@ -944,5 +960,8 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		}
 		return nil
 	})
+	if err == nil {
+		s.mailUnsentContracts(ctx, id)
+	}
 	return res, err
 }

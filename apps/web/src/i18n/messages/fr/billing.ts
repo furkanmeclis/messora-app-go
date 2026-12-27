@@ -102,6 +102,24 @@ const billing: Messages['billing'] = {
         planned: 'Prévu',
         compare: 'Comparer le contenu des forfaits',
     },
+    order: {
+        title: 'Confirmez votre commande',
+        description:
+            'Vérifiez la commande et lisez les deux textes avant de les accepter.',
+        version: 'Version {version}',
+        back: 'Retour à la commande',
+        website: 'Ouvrir sur le site',
+        accept: 'J’ai lu et j’accepte le formulaire d’information précontractuelle et le contrat de vente à distance',
+        immediate:
+            'Facultatif : je demande que le service commence avant la fin du délai de rétractation et je sais que je perds alors mon droit de rétractation dans les cas prévus au contrat.',
+        place: 'Commander',
+        pay: 'Accepter et payer',
+        scheduled:
+            'Le changement s’applique au prochain renouvellement. Le montant est le prix actuel d’une période ; rien n’est facturé maintenant.',
+        pending:
+            'L’extension s’ajoute à la première pro forma de votre forfait. Le montant est le prix actuel d’une période ; rien n’est facturé maintenant.',
+        buyer: 'Acheteur',
+    },
     buy: {
         packs: 'Packs de crédits IA',
         hint: 'Utilisés lorsque les crédits du forfait sont épuisés. L’achat crée une proforma ; les crédits sont ajoutés après paiement.',
@@ -379,6 +397,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Résilié le {date}',
             noProfile: 'Aucune information de facturation pour le moment.',
             payments: 'Paiements',
+            contracts: 'Contrats acceptés',
+            contractsHint:
+                'Qui a accepté le formulaire d’information précontractuelle et le contrat de vente à distance, et pour quelle commande. Les PDF montrent le texte tel qu’il a été accepté.',
+            immediateYes: 'début immédiat demandé',
+            mailed: 'Copie envoyée par e-mail',
+            notMailed: 'Copie pas encore envoyée',
+            preInformation: 'Formulaire d’information v{version}',
+            distanceSales: 'Contrat de vente à distance v{version}',
+            noProforma: 'sans pro forma',
             entries: 'Avoir du compte',
             action: 'Action',
             reason: 'Motif (obligatoire)',

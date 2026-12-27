@@ -146,6 +146,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
     SUBSCRIPTION_ENDING:
         'L’abbonamento è stato disdetto. Annulli la disdetta prima di cambiare piano.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Legga e accetti prima il modulo informativo precontrattuale e il contratto di vendita a distanza.',
+    CONTRACT_TEXT_CHANGED:
+        'I contratti sono cambiati da quando sono stati mostrati. Li rilegga e li accetti di nuovo.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Solo un membro dell’azienda che ha effettuato l’accesso al pannello può accettare i contratti e ordinare.',
     SUBSCRIPTION_OWNER_ONLY:
         'Solo un proprietario dello spazio di lavoro può disdire l’abbonamento o annullare la disdetta.',
     SUBSCRIPTION_NOT_RUNNING: 'Non c’è alcun abbonamento attivo da disdire.',

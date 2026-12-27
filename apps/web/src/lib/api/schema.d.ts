@@ -8614,6 +8614,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/billing/contracts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The contract texts an order accepts
+         * @description The distance sales agreement and the pre-information form as they are published today, with the seller's details filled in. An order sends the two `sha256` values back in `consent` (docs/BILLING.md "Contract consent").
+         */
+        get: operations['getBillingContracts'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/billing/order-preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What an order would do and cost
+         * @description Checks an order and prices it without placing it: exactly one of `plan`, `pack_key`, `extension` and `proforma_id` (an open proforma to pay by card). It fails with the same errors as the order itself.
+         */
+        post: operations['previewBillingOrder'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/billing/plan-change': {
         parameters: {
             query?: never;
@@ -8625,7 +8665,7 @@ export interface paths {
         put?: never;
         /**
          * Choose a plan and billing cycle
-         * @description Without a paid period (trial, read-only, or no period yet) this creates a proforma for a full period that starts when it is paid. During a paid period a higher plan in the same cycle creates a prorated upgrade proforma (the plan changes when it is paid); a lower plan or another cycle is scheduled for the next renewal (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice details. A discount_code applies to the period proforma only (409 CODE_NOT_APPLICABLE during a paid period: redeem it for the renewals instead).
+         * @description Without a paid period (trial, read-only, or no period yet) this creates a proforma for a full period that starts when it is paid. During a paid period a higher plan in the same cycle creates a prorated upgrade proforma (the plan changes when it is paid); a lower plan or another cycle is scheduled for the next renewal (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice details. A discount_code applies to the period proforma only (409 CODE_NOT_APPLICABLE during a paid period: redeem it for the renewals instead). The order needs `consent`: 409 CONTRACT_CONSENT_REQUIRED without it, 409 CONTRACT_TEXT_CHANGED when the accepted texts are not today's, 403 CONTRACT_CONSENT_PERSON_ONLY when no member of the company gives it in person.
          */
         post: operations['changeBillingPlan'];
         /** Drop a scheduled plan or cycle change */
@@ -8671,7 +8711,7 @@ export interface paths {
         put?: never;
         /**
          * Buy an AI credit pack
-         * @description A proforma for a pack of the catalogue (`pack_key`). Paid by bank transfer with the proforma's reference. Messora sells no message balance: every workspace pays Meta for its messages itself.
+         * @description A proforma for a pack of the catalogue (`pack_key`). Paid by bank transfer with the proforma's reference. Messora sells no message balance: every workspace pays Meta for its messages itself. The order needs `consent` (errors as for POST /billing/plan-change).
          */
         post: operations['createBillingProforma'];
         delete?: never;
@@ -8792,7 +8832,7 @@ export interface paths {
         put?: never;
         /**
          * Pay a proforma by card (PayTR)
-         * @description Opens PayTR's secure payment page for what the proforma still owes (3-D Secure runs inside it). Show `iframe_url` in an iframe; PayTR then sends the customer to the billing page's return addresses and confirms the payment to Messora directly, which marks the proforma paid exactly like a confirmed bank transfer. `store_card` asks PayTR to keep the card for automatic renewals (only PayTR's token is stored, never the card number). 409 CARD_PAYMENTS_DISABLED while card payments are off, 409 PROFORMA_NOT_OPEN for a paid or void proforma.
+         * @description Opens PayTR's secure payment page for what the proforma still owes (3-D Secure runs inside it). Show `iframe_url` in an iframe; PayTR then sends the customer to the billing page's return addresses and confirms the payment to Messora directly, which marks the proforma paid exactly like a confirmed bank transfer. `store_card` asks PayTR to keep the card for automatic renewals (only PayTR's token is stored, never the card number). 409 CARD_PAYMENTS_DISABLED while card payments are off, 409 PROFORMA_NOT_OPEN for a paid or void proforma. A proforma that was issued without an order (a renewal) needs `consent` with its first card payment (errors as for POST /billing/plan-change).
          */
         post: operations['createBillingCardCheckout'];
         delete?: never;
@@ -9243,6 +9283,28 @@ export interface paths {
         };
         /** A company's subscription, documents, payments and balances */
         get: operations['getPlatformTenantBilling'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/contract-acceptances/{acceptanceId}/pdf': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acceptanceId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A contract text exactly as a buyer accepted it
+         * @description The stored text with the order, the buyer and the time of the acceptance.
+         */
+        get: operations['downloadPlatformContractAcceptance'];
         put?: never;
         post?: never;
         delete?: never;
@@ -11589,7 +11651,7 @@ export interface paths {
         put?: never;
         /**
          * Buy an extension
-         * @description Buys an extension the plan sells (`offer.state` purchasable) at the platform admin's price, in the workspace's currency (TL at the TL price rate in Türkiye, else US dollars). A subscription follows the plan's cycle: during a paid period a proforma of kind `extension` for the days left of the period (`price × days left ÷ period days`), active when it is paid and renewed with the plan from then on (a line on each renewal); during Messora's trial the extension waits (`effect` pending) and becomes a line of the next plan proforma, active with the period it pays (bought after that proforma was issued, it gets its own proforma for the new period when the plan is paid). A one-time extension: a proforma of kind `extension` at once, permanent when it is paid, whatever plan the workspace moves to. An unpaid `extension` proforma lapses at its due date; buying again replaces an unpaid one. 409 EXTENSION_NOT_PURCHASABLE when the workspace's offer (its plan, or its own override) includes it, does not offer it or it is free; 409 EXTENSION_NOT_PRICED while the admin has set no price; 409 EXTENSION_OWNED when the workspace has it already (bought, waiting, or a right that covers it); 409 EXTENSION_REQUIRES when an extension it requires is not included or owned (details: `missing`); 409 EXTENSION_NEEDS_PERIOD without a paid period outside the trial (read-only, cancelled); 409 RENEWAL_DUE while a renewal is past due; 409 BILLING_PROFILE_REQUIRED without invoice details. Not in the mobile app.
+         * @description Buys an extension the plan sells (`offer.state` purchasable) at the platform admin's price, in the workspace's currency (TL at the TL price rate in Türkiye, else US dollars). A subscription follows the plan's cycle: during a paid period a proforma of kind `extension` for the days left of the period (`price × days left ÷ period days`), active when it is paid and renewed with the plan from then on (a line on each renewal); during Messora's trial the extension waits (`effect` pending) and becomes a line of the next plan proforma, active with the period it pays (bought after that proforma was issued, it gets its own proforma for the new period when the plan is paid). A one-time extension: a proforma of kind `extension` at once, permanent when it is paid, whatever plan the workspace moves to. An unpaid `extension` proforma lapses at its due date; buying again replaces an unpaid one. 409 EXTENSION_NOT_PURCHASABLE when the workspace's offer (its plan, or its own override) includes it, does not offer it or it is free; 409 EXTENSION_NOT_PRICED while the admin has set no price; 409 EXTENSION_OWNED when the workspace has it already (bought, waiting, or a right that covers it); 409 EXTENSION_REQUIRES when an extension it requires is not included or owned (details: `missing`); 409 EXTENSION_NEEDS_PERIOD without a paid period outside the trial (read-only, cancelled); 409 RENEWAL_DUE while a renewal is past due; 409 BILLING_PROFILE_REQUIRED without invoice details. The order needs `consent` (errors as for POST /billing/plan-change). Not in the mobile app.
          */
         post: operations['purchaseExtension'];
         delete?: never;
@@ -28829,6 +28891,126 @@ export interface components {
             contact_tier?: string;
             /** @description A discount code for the new period's proforma (only without a paid period: a first purchase or a returning company). Its discount is a line of its own. Errors as for POST /billing/codes/preview. */
             discount_code?: string;
+            consent?: components['schemas']['ContractConsent'];
+        };
+        /** @enum {string} */
+        ContractDocumentKey: 'distance_sales' | 'pre_information';
+        /** @description The buyer read and accepts the distance sales agreement and the pre-information form: the `sha256` of each text that was shown (GET /billing/contracts), both in one language. */
+        ContractConsent: {
+            /** @description The buyer ticked the box; false is the same as no consent. */
+            accepted: boolean;
+            distance_sales: string;
+            pre_information: string;
+            /**
+             * @description Optional and separate: the buyer asks for the service to start within the withdrawal period and knows what that means for the right of withdrawal.
+             * @default false
+             */
+            immediate_start: boolean;
+        };
+        ContractDocument: {
+            key: components['schemas']['ContractDocumentKey'];
+            language: string;
+            version: string;
+            /** Format: date */
+            updated_on: string;
+            title: string;
+            /** @description The text (Markdown). */
+            body: string;
+            /** @description The published text on the website. */
+            url: string;
+            /** @description Identifies exactly this text. */
+            sha256: string;
+        };
+        BillingContracts: {
+            distance_sales: components['schemas']['ContractDocument'];
+            pre_information: components['schemas']['ContractDocument'];
+        };
+        BillingContractsResponse: {
+            data: components['schemas']['BillingContracts'];
+            meta: components['schemas']['Meta'];
+        };
+        BillingOrderPreviewRequest: {
+            /** @description As in POST /billing/plan-change. */
+            plan?: {
+                plan_key: string;
+                billing_cycle: components['schemas']['BillingCycle'];
+                contact_tier?: string;
+                discount_code?: string;
+            };
+            /** @description An AI credit pack of the catalogue. */
+            pack_key?: string;
+            /** @description The key of an extension to buy. */
+            extension?: string;
+            /** @description Extensions ordered just before `extension`; they count as bought when it requires them. */
+            with?: string[];
+            /**
+             * Format: uuid
+             * @description An open proforma to pay by card.
+             */
+            proforma_id?: string;
+        };
+        BillingOrder: {
+            /**
+             * @description proforma: issued with the order and paid afterwards; scheduled: the change applies from the next renewal; pending: a line of the next plan proforma; card_payment: pays an open proforma. The amounts of scheduled and pending are today's prices for one period.
+             * @enum {string}
+             */
+            effect: 'proforma' | 'scheduled' | 'pending' | 'card_payment';
+            /** @enum {string} */
+            kind: 'plan' | 'ai_credits' | 'extension' | 'card_payment';
+            lines: components['schemas']['ProformaLine'][];
+            net: components['schemas']['Amount'];
+            tax: components['schemas']['Amount'];
+            tax_rate_percent: string;
+            tax_name: string;
+            prices_include_tax: boolean;
+            total: components['schemas']['Amount'];
+            currency: components['schemas']['BillingCurrency'];
+            billing_cycle: components['schemas']['BillingCycle'] | null;
+            /** Format: date-time */
+            period_start: string | null;
+            /** Format: date-time */
+            period_end: string | null;
+            /** @description The invoice details (empty when none are entered yet). */
+            buyer: {
+                [key: string]: unknown;
+            };
+            proforma_number?: string | null;
+        };
+        BillingOrderPreview: {
+            order: components['schemas']['BillingOrder'];
+            /** @description false: the contracts were accepted with this proforma's order already. */
+            consent_required: boolean;
+        };
+        BillingOrderPreviewResponse: {
+            data: components['schemas']['BillingOrderPreview'];
+            meta: components['schemas']['Meta'];
+        };
+        ContractAcceptance: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            accepted_at: string;
+            /**
+             * Format: uuid
+             * @description The member who accepted; null when the account is gone.
+             */
+            user_id: string | null;
+            user_name: string;
+            user_email: string;
+            order: components['schemas']['BillingOrder'];
+            /** Format: uuid */
+            proforma_id: string | null;
+            language: string;
+            distance_sales_version: string;
+            pre_information_version: string;
+            distance_sales_sha256: string;
+            pre_information_sha256: string;
+            immediate_start: boolean;
+            /**
+             * Format: date-time
+             * @description When the buyer was e-mailed a copy.
+             */
+            mailed_at: string | null;
         };
         BillingPlanChangeResult: {
             /** @enum {string} */
@@ -28843,6 +29025,7 @@ export interface components {
         ExtensionPurchaseRequest: {
             /** @description Optional: a subscription follows the plan's cycle; a cycle given during a paid period must be the plan's (422 otherwise). */
             cycle?: components['schemas']['BillingCycle'];
+            consent?: components['schemas']['ContractConsent'];
         };
         ExtensionPurchaseResult: {
             /**
@@ -28907,6 +29090,7 @@ export interface components {
             kind: 'ai_credits';
             /** @description An AI credit pack of the catalogue. */
             pack_key?: string;
+            consent?: components['schemas']['ContractConsent'];
         };
         /**
          * @description percent and fixed are discounts on a plan period; the others are bonus codes that grant a right (extension: an extension free or at a discount, extension_benefit). message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
@@ -29683,6 +29867,8 @@ export interface components {
             invoices: components['schemas']['Invoice'][];
             payments: components['schemas']['BillingPayment'][];
             account_entries: components['schemas']['BillingAccountEntry'][];
+            /** @description The contract texts the company accepted with its orders, newest first. */
+            contract_acceptances: components['schemas']['ContractAcceptance'][];
         };
         PlatformTenantBillingResponse: {
             data: components['schemas']['PlatformTenantBilling'];
@@ -31559,6 +31745,7 @@ export interface components {
             store_card: boolean;
             /** @enum {string} */
             lang?: 'tr' | 'en';
+            consent?: components['schemas']['ContractConsent'];
         };
         CardCheckout: {
             /** @description The order number at PayTR. */
@@ -47489,6 +47676,55 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getBillingContracts: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts (default Turkish, the original; English when there is none in it). */
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The texts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['BillingContractsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    previewBillingOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['BillingOrderPreviewRequest'];
+            };
+        };
+        responses: {
+            /** @description The order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['BillingOrderPreviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     changeBillingPlan: {
         parameters: {
             query?: never;
@@ -48407,6 +48643,31 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantBillingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    downloadPlatformContractAcceptance: {
+        parameters: {
+            query: {
+                document: components['schemas']['ContractDocumentKey'];
+            };
+            header?: never;
+            path: {
+                acceptanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/pdf': string;
                 };
             };
             default: components['responses']['Error'];

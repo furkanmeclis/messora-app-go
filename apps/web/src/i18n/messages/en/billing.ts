@@ -99,6 +99,24 @@ const billing = {
         planned: 'Planned',
         compare: 'Compare what the plans include',
     },
+    order: {
+        title: 'Confirm your order',
+        description:
+            'Check the order and read the two texts before you accept them.',
+        version: 'Version {version}',
+        back: 'Back to the order',
+        website: 'Open on the website',
+        accept: 'I have read and accept the pre-contract information form and the distance sales agreement',
+        immediate:
+            'Optional: I ask for the service to start before the withdrawal period ends, and I know that I then lose the right of withdrawal in the cases the agreement names.',
+        place: 'Place order',
+        pay: 'Accept and pay',
+        scheduled:
+            'The change applies from the next renewal. The amount is today’s price for one period; nothing is charged now.',
+        pending:
+            'The extension is added to your first plan proforma. The amount is today’s price for one period; nothing is charged now.',
+        buyer: 'Buyer',
+    },
     buy: {
         packs: 'AI credit packs',
         hint: 'Used once the plan’s credits run out. Buying creates a proforma; the credits are added when it is paid.',
@@ -368,6 +386,15 @@ const billing = {
             cancelled: 'Cancelled on {date}',
             noProfile: 'No invoice details yet.',
             payments: 'Payments',
+            contracts: 'Accepted contracts',
+            contractsHint:
+                'Who accepted the pre-contract information form and the distance sales agreement, for which order. The PDFs show the text exactly as it was accepted.',
+            immediateYes: 'immediate start requested',
+            mailed: 'Copy e-mailed',
+            notMailed: 'Copy not e-mailed yet',
+            preInformation: 'Pre-information form v{version}',
+            distanceSales: 'Distance sales agreement v{version}',
+            noProforma: 'without a proforma',
             entries: 'Account credit',
             action: 'Action',
             reason: 'Reason (required)',

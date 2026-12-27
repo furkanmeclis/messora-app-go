@@ -401,7 +401,10 @@ func userIP(ctx context.Context) string {
 }
 
 // Checkout opens PayTR's payment page for what proforma id still owes.
-func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id uuid.UUID, storeCard bool, lang string) (api.CardCheckout, error) {
+// consent is the buyer's consent to the contracts: a proforma nobody
+// accepted them for (a renewal) needs it with its first card payment.
+func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id uuid.UUID, storeCard bool, lang string,
+	consent *api.ContractConsent) (api.CardCheckout, error) {
 	cfg, err := s.Paytr(ctx)
 	if err != nil {
 		return api.CardCheckout{}, err
@@ -414,7 +417,7 @@ func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id u
 	var f db.Proforma
 	var b buyerInfo
 	var utoken string
-	err = s.tenantTx(ctx, tid, func(ctx context.Context, q *db.Queries, _ *effects) error {
+	err = s.tenantTx(ctx, tid, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		sub, err := s.ensure(ctx, q)
 		if err != nil {
 			return err
@@ -425,7 +428,18 @@ func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id u
 			return err
 		}
 		if f.Status != "open" && f.Status != "partially_paid" {
-			return apperr.Conflict("PROFORMA_NOT_OPEN", "This proforma is paid or void.")
+			return errProformaNotOpen()
+		}
+		if has, err := q.HasContractAcceptance(ctx, f.ID); err != nil {
+			return err
+		} else if !has {
+			acc, err := s.accept(ctx, actor, consent)
+			if err != nil {
+				return err
+			}
+			if err := s.recordAcceptance(ctx, q, fx, tid, acc, order{kind: orderCardPayment, effect: effectCardPayment, f: f}); err != nil {
+				return err
+			}
 		}
 		if utoken, err = s.open(sub.PaytrUtokenEnc, adPaytrUToken); err != nil {
 			return err

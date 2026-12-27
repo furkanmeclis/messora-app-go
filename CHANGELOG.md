@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Consent to the contracts with every order** (docs/BILLING.md "Contract
+  consent"): plans, AI credit packs, paid extensions and card payments show the
+  order, the pre-contract information form and the distance sales agreement and
+  need a box ticked. The accepted texts are recorded, e-mailed to the buyer as
+  PDF and shown to platform admins.
 - **A new status page in six languages** (docs/OPERATIONS.md "Durum sayfası"):
   status.messora.tech has a new design, each language has its own address and
   Atom feed, and search engines get canonical, hreflang and a sitemap.

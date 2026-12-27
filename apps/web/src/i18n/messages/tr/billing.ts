@@ -99,6 +99,24 @@ const billing: Messages['billing'] = {
         planned: 'Planlandı',
         compare: 'Planların içeriğini karşılaştırın',
     },
+    order: {
+        title: 'Siparişinizi onaylayın',
+        description:
+            'Siparişi kontrol edin ve onaylamadan önce iki metni okuyun.',
+        version: 'Sürüm {version}',
+        back: 'Siparişe dön',
+        website: 'Web sitesinde aç',
+        accept: 'Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum, onaylıyorum',
+        immediate:
+            'İsteğe bağlı: Cayma süresi dolmadan hizmete başlanmasını istiyorum; bu durumda sözleşmede belirtilen hâllerde cayma hakkımı kaybedeceğimi biliyorum.',
+        place: 'Siparişi ver',
+        pay: 'Onayla ve öde',
+        scheduled:
+            'Değişiklik bir sonraki yenilemede geçerli olur. Tutar, bir dönemin bugünkü fiyatıdır; şimdi ödeme alınmaz.',
+        pending:
+            'Eklenti, ilk plan proformanıza eklenir. Tutar, bir dönemin bugünkü fiyatıdır; şimdi ödeme alınmaz.',
+        buyer: 'Alıcı',
+    },
     buy: {
         packs: 'AI kredi paketleri',
         hint: 'Plandaki krediler bitince bunlar kullanılır. Satın alınca bir proforma oluşur; ödeme onaylanınca krediler eklenir.',
@@ -369,6 +387,15 @@ const billing: Messages['billing'] = {
             cancelled: 'İptal edildi: {date}',
             noProfile: 'Henüz fatura bilgisi yok.',
             payments: 'Ödemeler',
+            contracts: 'Onaylanan sözleşmeler',
+            contractsHint:
+                'Ön bilgilendirme formunu ve mesafeli satış sözleşmesini kimin, hangi sipariş için onayladığı. PDF’ler metni onaylandığı hâliyle gösterir.',
+            immediateYes: 'hemen başlama istendi',
+            mailed: 'Kopyası e-postayla gönderildi',
+            notMailed: 'Kopyası henüz gönderilmedi',
+            preInformation: 'Ön bilgilendirme formu v{version}',
+            distanceSales: 'Mesafeli satış sözleşmesi v{version}',
+            noProforma: 'proformasız',
             entries: 'Hesap alacağı',
             action: 'İşlem',
             reason: 'Gerekçe (zorunlu)',
