@@ -92,7 +92,7 @@
     "say": "Messora’da her konuşmanın bir sahibi var. Elif, Can ya da yapay zeka."
    },
    {
-    "title": "Ekibinizle 14 gün deneyin.",
+    "title": "Ekibinizle\n14 gün deneyin.",
     "body": "Kart bilgisi gerekmez.",
     "url": "messora.tech",
     "say": "Messora’yı ekibinizle on dört gün ücretsiz deneyin."
@@ -288,7 +288,7 @@
   "headlines": [
    "Emin değilse size devreder",
    "Mesai dışında da cevap verin",
-   "Haddini bilen yapay zeka"
+   "Sınırını bilen yapay zeka"
   ],
   "descriptions": [
    "İnsana devir hep açık",

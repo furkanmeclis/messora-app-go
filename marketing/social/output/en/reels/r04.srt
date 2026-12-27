@@ -1,27 +1,31 @@
 1
-00:00:00,100 --> 00:00:03,900
-Two thousand contacts. Only two hundred and fifty got the message.
+00:00:00,050 --> 00:00:01,304
+Two thousand contacts.
 
 2
-00:00:04,100 --> 00:00:06,500
-It’s not a bug. It’s a limit.
+00:00:01,404 --> 00:00:03,950
+Only two hundred and fifty got the message.
 
 3
-00:00:06,700 --> 00:00:09,750
-Meta starts new businesses at two hundred and fifty people
+00:00:04,050 --> 00:00:06,550
+It’s not a bug. It’s a limit.
 
 4
-00:00:09,950 --> 00:00:13,000
-in twenty-four hours, and raises it step by step.
+00:00:06,650 --> 00:00:09,648
+Meta starts new businesses at two hundred and fifty
 
 5
-00:00:13,200 --> 00:00:16,500
-To move up, verify your business with Meta, write to people
+00:00:09,748 --> 00:00:13,050
+people in twenty-four hours, and raises it step by step.
 
 6
-00:00:16,700 --> 00:00:20,000
-who expect it, and split your first campaign over several days.
+00:00:13,150 --> 00:00:17,296
+To move up, verify your business with Meta, write to people who expect it,
 
 7
-00:00:20,200 --> 00:00:23,200
+00:00:17,396 --> 00:00:20,050
+and split your first campaign over several days.
+
+8
+00:00:20,150 --> 00:00:23,250
 Plan with the limit, not against it.

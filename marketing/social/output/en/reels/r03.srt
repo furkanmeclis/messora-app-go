@@ -1,27 +1,35 @@
 1
-00:00:00,100 --> 00:00:02,900
+00:00:00,050 --> 00:00:02,950
 The first hello can send itself. Three blocks, no code.
 
 2
-00:00:03,100 --> 00:00:07,400
-One: the trigger. A new contact writes. Two: a message. Say hello
+00:00:03,050 --> 00:00:06,942
+One: the trigger. A new contact writes. Two: a message.
 
 3
-00:00:07,600 --> 00:00:11,900
-and ask one question. Three: hand the answer to a colleague.
+00:00:07,042 --> 00:00:09,192
+Say hello and ask one question.
 
 4
-00:00:12,100 --> 00:00:17,900
-The customer gets an answer right away. And Emma knows what it’s about.
+00:00:09,292 --> 00:00:11,950
+Three: hand the answer to a colleague.
 
 5
-00:00:18,100 --> 00:00:20,900
-Before you switch it on: press Try, read the text
+00:00:12,050 --> 00:00:15,293
+The customer gets an answer right away.
 
 6
-00:00:21,100 --> 00:00:23,900
-out loud, and make sure a person is there.
+00:00:15,393 --> 00:00:17,950
+And Emma knows what it’s about.
 
 7
-00:00:24,100 --> 00:00:26,900
+00:00:18,050 --> 00:00:20,258
+Before you switch it on: press Try,
+
+8
+00:00:20,358 --> 00:00:23,950
+read the text out loud, and make sure a person is there.
+
+9
+00:00:24,050 --> 00:00:26,950
 Start with one. Not with ten.

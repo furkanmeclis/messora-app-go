@@ -49,7 +49,7 @@ for (const lang of organic) {
 }
 
 // Ads: one sheet for all languages.
-const adLangs = langs.filter((l) => texts(l, "ads").a01);
+const adLangs = langs.filter((l) => texts(l, "ads").a01).sort((a, b) => (b === "tr") - (a === "tr"));
 const url = (lang, id) => `${LINK.organic}${texts(lang, "ads")[id].page}`;
 const params = (lang, content) => `utm_source=meta&utm_medium=paid_social&utm_campaign=tr-start-${lang}&utm_content=${content}`;
 let sheet = `# Meta reklam metinleri\n\n\`npm run texts\` üretir. Kampanya yapısı, testler ve ölçüm: [reklam-plani.md](reklam-plani.md).\n\nHer fikir 1:1, 4:5 ve 9:16 görsel; a01, a02, a03 ve a05 ayrıca video. Sayılar karakter sayısıdır: ana metin en çok 125, başlık en çok 40, açıklama en çok 30.\n`;

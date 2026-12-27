@@ -47,19 +47,25 @@ export const pool = async (jobs, n = Math.max(1, cpus().length - 1)) => {
 };
 
 const stamp = (s) => new Date(Math.round(s * 1000)).toISOString().slice(11, 23).replace(".", ",");
-/** Closed captions of the narration: one or two cues for each scene. */
+/** Closed captions of the narration, cut at the ends of sentences; long sentences are cut at a comma or a space. */
 export const srt = (says, seconds) => {
-  let t = 0, n = 0, out = "";
+  let start = 0, n = 0, out = "";
   says.forEach((say, i) => {
-    const length = seconds[i];
-    const words = say.split(" ");
-    const cues = Math.max(1, Math.ceil(say.length / 74));
-    const per = Math.ceil(words.length / cues);
-    for (let k = 0; k < cues; k++) {
-      const part = words.slice(k * per, (k + 1) * per).join(" ");
-      if (part) out += `${++n}\n${stamp(t + (length * k) / cues + 0.1)} --> ${stamp(t + (length * (k + 1)) / cues - 0.1)}\n${part}\n\n`;
+    const parts = say.split(/(?<=[.?!…])\s+/).flatMap((s) => {
+      if (s.length <= 84) return [s];
+      const half = s.length / 2;
+      const cut = [...s.matchAll(/, | /g)].map((m) => [m.index + m[0].length, Math.abs(m.index - half) - (m[0] === ", " ? 18 : 0)]).sort((a, b) => a[1] - b[1])[0][0];
+      return [s.slice(0, cut).trim(), s.slice(cut)];
+    });
+    const cues = parts.reduce((all, s) => (all.length && all.at(-1).length + s.length < 60 ? [...all.slice(0, -1), `${all.at(-1)} ${s}`] : [...all, s]), []);
+    const total = cues.join("").length;
+    let t = start;
+    for (const c of cues) {
+      const end = t + (seconds[i] * c.length) / total;
+      out += `${++n}\n${stamp(t + 0.05)} --> ${stamp(end - 0.05)}\n${c}\n\n`;
+      t = end;
     }
-    t += length;
+    start += seconds[i];
   });
   return out;
 };

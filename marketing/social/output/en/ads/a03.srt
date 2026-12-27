@@ -1,19 +1,23 @@
 1
-00:00:00,100 --> 00:00:03,100
-Eleven forty at night. The shop is closed, the questions aren’t.
+00:00:00,050 --> 00:00:01,067
+Eleven forty at night.
 
 2
-00:00:03,300 --> 00:00:06,200
-Messora’s AI answers what it knows. When it isn’t
+00:00:01,167 --> 00:00:03,150
+The shop is closed, the questions aren’t.
 
 3
-00:00:06,400 --> 00:00:09,300
-sure, it hands the conversation to your team.
+00:00:03,250 --> 00:00:05,459
+Messora’s AI answers what it knows.
 
 4
-00:00:09,500 --> 00:00:12,100
-Whoever asks for a person, gets a person.
+00:00:05,559 --> 00:00:09,350
+When it isn’t sure, it hands the conversation to your team.
 
 5
-00:00:12,300 --> 00:00:15,300
+00:00:09,450 --> 00:00:12,150
+Whoever asks for a person, gets a person.
+
+6
+00:00:12,250 --> 00:00:15,350
 Try it with your own questions, free for fourteen days.

@@ -26,7 +26,7 @@ sections.push(["hesap-kiti", "Hesap kiti", Object.entries(kit).flatMap(([id, k])
 
 const page = (list, sheet) => `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Messora sosyal medya: genel bakış</title><style>
 @font-face{font-family:Jakarta;font-weight:800;src:url(studio/public/fonts/jakarta-latin-800.woff2);}@font-face{font-family:Jakarta;font-weight:800;src:url(studio/public/fonts/jakarta-latin-ext-800.woff2);unicode-range:U+0100-02BA}
-body{margin:0;padding:36px;background:#F4F6FB;color:#0B1220;font:15px/1.4 system-ui,sans-serif}h1,h2{font-family:Jakarta,sans-serif;letter-spacing:-.03em;margin:0 0 18px}h1{font-size:40px}h2{font-size:28px;margin-top:${sheet ? 0 : 56}px}
+body{margin:0;padding:36px;background:#DFE4F0;color:#0B1220;font:15px/1.4 system-ui,sans-serif}h1,h2{font-family:Jakarta,sans-serif;letter-spacing:-.03em;margin:0 0 18px}h1{font-size:40px}h2{font-size:28px;margin-top:${sheet ? 0 : 56}px}
 .g{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0}img,video{display:block;border-radius:12px;background:#0B1220;max-width:100%}figcaption{margin-top:6px;color:#4A5468;font-weight:600;font-size:14px}nav a{margin-right:18px;color:#3B4CCA;font-weight:600}</style>
 ${sheet ? "" : `<h1>Messora sosyal medya</h1><p>Görsele tıklayınca tam boy açılır, videolar burada oynar. Metinler: takvim.md ve reklam-metinleri.md.</p><nav>${list.map(([k, t]) => `<a href="#${k}">${t}</a>`).join(" ")}</nav>`}
 ${list.map(([k, t, items]) => `<h2 id="${k}">${t}</h2><div class="g">${(sheet ? items.map((x) => x.replace(/<video[^>]*poster="([^"]+)"[^>]*height="(\d+)"><\/video>/, '<img src="$1" height="$2">').replaceAll(' loading="lazy"', "")) : items).join("")}</div>`).join("\n")}</html>`;
@@ -34,7 +34,7 @@ writeFileSync(join(root, "genel-bakis.html"), page(sections, false));
 
 const chrome = browserExecutable ?? (await ensureBrowser()).path;
 mkdirSync(join(root, "genel-bakis"), { recursive: true });
-const heights = { akis: 1520, kaydirmali: 1560, hikayeler: 1900, reklamlar: 1520, hesap: 1000 };
+const heights = { akis: 1610, kaydirmali: 1500, hikayeler: 1800, reklamlar: 1160, hesap: 1400 };
 for (const s of sections) {
   const tmp = join(root, `.sheet-${s[0]}.html`);
   writeFileSync(tmp, page([s], true));

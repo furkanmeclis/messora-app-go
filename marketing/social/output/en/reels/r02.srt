@@ -1,27 +1,31 @@
 1
-00:00:00,100 --> 00:00:05,900
+00:00:00,050 --> 00:00:05,950
 One question. Two colleagues. Two answers. So, which is it?
 
 2
-00:00:06,100 --> 00:00:08,900
+00:00:06,050 --> 00:00:08,950
 Nobody knew who had the conversation.
 
 3
-00:00:09,100 --> 00:00:12,400
-Three rules. Whoever answers first keeps it. Doubts go to a
+00:00:09,050 --> 00:00:11,605
+Three rules. Whoever answers first keeps it.
 
 4
-00:00:12,600 --> 00:00:15,900
-colleague, not the customer. And if you hand over, say so.
+00:00:11,705 --> 00:00:14,200
+Doubts go to a colleague, not the customer.
 
 5
-00:00:16,100 --> 00:00:19,400
-In Messora, colleagues sort it out in a
+00:00:14,300 --> 00:00:15,950
+And if you hand over, say so.
 
 6
-00:00:19,600 --> 00:00:22,900
-note. The customer gets one clear answer.
+00:00:16,050 --> 00:00:19,888
+In Messora, colleagues sort it out in a note.
 
 7
-00:00:23,100 --> 00:00:26,100
+00:00:19,988 --> 00:00:22,950
+The customer gets one clear answer.
+
+8
+00:00:23,050 --> 00:00:26,150
 One customer, one answer.

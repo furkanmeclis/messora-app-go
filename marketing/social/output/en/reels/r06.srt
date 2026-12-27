@@ -1,23 +1,27 @@
 1
-00:00:00,100 --> 00:00:03,100
+00:00:00,050 --> 00:00:03,150
 Would you press send without knowing who gets it?
 
 2
-00:00:03,300 --> 00:00:06,850
-Messora shows it before you start. Selected. No consent. Said
+00:00:03,250 --> 00:00:07,112
+Messora shows it before you start. Selected. No consent.
 
 3
-00:00:07,050 --> 00:00:10,600
-stop. And how many people will really get it.
+00:00:07,212 --> 00:00:10,650
+Said stop. And how many people will really get it.
 
 4
-00:00:10,800 --> 00:00:14,800
+00:00:10,750 --> 00:00:14,850
 Whoever said no stays out. No setting overrides a stop.
 
 5
-00:00:15,000 --> 00:00:21,300
-You can pause at any time. If quality drops, it stops by itself.
+00:00:14,950 --> 00:00:17,533
+You can pause at any time.
 
 6
-00:00:21,500 --> 00:00:24,500
+00:00:17,633 --> 00:00:21,350
+If quality drops, it stops by itself.
+
+7
+00:00:21,450 --> 00:00:24,550
 Look first. Then send.

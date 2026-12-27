@@ -1,23 +1,31 @@
 1
-00:00:00,100 --> 00:00:03,700
+00:00:00,050 --> 00:00:03,750
 Are you open on Sunday? You answer that every day.
 
 2
-00:00:03,900 --> 00:00:06,950
-Teach the AI once. Your website. Your
+00:00:03,850 --> 00:00:07,563
+Teach the AI once. Your website. Your files.
 
 3
-00:00:07,150 --> 00:00:10,200
-files. Your own questions and answers.
+00:00:07,663 --> 00:00:10,250
+Your own questions and answers.
 
 4
-00:00:10,400 --> 00:00:17,700
-It answers what it knows. What it doesn’t know goes to a person.
+00:00:10,350 --> 00:00:13,226
+It answers what it knows.
 
 5
-00:00:17,900 --> 00:00:22,300
-Then read the unanswered questions. Add an answer, and next time it knows.
+00:00:13,326 --> 00:00:17,750
+What it doesn’t know goes to a person.
 
 6
-00:00:22,500 --> 00:00:25,500
+00:00:17,850 --> 00:00:19,955
+Then read the unanswered questions.
+
+7
+00:00:20,055 --> 00:00:22,350
+Add an answer, and next time it knows.
+
+8
+00:00:22,450 --> 00:00:25,550
 Start with what people ask most.

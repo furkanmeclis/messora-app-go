@@ -1,15 +1,15 @@
 1
-00:00:00,100 --> 00:00:02,900
+00:00:00,050 --> 00:00:02,950
 Kime gideceğini bilmeden, gönder tuşuna basar mıydınız?
 
 2
-00:00:03,100 --> 00:00:06,400
+00:00:03,050 --> 00:00:06,998
 Seçilenler. İzin kaydı olmayanlar. DUR diyenler.
 
 3
-00:00:06,600 --> 00:00:09,900
+00:00:07,098 --> 00:00:09,950
 Ve mesajı gerçekten alacak kişiler.
 
 4
-00:00:10,100 --> 00:00:13,300
+00:00:10,050 --> 00:00:13,350
 Messora ile önce görün, sonra gönderin.

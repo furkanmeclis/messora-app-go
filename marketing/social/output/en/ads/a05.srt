@@ -1,15 +1,15 @@
 1
-00:00:00,100 --> 00:00:03,100
+00:00:00,050 --> 00:00:03,150
 Where is my order? Has it shipped? Any news?
 
 2
-00:00:03,300 --> 00:00:06,200
-When the order ships, the message goes out
+00:00:03,250 --> 00:00:06,927
+When the order ships, the message goes out by itself.
 
 3
-00:00:06,400 --> 00:00:09,300
-by itself. Replies land in your team’s inbox.
+00:00:07,027 --> 00:00:09,350
+Replies land in your team’s inbox.
 
 4
-00:00:09,500 --> 00:00:12,700
+00:00:09,450 --> 00:00:12,750
 Try Messora with your WooCommerce shop.

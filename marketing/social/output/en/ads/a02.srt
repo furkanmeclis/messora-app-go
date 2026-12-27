@@ -1,15 +1,15 @@
 1
-00:00:00,100 --> 00:00:02,900
+00:00:00,050 --> 00:00:02,950
 Would you press send without knowing who gets it?
 
 2
-00:00:03,100 --> 00:00:06,400
-Selected. No consent on record. Said stop. And
+00:00:03,050 --> 00:00:06,625
+Selected. No consent on record. Said stop.
 
 3
-00:00:06,600 --> 00:00:09,900
-the people who will really get it.
+00:00:06,725 --> 00:00:09,950
+And the people who will really get it.
 
 4
-00:00:10,100 --> 00:00:13,300
+00:00:10,050 --> 00:00:13,350
 With Messora you look first, then send.
