@@ -1,7 +1,7 @@
 version: "2"
 
 run:
-  timeout: 5m
+  timeout: 12m # a run without caches takes longer than 5 minutes on CI
   build-tags: [integration]
 
 linters:
