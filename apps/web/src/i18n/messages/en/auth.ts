@@ -79,6 +79,7 @@ const auth = {
         accountDeleted:
             'Your account is scheduled for deletion and you were signed out everywhere. Signing in again before the date in the e-mail cancels the deletion.',
         expired: 'The sign-in attempt expired. Please sign in again.',
+        joined: 'You joined the workspace. Sign in to continue.',
         verified: 'Your e-mail address is verified. You can sign in now.',
         noAccount: 'New to Messora?',
         signup: 'Create an account',
@@ -102,6 +103,20 @@ const auth = {
         useApp: 'Use the authenticator app instead',
         useRecovery: 'Use a recovery code instead',
         backToSignIn: 'Sign in with another account',
+    },
+    emailCode: {
+        title: 'Check your e-mail',
+        sentTo: 'This is a new device for your account. We sent a 6-digit code to {email}; it is valid for 10 minutes.',
+        spam: 'No code? Look in your spam folder.',
+        notSentTitle: 'The code could not be sent',
+        notSent:
+            'We cannot send e-mail right now. Send it again, or go back and sign in another way.',
+        label: 'Code from the e-mail',
+        submit: 'Sign in',
+        resend: 'Send the code again',
+        resendIn: 'Send again in {seconds} s',
+        resent: 'We sent a new code. The previous one no longer works.',
+        back: 'Sign in another way',
     },
     signup: {
         metaTitle: 'Create an account',

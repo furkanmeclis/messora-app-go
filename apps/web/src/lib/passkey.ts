@@ -126,6 +126,16 @@ export async function conditionalMediationAvailable(): Promise<boolean> {
     }
 }
 
+/** Whether this device itself can hold a passkey (screen lock, biometrics). */
+export async function platformPasskeysAvailable(): Promise<boolean> {
+    if (!passkeysSupported()) return false;
+    try {
+        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    } catch {
+        return false;
+    }
+}
+
 /** Creates a passkey from the API's creation options. */
 export async function createPasskey(options: JsonObject): Promise<JsonObject> {
     const pkc = PublicKeyCredential as ParsingPKC;

@@ -63,6 +63,19 @@ const errors: Messages['errors'] = {
     META_UNREACHABLE: 'No se ha podido contactar con Meta. Inténtelo de nuevo.',
     METHOD_NOT_ALLOWED: 'Esta acción no es compatible.',
     MFA_ALREADY_ENABLED: 'La autenticación en dos pasos ya está activada.',
+    EMAIL_CODE_INVALID:
+        'El código no es correcto. Introduzca el último código del correo.',
+    EMAIL_CODE_EXPIRED: 'El código ha caducado. Pida uno nuevo.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'El intento de inicio de sesión ha terminado. Inicie sesión de nuevo.',
+    EMAIL_CODE_COOLDOWN:
+        'Acabamos de enviar un código. Espere un momento antes de pedir otro.',
+    EMAIL_CODE_LIMIT:
+        'Se han pedido demasiados códigos. Inténtelo más tarde o inicie sesión de otra forma.',
+    SIGN_IN_TO_CONTINUE:
+        'Se ha unido al espacio de trabajo. Inicie sesión para continuar.',
+    UPDATE_REQUIRED:
+        'Actualice la aplicación para iniciar sesión en este dispositivo.',
     MFA_EXPIRED:
         'El paso de inicio de sesión ha caducado. Vuelva a iniciar sesión.',
     MFA_INVALID: 'El código no es correcto o ha caducado.',

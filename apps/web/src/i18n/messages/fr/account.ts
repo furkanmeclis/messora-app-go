@@ -81,7 +81,7 @@ const account: Messages['account'] = {
         othersEnded: 'Toutes les autres sessions ont été déconnectées.',
         signOutOthersTitle: 'Déconnecter toutes les autres sessions ?',
         signOutOthersText:
-            'Vous restez connecté ici. Il faudra se reconnecter sur tous les autres appareils.',
+            'Vous restez connecté ici. Il faudra se reconnecter sur tous les autres appareils. Tous les appareils reconnus sont oubliés.',
     },
     devices: {
         title: 'Application mobile',
@@ -98,6 +98,16 @@ const account: Messages['account'] = {
         confirmBody:
             'L’application sur cet appareil est déconnectée immédiatement et ne reçoit plus de notifications. Une nouvelle connexion nécessitera votre mot de passe.',
         ended: 'L’appareil a été déconnecté.',
+    },
+    recognized: {
+        title: 'Appareils reconnus',
+        description:
+            'Tant que l’authentification à deux facteurs est désactivée, votre mot de passe suffit sur ces appareils. Sur les autres, nous vous envoyons un code par e-mail.',
+        thisDevice: 'Cet appareil',
+        app: 'Application mobile',
+        lastUsed: 'Dernière connexion {time}, reconnu jusqu’au {until}',
+        forget: 'Oublier',
+        forgotten: 'Appareil oublié. La prochaine connexion demandera un code.',
     },
     twoFactor: {
         title: 'Authentification à deux facteurs',

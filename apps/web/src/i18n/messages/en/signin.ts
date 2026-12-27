@@ -42,6 +42,12 @@ const signin = {
         relayNotice:
             'Apple hides your own address: messages to this one are forwarded to you. If you already have an account or an invitation at another address, sign in with that one and link Apple under Account → Security.',
     },
+    offer: {
+        title: 'Skip the password next time',
+        body: 'Add a passkey on this device: your fingerprint, face or device PIN is enough, no password and no code.',
+        add: 'Add a passkey',
+        later: 'Not now',
+    },
     passkeys: {
         title: 'Passkeys',
         description:
@@ -101,6 +107,22 @@ const signin = {
         allowSignup: 'Allow sign-up with GitHub, Google or Apple',
         allowSignupHint:
             'A person without an account may start sign-up with a provider (its verified address is used).',
+        emailCode: 'E-mail code on new devices',
+        emailCodeHint:
+            'People without two-factor authentication enter a code from an e-mail after their password on a device we do not recognise. Send a test e-mail from the platform settings before you turn this on.',
+        mailMissing:
+            'The platform’s e-mail sender is not set up, so this cannot be turned on.',
+        olderApps: 'Allow older app versions',
+        olderAppsHint:
+            'Versions before {version} do not know the code step and sign in without it for now. Turn this off once {version} is in the stores, or set the minimum app version to {version}.',
+        olderOpen:
+            'Older versions that can sign in without a code now: {platforms}',
+        olderClosed: 'No older version can sign in without a code now.',
+        appPasskeys: 'Passkeys in the mobile app',
+        appPasskeysHint:
+            'When you turn this on, the server checks the two association files on the base domain.',
+        appPasskeysMissing:
+            'Set the app’s identifiers on the server first. Missing: {missing}',
         enabled: 'Enabled',
         clientId: 'Client ID',
         clientSecret: 'Client secret',

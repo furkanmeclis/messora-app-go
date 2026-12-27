@@ -46,6 +46,8 @@ import { Turnstile } from './_components/turnstile';
 import { rules, useAuthForm } from './_components/use-auth-form';
 import {
     acceptInvitationAction,
+    emailCodeAction,
+    resendEmailCodeAction,
     confirmEmailChangeAction,
     forgotPasswordAction,
     loginAction,
@@ -238,6 +240,95 @@ export function LoginForm({
                     )}
                 </div>
                 <AuthSubmit>{t('auth.login.submit')}</AuthSubmit>
+            </form>
+        </div>
+    );
+}
+
+/** The code sent by e-mail, with "send again" below it. */
+export function EmailCodeForm({
+    next,
+    email,
+    sent,
+    cooldown,
+}: {
+    next: string;
+    email: string;
+    /** Whether the first e-mail went out. */
+    sent: boolean;
+    /** Seconds until a new code may be asked for. */
+    cooldown: number;
+}) {
+    const t = useT();
+    const f = useAuthForm(emailCodeAction, {
+        code: (v) =>
+            /^\d{6}$/.test(v) ? undefined : t('auth.validation.code'),
+    });
+    const [resent, resend] = useActionState(resendEmailCodeAction, null);
+    const left = useCooldown(resent, cooldown);
+    // The page was made before a later "send again".
+    const delivered = resent ? resent.status === 'sent' || sent : sent;
+    return (
+        <div className="flex flex-col gap-5">
+            {!delivered && !resent && (
+                <FormAlert>
+                    <AlertCircle
+                        className="mt-0.5 size-4 shrink-0"
+                        aria-hidden
+                    />
+                    <span>
+                        <strong className="block font-semibold">
+                            {t('auth.emailCode.notSentTitle')}
+                        </strong>
+                        {t('auth.emailCode.notSent')}
+                    </span>
+                </FormAlert>
+            )}
+            {resent?.status === 'sent' && (
+                <FormAlert tone="success">
+                    <CheckCircle2
+                        className="mt-0.5 size-4 shrink-0"
+                        aria-hidden
+                    />
+                    <span>{t('auth.emailCode.resent')}</span>
+                </FormAlert>
+            )}
+            {resent?.status === 'error' && resent.message && (
+                <FormAlert>
+                    <AlertCircle
+                        className="mt-0.5 size-4 shrink-0"
+                        aria-hidden
+                    />
+                    <span>{resent.message}</span>
+                </FormAlert>
+            )}
+            <form {...f.formProps} className="flex flex-col gap-5">
+                <input type="hidden" name="next" value={next} />
+                <ServerAlert state={f.answer} />
+                {delivered && (
+                    <p className="text-sm wrap-anywhere text-muted-foreground">
+                        {t('auth.emailCode.sentTo', { email })}
+                    </p>
+                )}
+                <OtpInput
+                    name="code"
+                    label={t('auth.emailCode.label')}
+                    autoFocus
+                    error={f.errorFor('code')}
+                />
+                <AuthSubmit>{t('auth.emailCode.submit')}</AuthSubmit>
+            </form>
+            <form action={resend} className="flex flex-col gap-2">
+                <AuthSubmitWhen disabled={left > 0} variant="outline">
+                    {left > 0
+                        ? t('auth.emailCode.resendIn', { seconds: left })
+                        : t('auth.emailCode.resend')}
+                </AuthSubmitWhen>
+                {delivered && (
+                    <p className="text-center text-xs text-muted-foreground">
+                        {t('auth.emailCode.spam')}
+                    </p>
+                )}
             </form>
         </div>
     );

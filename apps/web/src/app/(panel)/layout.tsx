@@ -24,6 +24,9 @@ import { SupportBanner } from './support-banner';
 import { CreditsBanner } from './credits-banner';
 import { BillingBanner } from './billing-banner';
 import { AppPrompt } from './app-prompt';
+import { PasskeyOffer } from '@/components/passkey-offer';
+import { PASSKEY_OFFER_COOKIE } from '@/lib/auth/passkey-offer';
+import type { Schemas } from '@/lib/types';
 import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
 import { lockOf, locksFor } from '@/lib/feature-gates';
@@ -71,6 +74,16 @@ export default async function PanelLayout({
     // The person's other workspaces (the switcher); support sessions have none.
     const workspaces =
         me.support || me.mfa_required ? [] : await myMemberships();
+    // Just signed in with a password: offer a passkey, unless there is one.
+    const offerPasskey =
+        !!(await cookies()).get(PASSKEY_OFFER_COOKIE) &&
+        caps.passkeys === true &&
+        !me.support &&
+        !me.mfa_required &&
+        (await api<Schemas['Passkey'][]>('/me/passkeys').then(
+            (r) => r.data.length === 0,
+            () => false,
+        ));
     // Channels the role may read; the API checks the same rules again when
     // it issues each subscription token.
     const channels: string[] = [];
@@ -186,12 +199,18 @@ export default async function PanelLayout({
                                             <UnsavedGuard>
                                                 {children}
                                             </UnsavedGuard>
-                                            {!me.mfa_required &&
+                                            {offerPasskey ? (
+                                                <PasskeyOffer
+                                                    userId={me.user.id}
+                                                />
+                                            ) : (
+                                                !me.mfa_required &&
                                                 !me.support && (
                                                     <AppPrompt
                                                         userId={me.user.id}
                                                     />
-                                                )}
+                                                )
+                                            )}
                                             {!me.mfa_required && (
                                                 <AssistantSheet
                                                     userName={me.user.name}

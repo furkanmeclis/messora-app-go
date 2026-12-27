@@ -38,6 +38,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/auth/login/email-code': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete sign-in with the code sent by e-mail
+         * @description For an account without two-factor sign-in, on a device it has not used (docs/SIGN_IN.md). Errors: 401 EMAIL_CODE_INVALID, 401 EMAIL_CODE_EXPIRED (send again), 401 EMAIL_SIGN_IN_EXPIRED (start again).
+         */
+        post: operations['loginEmailCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/auth/login/email-code/resend': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the sign-in code again
+         * @description The new code replaces the previous one. Errors: 429 EMAIL_CODE_COOLDOWN, 429 EMAIL_CODE_LIMIT, 401 EMAIL_SIGN_IN_EXPIRED. `sent` is false when the e-mail could not be handed over.
+         */
+        post: operations['resendLoginEmailCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/auth/logout': {
         parameters: {
             query?: never;
@@ -195,7 +235,7 @@ export interface paths {
         put?: never;
         /**
          * Sign the mobile app in with e-mail and password
-         * @description The panel's rules: per-address and per-account rate limits, lockout after failed attempts, a second factor when TOTP is on, and a `login_alert` e-mail for a device the account never used in this workspace. At the shared app host the workspace is `workspace` when the person belongs to it, else the one they used last; at a workspace's own address, that workspace only.
+         * @description The panel's rules: per-address and per-account rate limits, lockout after failed attempts, a second factor when TOTP is on, and a `login_alert` e-mail for a device the account never used in this workspace. At the shared app host the workspace is `workspace` when the person belongs to it, else the one they used last; at a workspace's own address, that workspace only. On a new device of an account without two-factor sign-in a code is e-mailed when the platform asks for it (`email_code_required`), to app versions that declare the step (X-App-Supports); others get 409 UPDATE_REQUIRED once older versions are no longer allowed (docs/SIGN_IN.md).
          */
         post: operations['mobileLogin'];
         delete?: never;
@@ -215,6 +255,86 @@ export interface paths {
         put?: never;
         /** Complete a mobile sign-in with a TOTP or recovery code */
         post: operations['mobileLoginMfa'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/login/email-code': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a mobile sign-in with the code sent by e-mail
+         * @description For an account without two-factor sign-in, on a device it has not used (docs/SIGN_IN.md). Errors: 401 EMAIL_CODE_INVALID, 401 EMAIL_CODE_EXPIRED (send again), 401 EMAIL_SIGN_IN_EXPIRED (start again).
+         */
+        post: operations['mobileLoginEmailCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/login/email-code/resend': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the sign-in code again
+         * @description The new code replaces the previous one. Errors: 429 EMAIL_CODE_COOLDOWN, 429 EMAIL_CODE_LIMIT, 401 EMAIL_SIGN_IN_EXPIRED. `sent` is false when the e-mail could not be handed over.
+         */
+        post: operations['resendMobileLoginEmailCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/passkey/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin a passkey sign-in in the app
+         * @description WebAuthn request options for a discoverable credential and a one-time ceremony token (5 minutes), bound to the platform. 404 PASSKEYS_UNAVAILABLE while the capability `passkeys` is false.
+         */
+        post: operations['startMobilePasskeyLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/passkey/login': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a passkey sign-in in the app
+         * @description User verification is required, so a passkey counts as both factors: no code is asked. Accepted origins: the RP ID's https origin (iOS), the configured signing certificates (Android).
+         */
+        post: operations['mobilePasskeyLogin'];
         delete?: never;
         options?: never;
         head?: never;
@@ -472,7 +592,10 @@ export interface paths {
         get: operations['listMySessions'];
         put?: never;
         post?: never;
-        /** End every session except the current one */
+        /**
+         * End every session except the current one
+         * @description Also forgets every recognised device of the account, this one too (docs/SIGN_IN.md).
+         */
         delete: operations['revokeOtherSessions'];
         options?: never;
         head?: never;
@@ -491,6 +614,46 @@ export interface paths {
         post?: never;
         /** End one of the user's sessions */
         delete: operations['revokeMySession'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/recognized-devices': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Devices that need no e-mailed code to sign in
+         * @description Browsers and app installations this account signed in from with more than its password (docs/SIGN_IN.md).
+         */
+        get: operations['listMyRecognizedDevices'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/recognized-devices/{recognizedDeviceId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget a recognised device
+         * @description Its next password sign-in asks for a code again. Open sessions stay.
+         */
+        delete: operations['forgetMyRecognizedDevice'];
         options?: never;
         head?: never;
         patch?: never;
@@ -15067,10 +15230,58 @@ export interface components {
         };
         LoginResult: {
             /** @enum {string} */
-            status: 'authenticated' | 'mfa_required';
+            status: 'authenticated' | 'mfa_required' | 'email_code_required';
             session?: components['schemas']['SessionCreated'];
+            email_code?: components['schemas']['EmailCodeChallenge'];
             /** @description Present when status is mfa_required; valid for 5 minutes. */
             mfa_token?: string;
+        };
+        /** @description A sign-in waiting for the code sent by e-mail (present when status is email_code_required). */
+        EmailCodeChallenge: {
+            /** @description Identifies the attempt; valid for 30 minutes. */
+            token: string;
+            /** @description False when the e-mail could not be handed over: offer to send again. */
+            sent: boolean;
+            /**
+             * Format: date-time
+             * @description When the code ends.
+             */
+            expires_at: string;
+            /**
+             * Format: date-time
+             * @description When it may be sent again.
+             */
+            resend_at: string;
+        };
+        EmailCodeChallengeResponse: {
+            data: components['schemas']['EmailCodeChallenge'];
+            meta: components['schemas']['Meta'];
+        };
+        LoginEmailCodeRequest: {
+            token: string;
+            code: string;
+        };
+        ResendEmailCodeRequest: {
+            token: string;
+        };
+        RecognizedDevice: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'web' | 'mobile';
+            /** @description Browser and system, or the phone's name. */
+            label: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            current: boolean;
+        };
+        RecognizedDeviceListResponse: {
+            data: components['schemas']['RecognizedDevice'][];
+            meta: components['schemas']['Meta'];
         };
         LoginMfaRequest: {
             mfa_token: string;
@@ -25920,6 +26131,26 @@ export interface components {
             /** @description A person without an account may start sign-up with a provider (default off). */
             allow_signup: boolean;
             providers: components['schemas']['PlatformSignInProvider'][];
+            /** @description The code sent by e-mail on a new device (docs/SIGN_IN.md). */
+            email_code: {
+                enabled: boolean;
+                /** @description The platform can send e-mail (needed to turn it on). */
+                mail_ready: boolean;
+                /** @description App versions without the code step sign in as before. */
+                allow_older_apps: boolean;
+                /** @description The platforms where that still applies (their minimum app version is below app_version). */
+                older_apps_open: components['schemas']['MobilePlatform'][];
+                /** @description The first app version with the code step. */
+                app_version: string;
+            };
+            /** @description Passkeys in the mobile app. */
+            app_passkeys: {
+                enabled: boolean;
+                /** @description MOBILE_APPLE_APP_IDS is set. */
+                ios_configured: boolean;
+                /** @description MOBILE_ANDROID_CERT_SHA256 is set. */
+                android_configured: boolean;
+            };
         };
         PlatformSignInProviderPatch: {
             enabled?: boolean;
@@ -25941,6 +26172,12 @@ export interface components {
         };
         UpdatePlatformSignInSettingsRequest: {
             allow_signup?: boolean;
+            /** @description Ask for a code by e-mail on a new device. */
+            email_code?: boolean;
+            /** @description Let app versions without the code step sign in as before. */
+            email_code_older_apps?: boolean;
+            /** @description Passkeys in the mobile app; turning it on checks the two association files of the base domain. */
+            app_passkeys?: boolean;
             github?: components['schemas']['PlatformSignInProviderPatch'];
             google?: components['schemas']['PlatformSignInProviderPatch'];
             apple?: components['schemas']['PlatformSignInProviderPatch'];
@@ -29742,6 +29979,27 @@ export interface components {
              */
             workspace?: string;
         };
+        MobileLoginEmailCodeRequest: {
+            token: string;
+            code: string;
+            device: components['schemas']['MobileDeviceInput'];
+        };
+        MobilePasskeyOptionsRequest: {
+            platform: components['schemas']['MobilePlatform'];
+        };
+        MobilePasskeyLoginRequest: {
+            ceremony_token: string;
+            /** @description The PublicKeyCredential as JSON. */
+            credential: {
+                [key: string]: unknown;
+            };
+            device: components['schemas']['MobileDeviceInput'];
+            /**
+             * Format: uuid
+             * @description At the shared app host, the workspace to open when the person belongs to it.
+             */
+            workspace?: string;
+        };
         MobileLoginMfaRequest: {
             mfa_token: string;
             code?: string;
@@ -29831,8 +30089,9 @@ export interface components {
         };
         MobileLoginResult: {
             /** @enum {string} */
-            status: 'authenticated' | 'mfa_required';
+            status: 'authenticated' | 'mfa_required' | 'email_code_required';
             session?: components['schemas']['MobileSession'];
+            email_code?: components['schemas']['EmailCodeChallenge'];
             /** @description Present when status is mfa_required; valid for 5 minutes. */
             mfa_token?: string;
         };
@@ -29856,7 +30115,7 @@ export interface components {
             apple?: {
                 enabled: boolean;
             };
-            /** @description Always false for now (docs/MOBILE.md). */
+            /** @description Passkeys work in the app at this address: switched on and configured (docs/SIGN_IN.md). */
             passkeys: boolean;
             /** @description The workspace of a Kurumsal address or custom domain; null at the shared app host. */
             workspace: components['schemas']['MobileWorkspace'] | null;
@@ -32591,6 +32850,7 @@ export interface components {
         PlanKey: string;
         RequestId: string;
         UserId: string;
+        RecognizedDeviceId: string;
         PasskeyId: string;
         OAuthProvider: components['schemas']['OAuthProviderName'];
         SessionId: string;
@@ -32710,6 +32970,56 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['SessionCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    loginEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['LoginEmailCodeRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SessionCreatedResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    resendLoginEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ResendEmailCodeRequest'];
+            };
+        };
+        responses: {
+            /** @description The attempt with its new times */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['EmailCodeChallengeResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -32919,7 +33229,10 @@ export interface operations {
     mobileLogin: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Sign-in steps this app version knows, comma separated: `email_code`. */
+                'X-App-Supports'?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -32951,6 +33264,106 @@ export interface operations {
         requestBody: {
             content: {
                 'application/json': components['schemas']['MobileLoginMfaRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileLoginEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileLoginEmailCodeRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSessionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    resendMobileLoginEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ResendEmailCodeRequest'];
+            };
+        };
+        responses: {
+            /** @description The attempt with its new times */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['EmailCodeChallengeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startMobilePasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobilePasskeyOptionsRequest'];
+            };
+        };
+        responses: {
+            /** @description Options for the system passkey sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PasskeyOptionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobilePasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobilePasskeyLoginRequest'];
             };
         };
         responses: {
@@ -33370,6 +33783,48 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMyRecognizedDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['RecognizedDeviceListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    forgetMyRecognizedDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recognizedDeviceId: components['parameters']['RecognizedDeviceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Forgotten */
             204: {
                 headers: {
                     [name: string]: unknown;

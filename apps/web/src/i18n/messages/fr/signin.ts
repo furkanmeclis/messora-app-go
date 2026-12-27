@@ -45,6 +45,12 @@ const signin: Messages['signin'] = {
         relayNotice:
             'Apple masque votre propre adresse : les messages envoyés à celle-ci vous sont transférés. Si vous avez déjà un compte ou une invitation à une autre adresse, connectez-vous avec celle-ci et associez Apple sous Compte → Sécurité.',
     },
+    offer: {
+        title: 'La prochaine fois, sans mot de passe',
+        body: 'Ajoutez une clé d’accès sur cet appareil : votre empreinte, votre visage ou le code PIN de l’appareil suffit, sans mot de passe ni code.',
+        add: 'Ajouter une clé d’accès',
+        later: 'Pas maintenant',
+    },
     passkeys: {
         title: 'Clés d’accès',
         description:
@@ -104,6 +110,22 @@ const signin: Messages['signin'] = {
         allowSignup: 'Autoriser l’inscription avec GitHub, Google ou Apple',
         allowSignupHint:
             'Une personne sans compte peut s’inscrire via un fournisseur (son adresse vérifiée est utilisée).',
+        emailCode: 'Code par e-mail sur les nouveaux appareils',
+        emailCodeHint:
+            'Sans authentification à deux facteurs, il faut saisir un code reçu par e-mail après le mot de passe sur un appareil non reconnu. Envoyez un e-mail de test depuis les paramètres de la plateforme avant d’activer cette option.',
+        mailMissing:
+            'L’expéditeur d’e-mails de la plateforme n’est pas configuré : cette option ne peut pas être activée.',
+        olderApps: 'Autoriser les anciennes versions de l’application',
+        olderAppsHint:
+            'Les versions antérieures à la {version} ne connaissent pas l’étape du code et se connectent sans lui pour le moment. Désactivez cette option dès que la {version} est dans les stores, ou fixez la version minimale de l’application à {version}.',
+        olderOpen:
+            'Anciennes versions pouvant se connecter sans code : {platforms}',
+        olderClosed: 'Aucune ancienne version ne peut se connecter sans code.',
+        appPasskeys: 'Clés d’accès dans l’application mobile',
+        appPasskeysHint:
+            'À l’activation, le serveur vérifie les deux fichiers d’association du domaine principal.',
+        appPasskeysMissing:
+            'Définissez d’abord les identifiants de l’application sur le serveur. Il manque : {missing}',
         enabled: 'Activé',
         clientId: 'ID client',
         clientSecret: 'Secret client',

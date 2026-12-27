@@ -63,6 +63,19 @@ const errors: Messages['errors'] = {
     META_UNREACHABLE: 'Meta est injoignable. Réessayez.',
     METHOD_NOT_ALLOWED: 'Cette action n’est pas prise en charge.',
     MFA_ALREADY_ENABLED: 'La double authentification est déjà activée.',
+    EMAIL_CODE_INVALID:
+        'Le code est incorrect. Saisissez le dernier code reçu par e-mail.',
+    EMAIL_CODE_EXPIRED: 'Le code a expiré. Demandez-en un nouveau.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'La tentative de connexion est terminée. Reconnectez-vous.',
+    EMAIL_CODE_COOLDOWN:
+        'Nous venons d’envoyer un code. Patientez un instant avant d’en demander un autre.',
+    EMAIL_CODE_LIMIT:
+        'Trop de codes ont été demandés. Réessayez plus tard ou connectez-vous autrement.',
+    SIGN_IN_TO_CONTINUE:
+        'Vous avez rejoint l’espace de travail. Connectez-vous pour continuer.',
+    UPDATE_REQUIRED:
+        'Mettez l’application à jour pour vous connecter sur cet appareil.',
     MFA_EXPIRED: 'L’étape de connexion a expiré. Reconnectez-vous.',
     MFA_INVALID: 'Le code est incorrect ou a expiré.',
     MFA_NOT_ENABLED: 'La double authentification n’est pas activée.',

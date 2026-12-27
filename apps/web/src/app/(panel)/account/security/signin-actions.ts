@@ -95,6 +95,21 @@ export async function deletePasskeyAction(
     return res;
 }
 
+/** Forgets a recognised device: the next sign-in there asks for a code. */
+export async function forgetRecognizedDeviceAction(
+    id: string,
+): Promise<ActionResult> {
+    const res = await runAction(
+        () =>
+            api(`/me/recognized-devices/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+            }).then(() => undefined),
+        (await getT())('account.recognized.forgotten'),
+    );
+    refresh(false);
+    return res;
+}
+
 /** Begins linking GitHub, Google or Apple: the provider's address to open. */
 export async function linkIdentityAction(
     provider: string,

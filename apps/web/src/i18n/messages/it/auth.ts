@@ -81,6 +81,7 @@ const auth: Messages['auth'] = {
         accountDeleted:
             'L’eliminazione del Suo account è programmata ed è stato disconnesso ovunque. Acceda di nuovo prima della data indicata nell’e-mail per annullarla.',
         expired: 'Il tentativo di accesso è scaduto. Acceda di nuovo.',
+        joined: 'È entrato nello spazio di lavoro. Acceda per continuare.',
         verified: 'Il Suo indirizzo e-mail è verificato. Ora può accedere.',
         noAccount: 'È nuovo su Messora?',
         signup: 'Crea un account',
@@ -105,6 +106,20 @@ const auth: Messages['auth'] = {
         useApp: 'Usa invece l’app di autenticazione',
         useRecovery: 'Usa invece un codice di recupero',
         backToSignIn: 'Accedi con un altro account',
+    },
+    emailCode: {
+        title: 'Controlli la Sua e-mail',
+        sentTo: 'Questo dispositivo è nuovo per il Suo account. Abbiamo inviato un codice di 6 cifre a {email}; è valido per 10 minuti.',
+        spam: 'Nessun codice? Guardi nella cartella dello spam.',
+        notSentTitle: 'Non è stato possibile inviare il codice',
+        notSent:
+            'Al momento non possiamo inviare e-mail. Invii di nuovo il codice oppure torni indietro e acceda in un altro modo.',
+        label: 'Codice dell’e-mail',
+        submit: 'Accedi',
+        resend: 'Invia di nuovo il codice',
+        resendIn: 'Invia di nuovo tra {seconds} s',
+        resent: 'Abbiamo inviato un nuovo codice. Quello precedente non funziona più.',
+        back: 'Accedi in un altro modo',
     },
     signup: {
         metaTitle: 'Crea un account',

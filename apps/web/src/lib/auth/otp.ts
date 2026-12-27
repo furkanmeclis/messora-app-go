@@ -67,3 +67,8 @@ export function applyOtpBackspace(
 export function otpComplete(digits: readonly string[]): boolean {
     return digits.every((d) => /^\d$/.test(d));
 }
+
+/** Whole seconds from `now` until `at` (both ms), never negative. */
+export function secondsUntil(at: number, now: number): number {
+    return Number.isFinite(at) ? Math.max(0, Math.ceil((at - now) / 1000)) : 0;
+}

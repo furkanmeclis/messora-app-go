@@ -74,7 +74,7 @@ const account = {
         othersEnded: 'All other sessions were signed out.',
         signOutOthersTitle: 'Sign out all other sessions?',
         signOutOthersText:
-            'You stay signed in here. Every other device has to sign in again.',
+            'You stay signed in here. Every other device has to sign in again. All recognised devices are forgotten.',
     },
     devices: {
         title: 'Mobile app',
@@ -91,6 +91,16 @@ const account = {
         confirmBody:
             'The app on this device is signed out at once and gets no more notifications. Signing in again needs your password.',
         ended: 'The device was signed out.',
+    },
+    recognized: {
+        title: 'Recognised devices',
+        description:
+            'While two-factor authentication is off, your password is enough to sign in on these devices. On any other, we e-mail you a code.',
+        thisDevice: 'This device',
+        app: 'Mobile app',
+        lastUsed: 'Last sign-in {time}, recognised until {until}',
+        forget: 'Forget',
+        forgotten: 'Device forgotten. The next sign-in there asks for a code.',
     },
     twoFactor: {
         title: 'Two-factor authentication',

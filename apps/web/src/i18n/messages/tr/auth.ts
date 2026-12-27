@@ -82,6 +82,7 @@ const auth: Messages['auth'] = {
         accountDeleted:
             'Hesabınız silinmek üzere planlandı ve tüm cihazlardaki oturumlarınız kapatıldı. E-postadaki tarihten önce yeniden giriş yaparsanız silme iptal edilir.',
         expired: 'Giriş denemesinin süresi doldu. Lütfen yeniden giriş yapın.',
+        joined: 'Firmaya katıldınız. Devam etmek için giriş yapın.',
         verified: 'E-posta adresiniz doğrulandı. Şimdi giriş yapabilirsiniz.',
         noAccount: 'Messora’da yeni misiniz?',
         signup: 'Hesap oluşturun',
@@ -105,6 +106,20 @@ const auth: Messages['auth'] = {
         useApp: 'Bunun yerine doğrulama uygulamasını kullan',
         useRecovery: 'Bunun yerine kurtarma kodu kullan',
         backToSignIn: 'Başka bir hesapla giriş yap',
+    },
+    emailCode: {
+        title: 'E-postanıza gelen kod',
+        sentTo: 'Bu cihazı ilk kez kullanıyorsunuz. {email} adresine 6 haneli bir kod gönderdik; 10 dakika geçerlidir.',
+        spam: 'Kod gelmediyse gereksiz (spam) klasörüne bakın.',
+        notSentTitle: 'Kod gönderilemedi',
+        notSent:
+            'E-posta şu anda gönderilemiyor. Yeniden gönderin ya da geri dönüp başka bir yöntemle giriş yapın.',
+        label: 'E-postadaki kod',
+        submit: 'Giriş yap',
+        resend: 'Kodu yeniden gönder',
+        resendIn: '{seconds} sn sonra yeniden gönder',
+        resent: 'Yeni bir kod gönderdik. Önceki kod artık geçmez.',
+        back: 'Başka bir yöntemle giriş yap',
     },
     signup: {
         metaTitle: 'Hesap oluştur',

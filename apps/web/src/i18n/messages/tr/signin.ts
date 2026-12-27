@@ -40,6 +40,12 @@ const signin: Messages['signin'] = {
         relayNotice:
             'Apple kendi adresinizi gizliyor: bu adrese gelen iletiler size yönlendirilir. Başka bir adreste hesabınız ya da davetiniz varsa o adresle giriş yapın ve Hesap → Güvenlik bölümünden Apple’ı bağlayın.',
     },
+    offer: {
+        title: 'Bir dahaki sefere şifresiz girin',
+        body: 'Bu cihaza bir passkey ekleyin: parmak iziniz, yüzünüz ya da cihaz PIN’iniz yeter, şifre ve kod gerekmez.',
+        add: 'Passkey ekle',
+        later: 'Şimdi değil',
+    },
     passkeys: {
         title: 'Passkey’ler',
         description:
@@ -99,6 +105,21 @@ const signin: Messages['signin'] = {
         allowSignup: 'GitHub, Google ya da Apple ile kayda izin ver',
         allowSignupHint:
             'Hesabı olmayan biri kayda bir sağlayıcıyla başlayabilir (doğrulanmış adresi kullanılır).',
+        emailCode: 'Yeni cihazda e-posta kodu iste',
+        emailCodeHint:
+            'İki adımlı doğrulaması kapalı olanlar, tanınmayan bir cihazda şifreden sonra e-postayla gelen kodu girer. Açmadan önce platform ayarlarından bir deneme e-postası gönderin.',
+        mailMissing:
+            'Platformun e-posta göndericisi ayarlı değil; bu yüzden açılamaz.',
+        olderApps: 'Eski uygulama sürümlerine izin ver',
+        olderAppsHint:
+            '{version} öncesi sürümler kod adımını bilmez ve şimdilik kodsuz girer. {version} mağazalarda yayınlanınca bunu kapatın ya da en düşük uygulama sürümünü {version} yapın.',
+        olderOpen: 'Şu an kodsuz girebilen eski sürümler: {platforms}',
+        olderClosed: 'Şu an hiçbir eski sürüm kodsuz giremez.',
+        appPasskeys: 'Mobil uygulamada passkey',
+        appPasskeysHint:
+            'Açılırken sunucu, ana alan adındaki iki bağlantı dosyasını denetler.',
+        appPasskeysMissing:
+            'Önce sunucuda uygulama kimliklerini ayarlayın. Eksik: {missing}',
         enabled: 'Kullanıma aç',
         clientId: 'Client ID',
         clientSecret: 'Client secret',

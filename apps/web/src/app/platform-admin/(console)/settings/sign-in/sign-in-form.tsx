@@ -178,6 +178,125 @@ function ProviderCard({
     );
 }
 
+type SwitchCard = {
+    settings: Schemas['PlatformSignInSettings'];
+    pending: boolean;
+    save: (body: Schemas['UpdatePlatformSignInSettingsRequest']) => void;
+};
+
+function SwitchRow({
+    label,
+    hint,
+    notes = [],
+    checked,
+    disabled,
+    onChange,
+}: {
+    label: string;
+    hint: string;
+    /** The state behind the switch, below the hint. */
+    notes?: string[];
+    checked: boolean;
+    disabled: boolean;
+    onChange: (v: boolean) => void;
+}) {
+    return (
+        <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+                <p className="font-medium">{label}</p>
+                <p className="text-sm text-muted-foreground">{hint}</p>
+                {notes.map((n) => (
+                    <p key={n} className="text-sm font-medium">
+                        {n}
+                    </p>
+                ))}
+            </div>
+            <Switch
+                aria-label={label}
+                checked={checked}
+                disabled={disabled}
+                onCheckedChange={onChange}
+            />
+        </div>
+    );
+}
+
+const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
+
+/** The code sent by e-mail on new devices (docs/SIGN_IN.md). */
+function NewDeviceCard({ settings, pending, save }: SwitchCard) {
+    const t = useT();
+    const s = settings.email_code;
+    return (
+        <Card data-testid="email-code-settings">
+            <CardContent className="space-y-5">
+                <SwitchRow
+                    label={t('signin.admin.emailCode')}
+                    hint={t('signin.admin.emailCodeHint')}
+                    notes={s.mail_ready ? [] : [t('signin.admin.mailMissing')]}
+                    checked={s.enabled}
+                    disabled={pending || (!s.enabled && !s.mail_ready)}
+                    onChange={(v) => save({ email_code: v })}
+                />
+                <SwitchRow
+                    label={t('signin.admin.olderApps')}
+                    hint={t('signin.admin.olderAppsHint', {
+                        version: s.app_version,
+                    })}
+                    notes={
+                        !s.enabled
+                            ? []
+                            : [
+                                  s.older_apps_open.length > 0
+                                      ? t('signin.admin.olderOpen', {
+                                            platforms: s.older_apps_open
+                                                .map((p) => PLATFORM_NAMES[p])
+                                                .join(', '),
+                                        })
+                                      : t('signin.admin.olderClosed'),
+                              ]
+                    }
+                    checked={s.allow_older_apps}
+                    disabled={pending}
+                    onChange={(v) => save({ email_code_older_apps: v })}
+                />
+            </CardContent>
+        </Card>
+    );
+}
+
+/** Passkeys in the mobile app. */
+function AppPasskeysCard({ settings, pending, save }: SwitchCard) {
+    const t = useT();
+    const s = settings.app_passkeys;
+    const missing = [
+        ...(s.ios_configured ? [] : ['MOBILE_APPLE_APP_IDS']),
+        ...(s.android_configured ? [] : ['MOBILE_ANDROID_CERT_SHA256']),
+    ];
+    return (
+        <Card data-testid="app-passkeys-settings">
+            <CardContent>
+                <SwitchRow
+                    label={t('signin.admin.appPasskeys')}
+                    hint={t('signin.admin.appPasskeysHint')}
+                    notes={
+                        missing.length > 0
+                            ? [
+                                  t('signin.admin.appPasskeysMissing', {
+                                      missing: missing.join(', '),
+                                  }),
+                              ]
+                            : []
+                    }
+                    checked={s.enabled}
+                    disabled={pending || (!s.enabled && missing.length > 0)}
+                    onChange={(v) => save({ app_passkeys: v })}
+                />
+            </CardContent>
+        </Card>
+    );
+}
+
 /** The providers' settings and the sign-up switch. */
 export function SignInSettingsForm({
     settings,
@@ -212,6 +331,12 @@ export function SignInSettingsForm({
                     />
                 </CardContent>
             </Card>
+            <NewDeviceCard settings={settings} pending={pending} save={save} />
+            <AppPasskeysCard
+                settings={settings}
+                pending={pending}
+                save={save}
+            />
             <div className="grid gap-6 lg:grid-cols-2">
                 {settings.providers.map((p) => {
                     const ProviderForm =

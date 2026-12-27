@@ -2,7 +2,12 @@ import 'server-only';
 
 import { headers } from 'next/headers';
 import { serverConfig } from './config';
-import { getPlatformToken, getSessionToken } from './session';
+import {
+    getDeviceToken,
+    getPlatformToken,
+    getSessionToken,
+    setDeviceToken,
+} from './session';
 import { meCache, meKey } from './me-cache';
 import {
     forwardHost,
@@ -11,6 +16,9 @@ import {
     workspaceId,
 } from './tenant-host';
 import type { ApiErrorBody } from '@/lib/types';
+
+/** The browser's device cookie, sent along and stored (docs/SIGN_IN.md). */
+const DEVICE_HEADER = 'X-Messora-Device';
 
 export class ApiError extends Error {
     constructor(
@@ -137,6 +145,10 @@ export async function api<T>(
     if (o.captcha) h.set('Cf-Turnstile-Response', o.captcha);
     const workspace = workspaceId(o.workspace);
     if (workspace) h.set(WORKSPACE_HEADER, workspace);
+    if (o.auth !== 'platform') {
+        const device = await getDeviceToken();
+        if (device) h.set(DEVICE_HEADER, device);
+    }
 
     let res: Response;
     try {
@@ -180,6 +192,10 @@ export async function api<T>(
         );
     }
     if (staleMe) meCache.invalidate(staleMe);
+    // Only sign-ins answer with it: actions and route handlers, which may
+    // set cookies.
+    const device = res.headers.get(DEVICE_HEADER);
+    if (device && o.auth !== 'platform') await setDeviceToken(device);
     // 204 has no body; 202 may (e.g. a queued message or import).
     if (
         res.status === 204 ||

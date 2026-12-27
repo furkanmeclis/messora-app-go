@@ -86,6 +86,7 @@ const auth: Messages['auth'] = {
             'La suppression de votre compte est programmée et vous avez été déconnecté partout. Reconnectez-vous avant la date indiquée dans l’e-mail pour l’annuler.',
         expired:
             'La tentative de connexion a expiré. Veuillez vous reconnecter.',
+        joined: 'Vous avez rejoint l’espace de travail. Connectez-vous pour continuer.',
         verified:
             'Votre adresse e-mail est vérifiée. Vous pouvez maintenant vous connecter.',
         noAccount: 'Nouveau sur Messora ?',
@@ -111,6 +112,20 @@ const auth: Messages['auth'] = {
         useApp: 'Utiliser plutôt l’application d’authentification',
         useRecovery: 'Utiliser plutôt un code de récupération',
         backToSignIn: 'Se connecter avec un autre compte',
+    },
+    emailCode: {
+        title: 'Consultez vos e-mails',
+        sentTo: 'Cet appareil est nouveau pour votre compte. Nous avons envoyé un code à 6 chiffres à {email} ; il est valable 10 minutes.',
+        spam: 'Pas de code ? Regardez dans vos courriers indésirables.',
+        notSentTitle: 'Le code n’a pas pu être envoyé',
+        notSent:
+            'Nous ne pouvons pas envoyer d’e-mail pour le moment. Renvoyez le code ou revenez en arrière et connectez-vous autrement.',
+        label: 'Code reçu par e-mail',
+        submit: 'Se connecter',
+        resend: 'Renvoyer le code',
+        resendIn: 'Renvoyer dans {seconds} s',
+        resent: 'Nous avons envoyé un nouveau code. Le précédent ne fonctionne plus.',
+        back: 'Se connecter autrement',
     },
     signup: {
         metaTitle: 'Créer un compte',

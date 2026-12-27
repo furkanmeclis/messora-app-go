@@ -44,6 +44,12 @@ const signin: Messages['signin'] = {
         relayNotice:
             'Apple nasconde il Suo indirizzo: i messaggi inviati a questo Le vengono inoltrati. Se ha già un account o un invito a un altro indirizzo, acceda con quello e colleghi Apple in Account → Sicurezza.',
     },
+    offer: {
+        title: 'La prossima volta senza password',
+        body: 'Aggiunga una passkey su questo dispositivo: bastano l’impronta, il volto o il PIN del dispositivo, senza password né codice.',
+        add: 'Aggiungi una passkey',
+        later: 'Non ora',
+    },
     passkeys: {
         title: 'Passkey',
         description:
@@ -102,6 +108,23 @@ const signin: Messages['signin'] = {
         allowSignup: 'Consenti la registrazione con GitHub, Google o Apple',
         allowSignupHint:
             'Una persona senza account può avviare la registrazione con un provider (viene usato il suo indirizzo verificato).',
+        emailCode: 'Codice via e-mail sui nuovi dispositivi',
+        emailCodeHint:
+            'Chi non usa l’autenticazione a due fattori inserisce, dopo la password, un codice ricevuto per e-mail su un dispositivo non riconosciuto. Invii un’e-mail di prova dalle impostazioni della piattaforma prima di attivarlo.',
+        mailMissing:
+            'Il mittente e-mail della piattaforma non è configurato, quindi non si può attivare.',
+        olderApps: 'Consenti le versioni precedenti dell’app',
+        olderAppsHint:
+            'Le versioni precedenti alla {version} non conoscono il passaggio del codice e per ora accedono senza. Lo disattivi quando la {version} è negli store oppure imposti la versione minima dell’app a {version}.',
+        olderOpen:
+            'Versioni precedenti che ora possono accedere senza codice: {platforms}',
+        olderClosed:
+            'Ora nessuna versione precedente può accedere senza codice.',
+        appPasskeys: 'Passkey nell’app mobile',
+        appPasskeysHint:
+            'All’attivazione il server controlla i due file di associazione sul dominio principale.',
+        appPasskeysMissing:
+            'Imposti prima gli identificativi dell’app sul server. Manca: {missing}',
         enabled: 'Attivo',
         clientId: 'Client ID',
         clientSecret: 'Client secret',
