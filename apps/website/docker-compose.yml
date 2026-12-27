@@ -20,6 +20,10 @@ services:
       ADS_SIGNUP_LABEL: ${ADS_SIGNUP_LABEL:-}
       GTAG_CONSENT_MODE: ${GTAG_CONSENT_MODE:-basic}
       PARTNER_API_URL: ${PARTNER_API_URL:-}
+      # Passkeys in the mobile app (docs/SIGN_IN.md), the same values as the panel's.
+      MOBILE_APPLE_APP_IDS: ${MOBILE_APPLE_APP_IDS:-}
+      MOBILE_ANDROID_PACKAGE: ${MOBILE_ANDROID_PACKAGE:-}
+      MOBILE_ANDROID_CERT_SHA256: ${MOBILE_ANDROID_CERT_SHA256:-}
     networks:
       - dokploy-network
 

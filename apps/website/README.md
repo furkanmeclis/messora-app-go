@@ -38,6 +38,7 @@ scripts/llms.mjs         robots.txt, llms.txt and llms-full.txt from the built p
 scripts/linkcheck.mjs    link checker: dist/ (links, anchors, hreflang, redirects) or a live crawl
 server/server.mjs        static server, www → apex redirect, 301s, /api/forms/<type>, /api/config.js
 server/redirects.mjs     retired path → new path (301)
+server/associations.mjs  the mobile app's passkey files under /.well-known (docs/SIGN_IN.md)
 server/tags.mjs        measurement settings from the environment and the CSP that goes with them
 server/forms-spec.mjs    form fields (used by the page markup and the server validation)
 server/plans-core.mjs    plan data shape check, formatting and HTML blocks (build + server)
@@ -252,6 +253,7 @@ contact or data request form.
 | `PLANS_API_URL` | Plans API (build and server). Default `https://app.messora.tech/api/v1/plans`; `file:<path>` at build; `off` on the server |
 | `COMPANY_API_URL` | Company details API (build and server). Default `https://app.messora.tech/api/v1/company`; `file:<path>` at build; `off` disables it |
 | `PARTNER_API_URL` | Where the provider programme form is forwarded. Default `https://app.messora.tech/api/v1/partner-applications`; `off` refuses the form |
+| `MOBILE_APPLE_APP_IDS`, `MOBILE_ANDROID_PACKAGE`, `MOBILE_ANDROID_CERT_SHA256` | Passkeys in the mobile app: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. The same values as the panel's (docs/SIGN_IN.md); empty answers 404 |
 
 Consent Mode v2 defaults everything to `denied`; the cookie banner appears only
 when a tag ID is configured. Signup links carry the attribution (see Attribution) and
