@@ -41,7 +41,11 @@ describe('the allow-list', () => {
 
     it('is what the native config associates', () => {
         expect(config.ios?.associatedDomains).toEqual(
-            APP_LINK_HOSTS.map((h) => `applinks:${h}`),
+            // And the base domain, for passkeys (docs/SIGN_IN.md).
+            [
+                ...APP_LINK_HOSTS.map((h) => `applinks:${h}`),
+                'webcredentials:messora.tech',
+            ],
         );
         const filter = config.android?.intentFilters?.[0];
         expect(filter?.autoVerify).toBe(true);

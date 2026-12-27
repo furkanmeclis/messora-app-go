@@ -69,6 +69,7 @@ import {
     NoteBubble,
     OutboxBubble,
     ReactionLine,
+    CustomerDeletedLine,
     SystemLine,
     UnreadLine,
     type BubbleContext,
@@ -671,6 +672,16 @@ export function ConversationView({
                 );
             case 'event':
                 return <EventLine event={item.event} palette={palette} />;
+            case 'customer-deleted':
+                return (
+                    <CustomerDeletedLine
+                        m={item.message}
+                        palette={palette}
+                        onPress={() =>
+                            toast.show(t('inbox.chat.customerDeletedInfo'))
+                        }
+                    />
+                );
             case 'reaction':
                 return (
                     <ReactionLine

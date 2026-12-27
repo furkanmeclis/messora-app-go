@@ -193,5 +193,42 @@ const settings: Messages['settings'] = {
         done: 'Il Suo account sarà eliminato il {date}. Un nuovo accesso prima di allora annulla l’eliminazione.',
         chooseOwner: 'Scelga un membro',
     },
+    passkeys: {
+        title: 'Passkey',
+        hint: 'Acceda con il volto, l’impronta o il PIN del dispositivo, senza password né codice.',
+        add: 'Aggiungi una passkey',
+        name: 'Nome del dispositivo',
+        save: 'Salva',
+        none: 'Ancora nessuna passkey.',
+        created: 'Aggiunta il {date}',
+        lastUsed: 'Ultimo utilizzo {date}',
+        rename: 'Rinomina',
+        remove: 'Rimuovi',
+        removeConfirm: 'Rimuovere “{name}”?',
+        removeBody: 'Non potrà più accedere con questa passkey.',
+        added: 'Passkey aggiunta.',
+        renamed: 'Passkey rinominata.',
+        removed: 'Passkey rimossa.',
+    },
+    recognized: {
+        title: 'Dispositivi riconosciuti',
+        hint: 'Finché l’autenticazione a due fattori è disattivata, su questi dispositivi basta la password. Sugli altri Le inviamo un codice per e-mail.',
+        app: 'App mobile',
+        lastUsed: 'Ultimo accesso {time}, riconosciuto fino al {until}',
+        forget: 'Dimentica',
+        forgetConfirm:
+            'Dimenticare “{name}”? Il prossimo accesso con password lì richiederà un codice.',
+        forgotten:
+            'Dispositivo dimenticato. Il prossimo accesso richiederà un codice.',
+    },
+    reauth: {
+        title: 'Confermi la Sua identità',
+        body: 'Confermi la Sua identità per aggiungere o rimuovere una passkey.',
+        password: 'Password',
+        code: 'Codice della Sua app di autenticazione',
+        useCode: 'Usa invece un codice',
+        usePassword: 'Usa invece la password',
+        submit: 'Continua',
+    },
 };
 export default settings;

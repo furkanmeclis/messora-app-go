@@ -1,6 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { BiometricOffer } from '@/auth/biometric-offer';
+import { PasskeyOffer } from '@/auth/passkey-offer';
 import { InAppMessageBanner } from '@/features/inbox/in-app-banner';
 import { InboxLive } from '@/features/inbox/live';
 import { useT } from '@/i18n/i18n';
@@ -21,6 +22,7 @@ function Shell() {
             <OutboxRunner />
             <InboxLive />
             <BiometricOffer />
+            <PasskeyOffer />
             <Stack screenOptions={stack}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 {/* A conversation covers the tab bar, as in WhatsApp. */}

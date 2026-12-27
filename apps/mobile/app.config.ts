@@ -32,6 +32,10 @@ const PHOTOS =
 // native fingerprint. src/navigation/app-links.ts names the same host.
 const APP_LINK_HOST = 'app.messora.tech';
 
+// Passkeys (docs/SIGN_IN.md) belong to the base domain, the server's RP ID.
+// Android needs nothing here: it reads the domain's assetlinks.json.
+const PASSKEY_DOMAIN = 'messora.tech';
+
 const appLinkData = [
     ...appLinks.exact.map((path) => ({
         scheme: 'https',
@@ -50,7 +54,7 @@ const config: ExpoConfig = {
     slug: 'messora',
     owner: EAS_OWNER,
     scheme: 'messora',
-    version: '1.0.2',
+    version: '1.0.3',
     orientation: 'default',
     userInterfaceStyle: 'automatic',
     icon: './assets/images/icon.png',
@@ -65,7 +69,10 @@ const config: ExpoConfig = {
         bundleIdentifier: 'tech.messora.app',
         supportsTablet: true,
         usesAppleSignIn: true,
-        associatedDomains: [`applinks:${APP_LINK_HOST}`],
+        associatedDomains: [
+            `applinks:${APP_LINK_HOST}`,
+            `webcredentials:${PASSKEY_DOMAIN}`,
+        ],
         // Resizable windows: iPad multitasking, the iPad app on a Mac and the
         // iPhone Duo's postures (closed, half open, open) all lay out from
         // the window size, never a fixed screen (docs/MOBILE.md).

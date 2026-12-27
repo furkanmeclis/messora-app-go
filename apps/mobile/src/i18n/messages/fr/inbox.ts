@@ -354,6 +354,15 @@ const inbox: Messages['inbox'] = {
         openMap: 'Ouvrir dans Plans',
         contactCard: 'Fiche contact',
         unsupported: 'Ce type de message s’affiche uniquement sur WhatsApp.',
+        customerDeleted: 'Le client a supprimé un message',
+        customerDeletedInfo:
+            'WhatsApp n’indique pas quel message a été supprimé.',
+        customerPoll:
+            'Le client a envoyé un sondage. WhatsApp n’en transmet pas le contenu.',
+        customerEdited:
+            'Le client a modifié un message. WhatsApp ne transmet pas le nouveau texte.',
+        customerUnknown:
+            'Le client a envoyé un type de message que WhatsApp ne transmet pas.',
         viewInApp: 'Ouvrez ce message dans WhatsApp sur le téléphone',
         revoked: 'Ce message a été supprimé',
         fromPhone: 'Envoyé depuis le téléphone',

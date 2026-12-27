@@ -55,7 +55,14 @@ import { useOnline } from '@/ui/error-boundary';
 import { systemType } from '@/ui/kit';
 import type { Workspace } from '@/workspace/workspaces';
 
-import { clockTime, eventText, kindLabel, ticks } from '../format';
+import {
+    clockTime,
+    eventText,
+    kindLabel,
+    ticks,
+    unsupportedKind,
+    unsupportedText,
+} from '../format';
 import {
     AudioMedia,
     DocumentMedia,
@@ -970,6 +977,7 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                 </>
             ),
         };
+    const unsupported = unsupportedKind(m);
     return {
         node: (
             <Text
@@ -980,7 +988,9 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
             >
                 {m.placeholder
                     ? t('inbox.chat.viewInApp')
-                    : `${kindLabel(t, m.type)} · ${t('inbox.chat.unsupported')}`}
+                    : unsupported
+                      ? unsupportedText(t, unsupported)
+                      : `${kindLabel(t, m.type)} · ${t('inbox.chat.unsupported')}`}
                 {spacer(systemType.subhead.fontSize)}
             </Text>
         ),
@@ -1163,6 +1173,7 @@ export const MessageBubble = memo(function MessageBubble({
                   }
                 : undefined,
         });
+    const unsupported = unsupportedKind(m);
     const a11y = [
         outbound ? t('inbox.chat.you') : ctx.contactName,
         bubble.quote ? `${t('inbox.chat.reply')}: ${bubble.quote.text}` : '',
@@ -1175,7 +1186,9 @@ export const MessageBubble = memo(function MessageBubble({
                 ? m.body
                 : m.placeholder && !m.body
                   ? t('inbox.chat.viewInApp')
-                  : `${kindLabel(t, m.type)} ${m.body ?? ''}`,
+                  : unsupported && !m.body
+                    ? unsupportedText(t, unsupported)
+                    : `${kindLabel(t, m.type)} ${m.body ?? ''}`,
         isEdited(m) ? t('inbox.chat.edited') : '',
         clockTime(m.occurred_at || m.created_at, intl),
         outbound ? t(`inbox.status.${m.status}` as MessageKey) : '',
@@ -1673,6 +1686,39 @@ export function ReactionLine({
             text={looseReactionText(t, m, contactName)}
             palette={palette}
         />
+    );
+}
+
+/**
+ * The customer deleted a message for everyone. WhatsApp does not say which,
+ * so this is a line with the time, not a bubble: nothing to answer, react to
+ * or copy. Tapping it explains why the message is not marked.
+ */
+export function CustomerDeletedLine({
+    m,
+    palette,
+    onPress,
+}: {
+    m: InboxMessage;
+    palette: ChatPalette;
+    onPress: () => void;
+}) {
+    const { t, intl } = useI18n();
+    const text = `${t('inbox.chat.customerDeleted')} · ${clockTime(
+        m.occurred_at || m.created_at,
+        intl,
+    )}`;
+    return (
+        <Pressable
+            testID={`customer-deleted-${m.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={text}
+            accessibilityHint={t('inbox.chat.customerDeletedInfo')}
+            hitSlop={6}
+            onPress={onPress}
+        >
+            <SystemLine text={text} palette={palette} />
+        </Pressable>
     );
 }
 

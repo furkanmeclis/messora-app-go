@@ -144,5 +144,27 @@ const errors = {
         'You can read this conversation but not act on it: it was transferred to another department.',
     DEPARTMENTS_MODE_OFF: 'Finish the departments setup first.',
     CONVERSATION_TAKEN: 'Somebody has this conversation already.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Sign in with your password first to set up two-factor sign-in again.',
+    EMAIL_CODE_INVALID:
+        'The code is incorrect. Enter the latest code from the e-mail.',
+    EMAIL_CODE_EXPIRED: 'The code expired. Ask for a new one.',
+    EMAIL_SIGN_IN_EXPIRED: 'The sign-in attempt ended. Sign in again.',
+    EMAIL_CODE_COOLDOWN:
+        'We just sent a code. Wait a moment before asking for another.',
+    EMAIL_CODE_LIMIT:
+        'Too many codes were requested. Try again later or sign in another way.',
+    PASSKEYS_UNAVAILABLE:
+        'Passkeys are not available at this address. Sign in with your password.',
+    PASSKEY_INVALID:
+        'This passkey could not be verified. Try again, or sign in with your password.',
+    REAUTH_REQUIRED: 'Confirm your password to continue.',
+    passkey: {
+        none: 'There is no passkey for Messora on this phone. Sign in with your password, then add one in Settings › Security.',
+        exists: 'This passkey is already registered.',
+        unsupported:
+            'This phone cannot save passkeys right now. Turn on the screen lock and a password manager, then try again.',
+        failed: 'The passkey could not be used. Try again, or sign in with your password.',
+    },
 };
 export default errors;

@@ -60,5 +60,25 @@ const auth: Messages['auth'] = {
     signOutAllConfirm:
         '{name} her yerde kapatılsın mı? Tüm telefon, tablet ve tarayıcı oturumları sona erer.',
     signedOutToast: '{name} oturumu kapatıldı',
+    passkey: 'Passkey ile gir',
+    emailCode: {
+        title: 'E-postanıza gelen kod',
+        sentTo: 'Bu cihazı ilk kez kullanıyorsunuz. {email} adresine 6 haneli bir kod gönderdik; 10 dakika geçerlidir.',
+        spam: 'Kod gelmediyse gereksiz (spam) klasörüne bakın.',
+        notSentTitle: 'Kod gönderilemedi',
+        notSent:
+            'E-posta şu anda gönderilemiyor. Yeniden gönderin ya da geri dönüp başka bir yöntemle giriş yapın.',
+        label: 'E-postadaki kod',
+        resend: 'Kodu yeniden gönder',
+        resendIn: '{seconds} sn sonra yeniden gönder',
+        resent: 'Yeni bir kod gönderdik. Önceki kod artık geçmez.',
+        back: 'Başka bir yöntemle giriş yap',
+    },
+    passkeyOffer: {
+        title: 'Bir dahaki sefere şifresiz girin',
+        body: 'Bu cihaza bir passkey ekleyin: parmak iziniz, yüzünüz ya da cihaz PIN’iniz yeter, şifre ve kod gerekmez.',
+        add: 'Passkey ekle',
+        later: 'Şimdi değil',
+    },
 };
 export default auth;

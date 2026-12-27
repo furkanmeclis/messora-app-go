@@ -194,7 +194,9 @@ describe('errors', () => {
         ]) {
             const err = new ApiError(409, code, 'x');
             expect(errorMessage(t, err)).toBe(
-                (dictionaries.en.errors as Record<string, string>)[code],
+                (dictionaries.en.errors as unknown as Record<string, string>)[
+                    code
+                ],
             );
             expect(errorMessage(tr, err)).not.toMatch(
                 /bill|upgrade|fatura|yükselt|ödeme/i,

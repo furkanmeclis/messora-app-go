@@ -35,12 +35,45 @@ export function kindLabel(t: Translate, type: string): string {
     );
 }
 
+/** Kinds of a message WhatsApp passed on without its content. */
+type UnsupportedKind = 'revoke' | 'poll' | 'edit' | 'unknown';
+
+/**
+ * Why WhatsApp sent a message of type `unsupported`: the customer deleted
+ * one, sent a poll, edited one; everything else (and servers that do not
+ * say) is `unknown`. Null for other types and messages that are to be opened
+ * on the phone, which have their own text.
+ */
+export function unsupportedKind(m: {
+    type: string;
+    placeholder?: string | null;
+    // Read loosely: the server sends it only from its next version on.
+    unsupported_kind?: unknown;
+}): UnsupportedKind | null {
+    if (m.type !== 'unsupported' || m.placeholder) return null;
+    const k = m.unsupported_kind;
+    return k === 'revoke' || k === 'poll' || k === 'edit' ? k : 'unknown';
+}
+
+const UNSUPPORTED_TEXT = {
+    revoke: 'inbox.chat.customerDeleted',
+    poll: 'inbox.chat.customerPoll',
+    edit: 'inbox.chat.customerEdited',
+    unknown: 'inbox.chat.customerUnknown',
+} as const satisfies Record<UnsupportedKind, MessageKey>;
+
+export function unsupportedText(t: Translate, kind: UnsupportedKind): string {
+    return t(UNSUPPORTED_TEXT[kind]);
+}
+
 /** One line for the conversation list. */
 export function previewText(
     t: Translate,
     last: Conversation['last_message'],
 ): string {
     if (!last) return '';
+    const unsupported = unsupportedKind(last);
+    if (unsupported) return unsupportedText(t, unsupported);
     if (last.type === 'template') {
         const name = legacyTemplateName(last.body) ?? last.body;
         return name

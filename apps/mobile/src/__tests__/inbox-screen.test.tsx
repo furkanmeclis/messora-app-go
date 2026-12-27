@@ -1067,3 +1067,28 @@ test('reactions sit on the bubble, open who reacted and send from the menu', asy
         expect(screen.getByTestId('reaction-badge')).toHaveTextContent('👍'),
     );
 });
+
+test('a message the customer deleted is a line that explains itself', async () => {
+    mockWidth = 390;
+    extraMessages = [
+        message('gone', '', {
+            type: 'unsupported',
+            unsupported_kind: 'revoke',
+        }),
+        message('poll', '', { type: 'unsupported', unsupported_kind: 'poll' }),
+    ];
+    await render(wrap(<ConversationView id={CID} native />));
+    const line = await screen.findByTestId('customer-deleted-gone');
+    expect(line.props.accessibilityLabel).toMatch(
+        /^The customer deleted a message · \d/,
+    );
+    // Nothing to answer, react to or copy.
+    expect(line.props.accessibilityActions).toBeUndefined();
+    await fireEvent.press(line);
+    expect(
+        await screen.findByText(
+            'WhatsApp does not say which message was deleted.',
+        ),
+    ).toBeTruthy();
+    expect(screen.getByText(/The customer sent a poll/)).toBeTruthy();
+});

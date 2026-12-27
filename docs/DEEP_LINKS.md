@@ -20,7 +20,7 @@ the owner has to supply are listed under
 | Associated hosts | **`app.messora.tech` only.** Tenant sub-domains, custom domains, `admin.`, the apex and `www.` are not associated (see [Hosts](#which-hosts-are-associated)). |
 | Which paths open the app | An allow-list of path prefixes, one file shared by the panel and the app (`app-links.json`). Billing, developer settings, sign-in pages and everything technical stay in the browser. |
 | Android | `intentFilters` with `autoVerify` for the allow-listed prefixes. The panel serves `/.well-known/assetlinks.json` from its environment. It lists the Play app-signing SHA-256 and the upload-key SHA-256. |
-| iOS | `associatedDomains: ["applinks:app.messora.tech"]`. The panel serves `/.well-known/apple-app-site-association` from its environment (`<TEAM_ID>.tech.messora.app`, components generated from the same allow-list). |
+| iOS | `associatedDomains: ["applinks:app.messora.tech", "webcredentials:messora.tech"]` (the second is for passkeys, see [SIGN_IN.md](SIGN_IN.md)). The panel serves `/.well-known/apple-app-site-association` from its environment (`<TEAM_ID>.tech.messora.app`, components generated from the same allow-list). |
 | In the app | Expo Router `+native-intent` rewrites every incoming URL (universal link, app link, `messora://`) to one route, `/open`. `/open` resolves the workspace and the session, then navigates using the existing `routeForPath` map. Push taps use the same resolver. |
 | Token links (verify, reset, invitation, e-mail change) | The app opens the panel page **inside the app** (an in-app browser tab), because those operations are panel-only and consume the token. When the tab closes, the app shows sign-in for that workspace. Native screens are deferred. |
 | Resend click tracking | **Keep click tracking off** on the domain transactional mail is sent from. Never configure a tracking subdomain for it. If tracked marketing mail is ever wanted, send it from a separate sending subdomain. See [Resend](#resend-click-tracking). |
@@ -234,7 +234,8 @@ Without the variable the panel answers `404`, so nothing claims to be verified.
 ## iOS Universal Links
 
 **Entitlement**, written by Expo from `app.config.ts`:
-`ios.associatedDomains: ['applinks:app.messora.tech']`. The App ID
+`ios.associatedDomains: ['applinks:app.messora.tech', 'webcredentials:messora.tech']`
+(`webcredentials` is for passkeys). The App ID
 `tech.messora.app` needs the **Associated Domains** capability. EAS turns it
 on when it syncs capabilities during `eas build`, if EAS manages the
 credentials. Otherwise turn it on at developer.apple.com → Identifiers.

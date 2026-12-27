@@ -38,10 +38,14 @@ export function browserSessions(sessions: Schemas['SessionInfo'][]) {
 type Device = Schemas['MobileDevice'];
 type Session = Schemas['SessionInfo'];
 
+type Recognized = Schemas['RecognizedDevice'];
+
 type Row =
     | { kind: 'header'; key: string; title: string }
     | { kind: 'device'; key: string; device: Device }
     | { kind: 'session'; key: string; session: Session }
+    | { kind: 'recognized'; key: string; device: Recognized }
+    | { kind: 'hint'; key: string; title: string }
     | { kind: 'empty'; key: string; title: string }
     | { kind: 'footer'; key: string };
 
@@ -49,7 +53,9 @@ type Row =
  * Where the person is signed in: the app on phones and tablets (with push
  * on or off) and browser sessions. Any of them can be signed out (swipe,
  * long press or the screen reader's actions) except this device, which
- * signs out from Settings.
+ * signs out from Settings. Below them the devices where the password alone
+ * signs in (docs/SIGN_IN.md); older servers know none, and the section stays
+ * away.
  */
 export function DevicesScreen() {
     const { locale, t, intl } = useI18n();
@@ -66,7 +72,16 @@ export function DevicesScreen() {
         queryKey: qk.sessions(ws.id),
         queryFn: async () => (await unwrap(api.GET('/me/sessions'))).data,
     });
+    const recognized = useQuery({
+        queryKey: qk.recognizedDevices(ws.id),
+        retry: false,
+        queryFn: async () =>
+            (await unwrap(api.GET('/me/recognized-devices'))).data,
+    });
     const refresh = () => {
+        void queryClient.invalidateQueries({
+            queryKey: qk.recognizedDevices(ws.id),
+        });
         void queryClient.invalidateQueries({ queryKey: qk.devices(ws.id) });
         void queryClient.invalidateQueries({ queryKey: qk.sessions(ws.id) });
     };
@@ -100,6 +115,16 @@ export function DevicesScreen() {
         ...done(t('settings.revokedOthers')),
     });
 
+    const forget = useMutation({
+        mutationFn: (id: string) =>
+            unwrapEmpty(
+                api.DELETE('/me/recognized-devices/{recognizedDeviceId}', {
+                    params: { path: { recognizedDeviceId: id } },
+                }),
+            ),
+        ...done(t('settings.recognized.forgotten')),
+    });
+
     const confirm = (title: string, action: string, run: () => void) =>
         Alert.alert(title, undefined, [
             { text: t('common.cancel'), style: 'cancel' },
@@ -114,6 +139,20 @@ export function DevicesScreen() {
     const askSession = (s: Session) =>
         confirm(t('settings.revokeSessionConfirm'), t('settings.revoke'), () =>
             revokeSession.mutate(s.id),
+        );
+
+    const nameOf = (d: Recognized) =>
+        d.label ||
+        t(
+            d.kind === 'mobile'
+                ? 'settings.recognized.app'
+                : 'settings.unknownBrowser',
+        );
+    const askForget = (d: Recognized) =>
+        confirm(
+            t('settings.recognized.forgetConfirm', { name: nameOf(d) }),
+            t('settings.recognized.forget'),
+            () => forget.mutate(d.id),
         );
 
     const loaded = Boolean(devices.data || sessions.data);
@@ -145,6 +184,25 @@ export function DevicesScreen() {
                         key: `s-${s.id}`,
                         session: s,
                     }))),
+              ...(recognized.data?.length
+                  ? [
+                        {
+                            kind: 'header' as const,
+                            key: 'h-known',
+                            title: t('settings.recognized.title'),
+                        },
+                        {
+                            kind: 'hint' as const,
+                            key: 'i-known',
+                            title: t('settings.recognized.hint'),
+                        },
+                        ...recognized.data.map((d) => ({
+                            kind: 'recognized' as const,
+                            key: `r-${d.id}`,
+                            device: d,
+                        })),
+                    ]
+                  : []),
               { kind: 'footer', key: 'footer' },
           ]
         : [];
@@ -157,13 +215,18 @@ export function DevicesScreen() {
         subtitle: string;
         current: boolean;
         onRevoke: () => void;
+        /** What ending it is called; `always`: this device too. */
+        action?: string;
+        always?: boolean;
     }) => {
-        const actions: SwipeAction[] = o.current
+        const fixed = o.current && !o.always;
+        const action = o.action ?? t('settings.revoke');
+        const actions: SwipeAction[] = fixed
             ? []
             : [
                   {
                       key: 'revoke',
-                      label: t('settings.revoke'),
+                      label: action,
                       icon: LogOut,
                       color: colors.danger,
                       onPress: o.onRevoke,
@@ -177,14 +240,14 @@ export function DevicesScreen() {
                     items={[
                         {
                             id: 'revoke',
-                            title: t('settings.revoke'),
+                            title: action,
                             icon: 'rectangle.portrait.and.arrow.right',
                             destructive: true,
-                            hidden: o.current,
+                            hidden: fixed,
                         },
                     ]}
                     onSelect={() => {
-                        if (!o.current) o.onRevoke();
+                        if (!fixed) o.onRevoke();
                     }}
                 >
                     {({ onLongPress }) => (
@@ -201,14 +264,14 @@ export function DevicesScreen() {
                             }
                             meta={o.current ? t('settings.current') : undefined}
                             metaAccent={o.current}
-                            onLongPress={o.current ? undefined : onLongPress}
+                            onLongPress={fixed ? undefined : onLongPress}
                             accessibilityLabel={`${o.title}, ${o.subtitle}`}
                             accessibilityActions={actions.map((a) => ({
                                 name: a.key,
                                 label: a.label,
                             }))}
                             onAccessibilityAction={() => {
-                                if (!o.current) o.onRevoke();
+                                if (!fixed) o.onRevoke();
                             }}
                         />
                     )}
@@ -241,6 +304,7 @@ export function DevicesScreen() {
                         {beforeUppercase(r.title, locale)}
                     </Text>
                 );
+            case 'hint':
             case 'empty':
                 return (
                     <Text
@@ -296,6 +360,23 @@ export function DevicesScreen() {
                         .join(' · '),
                     current: s.current,
                     onRevoke: () => askSession(s),
+                });
+            }
+            case 'recognized': {
+                const d = r.device;
+                return signedIn({
+                    testID: `recognized-${d.id}`,
+                    icon: d.kind === 'mobile' ? Smartphone : Globe,
+                    iconColor: colors.textMuted,
+                    title: nameOf(d),
+                    subtitle: t('settings.recognized.lastUsed', {
+                        time: formatWhen(d.last_used_at, intl),
+                        until: new Date(d.expires_at).toLocaleDateString(intl),
+                    }),
+                    current: d.current,
+                    always: true,
+                    action: t('settings.recognized.forget'),
+                    onRevoke: () => askForget(d),
                 });
             }
             case 'footer':

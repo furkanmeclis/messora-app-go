@@ -62,5 +62,25 @@ const auth: Messages['auth'] = {
     signOutAllConfirm:
         'Se déconnecter de {name} partout ? Toutes les sessions sur téléphone, tablette et navigateur seront fermées.',
     signedOutToast: 'Déconnecté de {name}',
+    passkey: 'Se connecter avec une clé d’accès',
+    emailCode: {
+        title: 'Consultez vos e-mails',
+        sentTo: 'Cet appareil est nouveau pour votre compte. Nous avons envoyé un code à 6 chiffres à {email} ; il est valable 10 minutes.',
+        spam: 'Pas de code ? Regardez dans vos courriers indésirables.',
+        notSentTitle: 'Le code n’a pas pu être envoyé',
+        notSent:
+            'Nous ne pouvons pas envoyer d’e-mail pour le moment. Renvoyez le code ou revenez en arrière et connectez-vous autrement.',
+        label: 'Code reçu par e-mail',
+        resend: 'Renvoyer le code',
+        resendIn: 'Renvoyer dans {seconds} s',
+        resent: 'Nous avons envoyé un nouveau code. Le précédent ne fonctionne plus.',
+        back: 'Se connecter autrement',
+    },
+    passkeyOffer: {
+        title: 'La prochaine fois, sans mot de passe',
+        body: 'Ajoutez une clé d’accès sur cet appareil : votre empreinte, votre visage ou le code PIN de l’appareil suffit, sans mot de passe ni code.',
+        add: 'Ajouter une clé d’accès',
+        later: 'Pas maintenant',
+    },
 };
 export default auth;

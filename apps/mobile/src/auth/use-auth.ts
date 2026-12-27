@@ -20,13 +20,25 @@ import {
 
 import type { AppleAnswer } from './apple-button';
 import { deviceInput } from './device';
+import { getPasskey, passkeyPlatform } from './passkey';
+import { passwordSignedIn } from './passkey-offer-state';
 import { sessions } from './session';
 
 export type SignInTarget = { host: string; origin: string };
 
 export type SignInOutcome =
     | { kind: 'signed-in'; workspace: Workspace }
-    | { kind: 'mfa'; mfaToken: string };
+    | { kind: 'mfa'; mfaToken: string }
+    | { kind: 'email-code'; challenge: EmailCodeChallenge };
+
+/** A sign-in waiting for the code sent by e-mail (docs/SIGN_IN.md). */
+export type EmailCodeChallenge = Schemas['EmailCodeChallenge'];
+
+/**
+ * The sign-in steps this version knows. A header, because servers without
+ * the e-mail code refuse unknown fields in the body and ignore headers.
+ */
+const SUPPORTED_STEPS = 'email_code';
 
 /** The workspace record of a fresh session. */
 export function workspaceFromSession(
@@ -90,6 +102,7 @@ export function useAuthActions() {
             });
             const res = await unwrap(
                 api.POST('/mobile/auth/login', {
+                    params: { header: { 'X-App-Supports': SUPPORTED_STEPS } },
                     body: {
                         email: email.trim(),
                         password,
@@ -100,11 +113,81 @@ export function useAuthActions() {
             );
             if (res.data.status === 'mfa_required' && res.data.mfa_token)
                 return { kind: 'mfa', mfaToken: res.data.mfa_token };
+            if (
+                res.data.status === 'email_code_required' &&
+                res.data.email_code
+            )
+                return { kind: 'email-code', challenge: res.data.email_code };
             if (!res.data.session) throw new Error('no session');
-            return {
-                kind: 'signed-in',
-                workspace: await establish(target, res.data.session),
-            };
+            const ws = await establish(target, res.data.session);
+            passwordSignedIn(ws.id);
+            return { kind: 'signed-in', workspace: ws };
+        },
+        [establish, intl, locale],
+    );
+
+    const completeEmailCode = useCallback(
+        async (target: SignInTarget, token: string, code: string) => {
+            const api = createApiClient({
+                origin: target.origin,
+                locale: intl,
+            });
+            const res = await unwrap(
+                api.POST('/mobile/auth/login/email-code', {
+                    body: { token, code, device: await deviceInput(locale) },
+                }),
+            );
+            const ws = await establish(target, res.data);
+            passwordSignedIn(ws.id);
+            return ws;
+        },
+        [establish, intl, locale],
+    );
+
+    const resendEmailCode = useCallback(
+        async (target: SignInTarget, token: string) => {
+            const api = createApiClient({
+                origin: target.origin,
+                locale: intl,
+            });
+            const res = await unwrap(
+                api.POST('/mobile/auth/login/email-code/resend', {
+                    body: { token },
+                }),
+            );
+            return res.data;
+        },
+        [intl],
+    );
+
+    /**
+     * Signs in with a passkey: both factors at once, so no code follows.
+     * Null when the person closes the system's sheet.
+     */
+    const signInWithPasskey = useCallback(
+        async (target: SignInTarget, workspace?: string) => {
+            const api = createApiClient({
+                origin: target.origin,
+                locale: intl,
+            });
+            const start = await unwrap(
+                api.POST('/mobile/auth/passkey/options', {
+                    body: { platform: passkeyPlatform() },
+                }),
+            );
+            const credential = await getPasskey(start.data.options);
+            if (!credential) return null;
+            const res = await unwrap(
+                api.POST('/mobile/auth/passkey/login', {
+                    body: {
+                        ceremony_token: start.data.ceremony_token,
+                        credential,
+                        device: await deviceInput(locale),
+                        ...(workspace ? { workspace } : {}),
+                    },
+                }),
+            );
+            return establish(target, res.data);
         },
         [establish, intl, locale],
     );
@@ -128,7 +211,9 @@ export function useAuthActions() {
                     },
                 }),
             );
-            return establish(target, res.data);
+            const ws = await establish(target, res.data);
+            passwordSignedIn(ws.id);
+            return ws;
         },
         [establish, intl, locale],
     );
@@ -279,6 +364,9 @@ export function useAuthActions() {
     return {
         signInWithPassword,
         completeMfa,
+        completeEmailCode,
+        resendEmailCode,
+        signInWithPasskey,
         socialNonce,
         signInWithGoogle,
         signInWithApple,

@@ -155,5 +155,28 @@ const errors: Messages['errors'] = {
         'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
     DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',
     CONVERSATION_TAKEN: 'Quelqu’un a déjà pris cette conversation.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Connectez-vous d’abord avec votre mot de passe pour configurer à nouveau la connexion à deux facteurs.',
+    EMAIL_CODE_INVALID:
+        'Le code est incorrect. Saisissez le dernier code reçu par e-mail.',
+    EMAIL_CODE_EXPIRED: 'Le code a expiré. Demandez-en un nouveau.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'La tentative de connexion est terminée. Reconnectez-vous.',
+    EMAIL_CODE_COOLDOWN:
+        'Nous venons d’envoyer un code. Patientez un instant avant d’en demander un autre.',
+    EMAIL_CODE_LIMIT:
+        'Trop de codes ont été demandés. Réessayez plus tard ou connectez-vous autrement.',
+    PASSKEYS_UNAVAILABLE:
+        'Les clés d’accès ne sont pas disponibles à cette adresse. Connectez-vous avec votre mot de passe.',
+    PASSKEY_INVALID:
+        'Cette clé d’accès n’a pas pu être vérifiée. Réessayez ou connectez-vous avec votre mot de passe.',
+    REAUTH_REQUIRED: 'Confirmez votre mot de passe pour continuer.',
+    passkey: {
+        none: 'Il n’y a pas de clé d’accès pour Messora sur ce téléphone. Connectez-vous avec votre mot de passe, puis ajoutez-en une dans Réglages › Sécurité.',
+        exists: 'Cette clé d’accès est déjà enregistrée.',
+        unsupported:
+            'Ce téléphone ne peut pas enregistrer de clé d’accès pour le moment. Activez le verrouillage de l’écran et un gestionnaire de mots de passe, puis réessayez.',
+        failed: 'La clé d’accès n’a pas pu être utilisée. Réessayez ou connectez-vous avec votre mot de passe.',
+    },
 };
 export default errors;

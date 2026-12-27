@@ -15,9 +15,10 @@ import { Form, FormItem, FormSection, StateView } from '@/ui/kit';
 import { useActiveWorkspace } from '@/workspace/workspaces';
 
 import { openWeb, SettingsPage } from './common';
+import { usePasskeySettings } from './passkeys';
 
 /**
- * Two-factor authentication status and the way to devices and sessions.
+ * Two-factor authentication status, passkeys, and the way to devices and sessions.
  * Setting up or changing 2FA (and its recovery codes) stays in the web
  * panel, where the authenticator QR code can be scanned.
  */
@@ -27,6 +28,7 @@ export function SecurityScreen() {
     const ws = useActiveWorkspace();
     const me = useMe();
     const { colors } = useTheme();
+    const passkeys = usePasskeySettings(me.data?.user.mfa_enabled ?? false);
 
     if (!me.data)
         return (
@@ -98,6 +100,7 @@ export function SecurityScreen() {
                         onPress={() => void openWeb(ws, '/account/security')}
                     />
                 </FormSection>
+                {passkeys.section}
                 <FormSection>
                     <FormItem
                         title={t('settings.password')}
@@ -122,6 +125,7 @@ export function SecurityScreen() {
                     />
                 </FormSection>
             </Form>
+            {passkeys.sheets}
         </SettingsPage>
     );
 }

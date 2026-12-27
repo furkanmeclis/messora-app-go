@@ -346,6 +346,14 @@ const inbox = {
         openMap: 'Open in Maps',
         contactCard: 'Contact card',
         unsupported: 'This message type is shown on WhatsApp only.',
+        customerDeleted: 'The customer deleted a message',
+        customerDeletedInfo: 'WhatsApp does not say which message was deleted.',
+        customerPoll:
+            'The customer sent a poll. WhatsApp does not pass on its content.',
+        customerEdited:
+            'The customer edited a message. WhatsApp does not pass on the new text.',
+        customerUnknown:
+            'The customer sent a kind of message that WhatsApp does not pass on.',
         viewInApp: 'Open this message in WhatsApp on the phone',
         revoked: 'This message was deleted',
         fromPhone: 'Sent from the phone',

@@ -353,6 +353,15 @@ const inbox: Messages['inbox'] = {
         openMap: 'In Karten öffnen',
         contactCard: 'Kontaktkarte',
         unsupported: 'Dieser Nachrichtentyp wird nur in WhatsApp angezeigt.',
+        customerDeleted: 'Der Kunde hat eine Nachricht gelöscht',
+        customerDeletedInfo:
+            'WhatsApp teilt nicht mit, welche Nachricht gelöscht wurde.',
+        customerPoll:
+            'Der Kunde hat eine Umfrage gesendet. WhatsApp gibt den Inhalt nicht weiter.',
+        customerEdited:
+            'Der Kunde hat eine Nachricht bearbeitet. WhatsApp gibt den neuen Text nicht weiter.',
+        customerUnknown:
+            'Der Kunde hat eine Art von Nachricht gesendet, die WhatsApp nicht weitergibt.',
         viewInApp: 'Öffnen Sie diese Nachricht in WhatsApp auf dem Telefon',
         revoked: 'Diese Nachricht wurde gelöscht',
         fromPhone: 'Vom Telefon gesendet',

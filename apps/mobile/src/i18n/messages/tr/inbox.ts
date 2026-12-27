@@ -350,6 +350,13 @@ const inbox: Messages['inbox'] = {
         openMap: 'Haritalarda aç',
         contactCard: 'Kişi kartı',
         unsupported: 'Bu mesaj türü yalnızca WhatsApp’ta gösterilir.',
+        customerDeleted: 'Müşteri bir mesajını sildi',
+        customerDeletedInfo: 'WhatsApp hangi mesajın silindiğini bildirmiyor.',
+        customerPoll: 'Müşteri anket gönderdi. WhatsApp içeriğini iletmiyor.',
+        customerEdited:
+            'Müşteri bir mesajını düzenledi. WhatsApp yeni hâlini iletmiyor.',
+        customerUnknown:
+            'Müşteri, WhatsApp’ın iletmediği türde bir mesaj gönderdi.',
         viewInApp: 'Bu mesajı telefondaki WhatsApp’ta açın',
         revoked: 'Bu mesaj silindi',
         fromPhone: 'Telefondan gönderildi',

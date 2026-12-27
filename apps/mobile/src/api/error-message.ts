@@ -1,5 +1,6 @@
 import type { Translate, MessageKey } from '@/i18n/translate';
 
+import { PasskeyError } from '@/auth/passkey';
 import { SecureStorageError } from '@/auth/token-store';
 
 import { ApiError, isContactLimit, isNetworkError } from './errors';
@@ -55,6 +56,7 @@ export function errorMessage(t: Translate, err: unknown): string {
         return t('errors.generic');
     }
     if (isNetworkError(err)) return t('errors.network');
+    if (err instanceof PasskeyError) return t(`errors.passkey.${err.problem}`);
     if (err instanceof SecureStorageError) return t('errors.secureStorage');
     return t('errors.generic');
 }

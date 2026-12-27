@@ -142,5 +142,26 @@ const errors: Messages['errors'] = {
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
     DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
     CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'İki adımlı doğrulamayı yeniden kurmak için önce şifrenizle giriş yapın.',
+    EMAIL_CODE_INVALID: 'Kod hatalı. E-postadaki son kodu girin.',
+    EMAIL_CODE_EXPIRED: 'Kodun süresi doldu. Yeni bir kod isteyin.',
+    EMAIL_SIGN_IN_EXPIRED: 'Giriş denemesi sona erdi. Yeniden giriş yapın.',
+    EMAIL_CODE_COOLDOWN:
+        'Az önce bir kod gönderdik. Yenisini istemeden önce biraz bekleyin.',
+    EMAIL_CODE_LIMIT:
+        'Çok fazla kod istendi. Daha sonra yeniden deneyin ya da başka bir yöntemle giriş yapın.',
+    PASSKEYS_UNAVAILABLE:
+        'Passkey bu adreste kullanılamıyor. Şifrenizle giriş yapın.',
+    PASSKEY_INVALID:
+        'Bu passkey doğrulanamadı. Tekrar deneyin ya da şifrenizle giriş yapın.',
+    REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',
+    passkey: {
+        none: 'Bu telefonda Messora için passkey yok. Şifrenizle girin, sonra Ayarlar › Güvenlik’ten ekleyebilirsiniz.',
+        exists: 'Bu passkey zaten kayıtlı.',
+        unsupported:
+            'Bu telefon şu anda passkey kaydedemiyor. Ekran kilidini ve şifre yöneticisini açıp yeniden deneyin.',
+        failed: 'Passkey kullanılamadı. Yeniden deneyin ya da şifrenizle girin.',
+    },
 };
 export default errors;
