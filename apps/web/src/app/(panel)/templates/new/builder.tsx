@@ -53,6 +53,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
+import { useCaret } from '@/hooks/use-caret';
 import { useLocale, useT } from '@/i18n/client';
 import { rejectionReason } from '@/i18n/meta-terms';
 import type { Translate } from '@/i18n/translate';
@@ -323,8 +324,9 @@ export function TemplateBuilder({
         () => Date.now() + 2 * 86_400_000 + 3 * 3_600_000,
     );
     const bodyRef = useRef<HTMLTextAreaElement>(null);
-    // Where the cursor goes when the variable menu has closed.
-    const cursorRef = useRef<number | null>(null);
+    const placeCaret = useCaret(bodyRef);
+    // The variable menu closes after a choice, not after Escape.
+    const inserted = useRef(false);
     const keyRef = useRef(100);
     const nextKey = () => ++keyRef.current;
 
@@ -464,7 +466,8 @@ export function TemplateBuilder({
                           ),
                       },
         }));
-        cursorRef.current = at + token.length;
+        placeCaret(at + token.length);
+        inserted.current = true;
     };
 
     const submit = (e: React.FormEvent) => {
@@ -978,7 +981,7 @@ export function TemplateBuilder({
                             />
                         </FieldRow>
                         <div className="flex flex-wrap items-center gap-2">
-                            <DropdownMenu>
+                            <DropdownMenu modal={false}>
                                 <DropdownMenuTrigger asChild>
                                     <Button
                                         type="button"
@@ -993,16 +996,12 @@ export function TemplateBuilder({
                                     align="start"
                                     className="w-72"
                                     onCloseAutoFocus={(e) => {
-                                        const at = cursorRef.current;
-                                        if (at === null) return;
-                                        // On in the text, not on the button.
-                                        e.preventDefault();
-                                        cursorRef.current = null;
-                                        bodyRef.current?.focus();
-                                        bodyRef.current?.setSelectionRange(
-                                            at,
-                                            at,
-                                        );
+                                        // The menu is gone only after its
+                                        // animation: the person is typing
+                                        // in the text by now.
+                                        if (inserted.current)
+                                            e.preventDefault();
+                                        inserted.current = false;
                                     }}
                                 >
                                     <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">

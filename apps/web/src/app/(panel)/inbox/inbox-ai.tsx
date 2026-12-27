@@ -27,6 +27,7 @@ import {
     useDisplayPrefs,
     useFormatDateTime,
 } from '@/components/display-preferences';
+import { useCaret } from '@/hooks/use-caret';
 import { aiExtensionText, collapseExtensionErrors } from '@/lib/ai-extension';
 import { lookupText } from '@/lib/ai-lookup';
 import { formatTime } from '@/lib/format';
@@ -356,6 +357,7 @@ export function NoteComposer({
     const [forAI, setForAI] = useState(false);
     const [pending, start] = useTransition();
     const box = useRef<HTMLTextAreaElement>(null);
+    const placeCaret = useCaret(box);
     // "@ay" offers the colleagues whose name starts with it.
     const [mention, setMention] = useState<{
         query: string;
@@ -373,10 +375,7 @@ export function NoteComposer({
         const caret = mention.start + name.length + 2;
         setText(next);
         setMention(null);
-        requestAnimationFrame(() => {
-            box.current?.focus();
-            box.current?.setSelectionRange(caret, caret);
-        });
+        placeCaret(caret);
     };
     return (
         <form

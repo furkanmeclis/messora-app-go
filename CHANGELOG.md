@@ -291,6 +291,8 @@ All notable changes to this project are documented here. The format follows
 - **Pages survive the browser's page translation**: the setup and other pages
   showed an error as soon as a button's text was translated and the page
   changed. Translation stays allowed; the pages now cope with it.
+- **The cursor stays where one types** after adding a variable in the template
+  builder, an automation, a quick reply or a colleague's name in a note.
 - Keyboard shortcuts no longer fail when a browser's autofill sends a key press
   without a key.
 - **Account links and connections** (docs/SECURITY.md): links about a person's
