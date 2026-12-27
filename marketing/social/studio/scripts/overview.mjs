@@ -34,7 +34,7 @@ writeFileSync(join(root, "genel-bakis.html"), page(sections, false));
 
 const chrome = browserExecutable ?? (await ensureBrowser()).path;
 mkdirSync(join(root, "genel-bakis"), { recursive: true });
-const heights = { akis: 1610, kaydirmali: 1500, hikayeler: 1800, reklamlar: 1160, hesap: 1400 };
+const heights = { akis: 1610, kaydirmali: 1500, hikayeler: 1800, reklamlar: 1160, hesap: 1450 };
 for (const s of sections) {
   const tmp = join(root, `.sheet-${s[0]}.html`);
   writeFileSync(tmp, page([s], true));
