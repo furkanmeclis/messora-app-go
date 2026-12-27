@@ -63,14 +63,20 @@ func signInAccount(ctx context.Context, q *db.Queries, id uuid.UUID) (db.User, e
 }
 
 // createSession issues a session token for u in the connection's tenant
-// within q's transaction. The user must be an active member.
-func (s *Service) createSession(ctx context.Context, q *db.Queries, u db.User) (api.SessionCreated, *newSignIn, error) {
+// within q's transaction. The user must be an active member. proof (loaded
+// with loadProof) says how they signed in and on which device.
+func (s *Service) createSession(ctx context.Context, q *db.Queries, u db.User, proof signInProof) (api.SessionCreated, *newSignIn, error) {
 	st, err := s.settings.Get(ctx)
 	if err != nil {
 		return api.SessionCreated{}, nil, err
 	}
 	if u, err = signInAccount(ctx, q, u.ID); err != nil {
 		return api.SessionCreated{}, nil, err
+	}
+	if proof.check != nil {
+		if err := proof.check(u); err != nil {
+			return api.SessionCreated{}, nil, err
+		}
 	}
 	token, err := crypto.NewToken(SessionTokenPrefix)
 	if err != nil {
@@ -102,6 +108,9 @@ func (s *Service) createSession(ctx context.Context, q *db.Queries, u db.User) (
 	if err := q.RecordLoginSuccess(ctx, u.ID); err != nil {
 		return api.SessionCreated{}, nil, err
 	}
+	if err := s.recordDevice(ctx, q, u.ID, proof, sess.ID); err != nil {
+		return api.SessionCreated{}, nil, err
+	}
 	view, err := s.userView(ctx, q, u)
 	if err != nil {
 		return api.SessionCreated{}, nil, err
@@ -131,14 +140,15 @@ func (s *Service) alertNewSignIn(ctx context.Context, a *newSignIn) {
 
 // memberSession creates a session in a transaction and sends the new
 // sign-in notice afterwards.
-func (s *Service) memberSession(ctx context.Context, u db.User) (api.SessionCreated, error) {
+func (s *Service) memberSession(ctx context.Context, u db.User, proof signInProof) (api.SessionCreated, error) {
 	var (
 		sess  api.SessionCreated
 		alert *newSignIn
 	)
+	proof = s.loadProof(ctx, proof)
 	err := s.tx(ctx, func(q *db.Queries) error {
 		var err error
-		sess, alert, err = s.createSession(ctx, q, u)
+		sess, alert, err = s.createSession(ctx, q, u, proof)
 		return err
 	})
 	if err == nil {
@@ -336,7 +346,8 @@ func (s *Service) ListSessions(ctx context.Context, p *principal.Principal) ([]a
 	return out, nil
 }
 
-// RevokeSession ends one of the user's sessions.
+// RevokeSession ends one of the user's sessions; its device is no longer
+// recognised.
 func (s *Service) RevokeSession(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 	return s.tx(ctx, func(q *db.Queries) error {
 		n, err := q.RevokeSession(ctx, db.RevokeSessionParams{ID: id, UserID: p.ID})
@@ -346,24 +357,34 @@ func (s *Service) RevokeSession(ctx context.Context, p *principal.Principal, id 
 		if n == 0 {
 			return apperr.NotFound("Session not found")
 		}
+		if err := s.forgetSessionDevice(ctx, q, p.ID, id); err != nil {
+			return err
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.session_revoke", EntityType: "user", EntityID: uuidPtr(p.ID), Changes: map[string]any{"session_id": id}})
 	})
 }
 
 // RevokeOtherSessions ends every session of the user in this workspace but
-// the current one.
+// the current one, and forgets every recognised device of the account, this
+// one too.
 func (s *Service) RevokeOtherSessions(ctx context.Context, p *principal.Principal) error {
 	return s.tx(ctx, func(q *db.Queries) error {
 		n, err := q.RevokeUserSessions(ctx, db.RevokeUserSessionsParams{UserID: p.ID, ExceptID: uuidPtr(p.SessionID)})
 		if err != nil {
 			return err
 		}
+		if p.Support == nil {
+			if _, err := q.DeleteRecognizedDevicesOfUser(ctx, p.ID); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.session_revoke_others", EntityType: "user", EntityID: uuidPtr(p.ID), Changes: map[string]any{"revoked": n}})
 	})
 }
 
 // revokeEverywhere ends the user's sessions in every workspace (and the
-// admin panel), except one, and disconnects the apps they connected: after a
+// admin panel), except one, forgets their recognised devices and disconnects
+// the apps they connected: after a
 // password, address change or reset, or when an account is disabled. by is
 // who did it (oauth_grants.revoked_by); it returns how many apps it
 // disconnected.
@@ -373,6 +394,9 @@ func (s *Service) revokeEverywhere(ctx context.Context, userID uuid.UUID, except
 			return err
 		}
 		if _, err := q.RevokePlatformSessionsOf(ctx, db.RevokePlatformSessionsOfParams{UserID: userID, ExceptID: except}); err != nil {
+			return err
+		}
+		if _, err := q.DeleteRecognizedDevicesOfUser(ctx, userID); err != nil {
 			return err
 		}
 		var err error

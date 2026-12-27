@@ -525,8 +525,9 @@ var errNoWorkspace = &apperr.Error{Status: http.StatusNotFound, Code: "TENANT_NO
 // sharedAccountOps are the tenant operations the shared app host serves
 // without a tenant: signing in and asking for a password reset belong to
 // the account, and choose its workspace themselves (identity).
-var sharedAccountOps = []string{"login", "loginMfa", "requestPasswordReset", "startPasskeyLogin", "passkeyLogin",
-	"getMobileAuthCapabilities", "mobileLogin", "mobileLoginMfa", "createMobileGoogleNonce", "mobileGoogleLogin",
+var sharedAccountOps = []string{"login", "loginMfa", "loginEmailCode", "resendLoginEmailCode", "requestPasswordReset", "startPasskeyLogin", "passkeyLogin",
+	"getMobileAuthCapabilities", "mobileLogin", "mobileLoginMfa", "mobileLoginEmailCode", "resendMobileLoginEmailCode",
+	"startMobilePasskeyLogin", "mobilePasskeyLogin", "createMobileGoogleNonce", "mobileGoogleLogin",
 	"createMobileAppleNonce", "mobileAppleLogin", "refreshMobileSession"}
 
 // checkTenant refuses a tenant operation on the shared app host that ended

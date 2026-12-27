@@ -1,6 +1,9 @@
 {{define "content"}}
-<p {{ui "p"}}>Saisissez ce code à usage unique pour terminer la connexion :</p>
+<p {{ui "p"}}>Saisissez ce code pour terminer la connexion sur un nouvel appareil :</p>
 {{template "code" .D.Code}}
-<p {{ui "small"}}>Le code est valable <strong>{{dur .D.ExpiresIn}}</strong> et ne peut servir qu’une fois.</p>
-{{template "notice" (notice "warning" "Ne communiquez jamais ce code." "L’équipe Messora ne vous le demandera jamais. Si vous n’essayez pas de vous connecter, changez votre mot de passe.")}}
+<p {{ui "small"}}>Le code est valable <strong>{{dur .D.ExpiresIn}}</strong> et ne peut servir qu’une fois. Saisissez-le uniquement sur l’écran de connexion ; l’équipe Messora ne vous le demandera jamais.</p>
+<p {{ui "p"}}>Appareil qui l’a demandé :</p>
+{{template "rows" (rows "Date et heure" (datetime .D.At) "Adresse IP" .D.IP "Appareil" .D.Device)}}
+{{template "notice" (notice "warning" "Ce n’était pas vous ?" "Ne communiquez pas ce code. Une personne qui connaît votre mot de passe essaie peut-être de se connecter ; elle n’y parviendra pas sans le code, mais changez votre mot de passe dès maintenant.")}}
+{{template "button" (dict "URL" .D.SecureURL "Label" "Changer mon mot de passe")}}
 {{end}}

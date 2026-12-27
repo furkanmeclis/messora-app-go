@@ -578,6 +578,7 @@ type Querier interface {
 	DeleteExpiredPlatformOAuthCodes(ctx context.Context, grantID uuid.UUID) error
 	DeleteExpiredPlatformOAuthTokens(ctx context.Context, grantID uuid.UUID) error
 	DeleteExpiredPlatformSessions(ctx context.Context) (int64, error)
+	DeleteExpiredRecognizedDevices(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
@@ -628,6 +629,10 @@ type Querier interface {
 	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
 	DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error
 	DeleteQuickReply(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteRecognizedDevice(ctx context.Context, arg DeleteRecognizedDeviceParams) (int64, error)
+	DeleteRecognizedDeviceByToken(ctx context.Context, arg DeleteRecognizedDeviceByTokenParams) (int64, error)
+	DeleteRecognizedDeviceOfSession(ctx context.Context, arg DeleteRecognizedDeviceOfSessionParams) (int64, error)
+	DeleteRecognizedDevicesOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	// ── Recovery codes ──────────────────────────────────────────────────────────
 	DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) error
 	// The person ended the authorization at the provider. A link made after
@@ -1486,12 +1491,15 @@ type Querier interface {
 	InsightFailures(ctx context.Context, fromID uuid.UUID) ([]InsightFailuresRow, error)
 	InsightNumbers(ctx context.Context) ([]InsightNumbersRow, error)
 	InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, error)
+	// The app installation a session belongs to.
+	InstallationOfSession(ctx context.Context, arg InstallationOfSessionParams) (string, error)
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
 	IsDepartmentLead(ctx context.Context, arg IsDepartmentLeadParams) (bool, error)
 	IsDepartmentMember(ctx context.Context, arg IsDepartmentMemberParams) (bool, error)
 	// İYS exemptions (docs/IYS.md): written by the platform admin
 	// (messora_platform), read by the app.
 	IsIysExempt(ctx context.Context, tenantID uuid.UUID) (bool, error)
+	IsRecognizedDevice(ctx context.Context, arg IsRecognizedDeviceParams) (bool, error)
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
@@ -1957,6 +1965,7 @@ type Querier interface {
 	// reactions a person sent from the panel; contact_name for the customer's.
 	ListReactionsToWAMIDs(ctx context.Context, wamids []string) ([]ListReactionsToWAMIDsRow, error)
 	ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error)
+	ListRecognizedDevices(ctx context.Context, userID uuid.UUID) ([]RecognizedDevice, error)
 	// Connections whose clean-up did not finish (the tick queues it again, and
 	// deletes them after two days whatever the third party answers).
 	ListRemovingExtensionConnections(ctx context.Context) ([]ExtensionConnection, error)
@@ -2740,6 +2749,9 @@ type Querier interface {
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
+	// Another account of the same browser: they share its cookie, which gets a
+	// new value when one more account is recognised there.
+	RotateRecognizedDeviceToken(ctx context.Context, arg RotateRecognizedDeviceTokenParams) error
 	// The customer's messages of a conversation being routed (the AI and the
 	// external classifier read them), oldest first.
 	RoutingMessages(ctx context.Context, arg RoutingMessagesParams) ([]RoutingMessagesRow, error)
@@ -3128,6 +3140,8 @@ type Querier interface {
 	TouchPasskey(ctx context.Context, arg TouchPasskeyParams) error
 	TouchPlatformOAuthGrant(ctx context.Context, arg TouchPlatformOAuthGrantParams) error
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
+	// A sign-in on a device that is (still) recognised.
+	TouchRecognizedDevice(ctx context.Context, arg TouchRecognizedDeviceParams) (int64, error)
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	// The store still has the product (its stored version is the newer one).
 	TouchStoreProduct(ctx context.Context, arg TouchStoreProductParams) error
@@ -3275,6 +3289,8 @@ type Querier interface {
 	// A browser subscribes again with the same endpoint (new keys, or another
 	// person signed in on that browser): the row follows.
 	UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) (PushSubscription, error)
+	// Devices that need no e-mailed code (docs/SIGN_IN.md). Global, like users.
+	UpsertRecognizedDevice(ctx context.Context, arg UpsertRecognizedDeviceParams) error
 	// A card PayTR stored (the same token updates its details). The first
 	// card becomes the default.
 	UpsertSavedCard(ctx context.Context, arg UpsertSavedCardParams) (SavedCard, error)

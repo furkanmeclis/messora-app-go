@@ -24,6 +24,7 @@ func (h *Handler) StartPasskeyLogin(w http.ResponseWriter, r *http.Request) {
 
 // PasskeyLogin implements api.ServerInterface.
 func (h *Handler) PasskeyLogin(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.PasskeyAssertionRequest](h, w, r)
 	if !ok {
 		return
@@ -33,6 +34,7 @@ func (h *Handler) PasskeyLogin(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
@@ -172,6 +174,7 @@ func (h *Handler) StartOAuthLogin(w http.ResponseWriter, r *http.Request, provid
 
 // CompleteOAuth implements api.ServerInterface.
 func (h *Handler) CompleteOAuth(w http.ResponseWriter, r *http.Request, provider api.OAuthProvider) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.OAuthCallbackRequest](h, w, r)
 	if !ok {
 		return
@@ -181,6 +184,7 @@ func (h *Handler) CompleteOAuth(w http.ResponseWriter, r *http.Request, provider
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 

@@ -37,6 +37,8 @@ var platformTables = []string{
 	// Passkeys and linked GitHub/Google accounts: the
 	// account's, like its password.
 	"webauthn_credentials", "user_identities",
+	// The devices an account signs in from without an e-mailed code.
+	"recognized_devices",
 	// The platform admin panel.
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
 	// Plans and Messora's own AI keys.

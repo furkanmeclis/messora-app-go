@@ -1,12 +1,15 @@
 {{define "subject"}}Messora giriş kodunuz{{end}}
 {{define "preheader"}}Tek kullanımlık kodunuz {{dur .D.ExpiresIn}} boyunca geçerli.{{end}}
 {{define "title"}}Giriş kodunuz{{end}}
-{{define "reason"}}Bu e-postayı, hesabınıza giriş yapılırken iki adımlı doğrulama kodu istendiği için aldınız.{{end}}
-{{define "content"}}Girişinizi tamamlamak için bu tek kullanımlık kodu girin:
+{{define "reason"}}Bu e-postayı, hesabınıza yeni bir cihazda giriş yapılırken kod istendiği için aldınız.{{end}}
+{{define "content"}}Yeni bir cihazda girişinizi tamamlamak için bu kodu yazın:
 
     {{.D.Code}}
 
-Kod {{dur .D.ExpiresIn}} boyunca geçerlidir ve yalnızca bir kez kullanılabilir.
+Kod {{dur .D.ExpiresIn}} boyunca geçerlidir ve yalnızca bir kez kullanılabilir. Kodu yalnızca giriş ekranına yazın; Messora ekibi sizden asla kod istemez.
 
-Bu kodu kimseyle paylaşmayın; Messora ekibi sizden asla kod istemez. Giriş yapmaya çalışan siz değilseniz şifrenizi değiştirmenizi öneririz.
+Kodu isteyen cihaz:
+{{template "rows" (rows "Zaman" (datetime .D.At) "IP adresi" .D.IP "Cihaz" .D.Device)}}
+Bu siz değil misiniz? Kodu kimseyle paylaşmayın. Şifrenizi bilen biri giriş yapmayı deniyor olabilir; kodsuz giremez, ama şifrenizi hemen değiştirin.
+{{.D.SecureURL}}
 {{end}}

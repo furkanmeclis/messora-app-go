@@ -62,7 +62,7 @@ var (
 
 // ceremony is a pending WebAuthn registration or sign-in.
 type ceremony struct {
-	Kind    string               `json:"kind"`  // "register" | "login"
+	Kind    string               `json:"kind"`  // "register" | "login" | "app-register" | "app-login"
 	Scope   string               `json:"scope"` // scopeOf / "shared" / "platform"
 	UserID  uuid.UUID            `json:"user_id,omitzero"`
 	Origin  string               `json:"origin"`
@@ -87,10 +87,17 @@ func (s *Service) relyingParty(ctx context.Context) (*webauthn.WebAuthn, error) 
 	if base == "" || host == "" || (host != base && !strings.HasSuffix(host, "."+base)) {
 		return nil, errPasskeysUnavailable
 	}
+	return newRelyingParty(base, []string{s.o.Hosts.URL(host)}, nil)
+}
+
+// newRelyingParty is the configuration every ceremony shares; opaque are
+// the origins of native Android apps (passkeys_app.go).
+func newRelyingParty(rpID string, origins, opaque []string) (*webauthn.WebAuthn, error) {
 	return webauthn.New(&webauthn.Config{
-		RPID:          base,
-		RPDisplayName: rpDisplayName,
-		RPOrigins:     []string{s.o.Hosts.URL(host)},
+		RPID:            rpID,
+		RPDisplayName:   rpDisplayName,
+		RPOrigins:       origins,
+		RPOpaqueOrigins: opaque,
 		// Discoverable credentials with user verification: a passkey.
 		AuthenticatorSelection: protocol.AuthenticatorSelection{
 			ResidentKey:        protocol.ResidentKeyRequirementRequired,
@@ -216,10 +223,11 @@ func (s *Service) StartPasskeyRegistration(ctx context.Context, p *principal.Pri
 	} else if err := s.requireReauth(p); err != nil {
 		return api.PasskeyOptions{}, err
 	}
-	wa, err := s.relyingParty(ctx)
+	rp, err := s.partyOf(ctx, p)
 	if err != nil {
 		return api.PasskeyOptions{}, err
 	}
+	wa := rp.wa
 	rows, err := s.q.ListPasskeysOfUser(ctx, u.ID)
 	if err != nil {
 		return api.PasskeyOptions{}, err
@@ -240,8 +248,8 @@ func (s *Service) StartPasskeyRegistration(ctx context.Context, p *principal.Pri
 	if err != nil {
 		return api.PasskeyOptions{}, err
 	}
-	token, err := s.newCeremony(ctx, ceremony{Kind: "register", Scope: ceremonyScope(ctx), UserID: u.ID,
-		Origin: wa.Config.RPOrigins[0], Session: *session})
+	token, err := s.newCeremony(ctx, ceremony{Kind: rp.register, Scope: ceremonyScope(ctx), UserID: u.ID,
+		Origin: rp.origin, Session: *session})
 	if err != nil {
 		return api.PasskeyOptions{}, err
 	}
@@ -261,18 +269,18 @@ func (s *Service) RegisterPasskey(ctx context.Context, p *principal.Principal, r
 	if name == "" || len([]rune(name)) > 64 {
 		return api.Passkey{}, apperr.Validation("name", "Name the passkey (at most 64 characters)")
 	}
-	c, err := s.takeCeremony(ctx, req.CeremonyToken, "register", ceremonyScope(ctx))
+	rp, err := s.partyOf(ctx, p)
+	if err != nil {
+		return api.Passkey{}, err
+	}
+	c, err := s.takeCeremony(ctx, req.CeremonyToken, rp.register, ceremonyScope(ctx))
 	if err != nil {
 		return api.Passkey{}, err
 	}
 	if c.UserID != p.ID {
 		return api.Passkey{}, errCeremonyExpired
 	}
-	wa, err := s.relyingParty(ctx)
-	if err != nil {
-		return api.Passkey{}, err
-	}
-	if wa.Config.RPOrigins[0] != c.Origin {
+	if rp.origin != c.Origin {
 		return api.Passkey{}, errCeremonyExpired
 	}
 	u, err := s.q.GetUserByID(ctx, p.ID)
@@ -287,7 +295,11 @@ func (s *Service) RegisterPasskey(ctx context.Context, p *principal.Principal, r
 	if err != nil {
 		return api.Passkey{}, apperr.Validation("credential", "The authenticator's answer could not be read. Try again.")
 	}
-	cred, err := wa.CreateCredential(&passkeyUser{u: u}, c.Session, parsed)
+	if !rp.accepts(parsed.Response.CollectedClientData.Origin) {
+		s.o.Logger.InfoContext(ctx, "passkey registration rejected", "user_id", u.ID, "err", "origin of another client")
+		return api.Passkey{}, apperr.Validation("credential", "The passkey could not be verified. Try again.")
+	}
+	cred, err := rp.wa.CreateCredential(&passkeyUser{u: u}, c.Session, parsed)
 	if err != nil {
 		s.o.Logger.InfoContext(ctx, "passkey registration rejected", "user_id", u.ID, "err", err)
 		return api.Passkey{}, apperr.Validation("credential", "The passkey could not be verified. Try again.")
@@ -418,10 +430,14 @@ func (s *Service) DeletePasskey(ctx context.Context, p *principal.Principal, id 
 // StartPasskeyLogin begins a usernameless sign-in at the request's host
 // (a workspace's address, the shared app host or the admin panel).
 func (s *Service) StartPasskeyLogin(ctx context.Context) (api.PasskeyOptions, error) {
-	wa, err := s.relyingParty(ctx)
+	rp, err := s.webParty(ctx)
 	if err != nil {
 		return api.PasskeyOptions{}, err
 	}
+	return s.startPasskeyLogin(ctx, rp)
+}
+
+func (s *Service) startPasskeyLogin(ctx context.Context, rp party) (api.PasskeyOptions, error) {
 	if ip := principal.Meta(ctx).IP; ip.IsValid() {
 		// Its own budget: the sign-in page starts one on every visit (the
 		// autofill offer), which must not use up the password sign-ins.
@@ -429,11 +445,11 @@ func (s *Service) StartPasskeyLogin(ctx context.Context) (api.PasskeyOptions, er
 			return api.PasskeyOptions{}, err
 		}
 	}
-	assertion, session, err := wa.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
+	assertion, session, err := rp.wa.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
 	if err != nil {
 		return api.PasskeyOptions{}, err
 	}
-	token, err := s.newCeremony(ctx, ceremony{Kind: "login", Scope: ceremonyScope(ctx), Origin: wa.Config.RPOrigins[0], Session: *session})
+	token, err := s.newCeremony(ctx, ceremony{Kind: rp.login, Scope: ceremonyScope(ctx), Origin: rp.origin, Session: *session})
 	if err != nil {
 		return api.PasskeyOptions{}, err
 	}
@@ -444,19 +460,15 @@ func (s *Service) StartPasskeyLogin(ctx context.Context) (api.PasskeyOptions, er
 // verifyPasskeyLogin checks a sign-in assertion of the ceremony and
 // returns the account and the passkey it used (with its counter and flags
 // stored). Every failure is PASSKEY_INVALID.
-func (s *Service) verifyPasskeyLogin(ctx context.Context, req api.PasskeyAssertionRequest) (db.User, db.WebauthnCredential, error) {
-	c, err := s.takeCeremony(ctx, req.CeremonyToken, "login", ceremonyScope(ctx))
+func (s *Service) verifyPasskeyLogin(ctx context.Context, rp party, token string, credential map[string]any) (db.User, db.WebauthnCredential, error) {
+	c, err := s.takeCeremony(ctx, token, rp.login, ceremonyScope(ctx))
 	if err != nil {
 		return db.User{}, db.WebauthnCredential{}, err
 	}
-	wa, err := s.relyingParty(ctx)
-	if err != nil {
-		return db.User{}, db.WebauthnCredential{}, err
-	}
-	if wa.Config.RPOrigins[0] != c.Origin {
+	if rp.origin != c.Origin {
 		return db.User{}, db.WebauthnCredential{}, errPasskeyInvalid
 	}
-	body, err := json.Marshal(req.Credential)
+	body, err := json.Marshal(credential)
 	if err != nil {
 		return db.User{}, db.WebauthnCredential{}, errPasskeyInvalid
 	}
@@ -464,9 +476,13 @@ func (s *Service) verifyPasskeyLogin(ctx context.Context, req api.PasskeyAsserti
 	if err != nil {
 		return db.User{}, db.WebauthnCredential{}, errPasskeyInvalid
 	}
+	if !rp.accepts(parsed.Response.CollectedClientData.Origin) {
+		s.o.Logger.InfoContext(ctx, "passkey sign-in rejected", "err", "origin of another client")
+		return db.User{}, db.WebauthnCredential{}, errPasskeyInvalid
+	}
 	var row db.WebauthnCredential
 	var user *passkeyUser
-	_, cred, err := wa.ValidatePasskeyLogin(func(rawID, userHandle []byte) (webauthn.User, error) {
+	_, cred, err := rp.wa.ValidatePasskeyLogin(func(rawID, userHandle []byte) (webauthn.User, error) {
 		r, err := s.q.GetPasskeyByCredentialID(ctx, rawID)
 		if err != nil {
 			return nil, errors.New("unknown credential")
@@ -519,7 +535,11 @@ func (s *Service) verifyPasskeyLogin(ctx context.Context, req api.PasskeyAsserti
 // shared app host (where the workspace is chosen as for a password
 // sign-in). The passkey is both factors: no TOTP step.
 func (s *Service) PasskeyLogin(ctx context.Context, req api.PasskeyAssertionRequest) (api.SessionCreated, error) {
-	u, row, err := s.verifyPasskeyLogin(ctx, req)
+	rp, err := s.webParty(ctx)
+	if err != nil {
+		return api.SessionCreated{}, err
+	}
+	u, row, err := s.verifyPasskeyLogin(ctx, rp, req.CeremonyToken, req.Credential)
 	if err != nil {
 		return api.SessionCreated{}, err
 	}
@@ -538,7 +558,7 @@ func (s *Service) PasskeyLogin(ctx context.Context, req api.PasskeyAssertionRequ
 		}
 		return api.SessionCreated{}, errInvalidCredentials
 	}
-	sess, err := s.memberSession(ctx, u)
+	sess, err := s.memberSession(ctx, u, provenProof(ctx))
 	if err != nil {
 		return api.SessionCreated{}, err
 	}
@@ -560,7 +580,11 @@ func (s *Service) recordPasskeyUse(ctx context.Context, u db.User, row db.Webaut
 // passkey. Only admins who set up TOTP can (passkeys are added after it).
 func (s *Service) PlatformPasskeyLogin(ctx context.Context, req api.PasskeyAssertionRequest) (api.PlatformSessionCreated, error) {
 	ctx = tenant.Platform(ctx)
-	u, row, err := s.verifyPasskeyLogin(ctx, req)
+	rp, err := s.webParty(ctx)
+	if err != nil {
+		return api.PlatformSessionCreated{}, err
+	}
+	u, row, err := s.verifyPasskeyLogin(ctx, rp, req.CeremonyToken, req.Credential)
 	if err != nil {
 		return api.PlatformSessionCreated{}, err
 	}

@@ -216,7 +216,7 @@ func (s *Service) MobileAppleLogin(ctx context.Context, req api.MobileAppleLogin
 	if err != nil {
 		return api.MobileLoginResult{}, err
 	}
-	return s.mobileSignIn(ctx, u, req.Workspace, deviceFrom(req.Device))
+	return s.mobileSignIn(ctx, u, req.Workspace, deviceFrom(req.Device), mobileExternal)
 }
 
 // appleNativeToken exchanges the app's authorization code for the refresh

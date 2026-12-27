@@ -21,12 +21,16 @@ func (h *Handler) GetMobileAuthCapabilities(w http.ResponseWriter, r *http.Reque
 }
 
 // MobileLogin implements api.ServerInterface.
-func (h *Handler) MobileLogin(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) MobileLogin(w http.ResponseWriter, r *http.Request, p api.MobileLoginParams) {
 	req, ok := decode[api.MobileLoginRequest](h, w, r)
 	if !ok {
 		return
 	}
-	out, err := h.svc.MobileLogin(r.Context(), req)
+	supports := ""
+	if p.XAppSupports != nil {
+		supports = *p.XAppSupports
+	}
+	out, err := h.svc.MobileLogin(r.Context(), req, supports)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -41,6 +45,53 @@ func (h *Handler) MobileLoginMfa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := h.svc.MobileLoginMFA(r.Context(), req)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// MobileLoginEmailCode implements api.ServerInterface.
+func (h *Handler) MobileLoginEmailCode(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.MobileLoginEmailCodeRequest](h, w, r)
+	if !ok {
+		return
+	}
+	out, err := h.svc.MobileLoginEmailCode(r.Context(), req)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ResendMobileLoginEmailCode implements api.ServerInterface.
+func (h *Handler) ResendMobileLoginEmailCode(w http.ResponseWriter, r *http.Request) {
+	h.resendEmailCode(w, r, deviceMobile)
+}
+
+// StartMobilePasskeyLogin implements api.ServerInterface.
+func (h *Handler) StartMobilePasskeyLogin(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.MobilePasskeyOptionsRequest](h, w, r)
+	if !ok {
+		return
+	}
+	out, err := h.svc.StartMobilePasskeyLogin(r.Context(), string(req.Platform))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// MobilePasskeyLogin implements api.ServerInterface.
+func (h *Handler) MobilePasskeyLogin(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.MobilePasskeyLoginRequest](h, w, r)
+	if !ok {
+		return
+	}
+	out, err := h.svc.MobilePasskeyLogin(r.Context(), req)
 	if err != nil {
 		h.fail(w, r, err)
 		return

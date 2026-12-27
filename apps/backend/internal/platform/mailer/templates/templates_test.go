@@ -247,7 +247,7 @@ func TestMissingFields(t *testing.T) {
 		{Invitation, InvitationData{AcceptURL: "/relative", ExpiresIn: time.Hour}, []string{"missing InviterName", "missing WorkspaceName", "missing Role", "AcceptURL must be an absolute https URL"}},
 		{Welcome, WelcomeData{DashboardURL: "https://a.example.com"}, []string{"missing ConnectWhatsAppURL", "missing ImportContactsURL", "missing NewCampaignURL"}},
 		{LoginAlert, LoginAlertData{At: time.Now(), SecureURL: "javascript:alert(1)"}, []string{"missing IP", "SecureURL must be an absolute https URL"}},
-		{TwoFactorCode, TwoFactorCodeData{Code: " "}, []string{"missing Code", "missing ExpiresIn"}},
+		{TwoFactorCode, TwoFactorCodeData{Code: " "}, []string{"missing Code", "missing ExpiresIn", "missing At", "missing SecureURL"}},
 		{EmailChangeConfirm, EmailChangeConfirmData{}, []string{"missing NewEmail", "missing ConfirmURL"}},
 		{InvoiceIssued, InvoiceIssuedData{InvoiceNo: "1", Amount: Money{Minor: 100, Currency: "try"}, Bank: &BankTransfer{}}, []string{"Amount.Currency", "missing DueDate", "missing Bank.IBAN", "missing Bank.Reference", "missing InvoiceURL"}},
 		{PaymentReminder, PaymentReminderData{InvoiceNo: "1", Amount: Money{Minor: 1, Currency: "TRY"}, DueDate: time.Now(), Overdue: true, PayURL: "https://a.example.com"}, []string{"missing GraceEndsAt"}},

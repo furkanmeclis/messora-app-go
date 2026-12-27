@@ -151,7 +151,7 @@ func (s *Service) switchHere(ctx context.Context, p *principal.Principal, target
 	if role, err := s.q.GetUserRole(tctx, u.ID); err != nil || role.MembershipStatus != "active" {
 		return api.SessionCreated{}, apperr.Forbidden("FORBIDDEN", "You are not a member of this workspace")
 	}
-	sess, err := s.memberSession(tctx, u)
+	sess, err := s.memberSession(tctx, u, signInProof{device: webDevice(ctx)})
 	if err != nil {
 		return api.SessionCreated{}, err
 	}
@@ -197,7 +197,7 @@ func (s *Service) CompleteHandoff(ctx context.Context, token string) (api.Sessio
 	if role, err := s.q.GetUserRole(ctx, u.ID); err != nil || role.MembershipStatus != "active" {
 		return api.SessionCreated{}, errHandoffInvalid
 	}
-	return s.memberSession(ctx, u)
+	return s.memberSession(ctx, u, signInProof{device: webDevice(ctx)})
 }
 
 // openSupportSession creates the session of a support grant in the

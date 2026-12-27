@@ -355,6 +355,10 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 	if err != nil {
 		return api.SessionCreated{}, err
 	}
+	// The e-mailed link proves the mailbox, a second factor more than that;
+	// a link that was handed over proves neither.
+	proof := signInProof{device: webDevice(ctx), proven: inv.ProvesAddress}
+	needsCode := false
 	existing, err := s.q.GetUserByEmail(ctx, inv.Email)
 	switch {
 	case err == nil:
@@ -385,6 +389,11 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 			if err := s.checkInviteCode(ctx, u, code); err != nil {
 				return api.SessionCreated{}, err
 			}
+			proof.proven = true
+		} else if !inv.ProvesAddress {
+			if needsCode, err = s.needsEmailCode(ctx, u, proof.device); err != nil {
+				return api.SessionCreated{}, err
+			}
 		}
 	case isNoRows(err):
 		if req.Name == nil || strings.TrimSpace(*req.Name) == "" {
@@ -401,6 +410,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 		alert      *newSignIn
 		unverified *db.User
 	)
+	proof = s.loadProof(ctx, proof)
 	err = s.tx(ctx, func(q *db.Queries) error {
 		n, err := q.AcceptInvitation(ctx, inv.ID)
 		if err != nil {
@@ -468,7 +478,10 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 			unverified = &u
 			return nil
 		}
-		out, alert, err = s.createSession(ctx, q, u)
+		if needsCode {
+			return nil // joined; the sign-in asks for the code
+		}
+		out, alert, err = s.createSession(ctx, q, u, proof)
 		return err
 	})
 	if err != nil {
@@ -481,6 +494,9 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 		}
 		s.sendVerification(ctx, tenantID, *unverified, token)
 		return api.SessionCreated{}, errNotVerified
+	}
+	if needsCode {
+		return api.SessionCreated{}, errSignInToContinue
 	}
 	s.alertNewSignIn(ctx, alert)
 	s.signedIn(ctx, out.User.Id)

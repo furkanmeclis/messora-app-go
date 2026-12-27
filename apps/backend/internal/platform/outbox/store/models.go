@@ -2754,6 +2754,18 @@ type QuickReply struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type RecognizedDevice struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	Kind       string
+	TokenHash  []byte
+	Label      string
+	SessionID  pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+}
+
 type Referral struct {
 	ID               pgtype.UUID
 	TenantID         pgtype.UUID

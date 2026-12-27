@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"net/netip"
 	"time"
 
@@ -84,6 +85,8 @@ type Options struct {
 	// Mail renders the branded e-mails (templates.Default when nil; links
 	// may be http only when PUBLIC_APP_URL is).
 	Mail *templates.Renderer
+	// App names the mobile app for its passkeys (docs/SIGN_IN.md).
+	App AppIdentity
 	// InvalidateHosts drops cached host resolutions after a workspace
 	// was opened (tenant.Resolver.Invalidate).
 	InvalidateHosts func(hosts ...string)
@@ -151,6 +154,11 @@ type Service struct {
 	permExt []PermissionExtender
 	// scopeGate refuses API key scopes of inactive extensions (nil: none).
 	scopeGate ScopeGate
+	// olderAppsOpen is the version rule of the e-mail code's change-over
+	// (nil: open). association reads the app's association files (nil: a
+	// plain client).
+	olderAppsOpen func(ctx context.Context, platform string) (bool, error)
+	association   *http.Client
 }
 
 // SetPlans installs the plan provider (seats are counted against it).
@@ -267,11 +275,15 @@ func (s *Service) Cleanup(ctx context.Context) (sessions, idempotency int64, err
 	return
 }
 
-// CleanupPlatform deletes long-expired platform sessions.
+// CleanupPlatform deletes long-expired platform sessions and recognised
+// devices that were not used for too long.
 func (s *Service) CleanupPlatform(ctx context.Context) (int64, error) {
 	var n int64
 	err := s.platformTx(ctx, func(q *db.Queries) error {
 		var err error
+		if _, err = q.DeleteExpiredRecognizedDevices(ctx); err != nil {
+			return err
+		}
 		n, err = q.DeleteExpiredPlatformSessions(ctx)
 		return err
 	})
