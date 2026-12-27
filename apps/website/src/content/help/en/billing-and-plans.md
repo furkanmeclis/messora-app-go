@@ -4,7 +4,7 @@ seoTitle: "Billing, plans and payment | Messora"
 description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
 category: "account"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "How to pay for a Messora subscription by card"
   steps:
@@ -52,7 +52,7 @@ A plan can be sold in contact ranges; a higher range adds an amount to the plan'
 2. In **Plans**, pick the plan and the cycle (**Monthly** or **Yearly**) and click **Choose**.
 3. A proforma is created; the plan applies when it is paid.
 
-A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. The currency follows your **company region**, the country you chose at sign-up (**Settings** → **Language and time**): businesses in Türkiye are priced, invoiced and charged in Turkish lira plus VAT (KDV); businesses abroad in US dollars, without Turkish VAT. The proforma shows the tax's name, rate and amount on a line of its own. The owner can change the region until the first proforma or invoice; after that, only Messora support can, and existing documents keep their currency.
+A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. The currency follows your **company region**, the country you chose at sign-up (**Settings** → **Company settings** → **Company region**): businesses in Türkiye are priced, invoiced and charged in Turkish lira plus VAT (KDV); businesses abroad in US dollars, without Turkish VAT. The proforma shows the tax's name, rate and amount on a line of its own. The owner can change the region until the first proforma or invoice; after that, only Messora support can, and existing documents keep their currency.
 
 If you have a discount code, enter it in **Discount code** above the plans before you choose; see [Discount and bonus codes](/en/help/discount-and-bonus-codes). Invited by another Messora customer? The invitation's first-purchase discount applies on its own; see [Referral programme](/en/help/referral-programme).
 
@@ -92,7 +92,7 @@ Every plan includes a monthly amount of AI credits, spent on AI requests made wi
 
 Meta charges per message for WhatsApp, and these fees are not part of the Messora plan.
 
-- **Meta bills you directly**, whether you connect with your own Meta app or with Messora's **Connect with Meta** (Tech Provider) connection. The fees go to your WhatsApp Business Account and are paid with the payment method you add in WhatsApp Manager (**Add payment method**).
+- **Meta bills you directly.** The fees go to your WhatsApp Business Account and are paid with the payment method you add in WhatsApp Manager (**Add payment method**).
 - **Messora does not pay or resell Meta's fees.** There is no message balance to top up, and Messora never deducts Meta's fees from your Messora balances; your Messora invoices cover only the plan and AI credits.
 - **Without a payment method at Meta**, Meta does not deliver paid messages such as marketing and utility templates. Free replies inside the 24-hour customer service window keep working.
 

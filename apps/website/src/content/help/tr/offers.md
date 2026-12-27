@@ -4,23 +4,23 @@ seoTitle: "Süreli teklif ve kupon kampanyaları | Messora"
 description: "Messora'da süreli teklif oluşturun: indirim, kupon, başlangıç ve bitiş, kütüphaneden görsel; teklifi kampanyaya bağlayın, bitince kampanya otomatik dursun."
 category: "messaging"
 order: 4
-updated: 2026-11-29
+updated: 2026-12-27
 howto:
   name: "Messora'da süreli bir teklif nasıl oluşturulur"
   steps:
     - "Kenar çubuğunda Şablonlar'ı açın ve Teklifler sekmesine geçin."
-    - "Yeni teklif'e tıklayın ve başlık, indirim, kupon kodu, başlangıç ve bitiş tarihlerini girin."
-    - "Görseli bir https adresiyle verin ya da medya kütüphanesinden seçin."
-    - "Teklifin kullanılacağı şablonu seçin ve önizlemeyi kontrol edin."
-    - "Teklifin tarih aralığında aktif olması için Yayınla kutusunu işaretleyip Teklifi oluştur'a tıklayın."
-    - "Yeni bir kampanya oluştururken Teklif alanından bu teklifi seçin."
+    - "Yeni teklif'e tıklayın, teklif başlığını girin ve bitiş zamanını seçin."
+    - "Varsa kupon kodunu, web sitesi bağlantısını ve düğme metnini ekleyin."
+    - "Mesajı yazın ya da onaylı bir şablon seçin, isterseniz görsel ekleyin ve WhatsApp önizlemesini kontrol edin."
+    - "İncelemeye gönder'e tıklayıp onaylayın; Messora teklifi oluşturur ve şablonunu Meta'ya gönderir."
+    - "Meta şablonu onaylayınca Kampanya başlat'a tıklayın."
 faq:
   - q: "Teklif bittiğinde kampanyaya ne olur?"
     a: "Teklif bitiş zamanına ulaştığında ya da elle bitirildiğinde, ona bağlı ve hâlâ gönderilen kampanyalar duraklatılır; kalan alıcılara mesaj gitmez. Biten bir teklifle yeni kampanya başlatılamaz."
   - q: "WhatsApp geri sayımı her şablonda görünür mü?"
     a: "Hayır. Geri sayımı yalnızca Meta'nın süreli teklif (limited-time offer) şablonları gösterir. Normal bir pazarlama şablonunda teklifin bilgileri yer tutucularla ve görsel başlıkla mesaja taşınır."
   - q: "Kupon kodu en fazla kaç karakter olabilir?"
-    a: "Kupon kodu en fazla 20 karakterdir. Teklif bir süreli teklif şablonuyla kullanılacaksa WhatsApp'ın kuralı gereği en fazla 15 karakter olmalıdır."
+    a: "Süreli teklifte en fazla 15 karakter; bu WhatsApp'ın sınırıdır."
 ---
 
 Teklif, kampanyalarınızın tanıttığı süreli bir fırsattır: bir indirim, bir kupon kodu, bir başlangıç ve bitiş zamanı. Teklifi bir kampanyaya bağladığınızda kampanya teklifin bitişini, kuponunu ve görselini kullanır; teklif bitince kampanya kendiliğinden durur.
@@ -31,17 +31,17 @@ Bir teklif şu bilgileri tek yerde tutar:
 
 | Alan | Açıklama |
 |---|---|
-| **Başlık** | Teklifin adı (zorunlu, en fazla 120 karakter) |
+| **Başlık** | Teklifin adı, geri sayımın üstünde görünür (zorunlu; süreli teklifte WhatsApp'ın sınırı gereği en fazla 16 karakter) |
 | **İndirim** | Örneğin "%25 indirim" (en fazla 60 karakter) |
-| **Kupon kodu** | Müşterinin kopyalayacağı kod (en fazla 20 karakter; süreli teklif şablonlarında en fazla 15) |
+| **Kupon kodu** | Müşterinin kopyalayacağı kod (süreli teklifte en fazla 15 karakter) |
 | **Başlangıç** ve **Bitiş** | Teklifin geçerli olduğu aralık; bitiş başlangıçtan sonra olmalıdır |
 | **Ürün veya hizmet** | Teklifin konusu |
 | **Açıklama** | Ayrıntılı metin |
-| **Görsel (https)** | Herkese açık bir görsel adresi ya da kütüphaneden seçilen görsel |
-| **Teklif sayfası** | Müşterinin gideceği web adresi |
+| **Görsel** | Mesajın üstündeki görsel; kütüphaneden seçilir |
+| **Web sitesi bağlantısı** | Müşterinin gideceği web adresi |
 | **Şablon** | Teklifin kullanılacağı mesaj şablonu |
 
-Aynı teklifi birden fazla kampanyada kullanabilirsiniz. Tarihi, kuponu ya da görseli tek yerde değiştirirsiniz; ona bağlı kampanyalar bu değerleri kullanır.
+Aynı teklifi birden fazla kampanyada kullanabilirsiniz. Bitişi, kuponu ya da görseli tek yerde değiştirirsiniz; ona bağlı kampanyalar bu değerleri kullanır.
 
 ## Teklifler sayfası
 
@@ -56,30 +56,34 @@ Listede teklifin durumu görünür:
 - **Aktif**: başlangıç ile bitiş arasında.
 - **Bitti**: bitiş zamanı geçti ya da elle bitirildi. Biten bir teklif yeniden açılamaz.
 
-Durumlar saate göre kendiliğinden ilerler. Bir teklifi süresinden önce sonlandırmak için listedeki bitirme işlemini kullanın; ona bağlı kampanyalar duraklatılır.
+Durumlar saate göre kendiliğinden ilerler. Listede bağlı şablonun **Meta onayı** da görünür; şablonu onaylı teklifte **Kampanya başlat** işlemi vardır. Bir teklifi süresinden önce sonlandırmak için listedeki bitirme işlemini kullanın; ona bağlı kampanyalar duraklatılır.
 
 ## Teklif oluşturma
 
-1. **Teklifler** sekmesinde **Yeni teklif**'e tıklayın.
-2. **Başlık**, **İndirim** ve **Kupon kodu** alanlarını doldurun.
-3. **Başlangıç** ve **Bitiş** zamanını seçin.
-4. İsterseniz **Ürün veya hizmet**, **Açıklama** ve **Teklif sayfası** alanlarını ekleyin.
-5. Görseli ekleyin (aşağıya bakın).
-6. **Şablon** listesinden teklifin kullanılacağı şablonu seçin. Süreli teklif şablonları listede "geri sayım" etiketiyle görünür.
-7. Teklifin tarih aralığında aktif olmasını istiyorsanız **Yayınla (başlangıç ile bitiş arasında aktif)** kutusunu işaretleyin; işaretlemezseniz taslak olarak kalır.
-8. **Teklifi oluştur**'a tıklayın.
+**Yeni teklif** tek bir sayfa açar: solda form, sağda **WhatsApp önizlemesi**. Messora teklifi ve WhatsApp şablonunu birlikte oluşturur.
 
-Formun yanındaki **Önizleme**, mesajın WhatsApp'ta nasıl görüneceğini gösterir.
+1. **Teklifler** sekmesinde **Yeni teklif**'e tıklayın.
+2. **Teklif** bölümünde **Teklif başlığı**'nı girin (en fazla 16 karakter) ve **Bitiş** zamanını seçin. **Bu gece**, **3 gün sonra**, **1 hafta sonra** ve **2 hafta sonra** düğmeleri bitişi tek tıkla ayarlar.
+3. **Kupon ve bağlantı** bölümünde **Kupon kodu (isteğe bağlı)** alanını doldurun; son kullandığınız kodlar bir tık uzaktadır. **Web sitesi bağlantısı**'nı ve **Düğme metni**'ni ekleyin.
+4. **Mesaj** bölümünde birini seçin:
+   - **Yeni mesaj yaz**: **Mesaj metni**'ni yazın (en fazla 600 karakter), isterseniz **Görsel (isteğe bağlı)** ekleyin. Ad gibi müşteriye göre değişen bir değer için `{{1}}` ekleyip bir örnek verin.
+   - **Onaylı bir şablon kullan**: onaylı bir süreli teklif şablonunuz varsa sunulur. İnceleme gerekmez.
+5. **Gelişmiş seçenekler**'de şablonun adı ve dili, başlangıç, indirim, ürün ve açıklama, görsel yerine metin başlık ve **Taslak olarak kaydet (henüz etkin değil)** bulunur. Bunları olduğu gibi bırakabilirsiniz.
+6. **İncelemeye gönder**'e tıklayıp onaylayın. Onaylı bir şablon kullanıyorsanız düğmenin adı **Teklif oluştur**'dur.
+
+Meta yeni şablonları genellikle 30 dakika içinde, en geç 48 saatte inceler. Sonucu aynı sayfada görürsünüz; **Durumu yeniden kontrol et** ile yenileyebilirsiniz. Şablon onaylanınca **Kampanya başlat**, kampanya sihirbazını teklif ve şablonu dolu olarak açar.
+
+Bir teklifi sonradan değiştirmek için listedeki düzenleme düğmesini kullanın. Açılan pencerede teklifin bütün alanları vardır.
 
 ### Kütüphaneden görsel
 
-Görsel için iki yol vardır: **Görsel (https)** alanına herkese açık bir adres yazabilir ya da **Kütüphane** seçicisinden bir görsel seçebilirsiniz. Seçici yalnızca WhatsApp'ın kabul ettiği JPEG ve PNG görselleri sunar ve sınırları (en fazla 5 MB, bir kenarı en fazla 4096 piksel) kullanım anında denetler. Bilgisayarınızdan yeni bir görsel yükleyip aynı anda kütüphaneye kaydedebilirsiniz. Ayrıntılar için [Medya kütüphanesi](/help/media-library).
+Görsel medya kütüphanesinden gelir: oradan birini seçin ya da bilgisayarınızdan yenisini yükleyin. WhatsApp en fazla 5 MB boyutunda JPEG ve PNG görselleri kabul eder. Ayrıntılar için [Medya kütüphanesi](/help/media-library).
 
 > **Not:** Süresi geçmemiş bir teklifin kullandığı görseli kütüphaneden silmek istediğinizde Messora sizi uyarır; yine de silerseniz o görselle yapılacak gönderimler başarısız olur.
 
 ## Teklifi kampanyada kullanma
 
-Yeni bir kampanya oluştururken **Teklif** alanından teklifi seçin. Kampanya şablonunun türüne göre teklif şu şekilde kullanılır:
+En kısa yol teklifteki **Kampanya başlat**'tır. Kendiniz oluşturduğunuz bir kampanyada teklifi **Teklif** alanından seçin. Kampanya şablonunun türüne göre teklif şu şekilde kullanılır:
 
 - **Süreli teklif şablonu:** WhatsApp, teklifin bitişine kadar geri sayımı ve kupon kodunu gösterir. Kampanyada ayrı bir kupon girmediyseniz teklifin kuponu kullanılır; boş bir görsel başlık teklifin görseliyle dolar. WhatsApp Web ve masaüstü uygulaması bu teklif türünün orada desteklenmediğini gösterir.
 - **Normal pazarlama şablonu:** Teklifin görseli boş görsel başlığı doldurur. Değişken değerlerinde `{{offer_title}}`, `{{offer_discount}}`, `{{offer_coupon}}`, `{{offer_ends}}`, `{{offer_url}}`, `{{offer_product}}` ve `{{offer_description}}` yer tutucularını kullanabilirsiniz. Geri sayım yalnızca süreli teklif şablonlarında görünür.

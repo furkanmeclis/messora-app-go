@@ -4,7 +4,7 @@ seoTitle: "Messora ayarları: gruplar ve sayfalar"
 description: "Messora ayarlar alanının grupları, her sayfada neyi değiştirebileceğiniz, kilitli modüller, kaydet çubuğu ve kaydedilmemiş değişiklik uyarısı."
 category: "workspace"
 order: 1
-updated: 2026-12-23
+updated: 2026-12-27
 faq:
   - q: "Neden bazı ayar sayfalarını göremiyorum?"
     a: "Ayar menüsü yalnızca rolünüzün yetki verdiği sayfaları gösterir. Örneğin Ekip ve roller sayfası kullanıcı yönetme yetkisi olan rollere, API anahtarları sayfası API anahtarı yönetme yetkisi olan rollere açıktır."
@@ -20,68 +20,72 @@ Messora'da çalışma alanının bütün yapılandırması tek bir yerde, **Ayar
 
 Kenar çubuğundaki **Yönetim** grubunda **Ayarlar**'a tıklayın. Geniş ekranlarda solda gruplanmış bir menü açılır; dar ekranlarda ve telefonda aynı menü sayfanın üstünde **Bir ayar sayfasına git** seçim kutusu olarak görünür.
 
-{{shot:settings|Ayarlar alanı: solda gruplara ayrılmış ayar menüsü, sağda Genel sayfası.}}
+{{shot:settings|Ayarlar alanı: solda gruplara ayrılmış ayar menüsü, sağda Firma ayarları sayfası.}}
 
 Menüde yalnızca rolünüzün açabildiği sayfalar listelenir. Bir grubun hiçbir sayfasına yetkiniz yoksa grup da görünmez. Rollerin neleri yapabildiğini [Roller ve yetkiler](/help/roles-and-permissions) yazısında anlatıyoruz.
 
 ## Gruplar ve sayfalar
 
-### Çalışma alanı
+### Firma
 
 | Sayfa | Ne yapılır? |
 |---|---|
-| **Genel** | Kuruluşunuzun adı ve logosu. Ad panelde, e-postalarda ve giriş sayfasında görünür. |
-| **Dil ve saat** | Firma bölgesi (para birimini ve vergiyi belirler; ilk faturadan sonra yalnızca destek değiştirebilir) ve yeni üyeler için varsayılan dil, saat dilimi, tarih ve saat biçimi. Herkes dilini, saatini ve kendi bölgesini profilinden değiştirebilir. |
+| **Firma ayarları** | Firmanızın adı ve logosu; yeni üyeler için varsayılan dil, saat dilimi, tarih ve saat biçimi; firma bölgesi (para birimini ve vergiyi belirler; ilk proforma ya da faturadan sonra yalnızca destek değiştirebilir); hangi rollerin iki adımlı doğrulama kullanmak zorunda olduğu; hareketsizlikte ne zaman çıkış yapılacağı ve bir oturumun en fazla ne kadar süreceği; okundu bilgisi. Kendi e-posta sunucunuz yoksa çalışma alanınızın e-postalarının gönderen adı ve yanıt adresi de buradadır. |
 | **Ekip ve roller** | Kullanıcıları davet etme, rollerini değiştirme, devre dışı bırakma ve rollerin kapsamı. |
+| **Bildirim varsayılanları** | Üyelerin varsayılan olarak hangi bildirimleri alacağı. Her üye kendi tercihlerini hesabından değiştirebilir. Bkz. [Bildirimler](/help/notifications). |
+| **E-posta sunucusu** | Kendi SMTP sunucunuz üzerinden gönderim. Yalnızca bu özelliği içeren planlarda görünür. |
+
+### Plan ve ödeme
+
+| Sayfa | Ne yapılır? |
+|---|---|
 | **Plan ve kullanım** | Planınızın neleri kapsadığı ve ne kadarının kullanıldığı. |
 | **Faturalama** | Abonelik, ödemeler, proformalar, faturalar ve AI kredileri. Ayrıntılar: [Faturalama ve planlar](/help/billing-and-plans). |
+| **Tavsiye programı** | Davet bağlantınız ve ödülleriniz; [tavsiye programı](/help/referral-programme) çalışma alanınızda açıksa görünür. |
 
-### Kanallar
+### WhatsApp
 
 | Sayfa | Ne yapılır? |
 |---|---|
-| **WhatsApp bağlantısı** | Messora'nın WhatsApp numaralarınız için Meta'ya nasıl bağlandığı. Bkz. [WhatsApp'ı bağlama](/help/connect-whatsapp). |
 | **Numaralar** | Bağlı telefon numaraları ve görünen adları. Bkz. [Telefon numaraları ve görünen ad](/help/phone-numbers-and-display-name). |
+| **WhatsApp bağlantısı** | WhatsApp numaralarınızı Meta üzerinden bağlama. Bkz. [WhatsApp'ı bağlama](/help/connect-whatsapp). |
 | **Meta ücretleri** | Maliyet tahminlerinde kullanılan, Meta'nın mesaj başı ücret tarifesi. |
 
 ### Mesajlaşma
 
 | Sayfa | Ne yapılır? |
 |---|---|
+| **Hazır yanıtlar** | Ekibin gelen kutusunda "/" ile eklediği kayıtlı yanıtlar. |
 | **İzin ve abonelikten çıkma** | Durdurma ve yeniden başlatma kelimeleri, onay mesajları ve izni bilinmeyen kişilere nasıl davranılacağı. |
+| **Sessiz saatler** | Kampanyaların ve otomasyonların mesajlarını sabaha kadar beklettiği saatler. |
 | **Kampanya koruması** | Çalışan bir kampanyanın numaranızı korumak için kendini ne zaman durduracağı. |
+| **Şablon varsayılanları** | Yeni bir şablonun başlangıçtaki dili, kategorisi ve alt bilgisi. |
+| **Onaylar** | Sahip ya da yönetici bekleyen şablon talepleri. |
+| **İYS** | Ücretsiz İYS eklentisiyle Türkiye (+90) numaraları için onay kontrolü. Bkz. [İYS](/help/iys-scope-and-checks). |
 
 ### Yapay zekâ
 
-**Yapay zekâ ayarları**, **Yapay zekâ ajanları**, **Modeller** ve **Kullanım** sayfalarında yapay zekânın çalışma alanınızdaki varsayılanlarını, ajanlarınızı ve kredi kullanımını yönetirsiniz. Ayrıntılar: [Yapay zekâ ajanları](/help/ai-agents).
+**Yapay zekâ ayarları** sayfasında yapay zekâyı açar ve sınırlarını belirlersiniz; **Kullanım** harcanan AI kredilerini gösterir. AI profilleri kenar çubuğundadır. Ayrıntılar: [Yapay zekâ ajanları](/help/ai-agents).
 
-### Geliştirici
+### Bağlantılar
 
 | Sayfa | Ne yapılır? |
 |---|---|
 | **API anahtarları** | Entegrasyonlarınız için yetki kapsamlı anahtarlar. |
 | **Webhook'lar** | Olaylar olduğunda sistemlerinize gönderilen imzalı istekler. |
 | **Bağlı uygulamalar (MCP)** | Sizin adınıza çalışan Claude, ChatGPT, Cursor gibi yapay zekâ istemcileri. Her üye kendi bağlantılarını görür. |
-| **API dokümanı** | Etkileşimli API referansını yeni sekmede açar. |
 
-Bu sayfaları [API anahtarları ve webhook'lar](/help/api-keys-and-webhooks) ile [MCP ve bağlı uygulamalar](/help/mcp-connected-apps) yazılarında adım adım anlatıyoruz.
+Bu sayfaların her biri, eklentisi [Market](/help/market)'ten kurulunca görünür. Adım adım anlatım: [API anahtarları ve webhook'lar](/help/api-keys-and-webhooks) ile [MCP ve bağlı uygulamalar](/help/mcp-connected-apps).
 
-### E-posta
-
-**E-posta sunucusu** sayfasında çalışma alanınızın e-postalarının gönderen adını ve yanıt adresini belirlersiniz; bu ayar her planda vardır. Kendi SMTP sunucunuz üzerinden gönderim bölümü ise yalnızca bu özelliği içeren planlarda açılır.
-
-### Güvenlik
+### Kayıtlar ve veriler
 
 | Sayfa | Ne yapılır? |
 |---|---|
-| **İki adımlı doğrulama ve oturumlar** | Hangi rollerin iki adımlı doğrulama kullanmak zorunda olduğu, hareketsizlikte kaç saat sonra çıkış yapılacağı ve bir oturumun en fazla kaç gün süreceği. |
 | **Denetim kaydı** | Güvenlikle ilgili bütün işlemler, en yeniden eskiye. Kayıtlar değiştirilemez ve silinemez. |
+| **Başarısız işler** | Birkaç denemeden sonra tamamlanamayan arka plan işleri; yeniden deneyin ya da silin. |
+| **Veri ve gizlilik** | Firmanızın verilerini dışa aktarma, anonimleştirme ya da silme talepleri. Bkz. [Firma veri talepleri](/help/company-data-requests). |
 
 Kişisel şifreniz, iki adımlı doğrulamanız ve passkey'leriniz bu bölümde değil, hesabınızda yer alır: [Hesap güvenliği](/help/account-security).
-
-### Bildirimler
-
-**Bildirim varsayılanları**, çalışma alanının üyelerinin varsayılan olarak hangi bildirimleri alacağını belirler. Her üye kendi tercihlerini hesabından değiştirebilir. Bkz. [Bildirimler](/help/notifications).
 
 ## Kilitli modüller
 
@@ -104,6 +108,6 @@ Ayar sayfaları bölümlere ayrılmıştır ve her bölüm kendi başına kayded
 2. Değişikliği uygulamak için **Kaydet**'e basın.
 3. Değişikliği geri almak için **Vazgeç**'e basın; alanlar kayıtlı değerlerine döner.
 
-Kaydetmediğiniz bir değişiklik varken panel içinde başka bir sayfaya geçmek isterseniz **Kaydetmeden çıkılsın mı?** penceresi açılır. **Çık** derseniz değişiklikler kaybolur; sayfada kalıp kaydetmek için pencereyi kapatın. Tarayıcı sekmesini kapatmaya ya da sayfayı yenilemeye çalıştığınızda da tarayıcınız sizi uyarır.
+Kaydetmediğiniz bir değişiklik varken panel içinde başka bir sayfaya geçmek isterseniz **Kaydetmeden çıkılsın mı?** penceresi açılır. **Kaydetmeden çık** derseniz değişiklikler kaybolur; kaydetmek için **Sayfada kal**'ı seçin. Tarayıcı sekmesini kapatmaya ya da sayfayı yenilemeye çalıştığınızda da tarayıcınız sizi uyarır.
 
 > **İpucu:** Rolünüz bir ayarı yalnızca görüntüleyebiliyorsa alanlar salt okunur gösterilir ve kaydet çubuğu çıkmaz.

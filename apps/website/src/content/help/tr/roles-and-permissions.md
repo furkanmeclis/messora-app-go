@@ -4,7 +4,7 @@ seoTitle: "Ekip, roller ve yetkiler | Messora"
 description: "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
 category: "workspace"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "Messora çalışma alanına ekip üyesi davet etme"
   steps:
@@ -116,6 +116,6 @@ Ayrı bir "sahipliği devret" düğmesi yoktur; devir iki adımda yapılır:
 
 ## Roller için zorunlu iki adımlı doğrulama
 
-**Ayarlar** → **İki adımlı doğrulama ve oturumlar** sayfasında, **Zorunlu olduğu roller** alanından iki adımlı doğrulamanın hangi roller için şart olduğunu seçebilirsiniz. Varsayılan olarak hiçbir rol için zorunlu değildir. Seçilen roldeki bir üye, paneli kullanmadan önce bir doğrulayıcı uygulama kurmaya yönlendirilir. Aynı sayfada hareketsizlikte çıkış süresini ve en uzun oturum süresini de ayarlarsınız.
+**Ayarlar** → **Firma ayarları** sayfasının **İki adımlı doğrulama** bölümünde, **Zorunlu olduğu roller** alanından iki adımlı doğrulamanın hangi roller için şart olduğunu seçebilirsiniz. Varsayılan olarak hiçbir rol için zorunlu değildir. Seçilen roldeki bir üye, paneli kullanmadan önce bir doğrulayıcı uygulama kurmaya yönlendirilir. Aynı sayfadaki **Oturumlar** bölümünde hareketsizlikte çıkış süresini ve en uzun oturum süresini de ayarlarsınız.
 
 Üyelerin iki adımlı doğrulamayı nasıl açacağını [Hesap güvenliği](/help/account-security) yazısında anlatıyoruz. Ayar alanının genel düzeni için [Ayarlar turu](/help/settings-tour) yazısına bakabilirsiniz.

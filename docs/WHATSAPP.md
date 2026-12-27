@@ -5,15 +5,19 @@ version `v26.0`, configurable with `META_GRAPH_API_VERSION`).
 
 ## Connecting an account
 
-Every company connects **its own Meta app** (Phase 17 WP5; the step-by-step
-guide in Turkish is [META_SETUP.md](META_SETUP.md)). There are no
+Companies connect through Messora's own Meta app with **Connect with Meta**
+(Embedded Signup; platform setting `tech_provider.enabled`, see
+[TECH_PROVIDER.md](TECH_PROVIDER.md)). Connecting with a Meta app of the
+company's own (Phase 17 WP5; the guide in Turkish is
+[META_SETUP.md](META_SETUP.md)) is off unless the platform setting
+`tech_provider.own_app_enabled` allows it. For that method there are no
 platform-wide Meta credentials: `META_APP_ID`, `META_APP_SECRET`,
 `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN` and `META_WABA_ID` are ignored (the
-API warns at start-up when one is set). Messora as a Meta Tech Provider with
-Embedded Signup is the second method, off until Meta approves it (WP6,
-platform setting `tech_provider.enabled`). With it a number can also stay in
-the WhatsApp Business app (coexistence, see [Phone app data](#phone-app-data));
+API warns at start-up when one is set). With Connect with Meta a number can
+also stay in the WhatsApp Business app (coexistence, see [Phone app data](#phone-app-data));
 that has a switch of its own, which is off.
+
+With a Meta app of the company's own:
 
 1. In Meta for Developers create a Business app with the WhatsApp product;
    note its **App ID** and **App secret** (App settings → Basic).

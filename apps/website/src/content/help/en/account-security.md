@@ -4,7 +4,7 @@ seoTitle: "Account security and two-factor | Messora"
 description: "Protect your Messora account: your password, two-factor authentication, recovery codes, passkeys, linked accounts, active sessions and sign-in alerts."
 category: "account"
 order: 1
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "How to turn on two-factor authentication for a Messora account"
   steps:
@@ -83,7 +83,7 @@ The **Active sessions** card lists the devices currently signed in to your accou
 - To sign out a device, click **Sign out** on its row.
 - To sign out everywhere except the device you are using, click **Sign out all other sessions**.
 
-How long sessions stay open is set by your workspace's administrators (**Settings** → **Two-factor and sessions**).
+How long sessions stay open is set by your workspace's administrators (**Settings** → **Company settings** → **Sessions**).
 
 ## Security e-mails
 

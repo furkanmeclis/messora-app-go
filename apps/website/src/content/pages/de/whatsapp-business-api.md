@@ -2,7 +2,7 @@
 title: "Was ist die WhatsApp Business API?"
 seoTitle: "Was ist die WhatsApp Business API? Der Leitfaden"
 description: "Was die WhatsApp Business API ist, für wen sie sich eignet, was sie kann und was sie kostet: Cloud API, Voraussetzungen, Messaging-Regeln und häufige Fragen."
-updated: 2026-12-24
+updated: 2026-12-27
 faq:
   - q: "Ist die WhatsApp Business API kostenlos?"
     a: "Nein. Meta berechnet zugestellte Nachrichten nach Kategorie und Land des Empfängers. Jede Nummer erhält 1.000 kostenlose Servicenachrichten pro Monat. Hinzu kommt das Abonnement der Plattform, die Sie nutzen."
@@ -129,6 +129,6 @@ Messora ist eine Plattform auf der WhatsApp Business Cloud API für kleine und m
 - [Analysen und Berichte](/de/features/analytics-and-reports): Kampagnenergebnisse, Prognose vs. Ist, Exporte
 - [API und Webhooks](/de/features/api-and-webhooks): API-Schlüssel mit Berechtigungen und signierte Webhooks
 
-Heute verbinden Sie Ihre eigene Meta-App (App-ID und System-User-Token) mit geführten Schritten; die Ein-Klick-Verbindung per Embedded Signup folgt in Kürze. Die Gebühren von Meta sind nicht im Tarifpreis enthalten und werden vor dem Versand angezeigt. Die Daten werden bei AWS in Europa, innerhalb der EU, gehostet; Details finden Sie unter [Sicherheit](/de/security).
+Ihre Nummer verbinden Sie aus dem Panel heraus im Fenster von Meta; eine eigene Meta-App oder ein Token brauchen Sie nicht. Die Gebühren von Meta sind nicht im Tarifpreis enthalten und werden vor dem Versand angezeigt. Die Daten werden bei AWS in Europa, innerhalb der EU, gehostet; Details finden Sie unter [Sicherheit](/de/security).
 
 Vergleichen Sie die Tarife auf der [Preisseite](/de/pricing), starten Sie eine 14-tägige Testphase ohne Karte oder [buchen Sie eine Demo](/de/demo).

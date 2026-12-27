@@ -4,11 +4,11 @@ seoTitle: "MCP: Claude, ChatGPT, Cursor bağlama | Messora"
 description: "Messora MCP adresiyle Claude, ChatGPT, Cursor ve VS Code'u çalışma alanınıza bağlayın: izin ekranı, araç paketleri, yetkiler ve bağlı uygulamaları yönetme."
 category: "developers"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-27
 howto:
   name: "Bir yapay zekâ uygulamasını Messora MCP sunucusuna bağlama"
   steps:
-    - "Ayarlar menüsünde Geliştirici grubundan Bağlı uygulamalar (MCP) sayfasını açın ve MCP adresini kopyalayın."
+    - "Ayarlar menüsünde Bağlantılar grubundan Bağlı uygulamalar (MCP) sayfasını açın ve MCP adresini kopyalayın."
     - "Yapay zekâ uygulamanızda uzak MCP sunucusu ya da özel bağlayıcı ekleme ekranını açın."
     - "Kopyaladığınız adresi yapıştırın; kimlik doğrulama istenirse OAuth seçin."
     - "Açılan Messora izin ekranında uygulamayı, çalışma alanını ve araç paketlerini kontrol edin."

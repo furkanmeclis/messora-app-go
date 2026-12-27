@@ -430,6 +430,11 @@ All notable changes to this project are documented here. The format follows
 - **The browser tab icon of the panel is always Messora's**, also when the
   company uploaded a logo; the logo stays in the sidebar and on the sign-in
   page.
+- **Website and help texts brought up to date**: connecting WhatsApp is
+  described with Connect with Meta only, the settings tour and the paths in
+  the help articles follow today's settings menu, the offers article follows
+  the guided offer page, and the WooCommerce extension, marketing consent and
+  the newer webhook events are described as they work now.
 - **Marketing goes only to people with recorded consent by default**
   (docs/CONSENT.md), in campaigns, automations and the API. Contacts whose
   consent is unknown are included only on purpose

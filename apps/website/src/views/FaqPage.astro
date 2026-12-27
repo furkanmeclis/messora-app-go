@@ -22,7 +22,7 @@ const crumbs = [{ name: m.og, path: r(lang, 'faq') }];
 const groups: { h: string; items: Faq[] }[] = T([
   { h: 'WhatsApp Business API', items: [
     { q: 'WhatsApp Business API nedir?', a: 'Meta’nın işletmeler için sunduğu, WhatsApp’ı bir yazılım üzerinden ekipçe ve ölçekli kullanmayı sağlayan arayüzdür. Uygulamadan farkı; birden çok kullanıcı, otomasyon, onaylı şablonlarla toplu gönderim ve entegrasyon imkânıdır. Ayrıntılar [rehberimizde](/what-is-whatsapp-business-api).' },
-    { q: 'Messora bir BSP (Meta iş ortağı) mı?', a: 'Hayır. Messora, Meta’nın Cloud API’sine kendi Meta uygulamanız üzerinden bağlanan bir yazılımdır. Tek tıkla bağlantı (Embedded Signup) için Tech Provider başvurumuz sürüyor; onaylandığında duyuracağız.' },
+    { q: 'Messora bir BSP (Meta iş ortağı) mı?', a: 'Hayır. Messora, Meta’nın Cloud API’si üzerinde çalışan bir yazılımdır. Numaranızı Meta ile bağlan düğmesiyle Meta’nın kendi penceresinde bağlarsınız; kendi Meta uygulamanız gerekmez. WhatsApp Business hesabı sizin kalır, mesaj ücretlerini Meta doğrudan size faturalar.' },
     { q: 'Numaram engellenir mi?', a: 'Cloud API’de numaralar QR araçlarındaki gibi rastgele kapanmaz; ama Meta, şikâyet ve engellemelere göre kalite puanını düşürebilir ve gönderim limitini sınırlayabilir. Messora yalnızca izin verenlere gönderir, DUR yazanı hemen çıkarır ve kalite uyarısında kampanyayı durdurur.' },
     { q: 'Mevcut WhatsApp numaramı kullanabilir miyim?', a: numberAnswer.tr },
   ] },
@@ -40,12 +40,12 @@ const groups: { h: string; items: Faq[] }[] = T([
   { h: 'Kurulum ve kullanım', items: [
     { q: 'Kurulum ne kadar sürer?', a: 'Messora tarafı kısa: hesap açılır, Meta bağlantısı sihirbazla yapılır. Meta’nın işletme doğrulaması ve şablon onayı ise Meta’ya bağlıdır ve birkaç gün sürebilir.' },
     { q: 'Kendi alan adımı kullanabilir miyim?', a: 'Kurumsal pakette evet: firmanız firma.messora.tech gibi kendi alt alan adıyla açılır ya da panel.firmaniz.com gibi kendi alan adınızı bağlarsınız; TLS sertifikası otomatik alınır. Başlangıç, Büyüme, Pro ve 14 günlük deneme ortak panelde, app.messora.tech adresinde çalışır.' },
-    { q: 'Hangi sistemlerle entegre olur?', a: 'Hazır eklenti yerine açık bir REST API ve imzalı webhook’lar sunuyoruz; e-ticaret, CRM veya ERP sisteminizi bunlarla bağlayabilirsiniz. API’nin temel adresi app.messora.tech/api/v1; firmanızı API anahtarı belirler.' },
+    { q: 'Hangi sistemlerle entegre olur?', a: 'WooCommerce mağazaları [Market](/market)’teki hazır eklentiyle bağlanır. Diğer e-ticaret, CRM veya ERP sistemleri için açık bir REST API ve imzalı webhook’lar var. API’nin temel adresi app.messora.tech/api/v1; firmanızı API anahtarı belirler.' },
   ] },
 ], [
   { h: 'WhatsApp Business API', items: [
     { q: 'What is the WhatsApp Business API?', a: 'Meta’s interface that lets businesses use WhatsApp through software, as a team and at scale. Unlike the app, it supports many users, automation, broadcasts with approved templates and integrations. See [our guide](/en/what-is-whatsapp-business-api).' },
-    { q: 'Is Messora a BSP (Meta partner)?', a: 'No. Messora is software that connects to Meta’s Cloud API through your own Meta app. Our Tech Provider application for one-click connection (Embedded Signup) is in progress; we will announce it when approved.' },
+    { q: 'Is Messora a BSP (Meta partner)?', a: 'No. Messora is software that works on Meta’s Cloud API. You connect your number in Meta’s own window with Connect with Meta; you do not need your own Meta app. The WhatsApp Business account stays yours, and Meta bills its message fees directly to you.' },
     { q: 'Will my number be banned?', a: 'On the Cloud API numbers aren’t shut down at random as with QR tools, but Meta can lower the quality rating and messaging limit based on complaints and blocks. Messora sends only to people who consented, removes anyone who replies STOP and stops a campaign on a quality warning.' },
     { q: 'Can I use my existing WhatsApp number?', a: numberAnswer.en },
   ] },
@@ -63,7 +63,7 @@ const groups: { h: string; items: Faq[] }[] = T([
   { h: 'Setup and use', items: [
     { q: 'How long does setup take?', a: 'Messora’s part is short: create the account and connect Meta with the wizard. Meta’s business verification and template approval depend on Meta and can take a few days.' },
     { q: 'Can I use my own domain?', a: 'On Enterprise, yes: your company gets its own subdomain such as company.messora.tech, or you connect your own domain such as panel.yourcompany.com, with the TLS certificate issued automatically. Starter, Growth, Pro and the 14-day trial use the shared panel at app.messora.tech.' },
-    { q: 'What does it integrate with?', a: 'Instead of ready-made plug-ins we offer an open REST API and signed webhooks to connect your e-commerce, CRM or ERP system. The API base URL is app.messora.tech/api/v1, and your API key identifies your company.' },
+    { q: 'What does it integrate with?', a: 'WooCommerce stores connect with the ready extension in our [Market](/en/market). For other e-commerce, CRM or ERP systems there is an open REST API and signed webhooks. The API base URL is app.messora.tech/api/v1, and your API key identifies your company.' },
   ] },
 ]);
 const all = groups.flatMap((g) => g.items);
