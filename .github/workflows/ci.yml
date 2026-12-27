@@ -162,6 +162,13 @@ jobs:
           - { shard: app, index: 9 }
           - { shard: app, index: 10 }
     steps:
+      # The race-instrumented build, its cache and the database images do not
+      # fit on the smaller disk of a private repository's runner: make room
+      # by removing preinstalled SDKs that no Go test uses.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
