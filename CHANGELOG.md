@@ -277,6 +277,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An access token that cannot be read any more** no longer ends in a server
+  error (docs/WHATSAPP.md): the account says that it has to be connected again
+  and offers it.
 - Keyboard shortcuts no longer fail when a browser's autofill sends a key press
   without a key.
 - **Account links and connections** (docs/SECURITY.md): links about a person's

@@ -81,6 +81,14 @@ An account becomes `disconnected` (migration 00116) when its connection ends:
 | `offboarded` | `ACCOUNT_OFFBOARDED`: Meta ended the number's use with the API |
 | `token_lost` | Meta refused the token of two message sends (error 190, 0, 10 or 200–299) within 24 hours, and the token itself when asked about it |
 
+A stored token that cannot be decrypted (sealed with another
+`APP_ENCRYPTION_KEY`, or not by Messora) is no server error: the account gets
+the status `error` with the text "connect the account again" and the button for
+it, requests answer `409 channel_disconnected`, and a message fails with that
+reason. It is not marked as disconnected, because the cause may be the server's
+key: once the token opens again, the next check takes the flag back. The log
+has `a stored access token cannot be decrypted` with the account's id.
+
 One refused token may be a blip, so it is only counted
 (`whatsapp_accounts.token_error_at`) and the message is tried again 90
 seconds later. Refusals less than a minute after the first are the same
