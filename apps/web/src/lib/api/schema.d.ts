@@ -21666,6 +21666,8 @@ export interface components {
             sent_by: 'user' | 'api_key' | 'system' | 'ai' | 'phone' | null;
             /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
             author?: components['schemas']['UserRef'];
+            /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
+            campaign_test?: boolean;
             /**
              * @description The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
              * @enum {string}

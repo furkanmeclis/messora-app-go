@@ -19,6 +19,7 @@ import {
     Clock,
     ExternalLink,
     FileText,
+    FlaskConical,
     HelpCircle,
     Image as ImageIcon,
     Inbox as InboxIcon,
@@ -1180,6 +1181,21 @@ function Bubble({
             </p>
         )
     );
+    // Marked on my own too: the text alone reads like the campaign itself.
+    const top = m.campaign_test ? (
+        <>
+            {by}
+            <p
+                className="flex items-center gap-1 text-[11px] font-medium opacity-80"
+                data-testid="campaign-test"
+            >
+                <FlaskConical className="size-3" />
+                {t('inbox.thread.campaignTest')}
+            </p>
+        </>
+    ) : (
+        by
+    );
     // Deleted on WhatsApp: only that is said, whatever is still stored.
     const deleted = !!m.revoked_at;
     const failure = deliveryError(t, m.error_code, m.error_title);
@@ -1271,12 +1287,12 @@ function Bubble({
                             <TemplateBubble
                                 conversationId={conversationId}
                                 snapshot={template}
-                                top={by}
+                                top={top}
                                 chrome={footer}
                             />
                         ) : (
                             <>
-                                {by}
+                                {top}
                                 {fromPhone(m) && (
                                     <p
                                         className="flex items-center gap-1 text-[11px] font-medium opacity-70"

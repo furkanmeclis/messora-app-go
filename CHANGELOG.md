@@ -296,6 +296,8 @@ All notable changes to this project are documented here. The format follows
 - **A reply is no longer lost when the connection drops while sending**
   (docs/INBOX.md): it is shown as not sent, also after a reload, and trying
   again never sends it twice. The same for templates, files and notes.
+- **Test messages of campaigns are marked in the conversation**
+  (docs/INBOX.md, `campaign_test` in the API).
 - Keyboard shortcuts no longer fail when a browser's autofill sends a key press
   without a key.
 - **Account links and connections** (docs/SECURITY.md): links about a person's

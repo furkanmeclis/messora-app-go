@@ -26581,6 +26581,11 @@ components:
             The person of the workspace who wrote an outbound message, in the conversation's
             history; absent when a campaign, an automation, the AI, an API key or the phone
             sent it.
+        campaign_test:
+          type: boolean
+          description: >-
+            True for a message that was sent to try a campaign out
+            (POST /campaigns/test-messages), in the conversation's history; absent otherwise.
         placeholder:
           type: string
           enum: [view_in_app]

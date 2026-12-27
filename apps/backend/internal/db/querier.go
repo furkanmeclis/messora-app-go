@@ -1659,6 +1659,8 @@ type Querier interface {
 	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignPausesRow, error)
 	// A campaign's tests, or a sender's own without a campaign; newest first.
 	ListCampaignTests(ctx context.Context, arg ListCampaignTestsParams) ([]ListCampaignTestsRow, error)
+	// Which of these messages are tests (the conversation's history marks them).
+	ListCampaignTestsAmong(ctx context.Context, messageIds []uuid.UUID) ([]uuid.UUID, error)
 	ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error)
 	// The panel's list: what is going on first (sending or paused), then by the
 	// campaign's own date: when it finished, else started, else was created.

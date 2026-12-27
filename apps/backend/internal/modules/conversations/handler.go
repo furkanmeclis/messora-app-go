@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -349,6 +350,10 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 		}
 		if a, ok := extras.Authors[m.ID]; ok {
 			out[i].Author = &a
+		}
+		if slices.Contains(extras.CampaignTests, m.ID) {
+			test := true
+			out[i].CampaignTest = &test
 		}
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)

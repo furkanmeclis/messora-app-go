@@ -57,6 +57,12 @@ notification.
 overdue conversations and the open and overdue tickets;
 `include_inactive=true` adds former members who still have some.
 
+## Campaign tests in the conversation
+
+A message that was sent to try a campaign out carries the label **Campaign
+test** in the thread. The history marks it with `campaign_test: true`
+(absent on every other message); `campaign_tests` says which ones they are.
+
 ## Waiting customers
 
 `conversations.waiting_since` is set by a customer's message and cleared by

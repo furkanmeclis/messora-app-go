@@ -10097,6 +10097,8 @@ export interface components {
             /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
             author?: components["schemas"]["UserRef"];
             body: string;
+            /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
+            campaign_test?: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */

@@ -160,6 +160,8 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Şablon: {name}',
     },
     thread: {
+        /** Marks a message that was sent to try a campaign out. */
+        campaignTest: 'Kampanya testi',
         /** Who wrote an outbound message, when it was not a named person. */
         senders: {
             phone: 'Telefon',

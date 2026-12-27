@@ -505,4 +505,15 @@ test('what a dropped connection did not confirm stays, and goes out once', async
     await expect(unsent).toHaveCount(0);
     await expect(noteBox).toHaveValue('');
     expect(count('conversation_notes', note)).toBe('1');
+
+    // A message that was sent to try a campaign out says so.
+    await expect(page.getByTestId('campaign-test')).toHaveCount(0);
+    sql(`INSERT INTO campaign_tests (message_id, sent_by)
+         SELECT id, gen_random_uuid() FROM messages WHERE body = '${first}'`);
+    await page.goto(address);
+    const tried = page.getByTestId('message').filter({ hasText: first });
+    await expect(tried.getByTestId('campaign-test')).toHaveText(
+        'Campaign test',
+    );
+    await expect(page.getByTestId('campaign-test')).toHaveCount(1);
 });

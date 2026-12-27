@@ -10298,6 +10298,10 @@ components:
             the AI, an API key or the phone sent it.
         body:
           type: string
+        campaign_test:
+          description: True for a message that was sent to try a campaign out (POST
+            /campaigns/test-messages), in the conversation's history; absent otherwise.
+          type: boolean
         created_at:
           format: date-time
           type: string
