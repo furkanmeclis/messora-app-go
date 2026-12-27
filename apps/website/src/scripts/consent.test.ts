@@ -58,6 +58,7 @@ test('server: the CSP allows Google only for the tags that are configured', () =
   const dir = (policy: string, name: string) => policy.split('; ').find((d) => d.startsWith(`${name} `));
   const none = csp(tagConfig({}), media);
   assert.doesNotMatch(none, /google|doubleclick/);
+  assert.equal(dir(none, 'connect-src'), "connect-src 'self' https://status.messora.tech");
   assert.equal(dir(none, 'frame-src'), "frame-src 'none'");
   const ga = csp(tagConfig({ GTAG_ID: 'G-TEST1234' }), media);
   assert.equal(dir(ga, 'script-src'), "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com");

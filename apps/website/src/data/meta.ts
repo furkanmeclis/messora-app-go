@@ -113,10 +113,10 @@ const written: Written = {
       description: 'How to delete your Messora account in the web panel or the mobile app, what is erased, what is kept by law and how to cancel within the grace period.' },
   },
   status: {
-    tr: { title: 'Sistem durumu', og: 'Sistem durumu', eyebrow: 'Durum',
-      description: 'Messora hizmetlerinin anlık durumu status.messora.tech adresinde. Planlı bakım ve kesintileri ayrıca e-postayla duyuruyoruz.' },
-    en: { title: 'System status', og: 'System status', eyebrow: 'Status',
-      description: 'The live status of the Messora services is at status.messora.tech. We also announce planned maintenance and incidents by e-mail.' },
+    tr: { title: 'Messora sistem durumu: kesinti ve bakım bilgisi', og: 'Messora sistem durumu', eyebrow: 'Durum',
+      description: 'Messora çalışıyor mu? Panel, API, webhook ve diğer hizmetlerin güncel durumu, kesinti ve bakım duyurularının nasıl yapıldığı ve destek yolları.' },
+    en: { title: 'Messora status: services, incidents and maintenance', og: 'Messora status', eyebrow: 'Status',
+      description: 'Is Messora working? The current state of the panel, API, webhooks and other services, how incidents and maintenance are announced, and how to get support.' },
   },
   help: {
     tr: { title: 'Yardım merkezi: Messora kullanım rehberleri', og: 'Messora yardım merkezi', eyebrow: 'Yardım',

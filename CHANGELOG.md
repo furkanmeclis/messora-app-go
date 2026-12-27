@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **A new status page in six languages** (docs/OPERATIONS.md "Durum sayfası"):
+  status.messora.tech has a new design, each language has its own address and
+  Atom feed, and search engines get canonical, hreflang and a sitemap.
+  messora.tech/status now shows the current state of each service, says what
+  it covers and how incidents are announced, and can be found in search.
 - **Connect a number of our own business** (docs/TECH_PROVIDER.md section 5):
   Meta's popup refuses numbers in the portfolio that owns Messora's Meta app;
   a platform admin now connects one to a company from the company's page, with

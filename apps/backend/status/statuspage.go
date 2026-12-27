@@ -1,8 +1,8 @@
 // Package statuspage is Messora's public status page (status.<base
 // domain>): a small server that polls the application's public status API
 // (GET /api/v1/status and /api/v1/status/history), keeps the last good
-// snapshot in memory and renders it server-side in Turkish and English,
-// with an Atom feed of incidents (docs/OPERATIONS.md, "Durum sayfası").
+// snapshot in memory and renders it server-side in six languages, each with
+// an Atom feed of incidents (docs/OPERATIONS.md, "Durum sayfası").
 //
 // It depends on nothing inside the application: it only reads the public,
 // coarse documents, so it can never show more than any visitor of the API

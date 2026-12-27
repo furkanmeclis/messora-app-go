@@ -82,8 +82,35 @@ test('the status page shows every component with 90 days of uptime', async ({
     await expect(
         page.getByRole('heading', { name: 'Past incidents' }),
     ).toBeVisible();
+    // The languages are plain links in a menu that opens without JavaScript.
+    await page.getByTestId('languages').locator('summary').click();
     await expect(page.getByRole('link', { name: 'Türkçe' })).toBeVisible();
+    await page.getByRole('link', { name: 'Deutsch' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await openLoaded(page, '/en');
     await shoot(page, 'status-en');
+});
+
+test('the status page speaks six languages and tells search engines so', async ({
+    page,
+}) => {
+    for (const lang of ['tr', 'en', 'de', 'fr', 'it', 'es']) {
+        const path = lang === 'tr' ? '/' : `/${lang}`;
+        await openLoaded(page, path);
+        await expect(page.locator('html')).toHaveAttribute('lang', lang);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+            'href',
+            new RegExp(`^https?://[^/]+${path}$`),
+        );
+        // Six languages and x-default.
+        await expect(page.locator('link[hreflang]')).toHaveCount(7);
+        const feed = path === '/' ? '/feed.atom' : `${path}/feed.atom`;
+        expect((await page.goto(STATUS + feed))?.status()).toBe(200);
+    }
+    const robots = await page.goto(STATUS + '/robots.txt');
+    expect(await robots?.text()).toContain('/sitemap.xml');
+    const sitemap = await page.goto(STATUS + '/sitemap.xml');
+    expect(((await sitemap?.text()) ?? '').match(/<loc>/g)).toHaveLength(6);
 });
 
 // Through the browser: Chromium resolves *.localhost to the loopback

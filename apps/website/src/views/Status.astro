@@ -1,0 +1,166 @@
+---
+import { translator, LANG_INFO } from '../i18n/tx';
+// What the services cover, how problems are announced and where to get help. The
+// live state comes from status.messora.tech in the browser (scripts/status.ts).
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import type { Lang } from '../data/types';
+import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
+import { staticRoutes } from '../data/routes';
+import { r } from '../lib/site';
+// @ts-ignore plain ES module shared with the server
+import { STATUS_ORIGIN } from '../../server/tags.mjs';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = translator(lang);
+const m = meta.status[lang];
+const crumbs = [{ name: m.og ?? m.title, path: r(lang, 'status') }];
+const live = lang === 'tr' ? `${STATUS_ORIGIN}/` : `${STATUS_ORIGIN}/${lang}`;
+const feed = lang === 'tr' ? `${STATUS_ORIGIN}/feed.atom` : `${STATUS_ORIGIN}/${lang}/feed.atom`;
+// Paragraphs may hold [text](address) links, as in the FAQ.
+const links = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
+
+// The words of the status page itself (apps/backend/status/texts.go).
+const copy = {
+  overall: {
+    operational: T('Tüm sistemler çalışıyor', 'All systems operational'),
+    degraded: T('Bazı hizmetlerde yavaşlık var', 'Some services are slow'),
+    partial_outage: T('Bazı hizmetlerde kesinti var', 'Some services are down'),
+    major_outage: T('Büyük çaplı kesinti', 'Major outage'),
+    maintenance: T('Planlı bakım sürüyor', 'Scheduled maintenance in progress'),
+  },
+  state: {
+    operational: T('Çalışıyor', 'Operational'),
+    degraded: T('Yavaşlık', 'Slow'),
+    partial_outage: T('Kısmi kesinti', 'Partial outage'),
+    major_outage: T('Kesinti', 'Outage'),
+    maintenance: T('Bakım', 'Maintenance'),
+  },
+  checked: T('Son kontrol: {0}', 'Last checked: {0}'),
+  failed: T('Güncel durum burada okunamadı. Bu, tek başına Messora’da kesinti olduğu anlamına gelmez; lütfen canlı durum sayfasına bakın.', 'The current state could not be read here. That alone does not mean that Messora is down; please check the live status page.'),
+  intl: LANG_INFO[lang].intl,
+};
+const services: { key: string; h: string; p: string }[] = [
+  { key: 'app', h: T('Panel', 'Panel'), p: T('app.messora.tech adresindeki web paneli: giriş, gelen kutusu, kampanyalar, otomasyonlar ve ayarlar.', 'The web panel at app.messora.tech: signing in, the inbox, campaigns, automations and settings.') },
+  { key: 'api', h: T('API', 'API'), p: T('Kendi sistemlerinizin ve bağlı uygulamaların Messora ile çalışmak için kullandığı API.', 'The API that your own systems and the connected applications use to work with Messora.') },
+  { key: 'webhooks', h: T('Webhook\'lar (Meta)', 'Webhooks (Meta)'), p: T('Meta’nın Messora’ya ilettikleri: gelen WhatsApp mesajları ile gönderdiğiniz mesajların teslim ve okunma bilgileri.', 'What Meta sends to Messora: incoming WhatsApp messages and the delivery and read states of the messages you sent.') },
+  { key: 'realtime', h: T('Anlık güncellemeler', 'Realtime updates'), p: T('Açık olan panelde, sayfayı yenilemeden görünen yeni mesajlar ve değişiklikler.', 'New messages and changes that appear in the open panel without reloading the page.') },
+  { key: 'email', h: T('E-posta', 'E-mail'), p: T('Messora’nın gönderdiği e-postalar: adres doğrulama, davetler ve bildirimler gibi.', 'The e-mails Messora sends, such as address verification, invitations and notifications.') },
+  { key: 'website', h: T('Web sitesi', 'Website'), p: T('Bu web sitesi, messora.tech: formları ve yardım merkeziyle birlikte.', 'This website, messora.tech, with its forms and help center.') },
+];
+---
+<Base lang={lang} updated={pageDates.status} title={m.title} description={m.description} path={r(lang, 'status')} alt={staticRoutes.status} crumbs={crumbs}>
+  <PageHero lang={lang} crumbs={crumbs} title={m.og ?? m.title}
+    lead={T('Hangi Messora hizmetlerinin şu anda çalıştığını, her birinin neyi kapsadığını ve sorunlarla bakımları nerede duyurduğumuzu görün.', 'See which Messora services are working right now, what each one covers and where we announce problems and maintenance.')}>
+    <div class="actions"><a class="btn btn-lg" href={live}>{T('Canlı durum sayfasını aç', 'Open the live status page')}<Icon name="arrow-right" /></a></div>
+  </PageHero>
+
+  <section class="sec-sm" aria-labelledby="current">
+    <div class="wrap" data-status data-state="unknown" data-src={`${STATUS_ORIGIN}/status.json`} data-copy={JSON.stringify(copy)}>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="st-bubble" viewBox="0 0 64 64"><path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" /></symbol>
+        <symbol id="st-operational" viewBox="0 0 64 64"><path d="m20 28.5 8.5 8.5L45 20" /></symbol>
+        <symbol id="st-degraded" viewBox="0 0 64 64"><path d="M32 15v14l9 6" /></symbol>
+        <symbol id="st-partial_outage" viewBox="0 0 64 64"><path d="M32 15v15M32 40v.1" /></symbol>
+        <symbol id="st-major_outage" viewBox="0 0 64 64"><path d="m22 18 20 20M42 18 22 38" /></symbol>
+        <symbol id="st-maintenance" viewBox="0 0 64 64"><path d="M25 18v20M39 18v20" /></symbol>
+      </svg>
+      <h2 id="current">{T('Güncel durum', 'Current state')}</h2>
+      <div class="now">
+        <span class="mark" aria-hidden="true">{Object.keys(copy.state).map((s) => <svg class={s} viewBox="0 0 64 64" focusable="false"><use class="b" href="#st-bubble" /><use class="g" href={`#st-${s}`} /></svg>)}</span>
+        <div aria-live="polite">
+          <p class="overall" data-overall hidden></p>
+          <p class="muted" data-note>{T('Güncel durum canlı durum sayfasında yer alır.', 'The current state is on the live status page.')}</p>
+        </div>
+      </div>
+      <ul class="services" role="list">
+        {services.map((s) => (
+          <li data-service={s.key} data-state="unknown">
+            <h3>{s.h}</h3>
+            <p class="covers">{s.p}</p>
+            <p class="state"><span class="mark" aria-hidden="true">{Object.keys(copy.state).map((k) => <svg class={k} viewBox="0 0 64 64" focusable="false"><use class="b" href="#st-bubble" /><use class="g" href={`#st-${k}`} /></svg>)}</span><span data-state-text></span></p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec-sm fog">
+    <div class="wrap">
+      <h2>{T('Kesintileri ve bakımları nasıl duyuruyoruz?', 'How we announce incidents and maintenance')}</h2>
+      <div class="cols">
+        <div>
+          <h3>{T('Kesintiler', 'Incidents')}</h3>
+          <p>{T('Hizmetler her dakika otomatik olarak kontrol edilir. Bir sorun doğrulandığında ilgili hizmetin durumu canlı sayfada değişir. Ekibimiz olayları orada yayımlar ve güncellemeler ekler: inceleniyor, nedeni bulundu, izleniyor, çözüldü.', 'The services are checked automatically every minute. When a problem is confirmed, the state of the affected service changes on the live page. Our team publishes incidents there and adds updates: under investigation, cause identified, being monitored, resolved.')}</p>
+        </div>
+        <div>
+          <h3>{T('Planlı bakım', 'Planned maintenance')}</h3>
+          <p>{T('Planlı bakımlar mümkün olduğunca önceden duyurulur ve yoğun olmayan saatlerde yapılır. Canlı sayfa başlangıcı, planlanan bitişi ve etkilenen hizmetleri gösterir. Acil güvenlik çalışmaları önceden duyurulmadan yapılabilir.', 'Planned maintenance is announced in advance wherever possible and carried out at off-peak hours. The live page shows its start, its planned end and the affected services. Urgent security work may happen without prior notice.')}</p>
+          <p set:html={links(T('Hizmet düzeyi ve bakımla ilgili hükümler [Kullanım Koşulları](/legal/terms) içindedir.', 'The provisions on service level and maintenance are in the [Terms of Service](/en/legal/terms).'))} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-sm">
+    <div class="wrap cols top">
+      <div>
+        <h2>{T('Sayfaya bakmadan takip edin', 'Follow without checking the page')}</h2>
+        <p>{T('Her olay ve bakım ayrıca bir Atom akışında yayımlanır. Bu adresi akış okuyucunuza veya akış izleyebilen herhangi bir araca ekleyin:', 'Every incident and maintenance window also appears in an Atom feed. Add this address to your feed reader, or to any tool that can follow a feed:')}</p>
+        <p class="addr"><a href={feed}>{feed.replace('https://', '')}</a></p>
+        {lang !== 'tr' && lang !== 'en' && <p>{T.e('Incident and maintenance texts are written in Turkish and English.')}</p>}
+      </div>
+      <div>
+        <h2>{T('Sorun yalnızca sizdeyse', 'If the problem is only on your side')}</h2>
+        <p>{T('Tüm hizmetler çalışıyor ama çalışma alanınızda bir sorun varsa panelde “Yardım ve destek” → “Yeni destek talebi” yolundan talep açın. Yanıtı panelde ve e-postayla alırsınız.', 'If every service is working but something is wrong in your workspace, open a ticket in the panel under “Help & support” → “New support ticket”. You receive the reply in the panel and by e-mail.')}</p>
+        <p set:html={links(T('Panele giremiyorsanız [iletişim formundan](/contact) yazın ve konu olarak “Teknik destek”i seçin.', 'If you cannot sign in, write to us through the [contact form](/en/contact) and choose “Technical support” as the topic.'))} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { start } from '../scripts/status.ts';
+  const root = document.querySelector<HTMLElement>('[data-status]');
+  if (root) start(root);
+</script>
+
+<style>
+  h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); }
+  h3 { font-size: 1.1rem; }
+  .now { display: flex; align-items: center; gap: 20px; margin: 28px 0 32px; min-height: 64px; }
+  .now .muted { max-width: 680px; }
+  .overall { font: 700 clamp(1.25rem, 1.1rem + .7vw, 1.6rem)/1.25 var(--f-head); letter-spacing: -.02em; margin-bottom: 4px; }
+  /* The mark is the speech bubble of the logo in the colour of the state; the sign inside tells the states apart without colour. */
+  .mark { flex: none; }
+  .mark svg { display: none; width: 100%; height: 100%; }
+  .now .mark { width: 60px; height: 60px; }
+  .state .mark { width: 24px; height: 24px; }
+  .b { fill: var(--c); }
+  .g { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  [data-state='unknown'] > .now .mark, li[data-state='unknown'] .state { display: none; }
+  [data-state='operational'] { --c: #0E8F6E; --t: var(--mint-ink); }
+  [data-state='degraded'] { --c: #B26A00; --t: #8F5400; }
+  [data-state='partial_outage'] { --c: #B8470F; --t: #A53E0B; }
+  [data-state='major_outage'] { --c: #D12F3A; --t: #B3202C; }
+  [data-state='maintenance'] { --c: var(--indigo); --t: var(--indigo); }
+  [data-state='operational'] > .now .operational, [data-state='degraded'] > .now .degraded, [data-state='partial_outage'] > .now .partial_outage, [data-state='major_outage'] > .now .major_outage, [data-state='maintenance'] > .now .maintenance,
+  li[data-state='operational'] .operational, li[data-state='degraded'] .degraded, li[data-state='partial_outage'] .partial_outage, li[data-state='major_outage'] .major_outage, li[data-state='maintenance'] .maintenance { display: block; }
+  .services { list-style: none; border-bottom: 1px solid var(--line); }
+  .services li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 7fr) 200px; gap: 6px 28px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
+  .covers { color: var(--muted); }
+  .state { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--t); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px var(--col-gap); align-items: start; }
+  h2 + .cols { margin-top: 32px; }
+  .cols h2 { margin-bottom: 18px; }
+  .cols p { margin-top: 14px; color: var(--ink-2); }
+  .addr { font-weight: 600; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .services li { grid-template-columns: minmax(0, 1fr) auto; }
+    .covers { grid-column: 1 / -1; grid-row: 2; }
+    .state { grid-column: 2; grid-row: 1; }
+  }
+</style>

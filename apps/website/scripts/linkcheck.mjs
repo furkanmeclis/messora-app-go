@@ -160,6 +160,12 @@ export async function checkDist(dist) {
       if (back !== sig) err(`${path}: hreflang set differs on ${p} (not reciprocal)\n      here:  ${sig}\n      there: ${back}`);
     }
   }
+  // People search for "Messora status": its page is indexed in every language, the 404 page in none.
+  for (const pre of ['', '/en', '/de', '/fr', '/it', '/es']) {
+    const robots = (p) => /<meta name="robots" content="noindex/.test(pages.get(p)?.html ?? '');
+    if (!pages.has(`${pre}/status`) || robots(`${pre}/status`)) err(`${pre}/status: must exist and be indexable`);
+    if (pages.has(`${pre}/404`) && !robots(`${pre}/404`)) err(`${pre}/404: must be noindex`);
+  }
   const indexable = new Set([...pages].filter(([p, { html }]) => !/\/404$/.test(p) && !/<meta name="robots" content="noindex/.test(html) && selfCanonical(html, p) !== false).map(([p]) => p));
   // sitemaps
   const listed = new Set();

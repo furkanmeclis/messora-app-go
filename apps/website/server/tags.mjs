@@ -23,6 +23,9 @@ const GA4 = ['https://*.google-analytics.com', 'https://*.google.com'];
 const GA4_ADS = ['https://*.google.com.tr', 'https://*.g.doubleclick.net', 'https://pagead2.googlesyndication.com'];
 const ADS = ['https://www.googleadservices.com', 'https://*.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com', 'https://www.google.com.tr'];
 
+// The live status page: /status reads its public /status.json.
+export const STATUS_ORIGIN = 'https://status.messora.tech';
+
 export function csp(cfg, media) {
   const any = cfg.gtag || cfg.gtm || cfg.ads;
   const hosts = [...new Set([...(any ? GTM : []), ...(cfg.gtag ? [...GA4, ...GA4_ADS] : []), ...(cfg.ads ? ADS : [])])];
@@ -34,7 +37,7 @@ export function csp(cfg, media) {
     src('img-src', "'self'", 'data:', media, ...badgeHosts(), ...hosts),
     src('media-src', "'self'", media),
     "font-src 'self'",
-    src('connect-src', "'self'", ...hosts, ...(cfg.ads ? ['https://ad.doubleclick.net'] : [])),
+    src('connect-src', "'self'", STATUS_ORIGIN, ...hosts, ...(cfg.ads ? ['https://ad.doubleclick.net'] : [])),
     src('frame-src', ...(any ? GTM : ["'none'"])),
     "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'", 'upgrade-insecure-requests',
   ].join('; ');
