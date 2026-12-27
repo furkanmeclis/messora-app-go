@@ -183,18 +183,20 @@ value the API answers in the same header. The browser never sees the header.
 
 | Value | Where | Used for |
 |---|---|---|
-| `TENANT_BASE_DOMAIN` | API, panel, website | the RP ID |
+| `TENANT_BASE_DOMAIN` | API, panel | the RP ID |
 | `MOBILE_APPLE_APP_IDS` | API, panel, website | `<Team ID>.<bundle ID>`, comma separated |
 | `MOBILE_ANDROID_PACKAGE` | API, panel, website | default `tech.messora.app` |
 | `MOBILE_ANDROID_CERT_SHA256` | API, panel, website | SHA-256 fingerprints of the signing certificates, comma separated (Play's app signing key; also the upload key when builds are installed directly) |
 | Admin panel → Sign-in methods | | e-mail code (off), allow older app versions (on), passkeys in the app (off) |
 
-With `docker-compose.yml` the values are written once in `.env`.
+With `docker-compose.yml` the values are written once in `.env`. The website is
+deployed on its own (`apps/website/docker-compose.yml`): enter the three
+`MOBILE_…` values there too.
 
 ## Rollout
 
 1. Deploy server, panel and website. Everything is off: sign-in is as before.
-2. Set the three `MOBILE_…` values, redeploy, and open both files on the base domain.
+2. Set the three `MOBILE_…` values in both deployments, redeploy, and open both files on the base domain.
 3. Admin panel → Platform settings: send a test e-mail and check that it arrives.
 4. Turn on **E-mail code on new devices**. Sign in from a private window, then
    again from the same browser (no code the second time).
