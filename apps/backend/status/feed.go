@@ -1,10 +1,10 @@
 package statuspage
 
 import (
+	"cmp"
 	"encoding/xml"
 	"net/http"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -20,6 +20,7 @@ type atomText struct {
 }
 
 type atomEntry struct {
+	Lang      string   `xml:"xml:lang,attr,omitempty"`
 	ID        string   `xml:"id"`
 	Title     string   `xml:"title"`
 	Updated   string   `xml:"updated"`
@@ -45,11 +46,7 @@ type atomFeed struct {
 func (p *Page) feed(lang, base string) atomFeed {
 	t := textsFor(lang)
 	s := p.Snapshot()
-	page := base + "/"
-	self := base + "/feed.atom"
-	if lang == "en" {
-		page, self = base+"/en", base+"/en/feed.atom"
-	}
+	page, self := base+pathOf(lang), base+feedPath(lang)
 	f := atomFeed{Lang: lang, ID: page, Title: p.cfg.Title + " · " + t.Heading,
 		Links: []atomLink{{Rel: "self", Href: self, Type: "application/atom+xml"}, {Rel: "alternate", Href: page, Type: "text/html"}}}
 	f.Author.Name = p.cfg.Title
@@ -66,15 +63,20 @@ func (p *Page) feed(lang, base string) atomFeed {
 	sort.SliceStable(all, func(i, j int) bool { return all[i].UpdatedAt.After(all[j].UpdatedAt) })
 	updated := s.LastSuccess
 	for _, in := range all {
-		st := t.IncidentStatus[in.Status]
-		if st == "" {
-			st = in.Status
+		// An entry is in one language: the page's own, or the one its
+		// incident is written in, with the state's name in the same.
+		title, et := t.phrase(in.Title), t
+		if title.Lang != "" {
+			et = textsFor(title.Lang)
 		}
+		st := cmp.Or(et.IncidentStatus[in.Status], in.Status)
 		summary := st
 		if len(in.Updates) > 0 {
-			summary += ": " + in.Updates[0].Body.In(lang)
+			if body := et.phrase(in.Updates[0].Body); body.Text != "" {
+				summary += ": " + body.Text
+			}
 		}
-		e := atomEntry{ID: "urn:uuid:" + in.ID, Title: "[" + st + "] " + in.Title.In(lang), Updated: in.UpdatedAt.UTC().Format(time.RFC3339),
+		e := atomEntry{Lang: title.Lang, ID: "urn:uuid:" + in.ID, Title: "[" + st + "] " + title.Text, Updated: in.UpdatedAt.UTC().Format(time.RFC3339),
 			Published: in.StartsAt.UTC().Format(time.RFC3339), Link: atomLink{Rel: "alternate", Href: page},
 			Summary: atomText{Type: "text", Body: summary}}
 		f.Entries = append(f.Entries, e)
@@ -90,19 +92,7 @@ func (p *Page) feed(lang, base string) atomFeed {
 }
 
 func (p *Page) serveFeed(w http.ResponseWriter, r *http.Request, lang string) {
-	scheme := "https"
-	if r.TLS == nil && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "http") {
-		scheme = "http"
-	}
-	host := r.Host
-	if host == "" {
-		host = "localhost"
-	}
-	base := scheme + "://" + host
-	if p.cfg.PublicURL != "" {
-		base = p.cfg.PublicURL
-	}
-	out, err := xml.MarshalIndent(p.feed(lang, base), "", "  ")
+	out, err := xml.MarshalIndent(p.feed(lang, p.baseURL(r)), "", "  ")
 	if err != nil {
 		http.Error(w, "feed unavailable", http.StatusInternalServerError)
 		return

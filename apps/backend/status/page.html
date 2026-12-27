@@ -3,101 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="60">
+<meta http-equiv="refresh" content="{{.Refresh}}">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="{{.Title}} · {{.T.Heading}}">
-<title>{{.Title}} · {{.T.Heading}}</title>
-<link rel="alternate" hreflang="tr" href="/">
-<link rel="alternate" hreflang="en" href="/en">
-<link rel="alternate" type="application/atom+xml" title="{{.Title}} · {{.T.Feed}}" href="{{.FeedHref}}">
-<style>
-:root{--bg:#F4F6FB;--card:#fff;--text:#0B1220;--muted:#5B6479;--border:#E2E6F0;--indigo:#3B4CCA;--mint:#2DD4A7;
---ok:#2DD4A7;--deg:#F5B841;--part:#F08A3E;--major:#E5484D;--maint:#3B4CCA;--none:#D5DAE5}
-@media (prefers-color-scheme:dark){:root{--bg:#0B1220;--card:#141C2F;--text:#F4F6FB;--muted:#A9B2C6;--border:#25304A;--indigo:#7C8CFF;--none:#2C3650;--maint:#7C8CFF}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
-a{color:var(--indigo)}
-.wrap{max-width:860px;margin:0 auto;padding:24px 16px 48px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:700;font-size:20px}
-.brand svg{width:36px;height:36px}
-.brand small{font-weight:500;color:var(--muted);font-size:14px}
-.lang{font-size:14px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px}
-.banner{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:650;color:#fff;border:0}
-.banner.operational{background:#1F9E7C}.banner.degraded{background:#B7791F}.banner.partial_outage{background:#C2571A}
-.banner.major_outage{background:#C5303A}.banner.maintenance{background:#3B4CCA}.banner.checking{background:#5B6479}
-.dot{width:12px;height:12px;border-radius:50%;background:#fff;flex:none}
-.note{background:var(--card);border:1px dashed var(--border);border-radius:10px;padding:10px 14px;color:var(--muted);margin-bottom:20px}
-.banner h1{font:inherit;margin:0}
-h2{font-size:16px;margin:0 0 12px}
-.comp{padding:14px 0;border-top:1px solid var(--border)}.comp:first-of-type{border-top:0;padding-top:0}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.name{font-weight:600}
-.state{font-size:14px;font-weight:600}
-.state.operational{color:#1F9E7C}.state.degraded{color:#B7791F}.state.partial_outage{color:#C2571A}.state.major_outage{color:#C5303A}.state.maintenance{color:var(--maint)}
-@media (prefers-color-scheme:dark){.state.operational{color:var(--mint)}}
-.bars{display:flex;gap:2px;height:30px;margin:8px 0 4px}
-.bar{flex:1;min-width:2px;border-radius:2px;background:var(--none)}
-.bar.operational{background:var(--ok)}.bar.degraded{background:var(--deg)}.bar.partial_outage{background:var(--part)}
-.bar.major_outage{background:var(--major)}.bar.maintenance{background:var(--maint)}
-.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
-.inc{border-left:4px solid var(--deg);padding:4px 0 4px 14px;margin-bottom:16px}
-.inc.major_outage{border-color:var(--major)}.inc.partial_outage{border-color:var(--part)}.inc.maintenance{border-color:var(--maint)}
-.inc h3{font-size:15px;margin:0 0 4px}
-.meta{color:var(--muted);font-size:13px}
-.upd{margin:8px 0 0}.upd b{font-weight:600}
-.day{margin-bottom:14px}.day h3{font-size:14px;margin:0 0 6px;color:var(--muted)}
-footer{color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
-@media (max-width:520px){.bars{height:24px;gap:1px}.banner{font-size:17px}}
-</style>
+<meta name="theme-color" content="#0B1220">
+<title>{{.T.SearchTitle}} | {{.Title}}</title>
+<meta name="description" content="{{.T.Description}}">
+<link rel="canonical" href="{{.Canonical}}">
+{{range .Alternates}}<link rel="alternate" hreflang="{{.Lang}}" href="{{.Href}}">
+{{end}}<link rel="alternate" type="application/atom+xml" title="{{.Title}}, {{.T.Feed}}" href="{{.FeedHref}}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{.Title}}">
+<meta property="og:title" content="{{.T.SearchTitle}} | {{.Title}}">
+<meta property="og:description" content="{{.T.Description}}">
+<meta property="og:url" content="{{.Canonical}}">
+<meta property="og:locale" content="{{.T.OGLocale}}">
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{{end}}<link rel="preload" href="/fonts/jakarta-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{css}}</style>
 </head>
 <body>
+<a class="skip" href="#main">{{.T.Skip}}</a>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="bubble" viewBox="0 0 64 64"><path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z"/></symbol>
+<symbol id="s-operational" viewBox="0 0 64 64"><path d="m20 28.5 8.5 8.5L45 20"/></symbol>
+<symbol id="s-degraded" viewBox="0 0 64 64"><path d="M32 15v14l9 6"/></symbol>
+<symbol id="s-partial_outage" viewBox="0 0 64 64"><path d="M32 15v15M32 40v.1"/></symbol>
+<symbol id="s-major_outage" viewBox="0 0 64 64"><path d="m22 18 20 20M42 18 22 38"/></symbol>
+<symbol id="s-maintenance" viewBox="0 0 64 64"><path d="M25 18v20M39 18v20"/></symbol>
+<symbol id="s-checking" viewBox="0 0 64 64"><path d="M20 28v.1M32 28v.1M44 28v.1"/></symbol>
+</svg>
+
+<header class="top">
 <div class="wrap">
-<header>
-  <a class="brand" href="{{.Self}}">
-    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="#3B4CCA"/><path d="M19 39V24a5 5 0 0 1 10 0v15M29 24a5 5 0 0 1 10 0v15M39 24a5 5 0 0 1 6-4.9" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#2DD4A7"/></svg>
-    <span>{{lower .Title}} <small>{{.T.Heading}}</small></span>
-  </a>
-  <a class="lang" href="{{.OtherHref}}" hreflang="{{if eq .Lang "tr"}}en{{else}}tr{{end}}">{{.OtherLang}}</a>
+  <div class="bar-top">
+    <a class="brand" href="{{.Self}}"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="#5B6BF0"/><path d="M19 39V24a5 5 0 0 1 10 0v15M29 24a5 5 0 0 1 10 0v15M39 24a5 5 0 0 1 6-4.9" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#2DD4A7"/></svg><span class="word">{{.Title}}</span> <span class="what">{{.T.Heading}}</span></a>
+    <nav class="langs" aria-label="{{.T.Language}}">
+      <details data-testid="languages">
+        <summary>{{.T.Name}}</summary>
+        <ul>{{range .Langs}}<li><a href="{{.Href}}" hreflang="{{.Lang}}" lang="{{.Lang}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}}</a></li>{{end}}</ul>
+      </details>
+    </nav>
+  </div>
+  <div class="now {{.Overall}}" data-testid="overall" data-status="{{.Overall}}">
+    {{template "mark" .Overall}}
+    <div>
+      <h1>{{.OverallText}}</h1>
+      {{if .Affected}}<p>{{.T.Affected}}{{.T.Colon}}{{.Affected}}</p>{{end}}
+      {{if .Note}}<p{{if .Stale}} data-testid="stale"{{end}}>{{.Note}}</p>{{end}}
+      {{if .Checked.Text}}<p class="when">{{.CheckedLabel}}{{.T.Colon}}<time datetime="{{.Checked.ISO}}">{{.Checked.Text}}</time></p>{{end}}
+    </div>
+  </div>
+</div>
 </header>
 
-<main>
-<div class="card banner {{.Overall}}" data-testid="overall" data-status="{{.Overall}}"><span class="dot"></span><h1>{{.OverallText}}</h1></div>
-{{if .Stale}}<p class="note" data-testid="stale">{{.T.StaleNote}}</p>{{end}}
+<main id="main" class="wrap">
+{{$t := .T}}
+{{if .Active}}<section aria-labelledby="active"><h2 id="active">{{.T.ActiveIncidents}}</h2>
+{{range .Active}}{{template "incident" (args . $t "h3")}}{{end}}</section>{{end}}
 
-{{if .Active}}<section class="card" aria-labelledby="active"><h2 id="active">{{.T.ActiveIncidents}}</h2>
-{{range .Active}}{{template "incident" .}}{{end}}</section>{{end}}
-{{if .Maintenances}}<section class="card" aria-labelledby="maint"><h2 id="maint">{{.T.Maintenance}}</h2>
-{{range .Maintenances}}{{template "incident" .}}{{end}}</section>{{end}}
+{{if .Maintenances}}<section aria-labelledby="maint"><h2 id="maint">{{.T.Maintenance}}</h2>
+{{range .Maintenances}}{{template "incident" (args . $t "h3")}}{{end}}</section>{{end}}
 
 {{if .Loaded}}
-<section class="card" aria-labelledby="components"><h2 id="components">{{.T.Components}}</h2>
-{{$t := .T}}{{range .Components}}
-<div class="comp" data-testid="component" data-key="{{.Key}}" data-status="{{.Status}}">
-  <div class="row"><span class="name">{{.Name}}</span><span class="state {{.Status}}">{{.StatusText}}</span></div>
-  <div class="bars" role="img" aria-label="{{.Summary}}">{{range .Bars}}<span class="bar {{.Status}}" title="{{.Title}}"></span>{{end}}</div>
-  <div class="axis"><span>{{$t.DaysAgo}}</span>{{if .Uptime}}<span>{{.Uptime}}</span>{{end}}<span>{{$t.Today}}</span></div>
-</div>
-{{end}}
+<section aria-labelledby="components">
+  <div class="head"><h2 id="components">{{.T.Components}}</h2>{{if .MeasuredSince}}<p>{{.T.MeasuredSince}}{{.T.Colon}}{{.MeasuredSince}}</p>{{end}}</div>
+  <ul class="comps">
+  {{range .Components}}<li class="comp {{.Status}}" data-testid="component" data-key="{{.Key}}" data-status="{{.Status}}">
+    {{template "mark" .Status}}
+    <div class="id"><h3{{template "lang" .Name}}>{{.Name.Text}}</h3><p class="state">{{.StatusText}}</p></div>
+    <div class="bars" role="img" aria-label="{{.Summary}}">{{range .Bars}}<span class="bar {{.Status}}" title="{{.Title}}"></span>{{end}}</div>
+    <p class="up">{{if .Uptime}}<b>{{.Uptime}}</b> <span>{{$t.UptimeLabel}}</span>{{end}}</p>
+    {{if .Notable}}<details class="days"><summary>{{$t.NotableDays}} ({{len .Notable}})</summary><ul>{{range .Notable}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
+  </li>
+  {{end}}</ul>
+  <div class="axis" aria-hidden="true"><div>{{if ge .Axis.Before 20}}<span style="flex-grow:{{.Axis.Before}}">{{.T.DaysAgo}}</span>{{end}}<span style="flex-grow:{{.Axis.Since}}">{{if lt .Axis.Before 20}}{{.T.DaysAgo}}{{end}}<span class="start">{{.Axis.Start}}</span></span><span class="today">{{.T.Today}}</span></div></div>
+  <ul class="legend">{{range .Legend}}<li><i class="bar {{.Status}}"></i>{{.Title}}</li>{{end}}</ul>
 </section>
 
-<section class="card" aria-labelledby="past"><h2 id="past">{{.T.Past}}</h2>
-{{if .Past}}{{range .Past}}<div class="day"><h3>{{.Date}}</h3>{{range .Incidents}}{{template "incident" .}}{{end}}</div>{{end}}
-{{else}}<p class="meta">{{.T.NoPast}}</p>{{end}}
+<section aria-labelledby="past"><h2 id="past">{{.T.Past}}</h2>
+{{if .Past}}{{range .Past}}<div class="day"><h3>{{.Date}}</h3><div>{{range .Incidents}}{{template "incident" (args . $t "h4")}}{{end}}</div></div>{{end}}
+{{else}}<p class="none">{{if .HasHistory}}{{.T.NoPast}}{{else}}{{.T.NoHistory}}{{end}}</p>{{end}}
+{{if .Foreign}}<p class="none">{{.T.OtherLanguage}}</p>{{end}}
 </section>
 {{end}}
+
+<div class="more">
+  <section aria-labelledby="follow"><h2 id="follow">{{.T.Follow}}</h2><p>{{.T.FollowText}}</p><p><a href="{{.FeedHref}}">{{.T.Feed}}</a></p></section>
+  <section aria-labelledby="help"><h2 id="help">{{.T.Help}}</h2><p>{{.T.HelpText}}</p>{{if or .AppURL .ContactURL}}<p>{{if .AppURL}}<a href="{{.AppURL}}">{{.T.Panel}}</a>{{end}}{{if .ContactURL}}<a href="{{.ContactURL}}">{{.T.Contact}}</a>{{end}}</p>{{end}}</section>
+</div>
 </main>
 
-<footer>
-  <span>{{if .Updated}}{{.T.Updated}}: {{.Updated}}{{end}}</span>
-  <span>{{if .AppURL}}<a href="{{.AppURL}}">{{.T.Panel}}</a> · {{end}}{{if .SiteURL}}<a href="{{.SiteURL}}">{{.T.Website}}</a> · {{end}}<a href="{{.FeedHref}}">{{.T.Feed}}</a> · © {{.Year}} {{.Title}}</span>
+<footer class="wrap">
+  <p>{{.T.Zone}}</p>
+  <p>{{if .AboutURL}}<a href="{{.AboutURL}}">{{.T.About}}</a>{{end}}<span>© {{.Year}} {{.Title}}</span></p>
 </footer>
-</div>
 </body>
 </html>
-{{define "incident"}}<article class="inc {{.Impact}}" data-testid="incident">
-  <h3>{{.Title}}</h3>
-  <div class="meta">{{.Status}} · {{.ImpactText}} · {{.When}}{{if .Components}} · {{.Components}}{{end}}</div>
-  {{range .Updates}}<p class="upd"><b>{{.Status}}</b> — {{.Body}} <span class="meta">{{.At}}</span></p>{{end}}
+{{define "lang"}}{{if .Lang}} lang="{{.Lang}}"{{end}}{{end}}
+{{define "mark"}}<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use class="b" href="#bubble"/><use class="g" href="#s-{{.}}"/></svg>{{end}}
+{{define "incident"}}{{$i := index . 0}}{{$t := index . 1}}<article class="inc {{$i.Impact}}{{if not $i.Open}} over{{end}}" data-testid="incident">
+  <header>{{template "mark" $i.Impact}}<div>{{if eq (index . 2) "h3"}}<h3{{template "lang" $i.Title}}>{{$i.Title.Text}}</h3>{{else}}<h4{{template "lang" $i.Title}}>{{$i.Title.Text}}</h4>{{end}}
+  <p><b>{{$i.Status}}</b>{{if $i.ImpactText}}, {{$i.ImpactText}}{{end}}</p>
+  <p>{{$i.When}}</p>{{if $i.Components}}<p>{{$t.Affected}}{{$t.Colon}}{{$i.Components}}</p>{{end}}</div></header>
+  {{if $i.Updates}}{{if $i.Open}}{{template "updates" $i.Updates}}{{else}}<details><summary>{{$t.AllUpdates}} ({{len $i.Updates}})</summary>{{template "updates" $i.Updates}}</details>{{end}}{{end}}
 </article>{{end}}
+{{define "updates"}}<ol class="line">{{range .}}<li><time datetime="{{.At.ISO}}">{{.At.Text}}</time><div><b>{{.Status}}</b><p{{template "lang" .Body}}>{{.Body.Text}}</p></div></li>{{end}}</ol>{{end}}

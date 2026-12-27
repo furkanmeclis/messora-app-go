@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -151,7 +153,7 @@ func TestOperationalPageTRAndEN(t *testing.T) {
 	if n := strings.Count(body, `<span class="bar `); n != 6*Bars {
 		t.Fatalf("bars = %d", n)
 	}
-	if !strings.Contains(body, "Webhook&#39;lar (Meta)") || !strings.Contains(body, "%99,95") || !strings.Contains(body, "Son 90 günde olay yok.") {
+	if !strings.Contains(body, "Webhook&#39;lar (Meta)") || !strings.Contains(body, "%99,95") || !strings.Contains(body, "Son 90 günde yayımlanan bir olay yok.") {
 		t.Fatalf("TR content missing: %s", body)
 	}
 	if !strings.Contains(body, `bar partial_outage`) {
@@ -277,6 +279,12 @@ func TestStaleAPIMarksAppAndAPIDown(t *testing.T) {
 	if res.StatusCode != 200 || !strings.Contains(body, "güncellenemiyor") || !strings.Contains(body, "Büyük çaplı kesinti") {
 		t.Fatalf("stale page %d: %s", res.StatusCode, body)
 	}
+	// The JSON says the same as the page.
+	_, raw := get(t, web.URL+"/status.json")
+	var js Status
+	if err := json.Unmarshal([]byte(raw), &js); err != nil || js.Status != "major_outage" || js.Components[0].Status != "major_outage" || js.Components[5].Status != "operational" {
+		t.Fatalf("stale status.json: %v %s", err, raw)
+	}
 	// Recovery: the next good refresh clears it.
 	api.mu.Lock()
 	api.down = false
@@ -292,7 +300,11 @@ func TestNoDataNeverFails(t *testing.T) {
 	api := &fakeAPI{down: true}
 	p, web := newPage(t, api, c)
 	p.Refresh(context.Background())
-	for _, path := range []string{"/", "/en", "/feed.atom", "/en/feed.atom", "/healthz"} {
+	paths := []string{"/healthz"}
+	for _, l := range Langs {
+		paths = append(paths, pathOf(l), feedPath(l))
+	}
+	for _, path := range paths {
 		res, body := get(t, web.URL+path)
 		if res.StatusCode != 200 {
 			t.Errorf("%s: %d %s", path, res.StatusCode, body)
@@ -301,6 +313,11 @@ func TestNoDataNeverFails(t *testing.T) {
 	_, body := get(t, web.URL+"/")
 	if !strings.Contains(body, "kontrol ediliyor") {
 		t.Errorf("checking page: %s", body)
+	}
+	// Without an answer for a while the page stops promising one.
+	c.add(3 * time.Minute)
+	if _, body = get(t, web.URL+"/en"); !strings.Contains(body, "The status cannot be read") || !strings.Contains(body, `data-status="checking"`) {
+		t.Errorf("unavailable page: %s", body)
 	}
 	if res, _ := get(t, web.URL+"/status.json"); res.StatusCode != http.StatusServiceUnavailable {
 		t.Errorf("status.json without data: %d", res.StatusCode)
@@ -348,5 +365,184 @@ func TestConfigFromEnv(t *testing.T) {
 	c := ConfigFromEnv().withDefaults()
 	if c.Addr != ":9999" || c.APIURL != "http://api:8080" || c.StaleAfter != 2*time.Minute || c.Title != "Messora" {
 		t.Fatalf("%+v", c)
+	}
+}
+
+// Every language has every text, and nothing of another language.
+func TestTextsAreComplete(t *testing.T) {
+	en := reflect.ValueOf(textsFor("en"))
+	for _, l := range Langs {
+		tx := textsFor(l)
+		v := reflect.ValueOf(tx)
+		for i := range v.NumField() {
+			f := v.Type().Field(i)
+			switch f.Type.Kind() {
+			case reflect.String:
+				if v.Field(i).String() == "" && f.Name != "OtherLanguage" {
+					t.Errorf("%s: %s is empty", l, f.Name)
+				}
+			case reflect.Map:
+				if f.Name == "names" {
+					continue
+				}
+				for _, k := range en.Field(i).MapKeys() {
+					if e := v.Field(i).MapIndex(k); !e.IsValid() || e.String() == "" {
+						t.Errorf("%s: %s[%s] is missing", l, f.Name, k)
+					}
+				}
+			}
+		}
+		if len(tx.months) != 12 {
+			t.Errorf("%s: %d months", l, len(tx.months))
+		}
+		if n := len([]rune(tx.Description)); n < 70 || n > 160 {
+			t.Errorf("%s: description of %d characters", l, n)
+		}
+		if l == "tr" || l == "en" {
+			continue // named by the API
+		}
+		if tx.OtherLanguage == "" {
+			t.Errorf("%s: OtherLanguage is empty", l)
+		}
+		for _, c := range components(nil) {
+			if tx.names[c.Key] == "" {
+				t.Errorf("%s: no name for %s", l, c.Key)
+			}
+		}
+	}
+}
+
+func TestLocalFormats(t *testing.T) {
+	d := time.Date(2026, 12, 1, 9, 5, 0, 0, time.UTC)
+	end := d.Add(2 * time.Hour)
+	for l, want := range map[string][2]string{
+		"tr": {"1 Aralık 2026", "%99,95"}, "en": {"1 December 2026", "99.95%"}, "de": {"1. Dezember 2026", "99,95\u00a0%"},
+		"fr": {"1er décembre 2026", "99,95\u202f%"}, "it": {"1 dicembre 2026", "99,95%"}, "es": {"1 de diciembre de 2026", "99,95\u00a0%"},
+	} {
+		tx := textsFor(l)
+		if got := tx.formatDate(d); got != want[0] {
+			t.Errorf("%s date %q", l, got)
+		}
+		if got := tx.percent(99.95); got != want[1] {
+			t.Errorf("%s percent %q", l, got)
+		}
+	}
+	en := textsFor("en")
+	if got := en.percent(99.996); got != "99.99%" {
+		t.Errorf("rounded up: %s", got)
+	}
+	if got := en.percent(100); got != "100%" {
+		t.Errorf("full: %s", got)
+	}
+	if got := en.formatRange(d, &end); got != "1 December 2026, 12:05–14:05\u00a0(UTC+3)" {
+		t.Errorf("range %q", got)
+	}
+}
+
+// The languages without incident texts of their own show the English ones,
+// marked as English; the services have names in every language.
+func TestOtherLanguages(t *testing.T) {
+	c := &clock{t: now0}
+	st := operational()
+	st.Components = append(st.Components, Component{Key: "new", Name: Localized{TR: "Yeni", EN: "New thing"}, Status: "degraded"})
+	st.Status = "degraded"
+	st.Incidents = []Incident{{ID: "019a0000-0000-7000-8000-000000000001", Kind: "incident", Status: "identified", Impact: "degraded",
+		Title: Localized{TR: "Gecikme", EN: "Delays"}, Components: []string{"email"}, StartsAt: now0, UpdatedAt: now0,
+		Updates: []IncidentUpdate{{Status: "identified", Body: Localized{TR: "Neden bulundu", EN: "Cause found"}, CreatedAt: now0}}}}
+	p, web := newPage(t, &fakeAPI{status: st, history: history(29)}, c)
+	p.Refresh(context.Background())
+	_, de := get(t, web.URL+"/de")
+	for _, want := range []string{`<html lang="de">`, "Echtzeit-Updates", `<h3 lang="en">New thing</h3>`, `<h3 lang="en">Delays</h3>`, `<p lang="en">Cause found</p>`,
+		"Ursache gefunden", "Messbeginn: 31. Oktober 2026", "https://messora.tech/de/contact", "https://messora.tech/de/status", "https://app.messora.tech/login?lang=de"} {
+		if !strings.Contains(de, want) {
+			t.Errorf("de: missing %q", want)
+		}
+	}
+	if strings.Contains(de, "Gecikme") {
+		t.Error("de shows the Turkish text")
+	}
+	if _, tr := get(t, web.URL+"/"); !strings.Contains(tr, "<h3>Gecikme</h3>") {
+		t.Error("tr marks its own language")
+	}
+	_, feed := get(t, web.URL+"/de/feed.atom")
+	if !strings.Contains(feed, `<entry xml:lang="en">`) || !strings.Contains(feed, "[Identified] Delays") || !strings.Contains(feed, "Systemstatus") {
+		t.Errorf("de feed: %s", feed)
+	}
+}
+
+func TestSearchEngines(t *testing.T) {
+	c := &clock{t: now0}
+	p, web := newPage(t, &fakeAPI{status: operational(), history: history(90)}, c)
+	p.cfg.PublicURL = "https://status.example.com"
+	p.Refresh(context.Background())
+	seen := map[string]string{}
+	for _, l := range Langs {
+		res, body := get(t, web.URL+pathOf(l))
+		if res.Header.Get("Content-Language") != l {
+			t.Errorf("%s: Content-Language %q", l, res.Header.Get("Content-Language"))
+		}
+		tx := textsFor(l)
+		want := []string{`<link rel="canonical" href="https://status.example.com` + pathOf(l) + `">`, `hreflang="x-default" href="https://status.example.com/"`,
+			`<meta property="og:locale" content="` + tx.OGLocale + `">`, `<meta name="description"`, `href="` + feedPath(l) + `"`}
+		for _, o := range Langs {
+			want = append(want, `<link rel="alternate" hreflang="`+o+`" href="https://status.example.com`+pathOf(o)+`">`, textsFor(o).Name+"</a>")
+		}
+		for _, w := range want {
+			if !strings.Contains(body, w) {
+				t.Errorf("%s: missing %s", l, w)
+			}
+		}
+		if strings.Contains(body, "noindex") {
+			t.Errorf("%s: noindex", l)
+		}
+		if o := seen[tx.SearchTitle]; o != "" {
+			t.Errorf("%s and %s share a title", l, o)
+		}
+		seen[tx.SearchTitle] = l
+	}
+	res, robots := get(t, web.URL+"/robots.txt")
+	if res.StatusCode != 200 || !strings.Contains(robots, "Sitemap: https://status.example.com/sitemap.xml") || strings.Contains(robots, "Disallow") {
+		t.Errorf("robots.txt %d %s", res.StatusCode, robots)
+	}
+	_, raw := get(t, web.URL+"/sitemap.xml")
+	var m struct {
+		URLs []struct {
+			Loc   string `xml:"loc"`
+			Links []struct {
+				Lang string `xml:"hreflang,attr"`
+			} `xml:"http://www.w3.org/1999/xhtml link"`
+		} `xml:"url"`
+	}
+	if err := xml.Unmarshal([]byte(raw), &m); err != nil || len(m.URLs) != 6 || m.URLs[2].Loc != "https://status.example.com/de" || len(m.URLs[2].Links) != 7 {
+		t.Errorf("sitemap: %v %s", err, raw)
+	}
+}
+
+func TestAssets(t *testing.T) {
+	_, web := newPage(t, &fakeAPI{down: true}, &clock{t: now0})
+	res, page := get(t, web.URL+"/")
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "font-src 'self'") || strings.Contains(csp, "script-src") {
+		t.Errorf("CSP %q", csp)
+	}
+	if strings.Contains(page, "<script") {
+		t.Error("the page has a script")
+	}
+	files := regexp.MustCompile(`/fonts/[a-z0-9-]+\.woff2`).FindAllString(page, -1)
+	if len(files) < 6 {
+		t.Fatalf("fonts: %v", files)
+	}
+	for _, f := range files {
+		if res, body := get(t, web.URL+f); res.StatusCode != 200 || res.Header.Get("Content-Type") != "font/woff2" || !strings.HasPrefix(body, "wOF2") {
+			t.Errorf("%s: %d %s", f, res.StatusCode, res.Header.Get("Content-Type"))
+		}
+	}
+	if res, _ := get(t, web.URL+"/favicon.svg"); res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/svg+xml" {
+		t.Errorf("favicon: %d", res.StatusCode)
+	}
+	if res, _ := get(t, web.URL+"/fonts/nope.woff2"); res.StatusCode != 404 {
+		t.Errorf("unknown font: %d", res.StatusCode)
+	}
+	if res, _ := get(t, web.URL+"/de/"); res.StatusCode != 200 { // follows the redirect
+		t.Errorf("/de/: %d", res.StatusCode)
 	}
 }

@@ -308,22 +308,39 @@ sürüm, hata mesajı, IP veya kuyruk adı hiçbir zaman sayfaya ulaşmaz.
 
 | Adres | İçerik |
 |---|---|
-| `/` (TR), `/en` (EN) | genel durum, süren olaylar ve planlı bakımlar, altı bileşen (Panel, API, Webhook'lar (Meta), Gerçek zamanlı, E-posta, Web sitesi) ve 90 günlük erişilebilirlik çubukları, geçmiş olaylar; 60 saniyede bir kendini yeniler, JavaScript gerekmez |
-| `/feed.atom`, `/en/feed.atom` | olay ve bakımların Atom akışı (abonelik için) |
-| `/status.json` | önbellekteki `GET /api/v1/status` (CORS `*`) |
+| `/` (TR), `/en`, `/de`, `/fr`, `/it`, `/es` | genel durum, süren olaylar ve planlı bakımlar, altı hizmet (Panel, API, Webhook'lar (Meta), Anlık güncellemeler, E-posta, Web sitesi) ve son 90 günün çubukları, geçmiş olaylar; JavaScript gerekmez, kendini yeniler (kontrol edilirken 10 saniyede, sorun varken 60 saniyede, her şey çalışırken 5 dakikada bir) |
+| `/feed.atom`, `/<dil>/feed.atom` | olay ve bakımların o dildeki Atom akışı (abonelik için) |
+| `/status.json` | önbellekteki `GET /api/v1/status` (CORS `*`); API'ye ulaşılamadığında sayfayla aynı şeyi söyler. messora.tech/status güncel durumu buradan okur |
+| `/robots.txt`, `/sitemap.xml` | arama motorları için: altı adres, dil karşılıklarıyla |
 | `/healthz` | süreç ayakta mı (container sağlık kontrolü) |
 
 Ortam değişkenleri (hepsi isteğe bağlı): `STATUS_ADDR` (`:8085`),
 `STATUS_API_URL` (`http://messora-api:8080`), `STATUS_APP_URL` (panele
-bağlantı; compose'ta `PUBLIC_APP_URL`), `STATUS_SITE_URL` (web sitesine
-bağlantı), `STATUS_PUBLIC_URL` (akıştaki bağlantıların kökü, ör.
-`https://status.messora.tech`; yoksa isteğin host'u), `STATUS_TITLE`.
+bağlantı; compose'ta `PUBLIC_APP_URL`), `STATUS_SITE_URL` (web sitesi, ör.
+`https://messora.tech`; sayfa buradaki `/status` ve `/contact` sayfalarına
+ziyaretçinin dilinde bağlantı verir ve paylaşım görselini buradan alır; boşsa
+ikisi de görünmez), `STATUS_PUBLIC_URL` (canonical, hreflang, site haritası ve
+akış bağlantılarının kökü, ör. `https://status.messora.tech`; yoksa isteğin
+host'u), `STATUS_TITLE`.
+
+**Diller:** sayfanın kendi metinleri `apps/backend/status/texts.go` içinde altı
+dildedir; tarih ve yüzdeler dilin biçimindedir, saatler Türkiye saatidir.
+Olay ve bakım metinleri yalnızca Türkçe ve İngilizce yazılır: diğer dillerde
+İngilizcesi, doğru `lang` işaretiyle gösterilir. Ölçülmemiş günler çubuk
+değil, taban çizgisinde bir noktadır ve yüzdeye katılmaz; yüzdeler yukarı
+yuvarlanmaz.
+
+**Arama:** `status.messora.tech` canlı araçtır, `messora.tech/status` ise
+"Messora sistem durumu" aramasının sayfasıdır (hizmetlerin kapsamı,
+duyuruların nasıl yapıldığı, destek). İçerikleri farklı olduğu için her adres
+kendi kendisinin canonical'ıdır; ikisi birbirine aynı dilde bağlantı verir.
 
 **API erişilemezse:** sayfa 5xx vermez. Son bilinen durum "durum bilgisi
 şu anda güncellenemiyor" notuyla gösterilir; 2 dakikadan uzun süre hiç
 yenilenemezse Panel ve API "Kesinti" (`major_outage`) olarak işaretlenir
-(API'ye ulaşılamaması kesintinin kendisidir). Hiç veri alınamadıysa nötr bir
-"kontrol ediliyor" sayfası gösterilir.
+(API'ye ulaşılamaması kesintinin kendisidir). Başlangıçta nötr bir "kontrol
+ediliyor" sayfası gösterilir; veri 2 dakika içinde de alınamazsa sayfa durumun
+okunamadığını söyler.
 
 **Yayın:** Caddy `status.<alan adı>` host'unu yalnızca `messora-status:8085`'e
 yönlendirir (o host'ta API ve panel yoktur). `status` platform etiketlerindedir

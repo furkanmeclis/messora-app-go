@@ -9,7 +9,7 @@
 import type { StaticKey } from './routes';
 import type { Feature, Solution } from './types';
 
-type Listed = 'guide' | 'legal' | 'help' | 'status'; // front matter, or not indexed
+type Listed = 'guide' | 'legal' | 'help'; // front matter
 export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
   home: '2026-12-24',
   features: '2026-12-24',
@@ -26,6 +26,7 @@ export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
   providers: '2026-12-04',
   dataRequest: '2026-12-04',
   deleteAccount: '2026-12-08',
+  status: '2026-12-27',
 };
 
 export const featureDates: Record<Feature['key'], string> = {
