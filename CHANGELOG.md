@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   the admin panel lists what is due. Each deletion is approved by typing the
   address and is checked again when it runs; invoices, payments and accepted
   contracts stay.
+- **Support tickets update live** (docs/SUPPORT.md "Realtime"): replies and
+  status changes appear in the workspace's tickets, the help menu's badge and
+  the platform's support inbox without a reload; a half-typed reply stays.
 - **A new status page in six languages** (docs/OPERATIONS.md "Durum sayfası"):
   status.messora.tech has a new design, each language has its own address and
   Atom feed, and search engines get canonical, hreflang and a sitemap.

@@ -6125,7 +6125,9 @@ paths:
         or conversations.read_all, `conversation:<id>` needs
         conversations.read_all, or conversations.read when the
         conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need
-        campaigns.read. Any other channel answers 403 CHANNEL_FORBIDDEN.
+        campaigns.read, `support:tickets` (hints that a support ticket of the
+        workspace changed) is every member's. Any other channel answers 403
+        CHANNEL_FORBIDDEN.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -10183,6 +10185,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformMeResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/realtime/connection-token:
+    post:
+      operationId: createPlatformRealtimeConnectionToken
+      tags: [platform]
+      summary: Token for opening the admin panel's Centrifugo connection
+      description: >-
+        A short-lived HS256 JWT for Centrifugo. The platform's own channels
+        are subscribed server-side (`support:tickets`: a support ticket of
+        any company changed; `support.ticket.updated` carries its id only).
+        Their wire names start with `channel_prefix`. No subscription tokens
+        are issued for them.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Connection token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RealtimeTokenResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/me/mfa/totp:

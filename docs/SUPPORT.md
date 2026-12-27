@@ -134,7 +134,31 @@ reply-to; the header still shows the workspace (`identity.NotifySupportCustomer`
 `notify.Send` as `support.reply` (in-app and push by default, linked to
 `/support/<id>`, coalesced per ticket for 10 minutes); its e-mail channel is
 off by default because the branded `support_reply` e-mail above already goes
-out. The help menu's badge refreshes on that notification.
+out.
+
+## Realtime
+
+Open pages follow a ticket without a reload (docs/ARCHITECTURE.md §12): the
+workspace's `/support`, `/support/<id>` and the help menu's badge, and the
+support team's `/tickets` and `/tickets/<id>`. The event is
+`support.ticket.updated` with the ticket's id and nothing else; the page then
+reads the ticket again with its own rights, and a half-typed reply stays.
+
+| Channel | Who | What |
+| --- | --- | --- |
+| `tenant:<id>:support:tickets` | every signed-in member of the workspace (subscription token) | changes of the workspace's own tickets that it can see |
+| `tenant:platform:support:tickets` | platform admins (`POST /platform/realtime/connection-token` subscribes it) | changes of every ticket |
+
+Every writer in `internal/modules/support` calls `announce` in the
+transaction that makes the change (outbox, so nothing is sent before the
+commit): new tickets, replies of both sides, status, priority and category,
+ratings, merges (both tickets), feedback turned into a ticket, inbound e-mail
+and automatic closing. The MCP tools call the same operations. A change the
+company cannot see (an internal note, the assignee, a support access note, a
+failed e-mail) goes to the platform's channel only, and a ticket without a
+company has no company event. The platform role writes these events under its
+own policy (migration 00280). There is no re-sync for this channel: after a
+gap the page reads everything again.
 
 ## Inbound e-mail (Phase 18 P15)
 
@@ -290,7 +314,8 @@ Platform: `GET /platform/support/tickets`, `GET|PATCH /platform/support/tickets/
 `GET|PUT /platform/support/settings`, `GET|POST /platform/support/canned-responses`,
 `PATCH|DELETE /platform/support/canned-responses/{id}`,
 `GET /platform/support/feedback`, `PATCH /platform/support/feedback/{id}`,
-`POST /platform/support/feedback/{id}/ticket`.
+`POST /platform/support/feedback/{id}/ticket`,
+`POST /platform/realtime/connection-token`.
 
 None of these is part of the public API reference (session or platform
 only).
@@ -313,7 +338,11 @@ only).
   audit, isolation from another company, platform scope;
   `TestEveryTableIsTenantScoped` lists `support_canned_responses` as a
   platform table.
+  `TestSupportRealtime`: who is told about which change, per writer, and the
+  tokens of both sides; `TestCentrifugoAcceptsIssuedTokensAndRefusesOthers`
+  has the platform's channel on a real Centrifugo.
 - E2E: `support.spec.ts` (a member opens a ticket with an uploaded
   screenshot, the admin adds a note and replies in the inbox, the member
-  sees the reply but not the note and gets both e-mails, the feedback
+  sees the reply but not the note, without a reload and with their own
+  half-typed text intact, and gets both e-mails, the feedback
   widget's item reaches the board).

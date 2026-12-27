@@ -97,10 +97,12 @@ func (s *Service) emailReply(ctx context.Context, t db.SupportTicket, m db.Suppo
 	if err != nil {
 		s.o.Logger.ErrorContext(ctx, "send support e-mail reply", "ticket", Number(t.Number), "err", logger.SafeErr(err))
 		raw, _ := json.Marshal(map[string]any{"message_id": m.ID, "error": clip(err.Error(), 300)})
-		_ = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
-			_, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: t.ID, AuthorKind: "system",
-				Internal: true, Event: ptr("email_failed"), EventData: raw})
-			return err
+		_ = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q txq) error {
+			if _, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: t.ID, AuthorKind: "system",
+				Internal: true, Event: ptr("email_failed"), EventData: raw}); err != nil {
+				return err
+			}
+			return announce(ctx, q, t.TenantID, t.ID, false)
 		})
 		return
 	}

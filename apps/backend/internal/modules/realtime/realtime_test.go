@@ -93,6 +93,12 @@ func TestAuthorizeMatrix(t *testing.T) {
 		{"api key", apiKey, OpsChannel, false},
 		{"mfa pending", mfaPending, OpsChannel, false},
 		{"owner", owner, "system:ops:x", false},
+		// Every member sees the workspace's support tickets.
+		{"viewer", viewer, SupportChannel, true},
+		{"contacts only", user("contacts.read"), SupportChannel, true},
+		{"api key", apiKey, SupportChannel, false},
+		{"mfa pending", mfaPending, SupportChannel, false},
+		{"owner", owner, "support:other", false},
 		{"api key", apiKey, InboxChannel, false},
 		{"anonymous", nil, InboxChannel, false},
 		{"mfa pending", mfaPending, InboxChannel, false},
@@ -319,7 +325,9 @@ func TestAuthorizeTenantPrefix(t *testing.T) {
 		{TenantChannel(tenantB, ConversationChannel(conv)), false},
 		{TenantChannel(tenantB, NotificationsChannel), false},
 		{TenantChannel(tenantB, OpsChannel), false},
-		{InboxChannel, false}, // no prefix: the old, tenant-less name
+		{TenantChannel(tenantB, SupportChannel), false},
+		{PlatformChannelPrefix + SupportChannel, false}, // the admin panel's
+		{InboxChannel, false},                           // no prefix: the old, tenant-less name
 		{"t:" + tenantA.String() + ":inbox:all", false},
 		{"tenant:" + strings.ToUpper(tenantA.String()) + ":inbox:all", false},
 		{"tenant:" + uuid.Nil.String() + ":inbox:all", false},
@@ -407,5 +415,42 @@ func TestPublisher(t *testing.T) {
 	}
 	if err := pub.Publish(context.Background(), outbox.Event{ID: 44, TenantID: tenantA, Topic: TopicPrefix, Payload: payload}); err == nil {
 		t.Fatal("an event without a channel must fail")
+	}
+}
+
+func TestPlatformChannels(t *testing.T) {
+	iss, _ := NewIssuer(testSecret)
+	admin := &principal.Principal{Kind: principal.KindUser, ID: uuid.Must(uuid.NewV7()), Platform: true}
+	tok, err := iss.PlatformConnection(admin)
+	if err != nil || tok.ChannelPrefix != PlatformChannelPrefix {
+		t.Fatalf("%+v %v", tok, err)
+	}
+	c := verify(t, tok.Token, testSecret)
+	subs, _ := c["subs"].(map[string]any)
+	if c["sub"] != "platform:"+admin.ID.String() || len(subs) != 1 || subs[PlatformChannelPrefix+SupportChannel] == nil {
+		t.Fatalf("claims %v", c)
+	}
+	pending := *admin
+	pending.MFAPending = true
+	for _, p := range []*principal.Principal{nil, owner, &pending, {Kind: principal.KindAPIKey, ID: admin.ID, Platform: true}} {
+		if _, err := iss.PlatformConnection(p); !errors.Is(err, ErrChannelForbidden) {
+			t.Fatalf("%+v got a platform token: %v", p, err)
+		}
+	}
+
+	f := &fakeCentrifugo{}
+	pub := PlatformPublisher(f)
+	ev := outbox.Event{ID: 7, TenantID: tenantA, Topic: PlatformTopicPrefix + SupportChannel, Payload: []byte("{}")}
+	if err := pub.Publish(context.Background(), ev); err != nil || f.channel != PlatformChannelPrefix+SupportChannel || f.key != "outbox:7" {
+		t.Fatalf("%q %q %v", f.channel, f.key, err)
+	}
+	ev.Topic = PlatformTopicPrefix
+	if err := pub.Publish(context.Background(), ev); err == nil {
+		t.Fatal("an event without a channel must fail")
+	}
+	// A company's event cannot reach the platform's channels.
+	if err := Publisher(f).Publish(context.Background(), outbox.Event{ID: 8, TenantID: tenantA, Topic: TopicPrefix + "platform:" + SupportChannel, Payload: []byte("{}")}); err != nil ||
+		!strings.HasPrefix(f.channel, ChannelPrefix(tenantA)) {
+		t.Fatalf("%q %v", f.channel, err)
 	}
 }

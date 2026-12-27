@@ -106,11 +106,44 @@ export function isInboxChannel(channel: string): boolean {
 }
 
 /**
+ * Client-side event emitted on a channel after it was re-synced (missed
+ * events could not be recovered); pages whose lists may have lost items
+ * re-render on it.
+ */
+export const RESYNCED = 'realtime.resynced';
+
+/** Hints that a support ticket changed: the workspace's own tickets in the
+ * panel, every company's in the platform admin panel. */
+export const SUPPORT_CHANNEL = 'support:tickets';
+
+/**
  * Whether GET /realtime/sync answers for channel (a logical name). System
- * notices and operations hints have no snapshots.
+ * notices and hints (operations, support tickets) have no snapshots.
  */
 export function isSyncable(channel: string): boolean {
-    return !channel.startsWith('system:');
+    return !channel.startsWith('system:') && channel !== SUPPORT_CHANNEL;
+}
+
+/** Channels of hints: after a gap their pages read again (RESYNCED). */
+export function isHintChannel(channel: string): boolean {
+    return channel === 'system:ops' || channel === SUPPORT_CHANNEL;
+}
+
+/**
+ * Whether an event says that a page showing ticketId (or, without one, a
+ * list or count of tickets) should be read again.
+ */
+export function ticketChanged(
+    channel: string,
+    event: { type: string; ticket_id?: unknown },
+    ticketId?: string,
+): boolean {
+    if (channel !== SUPPORT_CHANNEL) return false;
+    if (event.type === RESYNCED) return true;
+    return (
+        event.type === 'support.ticket.updated' &&
+        (ticketId === undefined || event.ticket_id === ticketId)
+    );
 }
 
 /**

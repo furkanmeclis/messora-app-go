@@ -3926,7 +3926,7 @@ export interface paths {
         put?: never;
         /**
          * Token for subscribing to one channel
-         * @description Issued only for a channel of the session's workspace (its wire name, `tenant:<tenant_id>:<channel>`; see the connection token's `channel_prefix`) that the user may read: `inbox:all` needs conversations.read_all, `inbox:unassigned` needs conversations.read or conversations.read_all, `conversation:<id>` needs conversations.read_all, or conversations.read when the conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read. Any other channel answers 403 CHANNEL_FORBIDDEN.
+         * @description Issued only for a channel of the session's workspace (its wire name, `tenant:<tenant_id>:<channel>`; see the connection token's `channel_prefix`) that the user may read: `inbox:all` needs conversations.read_all, `inbox:unassigned` needs conversations.read or conversations.read_all, `conversation:<id>` needs conversations.read_all, or conversations.read when the conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read, `support:tickets` (hints that a support ticket of the workspace changed) is every member's. Any other channel answers 403 CHANNEL_FORBIDDEN.
          */
         post: operations['createRealtimeSubscriptionToken'];
         delete?: never;
@@ -6493,6 +6493,26 @@ export interface paths {
         get: operations['getPlatformMe'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/realtime/connection-token': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Token for opening the admin panel's Centrifugo connection
+         * @description A short-lived HS256 JWT for Centrifugo. The platform's own channels are subscribed server-side (`support:tickets`: a support ticket of any company changed; `support.ticket.updated` carries its id only). Their wire names start with `channel_prefix`. No subscription tokens are issued for them.
+         */
+        post: operations['createPlatformRealtimeConnectionToken'];
         delete?: never;
         options?: never;
         head?: never;
@@ -44512,6 +44532,27 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformMeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformRealtimeConnectionToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connection token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['RealtimeTokenResponse'];
                 };
             };
             default: components['responses']['Error'];

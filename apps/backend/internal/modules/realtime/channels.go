@@ -33,8 +33,11 @@
 //	campaign:<id>          one campaign           campaigns.read
 //	system:ops             operations center      any of OpsPermissions
 //	                       section hints
+//	support:tickets        the workspace's        every member (all of them see the
+//	                       support tickets        tickets)
 //
-// Everything else is refused. Events carry IDs and states only, never message
+// Everything else is refused. The platform admin panel's channels are
+// apart (platform.go). Events carry IDs and states only, never message
 // bodies: the client fetches the details from the API with its own
 // permissions.
 //
@@ -212,6 +215,8 @@ func authorize(ctx context.Context, p *principal.Principal, channel string, chk 
 		allowed = rest == p.ID.String()
 	case "system":
 		allowed = rest == "notifications" || (rest == "ops" && HasAnyOps(p))
+	case "support":
+		allowed = channel == SupportChannel
 	case "inbox":
 		switch rest {
 		case "all":

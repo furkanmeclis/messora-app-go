@@ -6,7 +6,11 @@ import {
     MAX_SYNC_GAP_MS,
     SYNC_MARGIN_MS,
     isInboxChannel,
+    isHintChannel,
     isSyncable,
+    RESYNCED,
+    SUPPORT_CHANNEL,
+    ticketChanged,
     planCatchUp,
     planResync,
     sameWorkspace,
@@ -85,6 +89,21 @@ test('a token of another workspace is not the same workspace', () => {
     assert.equal(sameWorkspace('', 'tenant:a:'), true, 'first token');
     assert.equal(sameWorkspace('tenant:a:', 'tenant:a:'), true);
     assert.equal(sameWorkspace('tenant:a:', 'tenant:b:'), false);
+});
+
+test('support tickets: hints only, a page reads its own ticket again', () => {
+    assert.equal(isSyncable(SUPPORT_CHANNEL), false);
+    assert.equal(isHintChannel(SUPPORT_CHANNEL), true);
+    assert.equal(isHintChannel('inbox:all'), false);
+    const e = { type: 'support.ticket.updated', ticket_id: 'a' };
+    // A list or a badge follows every ticket, a ticket's page its own.
+    assert.ok(ticketChanged(SUPPORT_CHANNEL, e));
+    assert.ok(ticketChanged(SUPPORT_CHANNEL, e, 'a'));
+    assert.ok(!ticketChanged(SUPPORT_CHANNEL, e, 'b'));
+    // After a gap every page reads again.
+    assert.ok(ticketChanged(SUPPORT_CHANNEL, { type: RESYNCED }, 'b'));
+    assert.ok(!ticketChanged('inbox:all', { type: RESYNCED }));
+    assert.ok(!ticketChanged(SUPPORT_CHANNEL, { type: 'other' }));
 });
 
 test('system channels are not re-synced; forgotten channels start over', () => {

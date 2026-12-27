@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LifeBuoy } from 'lucide-react';
+import { SupportLive } from '@/components/support/live';
 import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { requireMe } from '@/lib/server/auth';
@@ -43,6 +44,7 @@ export default async function TicketPage({
                 title={ticket.subject}
                 description={`${ticket.number} · ${t(`support.statusHint.${ticket.status}`)}`}
             />
+            <SupportLive ticketId={ticket.id} />
             <TicketView ticket={ticket} options={options} />
         </>
     );
