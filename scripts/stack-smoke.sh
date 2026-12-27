@@ -39,12 +39,15 @@ echo "→ internal endpoints are not routed publicly"
 [ "$(code "$BASE/metrics")" != 200 ] || fail "/metrics exposed through the edge"
 
 echo "→ unknown API routes use the error envelope"
-curl -s "$BASE/api/v1/does-not-exist" | grep -q '"code":"NOT_FOUND"' || fail "error envelope missing"
+body=$(curl -s "$BASE/api/v1/does-not-exist")
+grep -q '"code":"NOT_FOUND"' <<<"$body" || fail "error envelope missing"
 
 echo "→ security headers on the panel"
 headers=$(curl -s -D - -o /dev/null -L "$BASE/login")
-echo "$headers" | grep -qi "content-security-policy: .*nonce-" || fail "CSP with nonce missing"
-echo "$headers" | grep -qi "x-frame-options: DENY" || fail "X-Frame-Options missing"
+# Not `echo | grep -q`: grep stops at the match, and pipefail then reports
+# echo's broken pipe as a missing header.
+grep -qi "content-security-policy: .*nonce-" <<<"$headers" || fail "CSP with nonce missing"
+grep -qi "x-frame-options: DENY" <<<"$headers" || fail "X-Frame-Options missing"
 
 echo "→ every component reports healthy (internal status endpoint)"
 docker compose exec -T messora-api /usr/local/bin/messora healthcheck http://127.0.0.1:9100/status \
