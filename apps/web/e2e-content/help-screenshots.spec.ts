@@ -11,6 +11,7 @@ import {
     demoPng,
     fakeMetaSdk,
     inboundText,
+    installExtensions,
     L,
     metaWebhook,
     msg,
@@ -51,259 +52,294 @@ test.beforeAll(async ({ browser }) => {
 });
 
 for (const lang of ['tr', 'en'] as Lang[]) {
-    test(`help center screenshots (${lang})`, async ({ page, request }) => {
-        test.skip(!!ONLY && ONLY !== lang);
-        const d = demo(lang);
-        const missing: string[] = [];
-        const done: string[] = [];
-        mkdirSync(join(OUT, lang), { recursive: true });
+    test.describe(lang, () => {
+        // The sign-up takes the region (dates, clock) from the browser.
+        test.use(
+            lang === 'tr'
+                ? { locale: 'tr-TR', timezoneId: 'Europe/Istanbul' }
+                : { locale: 'en-GB', timezoneId: 'Europe/London' },
+        );
+        test(`help center screenshots (${lang})`, async ({ page, request }) => {
+            test.skip(!!ONLY && ONLY !== lang);
+            const d = demo(lang);
+            const missing: string[] = [];
+            const done: string[] = [];
+            mkdirSync(join(OUT, lang), { recursive: true });
 
-        /** Takes one shot; a failure is reported at the end, the rest go on. */
-        const shot = async (name: string, prepare: () => Promise<void>) => {
-            try {
-                await prepare();
-                await settle(page);
-                const png = await page.screenshot({ animations: 'disabled' });
-                const webp = await sharp(png)
-                    .webp({ quality: 82, effort: 6 })
-                    .toBuffer();
-                writeFileSync(join(OUT, lang, `${name}.webp`), webp);
-                done.push(name);
-            } catch (e) {
-                missing.push(`${name}: ${String(e).split('\n')[0]}`);
-                await page.keyboard.press('Escape').catch(() => {});
-            } finally {
-                await unmark(page);
-            }
-        };
+            /** Takes one shot; a failure is reported at the end, the rest go on. */
+            const shot = async (name: string, prepare: () => Promise<void>) => {
+                try {
+                    await prepare();
+                    await settle(page);
+                    const png = await page.screenshot({
+                        animations: 'disabled',
+                    });
+                    const webp = await sharp(png)
+                        .webp({ quality: 82, effort: 6 })
+                        .toBuffer();
+                    writeFileSync(join(OUT, lang, `${name}.webp`), webp);
+                    done.push(name);
+                } catch (e) {
+                    missing.push(`${name}: ${String(e).split('\n')[0]}`);
+                    await page.keyboard.press('Escape').catch(() => {});
+                } finally {
+                    await unmark(page);
+                }
+            };
 
-        // ── Sign-up and the wizard ─────────────────────────────────────
-        await signUp(page, d);
-        const s = await session(page);
-        await page.goto('/welcome');
-        await shot('wizard-welcome', async () => {
-            await expect(
-                page.getByRole('button', { name: msg(lang, 'wizard.start') }),
-            ).toBeVisible();
-        });
-        await runWizard(page, lang, 0, async () => {
-            await shot('wizard-industry', async () => {
-                await expect(page.getByTestId('sector-guide')).toBeVisible();
-                await mark(page.getByTestId('sector-retail'));
+            // ── Sign-up and the wizard ─────────────────────────────────────
+            await signUp(page, d);
+            const s = await session(page);
+            // The panel opens the wizard by itself.
+            await page.waitForURL((u) => u.pathname.startsWith('/welcome'));
+            await runWizard(page, lang, 0, async () => {
+                await shot('wizard-industry', async () => {
+                    await expect(
+                        page.getByTestId('sector-guide'),
+                    ).toBeVisible();
+                    await mark(page.getByTestId('sector-retail'));
+                });
             });
-        });
-        topPlan(s.tenant);
+            topPlan(s.tenant);
+            installExtensions(s, lang);
 
-        // ── WhatsApp with Embedded Signup ──────────────────────────────
-        await fakeMetaSdk(page, d.waba, d.phone, 600);
-        await page.goto('/settings/meta');
-        await page.getByTestId('method-tech-provider').click();
-        await shot('meta-connect', async () => {
-            await expect(page.getByTestId('tech-provider-card')).toBeVisible();
-            await mark(page.getByTestId('tp-connect'));
-        });
-        await page.getByTestId('tp-connect').click();
-        await expect(page.getByTestId('tp-success')).toBeVisible({
-            timeout: 60_000,
-        });
-        // The fake names every number "E2E İşletme": the demo's name.
-        sql(
-            `UPDATE phone_numbers SET verified_name = ${q(d.company)} WHERE phone_number_id = ${q(d.phone)};
+            // ── WhatsApp with Embedded Signup ──────────────────────────────
+            await fakeMetaSdk(page, d.waba, d.phone, 600);
+            await page.goto('/settings/meta');
+            await chooseMeta(page);
+            await shot('meta-connect', async () => {
+                await expect(
+                    page.getByTestId('tech-provider-card'),
+                ).toBeVisible();
+                await mark(page.getByTestId('tp-connect'));
+            });
+            await page.getByTestId('tp-connect').click();
+            await expect(page.getByTestId('tp-success')).toBeVisible({
+                timeout: 60_000,
+            });
+            // The fake names every number "E2E İşletme": the demo's name.
+            sql(
+                `UPDATE phone_numbers SET verified_name = ${q(d.company)} WHERE phone_number_id = ${q(d.phone)};
              UPDATE whatsapp_accounts SET name = ${q(d.company)} WHERE waba_id = ${q(d.waba)};`,
-            s.tenant,
-        );
-        await shot('meta-connected', async () => {
-            await page.reload();
-            await page.getByTestId('method-tech-provider').click();
-            await expect(page.getByTestId('tp-accounts')).toBeVisible();
-            await mark(page.getByTestId('tp-accounts'));
-        });
-
-        // ── Demo data ─────────────────────────────────────────────────
-        const seed = await seedDemo(page, request, d, s);
-
-        // The onboarding's sync writes Meta's name again: the demo's.
-        sql(
-            `UPDATE phone_numbers SET verified_name = ${q(d.company)} WHERE phone_number_id = ${q(d.phone)};`,
-            s.tenant,
-        );
-        await shot('overview', async () => {
-            await page.goto('/');
-            await expect(page.getByTestId('ops-center')).toBeVisible();
-        });
-        await shot('phone-numbers', async () => {
-            await page.goto('/settings/phone-numbers');
-            await expect(page.getByText(d.company).first()).toBeVisible();
-        });
-
-        // ── Inbox ─────────────────────────────────────────────────────
-        await shot('inbox', async () => {
-            await page.goto(`/inbox?c=${seed.conversation}`);
-            await expect(page.getByTestId('thread-title')).toHaveText(
-                d.customers[0]!.name,
+                s.tenant,
             );
-        });
-        await shot('inbox-note', async () => {
-            await page.goto(`/inbox?c=${seed.conversation}`);
-            await page.getByTestId('composer-note').click();
-            const box = page.getByTestId('note-composer').getByRole('textbox');
-            await box.fill(
-                lang === 'tr'
-                    ? `@${d.teammate.name.split(' ')[0]} kargo takip numarasını sen paylaşır mısın?`
-                    : `@${d.teammate.name.split(' ')[0]} could you share the tracking number?`,
+            await shot('meta-connected', async () => {
+                await page.reload();
+                await chooseMeta(page);
+                await expect(page.getByTestId('tp-accounts')).toBeVisible();
+                await mark(page.getByTestId('tp-accounts'));
+            });
+
+            // ── Demo data ─────────────────────────────────────────────────
+            const seed = await seedDemo(page, request, d, s);
+
+            // The onboarding's sync writes Meta's name again: the demo's.
+            sql(
+                `UPDATE phone_numbers SET verified_name = ${q(d.company)} WHERE phone_number_id = ${q(d.phone)};`,
+                s.tenant,
             );
-            await expect(
-                page.getByTestId('internal-note').first(),
-            ).toBeVisible();
-            await mark(page.getByTestId('note-composer'));
-        });
-        await shot('inbox-template', async () => {
-            await page.goto(`/inbox?c=${seed.conversation2}`);
-            await page.getByRole('tab', { name: L(lang, 'Template') }).click();
-            await page
-                .getByRole('combobox', { name: L(lang, 'Template') })
-                .click();
-            await page
-                .getByRole('option', { name: new RegExp(seed.orderTemplate) })
-                .click();
-            await page.waitForTimeout(500);
-        });
+            await shot('overview', async () => {
+                await page.goto('/');
+                await expect(page.getByTestId('ops-center')).toBeVisible();
+            });
+            await shot('phone-numbers', async () => {
+                await page.goto('/settings/phone-numbers');
+                await expect(page.getByText(d.company).first()).toBeVisible();
+            });
 
-        // ── Contacts ──────────────────────────────────────────────────
-        await shot('contacts', async () => {
-            await page.goto('/contacts');
-            await expect(
-                page.getByText(d.customers[1]!.name).first(),
-            ).toBeVisible();
-        });
-        await shot('contacts-import', async () => {
-            await page.goto('/contacts/import');
-            await page.waitForLoadState('networkidle');
-        });
-
-        // ── Templates, campaigns, automations, offers, library ────────
-        await shot('templates-list', async () => {
-            await page.goto('/templates');
-            await expect(
-                page.getByText(seed.orderTemplate).first(),
-            ).toBeVisible();
-        });
-        await shot('template-builder', async () => {
-            await page.goto('/templates/new');
-            await page.waitForLoadState('networkidle');
-            await fillTemplateBuilder(page, lang);
-        });
-        await shot('campaigns', async () => {
-            await page.goto('/campaigns');
-            await expect(
-                page.getByText(seed.campaignName).first(),
-            ).toBeVisible();
-        });
-        await shot('campaign-new', async () => {
-            await page.goto('/campaigns/new');
-            await page.waitForLoadState('networkidle');
-        });
-        await shot('automation-canvas', async () => {
-            await page.goto(`/automations/${seed.automation}`);
-            await expect(
-                page.locator('.react-flow__node').first(),
-            ).toBeVisible();
-            await page.waitForTimeout(800);
-        });
-        await shot('offers', async () => {
-            await page.goto('/templates/offers');
-            await expect(page.getByText(seed.offerTitle).first()).toBeVisible();
-        });
-        await shot('library', async () => {
-            await page.goto('/library');
-            await page.waitForLoadState('networkidle');
-            await page.waitForTimeout(800);
-        });
-
-        // ── AI ────────────────────────────────────────────────────────
-        await shot('ai-agents', async () => {
-            await page.goto('/ai-profiles');
-            await expect(page.getByText(seed.aiName).first()).toBeVisible();
-        });
-        await shot('assistant', async () => {
-            await page.goto('/');
-            await page.getByTestId('topbar-assistant').click();
-            const sheet = page.getByTestId('assistant-sheet');
-            await expect(sheet).toBeVisible();
-            await expect(
-                sheet.getByTestId('assistant-suggestion').first(),
-            ).toBeVisible();
-            await sheet
-                .getByTestId('assistant-input')
-                .fill(
-                    lang === 'tr'
-                        ? 'Bu hafta yazan ve henüz yanıt bekleyen müşterileri listele'
-                        : 'List the customers who wrote this week and still wait for an answer',
+            // ── Inbox ─────────────────────────────────────────────────────
+            await shot('inbox', async () => {
+                await page.goto(`/inbox?c=${seed.conversation}`);
+                await expect(page.getByTestId('thread-title')).toHaveText(
+                    d.customers[0]!.name,
                 );
-        });
+            });
+            await shot('inbox-note', async () => {
+                await page.goto(`/inbox?c=${seed.conversation}`);
+                await page.getByTestId('composer-note').click();
+                const box = page
+                    .getByTestId('note-composer')
+                    .getByRole('textbox');
+                await box.fill(
+                    lang === 'tr'
+                        ? `@${d.teammate.name.split(' ')[0]} kargo takip numarasını sen paylaşır mısın?`
+                        : `@${d.teammate.name.split(' ')[0]} could you share the tracking number?`,
+                );
+                await expect(
+                    page.getByTestId('internal-note').first(),
+                ).toBeVisible();
+                await mark(page.getByTestId('note-composer'));
+            });
+            await shot('inbox-template', async () => {
+                await page.goto(`/inbox?c=${seed.conversation2}`);
+                await page
+                    .getByRole('tab', { name: L(lang, 'Template') })
+                    .click();
+                await page
+                    .getByRole('combobox', { name: L(lang, 'Template') })
+                    .click();
+                await page
+                    .getByRole('option', {
+                        name: new RegExp(seed.orderTemplate),
+                    })
+                    .click();
+                await page.waitForTimeout(500);
+            });
 
-        // ── Workspace ─────────────────────────────────────────────────
-        await shot('notifications', async () => {
-            await page.goto('/');
-            await page.getByTestId('notification-bell').click();
-            await page.waitForTimeout(600);
-        });
-        await shot('notification-prefs', async () => {
-            await page.goto('/settings/notifications');
-            await page.waitForLoadState('networkidle');
-        });
-        await shot('search-palette', async () => {
-            await page.goto('/');
-            await page.keyboard.press('ControlOrMeta+k');
-            const box = page.getByRole('dialog').getByRole('combobox');
-            await box.fill(d.customers[0]!.name.split(' ')[0]!);
-            await page.waitForTimeout(1500);
-        });
-        await shot('support-new', async () => {
-            await page.goto('/support/new?from=%2Fcampaigns');
-            await page.waitForLoadState('networkidle');
-        });
-        await shot('help-menu', async () => {
-            await page.goto('/');
-            await page.getByTestId('help-menu').click();
-            await expect(page.getByTestId('help-center')).toBeVisible();
-        });
-        await shot('settings', async () => {
-            await page.goto('/settings');
-            await page.waitForLoadState('networkidle');
-        });
-        await shot('roles', async () => {
-            await page.goto('/settings/team');
-            await expect(page.getByText(d.teammate.name).first()).toBeVisible();
-        });
+            // ── Contacts ──────────────────────────────────────────────────
+            await shot('contacts', async () => {
+                await page.goto('/contacts');
+                await expect(
+                    page.getByText(d.customers[1]!.name).first(),
+                ).toBeVisible();
+            });
+            await shot('contacts-import', async () => {
+                await page.goto('/contacts/import');
+                await page.waitForLoadState('networkidle');
+            });
 
-        // ── Developers ────────────────────────────────────────────────
-        await shot('api-keys', async () => {
-            await page.goto('/settings/api-keys');
-            await expect(page.getByText(seed.apiKeyName).first()).toBeVisible();
-        });
-        await shot('webhooks', async () => {
-            await page.goto('/settings/webhooks');
-            await expect(page.getByText('example.com').first()).toBeVisible();
-        });
-        await shot('connected-apps', async () => {
-            await page.goto('/settings/connected-apps');
-            await page.waitForLoadState('networkidle');
-        });
+            // ── Templates, campaigns, automations, offers, library ────────
+            await shot('templates-list', async () => {
+                await page.goto('/templates');
+                await expect(
+                    page.getByText(seed.orderTemplate).first(),
+                ).toBeVisible();
+            });
+            await shot('template-builder', async () => {
+                await page.goto('/templates/new');
+                await page.waitForLoadState('networkidle');
+                await fillTemplateBuilder(page, lang);
+            });
+            await shot('campaigns', async () => {
+                await page.goto('/campaigns');
+                await expect(
+                    page.getByText(seed.campaignName).first(),
+                ).toBeVisible();
+            });
+            await shot('campaign-new', async () => {
+                await page.goto('/campaigns/new');
+                await page.waitForLoadState('networkidle');
+            });
+            await shot('automation-canvas', async () => {
+                await page.goto(`/automations/${seed.automation}`);
+                await expect(
+                    page.locator('.react-flow__node').first(),
+                ).toBeVisible();
+                await page.waitForTimeout(800);
+            });
+            await shot('offers', async () => {
+                await page.goto('/templates/offers');
+                await expect(
+                    page.getByText(seed.offerTitle).first(),
+                ).toBeVisible();
+            });
+            await shot('library', async () => {
+                await page.goto('/library');
+                await page.waitForLoadState('networkidle');
+                await page.waitForTimeout(800);
+            });
 
-        // ── Account ───────────────────────────────────────────────────
-        await shot('security', async () => {
-            await page.goto('/account/security');
-            await page.waitForLoadState('networkidle');
-        });
-        await shot('billing', async () => {
-            await page.goto('/settings/billing');
-            await page.waitForLoadState('networkidle');
-        });
+            // ── AI ────────────────────────────────────────────────────────
+            await shot('ai-agents', async () => {
+                await page.goto('/ai-profiles');
+                await expect(page.getByText(seed.aiName).first()).toBeVisible();
+            });
 
-        console.log(`[${lang}] shots: ${done.length}`);
-        expect(missing, `missing shots (${lang})`).toEqual([]);
+            // ── Workspace ─────────────────────────────────────────────────
+            await shot('notifications', async () => {
+                await page.goto('/');
+                await page.getByTestId('notification-bell').click();
+                await page.waitForTimeout(600);
+            });
+            await shot('notification-prefs', async () => {
+                await page.goto('/settings/notifications');
+                await page.waitForLoadState('networkidle');
+            });
+            await shot('search-palette', async () => {
+                await page.goto('/');
+                await page.keyboard.press('ControlOrMeta+k');
+                const box = page.getByRole('dialog').getByRole('combobox');
+                await box.fill(d.customers[0]!.name.split(' ')[0]!);
+                await page.waitForTimeout(1500);
+            });
+            await shot('support-new', async () => {
+                await page.goto('/support/new?from=%2Fcampaigns');
+                await page.waitForLoadState('networkidle');
+            });
+            await shot('help-menu', async () => {
+                await page.goto('/');
+                await page.getByTestId('help-menu').click();
+                await expect(page.getByTestId('help-center')).toBeVisible();
+            });
+            await shot('settings', async () => {
+                await page.goto('/settings');
+                await page.waitForLoadState('networkidle');
+            });
+            await shot('roles', async () => {
+                await page.goto('/settings/team');
+                await expect(
+                    page.getByText(d.teammate.name).first(),
+                ).toBeVisible();
+            });
+
+            // ── Developers ────────────────────────────────────────────────
+            await shot('api-keys', async () => {
+                await page.goto('/settings/api-keys');
+                await expect(
+                    page.getByText(seed.apiKeyName).first(),
+                ).toBeVisible();
+            });
+            await shot('webhooks', async () => {
+                await page.goto('/settings/webhooks');
+                await expect(
+                    page.getByText('example.com').first(),
+                ).toBeVisible();
+            });
+            await shot('connected-apps', async () => {
+                await page.goto('/settings/connected-apps');
+                await page.waitForLoadState('networkidle');
+            });
+
+            // ── Account ───────────────────────────────────────────────────
+            await shot('security', async () => {
+                await page.goto('/account/security');
+                await page.waitForLoadState('networkidle');
+            });
+            await shot('billing', async () => {
+                await page.goto('/settings/billing');
+                await page.waitForLoadState('networkidle');
+            });
+
+            // Last: the assistant stays open beside every page that follows.
+            await shot('assistant', async () => {
+                await page.goto('/');
+                await page.getByTestId('topbar-assistant').click();
+                const sheet = page.getByTestId('assistant-sheet');
+                await expect(sheet).toBeVisible();
+                await expect(
+                    sheet.getByTestId('assistant-suggestion').first(),
+                ).toBeVisible();
+                await sheet
+                    .getByTestId('assistant-input')
+                    .fill(
+                        lang === 'tr'
+                            ? 'Bu hafta yazan ve henüz yanıt bekleyen müşterileri listele'
+                            : 'List the customers who wrote this week and still wait for an answer',
+                    );
+            });
+
+            console.log(`[${lang}] shots: ${done.length}`);
+            expect(missing, `missing shots (${lang})`).toEqual([]);
+        });
     });
+}
+
+/** Chooses "Connect with Meta" where the page offers more than one way. */
+async function chooseMeta(page: Page) {
+    const method = page.getByTestId('method-tech-provider');
+    const card = page.getByTestId('tech-provider-card');
+    await expect(method.or(card).first()).toBeVisible();
+    if (await method.isVisible()) await method.click();
 }
 
 /** Waits for the page to be still: fonts, network, no toasts or overlays. */
@@ -366,7 +402,10 @@ async function fillTemplateBuilder(page: Page, lang: Lang) {
             name: msg(lang, 'templates.categories.UTILITY'),
         })
         .click();
-    await page.locator('#tpl-language').fill(lang);
+    await page.locator('#tpl-language').click();
+    await page
+        .getByRole('option', { name: tr ? 'Türkçe' : 'English', exact: true })
+        .click();
     await page.locator('#tpl-name').scrollIntoViewIfNeeded();
     await page.evaluate(() => {
         for (const el of document.querySelectorAll<HTMLElement>('main, main *'))
