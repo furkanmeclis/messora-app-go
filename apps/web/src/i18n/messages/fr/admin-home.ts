@@ -64,7 +64,7 @@ const adminHome: Messages['adminHome'] = {
         title: 'La configuration n’est pas terminée',
         ai_key: {
             title: 'La clé IA par défaut manque',
-            hint: 'L’IA ne fonctionne pas pour les entreprises sans clé propre.',
+            hint: 'L’IA ne fonctionne pour aucune entreprise tant que la clé n’est pas renseignée.',
         },
         alert_recipients: {
             title: 'Personne ne reçoit les alertes',

@@ -63,7 +63,7 @@ const adminHome: Messages['adminHome'] = {
         title: 'La configurazione non è completa',
         ai_key: {
             title: 'Manca la chiave IA predefinita',
-            hint: 'L’IA non funziona per le aziende senza una propria chiave.',
+            hint: 'L’IA non funziona per nessuna azienda finché la chiave non è impostata.',
         },
         alert_recipients: {
             title: 'Nessuno riceve gli avvisi',

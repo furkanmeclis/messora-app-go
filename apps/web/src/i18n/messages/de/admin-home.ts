@@ -64,7 +64,7 @@ const adminHome: Messages['adminHome'] = {
         title: 'Die Einrichtung ist noch nicht vollständig',
         ai_key: {
             title: 'Der Standard-KI-Schlüssel fehlt',
-            hint: 'Die KI funktioniert nicht für Unternehmen ohne eigenen Schlüssel.',
+            hint: 'Bis der Schlüssel hinterlegt ist, funktioniert die KI für kein Unternehmen.',
         },
         alert_recipients: {
             title: 'Niemand erhält Warnungen',
