@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows
   order, the pre-contract information form and the distance sales agreement and
   need a box ticked. The accepted texts are recorded, e-mailed to the buyer as
   PDF and shown to platform admins.
+- **Ended workspaces are deleted after 30 days, once an admin approves**
+  (docs/PURGE.md "Ended workspaces"): owners are warned by e-mail 14 and 3 days
+  before and see the date on the billing page, buying a plan cancels it, and
+  the admin panel lists what is due. Each deletion is approved by typing the
+  address and is checked again when it runs; invoices, payments and accepted
+  contracts stay.
 - **A new status page in six languages** (docs/OPERATIONS.md "Durum sayfası"):
   status.messora.tech has a new design, each language has its own address and
   Atom feed, and search engines get canonical, hreflang and a sitemap.

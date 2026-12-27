@@ -1234,6 +1234,16 @@ const ACTIONS: [string, string, string][] = [
         'Company’s subscription status changed',
         'Firmanın abonelik durumu değiştirildi',
     ],
+    [
+        'tenant.deletion_warned',
+        'Announced the deletion of the data',
+        'Verilerin silineceği bildirildi',
+    ],
+    [
+        'tenant.deletion_cancelled',
+        'Cancelled the deletion of the data',
+        'Verilerin silinmesi iptal edildi',
+    ],
     ['tenant.card_payment', 'Company paid by card', 'Firma kartla ödedi'],
     [
         'tenant.card_refund',

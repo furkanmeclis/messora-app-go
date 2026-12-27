@@ -39,7 +39,8 @@ func DefaultPricing() api.BillingPricing {
 	return api.BillingPricing{PricesIncludeTax: false,
 		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "14.00"}, {Key: "c5000", Credits: 5000, Price: "59.00"},
 			{Key: "c20000", Credits: 20000, Price: "189.00"}},
-		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12, TryRounding: ptrTo(api.Lira)}
+		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12, TryRounding: ptrTo(api.Lira),
+		DeletionDays: ptrTo(DefaultDeletionDays)}
 }
 
 // DefaultSeller is empty: proformas need the platform admin to set the
@@ -47,6 +48,11 @@ func DefaultPricing() api.BillingPricing {
 func DefaultSeller() api.BillingSeller {
 	return api.BillingSeller{BankAccounts: []api.BankAccount{}}
 }
+
+// DefaultDeletionDays is how long after the end of a trial or a subscription
+// the data of a workspace is kept to export: what the terms promise, so no
+// setting is shorter.
+const DefaultDeletionDays = 30
 
 // Pricing is the parsed pricing setting.
 type Pricing struct {
@@ -75,6 +81,15 @@ func (p Pricing) Pack(key string) (Pack, bool) {
 	return Pack{}, false
 }
 
+// DeletionDays are the days between the end of a workspace and the deletion
+// of its data (a setting stored before the field has the default).
+func (p Pricing) DeletionDays() int {
+	if p.API.DeletionDays == nil {
+		return DefaultDeletionDays
+	}
+	return *p.API.DeletionDays
+}
+
 func fieldErr(field, msg string) error { return apperr.Validation(field, msg) }
 
 // ParsePricing validates a pricing setting.
@@ -97,6 +112,9 @@ func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	}
 	if in.DueDays < 1 || in.DueDays > 60 || in.GraceDays < 0 || in.GraceDays > 60 || in.AiCreditValidityMonths < 1 || in.AiCreditValidityMonths > 60 {
 		return p, fieldErr("pricing", "Due days 1–60, grace days 0–60, AI credit validity 1–60 months.")
+	}
+	if d := p.DeletionDays(); d < DefaultDeletionDays || d > 365 {
+		return p, fieldErr("pricing.deletion_days", "Between 30 and 365 days (the terms promise 30).")
 	}
 	return p, nil
 }

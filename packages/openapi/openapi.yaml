@@ -17615,8 +17615,12 @@ paths:
         company's address or the account's e-mail (`report.confirm` of the
         check). The first company, active companies, companies with issued
         invoices or received payments, platform admins and a company's only
-        owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or
-        PURGE_RUNNING.
+        owner are refused. With `ended` the company is one of
+        listPlatformWorkspaceDeletions: it need not be suspended, its date
+        must have passed (checked again at the moment of the deletion), and
+        invoices, payments and accepted contracts are kept instead of
+        refused. Errors: 409 COMPANY_ACTIVE, DELETION_NOT_DUE, PURGE_REFUSED
+        or PURGE_RUNNING.
       security: [{ platform: [] }]
       x-messora-host: platform
       requestBody:
@@ -17647,6 +17651,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/workspace-deletions:
+    get:
+      operationId: listPlatformWorkspaceDeletions
+      tags: [platform]
+      summary: Ended workspaces whose data is to be deleted
+      description: >-
+        Workspaces whose trial or subscription ended and that were warned
+        (at most 500, the next one first). Nothing is deleted by itself: once
+        `due`, an admin approves one workspace with createPlatformPurge and
+        `ended`. A new plan takes a workspace off the list.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The workspaces
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformWorkspaceDeletionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/data-requests:
@@ -18751,6 +18775,7 @@ components:
         target_id: { type: string, format: uuid }
         execute: { type: boolean, default: false, description: "Delete; otherwise only count." }
         include_accounts: { type: boolean, default: false, description: Also purge the accounts whose only company is this one. }
+        ended: { type: boolean, default: false, description: The approved deletion of an ended workspace; its accounts without another company go too. }
         confirm: { type: string, maxLength: 254, description: The company's address or the account's e-mail (with `execute`). }
     PlatformPurgeBlocker:
       type: object
@@ -18758,7 +18783,7 @@ components:
       properties:
         code:
           type: string
-          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner]
+          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner, not_due, payment_pending]
         count: { type: integer, format: int64, description: Records that block; 0 when it is not about records. }
     PlatformPurgeReport:
       type: object
@@ -18775,15 +18800,17 @@ components:
         accounts: { type: integer, format: int64, description: Accounts purged. }
         sole_accounts: { type: integer, format: int64, description: Accounts whose only company is this one. }
         blockers: { type: array, items: { $ref: "#/components/schemas/PlatformPurgeBlocker" } }
+        keeps_records: { type: boolean, description: "Invoices, payments and accepted contracts are kept (ended workspaces only)." }
         confirm: { type: string, description: What to type to confirm (a check only). }
     PlatformPurgeRun:
       type: object
-      required: [id, kind, execute, include_accounts, target_id, status, created_at, finished_at]
+      required: [id, kind, execute, include_accounts, ended, target_id, status, created_at, finished_at]
       properties:
         id: { type: string, format: uuid }
         kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
         execute: { type: boolean }
         include_accounts: { type: boolean }
+        ended: { type: boolean }
         target_id: { type: string, format: uuid }
         status: { type: string, enum: [queued, running, completed, refused, failed] }
         report: { $ref: "#/components/schemas/PlatformPurgeReport" }
@@ -18795,6 +18822,27 @@ components:
       required: [data, meta]
       properties:
         data: { $ref: "#/components/schemas/PlatformPurgeRun" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformWorkspaceDeletion:
+      type: object
+      required: [tenant_id, name, slug, reason, ended_at, delete_after, due, warned_at, reminded_at, keeps_records]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        reason: { type: string, enum: [trial, subscription], description: What ended. }
+        ended_at: { type: string, format: date-time }
+        delete_after: { type: string, format: date-time }
+        due: { type: boolean, description: The date passed; an admin can approve the deletion. }
+        warned_at: { type: string, format: date-time }
+        reminded_at: { type: [string, "null"], format: date-time }
+        keeps_records: { type: boolean, description: "Invoices, payments or accepted contracts are kept." }
+        run_status: { type: string, enum: [queued, running, completed, refused, failed], description: The last approved deletion; absent without one. }
+    PlatformWorkspaceDeletionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformWorkspaceDeletion" } }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:
@@ -30184,7 +30232,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors]
+          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, workspace_deletions, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors]
           description: "my_tickets: open tickets assigned to the signed-in admin (critical when one is past its deadline), first within its level. mobile_errors: open mobile app issues."
         level: { type: string, enum: [critical, warning, info] }
         count: { type: integer, format: int64 }
@@ -32245,7 +32293,7 @@ components:
       type: object
       required: [status, read_only, code, plan_key, plan_name_tr, plan_name_en, billing_cycle, period_start, period_end, next_renewal_at,
                  trial_ends_at, grace_ends_at, read_only_since, status_reason, pending_plan_key, pending_cycle, account_credit, account_credit_try, custom_price, price, currency,
-                 contact_tier, pending_contact_tier, auto_renew, cancel_requested_at, end_dates]
+                 contact_tier, pending_contact_tier, auto_renew, cancel_requested_at, end_dates, data_deletion_at]
       properties:
         status: { $ref: "#/components/schemas/SubscriptionStatus" }
         read_only: { type: boolean, description: "Sending, AI, automations and creating are blocked (402 SUBSCRIPTION_READ_ONLY)." }
@@ -32260,6 +32308,7 @@ components:
         trial_ends_at: { type: [string, "null"], format: date-time }
         grace_ends_at: { type: [string, "null"], format: date-time }
         read_only_since: { type: [string, "null"], format: date-time }
+        data_deletion_at: { type: [string, "null"], format: date-time, description: "When the data of an ended workspace may be deleted; null while it runs." }
         status_reason: { type: string }
         pending_plan_key: { type: [string, "null"], description: A lower plan the next renewal switches to. }
         pending_cycle:
@@ -32395,6 +32444,7 @@ components:
         grace_days: { type: integer, minimum: 0, maximum: 60 }
         ai_credit_validity_months: { type: integer, minimum: 1, maximum: 60 }
         try_rounding: { $ref: "#/components/schemas/TryRounding" }
+        deletion_days: { type: integer, minimum: 30, maximum: 365, default: 30, description: "Days between the end of a trial or a subscription and the deletion of its data (the terms promise 30 to export it)." }
     TryRounding:
       type: string
       enum: [kurus, lira, ten_lira]

@@ -33,7 +33,7 @@ const billing = {
         accountCreditUsd: 'Credit from payments in US dollars',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'You do not have to cancel the trial: nothing is charged by itself. If you choose no plan, the workspace becomes read-only when the trial ends and your data is kept.',
+            'You do not have to cancel the trial: nothing is charged by itself. If you choose no plan, the workspace becomes read-only when the trial ends; you can export your data for at least 30 more days, then it may be deleted.',
     },
     end: {
         button: 'Cancel subscription',
@@ -55,7 +55,10 @@ const billing = {
     alert: {
         readOnlyTitle: 'The workspace is read-only',
         readOnly:
-            'You can read and export everything, but sending, campaigns, automations, AI replies and creating are paused until the open proforma is paid. Nothing is deleted.',
+            'You can read and export everything, but sending, campaigns, automations, AI replies and creating are paused until the open proforma is paid.',
+        readOnlyKept: 'Nothing is deleted.',
+        readOnlyDeletion:
+            'Your data may be deleted after {date}; choosing and paying for a plan prevents that.',
         pastDueTitle: 'The renewal is not paid yet',
         pastDue:
             'Everything keeps working until {date}; then the workspace turns read-only.',
@@ -363,6 +366,7 @@ const billing = {
             leadDays: 'Renewal proforma (days before the end)',
             dueDays: 'Payment term (days)',
             graceDays: 'Grace period (days)',
+            deletionDays: 'Days until deletion (at least 30)',
             validity: 'Purchased AI credits valid (months)',
             saved: 'Billing settings saved.',
             bankCurrency: 'Currency',

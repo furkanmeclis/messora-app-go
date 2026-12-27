@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Saldo de pagos en dólares estadounidenses',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'No hace falta cancelar la prueba: no se cobra nada por sí solo. Si no elige un plan, el espacio de trabajo pasa a solo lectura al terminar la prueba y sus datos se conservan.',
+            'No hace falta cancelar la prueba: no se cobra nada por sí solo. Si no elige un plan, el espacio de trabajo pasa a solo lectura al terminar la prueba; puede exportar sus datos durante al menos 30 días más y después pueden eliminarse.',
     },
     end: {
         button: 'Cancelar la suscripción',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'El espacio de trabajo está en solo lectura',
         readOnly:
-            'Puede consultar y exportar todo, pero los envíos, las campañas, las automatizaciones, las respuestas de IA y la creación de elementos quedan en pausa hasta que se pague la proforma pendiente. No se elimina nada.',
+            'Puede consultar y exportar todo, pero los envíos, las campañas, las automatizaciones, las respuestas de IA y la creación de elementos quedan en pausa hasta que se pague la proforma pendiente.',
+        readOnlyKept: 'No se elimina nada.',
+        readOnlyDeletion:
+            'Sus datos pueden eliminarse después del {date}; si elige y paga un plan, se conservan.',
         pastDueTitle: 'La renovación aún no está pagada',
         pastDue:
             'Todo sigue funcionando hasta el {date}; después, el espacio de trabajo pasa a solo lectura.',
@@ -368,6 +371,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Proforma de renovación (días antes del fin)',
             dueDays: 'Plazo de pago (días)',
             graceDays: 'Periodo de gracia (días)',
+            deletionDays: 'Días hasta la eliminación (30 como mínimo)',
             validity: 'Validez de los créditos de IA comprados (meses)',
             saved: 'Configuración de facturación guardada.',
             bankCurrency: 'Moneda',

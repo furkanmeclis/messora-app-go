@@ -13,6 +13,7 @@ const adminHome = {
             overdue_tickets: 'Tickets past their deadline',
             errors: 'Open errors',
             failed_data_requests: 'Data requests that failed',
+            workspace_deletions: 'Workspaces due for deletion',
             read_only: 'Read-only companies (unpaid)',
             past_due: 'Companies with a late payment',
             overdue_proformas: 'Overdue proformas',

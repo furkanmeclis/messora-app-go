@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>La prueba o la suscripción {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} ha terminado y no se ha elegido un plan nuevo.</p>
+{{template "rows" (rows "Terminó el" (datetime .D.EndedAt) "Eliminación después del" (datetime .D.DeleteAfter))}}
+<p {{ui "p"}}>Después de esta fecha, los contactos, conversaciones, plantillas, informes y archivos se eliminan definitivamente y no se pueden recuperar. Se conservan las facturas y los documentos contractuales que la ley nos obliga a guardar.</p>
+<p {{ui "p"}}>Si necesita sus datos, expórtelos antes de esta fecha. Para seguir usando el espacio de trabajo, elija un plan: la eliminación se cancela en cuanto se confirme su pago.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Abrir la página de facturación")}}
+{{end}}

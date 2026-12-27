@@ -148,6 +148,11 @@ func (s *Service) setStatus(ctx context.Context, q *db.Queries, id uuid.UUID, fr
 		return err
 	}
 	fx.invalidate = append(fx.invalidate, id)
+	if to != StatusReadOnly && to != StatusCanceled {
+		if err := s.cancelDeletion(ctx, q, id); err != nil {
+			return err
+		}
+	}
 	ch := map[string]any{"subscription_status": []string{from, to}, "reason": reason}
 	if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.status_change", EntityType: "subscription", EntityID: &id, Changes: ch}); err != nil {
 		return err
@@ -781,6 +786,8 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			}
 			return nil
 		case StatusActive, StatusPastDue:
+		case StatusReadOnly, StatusCanceled:
+			return s.tickEnded(ctx, q, id, sub, t, pricing.DeletionDays(), now, fx)
 		default:
 			return nil
 		}

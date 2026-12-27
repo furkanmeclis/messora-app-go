@@ -1,0 +1,13 @@
+{{define "subject"}}Vos données seront supprimées après le {{date .D.DeleteAfter}}{{end}}
+{{define "preheader"}}Choisissez un forfait et la suppression est annulée.{{end}}
+{{define "title"}}Vos données seront supprimées{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les avis de facturation de votre abonnement Messora sont envoyés à cette adresse.{{end}}
+{{define "content"}}L’essai ou l’abonnement {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}} est terminé et aucun nouveau forfait n’a été choisi.
+{{template "rows" (rows "Terminé le" (datetime .D.EndedAt) "Suppression après" (datetime .D.DeleteAfter))}}
+Après cette date, les contacts, conversations, modèles, rapports et fichiers sont supprimés définitivement et ne peuvent pas être restaurés. Les factures et documents contractuels que la loi nous oblige à conserver sont gardés.
+
+Si vous avez besoin de vos données, exportez-les avant cette date. Pour continuer à utiliser l’espace de travail, choisissez un forfait : la suppression est annulée dès que votre paiement est confirmé.
+
+Ouvrir la page de facturation:
+{{.D.BillingURL}}
+{{end}}

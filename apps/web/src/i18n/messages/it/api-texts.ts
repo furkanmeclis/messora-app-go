@@ -1380,6 +1380,8 @@ const apiTexts: ApiTexts = {
             'Ciclo di fatturazione di un’azienda modificato',
         'tenant.billing_set_status':
             'Stato dell’abbonamento di un’azienda modificato',
+        'tenant.deletion_warned': 'Eliminazione dei dati annunciata',
+        'tenant.deletion_cancelled': 'Eliminazione dei dati annullata',
         'tenant.card_payment': 'Un’azienda ha pagato con carta',
         'tenant.card_refund': 'Pagamento con carta di un’azienda rimborsato',
         'tenant.code_period': 'Un’azienda ha usato un codice per un periodo',

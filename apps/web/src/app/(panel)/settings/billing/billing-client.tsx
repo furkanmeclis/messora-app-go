@@ -105,6 +105,7 @@ export function BillingPage({
         o.seller.bank_accounts.some(
             (b) => (b.currency ?? 'TRY') === o.offer.currency,
         );
+    const fmtDate = useFormatDate();
     return (
         <div
             className="grid grid-cols-[minmax(0,1fr)] gap-6"
@@ -120,7 +121,14 @@ export function BillingPage({
                     <Lock />
                     <AlertTitle>{t('billing.alert.readOnlyTitle')}</AlertTitle>
                     <AlertDescription>
-                        {t('billing.alert.readOnly')}
+                        <p>{t('billing.alert.readOnly')}</p>
+                        <p>
+                            {s.data_deletion_at
+                                ? t('billing.alert.readOnlyDeletion', {
+                                      date: fmtDate(s.data_deletion_at),
+                                  })
+                                : t('billing.alert.readOnlyKept')}
+                        </p>
                     </AlertDescription>
                 </Alert>
             )}

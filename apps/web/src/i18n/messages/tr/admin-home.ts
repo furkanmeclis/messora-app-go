@@ -15,6 +15,7 @@ const adminHome: Messages['adminHome'] = {
             overdue_tickets: 'Yanıt süresi geçen destek talepleri',
             errors: 'Açık hatalar',
             failed_data_requests: 'Tamamlanamayan veri talepleri',
+            workspace_deletions: 'Silinme zamanı gelen çalışma alanları',
             read_only: 'Salt okunur firmalar (ödeme yok)',
             past_due: 'Ödemesi geciken firmalar',
             overdue_proformas: 'Vadesi geçen proformalar',

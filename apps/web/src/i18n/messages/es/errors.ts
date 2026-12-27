@@ -366,6 +366,8 @@ const errors: Messages['errors'] = {
         'No se puede quitar la dirección principal de la primera empresa.',
     COMPANY_ACTIVE: 'La empresa está activa. Suspéndala primero.',
     PURGE_REFUSED: 'Esto no se puede eliminar definitivamente.',
+    DELETION_NOT_DUE:
+        'El espacio de trabajo vuelve a estar activo o su fecha de eliminación no ha llegado.',
     PURGE_RUNNING: 'Ya hay una eliminación en curso.',
     DOMAIN_TAKEN: 'Este dominio ya está en uso.',
     EMAIL_CHANGE_INVALID:

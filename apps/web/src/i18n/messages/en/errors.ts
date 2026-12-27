@@ -324,6 +324,8 @@ const errors = {
     DOMAIN_REQUIRED: 'The first company’s main address cannot be removed.',
     COMPANY_ACTIVE: 'The company is active. Suspend it first.',
     PURGE_REFUSED: 'This cannot be purged.',
+    DELETION_NOT_DUE:
+        'The workspace runs again, or its deletion date has not come.',
     PURGE_RUNNING: 'A purge of this is already running.',
     DOMAIN_TAKEN: 'This domain is already in use.',
     EMAIL_CHANGE_INVALID: 'This confirmation link is invalid or has expired.',

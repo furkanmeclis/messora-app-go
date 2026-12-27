@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Guthaben aus Zahlungen in US-Dollar',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Ihre Daten bleiben erhalten.',
+            'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Sie können Ihre Daten noch mindestens 30 Tage exportieren, danach können sie gelöscht werden.',
     },
     end: {
         button: 'Abonnement kündigen',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
         readOnly:
-            'Sie können alles lesen und exportieren, aber Senden, Kampagnen, Automatisierungen, KI-Antworten und das Erstellen sind pausiert, bis die offene Proforma-Rechnung bezahlt ist. Nichts wird gelöscht.',
+            'Sie können alles lesen und exportieren, aber Senden, Kampagnen, Automatisierungen, KI-Antworten und das Erstellen sind pausiert, bis die offene Proforma-Rechnung bezahlt ist.',
+        readOnlyKept: 'Nichts wird gelöscht.',
+        readOnlyDeletion:
+            'Ihre Daten können nach dem {date} gelöscht werden; wenn Sie einen Plan wählen und bezahlen, bleiben sie erhalten.',
         pastDueTitle: 'Die Verlängerung ist noch nicht bezahlt',
         pastDue:
             'Alles funktioniert bis {date} weiter; danach wird der Workspace schreibgeschützt.',
@@ -372,6 +375,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Verlängerungs-Proforma (Tage vor Ende)',
             dueDays: 'Zahlungsfrist (Tage)',
             graceDays: 'Kulanzfrist (Tage)',
+            deletionDays: 'Tage bis zur Löschung (mindestens 30)',
             validity: 'Gültigkeit gekaufter KI-Credits (Monate)',
             saved: 'Abrechnungseinstellungen gespeichert.',
             bankCurrency: 'Währung',

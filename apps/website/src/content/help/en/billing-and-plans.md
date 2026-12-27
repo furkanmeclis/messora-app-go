@@ -105,7 +105,7 @@ For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-prici
 3. If it is still unpaid when the period ends, the status becomes **Payment due** and a grace period starts (7 days by default). Everything keeps working during it.
 4. When the grace period ends too, the workspace turns **Read-only**.
 
-In read-only mode you can view and export everything, but sending, campaigns, automations, AI replies and creating new records pause. Messages from your customers are not lost and keep arriving, and no data is deleted. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only; without a paid plan its data is deleted after 30 days, under the [Terms of Service](/en/legal/terms).
+In read-only mode you can view and export everything, but sending, campaigns, automations, AI replies and creating new records pause. Messages from your customers are not lost and keep arriving. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only; without a paid plan its data is deleted after 30 days, under the [Terms of Service](/en/legal/terms). The same goes for a subscription that ended. Before that, the owners get an e-mail 14 days and again 3 days ahead, and **Settings → Billing** shows the date. Paying for a plan cancels the deletion.
 
 ## Cancelling the subscription
 

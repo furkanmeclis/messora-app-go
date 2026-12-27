@@ -364,6 +364,8 @@ const errors: Messages['errors'] = {
         'L’adresse principale de la première entreprise ne peut pas être supprimée.',
     COMPANY_ACTIVE: 'L’entreprise est active. Suspendez-la d’abord.',
     PURGE_REFUSED: 'Ceci ne peut pas être supprimé définitivement.',
+    DELETION_NOT_DUE:
+        'L’espace de travail est de nouveau actif ou sa date de suppression n’est pas arrivée.',
     PURGE_RUNNING: 'Une suppression définitive est déjà en cours.',
     DOMAIN_TAKEN: 'Ce domaine est déjà utilisé.',
     EMAIL_CHANGE_INVALID:

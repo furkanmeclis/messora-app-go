@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Avoir issu de paiements en dollars américains',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai et vos données sont conservées.',
+            'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai ; vous pouvez exporter vos données pendant au moins 30 jours encore, puis elles peuvent être supprimées.',
     },
     end: {
         button: 'Résilier l’abonnement',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
         readOnly:
-            'Vous pouvez tout consulter et exporter, mais l’envoi, les campagnes, les automatisations, les réponses IA et la création sont suspendus jusqu’au paiement de la facture proforma en cours. Rien n’est supprimé.',
+            'Vous pouvez tout consulter et exporter, mais l’envoi, les campagnes, les automatisations, les réponses IA et la création sont suspendus jusqu’au paiement de la facture proforma en cours.',
+        readOnlyKept: 'Rien n’est supprimé.',
+        readOnlyDeletion:
+            'Vos données peuvent être supprimées après le {date} ; choisir et payer un forfait l’évite.',
         pastDueTitle: 'Le renouvellement n’est pas encore payé',
         pastDue:
             'Tout continue de fonctionner jusqu’au {date} ; ensuite, l’espace de travail passe en lecture seule.',
@@ -374,6 +377,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Proforma de renouvellement (jours avant la fin)',
             dueDays: 'Délai de paiement (jours)',
             graceDays: 'Délai de grâce (jours)',
+            deletionDays: 'Jours avant suppression (30 au minimum)',
             validity: 'Validité des crédits IA achetés (mois)',
             saved: 'Paramètres de facturation enregistrés.',
             bankCurrency: 'Devise',

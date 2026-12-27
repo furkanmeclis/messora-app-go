@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Credito da pagamenti in dollari USA',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura e i Suoi dati restano.',
+            'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura; può esportare i Suoi dati per almeno altri 30 giorni, poi possono essere eliminati.',
     },
     end: {
         button: 'Disdici l’abbonamento',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Lo spazio di lavoro è in sola lettura',
         readOnly:
-            'Può leggere ed esportare tutto, ma invii, campagne, automazioni, risposte IA e creazione sono sospesi finché la proforma aperta non viene pagata. Nulla viene eliminato.',
+            'Può leggere ed esportare tutto, ma invii, campagne, automazioni, risposte IA e creazione sono sospesi finché la proforma aperta non viene pagata.',
+        readOnlyKept: 'Nulla viene eliminato.',
+        readOnlyDeletion:
+            'I Suoi dati possono essere eliminati dopo il {date}; scegliendo e pagando un piano non accade.',
         pastDueTitle: 'Il rinnovo non è ancora stato pagato',
         pastDue:
             'Tutto continua a funzionare fino al {date}; poi lo spazio di lavoro passa in sola lettura.',
@@ -369,6 +372,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Proforma di rinnovo (giorni prima della fine)',
             dueDays: 'Termine di pagamento (giorni)',
             graceDays: 'Periodo di tolleranza (giorni)',
+            deletionDays: 'Giorni prima dell’eliminazione (almeno 30)',
             validity: 'Validità dei crediti IA acquistati (mesi)',
             saved: 'Impostazioni di fatturazione salvate.',
             bankCurrency: 'Valuta',

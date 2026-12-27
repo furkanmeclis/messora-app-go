@@ -105,7 +105,7 @@ Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messor
 3. Dönem sonunda ödenmemişse durum **Ödeme bekliyor** olur ve ek süre başlar (varsayılan 7 gün). Bu sürede her şey çalışmaya devam eder.
 4. Ek süre de dolarsa çalışma alanı **Salt okunur** olur.
 
-Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder ve hiçbir veri silinmez. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir.
+Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir. Sona eren abonelikler için de aynısı geçerlidir. Silmeden 14 gün ve 3 gün önce sahiplere e-posta gider; tarih **Ayarlar → Faturalama** sayfasında da görünür. Bir plan ödenirse silme iptal olur.
 
 ## Aboneliği iptal etme
 

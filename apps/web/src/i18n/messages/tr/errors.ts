@@ -318,6 +318,8 @@ const errors: Messages['errors'] = {
     DOMAIN_REQUIRED: 'İlk firmanın ana adresi kaldırılamaz.',
     COMPANY_ACTIVE: 'Firma etkin. Önce firmayı askıya alın.',
     PURGE_REFUSED: 'Bu kayıt kalıcı olarak silinemez.',
+    DELETION_NOT_DUE:
+        'Çalışma alanı yeniden etkin ya da silinme tarihi henüz gelmedi.',
     PURGE_RUNNING: 'Bu kayıt için bir silme işlemi zaten sürüyor.',
     DOMAIN_TAKEN: 'Bu alan adı zaten kullanılıyor.',
     EMAIL_CHANGE_INVALID: 'Bu onay bağlantısı geçersiz veya süresi dolmuş.',

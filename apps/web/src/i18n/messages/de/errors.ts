@@ -374,6 +374,8 @@ const errors: Messages['errors'] = {
         'Die Hauptadresse der ersten Firma kann nicht entfernt werden.',
     COMPANY_ACTIVE: 'Die Firma ist aktiv. Sperren Sie sie zuerst.',
     PURGE_REFUSED: 'Dies kann nicht endgültig gelöscht werden.',
+    DELETION_NOT_DUE:
+        'Der Workspace läuft wieder oder sein Löschdatum ist noch nicht erreicht.',
     PURGE_RUNNING: 'Eine endgültige Löschung läuft bereits.',
     DOMAIN_TAKEN: 'Diese Domain wird bereits verwendet.',
     EMAIL_CHANGE_INVALID:

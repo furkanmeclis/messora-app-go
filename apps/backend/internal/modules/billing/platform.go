@@ -714,6 +714,9 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 				sub.ReadOnlySince, sub.StatusReason = &now, "admin: "+truncate(reason, 400)
 			case StatusCanceled:
 				sub.StatusReason = "canceled: " + truncate(reason, 400)
+				if sub.ReadOnlySince == nil {
+					sub.ReadOnlySince = &now
+				}
 			}
 			if err := s.save(ctx, q, &sub); err != nil {
 				return err

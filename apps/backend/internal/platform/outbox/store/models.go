@@ -2754,6 +2754,7 @@ type PurgeRun struct {
 	CreatedAt       pgtype.Timestamptz
 	StartedAt       pgtype.Timestamptz
 	FinishedAt      pgtype.Timestamptz
+	Ended           bool
 }
 
 type PushSubscription struct {
@@ -3698,4 +3699,14 @@ type WhatsappAccountEvent struct {
 	OccurredAt    pgtype.Timestamptz
 	ReceivedAt    pgtype.Timestamptz
 	TenantID      pgtype.UUID
+}
+
+type WorkspaceDeletion struct {
+	TenantID      pgtype.UUID
+	Reason        string
+	EndedAt       pgtype.Timestamptz
+	ReadOnlySince pgtype.Timestamptz
+	DeleteAfter   pgtype.Timestamptz
+	WarnedAt      pgtype.Timestamptz
+	RemindedAt    pgtype.Timestamptz
 }

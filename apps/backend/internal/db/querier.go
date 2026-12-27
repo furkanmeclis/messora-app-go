@@ -174,6 +174,7 @@ type Querier interface {
 	CancelRunsOfAutomation(ctx context.Context, automationID uuid.UUID) (int64, error)
 	CancelRunsOfContacts(ctx context.Context, contactIds []uuid.UUID) (int64, error)
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	CancelWorkspaceDeletion(ctx context.Context) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
 	ClaimCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
 	// Returns the campaign when its progress may be published now; otherwise
@@ -736,6 +737,10 @@ type Querier interface {
 	// it: the unused days became account credit).
 	EndRightAt(ctx context.Context, arg EndRightAtParams) error
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
+	// Whether the workspace can be deleted now: it was warned about this end,
+	// its date passed and nothing was bought since ('deleted' is an approved
+	// deletion that did not finish).
+	EndedWorkspaceDue(ctx context.Context, arg EndedWorkspaceDueParams) (bool, error)
 	EnsureCoexistenceImport(ctx context.Context, phoneNumberID string) error
 	// The first published version of an extension seeds its settings: the
 	// manifest's price model and trial length. From then on the platform
@@ -1155,6 +1160,8 @@ type Querier interface {
 	GetWebhookEvent(ctx context.Context, id uuid.UUID) (WebhookEvent, error)
 	GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error)
+	// Ended workspaces whose data is to be deleted (docs/PURGE.md).
+	GetWorkspaceDeletion(ctx context.Context) (WorkspaceDeletion, error)
 	// The first platform admin (bootstrap, or created on the server) may reset
 	// two-factor sign-in while no other active admin may.
 	GiveFirstPlatformMFAReset(ctx context.Context, id uuid.UUID) error
@@ -2095,6 +2102,9 @@ type Querier interface {
 	ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error)
 	ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAccount, error)
+	// Every ended workspace that was warned, the next one first, with its last
+	// approved deletion that did not finish.
+	ListWorkspaceDeletions(ctx context.Context, now time.Time) ([]ListWorkspaceDeletionsRow, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
@@ -2243,6 +2253,7 @@ type Querier interface {
 	MarkWhatsAppAccountError(ctx context.Context, arg MarkWhatsAppAccountErrorParams) error
 	MarkWhatsAppAccountSynced(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) error
+	MarkWorkspaceDeletionReminded(ctx context.Context, remindedAt *time.Time) error
 	MatchBankTransfer(ctx context.Context, arg MatchBankTransferParams) (BankTransfer, error)
 	// Passages with at least one word of the question, and how often each word
 	// occurs, in the question's order.
@@ -2531,6 +2542,7 @@ type Querier interface {
 	// Unique customers the account messaged outside their window in the last
 	// 24 hours, and when the oldest of them stops counting.
 	PortfolioUsage(ctx context.Context, accountID uuid.UUID) (PortfolioUsageRow, error)
+	PostponeWorkspaceDeletion(ctx context.Context, deleteAfter time.Time) error
 	// An active department of a member: the given one if it is theirs, else
 	// the one they joined first.
 	PreferredDepartmentOfMember(ctx context.Context, arg PreferredDepartmentOfMemberParams) (uuid.UUID, error)
@@ -2776,6 +2788,8 @@ type Querier interface {
 	SaveSLAClock(ctx context.Context, arg SaveSLAClockParams) (SlaClock, error)
 	// After a page (or a failure): the lock is given back.
 	SaveStoreSync(ctx context.Context, arg SaveStoreSyncParams) error
+	// The first warning of an end; a row of an earlier end is replaced.
+	SaveWorkspaceDeletion(ctx context.Context, arg SaveWorkspaceDeletionParams) error
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has

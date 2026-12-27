@@ -12168,7 +12168,7 @@ export interface paths {
         put?: never;
         /**
          * Check or start the permanent purge of a company or an account
-         * @description Runs in the background; read it with getPlatformPurge. Without `execute` it only counts what would be deleted. With it everything is deleted for good: rows, files, search documents and, for an account, its Sign in with Apple authorization. `confirm` is then required: the company's address or the account's e-mail (`report.confirm` of the check). The first company, active companies, companies with issued invoices or received payments, platform admins and a company's only owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or PURGE_RUNNING.
+         * @description Runs in the background; read it with getPlatformPurge. Without `execute` it only counts what would be deleted. With it everything is deleted for good: rows, files, search documents and, for an account, its Sign in with Apple authorization. `confirm` is then required: the company's address or the account's e-mail (`report.confirm` of the check). The first company, active companies, companies with issued invoices or received payments, platform admins and a company's only owner are refused. With `ended` the company is one of listPlatformWorkspaceDeletions: it need not be suspended, its date must have passed (checked again at the moment of the deletion), and invoices, payments and accepted contracts are kept instead of refused. Errors: 409 COMPANY_ACTIVE, DELETION_NOT_DUE, PURGE_REFUSED or PURGE_RUNNING.
          */
         post: operations['createPlatformPurge'];
         delete?: never;
@@ -12188,6 +12188,26 @@ export interface paths {
         };
         /** A purge or its check */
         get: operations['getPlatformPurge'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/workspace-deletions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ended workspaces whose data is to be deleted
+         * @description Workspaces whose trial or subscription ended and that were warned (at most 500, the next one first). Nothing is deleted by itself: once `due`, an admin approves one workspace with createPlatformPurge and `ended`. A new plan takes a workspace off the list.
+         */
+        get: operations['listPlatformWorkspaceDeletions'];
         put?: never;
         post?: never;
         delete?: never;
@@ -12756,6 +12776,11 @@ export interface components {
              * @default false
              */
             include_accounts: boolean;
+            /**
+             * @description The approved deletion of an ended workspace; its accounts without another company go too.
+             * @default false
+             */
+            ended: boolean;
             /** @description The company's address or the account's e-mail (with `execute`). */
             confirm?: string;
         };
@@ -12767,7 +12792,9 @@ export interface components {
                 | 'issued_invoices'
                 | 'received_payments'
                 | 'platform_admin'
-                | 'sole_owner';
+                | 'sole_owner'
+                | 'not_due'
+                | 'payment_pending';
             /**
              * Format: int64
              * @description Records that block; 0 when it is not about records.
@@ -12801,6 +12828,8 @@ export interface components {
              */
             sole_accounts: number;
             blockers: components['schemas']['PlatformPurgeBlocker'][];
+            /** @description Invoices, payments and accepted contracts are kept (ended workspaces only). */
+            keeps_records?: boolean;
             /** @description What to type to confirm (a check only). */
             confirm?: string;
         };
@@ -12810,6 +12839,7 @@ export interface components {
             kind: components['schemas']['PlatformPurgeKind'];
             execute: boolean;
             include_accounts: boolean;
+            ended: boolean;
             /** Format: uuid */
             target_id: string;
             /** @enum {string} */
@@ -12823,6 +12853,39 @@ export interface components {
         };
         PlatformPurgeRunResponse: {
             data: components['schemas']['PlatformPurgeRun'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformWorkspaceDeletion: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            slug: string;
+            /**
+             * @description What ended.
+             * @enum {string}
+             */
+            reason: 'trial' | 'subscription';
+            /** Format: date-time */
+            ended_at: string;
+            /** Format: date-time */
+            delete_after: string;
+            /** @description The date passed; an admin can approve the deletion. */
+            due: boolean;
+            /** Format: date-time */
+            warned_at: string;
+            /** Format: date-time */
+            reminded_at: string | null;
+            /** @description Invoices, payments or accepted contracts are kept. */
+            keeps_records: boolean;
+            /**
+             * @description The last approved deletion; absent without one.
+             * @enum {string}
+             */
+            run_status?:
+                'queued' | 'running' | 'completed' | 'refused' | 'failed';
+        };
+        PlatformWorkspaceDeletionListResponse: {
+            data: components['schemas']['PlatformWorkspaceDeletion'][];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -26134,6 +26197,7 @@ export interface components {
                 | 'overdue_proformas'
                 | 'failed_data_requests'
                 | 'data_requests'
+                | 'workspace_deletions'
                 | 'unmatched_transfers'
                 | 'failed_onboardings'
                 | 'open_tickets'
@@ -28459,6 +28523,11 @@ export interface components {
             grace_ends_at: string | null;
             /** Format: date-time */
             read_only_since: string | null;
+            /**
+             * Format: date-time
+             * @description When the data of an ended workspace may be deleted; null while it runs.
+             */
+            data_deletion_at: string | null;
             status_reason: string;
             /** @description A lower plan the next renewal switches to. */
             pending_plan_key: string | null;
@@ -28583,6 +28652,11 @@ export interface components {
             grace_days: number;
             ai_credit_validity_months: number;
             try_rounding?: components['schemas']['TryRounding'];
+            /**
+             * @description Days between the end of a trial or a subscription and the deletion of its data (the terms promise 30 to export it).
+             * @default 30
+             */
+            deletion_days: number;
         };
         /**
          * @description How a TL list price (dollar price × TL price rate) is rounded, half up: to the kuruş, to whole lira (the default) or to ten lira. A yearly price of ten monthly prices stays ten rounded monthly prices.
@@ -53353,6 +53427,27 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformPurgeRunResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformWorkspaceDeletions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspaces */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformWorkspaceDeletionListResponse'];
                 };
             };
             default: components['responses']['Error'];

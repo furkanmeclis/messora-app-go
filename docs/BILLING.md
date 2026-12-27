@@ -61,6 +61,10 @@ company, created on first use):
 | `read_only` | the trial ended unpaid, or the grace ended: read and export only | red banner |
 | `canceled` | set by a platform admin: no renewal; read-only once the period ends | red banner after the end |
 
+The data of a read-only or cancelled workspace is kept for `deletion_days` (30)
+to export; then a platform admin can approve its deletion
+([PURGE.md](PURGE.md#ended-workspaces)). Paying a plan takes that back.
+
 **Read-only** blocks, with `402 SUBSCRIPTION_READ_ONLY`:
 
 - every `POST`, `PUT` and `PATCH` of a workspace session or API key except

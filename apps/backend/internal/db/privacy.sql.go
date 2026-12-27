@@ -116,7 +116,7 @@ func (q *Queries) ClaimDataRequest(ctx context.Context, arg ClaimDataRequestPara
 
 const claimPurgeRun = `-- name: ClaimPurgeRun :one
 UPDATE purge_runs SET status = 'running', started_at = now() WHERE id = $1 AND status = 'queued'
-RETURNING id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at
+RETURNING id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at, ended
 `
 
 func (q *Queries) ClaimPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error) {
@@ -135,6 +135,7 @@ func (q *Queries) ClaimPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, er
 		&i.CreatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Ended,
 	)
 	return i, err
 }
@@ -710,7 +711,7 @@ func (q *Queries) GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest
 }
 
 const getPurgeRun = `-- name: GetPurgeRun :one
-SELECT id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at FROM purge_runs WHERE id = $1
+SELECT id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at, ended FROM purge_runs WHERE id = $1
 `
 
 func (q *Queries) GetPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error) {
@@ -729,6 +730,7 @@ func (q *Queries) GetPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, erro
 		&i.CreatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Ended,
 	)
 	return i, err
 }
@@ -855,9 +857,9 @@ func (q *Queries) InsertDataRequestEvent(ctx context.Context, arg InsertDataRequ
 }
 
 const insertPurgeRun = `-- name: InsertPurgeRun :one
-INSERT INTO purge_runs (kind, execute, include_accounts, target_id, requested_by)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at
+INSERT INTO purge_runs (kind, execute, include_accounts, target_id, requested_by, ended)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at, ended
 `
 
 type InsertPurgeRunParams struct {
@@ -866,6 +868,7 @@ type InsertPurgeRunParams struct {
 	IncludeAccounts bool
 	TargetID        uuid.UUID
 	RequestedBy     *uuid.UUID
+	Ended           bool
 }
 
 func (q *Queries) InsertPurgeRun(ctx context.Context, arg InsertPurgeRunParams) (PurgeRun, error) {
@@ -875,6 +878,7 @@ func (q *Queries) InsertPurgeRun(ctx context.Context, arg InsertPurgeRunParams) 
 		arg.IncludeAccounts,
 		arg.TargetID,
 		arg.RequestedBy,
+		arg.Ended,
 	)
 	var i PurgeRun
 	err := row.Scan(
@@ -890,6 +894,7 @@ func (q *Queries) InsertPurgeRun(ctx context.Context, arg InsertPurgeRunParams) 
 		&i.CreatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Ended,
 	)
 	return i, err
 }

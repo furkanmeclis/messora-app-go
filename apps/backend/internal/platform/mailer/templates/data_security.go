@@ -94,6 +94,26 @@ func (d SubscriptionCancelledData) validate(v *validator) {
 	v.url("BillingURL", d.BillingURL, true)
 }
 
+// WorkspaceDeletion warns the owners and the billing contact that the data
+// of an ended workspace will be deleted.
+const WorkspaceDeletion Kind = "workspace_deletion"
+
+// WorkspaceDeletionData is the payload of WorkspaceDeletion.
+type WorkspaceDeletionData struct {
+	Common
+	// EndedAt is the end of the trial or the subscription.
+	EndedAt, DeleteAfter time.Time
+	BillingURL           string
+}
+
+func (WorkspaceDeletionData) kind() Kind { return WorkspaceDeletion }
+
+func (d WorkspaceDeletionData) validate(v *validator) {
+	v.time("EndedAt", d.EndedAt)
+	v.time("DeleteAfter", d.DeleteAfter)
+	v.url("BillingURL", d.BillingURL, true)
+}
+
 // ContractAccepted sends a buyer the contract texts accepted with an order
 // (attached as PDFs).
 const ContractAccepted Kind = "contract_accepted"

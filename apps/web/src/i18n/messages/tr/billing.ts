@@ -34,7 +34,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'ABD doları ödemelerden kalan alacak',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur, verileriniz korunur.',
+            'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur; verilerinizi en az 30 gün daha dışa aktarabilirsiniz, sonra silinebilir.',
     },
     end: {
         button: 'Aboneliği iptal et',
@@ -55,7 +55,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
         readOnly:
-            'Her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma açık proforma ödenene kadar duraklatıldı. Hiçbir veri silinmedi.',
+            'Her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma açık proforma ödenene kadar duraklatıldı.',
+        readOnlyKept: 'Hiçbir veri silinmedi.',
+        readOnlyDeletion:
+            'Verileriniz {date} tarihinden sonra silinebilir; bir plan seçip öderseniz silinmez.',
         pastDueTitle: 'Yenileme henüz ödenmedi',
         pastDue:
             '{date} tarihine kadar her şey çalışmaya devam eder; sonra çalışma alanı salt okunur moda geçer.',
@@ -364,6 +367,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Yenileme proforması (bitişten kaç gün önce)',
             dueDays: 'Ödeme süresi (gün)',
             graceDays: 'Ek süre (gün)',
+            deletionDays: 'Silmeye kadar geçen süre (gün, en az 30)',
             validity: 'Satın alınan AI kredisinin geçerliliği (ay)',
             saved: 'Faturalama ayarları kaydedildi.',
             bankCurrency: 'Para birimi',

@@ -15,6 +15,7 @@ const adminHome: Messages['adminHome'] = {
             overdue_tickets: 'Support-Anfragen über der Frist',
             errors: 'Offene Fehler',
             failed_data_requests: 'Fehlgeschlagene Datenanfragen',
+            workspace_deletions: 'Zur Löschung fällige Workspaces',
             read_only: 'Schreibgeschützte Unternehmen (unbezahlt)',
             past_due: 'Unternehmen im Zahlungsverzug',
             overdue_proformas: 'Überfällige Proformarechnungen',

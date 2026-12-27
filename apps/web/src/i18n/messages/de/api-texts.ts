@@ -1382,6 +1382,8 @@ const apiTexts: ApiTexts = {
             'Abrechnungszeitraum eines Unternehmens geändert',
         'tenant.billing_set_status':
             'Abonnementstatus eines Unternehmens geändert',
+        'tenant.deletion_warned': 'Löschung der Daten angekündigt',
+        'tenant.deletion_cancelled': 'Löschung der Daten aufgehoben',
         'tenant.card_payment': 'Unternehmen hat per Karte bezahlt',
         'tenant.card_refund': 'Kartenzahlung eines Unternehmens erstattet',
         'tenant.code_period':
