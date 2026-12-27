@@ -143,6 +143,24 @@ const inbox: Messages['inbox'] = {
         edited: 'bearbeitet',
         importEnd: 'Hier endet der vom Telefon übertragene Chat',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'Der Kunde hat eine Nachricht gelöscht',
+        revokeHint:
+            'WhatsApp teilt nicht mit, welche Nachricht gelöscht wurde.',
+        edit: 'Der Kunde hat eine Nachricht bearbeitet. WhatsApp übermittelt den neuen Text nicht.',
+        pin: 'Der Kunde hat eine Nachricht angeheftet oder gelöst.',
+        keep_in_chat:
+            'Der Kunde hat eine selbstlöschende Nachricht im Chat behalten.',
+        poll_update:
+            'Der Kunde hat in einer Umfrage abgestimmt. WhatsApp übermittelt die Stimme nicht.',
+        poll_creation:
+            'Der Kunde hat eine Umfrage gesendet. WhatsApp übermittelt den Inhalt nicht.',
+        gif: 'Der Kunde hat ein GIF gesendet. WhatsApp übermittelt es nicht.',
+        group_invite:
+            'Der Kunde hat eine Gruppeneinladung gesendet. WhatsApp übermittelt den Inhalt nicht.',
+        other: 'Der Kunde hat eine Art von Nachricht gesendet, die WhatsApp nicht übermittelt.',
+    },
     media: {
         failed: 'Die Datei konnte nicht von WhatsApp heruntergeladen werden.',
         downloading: 'Datei wird heruntergeladen …',

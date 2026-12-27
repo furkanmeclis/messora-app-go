@@ -62,7 +62,7 @@ func conversationToAPI(c db.ListConversationsRow, now time.Time, v Viewer, a Acc
 	if c.LastDirection != nil {
 		out.LastMessage = &api.ConversationLastMessage{Direction: api.ConversationLastMessageDirection(*c.LastDirection),
 			Type: deref(c.LastType), Body: preview(deref(c.LastBody)), Status: deref(c.LastStatus),
-			Source: c.LastSource, SentBy: c.LastSentBy}
+			Source: c.LastSource, SentBy: c.LastSentBy, UnsupportedKind: nonEmpty(c.LastUnsupportedKind)}
 		if c.LastAuthorID != nil && c.LastAuthorName != nil && writtenByPerson(*c.LastDirection, deref(c.LastSource), c.LastSentBy) {
 			out.LastMessage.Author = &api.UserRef{Id: *c.LastAuthorID, Name: *c.LastAuthorName}
 		}
@@ -92,6 +92,13 @@ func rowAccess(v Viewer, c db.ListConversationsRow) Access {
 	return AccessReadOnly
 }
 
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 // preview shortens a message body for the list.
 func preview(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
@@ -118,6 +125,7 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 		p := api.ViewInApp
 		out.Placeholder = &p
 	}
+	out.UnsupportedKind = nonEmpty(messaging.UnsupportedKind(m))
 	snap := messaging.ParseTemplateSnapshot(m.TemplateSnapshot)
 	if snap == nil {
 		snap = rebuilt

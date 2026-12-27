@@ -156,6 +156,12 @@ import {
 } from './inbox-ai';
 import { AISources } from './ai-sources';
 import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { isNotice, unsupportedText } from '@/lib/unsupported';
+import {
     addNoteAction,
     markReadAction,
     moreConversationsAction,
@@ -174,8 +180,12 @@ function kindLabel(t: Translate, type: string): string {
 }
 
 /** A message's one-line preview; old template rows carried only a name. */
-function previewText(t: Translate, type: string, body: string): string {
+function previewText(
+    t: Translate,
+    { type, body, unsupported_kind }: NonNullable<Conversation['last_message']>,
+): string {
     if (type === 'revoked') return t('inbox.status.revoked');
+    if (type === 'unsupported') return unsupportedText(t, unsupported_kind);
     const name = type === 'template' ? legacyTemplateName(body) : undefined;
     if (name) return t('inbox.template.listLabel', { name });
     if (body) return body;
@@ -489,11 +499,7 @@ export function ConversationList({
                                                         'outbound'
                                                             ? `${senderName(t, senderOf(last, me))}: `
                                                             : '') +
-                                                        previewText(
-                                                            t,
-                                                            last.type,
-                                                            last.body,
-                                                        )
+                                                        previewText(t, last)
                                                       : '—'}
                                             </span>
                                         </span>
@@ -782,6 +788,69 @@ function ReactionLine({ m, contact }: { m: InboxMessage; contact: string }) {
                     ? t('inbox.reactions.earlier', { name, emoji })
                     : t('inbox.reactions.earlierRemoved', { name })}
             </p>
+        </li>
+    );
+}
+
+/**
+ * Something the customer did to a message (deleted it, edited it …): a line
+ * between the messages, not one of them. Which message it was is not known.
+ */
+function NoticeLine({ m }: { m: InboxMessage }) {
+    const t = useT();
+    const prefs = useDisplayPrefs();
+    const formatDateTime = useFormatDateTime();
+    const [open, setOpen] = useState(false);
+    const text = (
+        <>
+            {unsupportedText(t, m.unsupported_kind)}
+            <span aria-hidden> · </span>
+            <time
+                dateTime={m.occurred_at}
+                title={
+                    m.unsupported_kind === 'revoke'
+                        ? undefined
+                        : formatDateTime(m.occurred_at)
+                }
+            >
+                {formatTime(m.occurred_at, prefs)}
+            </time>
+        </>
+    );
+    const look =
+        'rounded-md bg-white/80 px-2 py-0.5 text-center text-xs text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]';
+    return (
+        <li
+            className="flex justify-center"
+            data-testid="message-notice"
+            data-kind={m.unsupported_kind}
+        >
+            {m.unsupported_kind === 'revoke' ? (
+                <Tooltip open={open} onOpenChange={setOpen}>
+                    <TooltipTrigger asChild>
+                        {/* A tap opens it too; the tooltip alone closes on one. */}
+                        <button
+                            type="button"
+                            className={cn(
+                                look,
+                                'cursor-help outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            )}
+                            onPointerDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                setOpen(true);
+                            }}
+                        >
+                            {text}
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {t('inbox.unsupported.revokeHint')}
+                    </TooltipContent>
+                </Tooltip>
+            ) : (
+                <p className={look}>{text}</p>
+            )}
         </li>
     );
 }
@@ -1236,6 +1305,7 @@ function Bubble({
     );
     const template = m.type === 'template' ? m.template : null;
     if (m.type === 'reaction') return <ReactionLine m={m} contact={contact} />;
+    if (isNotice(m)) return <NoticeLine m={m} />;
     return (
         <li
             className={cn(
@@ -1333,9 +1403,17 @@ function Bubble({
                                             ? t('inbox.status.revoked')
                                             : m.placeholder
                                               ? t('inbox.status.viewInApp')
-                                              : t('inbox.media.missing', {
-                                                    type: kindLabel(t, m.type),
-                                                })}
+                                              : m.type === 'unsupported'
+                                                ? unsupportedText(
+                                                      t,
+                                                      m.unsupported_kind,
+                                                  )
+                                                : t('inbox.media.missing', {
+                                                      type: kindLabel(
+                                                          t,
+                                                          m.type,
+                                                      ),
+                                                  })}
                                     </p>
                                 )}
                                 {footer}

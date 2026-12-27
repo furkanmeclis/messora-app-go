@@ -517,3 +517,62 @@ test('what a dropped connection did not confirm stays, and goes out once', async
     );
     await expect(page.getByTestId('campaign-test')).toHaveCount(1);
 });
+
+test('a deleted message is a line with an explanation, a poll a message', async ({
+    page,
+}) => {
+    const conversationId = sql(`
+        WITH a AS (INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, status)
+                   VALUES ('E2E kinds', '900000000021', '\\x00', 'disabled') RETURNING id),
+             n AS (INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name)
+                   SELECT id, '900000000022', '+1 555 0122', 'E2E Kinds' FROM a RETURNING id),
+             c AS (INSERT INTO contacts (phone_e164, profile_name) VALUES ('+905559990031', 'Silinen Mesaj') RETURNING id),
+             p AS (INSERT INTO messages (id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, source)
+                   SELECT uuidv7(interval '-2 minutes'), n.id, c.id, 'inbound', 'wamid.e2e-poll', 'unsupported', '',
+                          '{"unsupported": {"type": "poll_creation"}}', 'received', 'webhook'
+                   FROM n, c RETURNING id, phone_number_id, contact_id, occurred_at),
+             r AS (INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, payload, status, source)
+                   SELECT n.id, c.id, 'inbound', 'wamid.e2e-revoke', 'unsupported', '',
+                          '{"unsupported": {"type": "revoke"}}', 'received', 'webhook' FROM n, c)
+        INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, unread_count)
+        SELECT contact_id, phone_number_id, id, occurred_at, 1 FROM p
+        RETURNING id;`);
+
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill(AGENT.email);
+    await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(
+        page.getByRole('heading', { name: homeHeading('Ari') }),
+    ).toBeVisible();
+    await page.goto(`/inbox?c=${conversationId}`);
+
+    const poll =
+        'The customer sent a poll. WhatsApp does not pass on its content.';
+    await expect(
+        page
+            .getByTestId('conversation-item')
+            .filter({ hasText: 'Silinen Mesaj' }),
+    ).toContainText(poll);
+    await expect(page.getByTestId('message')).toHaveCount(1);
+    await expect(page.getByTestId('message')).toContainText(poll);
+    const line = page.getByTestId('message-notice');
+    await expect(line).toHaveText(/^The customer deleted a message · \d/);
+
+    const hint = page.getByRole('tooltip', {
+        name: 'WhatsApp does not say which message was deleted.',
+    });
+    const button = line.getByRole('button');
+    await button.hover();
+    await expect(hint).toBeVisible();
+    await page.mouse.move(0, 0, { steps: 5 });
+    await expect(hint).toBeHidden();
+    await button.click();
+    await expect(hint).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(hint).toBeHidden();
+    await page.mouse.move(0, 0, { steps: 5 });
+    await button.blur();
+    await button.focus();
+    await expect(hint).toBeVisible();
+});

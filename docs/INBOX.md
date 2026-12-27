@@ -70,6 +70,10 @@ an answer. **No reply needed**
 (`PUT /conversations/{id}/no-reply-needed`, `conversations.reply`) clears it
 without one, meets the running response clocks, and is over with the
 customer's next message. Taking it back restores the wait.
+An event (the customer deleted or edited a message) is no message: it changes
+neither the wait nor the thread's status (docs/WHATSAPP.md "Messages WhatsApp
+does not pass on"). A poll or a GIF, whose content WhatsApp keeps, does start
+the wait.
 
 The company sets two times on **Settings → Notification defaults**
 (`/settings/waiting-alerts`, 5 to 1440 minutes):

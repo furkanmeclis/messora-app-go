@@ -141,6 +141,22 @@ const inbox = {
         edited: 'edited',
         importEnd: 'Chat transferred from the phone ends here',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'The customer deleted a message',
+        revokeHint: 'WhatsApp does not say which message was deleted.',
+        edit: 'The customer edited a message. WhatsApp does not pass on the new text.',
+        pin: 'The customer pinned or unpinned a message.',
+        keep_in_chat: 'The customer kept a disappearing message in the chat.',
+        poll_update:
+            'The customer voted in a poll. WhatsApp does not pass on the vote.',
+        poll_creation:
+            'The customer sent a poll. WhatsApp does not pass on its content.',
+        gif: 'The customer sent a GIF. WhatsApp does not pass it on.',
+        group_invite:
+            'The customer sent a group invitation. WhatsApp does not pass on its content.',
+        other: 'The customer sent a kind of message that WhatsApp does not pass on.',
+    },
     media: {
         failed: 'The file could not be downloaded from WhatsApp.',
         downloading: 'Downloading the file…',

@@ -147,6 +147,23 @@ const inbox: Messages['inbox'] = {
         importEnd:
             'La discussion transférée depuis le téléphone se termine ici',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'Le client a supprimé un message',
+        revokeHint: 'WhatsApp n’indique pas quel message a été supprimé.',
+        edit: 'Le client a modifié un message. WhatsApp ne transmet pas le nouveau texte.',
+        pin: 'Le client a épinglé ou désépinglé un message.',
+        keep_in_chat:
+            'Le client a conservé un message éphémère dans la discussion.',
+        poll_update:
+            'Le client a voté dans un sondage. WhatsApp ne transmet pas le vote.',
+        poll_creation:
+            'Le client a envoyé un sondage. WhatsApp ne transmet pas son contenu.',
+        gif: 'Le client a envoyé un GIF. WhatsApp ne le transmet pas.',
+        group_invite:
+            'Le client a envoyé une invitation à un groupe. WhatsApp ne transmet pas son contenu.',
+        other: 'Le client a envoyé un type de message que WhatsApp ne transmet pas.',
+    },
     media: {
         failed: 'Le fichier n’a pas pu être téléchargé depuis WhatsApp.',
         downloading: 'Téléchargement du fichier…',

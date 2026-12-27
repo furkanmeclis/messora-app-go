@@ -604,6 +604,9 @@ func (r *importRun) chatPart(ctx context.Context, tx pgx.Tx, q *db.Queries, c ch
 		if err := r.s.attachMedia(ctx, tx, q, p.ID, &m.InboundMessage, TypeHistoryMedia, false); err != nil {
 			return 0, 0, err
 		}
+		if m.IsNotice() {
+			continue // the list shows what was written
+		}
 		if !at.Before(newest) {
 			newest, newestID = at, p.ID
 		}
@@ -611,8 +614,8 @@ func (r *importRun) chatPart(ctx context.Context, tx pgx.Tx, q *db.Queries, c ch
 			opened = &at
 		}
 	}
-	if messages == 0 {
-		return contacts, 0, nil
+	if messages == 0 || newestID == uuid.Nil {
+		return contacts, messages, nil
 	}
 	if _, err := q.UpsertHistoryConversation(ctx, db.UpsertHistoryConversationParams{ContactID: contact, PhoneNumberID: r.pn.ID, At: newest,
 		MessageID: &newestID, LastInboundAt: opened, FirstAt: oldest}); err != nil {

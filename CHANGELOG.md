@@ -282,6 +282,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does
+  not pass on"): a message the customer deleted is a small line in the
+  conversation and no longer makes it unread, waiting or overdue. Polls, GIFs
+  and other content WhatsApp keeps to itself say what they are.
 - **Erased contacts leave the campaigns too** (docs/CONSENT.md "Erased
   contacts"): the recipient lists no longer keep the number, the totals stay,
   and an opt-out holds when the number is added again.

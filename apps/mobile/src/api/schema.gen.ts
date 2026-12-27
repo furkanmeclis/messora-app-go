@@ -8708,6 +8708,8 @@ export interface components {
             source?: string;
             status: string;
             type: string;
+            /** @description As in InboxMessage.unsupported_kind; absent for every other message. */
+            unsupported_kind?: string | null;
         };
         ConversationListResponse: {
             data: components["schemas"]["Conversation"][];
@@ -10157,6 +10159,8 @@ export interface components {
             /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
             template: components["schemas"]["TemplateSnapshot"] | null;
             type: string;
+            /** @description What a message of type unsupported was, in Meta's words; Meta does not pass its content on. revoke (the customer deleted a message), edit, pin, keep_in_chat and poll_update are only events: they leave the conversation as it was. Others are messages, such as poll_creation, gif or group_invite. More values can follow. Absent when Meta does not say, and for every other message. */
+            unsupported_kind?: string | null;
             wamid: string | null;
         };
         InboxMessageListResponse: {

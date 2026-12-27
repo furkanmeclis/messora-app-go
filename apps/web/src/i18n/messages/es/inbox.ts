@@ -145,6 +145,22 @@ const inbox: Messages['inbox'] = {
         edited: 'editado',
         importEnd: 'El chat transferido desde el teléfono termina aquí',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'El cliente eliminó un mensaje',
+        revokeHint: 'WhatsApp no indica qué mensaje se eliminó.',
+        edit: 'El cliente editó un mensaje. WhatsApp no transmite el texto nuevo.',
+        pin: 'El cliente fijó o dejó de fijar un mensaje.',
+        keep_in_chat: 'El cliente conservó en el chat un mensaje temporal.',
+        poll_update:
+            'El cliente votó en una encuesta. WhatsApp no transmite el voto.',
+        poll_creation:
+            'El cliente envió una encuesta. WhatsApp no transmite su contenido.',
+        gif: 'El cliente envió un GIF. WhatsApp no lo transmite.',
+        group_invite:
+            'El cliente envió una invitación a un grupo. WhatsApp no transmite su contenido.',
+        other: 'El cliente envió un tipo de mensaje que WhatsApp no transmite.',
+    },
     media: {
         failed: 'No se ha podido descargar el archivo de WhatsApp.',
         downloading: 'Descargando el archivo…',

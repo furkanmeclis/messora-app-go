@@ -377,7 +377,7 @@ func (q *Queries) GetConversationByThread(ctx context.Context, arg GetConversati
 const getConversationRow = `-- name: GetConversationRow :one
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
        (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool))::bool AS overdue
 FROM conversations c
@@ -398,65 +398,66 @@ type GetConversationRowParams struct {
 }
 
 type GetConversationRowRow struct {
-	ID                 uuid.UUID
-	ContactID          uuid.UUID
-	PhoneNumberID      uuid.UUID
-	Status             string
-	AssigneeID         *uuid.UUID
-	LastMessageID      *uuid.UUID
-	LastMessageAt      time.Time
-	LastInboundAt      *time.Time
-	UnreadCount        int32
-	ClosedAt           *time.Time
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-	OwnerType          string
-	AiMode             string
-	AiProfileID        *uuid.UUID
-	AiPausedReason     *string
-	AiStatus           string
-	AiStatusDetail     *string
-	AiModeSetAt        *time.Time
-	AiHandledMessageID *uuid.UUID
-	AiDisclosedAt      *time.Time
-	PendingHandoffID   *uuid.UUID
-	TenantID           uuid.UUID
-	DepartmentID       *uuid.UUID
-	RoutingState       string
-	RoutingReason      *string
-	RoutingStartedAt   *time.Time
-	RoutedAt           *time.Time
-	RoutingResumedAt   *time.Time
-	WindowWarnedAt     *time.Time
-	WaitingSince       *time.Time
-	TrashedAt          *time.Time
-	NoReplyAt          *time.Time
-	NoReplyFrom        *time.Time
-	WaitAlertedFor     *time.Time
-	PoolAlertedFor     *time.Time
-	PhoneE164          string
-	WaUserID           string
-	WaUsername         string
-	ContactName        string
-	ProfileName        string
-	OptedOutAt         *time.Time
-	ContactAiDisabled  bool
-	DisplayPhoneNumber string
-	VerifiedName       string
-	PhoneAccountID     uuid.UUID
-	PhoneDisconnected  bool
-	LastDirection      *string
-	LastType           *string
-	LastBody           *string
-	LastStatus         *string
-	LastSource         *string
-	LastSentBy         *string
-	LastAuthorID       *uuid.UUID
-	LastAuthorName     *string
-	AssigneeName       *string
-	DepartmentName     *string
-	DepartmentCode     *string
-	Overdue            bool
+	ID                  uuid.UUID
+	ContactID           uuid.UUID
+	PhoneNumberID       uuid.UUID
+	Status              string
+	AssigneeID          *uuid.UUID
+	LastMessageID       *uuid.UUID
+	LastMessageAt       time.Time
+	LastInboundAt       *time.Time
+	UnreadCount         int32
+	ClosedAt            *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	OwnerType           string
+	AiMode              string
+	AiProfileID         *uuid.UUID
+	AiPausedReason      *string
+	AiStatus            string
+	AiStatusDetail      *string
+	AiModeSetAt         *time.Time
+	AiHandledMessageID  *uuid.UUID
+	AiDisclosedAt       *time.Time
+	PendingHandoffID    *uuid.UUID
+	TenantID            uuid.UUID
+	DepartmentID        *uuid.UUID
+	RoutingState        string
+	RoutingReason       *string
+	RoutingStartedAt    *time.Time
+	RoutedAt            *time.Time
+	RoutingResumedAt    *time.Time
+	WindowWarnedAt      *time.Time
+	WaitingSince        *time.Time
+	TrashedAt           *time.Time
+	NoReplyAt           *time.Time
+	NoReplyFrom         *time.Time
+	WaitAlertedFor      *time.Time
+	PoolAlertedFor      *time.Time
+	PhoneE164           string
+	WaUserID            string
+	WaUsername          string
+	ContactName         string
+	ProfileName         string
+	OptedOutAt          *time.Time
+	ContactAiDisabled   bool
+	DisplayPhoneNumber  string
+	VerifiedName        string
+	PhoneAccountID      uuid.UUID
+	PhoneDisconnected   bool
+	LastDirection       *string
+	LastType            *string
+	LastUnsupportedKind string
+	LastBody            *string
+	LastStatus          *string
+	LastSource          *string
+	LastSentBy          *string
+	LastAuthorID        *uuid.UUID
+	LastAuthorName      *string
+	AssigneeName        *string
+	DepartmentName      *string
+	DepartmentCode      *string
+	Overdue             bool
 }
 
 func (q *Queries) GetConversationRow(ctx context.Context, arg GetConversationRowParams) (GetConversationRowRow, error) {
@@ -512,6 +513,7 @@ func (q *Queries) GetConversationRow(ctx context.Context, arg GetConversationRow
 		&i.PhoneDisconnected,
 		&i.LastDirection,
 		&i.LastType,
+		&i.LastUnsupportedKind,
 		&i.LastBody,
 		&i.LastStatus,
 		&i.LastSource,
@@ -778,7 +780,7 @@ func (q *Queries) ListConversationEvents(ctx context.Context, arg ListConversati
 const listConversations = `-- name: ListConversations :many
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
        (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool))::bool AS overdue
 FROM conversations c
@@ -861,65 +863,66 @@ type ListConversationsParams struct {
 }
 
 type ListConversationsRow struct {
-	ID                 uuid.UUID
-	ContactID          uuid.UUID
-	PhoneNumberID      uuid.UUID
-	Status             string
-	AssigneeID         *uuid.UUID
-	LastMessageID      *uuid.UUID
-	LastMessageAt      time.Time
-	LastInboundAt      *time.Time
-	UnreadCount        int32
-	ClosedAt           *time.Time
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-	OwnerType          string
-	AiMode             string
-	AiProfileID        *uuid.UUID
-	AiPausedReason     *string
-	AiStatus           string
-	AiStatusDetail     *string
-	AiModeSetAt        *time.Time
-	AiHandledMessageID *uuid.UUID
-	AiDisclosedAt      *time.Time
-	PendingHandoffID   *uuid.UUID
-	TenantID           uuid.UUID
-	DepartmentID       *uuid.UUID
-	RoutingState       string
-	RoutingReason      *string
-	RoutingStartedAt   *time.Time
-	RoutedAt           *time.Time
-	RoutingResumedAt   *time.Time
-	WindowWarnedAt     *time.Time
-	WaitingSince       *time.Time
-	TrashedAt          *time.Time
-	NoReplyAt          *time.Time
-	NoReplyFrom        *time.Time
-	WaitAlertedFor     *time.Time
-	PoolAlertedFor     *time.Time
-	PhoneE164          string
-	WaUserID           string
-	WaUsername         string
-	ContactName        string
-	ProfileName        string
-	OptedOutAt         *time.Time
-	ContactAiDisabled  bool
-	DisplayPhoneNumber string
-	VerifiedName       string
-	PhoneAccountID     uuid.UUID
-	PhoneDisconnected  bool
-	LastDirection      *string
-	LastType           *string
-	LastBody           *string
-	LastStatus         *string
-	LastSource         *string
-	LastSentBy         *string
-	LastAuthorID       *uuid.UUID
-	LastAuthorName     *string
-	AssigneeName       *string
-	DepartmentName     *string
-	DepartmentCode     *string
-	Overdue            bool
+	ID                  uuid.UUID
+	ContactID           uuid.UUID
+	PhoneNumberID       uuid.UUID
+	Status              string
+	AssigneeID          *uuid.UUID
+	LastMessageID       *uuid.UUID
+	LastMessageAt       time.Time
+	LastInboundAt       *time.Time
+	UnreadCount         int32
+	ClosedAt            *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	OwnerType           string
+	AiMode              string
+	AiProfileID         *uuid.UUID
+	AiPausedReason      *string
+	AiStatus            string
+	AiStatusDetail      *string
+	AiModeSetAt         *time.Time
+	AiHandledMessageID  *uuid.UUID
+	AiDisclosedAt       *time.Time
+	PendingHandoffID    *uuid.UUID
+	TenantID            uuid.UUID
+	DepartmentID        *uuid.UUID
+	RoutingState        string
+	RoutingReason       *string
+	RoutingStartedAt    *time.Time
+	RoutedAt            *time.Time
+	RoutingResumedAt    *time.Time
+	WindowWarnedAt      *time.Time
+	WaitingSince        *time.Time
+	TrashedAt           *time.Time
+	NoReplyAt           *time.Time
+	NoReplyFrom         *time.Time
+	WaitAlertedFor      *time.Time
+	PoolAlertedFor      *time.Time
+	PhoneE164           string
+	WaUserID            string
+	WaUsername          string
+	ContactName         string
+	ProfileName         string
+	OptedOutAt          *time.Time
+	ContactAiDisabled   bool
+	DisplayPhoneNumber  string
+	VerifiedName        string
+	PhoneAccountID      uuid.UUID
+	PhoneDisconnected   bool
+	LastDirection       *string
+	LastType            *string
+	LastUnsupportedKind string
+	LastBody            *string
+	LastStatus          *string
+	LastSource          *string
+	LastSentBy          *string
+	LastAuthorID        *uuid.UUID
+	LastAuthorName      *string
+	AssigneeName        *string
+	DepartmentName      *string
+	DepartmentCode      *string
+	Overdue             bool
 }
 
 // What the viewer may read: the one visibility rule (migration 00183).
@@ -1010,6 +1013,7 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.PhoneDisconnected,
 			&i.LastDirection,
 			&i.LastType,
+			&i.LastUnsupportedKind,
 			&i.LastBody,
 			&i.LastStatus,
 			&i.LastSource,
@@ -1292,7 +1296,7 @@ func (q *Queries) ListMessageAuthors(ctx context.Context, ids []uuid.UUID) ([]Li
 
 const listThreadMessages = `-- name: ListThreadMessages :many
 SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages
-WHERE contact_id = $1 AND phone_number_id = $2
+WHERE contact_id = $1 AND phone_number_id = $2 AND NOT message_is_notice(type, payload)
   AND ($3::uuid IS NULL OR id < $3::uuid)
 ORDER BY id DESC
 LIMIT $4
@@ -1305,7 +1309,8 @@ type ListThreadMessagesParams struct {
 	Lim           int32
 }
 
-// A conversation's messages, newest first, before the cursor message.
+// A conversation's messages, newest first, before the cursor message;
+// mere events (a message was deleted) left out, as the AI reads them.
 func (q *Queries) ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error) {
 	rows, err := q.db.Query(ctx, listThreadMessages,
 		arg.ContactID,
@@ -1379,7 +1384,7 @@ func (q *Queries) ListThreadMessages(ctx context.Context, arg ListThreadMessages
 const listWaitingConversations = `-- name: ListWaitingConversations :many
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
        (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool))::bool AS overdue
 FROM conversations c
@@ -1463,65 +1468,66 @@ type ListWaitingConversationsParams struct {
 }
 
 type ListWaitingConversationsRow struct {
-	ID                 uuid.UUID
-	ContactID          uuid.UUID
-	PhoneNumberID      uuid.UUID
-	Status             string
-	AssigneeID         *uuid.UUID
-	LastMessageID      *uuid.UUID
-	LastMessageAt      time.Time
-	LastInboundAt      *time.Time
-	UnreadCount        int32
-	ClosedAt           *time.Time
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-	OwnerType          string
-	AiMode             string
-	AiProfileID        *uuid.UUID
-	AiPausedReason     *string
-	AiStatus           string
-	AiStatusDetail     *string
-	AiModeSetAt        *time.Time
-	AiHandledMessageID *uuid.UUID
-	AiDisclosedAt      *time.Time
-	PendingHandoffID   *uuid.UUID
-	TenantID           uuid.UUID
-	DepartmentID       *uuid.UUID
-	RoutingState       string
-	RoutingReason      *string
-	RoutingStartedAt   *time.Time
-	RoutedAt           *time.Time
-	RoutingResumedAt   *time.Time
-	WindowWarnedAt     *time.Time
-	WaitingSince       *time.Time
-	TrashedAt          *time.Time
-	NoReplyAt          *time.Time
-	NoReplyFrom        *time.Time
-	WaitAlertedFor     *time.Time
-	PoolAlertedFor     *time.Time
-	PhoneE164          string
-	WaUserID           string
-	WaUsername         string
-	ContactName        string
-	ProfileName        string
-	OptedOutAt         *time.Time
-	ContactAiDisabled  bool
-	DisplayPhoneNumber string
-	VerifiedName       string
-	PhoneAccountID     uuid.UUID
-	PhoneDisconnected  bool
-	LastDirection      *string
-	LastType           *string
-	LastBody           *string
-	LastStatus         *string
-	LastSource         *string
-	LastSentBy         *string
-	LastAuthorID       *uuid.UUID
-	LastAuthorName     *string
-	AssigneeName       *string
-	DepartmentName     *string
-	DepartmentCode     *string
-	Overdue            bool
+	ID                  uuid.UUID
+	ContactID           uuid.UUID
+	PhoneNumberID       uuid.UUID
+	Status              string
+	AssigneeID          *uuid.UUID
+	LastMessageID       *uuid.UUID
+	LastMessageAt       time.Time
+	LastInboundAt       *time.Time
+	UnreadCount         int32
+	ClosedAt            *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	OwnerType           string
+	AiMode              string
+	AiProfileID         *uuid.UUID
+	AiPausedReason      *string
+	AiStatus            string
+	AiStatusDetail      *string
+	AiModeSetAt         *time.Time
+	AiHandledMessageID  *uuid.UUID
+	AiDisclosedAt       *time.Time
+	PendingHandoffID    *uuid.UUID
+	TenantID            uuid.UUID
+	DepartmentID        *uuid.UUID
+	RoutingState        string
+	RoutingReason       *string
+	RoutingStartedAt    *time.Time
+	RoutedAt            *time.Time
+	RoutingResumedAt    *time.Time
+	WindowWarnedAt      *time.Time
+	WaitingSince        *time.Time
+	TrashedAt           *time.Time
+	NoReplyAt           *time.Time
+	NoReplyFrom         *time.Time
+	WaitAlertedFor      *time.Time
+	PoolAlertedFor      *time.Time
+	PhoneE164           string
+	WaUserID            string
+	WaUsername          string
+	ContactName         string
+	ProfileName         string
+	OptedOutAt          *time.Time
+	ContactAiDisabled   bool
+	DisplayPhoneNumber  string
+	VerifiedName        string
+	PhoneAccountID      uuid.UUID
+	PhoneDisconnected   bool
+	LastDirection       *string
+	LastType            *string
+	LastUnsupportedKind string
+	LastBody            *string
+	LastStatus          *string
+	LastSource          *string
+	LastSentBy          *string
+	LastAuthorID        *uuid.UUID
+	LastAuthorName      *string
+	AssigneeName        *string
+	DepartmentName      *string
+	DepartmentCode      *string
+	Overdue             bool
 }
 
 // ListConversations, only those waiting for an answer (waiting_since),
@@ -1613,6 +1619,7 @@ func (q *Queries) ListWaitingConversations(ctx context.Context, arg ListWaitingC
 			&i.PhoneDisconnected,
 			&i.LastDirection,
 			&i.LastType,
+			&i.LastUnsupportedKind,
 			&i.LastBody,
 			&i.LastStatus,
 			&i.LastSource,
@@ -2128,13 +2135,13 @@ func (q *Queries) ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTempl
 
 const touchConversation = `-- name: TouchConversation :one
 WITH c AS (
-    UPDATE contacts SET counted = true WHERE id = $1 AND NOT counted AND NOT $7::bool
+    UPDATE contacts SET counted = true WHERE id = $1 AND NOT counted AND NOT $8::bool
 )
 INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count, waiting_since)
 VALUES ($1, $2, $3, $4,
         CASE WHEN $5::bool THEN $4::timestamptz END,
         CASE WHEN $6::bool THEN 1 ELSE 0 END,
-        CASE WHEN $5::bool THEN $4::timestamptz END)
+        CASE WHEN $7::bool THEN $4::timestamptz END)
 ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_message_id = CASE WHEN excluded.last_message_at >= conversations.last_message_at
                            THEN excluded.last_message_id ELSE conversations.last_message_id END,
@@ -2143,15 +2150,15 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
                            ELSE greatest(conversations.last_inbound_at, excluded.last_inbound_at) END,
     unread_count    = conversations.unread_count + excluded.unread_count,
     -- The first unanswered customer message starts the wait, ours ends it.
-    waiting_since   = CASE WHEN excluded.last_inbound_at IS NOT NULL
-                                THEN coalesce(conversations.waiting_since, excluded.last_inbound_at)
+    waiting_since   = CASE WHEN excluded.waiting_since IS NOT NULL
+                                THEN coalesce(conversations.waiting_since, excluded.waiting_since)
                            WHEN NOT $6::bool AND excluded.last_message_at >= conversations.last_message_at THEN NULL
                            ELSE conversations.waiting_since END,
     -- "No reply needed" was about what they had written until then.
-    no_reply_at     = CASE WHEN excluded.last_inbound_at IS NOT NULL
+    no_reply_at     = CASE WHEN excluded.waiting_since IS NOT NULL
                                 OR (NOT $6::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
                            ELSE conversations.no_reply_at END,
-    no_reply_from   = CASE WHEN excluded.last_inbound_at IS NOT NULL
+    no_reply_from   = CASE WHEN excluded.waiting_since IS NOT NULL
                                 OR (NOT $6::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
                            ELSE conversations.no_reply_from END,
     status          = CASE WHEN $6::bool THEN 'open' ELSE conversations.status END,
@@ -2167,12 +2174,13 @@ type TouchConversationParams struct {
 	At            time.Time
 	OpensWindow   bool
 	Inbound       bool
+	Awaits        bool
 	Uncounted     bool
 }
 
 // Records a new message in its thread. A customer message (inbound) counts
 // as unread and reopens a closed conversation; opens_window extends the
-// 24-hour customer service window. Late (out of order) messages never move
+// 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 // the recency backwards. The contact counts towards the plan's contacts from
 // now on, unless uncounted (a message that did not go through Messora).
 func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationParams) (Conversation, error) {
@@ -2183,6 +2191,7 @@ func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationPa
 		arg.At,
 		arg.OpensWindow,
 		arg.Inbound,
+		arg.Awaits,
 		arg.Uncounted,
 	)
 	var i Conversation

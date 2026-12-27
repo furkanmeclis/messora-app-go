@@ -505,6 +505,23 @@ inbound or outbound message write updates it in the same transaction
   `conversation_id`. Events on `inbox:all` contain identifiers only; the
   panel re-reads the data through the API with the user's permissions.
 
+### Messages WhatsApp does not pass on
+
+For some things a customer does, Meta sends only a message of type
+`unsupported` (error 131051) with a kind and no content. Messora stores the
+kind (`unsupported_kind` on the message and in the list's `last_message`, in
+Meta's words; a kind or form that is new breaks nothing).
+
+| Kind | In the inbox |
+| --- | --- |
+| `revoke` (deleted for everyone), `edit`, `pin`, `keep_in_chat`, `poll_update` | an event: a line in the conversation. It is not unread, starts no wait and reopens nothing; no notification, automation, AI turn or `message.received` webhook; the list keeps the message before it |
+| `poll_creation`, `gif`, `group_invite` and everything else, known or not | a message of the customer: unread, reopens, and waits for an answer. It opens no service window |
+
+Meta does not say which message a deletion or an edit was about, so the panel
+marks none. `placeholder: view_in_app` (131060, below) is something else.
+Migration 00281 filled in the kind of older rows whose raw event was still
+stored.
+
 ### Reactions
 
 Reactions behave like in WhatsApp: each side (the customer and the

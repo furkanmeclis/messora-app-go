@@ -2060,7 +2060,8 @@ type Querier interface {
 	// ── Unsettled sends (the partners job) ─────────────────────────────────────
 	// Platform role: companies with sends still reserved since before a time.
 	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
-	// A conversation's messages, newest first, before the cursor message.
+	// A conversation's messages, newest first, before the cursor message;
+	// mere events (a message was deleted) left out, as the AI reads them.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
 	ListTicketEvents(ctx context.Context, arg ListTicketEventsParams) ([]ListTicketEventsRow, error)
 	ListTicketNotes(ctx context.Context, arg ListTicketNotesParams) ([]ListTicketNotesRow, error)
@@ -3140,7 +3141,7 @@ type Querier interface {
 	TouchContactInbound(ctx context.Context, arg TouchContactInboundParams) error
 	// Records a new message in its thread. A customer message (inbound) counts
 	// as unread and reopens a closed conversation; opens_window extends the
-	// 24-hour customer service window. Late (out of order) messages never move
+	// 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 	// the recency backwards. The contact counts towards the plan's contacts from
 	// now on, unless uncounted (a message that did not go through Messora).
 	TouchConversation(ctx context.Context, arg TouchConversationParams) (Conversation, error)
