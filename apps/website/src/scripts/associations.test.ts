@@ -67,6 +67,9 @@ test('the server answers them as JSON, 200 and without a redirect', async () => 
     }
   });
   await serve({}, async (base) => {
+    const policy = (await fetch(base + '/')).headers.get('permissions-policy') ?? '';
+    assert.match(policy, /publickey-credentials-get=\(\)/);
+    assert.match(policy, /publickey-credentials-create=\(\)/);
     for (const path of [AASA, LINKS]) assert.equal((await fetch(base + path)).status, 404, path);
   });
 });

@@ -309,8 +309,29 @@ func TestEmailCodeSignIn(t *testing.T) {
 		}
 		h.expect(h.resendCode(sharedHost, token), 429, "EMAIL_CODE_LIMIT")
 		h.expect(h.browserLogin(sharedHost, ada, ownerPassword, ""), 429, "EMAIL_CODE_LIMIT")
+		// Every counter ends by itself.
+		keys, err := h.rdb.Keys(h.ctx(), "*email-code:*").Result()
+		if err != nil || len(keys) < 2 {
+			t.Fatalf("counters %v %v", keys, err)
+		}
+		for _, k := range keys {
+			if d := h.rdb.TTL(h.ctx(), k).Val(); d <= 0 {
+				t.Fatalf("%s stays for good", k)
+			}
+		}
 		// The last code still works.
 		h.expect(h.sendCode(sharedHost, token, h.mailedCode(ada)), 200, "")
+		h.unlock(ada)
+		// The day has a limit of its own.
+		h.needsCode(sharedHost, ada, ownerPassword, "")
+		day, err := h.rdb.Keys(h.ctx(), "*email-code:day:*").Result()
+		if err != nil || len(day) != 1 {
+			t.Fatalf("day counter %v %v", day, err)
+		}
+		if err := h.rdb.Set(h.ctx(), day[0], 15, time.Hour).Err(); err != nil {
+			t.Fatal(err)
+		}
+		h.expect(h.browserLogin(sharedHost, ada, ownerPassword, ""), 429, "EMAIL_CODE_LIMIT")
 		h.unlock(ada)
 	})
 
@@ -319,6 +340,14 @@ func TestEmailCodeSignIn(t *testing.T) {
 		ha.enrolTOTP(owner)
 		h.expect(h.sendCode(sharedHost, token, code), 401, "EMAIL_SIGN_IN_EXPIRED")
 		if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET totp_confirmed_at = NULL, totp_secret_enc = NULL WHERE email = $1`, ada); err != nil {
+			t.Fatal(err)
+		}
+		token, code = h.needsCode(sharedHost, ada, ownerPassword, "")
+		if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET email = 'moved.' || email WHERE email = $1`, ada); err != nil {
+			t.Fatal(err)
+		}
+		h.expect(h.sendCode(sharedHost, token, code), 401, "EMAIL_SIGN_IN_EXPIRED")
+		if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET email = $1 WHERE email = 'moved.' || $1`, ada); err != nil {
 			t.Fatal(err)
 		}
 		token, code = h.needsCode(sharedHost, ada, ownerPassword, "")
@@ -414,20 +443,29 @@ func TestRecognizedDevices(t *testing.T) {
 
 	t.Run("signing out keeps it, ending its session does not", func(t *testing.T) {
 		session, cookie := enter()
+		// Two more sessions of the browser; the last one signs out.
+		if status(cookie) != "authenticated" {
+			t.Fatal("not recognised")
+		}
+		again := h.browserLogin(sharedHost, ada, password, cookie)
+		h.expect(again, 200, "")
+		session = again.data()["session"].(map[string]any)["session_token"].(string)
 		h.expect(h.do(call{host: sharedHost, method: "POST", path: "/api/v1/auth/logout", token: session}), 204, "")
 		if status(cookie) != "authenticated" {
 			t.Fatal("forgotten at sign-out")
 		}
+		// The first session of the browser, though it signed in again since.
 		mine, _ := enter()
 		var id string
 		for _, s := range h.do(call{host: sharedHost, method: "GET", path: "/api/v1/me/sessions", token: mine}).list() {
 			s := s.(map[string]any)
 			var n int
-			if err := h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM recognized_devices WHERE session_id = $1 AND token_hash = $2`, s["id"], sha(cookie)).Scan(&n); err != nil {
+			if err := h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM user_sessions s JOIN recognized_devices d ON d.id = s.recognized_device_id
+				WHERE s.id = $1 AND d.token_hash = $2`, s["id"], sha(cookie)).Scan(&n); err != nil {
 				t.Fatal(err)
 			}
 			if n == 1 {
-				id = s["id"].(string)
+				id = s["id"].(string) // the list is newest first: the oldest one
 			}
 		}
 		h.expect(h.do(call{host: sharedHost, method: "DELETE", path: "/api/v1/me/sessions/" + id, token: mine}), 204, "")
@@ -481,6 +519,25 @@ func TestRecognizedDevices(t *testing.T) {
 		}
 		if h.recognized(ada) != 0 {
 			t.Fatal("not cleaned up")
+		}
+	})
+
+	t.Run("a new address ends reset links to the old one", func(t *testing.T) {
+		session, _ := enter()
+		h.expect(h.do(ha.hint(fromNewIP(call{host: sharedHost, method: "POST", path: "/api/v1/auth/password/forgot", body: map[string]any{"email": ada}}))), 202, "")
+		waitFor(t, func() bool { m, tok := h.mailTo(ada); return tok != "" && strings.Contains(m.Body, "reset-password") })
+		_, reset := h.mailTo(ada)
+		moved := "moved." + ada
+		h.expect(h.do(call{host: sharedHost, method: "POST", path: "/api/v1/me/email", token: session, body: map[string]any{"email": moved}}), 202, "")
+		_, confirm := h.mailTo(moved)
+		h.expect(h.do(ha.hint(fromNewIP(call{host: sharedHost, method: "POST", path: "/api/v1/auth/email-change/confirm", body: map[string]any{"token": confirm}}))), 204, "")
+		h.expect(h.do(ha.hint(fromNewIP(call{host: sharedHost, method: "POST", path: "/api/v1/auth/password/reset",
+			body: map[string]any{"token": reset, "password": "Not-this-one-either-12"}}))), 403, "RESET_TOKEN_INVALID") // gitleaks:allow (test fixture)
+		if h.recognized(moved) != 0 {
+			t.Fatal("still recognised")
+		}
+		if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET email = $1 WHERE email = $2`, ada, moved); err != nil {
+			t.Fatal(err)
 		}
 	})
 

@@ -99,6 +99,18 @@ func provenProof(ctx context.Context) signInProof {
 	return signInProof{device: webDevice(ctx), proven: true}
 }
 
+// passwordProof is a sign-in with the password alone. The account, locked
+// when the session opens, must still be the one that was checked.
+func passwordProof(u db.User, d signInDevice) signInProof {
+	was := accountFingerprint(u)
+	return signInProof{device: d, check: func(now db.User) error {
+		if now.TotpConfirmedAt != nil || !constantTimeEqual(was, accountFingerprint(now)) {
+			return errInvalidCredentials
+		}
+		return nil
+	}}
+}
+
 // loadProof completes a proof before the session's transaction. Recording
 // devices never stands in the way of a sign-in that is allowed.
 func (s *Service) loadProof(ctx context.Context, p signInProof) signInProof {
@@ -129,18 +141,25 @@ func (s *Service) recordDevice(ctx context.Context, q *db.Queries, userID uuid.U
 	if !p.on || d.kind == "" {
 		return nil
 	}
-	var sid *uuid.UUID
-	if session != uuid.Nil {
-		sid = &session
+	// The session remembers its device: ending it in the list forgets the
+	// device, however many sessions were opened there since.
+	link := func(device uuid.UUID) error {
+		if session == uuid.Nil {
+			return nil
+		}
+		return q.SetSessionRecognizedDevice(ctx, db.SetSessionRecognizedDeviceParams{ID: session, UserID: userID, RecognizedDeviceID: &device})
 	}
 	expires := s.now().Add(recognizedTTL)
 	if len(d.hash) > 0 {
-		n, err := q.TouchRecognizedDevice(ctx, db.TouchRecognizedDeviceParams{UserID: userID, Kind: d.kind, TokenHash: d.hash,
-			ExpiresAt: expires, Label: d.label, SessionID: sid})
-		if err != nil || n > 0 {
-			if err == nil && d.browser != nil {
+		id, err := q.TouchRecognizedDevice(ctx, db.TouchRecognizedDeviceParams{UserID: userID, Kind: d.kind, TokenHash: d.hash,
+			ExpiresAt: expires, Label: d.label})
+		if err == nil {
+			if d.browser != nil {
 				d.browser.issued = d.browser.token // the cookie lasts as long again
 			}
+			return link(id)
+		}
+		if !isNoRows(err) {
 			return err
 		}
 	}
@@ -161,8 +180,12 @@ func (s *Service) recordDevice(ctx context.Context, q *db.Queries, userID uuid.U
 		}
 		d.hash, d.browser.issued = hash, token
 	}
-	return q.UpsertRecognizedDevice(ctx, db.UpsertRecognizedDeviceParams{UserID: userID, Kind: d.kind, TokenHash: d.hash,
-		Label: d.label, SessionID: sid, ExpiresAt: expires})
+	id, err := q.UpsertRecognizedDevice(ctx, db.UpsertRecognizedDeviceParams{UserID: userID, Kind: d.kind, TokenHash: d.hash,
+		Label: d.label, ExpiresAt: expires})
+	if err != nil {
+		return err
+	}
+	return link(id)
 }
 
 // recognizeBrowser records the browser an e-mailed link of the account was

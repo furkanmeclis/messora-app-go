@@ -49,7 +49,8 @@ const SEC = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  // No passkey prompts here: this is the RP ID's own address (docs/SIGN_IN.md).
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), publickey-credentials-get=(), publickey-credentials-create=()',
   'Content-Security-Policy': CSP,
 };
 

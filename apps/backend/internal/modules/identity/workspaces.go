@@ -330,6 +330,10 @@ func (s *Service) ConfirmEmailChange(ctx context.Context, token string) error {
 			}
 			return err
 		}
+		// A reset link sent to the former address ends with it.
+		if err := q.InvalidatePasswordResets(ctx, c.UserID); err != nil {
+			return err
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.email_change", EntityType: "user", EntityID: &c.UserID,
 			Actor: &principal.Principal{Kind: principal.KindUser, ID: c.UserID}, Changes: map[string]any{"email": []string{before.Email, c.Email}}})
 	})

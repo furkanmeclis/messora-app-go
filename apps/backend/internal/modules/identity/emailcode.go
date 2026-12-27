@@ -37,6 +37,7 @@ const (
 	emailCodeMaxAttempts = 5
 	emailCodeCooldown    = time.Minute
 	emailCodesPerHour    = 6
+	emailCodesPerDay     = 15
 	emailCodeSendTimeout = 10 * time.Second
 	// EmailCodeAppVersion is the first app version that knows the step.
 	EmailCodeAppVersion = "1.0.3"
@@ -73,8 +74,8 @@ type emailSignIn struct {
 	Kind         string `json:"kind"`
 	Installation []byte `json:"installation,omitempty"`
 	Label        string `json:"label"`
-	// Password is a fingerprint of the password it began with.
-	Password []byte `json:"password"`
+	// Account is a fingerprint of the password and address it began with.
+	Account []byte `json:"account"`
 	// CodeHash binds the code to the attempt's token, which is not stored.
 	CodeHash    []byte    `json:"code_hash"`
 	CodeExpires time.Time `json:"code_expires"`
@@ -87,8 +88,9 @@ func emailSignInKey(scope, token string) string {
 
 func emailCodeHash(token, code string) []byte { return crypto.HashToken(token + "|" + code) }
 
-func passwordFingerprint(u db.User) []byte {
-	h := sha256.Sum256([]byte("password:" + u.PasswordHash))
+// accountFingerprint changes with the account's password and its address.
+func accountFingerprint(u db.User) []byte {
+	h := sha256.Sum256([]byte("account:" + u.PasswordHash + "|" + strings.ToLower(u.Email)))
 	return h[:]
 }
 
@@ -113,16 +115,11 @@ func (s *Service) needsEmailCode(ctx context.Context, u db.User, d signInDevice)
 
 // startEmailCode begins an attempt in ctx's workspace and sends its code.
 func (s *Service) startEmailCode(ctx context.Context, u db.User, d signInDevice) (api.EmailCodeChallenge, error) {
-	// The password check may have stored a new hash of the same password.
-	u, err := s.q.GetUserByID(ctx, u.ID)
-	if err != nil {
-		return api.EmailCodeChallenge{}, err
-	}
 	token, err := crypto.NewToken(emailCodePrefix)
 	if err != nil {
 		return api.EmailCodeChallenge{}, err
 	}
-	ch := emailSignIn{UserID: u.ID, Scope: signInScope(ctx), TenantID: tenant.ID(ctx), Kind: d.kind, Label: d.label, Password: passwordFingerprint(u)}
+	ch := emailSignIn{UserID: u.ID, Scope: signInScope(ctx), TenantID: tenant.ID(ctx), Kind: d.kind, Label: d.label, Account: accountFingerprint(u)}
 	if d.kind == deviceMobile {
 		ch.Installation = d.hash
 	}
@@ -132,16 +129,8 @@ func (s *Service) startEmailCode(ctx context.Context, u db.User, d signInDevice)
 // sendEmailCode gives the attempt a new code (the previous one ends) and
 // e-mails it. ctx is in the attempt's workspace.
 func (s *Service) sendEmailCode(ctx context.Context, u db.User, token string, ch emailSignIn, again bool) (api.EmailCodeChallenge, error) {
-	quota := rateKey("email-code:" + u.ID.String())
-	pipe := s.rdb.TxPipeline()
-	pipe.SetNX(ctx, quota, 0, time.Hour)
-	used := pipe.Incr(ctx, quota)
-	left := pipe.TTL(ctx, quota)
-	if _, err := pipe.Exec(ctx); err != nil {
+	if err := s.countEmailCode(ctx, u.ID); err != nil {
 		return api.EmailCodeChallenge{}, err
-	}
-	if used.Val() > emailCodesPerHour {
-		return api.EmailCodeChallenge{}, apperr.RateLimited("EMAIL_CODE_LIMIT", "Too many codes were sent. Try again later or sign in another way.", left.Val())
 	}
 	code, err := crypto.RandomDigits(6)
 	if err != nil {
@@ -156,13 +145,64 @@ func (s *Service) sendEmailCode(ctx context.Context, u db.User, token string, ch
 	sent := s.mailEmailCode(ctx, u, ch, code, now)
 	if !sent {
 		// Nothing went out: it may be tried again at once and does not count.
-		s.rdb.Decr(ctx, quota)
+		s.uncountEmailCode(ctx, u.ID)
 		ch.ResendAt = now
 		if err := s.keepEmailSignIn(ctx, key, ch, true); err != nil {
 			return api.EmailCodeChallenge{}, err
 		}
 	}
 	return api.EmailCodeChallenge{Token: token, Sent: sent, ExpiresAt: ch.CodeExpires, ResendAt: ch.ResendAt}, nil
+}
+
+// emailCodeQuotas are the limits on codes sent to one account.
+var emailCodeQuotas = []struct {
+	name string
+	max  int64
+	per  time.Duration
+}{{"hour", emailCodesPerHour, time.Hour}, {"day", emailCodesPerDay, 24 * time.Hour}}
+
+// countEmailCode counts a code about to be sent, or refuses it.
+func (s *Service) countEmailCode(ctx context.Context, userID uuid.UUID) error {
+	pipe := s.rdb.TxPipeline()
+	used, left := make([]*goredis.IntCmd, len(emailCodeQuotas)), make([]*goredis.DurationCmd, len(emailCodeQuotas))
+	for i, l := range emailCodeQuotas {
+		key := emailCodeQuotaKey(l.name, userID)
+		used[i] = pipe.Incr(ctx, key)
+		pipe.ExpireNX(ctx, key, l.per)
+		left[i] = pipe.TTL(ctx, key)
+	}
+	if _, err := pipe.Exec(ctx); err != nil {
+		return err
+	}
+	var wait time.Duration
+	for i, l := range emailCodeQuotas {
+		if used[i].Val() > l.max {
+			wait = max(wait, left[i].Val(), time.Second)
+		}
+	}
+	if wait == 0 {
+		return nil
+	}
+	s.uncountEmailCode(ctx, userID)
+	return apperr.RateLimited("EMAIL_CODE_LIMIT", "Too many codes were sent. Try again later or sign in another way.", wait)
+}
+
+// uncountEmailCode takes back a code that was not sent.
+func (s *Service) uncountEmailCode(ctx context.Context, userID uuid.UUID) {
+	pipe := s.rdb.TxPipeline()
+	for _, l := range emailCodeQuotas {
+		key := emailCodeQuotaKey(l.name, userID)
+		pipe.Decr(ctx, key)
+		// The window may have ended meanwhile: a counter never stays for good.
+		pipe.ExpireNX(ctx, key, l.per)
+	}
+	if _, err := pipe.Exec(ctx); err != nil {
+		s.o.Logger.WarnContext(ctx, "count the sign-in codes", "err", err)
+	}
+}
+
+func emailCodeQuotaKey(name string, userID uuid.UUID) string {
+	return rateKey("email-code:" + name + ":" + userID.String())
 }
 
 // keepEmailSignIn stores an attempt. An existing one keeps its end, and one
@@ -246,10 +286,10 @@ func (s *Service) openEmailSignIn(ctx context.Context, token string, mine func(c
 	return ctx, key, ch, u, nil
 }
 
-// unchanged fails when the account's password changed or two-factor sign-in
-// was turned on since the attempt began.
+// unchanged fails when the account's password or address changed or
+// two-factor sign-in was turned on since the attempt began.
 func (ch emailSignIn) unchanged(u db.User) error {
-	if u.TotpConfirmedAt != nil || !constantTimeEqual(ch.Password, passwordFingerprint(u)) {
+	if u.TotpConfirmedAt != nil || !constantTimeEqual(ch.Account, accountFingerprint(u)) {
 		return errEmailSignInExpired
 	}
 	return nil

@@ -2762,7 +2762,6 @@ type RecognizedDevice struct {
 	Kind       string
 	TokenHash  []byte
 	Label      string
-	SessionID  *uuid.UUID
 	CreatedAt  time.Time
 	LastUsedAt time.Time
 	ExpiresAt  time.Time
@@ -3556,21 +3555,22 @@ type UserRecoveryCode struct {
 }
 
 type UserSession struct {
-	ID              uuid.UUID
-	UserID          uuid.UUID
-	TokenHash       []byte
-	Ip              *netip.Addr
-	UserAgent       *string
-	ReauthAt        *time.Time
-	CreatedAt       time.Time
-	LastSeenAt      time.Time
-	ExpiresAt       time.Time
-	RevokedAt       *time.Time
-	TenantID        uuid.UUID
-	SupportGrantID  *uuid.UUID
-	ReadOnly        bool
-	DeviceID        *uuid.UUID
-	AccessExpiresAt *time.Time
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	TokenHash          []byte
+	Ip                 *netip.Addr
+	UserAgent          *string
+	ReauthAt           *time.Time
+	CreatedAt          time.Time
+	LastSeenAt         time.Time
+	ExpiresAt          time.Time
+	RevokedAt          *time.Time
+	TenantID           uuid.UUID
+	SupportGrantID     *uuid.UUID
+	ReadOnly           bool
+	DeviceID           *uuid.UUID
+	AccessExpiresAt    *time.Time
+	RecognizedDeviceID *uuid.UUID
 }
 
 type WebauthnCredential struct {

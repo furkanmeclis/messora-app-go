@@ -2931,6 +2931,7 @@ type Querier interface {
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
 	SetReferralCodeActive(ctx context.Context, arg SetReferralCodeActiveParams) (ReferralCode, error)
 	SetSegmentDefinition(ctx context.Context, arg SetSegmentDefinitionParams) error
+	SetSessionRecognizedDevice(ctx context.Context, arg SetSessionRecognizedDeviceParams) error
 	SetStoreOrderCustomer(ctx context.Context, arg SetStoreOrderCustomerParams) error
 	SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error)
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
@@ -3141,7 +3142,7 @@ type Querier interface {
 	TouchPlatformOAuthGrant(ctx context.Context, arg TouchPlatformOAuthGrantParams) error
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	// A sign-in on a device that is (still) recognised.
-	TouchRecognizedDevice(ctx context.Context, arg TouchRecognizedDeviceParams) (int64, error)
+	TouchRecognizedDevice(ctx context.Context, arg TouchRecognizedDeviceParams) (uuid.UUID, error)
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	// The store still has the product (its stored version is the newer one).
 	TouchStoreProduct(ctx context.Context, arg TouchStoreProductParams) error
@@ -3290,7 +3291,7 @@ type Querier interface {
 	// person signed in on that browser): the row follows.
 	UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) (PushSubscription, error)
 	// Devices that need no e-mailed code (docs/SIGN_IN.md). Global, like users.
-	UpsertRecognizedDevice(ctx context.Context, arg UpsertRecognizedDeviceParams) error
+	UpsertRecognizedDevice(ctx context.Context, arg UpsertRecognizedDeviceParams) (uuid.UUID, error)
 	// A card PayTR stored (the same token updates its details). The first
 	// card becomes the default.
 	UpsertSavedCard(ctx context.Context, arg UpsertSavedCardParams) (SavedCard, error)

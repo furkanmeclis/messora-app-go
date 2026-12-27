@@ -83,7 +83,9 @@ func (s *Service) checkPassword(ctx context.Context, rawEmail, password string) 
 	}
 	if needsRehash {
 		if h, err := crypto.HashPassword(password, s.o.Argon2); err == nil {
-			_ = s.q.RehashPassword(ctx, db.RehashPasswordParams{ID: u.ID, PasswordHash: h})
+			if s.q.RehashPassword(ctx, db.RehashPasswordParams{ID: u.ID, PasswordHash: h}) == nil {
+				u.PasswordHash = h
+			}
 		}
 	}
 	_ = s.rdb.Del(ctx, rateKey("login:email:"+email)).Err()
@@ -147,7 +149,7 @@ func (s *Service) Login(ctx context.Context, req api.LoginRequest) (api.LoginRes
 		}
 		return api.LoginResult{Status: api.LoginResultStatusEmailCodeRequired, EmailCode: &ch}, nil
 	}
-	sess, err := s.memberSession(ctx, u, signInProof{device: dev})
+	sess, err := s.memberSession(ctx, u, passwordProof(u, dev))
 	if err != nil {
 		return api.LoginResult{}, err
 	}

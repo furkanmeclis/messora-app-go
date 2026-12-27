@@ -60,16 +60,17 @@ func (q *Queries) DeleteRecognizedDeviceByToken(ctx context.Context, arg DeleteR
 }
 
 const deleteRecognizedDeviceOfSession = `-- name: DeleteRecognizedDeviceOfSession :execrows
-DELETE FROM recognized_devices WHERE user_id = $1 AND session_id = $2::uuid
+DELETE FROM recognized_devices d USING user_sessions s
+WHERE s.id = $1 AND s.user_id = $2 AND d.id = s.recognized_device_id AND d.user_id = s.user_id
 `
 
 type DeleteRecognizedDeviceOfSessionParams struct {
-	UserID    uuid.UUID
 	SessionID uuid.UUID
+	UserID    uuid.UUID
 }
 
 func (q *Queries) DeleteRecognizedDeviceOfSession(ctx context.Context, arg DeleteRecognizedDeviceOfSessionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteRecognizedDeviceOfSession, arg.UserID, arg.SessionID)
+	result, err := q.db.Exec(ctx, deleteRecognizedDeviceOfSession, arg.SessionID, arg.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -125,7 +126,7 @@ func (q *Queries) IsRecognizedDevice(ctx context.Context, arg IsRecognizedDevice
 }
 
 const listRecognizedDevices = `-- name: ListRecognizedDevices :many
-SELECT id, user_id, kind, token_hash, label, session_id, created_at, last_used_at, expires_at FROM recognized_devices WHERE user_id = $1 AND expires_at > now() ORDER BY last_used_at DESC, id
+SELECT id, user_id, kind, token_hash, label, created_at, last_used_at, expires_at FROM recognized_devices WHERE user_id = $1 AND expires_at > now() ORDER BY last_used_at DESC, id
 `
 
 func (q *Queries) ListRecognizedDevices(ctx context.Context, userID uuid.UUID) ([]RecognizedDevice, error) {
@@ -143,7 +144,6 @@ func (q *Queries) ListRecognizedDevices(ctx context.Context, userID uuid.UUID) (
 			&i.Kind,
 			&i.TokenHash,
 			&i.Label,
-			&i.SessionID,
 			&i.CreatedAt,
 			&i.LastUsedAt,
 			&i.ExpiresAt,
@@ -174,44 +174,57 @@ func (q *Queries) RotateRecognizedDeviceToken(ctx context.Context, arg RotateRec
 	return err
 }
 
-const touchRecognizedDevice = `-- name: TouchRecognizedDevice :execrows
+const setSessionRecognizedDevice = `-- name: SetSessionRecognizedDevice :exec
+UPDATE user_sessions SET recognized_device_id = $1 WHERE id = $2 AND user_id = $3
+`
+
+type SetSessionRecognizedDeviceParams struct {
+	RecognizedDeviceID *uuid.UUID
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+}
+
+func (q *Queries) SetSessionRecognizedDevice(ctx context.Context, arg SetSessionRecognizedDeviceParams) error {
+	_, err := q.db.Exec(ctx, setSessionRecognizedDevice, arg.RecognizedDeviceID, arg.ID, arg.UserID)
+	return err
+}
+
+const touchRecognizedDevice = `-- name: TouchRecognizedDevice :one
 UPDATE recognized_devices
-SET last_used_at = now(), expires_at = $1, label = $2, session_id = coalesce($3, session_id)
-WHERE user_id = $4 AND kind = $5 AND token_hash = $6 AND expires_at > now()
+SET last_used_at = now(), expires_at = $1, label = $2
+WHERE user_id = $3 AND kind = $4 AND token_hash = $5 AND expires_at > now()
+RETURNING id
 `
 
 type TouchRecognizedDeviceParams struct {
 	ExpiresAt time.Time
 	Label     string
-	SessionID *uuid.UUID
 	UserID    uuid.UUID
 	Kind      string
 	TokenHash []byte
 }
 
 // A sign-in on a device that is (still) recognised.
-func (q *Queries) TouchRecognizedDevice(ctx context.Context, arg TouchRecognizedDeviceParams) (int64, error) {
-	result, err := q.db.Exec(ctx, touchRecognizedDevice,
+func (q *Queries) TouchRecognizedDevice(ctx context.Context, arg TouchRecognizedDeviceParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, touchRecognizedDevice,
 		arg.ExpiresAt,
 		arg.Label,
-		arg.SessionID,
 		arg.UserID,
 		arg.Kind,
 		arg.TokenHash,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
-const upsertRecognizedDevice = `-- name: UpsertRecognizedDevice :exec
+const upsertRecognizedDevice = `-- name: UpsertRecognizedDevice :one
 
-INSERT INTO recognized_devices (user_id, kind, token_hash, label, session_id, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO recognized_devices (user_id, kind, token_hash, label, expires_at)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id, kind, token_hash) DO UPDATE
-SET label = EXCLUDED.label, session_id = coalesce(EXCLUDED.session_id, recognized_devices.session_id),
-    last_used_at = now(), expires_at = EXCLUDED.expires_at
+SET label = EXCLUDED.label, last_used_at = now(), expires_at = EXCLUDED.expires_at
+RETURNING id
 `
 
 type UpsertRecognizedDeviceParams struct {
@@ -219,19 +232,19 @@ type UpsertRecognizedDeviceParams struct {
 	Kind      string
 	TokenHash []byte
 	Label     string
-	SessionID *uuid.UUID
 	ExpiresAt time.Time
 }
 
 // Devices that need no e-mailed code (docs/SIGN_IN.md). Global, like users.
-func (q *Queries) UpsertRecognizedDevice(ctx context.Context, arg UpsertRecognizedDeviceParams) error {
-	_, err := q.db.Exec(ctx, upsertRecognizedDevice,
+func (q *Queries) UpsertRecognizedDevice(ctx context.Context, arg UpsertRecognizedDeviceParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, upsertRecognizedDevice,
 		arg.UserID,
 		arg.Kind,
 		arg.TokenHash,
 		arg.Label,
-		arg.SessionID,
 		arg.ExpiresAt,
 	)
-	return err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }

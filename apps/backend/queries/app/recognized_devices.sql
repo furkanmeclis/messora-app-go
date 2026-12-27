@@ -1,17 +1,21 @@
 -- Devices that need no e-mailed code (docs/SIGN_IN.md). Global, like users.
 
--- name: UpsertRecognizedDevice :exec
-INSERT INTO recognized_devices (user_id, kind, token_hash, label, session_id, expires_at)
-VALUES (@user_id, @kind, @token_hash, @label, sqlc.narg(session_id), @expires_at)
+-- name: UpsertRecognizedDevice :one
+INSERT INTO recognized_devices (user_id, kind, token_hash, label, expires_at)
+VALUES (@user_id, @kind, @token_hash, @label, @expires_at)
 ON CONFLICT (user_id, kind, token_hash) DO UPDATE
-SET label = EXCLUDED.label, session_id = coalesce(EXCLUDED.session_id, recognized_devices.session_id),
-    last_used_at = now(), expires_at = EXCLUDED.expires_at;
+SET label = EXCLUDED.label, last_used_at = now(), expires_at = EXCLUDED.expires_at
+RETURNING id;
 
--- name: TouchRecognizedDevice :execrows
+-- name: TouchRecognizedDevice :one
 -- A sign-in on a device that is (still) recognised.
 UPDATE recognized_devices
-SET last_used_at = now(), expires_at = @expires_at, label = @label, session_id = coalesce(sqlc.narg(session_id), session_id)
-WHERE user_id = @user_id AND kind = @kind AND token_hash = @token_hash AND expires_at > now();
+SET last_used_at = now(), expires_at = @expires_at, label = @label
+WHERE user_id = @user_id AND kind = @kind AND token_hash = @token_hash AND expires_at > now()
+RETURNING id;
+
+-- name: SetSessionRecognizedDevice :exec
+UPDATE user_sessions SET recognized_device_id = @recognized_device_id WHERE id = @id AND user_id = @user_id;
 
 -- name: IsRecognizedDevice :one
 SELECT EXISTS (SELECT 1 FROM recognized_devices
@@ -27,7 +31,8 @@ DELETE FROM recognized_devices WHERE id = @id AND user_id = @user_id;
 DELETE FROM recognized_devices WHERE user_id = @user_id AND kind = @kind AND token_hash = @token_hash;
 
 -- name: DeleteRecognizedDeviceOfSession :execrows
-DELETE FROM recognized_devices WHERE user_id = @user_id AND session_id = @session_id::uuid;
+DELETE FROM recognized_devices d USING user_sessions s
+WHERE s.id = @session_id AND s.user_id = @user_id AND d.id = s.recognized_device_id AND d.user_id = s.user_id;
 
 -- name: DeleteRecognizedDevicesOfUser :execrows
 DELETE FROM recognized_devices WHERE user_id = @user_id;

@@ -43,10 +43,10 @@ flowchart TD
 | Valid | 10 minutes from the last e-mail; the attempt itself 30 minutes |
 | Use | once |
 | Wrong codes | 5 per attempt (sending again does not reset them); each one counts towards the account's lockout |
-| Bound to | the attempt, its address (workspace or shared app host), the client kind (panel or app; for the app also the installation) and the password as it was |
+| Bound to | the attempt, its address (workspace or shared app host), the client kind (panel or app; for the app also the installation) and the account as it was (password, e-mail address) |
 | Send again | after 60 seconds; at once when the last e-mail could not be handed over |
-| Limit | 6 e-mails an hour per account |
-| Checked again at the end | membership, lockout, password unchanged, two-factor sign-in still off |
+| Limit | 6 e-mails an hour and 15 a day per account |
+| Checked again at the end | membership, lockout, password and address unchanged, two-factor sign-in still off |
 
 The e-mail (`two_factor_code`, six languages) comes from Messora, never through
 a company's own SMTP server. It names the device, IP address and time that asked, and
@@ -111,7 +111,8 @@ body fields). A request without it, on a device that is not recognised:
 The device is not recognised by such a sign-in and the audit entry of the sign-in notes it.
 The exception exists only for the change-over: close it as soon as 1.0.3 is in
 the stores (see Rollout). Raising the minimum version closes it by itself and
-shows the older app its update screen.
+shows the older app its update screen. It is per platform: the e-mail code is
+fully in force only once the exception is closed for iOS **and** Android.
 
 ## Passkeys in the app
 
@@ -136,6 +137,9 @@ the website at the base domain and without a redirect:
 - `/.well-known/apple-app-site-association` with `webcredentials`;
 - `/.well-known/assetlinks.json` with `delegate_permission/common.get_login_creds`.
 
+The website itself never asks for a passkey: its `Permissions-Policy` switches them
+off. Anything else served at the base domain must do the same.
+
 The files on `app.<base domain>` (links into the app) are separate and stay as they are.
 
 `passkeys` in the app's capabilities is true only when the admin switch is on
@@ -159,7 +163,7 @@ fetched both files and found those values in them.
 | `EMAIL_CODE_EXPIRED` (401) | the code is older than 10 minutes: send again |
 | `EMAIL_SIGN_IN_EXPIRED` (401) | the attempt is over (time, too many wrong codes, used, or the account changed): start again |
 | `EMAIL_CODE_COOLDOWN` (429) | sent less than a minute ago |
-| `EMAIL_CODE_LIMIT` (429) | the hourly limit |
+| `EMAIL_CODE_LIMIT` (429) | the hourly or daily limit |
 | `ACCOUNT_LOCKED` (429) | as after wrong passwords |
 | `UPDATE_REQUIRED` (409) | an app version without the step |
 

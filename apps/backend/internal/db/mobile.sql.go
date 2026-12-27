@@ -113,7 +113,7 @@ func (q *Queries) CreateMobileRefreshToken(ctx context.Context, arg CreateMobile
 const createMobileSession = `-- name: CreateMobileSession :one
 INSERT INTO user_sessions (user_id, token_hash, ip, user_agent, reauth_at, expires_at, device_id, access_expires_at)
 VALUES ($1, $2, $3, $4, now(), $5, $6, $7)
-RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at
+RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at, recognized_device_id
 `
 
 type CreateMobileSessionParams struct {
@@ -153,6 +153,7 @@ func (q *Queries) CreateMobileSession(ctx context.Context, arg CreateMobileSessi
 		&i.ReadOnly,
 		&i.DeviceID,
 		&i.AccessExpiresAt,
+		&i.RecognizedDeviceID,
 	)
 	return i, err
 }
@@ -269,7 +270,7 @@ func (q *Queries) GetMobileRefreshTokenForUpdate(ctx context.Context, tokenHash 
 }
 
 const getMobileSession = `-- name: GetMobileSession :one
-SELECT id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at FROM user_sessions WHERE id = $1 AND device_id IS NOT NULL
+SELECT id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at, recognized_device_id FROM user_sessions WHERE id = $1 AND device_id IS NOT NULL
 `
 
 func (q *Queries) GetMobileSession(ctx context.Context, id uuid.UUID) (UserSession, error) {
@@ -291,6 +292,7 @@ func (q *Queries) GetMobileSession(ctx context.Context, id uuid.UUID) (UserSessi
 		&i.ReadOnly,
 		&i.DeviceID,
 		&i.AccessExpiresAt,
+		&i.RecognizedDeviceID,
 	)
 	return i, err
 }
@@ -425,7 +427,7 @@ const rotateMobileAccessToken = `-- name: RotateMobileAccessToken :one
 UPDATE user_sessions SET token_hash = $1, access_expires_at = $2, last_seen_at = now(),
     ip = coalesce($3, ip)
 WHERE id = $4 AND revoked_at IS NULL AND expires_at > now()
-RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at
+RETURNING id, user_id, token_hash, ip, user_agent, reauth_at, created_at, last_seen_at, expires_at, revoked_at, tenant_id, support_grant_id, read_only, device_id, access_expires_at, recognized_device_id
 `
 
 type RotateMobileAccessTokenParams struct {
@@ -459,6 +461,7 @@ func (q *Queries) RotateMobileAccessToken(ctx context.Context, arg RotateMobileA
 		&i.ReadOnly,
 		&i.DeviceID,
 		&i.AccessExpiresAt,
+		&i.RecognizedDeviceID,
 	)
 	return i, err
 }

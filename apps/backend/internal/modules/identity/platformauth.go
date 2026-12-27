@@ -328,8 +328,8 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, email, name, password
 		}
 	}
 	var (
-		id      uuid.UUID
-		created bool
+		id               uuid.UUID
+		created, changed bool
 	)
 	err = s.tx(ctx, func(q *db.Queries) error {
 		u, err := q.GetUserByEmail(ctx, email)
@@ -353,6 +353,7 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, email, name, password
 			if err := q.UpdatePasswordHash(ctx, db.UpdatePasswordHashParams{ID: u.ID, PasswordHash: hash}); err != nil {
 				return err
 			}
+			changed = true
 		}
 		id = u.ID
 		if err := q.SetPlatformAdmin(ctx, db.SetPlatformAdminParams{ID: u.ID, IsPlatformAdmin: true}); err != nil {
@@ -367,6 +368,10 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, email, name, password
 		return audit.Record(ctx, q, audit.Entry{Action: "platform.admin_create", EntityType: "user", EntityID: &u.ID,
 			Changes: map[string]any{"email": email, "created": created, "via": "cli"}})
 	})
+	if err == nil && changed {
+		// As every other password change.
+		_, err = s.revokeEverywhere(ctx, id, nil, "platform")
+	}
 	return id, created, err
 }
 

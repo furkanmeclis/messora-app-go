@@ -234,6 +234,7 @@ func (s *Service) mobileSignIn(ctx context.Context, u db.User, workspace *uuid.U
 	}
 	proof := signInProof{device: dev.recognition(), proven: !how.password}
 	if how.password {
+		proof = passwordProof(u, proof.device)
 		need, err := s.needsEmailCode(ctx, u, proof.device)
 		if err != nil {
 			return api.MobileLoginResult{}, err
