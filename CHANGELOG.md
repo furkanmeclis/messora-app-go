@@ -282,6 +282,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Setup**: the message with the addresses you invited stays on the home page instead of
+  disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does
   not pass on"): a message the customer deleted is a small line in the
   conversation and no longer makes it unread, waiting or overdue. Polls, GIFs

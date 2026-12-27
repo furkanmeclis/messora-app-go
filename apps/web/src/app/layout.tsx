@@ -3,6 +3,7 @@ import { ErrorReporter } from '@/components/error-reporter';
 import { ServiceWorkerCleanup } from '@/components/service-worker-cleanup';
 import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
+import { CarriedToast } from '@/components/carried-toast';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { TranslationGuard } from '@/components/translation-guard';
@@ -63,6 +64,8 @@ export default async function RootLayout({
                             offset={{ top: 64 }}
                             mobileOffset={{ top: 64 }}
                         />
+                        {/* After the Toaster, which has to listen first. */}
+                        <CarriedToast />
                     </I18nProvider>
                 </ThemeProvider>
             </body>
