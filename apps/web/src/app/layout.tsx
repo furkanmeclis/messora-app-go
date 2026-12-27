@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { TranslationGuard } from '@/components/translation-guard';
 import { I18nProvider } from '@/i18n/client';
 import { getLocale, getT } from '@/i18n/server';
 import { getAppearance } from '@/lib/server/appearance';
@@ -52,6 +53,7 @@ export default async function RootLayout({
                     <I18nProvider locale={locale}>
                         <ServiceWorkerCleanup />
                         <ErrorReporter />
+                        <TranslationGuard />
                         <TooltipProvider>{children}</TooltipProvider>
                         {/* Not at the bottom: the reply box and most save
                             buttons are there. */}

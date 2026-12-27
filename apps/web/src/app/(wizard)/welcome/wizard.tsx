@@ -388,8 +388,12 @@ function StepNav({
                 disabled={busy}
             >
                 {busy && <Spinner />}
-                {nextLabel ??
-                    (skip ? t('wizard.skip') : t('common.continue'))}{' '}
+                {/* Alone in an element: a browser's page translation
+                    then follows when the label changes. */}
+                <span>
+                    {nextLabel ??
+                        (skip ? t('wizard.skip') : t('common.continue'))}
+                </span>
                 <ArrowRight />
             </Button>
         </div>
