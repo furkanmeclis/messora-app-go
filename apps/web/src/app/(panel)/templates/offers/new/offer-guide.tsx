@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
     AlertCircle,
     CircleCheck,
@@ -51,8 +52,9 @@ import { useLocale, useT } from '@/i18n/client';
 import { templateLanguageOptions } from '@/lib/template-languages';
 import { templateTitle } from '@/lib/templates';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
-import type { Offer, Template } from '@/lib/types';
+import type { Offer, Schemas, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { DepartmentChoices } from '../../department-choices';
 import { templateName } from '../../new/draft';
 import { createGuidedOfferAction, offerTemplateAction } from '../actions';
 import {
@@ -179,18 +181,22 @@ export function OfferGuide({
     offers,
     templates,
     accounts,
+    departments,
     language,
     canStart,
 }: {
     offers: Offer[];
     templates: Template[];
     accounts: Option[];
+    /** What the new template can be opened to; empty outside the mode. */
+    departments: Schemas['DepartmentRef'][];
     language: string;
     canStart: boolean;
 }) {
     const t = useT();
     const { timeZone } = useDisplayPrefs();
     const { guard } = useReauth();
+    const router = useRouter();
     const reusable = useMemo(() => reusableTemplates(templates), [templates]);
     const coupons = useMemo(() => recentCoupons(offers), [offers]);
     const [now] = useState(() => new Date());
@@ -242,6 +248,10 @@ export function OfferGuide({
         'aria-describedby': errors[k] ? `offer-${k}-error` : undefined,
     });
     const reused = reusable.find((x) => x.id === f.template_id);
+    // A department deleted meanwhile is no longer offered nor sent.
+    const departmentIds = f.department_ids.filter((id) =>
+        departments.some((d) => d.id === id),
+    );
     const vars = bodyVariables(f.body);
     const ends = Date.parse(f.ends_at);
 
@@ -283,7 +293,10 @@ export function OfferGuide({
         setFailure(null);
         startTransition(async () => {
             const r = await guard(() =>
-                createGuidedOfferAction(guideBody(f), idem),
+                createGuidedOfferAction(
+                    guideBody({ ...f, department_ids: departmentIds }),
+                    idem,
+                ),
             );
             setIdem(newIdempotencyKey());
             if (r.ok) {
@@ -300,6 +313,8 @@ export function OfferGuide({
             );
             setErrors(fields);
             if (hasAdvancedError(fields)) setAdvanced(true);
+            // The list on the page was out of date: read it again.
+            if (fields.department_ids) router.refresh();
             setFailure(r.message);
             const first = Object.keys(fields)[0];
             if (first) focusField(first);
@@ -706,6 +721,35 @@ export function OfferGuide({
                         </>
                     )}
                 </Step>
+
+                {f.mode === 'new' && departments.length > 0 && (
+                    <Step
+                        n={++n}
+                        title={t('approvals.templateDepartments')}
+                        hint={t('templates.builder.departmentsHint')}
+                    >
+                        <div
+                            id="offer-department_ids"
+                            tabIndex={-1}
+                            className="space-y-2"
+                            data-testid="offer-departments"
+                        >
+                            <DepartmentChoices
+                                departments={departments}
+                                value={departmentIds}
+                                onChange={(ids) => set('department_ids', ids)}
+                            />
+                            {err('department_ids') && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
+                                    {err('department_ids')}
+                                </p>
+                            )}
+                        </div>
+                    </Step>
+                )}
 
                 <details
                     className="group rounded-lg border px-4 py-3"

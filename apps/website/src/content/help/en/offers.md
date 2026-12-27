@@ -68,6 +68,7 @@ Statuses move with the clock. The list also shows each linked template's **Meta 
 4. Under **Message**, choose one:
    - **Write a new message**: write the **Message text** (at most 600 characters) and add an **Image (optional)**. For a value that differs per customer, such as the first name, add `{{1}}` and give an example.
    - **Use an approved template**: offered when you have an approved limited-time offer template. No review is needed.
+   - If you work with departments, a new message also has the section **Departments**: choose which departments may use the template. If you choose none, only owners and admins see it.
 5. **Advanced options** hold the template name and language, the start, the discount, product and description, a text header instead of an image, and **Save as a draft (not active yet)**. You can leave them as they are.
 6. Click **Submit for review** and confirm. With an approved template the button is **Create offer**.
 

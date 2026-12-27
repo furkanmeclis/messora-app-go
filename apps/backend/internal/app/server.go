@@ -502,7 +502,6 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
 	})
 	wireLibrary(lib, camp, auto, offs)
-	offs.SetTemplates(offerTemplates{ch: ch, lib: lib})
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
 	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
@@ -553,6 +552,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals = approvals.New(pool, log)
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
+	offs.SetTemplates(offerTemplates{ch: ch, lib: lib, depts: out.departments})
 	out.tickets = tickets.New(pool, log)
 	out.commerce = storeModel
 	// Department leads create templates (through approval) while
@@ -1185,10 +1185,21 @@ func wireLibrary(lib *library.Service, camp *campaigns.Service, auto *automation
 
 // offerTemplates creates the limited-time offer template of an offer made
 // on the offer screen: channels submits it, the library uploads the
-// offer's image as its header example.
+// offer's image as its header example, departments opens it to the chosen
+// departments.
 type offerTemplates struct {
-	ch  *channels.Service
-	lib *library.Service
+	ch    *channels.Service
+	lib   *library.Service
+	depts *departments.Service
+}
+
+func (o offerTemplates) CheckDepartments(ctx context.Context, ids []uuid.UUID) error {
+	return o.depts.CheckTemplateDepartments(ctx, principal.From(ctx), ids)
+}
+
+func (o offerTemplates) OpenToDepartments(ctx context.Context, templateID uuid.UUID, ids []uuid.UUID) error {
+	_, err := o.depts.SetTemplateDepartments(ctx, principal.From(ctx), templateID, ids)
+	return err
 }
 
 func (o offerTemplates) TemplateAccount(ctx context.Context, id *uuid.UUID) (uuid.UUID, error) {

@@ -130,7 +130,11 @@ One page, the form on the left and the live WhatsApp preview on the right
    and the template's header sample; `{{1}}` asks for an example) or, when
    the workspace has one, *Use an approved template* (the newest approved
    limited-time offer template is picked; no review needed).
-4. **Advanced options** (closed): WhatsApp account (only with several),
+4. **Departments** (only in Departments mode, for who may manage
+   departments, and only for a new message): which departments may use the
+   new template, as in the template builder. Optional; without a choice only
+   owners and admins see it. A reused template keeps its own departments.
+5. **Advanced options** (closed): WhatsApp account (only with several),
    template name (made from the title, e.g. `offer_kis_indirimi_1208_1530`),
    language (the workspace's template default), start (now), discount,
    product, description, a text header, *save as draft*, and a link to the
@@ -207,6 +211,10 @@ The server (`internal/modules/offers/template.go`):
   URL (cta_url)]`, uploads the library image as the header sample, and
   submits it (MARKETING, POSITIONAL; name `offer_<title>_<MMDD>_<HHMM>`
   unless given; account: the given one or the workspace's only one);
+- opens the template to `template.department_ids` when given: active
+  departments of the workspace, with the rules of `PUT
+  /templates/{id}/departments` (docs/DEPARTMENTS.md), checked before Meta;
+  a deleted or unknown one answers 422 on `template.department_ids`;
 - stores the offer linked to the new template (PENDING). When Meta refuses
   the template nothing is stored; template field errors are reported as
   `template.<field>`.
@@ -221,7 +229,8 @@ template's `status`).
 - Go: `offers/template_test.go` (name, checks, components, nothing reaches
   Meta for an invalid offer) and `app/offers_integration_test.go`
   (`TestOfferWithItsTemplate`: the exact components Meta receives, the
-  linked PENDING template).
+  linked PENDING template; `TestOfferTemplateDepartments`: the departments
+  it is opened to, refused ones, the extension off).
 - Web: `templates/offers/new/guide.test.ts` (defaults, presets, recent
   codes, preview, problems, request) and `e2e/templates.spec.ts` (the
   offer screen with a new template; reusing an approved template, the

@@ -11574,6 +11574,8 @@ export interface components {
             body_examples?: string[];
             /** @description The website button's text. */
             button_text: string;
+            /** @description Departments mode: the active departments the template is opened to, with the rules of PUT /templates/{templateId}/departments. Checked before the template goes to Meta; none by default. */
+            department_ids?: string[];
             /**
              * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
              * @enum {string}

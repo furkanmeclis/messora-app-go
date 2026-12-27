@@ -3,6 +3,7 @@ package offers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -122,6 +123,18 @@ func TestLTOComponents(t *testing.T) {
 type refusing struct {
 	created []channels.TemplateInput
 	samples int
+	// deptErr answers CheckDepartments, checked is what it was asked.
+	deptErr error
+	checked []uuid.UUID
+}
+
+func (r *refusing) CheckDepartments(_ context.Context, ids []uuid.UUID) error {
+	r.checked = ids
+	return r.deptErr
+}
+
+func (r *refusing) OpenToDepartments(context.Context, uuid.UUID, []uuid.UUID) error {
+	return errors.New("no template was created")
 }
 
 func (r *refusing) TemplateAccount(context.Context, *uuid.UUID) (uuid.UUID, error) {
@@ -158,6 +171,24 @@ func TestCreateWithTemplateChecksFirst(t *testing.T) {
 	}
 	if len(r.created) != 1 || !strings.HasPrefix(r.created[0].Name, "offer_winter_sale_") || r.created[0].Category != "MARKETING" {
 		t.Fatalf("created %+v", r.created)
+	}
+	if r.checked != nil {
+		t.Fatal("departments checked though none were chosen")
+	}
+	// Departments are checked before Meta gets the template; a wrong one is
+	// reported on template.department_ids, a missing right as it is.
+	sp := validSpec()
+	sp.DepartmentIDs = []uuid.UUID{uuid.New()}
+	r.deptErr = apperr.Validation("department_ids", "Choose active departments.")
+	if _, _, err := s.CreateWithTemplate(context.Background(), validOffer(), sp, true, nil); field(err) != "template.department_ids" {
+		t.Fatalf("err %v", err)
+	}
+	r.deptErr = apperr.Forbidden("FORBIDDEN", "No.")
+	if _, _, err := s.CreateWithTemplate(context.Background(), validOffer(), sp, true, nil); !errors.Is(err, r.deptErr) {
+		t.Fatalf("err %v", err)
+	}
+	if len(r.created) != 1 {
+		t.Fatal("a template with refused departments reached Meta")
 	}
 	// template_id and template together are refused.
 	f = validOffer()

@@ -62,6 +62,7 @@ import type { MediaAsset, Schemas, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { templateSampleFromLibraryAction } from '../../library/actions';
 import { createTemplateAction, deleteTemplateDraftAction } from '../actions';
+import { DepartmentChoices } from '../department-choices';
 import {
     BUTTON_LIMITS,
     LIMITS,
@@ -1294,37 +1295,11 @@ export function TemplateBuilder({
                         hint={t('templates.builder.departmentsHint')}
                         testId="section-departments"
                     >
-                        <ul className="grid gap-2 sm:grid-cols-2">
-                            {departments.map((dep) => (
-                                <li key={dep.id}>
-                                    <label className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/50 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5">
-                                        <Checkbox
-                                            checked={departmentIds.includes(
-                                                dep.id,
-                                            )}
-                                            onCheckedChange={(on) =>
-                                                setDepartmentIds((ids) =>
-                                                    on
-                                                        ? [...ids, dep.id]
-                                                        : ids.filter(
-                                                              (id) =>
-                                                                  id !== dep.id,
-                                                          ),
-                                                )
-                                            }
-                                        />
-                                        <span className="min-w-0 truncate">
-                                            {dep.name}
-                                        </span>
-                                    </label>
-                                </li>
-                            ))}
-                        </ul>
-                        {departmentIds.length === 0 && (
-                            <p className="text-xs text-muted-foreground">
-                                {t('templates.builder.departmentsNone')}
-                            </p>
-                        )}
+                        <DepartmentChoices
+                            departments={departments}
+                            value={departmentIds}
+                            onChange={setDepartmentIds}
+                        />
                     </Section>
                 )}
 

@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows
 - **Support tickets update live** (docs/SUPPORT.md "Realtime"): replies and
   status changes appear in the workspace's tickets, the help menu's badge and
   the platform's support inbox without a reload; a half-typed reply stays.
+- **Departments on the offer screen** (docs/OFFERS.md): in Departments mode the
+  new offer's template can be opened to departments right there.
 - **A new status page in six languages** (docs/OPERATIONS.md "Durum sayfası"):
   status.messora.tech has a new design, each language has its own address and
   Atom feed, and search engines get canonical, hreflang and a sitemap.

@@ -23023,6 +23023,13 @@ components:
         body: { type: string, minLength: 1, maxLength: 600, description: "The message; positional variables {{1}}, {{2}}… need body_examples." }
         body_examples: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
         button_text: { type: string, minLength: 1, maxLength: 25, description: The website button's text. }
+        department_ids:
+          type: array
+          maxItems: 100
+          items: { type: string, format: uuid }
+          description: >-
+            Departments mode: the active departments the template is opened to, with the rules of
+            PUT /templates/{templateId}/departments. Checked before the template goes to Meta; none by default.
 
     OfferUpdate:
       type: object

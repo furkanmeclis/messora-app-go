@@ -13630,6 +13630,15 @@ components:
           maxLength: 25
           minLength: 1
           type: string
+        department_ids:
+          description: 'Departments mode: the active departments the template is opened
+            to, with the rules of PUT /templates/{templateId}/departments. Checked
+            before the template goes to Meta; none by default.'
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          type: array
         header:
           description: 'image: the offer''s library image (image_asset_id) is Meta''s
             sample; text: header_text.'

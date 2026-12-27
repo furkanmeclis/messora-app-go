@@ -68,6 +68,7 @@ Durumlar saate göre kendiliğinden ilerler. Listede bağlı şablonun **Meta on
 4. **Mesaj** bölümünde birini seçin:
    - **Yeni mesaj yaz**: **Mesaj metni**'ni yazın (en fazla 600 karakter), isterseniz **Görsel (isteğe bağlı)** ekleyin. Ad gibi müşteriye göre değişen bir değer için `{{1}}` ekleyip bir örnek verin.
    - **Onaylı bir şablon kullan**: onaylı bir süreli teklif şablonunuz varsa sunulur. İnceleme gerekmez.
+   - Departmanlarla çalışıyorsanız yeni mesajın altında **Departmanlar** bölümü çıkar: şablonu hangi departmanların kullanabileceğini seçin. Hiçbirini seçmezseniz onu yalnız sahip ve yöneticiler görür.
 5. **Gelişmiş seçenekler**'de şablonun adı ve dili, başlangıç, indirim, ürün ve açıklama, görsel yerine metin başlık ve **Taslak olarak kaydet (henüz etkin değil)** bulunur. Bunları olduğu gibi bırakabilirsiniz.
 6. **İncelemeye gönder**'e tıklayıp onaylayın. Onaylı bir şablon kullanıyorsanız düğmenin adı **Teklif oluştur**'dur.
 
