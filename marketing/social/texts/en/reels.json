@@ -1,0 +1,120 @@
+{
+  "r01": {
+    "topic": "Meet Messora: everyone writes at once",
+    "alt": "Animated chat messages arrive one after another, then an inbox shows which colleague has each one.",
+    "caption": "9:12 on a Monday. Five customers, one phone, three colleagues.\n\nWe built Messora for that minute. One inbox for the whole team, on your WhatsApp Business number: everyone sees who has which conversation, what a colleague noted and how long is left to reply.\n\nOver the next 30 days we’ll share what we know about selling and helping people in a chat. Most of it works with any tool, or with none.\n\nHow does your Monday at 9:12 look?",
+    "hashtags": "#smallbusiness #customerservice #teaminbox #shopowner",
+    "slides": [
+      { "title": "9:12 on a Monday", "msgs": [ { "from": "in", "text": "Is my order on its way?" }, { "from": "in", "text": "Are you open today?" }, { "from": "in", "text": "Can I change my appointment?" }, { "from": "in", "text": "Do you have it in blue?" }, { "from": "in", "text": "Hello??" } ], "say": "Monday, nine twelve. Everyone writes at once." },
+      { "title": "One phone. Three colleagues.", "body": "Who’s answering whom?", "say": "One phone, three colleagues. Who's answering whom?" },
+      { "title": "One inbox for the whole team", "inbox": { "title": "Conversations", "empty": "Open", "rows": [ { "n": "Olivia Bennett", "t": "Is my order on its way?", "o": "Emma" }, { "n": "James Walker", "t": "Are you open today?", "o": "AI", "ai": true }, { "n": "Mia R.", "t": "Can I change my appointment?", "o": "Jack" }, { "n": "Daniel Hughes", "t": "Do you have it in blue?", "o": "Emma" } ] }, "say": "In Messora, every conversation has a name next to it. Emma, Jack, or the AI." },
+      { "title": "Everyone sees", "rows": [ { "t": "who has the conversation" }, { "t": "what a colleague noted" }, { "t": "how long is left to reply" } ], "say": "Everyone sees who has it, what a colleague noted, and how long is left to reply." },
+      { "title": "Every conversation in good hands.", "url": "messora.tech/en", "say": "Messora. Every conversation in good hands." }
+    ]
+  },
+  "r02": {
+    "topic": "Who answered this customer?",
+    "alt": "A customer gets two different answers from two colleagues; three rules show how to avoid it.",
+    "caption": "One question, two colleagues, two answers. The customer now trusts neither.\n\nThree rules that fix it, with any tool:\n1. Whoever answers first keeps the conversation\n2. Doubts go to a colleague, not to the customer\n3. If you hand over, say so in the chat\n\nIn Messora the first reply assigns the conversation, and notes stay inside the team.\n\nHas this happened to you? Which side were you on?",
+    "hashtags": "#customerservice #teamwork #smallbusiness #customerexperience",
+    "slides": [
+      { "title": "One question. Two answers.", "msgs": [ { "from": "in", "text": "Can I still return this?" }, { "from": "out", "label": "Jack", "text": "Sure, within 14 days." }, { "from": "out", "label": "Emma", "text": "Sorry, not if it was on sale." }, { "from": "in", "text": "So… which is it?" } ], "say": "One question. Two colleagues. Two answers. So, which is it?" },
+      { "title": "Nobody knew who had it.", "say": "Nobody knew who had the conversation." },
+      { "title": "Three rules fix it", "rows": [ { "t": "Whoever answers first keeps it" }, { "t": "Doubts go to a colleague, not to the customer" }, { "t": "Handing over? Say so in the chat" } ], "say": "Three rules. Whoever answers first keeps it. Doubts go to a colleague, not the customer. And if you hand over, say so." },
+      { "title": "How it looks in Messora", "msgs": [ { "from": "in", "text": "Can I still return this?" }, { "from": "note", "label": "Emma to Jack:", "text": "It was on sale. Store credit?" }, { "from": "note", "label": "Jack:", "text": "Yes, that’s fine." }, { "from": "out", "label": "Emma", "text": "We can offer you store credit for it. Does that help?" } ], "say": "In Messora, colleagues sort it out in a note. The customer gets one clear answer." },
+      { "title": "One customer. One answer.", "url": "messora.tech/en", "say": "One customer, one answer." }
+    ]
+  },
+  "r03": {
+    "topic": "How-to: a welcome automation in three blocks",
+    "alt": "Three blocks connect into an automation; then a chat shows what the customer sees.",
+    "caption": "Your first automation should be boring. Three blocks:\n\n1. Trigger: a new contact writes\n2. Message: say hello and ask one question\n3. Person: the answer goes to a colleague\n\nThen press Try. It runs with sample data and sends nothing.\n\nTen automations you don’t understand are worse than one you do. Start with this one.\n\nWhat would your one question be?",
+    "hashtags": "#automation #smallbusiness #howto #customerservice",
+    "slides": [
+      { "title": "The first hello can send itself.", "body": "Three blocks. No code.", "say": "The first hello can send itself. Three blocks, no code." },
+      { "title": "Build it like this", "nodes": [ { "icon": "trigger", "k": "Trigger", "t": "A new contact writes" }, { "icon": "message", "k": "Message", "t": "Say hello, ask one question" }, { "icon": "person", "k": "Hand over", "t": "The answer goes to a colleague" } ], "say": "One: the trigger. A new contact writes. Two: a message. Say hello and ask one question. Three: hand the answer to a colleague." },
+      { "title": "What the customer sees", "msgs": [ { "from": "in", "text": "Hello" }, { "from": "out", "text": "Hi, and welcome! Is it about an order, an appointment or something else?" }, { "from": "in", "text": "An appointment" }, { "from": "sys", "text": "Goes to Emma" } ], "say": "The customer gets an answer right away. And Emma knows what it's about." },
+      { "title": "Before you switch it on", "rows": [ { "t": "Press Try. It sends nothing" }, { "t": "Read the text out loud" }, { "t": "Make sure a person is there" } ], "say": "Before you switch it on: press Try, read the text out loud, and make sure a person is there." },
+      { "title": "Start with one. Not with ten.", "url": "messora.tech/en", "say": "Start with one. Not with ten." }
+    ]
+  },
+  "r04": {
+    "topic": "Why a campaign reached only 250 people",
+    "alt": "A field of dots of which only a small part is lit, followed by the steps of the WhatsApp sending limit.",
+    "caption": "You upload 2,000 contacts, press send, and 250 get it. Nothing is broken.\n\nMeta limits how many different people a business can write to first within 24 hours. New businesses start at 250. After that: 2,000, 10,000, 100,000 and no limit. Replies to customers who write to you don’t count.\n\nThe surest step up: complete business verification at Meta. And send to people who expect to hear from you, because quality counts.\n\nSave this before your first campaign.",
+    "hashtags": "#whatsappmarketing #smallbusiness #marketingtips #ecommercetips",
+    "slides": [
+      { "title": "2,000 contacts. Only 250 reached.", "say": "Two thousand contacts. Only two hundred and fifty got the message." },
+      { "title": "It’s not a bug. It’s a limit.", "say": "It's not a bug. It's a limit." },
+      { "title": "People you can write to first, in 24 hours", "rows": [ { "t": "250", "d": "where every new business starts" }, { "t": "2,000" }, { "t": "10,000" }, { "t": "100,000" }, { "t": "No limit" } ], "say": "Meta starts new businesses at two hundred and fifty people in twenty-four hours, and raises it step by step." },
+      { "title": "How to move up", "rows": [ { "t": "Verify your business with Meta" }, { "t": "Write to people who expect it" }, { "t": "Split the first campaign over days" } ], "say": "To move up, verify your business with Meta, write to people who expect it, and split your first campaign over several days." },
+      { "title": "Plan with the limit, not against it.", "url": "messora.tech/en/blog", "say": "Plan with the limit, not against it." }
+    ]
+  },
+  "r05": {
+    "topic": "Sector: online shops and “Where is my order?”",
+    "alt": "Three customers ask about their order; an automatic shipping message answers before they ask.",
+    "caption": "“Where is my order?” is a question about silence.\n\nWrite first, and most people never ask:\n• order received\n• shipped, with the tracking number\n• delivered\n\nWith the WooCommerce extension, Messora sends these from your shop once you’ve checked the texts and switched them on. Replies land in the team inbox, so a person can take over.\n\nRunning a shop? Which message do you still send by hand?",
+    "hashtags": "#ecommercetips #woocommerce #onlineshop #smallbusiness",
+    "slides": [
+      { "title": "“Where is my order?”", "msgs": [ { "from": "in", "text": "Has it shipped yet?" }, { "from": "in", "text": "I ordered on Monday…" }, { "from": "in", "text": "Any news?" } ], "say": "Where is my order? Has it shipped? Any news?" },
+      { "title": "The best answer comes before the question.", "say": "The best answer comes before the question." },
+      { "title": "Let the shop write first", "nodes": [ { "icon": "trigger", "k": "WooCommerce", "t": "The order is shipped" }, { "icon": "message", "k": "Template", "t": "“Your order is on its way”" }, { "icon": "person", "k": "Reply", "t": "Lands in the team inbox" } ], "say": "The order ships in WooCommerce. Messora sends the message. And a reply lands in your team's inbox." },
+      { "title": "What the customer sees", "msgs": [ { "from": "out", "text": "Hello Olivia, your order SP-10482 is on its way." }, { "from": "in", "text": "Great! Can you leave it next door?" }, { "from": "out", "label": "Emma", "text": "Of course, I’ve told the courier." } ], "say": "Olivia knows before she asks. And when she does write, Emma answers." },
+      { "title": "Fewer questions. Better ones.", "url": "messora.tech/en", "say": "Fewer questions. Better ones." }
+    ]
+  },
+  "r06": {
+    "topic": "Feature: see who gets a campaign before you send it",
+    "alt": "A campaign summary shows selected contacts, those left out and the number who will receive it.",
+    "caption": "Would you post 1,240 letters without looking at the addresses?\n\nBefore a campaign starts, Messora shows:\n• who will get it, and who is left out and why\n• Meta’s estimated fee by country and category\n• roughly when it will be finished\n\nYou can pause at any time. And if Meta’s quality rating for the number drops, the campaign stops by itself.\n\nThe records in this video are made up. The screens work like this.",
+    "hashtags": "#whatsappmarketing #campaignmanagement #smallbusiness #marketingtips",
+    "slides": [
+      { "title": "Would you press send without knowing who gets it?", "say": "Would you press send without knowing who gets it?" },
+      { "title": "Look first, then send", "card": { "title": "Spring collection", "chip": "Draft", "button": "Start campaign" }, "rows": [ { "t": "Selected", "v": "1,240" }, { "t": "No consent on record", "v": "−87", "ok": false }, { "t": "Said STOP", "v": "−31", "ok": false }, { "t": "Will receive it", "v": "1,122" } ], "say": "Messora shows it before you start. Selected. No consent. Said stop. And how many people will really get it." },
+      { "title": "Whoever said no stays out.", "body": "No setting overrides a STOP.", "say": "Whoever said no stays out. No setting overrides a stop." },
+      { "title": "And once it’s running", "rows": [ { "t": "Pause at any time" }, { "t": "Stops itself if quality drops" }, { "t": "See results for each recipient" } ], "say": "You can pause at any time. If quality drops, it stops by itself." },
+      { "title": "Look first. Then send.", "url": "messora.tech/en", "say": "Look first. Then send." }
+    ]
+  },
+  "r07": {
+    "topic": "How-to: teach the AI in three steps",
+    "alt": "An AI answers a question about opening hours, hands over when it doesn’t know, and lists unanswered questions.",
+    "caption": "The AI doesn’t know your shop. You have to tell it, once.\n\n1. Give it your website\n2. Add files such as a price list or your terms\n3. Write questions and answers for everything else\n\nThen look at “Unanswered questions” now and then. That’s a list of what your customers want to know and nobody has written down.\n\nThe knowledge base is a free extension in Messora and works together with AI agents.\n\nWhat do people ask you every single day?",
+    "hashtags": "#aiforbusiness #customerservice #smallbusiness #howto",
+    "slides": [
+      { "title": "The question you answer every day", "msgs": [ { "from": "in", "text": "Are you open on Sunday?" }, { "from": "ai", "label": "AI", "text": "Yes, from 11:00 to 17:00." } ], "say": "Are you open on Sunday? You answer that every day." },
+      { "title": "Teach it once", "rows": [ { "t": "Your website" }, { "t": "Your files", "d": "Price list, delivery terms, menu" }, { "t": "Your own questions and answers" } ], "say": "Teach the AI once. Your website. Your files. Your own questions and answers." },
+      { "title": "It answers what it knows", "msgs": [ { "from": "in", "text": "Do you deliver on Saturdays?" }, { "from": "ai", "label": "AI", "text": "We do, between 10:00 and 14:00." }, { "from": "in", "text": "Can you carry it up to the 4th floor?" }, { "from": "sys", "text": "Not in its knowledge: goes to Emma" } ], "say": "It answers what it knows. What it doesn't know goes to a person." },
+      { "title": "Then read the unanswered questions.", "body": "Messora lists them. Add the answer, and next time the AI knows it.", "say": "Then read the unanswered questions. Add an answer, and next time it knows." },
+      { "title": "Start with what people ask most.", "url": "messora.tech/en", "say": "Start with what people ask most." }
+    ]
+  },
+  "r08": {
+    "topic": "Three ways to lose a customer in a chat",
+    "alt": "Three short chats: a late answer, a wall of questions and a bot that loops.",
+    "caption": "You can lose a customer without a single rude word.\n\n1. The silence. A day later, they’ve bought it somewhere else.\n2. The wall. Six questions before the first answer.\n3. The loop. “Choose 1, 2 or 3.”\n\nThe opposite is short: answer, ask once, let people through to a person.\n\nWhich of the three annoys you most as a customer?",
+    "hashtags": "#customerservice #customerexperience #smallbusiness #salestips",
+    "slides": [
+      { "title": "3 ways to lose a customer in a chat", "say": "Three ways to lose a customer in a chat." },
+      { "title": "1. The silence", "msgs": [ { "from": "time", "text": "Monday, 10:04" }, { "from": "in", "text": "Do you have this in size M?" }, { "from": "time", "text": "Tuesday, 16:30" }, { "from": "out", "text": "Hello! Which one?" } ], "say": "One, the silence. A day later, they've bought it somewhere else." },
+      { "title": "2. The wall", "msgs": [ { "from": "in", "text": "How much is delivery?" }, { "from": "out", "text": "Please send your full name, address, phone, email, order number and preferred date." }, { "from": "in", "text": "Never mind." } ], "say": "Two, the wall. Six questions before the first answer." },
+      { "title": "3. The loop", "msgs": [ { "from": "in", "text": "I’d like to talk to someone." }, { "from": "out", "text": "Choose 1, 2 or 3." }, { "from": "in", "text": "A person, please." }, { "from": "out", "text": "Choose 1, 2 or 3." } ], "say": "Three, the loop. Choose one, two or three." },
+      { "title": "Answer. Ask once. Let people through.", "body": "Which of the three annoys you most?", "say": "Answer. Ask once. And let people through to a person." }
+    ]
+  },
+  "r09": {
+    "topic": "Tour: the real panel in 25 seconds",
+    "alt": "Real screens of the Messora panel on a phone with made-up records: inbox, conversation, campaign, automation and contact.",
+    "caption": "No mock-ups this time. These are Messora’s own screens, filled with made-up customers.\n\n0:00 The inbox, with a name on every conversation\n0:04 A conversation, with notes only the team sees\n0:08 A campaign, before it’s sent\n0:13 An automation\n0:17 A contact, with their consent\n\nWant to try it with your own? 14 days, no card. Link in bio.\n\nWhich screen should we explain next?",
+    "hashtags": "#saas #smallbusiness #customerservice #productdemo",
+    "slides": [
+      { "title": "This is Messora. The real one.", "say": "This is Messora. The real one." },
+      { "title": "Notes only your team sees", "say": "A conversation, with notes only your team can see." },
+      { "title": "A campaign, before it’s sent", "say": "A campaign, checked before it's sent." },
+      { "title": "An automation you can read", "say": "An automation you can read like a list." },
+      { "title": "A contact, with their consent", "say": "And a contact, with their consent right there." },
+      { "title": "Try it for 14 days. No card.", "url": "messora.tech/en", "say": "Try it for fourteen days. No card needed." }
+    ]
+  }
+}

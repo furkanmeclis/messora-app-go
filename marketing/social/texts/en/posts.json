@@ -1,0 +1,158 @@
+{
+  "p01": {
+    "topic": "The WhatsApp 24-hour rule",
+    "alt": ["Dark blue slide with a large message bubble that says: “Why can’t I reply to this customer?”", "A full clock face: every customer message opens a 24-hour window to reply freely.", "A short chat showing that only the customer’s message restarts the time.", "A template message card: after 24 hours you can only send approved templates.", "Three habits: answer the shortest window first, ask for everything at once, keep two templates approved.", "Closing slide: save this for Friday evening."],
+    "caption": "“Why can’t I reply to this customer?” is nearly always the 24-hour rule.\n\nWhen a customer writes to a business on the WhatsApp API, you have 24 hours to answer in your own words. Each new message from them starts the time again. Yours don’t.\n\nAfter that, only a template Meta has approved gets through. If the customer replies to it, a new window opens.\n\nThe WhatsApp Business app on your phone has no such rule. It applies to the API only.\n\nSave this one. You’ll want it on a Friday at 17:55.",
+    "hashtags": "#smallbusiness #customerservice #whatsappbusiness #businesstips",
+    "slides": [
+      { "title": "“Why can’t I reply to this customer?”", "body": "The WhatsApp 24-hour rule, in five slides.", "series": "Good to know" },
+      { "title": "Every customer message opens a 24-hour window.", "ring": { "label": "{h} h", "sub": "to answer in your own words" } },
+      { "title": "Only the customer’s message restarts it.", "msgs": [ { "from": "time", "text": "Monday, 10:00" }, { "from": "in", "text": "Is the blue one in stock?" }, { "from": "out", "text": "It is. Shall I put one aside?" }, { "from": "time", "text": "Monday, 16:00" }, { "from": "in", "text": "Yes please!" }, { "from": "time", "text": "Now open until Tuesday, 16:00" } ] },
+      { "title": "After that, only approved templates get through.", "template": { "name": "we_have_an_answer", "tag": "Utility", "text": "Hello {{1}}, we have an answer to your question about {{2}}. Reply to this message to continue." }, "body": "Keep one like this ready." },
+      { "title": "Three habits that save the window", "rows": [ { "t": "Answer the shortest window first", "d": "Not the newest message, the one about to run out." }, { "t": "Ask for everything at once", "d": "Order number and address in one message, not two hours apart." }, { "t": "Get two templates approved early", "d": "Approval can take up to 24 hours. By then it’s too late." } ] },
+      { "title": "Save this for Friday evening.", "body": "Someone who writes on Friday at 18:00 has a window until Saturday at 18:00. If you’re closed, Monday needs a template.", "url": "messora.tech/en/blog" }
+    ]
+  },
+  "p02": {
+    "topic": "An after-hours reply to copy",
+    "alt": ["A ready-made after-hours reply on a mint background: thanks for your message, we are closed, back tomorrow at 9:00, send your order number or a photo."],
+    "caption": "“We are closed” tells people to leave. This one gives them something to do.\n\nCopy it:\n\nHi [name], thanks for writing. We’re closed now and back tomorrow at 9:00. Send your order number or a photo in the meantime, and we’ll start with that.\n\nWhy it works:\n1. It says when, not “soon”.\n2. It asks for the one thing you need anyway.\n3. It’s three sentences. Nobody reads five.\n\nWhat’s the first thing you ask every customer? Put that in the last line.",
+    "hashtags": "#smallbusiness #customerservice #businesstips #shopowner",
+    "slides": [
+      { "title": "“We’re closed”\nisn’t an answer.\nThis is.", "series": "Copy and paste", "template": { "text": "Hi [name], thanks for writing. We’re closed now and back tomorrow at [9:00].\n\nSend your order number or a photo in the meantime, and we’ll start with that." } }
+    ]
+  },
+  "p03": {
+    "topic": "Utility or marketing? A template quiz",
+    "alt": ["Coral slide: Utility or marketing? Three template texts, guess before you swipe.", "Three sample messages to sort: order shipped, order shipped with 10 percent off, cart reminder.", "Table with the answers: shipped is utility, shipped with a discount is marketing, cart reminder is marketing.", "Three reasons it matters: price, consent and Meta’s later checks.", "Closing slide: keep news and offers in separate messages."],
+    "caption": "One extra sentence can change what a WhatsApp template costs you.\n\nMeta sorts templates by what they say, not by what you call them:\n• “Your order has shipped” → utility\n• “Your order has shipped. Get 10% off your next one” → marketing\n• “Your cart is waiting” → marketing, always\n\nMarketing has its own rate and needs the customer’s consent. And Meta checks approved templates again, so a wrong category can change later.\n\nHow many did you get right? Be honest.",
+    "hashtags": "#ecommercetips #smallbusiness #whatsappmarketing #onlineshop",
+    "slides": [
+      { "title": "Utility or marketing?", "body": "Three WhatsApp templates. Guess the category before you swipe.", "series": "Quiz" },
+      { "title": "Your guess?", "rows": [ { "t": "“Your order has shipped. Tracking number: 10482.”" }, { "t": "“Your order has shipped. Get 10% off your next one.”" }, { "t": "“The items in your cart are still waiting for you.”" } ] },
+      { "title": "Only one is utility.", "table": { "head": ["Message", "Category"], "rows": [ ["Shipped + tracking", "Utility"], ["Shipped + 10% off", "Marketing"], ["Cart reminder", "Marketing"] ] }, "body": "One discount is enough to move it." },
+      { "title": "Why it matters", "rows": [ { "t": "The price", "d": "Meta charges each category at its own rate." }, { "t": "The customer’s yes", "d": "Marketing goes only to people who agreed to it." }, { "t": "The second look", "d": "Meta checks approved templates again and can move them." } ] },
+      { "title": "Keep the news and the offer in separate messages.", "url": "messora.tech/en/blog" }
+    ]
+  },
+  "p04": {
+    "topic": "Sector: an appointment reminder that can be answered",
+    "alt": ["A WhatsApp template card for an appointment reminder with two buttons: I’ll be there, and Change the time."],
+    "caption": "A reminder that can’t be answered is only half a reminder.\n\nFor clinics, salons, garages and anyone who works by appointment:\n\nHello {{1}}, this is a reminder of your appointment on {{2}} at {{3}}. Can you make it?\n[ I’ll be there ] [ Change the time ]\n\nTwo buttons, and you know by the evening which slots are free again.\n\nRun a clinic? Keep the treatment out of the text. Date, time and place are enough.\n\nSend this to someone who still calls through tomorrow’s list by hand.",
+    "hashtags": "#salonowner #clinicmanagement #smallbusiness #appointments",
+    "slides": [
+      { "title": "A reminder people can answer", "body": "For clinics, salons and garages.", "series": "Sector example", "template": { "name": "appointment_reminder", "tag": "Utility", "text": "Hello {{1}}, this is a reminder of your appointment on {{2}} at {{3}}. Can you make it?", "buttons": ["I’ll be there", "Change the time"] } }
+    ]
+  },
+  "p05": {
+    "topic": "WhatsApp Business app or API?",
+    "alt": ["Large white bubble on indigo: Do you need the WhatsApp API? Maybe not.", "Stay with the app if one person answers, there are a few dozen messages a day, few campaigns and nothing to connect.", "Think about the API when several people share a phone, messages get missed, you want campaigns or automatic updates.", "Table comparing app and API: who answers, writing first, cost and setup.", "Warning slide: a number works in one place only; export your chats first.", "Closing question: how many people answer your messages?"],
+    "caption": "We build software for the WhatsApp API, and we still think many businesses don’t need it.\n\nIf one person answers a few dozen messages a day, the free WhatsApp Business app is enough. Stay there.\n\nIt’s time to look at the API when three people share one phone, messages get missed on busy days, or orders and appointments should send their own updates.\n\nOne thing to know before you move: a number works in one place only. Once it’s connected to the API through Messora, it leaves the app on your phone and the chats there are erased. Export them first, or start with a second number.\n\nHow many people answer your messages today?",
+    "hashtags": "#smallbusiness #whatsappbusiness #businesstips #entrepreneur",
+    "slides": [
+      { "title": "Do you need the\nWhatsApp API?\nMaybe not.", "body": "An honest check in four slides.", "series": "Good to know" },
+      { "title": "Stay with the free app if…", "rows": [ { "t": "one person answers" }, { "t": "you get a few dozen messages a day" }, { "t": "you send few or no campaigns" }, { "t": "nothing has to connect to another system" } ] },
+      { "title": "Look at the API when…", "rows": [ { "t": "several people share one phone" }, { "t": "messages get missed on busy days" }, { "t": "you want campaigns you can measure" }, { "t": "orders and appointments should send their own updates" } ] },
+      { "title": "Side by side", "table": { "head": ["", "App", "API"], "rows": [ ["Who answers", "A few devices", "A team with roles"], ["Writing first", "Any time", "Approved templates"], ["Cost", "Free to use", "Meta’s fees and a platform"], ["Setup", "Minutes", "Can take days"] ] } },
+      { "title": "A number works in one place only.", "body": "Connected to Messora, it leaves the app on your phone and the chats there are erased. Export them first, or start with a second number.", "series": "Before you move" },
+      { "title": "How many people answer your messages?", "body": "Tell us in the comments. We’ll say honestly whether the app is enough." }
+    ]
+  },
+  "p06": {
+    "topic": "Feature: AI that hands over",
+    "alt": ["A chat in which the AI answers a question about gift wrapping, is unsure about a bulk price and hands the conversation to Emma, who replies herself."],
+    "caption": "The best sentence an AI can say to your customer: “I’ll get someone who knows.”\n\nIn Messora, the AI answers what it has been told: opening hours, delivery, gift wrapping. When it isn’t sure, or the customer asks for a person, the conversation goes to your team with a short summary.\n\nThat hand-over can’t be switched off when a customer asks for a human. We think that’s how it should be.\n\nWhat should an AI never answer in your business?",
+    "hashtags": "#customerservice #aiforbusiness #smallbusiness #customerexperience",
+    "slides": [
+      { "title": "Good AI knows when to stop.", "mark": "when to stop.", "series": "How it works", "msgs": [ { "from": "in", "text": "Do you offer gift wrapping?" }, { "from": "ai", "label": "AI", "text": "Yes, and it’s free. Just add it to your order note." }, { "from": "in", "text": "What’s the price for 30 pieces?" }, { "from": "sys", "text": "AI wasn’t sure: handed to Emma" }, { "from": "out", "label": "Emma", "text": "Hi Olivia, Emma here. I’m working out your price for 30 now." } ] }
+    ]
+  },
+  "p07": {
+    "topic": "Story of the product: five things Messora won’t do",
+    "alt": ["Dark slide: Five things Messora won’t do.", "One: connect with a QR code.", "Two: write to someone who said stop.", "Three: hide the fee until the invoice.", "Four: trap a customer with a bot.", "Five: make up a forecast.", "Closing question: what would you add?"],
+    "caption": "You learn a lot about a product from what it refuses to do. Here are five decisions behind Messora.\n\n1. No QR-code connection. Tools that imitate WhatsApp Web break WhatsApp’s terms. We only work with Meta’s Cloud API.\n2. No “just this once” after a STOP. No setting can override it.\n3. No surprise fees from Meta. You see the estimate before you start a campaign.\n4. No dead end. Whoever asks for a person gets one.\n5. No invented forecasts. Without enough history, Messora says so.\n\nSome of these make a demo look less impressive. We’d keep every one of them.\n\nWhat would you put at number six?",
+    "hashtags": "#buildinpublic #saas #smallbusiness #customerfirst",
+    "slides": [
+      { "title": "Five things Messora won’t do", "mark": "won’t do", "series": "Behind the product" },
+      { "big": "1", "title": "Connect with a QR code", "body": "Tools that imitate WhatsApp Web break WhatsApp’s terms and put your number at risk. Messora works only with Meta’s Cloud API." },
+      { "big": "2", "title": "Write to someone who said stop", "body": "One STOP and the customer gets no more marketing. No setting can override it." },
+      { "big": "3", "title": "Hide the fee until the invoice", "body": "You see Meta’s estimated fee, by country and category, before you press start." },
+      { "big": "4", "title": "Trap a customer with a bot", "body": "Whoever asks for a person gets one. That can’t be switched off." },
+      { "big": "5", "title": "Make up a forecast", "body": "Expected reads and replies appear only after 3 finished campaigns and 500 recipients." },
+      { "title": "What would you put at number six?", "url": "messora.tech/en" }
+    ]
+  },
+  "p08": {
+    "topic": "Tip: why a STOP is good news",
+    "alt": ["Coral slide with a dark message bubble: A STOP is good news."],
+    "caption": "Someone replied STOP to your campaign. Good.\n\nThe other way out is Block or Report. Meta sees both, and they pull your template’s quality down until it gets paused, for everyone.\n\nA STOP costs you one reader who wasn’t reading. So make it easy:\n• put “Reply STOP” in the last line of every campaign\n• act on it at once, not at the end of the week\n• don’t ask why\n\nThe list gets shorter and better.",
+    "hashtags": "#whatsappmarketing #smallbusiness #marketingtips #customerexperience",
+    "slides": [
+      { "title": "A STOP is good news.", "body": "The other way out is Block or Report, and that costs you quality. Make leaving easy.", "series": "Small tip" }
+    ]
+  },
+  "p09": {
+    "topic": "How-to: fixing a rejected template",
+    "alt": ["White bubble on a light background: “Rejected.” Now what?", "Wrong and right variable format side by side.", "Too many variables against a full sentence.", "Useless samples against realistic ones.", "What never to ask for in a template: card numbers and passwords.", "Closing slide: submit it days before, not hours."],
+    "caption": "A rejected template usually isn’t a judgement on your business. It’s a bracket.\n\nThe usual reasons:\n1. Variables out of order, in single braces, or at the very end\n2. More variables than words\n3. “test” as the sample value\n4. Asking for card numbers or passwords\n5. The same text already exists as another template\n\nCorrect it and submit it again, or appeal. A decision can take up to 24 hours, so don’t do it on the day of the campaign.\n\nSave this for the next “Rejected”.",
+    "hashtags": "#whatsappbusiness #ecommercetips #marketingtips #smallbusiness",
+    "slides": [
+      { "title": "“Rejected.” Now what?", "body": "Four fixes for a WhatsApp template.", "series": "How-to" },
+      { "title": "Fix the brackets", "a": { "label": "Rejected", "text": "Hello {1}, your order {{3}} has shipped: {{2}}" }, "b": { "label": "Better", "text": "Hello {{1}}, your order {{2}} shipped today. Tracking number: {{3}}. Thank you!", "note": "Double braces, in order, never at the very end." } },
+      { "title": "Write a sentence", "a": { "label": "Rejected", "text": "{{1}} {{2}}, {{3}}" }, "b": { "label": "Better", "text": "Hello {{1}}, your table for {{2}} is booked for {{3}}. See you then!", "note": "The fewer the words, the fewer the variables." } },
+      { "title": "Give real samples", "a": { "label": "Rejected", "text": "{{1}} = test\n{{2}} = 123" }, "b": { "label": "Better", "text": "{{1}} = Anna\n{{2}} = SP-10482", "note": "The reviewer sees the message with your samples in it." } },
+      { "title": "Never ask for these", "rows": [ { "t": "A full card number", "ok": false }, { "t": "A password", "ok": false }, { "t": "An ID document", "ok": false } ], "body": "Not in a template, and not in the chat either." },
+      { "title": "Submit it days before, not hours.", "body": "A decision can take up to 24 hours. Leave room for one correction.", "url": "messora.tech/en/blog" }
+    ]
+  },
+  "p10": {
+    "topic": "Sector: three questions for estate agents",
+    "alt": ["A chat between a flat hunter and an estate agent, who asks for budget, area and moving date in one message, and leaves a note for the team."],
+    "caption": "“Is it still available?” is where most property chats begin. And end.\n\nInstead of a form, ask three things in one message:\n• What’s your budget?\n• Which area?\n• When would you like to move?\n\nThe answers tell you whether to offer a viewing, suggest another flat or wish them luck. Write them in a note, so a colleague can pick up where you stopped.\n\nIt works outside property too. What are your three questions?",
+    "hashtags": "#realestateagent #estateagent #leadgeneration #smallbusiness",
+    "slides": [
+      { "title": "Three questions instead of a form", "body": "For estate agents.", "series": "Sector example", "msgs": [ { "from": "in", "text": "Hi, is the two-bedroom flat still available?" }, { "from": "out", "text": "It is! To show you the right ones too: what’s your budget, which area, and when would you like to move?" }, { "from": "in", "text": "Up to 1,800, near the station, from March." }, { "from": "note", "label": "Note:", "text": "Budget, area and date are clear. Offer a viewing." } ] }
+    ]
+  },
+  "p11": {
+    "topic": "Tip: asking for consent properly",
+    "alt": ["Indigo slide: A phone number is not a yes.", "Four good moments to ask: checkout, web form, till and at the end of a helpful chat.", "Two sentences compared: a hidden condition and a clear, optional yes.", "Three things to write down: who, when and where, and what for.", "A contact in the panel with separate consent for marketing and service messages.", "Closing slide: check your own country’s rules too."],
+    "caption": "You have 2,000 numbers from the till. How many of them asked for your offers?\n\nA number is a way to reach someone, not permission to. Here’s how to get a yes that lasts:\n\n1. Ask at a good moment, for example right after you’ve helped\n2. Say what you’ll send and how to stop\n3. Leave the box empty. A ticked box isn’t a yes\n4. Write down who, when, where and for what\n\nRules differ by country, so check yours too. This is a tip, not legal advice.\n\nWhere do you ask today?",
+    "hashtags": "#smallbusiness #marketingtips #retailtips #gdpr",
+    "slides": [
+      { "title": "A phone number is not a yes.", "mark": "not a yes.", "series": "Good to know" },
+      { "title": "Four good moments to ask", "rows": [ { "t": "At the checkout of your shop" }, { "t": "On a web form, with an empty box" }, { "t": "At the till, on a small card" }, { "t": "At the end of a chat that helped" } ] },
+      { "title": "Ask like you mean it", "a": { "label": "Hidden", "text": "By ordering you accept our messages." }, "b": { "label": "Clear", "text": "Yes, send me offers from [your shop] on WhatsApp. I can stop any time by replying STOP." } },
+      { "title": "Write down three things", "rows": [ { "t": "Who said yes" }, { "t": "When and where", "d": "“Web form, 4 March” is enough." }, { "t": "What for", "d": "Offers and order updates are two different things." } ] },
+      { "title": "Consent, next to the customer", "body": "Messora keeps marketing and service apart." },
+      { "title": "Check your own country’s rules too.", "body": "This is a tip, not legal advice.", "url": "messora.tech/en" }
+    ]
+  },
+  "p12": {
+    "topic": "Feature: the iPhone app",
+    "alt": ["The Messora app on an iPhone with a list of made-up customer conversations."],
+    "caption": "The shop closes at seven. Questions don’t.\n\nMessora for iPhone and iPad shows the same inbox as the panel: conversations, who has them, internal notes and campaign results.\n\nTurn notifications on for your own chats, and off for everything else. You’re allowed to have an evening.\n\nIt’s in the App Store. An Android version is on its way.",
+    "hashtags": "#smallbusiness #shopowner #iphoneapps #customerservice",
+    "slides": [
+      { "title": "The whole inbox, in your pocket", "body": "Messora for iPhone and iPad. Same account, same conversations.", "series": "On the App Store" }
+    ]
+  },
+  "p13": {
+    "topic": "Sector: a Tuesday at a garage",
+    "alt": ["A timeline of a day at a garage with five WhatsApp messages between 8:00 and 19:30."],
+    "caption": "A Tuesday at a garage. Five messages, and nobody had to come out from under a car.\n\n08:00 A reminder for the ten o’clock appointment\n09:20 A price question, answered by the AI from the price list\n12:45 A note for a colleague: the part arrives on Thursday\n16:10 “Your car is ready”\n19:30 An after-hours reply that asks for the number plate\n\nThe garage is made up. The day isn’t.\n\nWhich of these do you still do by phone?",
+    "hashtags": "#garageowner #autorepair #smallbusiness #servicebusiness",
+    "slides": [
+      { "title": "A Tuesday at a garage, in five messages", "series": "Sector example", "day": [ { "time": "8:00", "who": "Template", "t": "Reminder: your service is at 10:00 today." }, { "time": "9:20", "who": "AI", "t": "A full set of summer tyres takes about an hour." }, { "time": "12:45", "who": "Note for the team", "t": "Part arrives Thursday. I’ll tell the customer." }, { "time": "16:10", "who": "Template", "t": "Your car is ready. We’re open until 19:00." }, { "time": "19:30", "who": "After hours", "t": "We’re back at 8:00. What’s your number plate?" } ] }
+    ]
+  },
+  "p14": {
+    "topic": "Checklist before every campaign",
+    "alt": ["A checklist with five points to go through before sending a campaign."],
+    "caption": "Five checks before you press send. The fourth is the one everybody forgets.\n\n1. Everyone on the list said yes\n2. The first line says who you are and why you’re writing\n3. The last line says how to stop\n4. Somebody is there to answer for the next few hours\n5. You know who gets it and what it costs\n\nA campaign isn’t finished when it’s sent. That’s when the questions start.\n\nThat was day 30 of our first month here. Which post helped you most? We’ll make more of those.",
+    "hashtags": "#whatsappmarketing #marketingtips #smallbusiness #checklist",
+    "slides": [
+      { "title": "Before you press send", "series": "Save this", "rows": [ { "t": "Everyone on the list said yes" }, { "t": "Line one: who you are, why you’re writing" }, { "t": "Last line: how to stop" }, { "t": "Somebody is there to answer" }, { "t": "You know who gets it and what it costs" } ] }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "p01": [ { "layout": "bubble", "theme": "night" }, { "layout": "ring", "theme": "fog", "left": 24 }, { "layout": "thread", "theme": "fog" }, { "layout": "template", "theme": "indigo" }, { "layout": "rows", "theme": "fog" }, { "layout": "cta", "theme": "night" } ],
+  "p02": [ { "layout": "template", "theme": "mint" } ],
+  "p03": [ { "layout": "say", "theme": "coral" }, { "layout": "rows", "theme": "fog" }, { "layout": "table", "theme": "night" }, { "layout": "rows", "theme": "fog" }, { "layout": "cta", "theme": "coral" } ],
+  "p04": [ { "layout": "template", "theme": "indigo" } ],
+  "p05": [ { "layout": "bubble", "theme": "indigo" }, { "layout": "rows", "theme": "fog", "marks": "check" }, { "layout": "rows", "theme": "night", "marks": "check" }, { "layout": "table", "theme": "fog" }, { "layout": "say", "theme": "coral", "max": 112 }, { "layout": "cta", "theme": "indigo" } ],
+  "p06": [ { "layout": "thread", "theme": "night" } ],
+  "p07": [ { "layout": "say", "theme": "night", "max": 176 }, { "layout": "big", "theme": "indigo" }, { "layout": "big", "theme": "coral" }, { "layout": "big", "theme": "fog" }, { "layout": "big", "theme": "mint" }, { "layout": "big", "theme": "night" }, { "layout": "cta", "theme": "indigo" } ],
+  "p08": [ { "layout": "bubble", "theme": "coral", "flip": true } ],
+  "p09": [ { "layout": "bubble", "theme": "fog" }, { "layout": "compare", "theme": "fog" }, { "layout": "compare", "theme": "indigo" }, { "layout": "compare", "theme": "fog" }, { "layout": "rows", "theme": "coral", "marks": "mixed" }, { "layout": "cta", "theme": "night" } ],
+  "p10": [ { "layout": "thread", "theme": "fog" } ],
+  "p11": [ { "layout": "say", "theme": "indigo", "max": 168 }, { "layout": "rows", "theme": "fog" }, { "layout": "compare", "theme": "fog" }, { "layout": "rows", "theme": "fog" }, { "layout": "phone", "theme": "indigo", "shot": "contact.png" }, { "layout": "cta", "theme": "night" } ],
+  "p12": [ { "layout": "phone", "theme": "mint", "shot": "app-inbox.jpg" } ],
+  "p13": [ { "layout": "day", "theme": "indigo" } ],
+  "p14": [ { "layout": "rows", "theme": "night", "marks": "check" } ]
+}

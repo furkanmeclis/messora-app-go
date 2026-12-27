@@ -1,0 +1,66 @@
+{
+  "r01": [
+    { "layout": "thread", "theme": "night", "sec": 4.2, "at": 0.2, "step": 0.55 },
+    { "layout": "say", "theme": "coral", "sec": 3 },
+    { "layout": "inbox", "theme": "indigo", "sec": 5.5, "step": 1.7 },
+    { "layout": "rows", "theme": "fog", "sec": 5.5, "marks": "check", "at": 0.6, "step": 1.2 },
+    { "layout": "cta", "theme": "night", "sec": 3.5 }
+  ],
+  "r02": [
+    { "layout": "thread", "theme": "fog", "sec": 6, "at": 0.2, "step": 1.2 },
+    { "layout": "say", "theme": "coral", "sec": 3 },
+    { "layout": "rows", "theme": "night", "sec": 7, "at": 0.5, "step": 1.6 },
+    { "layout": "thread", "theme": "indigo", "sec": 7, "at": 0.5, "step": 1.3 },
+    { "layout": "cta", "theme": "night", "sec": 3.2 }
+  ],
+  "r03": [
+    { "layout": "bubble", "theme": "mint", "sec": 3 },
+    { "layout": "flow", "theme": "indigo", "sec": 9, "at": 0.8, "step": 2.3 },
+    { "layout": "thread", "theme": "fog", "sec": 6, "at": 0.5, "step": 1.2 },
+    { "layout": "rows", "theme": "night", "sec": 6, "marks": "check", "at": 0.5, "step": 1.4 },
+    { "layout": "cta", "theme": "mint", "sec": 3 }
+  ],
+  "r04": [
+    { "layout": "dots", "theme": "night", "sec": 4, "lit": 48, "at": 0.5 },
+    { "layout": "say", "theme": "coral", "sec": 2.6 },
+    { "layout": "rows", "theme": "fog", "sec": 6.5, "at": 0.6, "step": 0.8 },
+    { "layout": "rows", "theme": "indigo", "sec": 7, "marks": "check", "at": 0.6, "step": 1.6 },
+    { "layout": "cta", "theme": "night", "sec": 3.2 }
+  ],
+  "r05": [
+    { "layout": "thread", "theme": "coral", "sec": 3.8, "at": 0.2, "step": 0.8 },
+    { "layout": "say", "theme": "night", "sec": 3 },
+    { "layout": "flow", "theme": "indigo", "sec": 7, "at": 0.7, "step": 1.7 },
+    { "layout": "thread", "theme": "fog", "sec": 7, "at": 0.5, "step": 1.6 },
+    { "layout": "cta", "theme": "coral", "sec": 3.2 }
+  ],
+  "r06": [
+    { "layout": "bubble", "theme": "coral", "sec": 3.2 },
+    { "layout": "facts", "theme": "night", "sec": 7.5, "at": 0.6, "step": 1.1 },
+    { "layout": "dots", "theme": "fog", "sec": 4.2, "every": 40, "at": 0.8 },
+    { "layout": "rows", "theme": "indigo", "sec": 6.5, "marks": "check", "at": 0.6, "step": 1.5 },
+    { "layout": "cta", "theme": "night", "sec": 3.2 }
+  ],
+  "r07": [
+    { "layout": "thread", "theme": "mint", "sec": 3.8, "at": 0.2, "step": 1 },
+    { "layout": "rows", "theme": "fog", "sec": 6.5, "at": 0.6, "step": 1.5 },
+    { "layout": "thread", "theme": "night", "sec": 7.5, "at": 0.5, "step": 1.4 },
+    { "layout": "say", "theme": "indigo", "sec": 4.6, "max": 122 },
+    { "layout": "cta", "theme": "mint", "sec": 3.2 }
+  ],
+  "r08": [
+    { "layout": "say", "theme": "coral", "sec": 2.6 },
+    { "layout": "thread", "theme": "fog", "sec": 5.6, "at": 0.4, "step": 0.9 },
+    { "layout": "thread", "theme": "indigo", "sec": 5.6, "at": 0.4, "step": 1.6 },
+    { "layout": "thread", "theme": "night", "sec": 6, "at": 0.4, "step": 1 },
+    { "layout": "cta", "theme": "coral", "sec": 4 }
+  ],
+  "r09": [
+    { "layout": "phone", "theme": "indigo", "sec": 3.6, "shot": "inbox.png" },
+    { "layout": "phone", "theme": "fog", "sec": 4.6, "shot": "chat.png" },
+    { "layout": "phone", "theme": "coral", "sec": 4.6, "shot": "campaign.png" },
+    { "layout": "phone", "theme": "night", "sec": 4.6, "shot": "automation.png" },
+    { "layout": "phone", "theme": "mint", "sec": 4.2, "shot": "contact.png" },
+    { "layout": "cta", "theme": "night", "sec": 3.4 }
+  ]
+}
