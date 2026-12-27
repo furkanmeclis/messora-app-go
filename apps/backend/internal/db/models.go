@@ -1223,6 +1223,17 @@ type EmailVerificationToken struct {
 	UsedAt    *time.Time
 }
 
+type ErasedOptOut struct {
+	TenantID        uuid.UUID
+	PhoneDigest     []byte
+	MarketingAt     *time.Time
+	MarketingSource *string
+	ServiceAt       *time.Time
+	ServiceSource   *string
+	MetaStoppedAt   *time.Time
+	CreatedAt       time.Time
+}
+
 type ErrorEvent struct {
 	ID            uuid.UUID
 	Fingerprint   string

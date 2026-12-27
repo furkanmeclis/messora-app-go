@@ -277,6 +277,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Erased contacts leave the campaigns too** (docs/CONSENT.md "Erased
+  contacts"): the recipient lists no longer keep the number, the totals stay,
+  and an opt-out holds when the number is added again.
 - **An access token that cannot be read any more** no longer ends in a server
   error (docs/WHATSAPP.md): the account says that it has to be connected again
   and offers it.

@@ -876,8 +876,11 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	// Campaigns keep the recipient, for their totals, without the number.
+	ForgetCampaignRecipients(ctx context.Context, ids []uuid.UUID) error
 	ForgetInImport(ctx context.Context, arg ForgetInImportParams) error
 	ForgetInWebhooks(ctx context.Context, hashes [][]byte) error
+	ForgetMetaUserPreferences(ctx context.Context, ids []uuid.UUID) error
 	// The WABA's replaced onboardings end like cancelled ones (phone_number_id
 	// '' is every number): no token, and no syncs to wait for. One that never
 	// learned its number ends with any of them.
@@ -1504,6 +1507,9 @@ type Querier interface {
 	// (messora_platform), read by the app.
 	IsIysExempt(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
+	// What contacts about to be erased had refused stays, without the number
+	// (migration 00279). Contacts taken over from a phone refused nothing.
+	KeepErasedOptOuts(ctx context.Context, ids []uuid.UUID) error
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
 	// one of its WABA that does not know its number yet) is under way, done or

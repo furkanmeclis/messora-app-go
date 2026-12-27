@@ -67,6 +67,8 @@ var personalTables = []string{
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
+	// What erased contacts had refused, by a digest of their number.
+	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and
 	// orders go with their connection.
 	"store_shipments", "store_order_lines", "store_orders", "store_customers", "store_variants", "store_products", "stores",

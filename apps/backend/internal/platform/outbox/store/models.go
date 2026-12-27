@@ -1221,6 +1221,17 @@ type EmailVerificationToken struct {
 	UsedAt    pgtype.Timestamptz
 }
 
+type ErasedOptOut struct {
+	TenantID        pgtype.UUID
+	PhoneDigest     []byte
+	MarketingAt     pgtype.Timestamptz
+	MarketingSource *string
+	ServiceAt       pgtype.Timestamptz
+	ServiceSource   *string
+	MetaStoppedAt   pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+}
+
 type ErrorEvent struct {
 	ID            pgtype.UUID
 	Fingerprint   string
