@@ -44,6 +44,7 @@ routes.spec.ts 34
 search.spec.ts 10
 settings-nav.spec.ts 10
 shared-host.spec.ts 9
+sign-in.spec.ts 30
 signup.spec.ts 3
 status-page.spec.ts 2
 stores.spec.ts 40
