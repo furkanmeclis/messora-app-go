@@ -415,6 +415,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The browser tab icon of the panel is always Messora's**, also when the
+  company uploaded a logo; the logo stays in the sidebar and on the sign-in
+  page.
 - **Marketing goes only to people with recorded consent by default**
   (docs/CONSENT.md), in campaigns, automations and the API. Contacts whose
   consent is unknown are included only on purpose
