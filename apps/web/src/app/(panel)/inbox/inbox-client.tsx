@@ -43,6 +43,7 @@ import {
 import { deliveryError } from '@/i18n/meta-terms';
 import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
+import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -161,6 +162,7 @@ import {
     reactAction,
     replyAction,
     typingAction,
+    type Reply,
 } from './actions';
 
 /** The translated name of a WhatsApp message type, or the type itself. */
@@ -1468,7 +1470,13 @@ function OpenThread({
         } else setSheet(true);
     };
     const panel = (
-        <ContactPanel data={data} canNote={canNote} tab={tab} onTab={setTab} />
+        <ContactPanel
+            data={data}
+            me={me}
+            canNote={canNote}
+            tab={tab}
+            onTab={setTab}
+        />
     );
     return (
         <div
@@ -1636,7 +1644,10 @@ function ThreadMain({
     };
     const react = (m: InboxMessage, emoji: string) => {
         setOwnPending((p) => ({ ...p, [m.id]: { emoji, settled: false } }));
-        void reactAction(c.id, m.id, emoji, newIdempotencyKey()).then((r) => {
+        void orUndelivered(
+            () => reactAction(c.id, m.id, emoji, newIdempotencyKey()),
+            t('inbox.unsent.toast'),
+        ).then((r) => {
             const ok = notify(r);
             setOwnPending((p) => {
                 const { [m.id]: mine, ...rest } = p;
@@ -2164,6 +2175,18 @@ function ComposerEmoji({
     );
 }
 
+/** A message as it was sent, with the message it quotes. */
+type Outgoing = { reply: Reply; replyTo?: string };
+
+/** What an unsent message says, in one line. */
+function outgoingText(t: Translate, r: Reply): string {
+    if (r.type === 'text') return r.body;
+    if (r.type === 'template') return `${t('inbox.reply.template')}: ${r.name}`;
+    return [r.filename || kindLabel(t, r.type), r.caption]
+        .filter(Boolean)
+        .join(' · ');
+}
+
 function ReplyBox({
     c,
     templates,
@@ -2230,7 +2253,7 @@ function ReplyBox({
     };
 
     const [pending, startTransition] = useTransition();
-    const key = useRef(newIdempotencyKey());
+    const { unsent, deliver, discard } = useUnsent<Outgoing>(`${me}:${c.id}`);
     const [attachOpen, setAttachOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     // After an attachment is chosen: write the caption, or Enter sends.
@@ -2239,6 +2262,8 @@ function ReplyBox({
     const picked = useRef(false);
     const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
+    // Trying again sends the file that is at Meta already: the same message.
+    const uploaded = useRef<{ file: File; id: string } | null>(null);
 
     // "/hou" in an empty box offers the team's quick replies.
     const [quickAsked, setQuickAsked] = useState(false);
@@ -2307,31 +2332,39 @@ function ReplyBox({
         caret.current = { start: pos, end: pos };
     };
 
-    const send = (
-        reply: Parameters<typeof replyAction>[1],
-        after?: () => void,
-    ) =>
+    /** Empties the box of what was sent, not of what was typed since then. */
+    const clearSent = (reply: Reply) => {
+        if (reply.type === 'template') return;
+        // The draft is the text also when another chat is open by now.
+        const now = textarea.current?.value ?? readDraft(me, c.id);
+        const sent = reply.type === 'text' ? reply.body : reply.caption;
+        if (now.trim() === (sent ?? '').trim()) setText('');
+        if (reply.type !== 'text') {
+            setFile(null);
+            setAsset(null);
+        }
+        caret.current = null;
+    };
+    const deliverReply = (out: Outgoing, after?: () => void) =>
         startTransition(async () => {
-            // A quote goes with free-form messages only (the action leaves
-            // it off templates).
-            const r = await replyAction(
-                c.id,
-                reply,
-                key.current,
-                reply.type !== 'template' ? quoted?.wamid : undefined,
+            const { reply, replyTo } = out;
+            const r = await deliver(out, (o, key) =>
+                replyAction(c.id, o.reply, key, o.replyTo),
             );
-            if (notify(r)) {
-                key.current = newIdempotencyKey();
-                // What was typed since then is the next message.
-                const now = textarea.current?.value ?? '';
-                if (now === text) setText('');
-                setFile(null);
-                setAsset(null);
-                caret.current = null;
-                if (reply.type !== 'template') onClearQuote();
-                after?.();
-            }
+            if (!notify(r)) return;
+            clearSent(reply);
+            if (replyTo && replyTo === quoted?.wamid) onClearQuote();
+            after?.();
         });
+    // A quote goes with free-form messages only.
+    const send = (reply: Reply, after?: () => void) =>
+        deliverReply(
+            {
+                reply,
+                replyTo: reply.type !== 'template' ? quoted?.wamid : undefined,
+            },
+            after,
+        );
     const sendText = async () => {
         // "/refund" is a quick reply being chosen, not a message.
         const chosen = quickOpen ? quickMatches[quickActive] : undefined;
@@ -2352,6 +2385,15 @@ function ReplyBox({
             return;
         }
         if (file) {
+            const sendFile = (id: string) =>
+                send({
+                    type: mediaKind(file.type),
+                    id,
+                    filename: file.name,
+                    caption: text.trim() || undefined,
+                });
+            if (uploaded.current?.file === file)
+                return sendFile(uploaded.current.id);
             setUploading(true);
             try {
                 const q = new URLSearchParams({
@@ -2364,9 +2406,9 @@ function ReplyBox({
                         'Content-Type': file.type || 'application/octet-stream',
                     },
                     body: file,
-                });
-                const out = await res.json().catch(() => null);
-                if (!res.ok || !out?.data?.id) {
+                }).catch(() => null);
+                const out = await res?.json().catch(() => null);
+                if (!res?.ok || !out?.data?.id) {
                     notify({
                         ok: false,
                         code: out?.error?.code ?? 'UPLOAD_FAILED',
@@ -2376,12 +2418,8 @@ function ReplyBox({
                     });
                     return;
                 }
-                send({
-                    type: mediaKind(file.type),
-                    id: out.data.id,
-                    filename: file.name,
-                    caption: text.trim() || undefined,
-                });
+                uploaded.current = { file, id: out.data.id };
+                sendFile(out.data.id);
             } finally {
                 setUploading(false);
             }
@@ -2415,8 +2453,21 @@ function ReplyBox({
                     <StickyNote /> {t('inbox.ai.composer.note')}
                 </TabsTrigger>
             </TabsList>
+            {unsent.map((u) => (
+                <UnsentNotice
+                    key={u.key}
+                    title={t('inbox.unsent.message')}
+                    preview={outgoingText(t, u.content.reply)}
+                    pending={pending || uploading}
+                    onRetry={() => deliverReply(u.content)}
+                    onDiscard={() => {
+                        discard(u.key);
+                        clearSent(u.content.reply);
+                    }}
+                />
+            ))}
             <TabsContent value="note">
-                <NoteComposer c={c} colleagues={colleagues} />
+                <NoteComposer c={c} me={me} colleagues={colleagues} />
             </TabsContent>
             <TabsContent value="text" className="space-y-2">
                 {quoted && c.window_open && (
@@ -2774,11 +2825,13 @@ function ReplyBox({
 
 function ContactPanel({
     data,
+    me,
     canNote,
     tab,
     onTab,
 }: {
     data: ThreadData;
+    me: string;
     canNote: boolean;
     tab: PanelTab;
     onTab: (tab: PanelTab) => void;
@@ -2813,7 +2866,7 @@ function ContactPanel({
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="customer">
-                <CustomerDetails data={data} canNote={canNote} />
+                <CustomerDetails data={data} canNote={canNote} me={me} />
             </TabsContent>
             {data.orders && (
                 <TabsContent value="orders">
@@ -2844,9 +2897,11 @@ function ContactPanel({
 
 function CustomerDetails({
     data,
+    me,
     canNote,
 }: {
     data: ThreadData;
+    me: string;
     canNote: boolean;
 }) {
     const t = useT();
@@ -2855,6 +2910,19 @@ function CustomerDetails({
     const [note, setNote] = useState('');
     const noteBox = useRef<HTMLTextAreaElement>(null);
     const [pending, startTransition] = useTransition();
+    const { unsent, deliver, discard } = useUnsent<{ body: string }>(
+        `${me}:contact-note:${contact?.id ?? ''}`,
+    );
+    const addNote = (body: string) =>
+        startTransition(async () => {
+            if (!contact) return;
+            const r = await deliver({ body }, (n, key) =>
+                addNoteAction(contact.id, n.body, key),
+            );
+            if (!notify(r)) return;
+            setNote((now) => (now.trim() === body ? '' : now));
+            noteBox.current?.focus();
+        });
     const name = contactLabel(t, data.conversation.contact);
     return (
         <div className="space-y-5">
@@ -2912,25 +2980,22 @@ function CustomerDetails({
                     <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                         {t('inbox.panel.notes')}
                     </h3>
+                    {unsent.map((u) => (
+                        <UnsentNotice
+                            key={u.key}
+                            title={t('inbox.unsent.note')}
+                            preview={u.content.body}
+                            pending={pending}
+                            onRetry={() => addNote(u.content.body)}
+                            onDiscard={() => discard(u.key)}
+                        />
+                    ))}
                     {canNote && (
                         <form
                             className="space-y-2"
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                if (!note.trim()) return;
-                                startTransition(async () => {
-                                    if (
-                                        notify(
-                                            await addNoteAction(
-                                                contact.id,
-                                                note.trim(),
-                                            ),
-                                        )
-                                    ) {
-                                        setNote('');
-                                        noteBox.current?.focus();
-                                    }
-                                });
+                                if (note.trim()) addNote(note.trim());
                             }}
                         >
                             <Label htmlFor="note" className="sr-only">

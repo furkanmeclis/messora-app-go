@@ -230,6 +230,13 @@ const inbox: Messages['inbox'] = {
             contacts: 'Contacto',
         },
     },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Mensaje no enviado',
+        note: 'Nota no guardada',
+        hint: 'Se cortó la conexión. Puede reintentarlo: aunque hubiera llegado, solo se envía una vez.',
+        toast: 'Se cortó la conexión. Su texto se conserva.',
+    },
     reply: {
         templateSent: 'Plantilla enviada',
         removeTemplate: 'Quitar plantilla',

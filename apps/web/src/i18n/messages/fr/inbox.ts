@@ -232,6 +232,13 @@ const inbox: Messages['inbox'] = {
             contacts: 'Contact',
         },
     },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Message non envoyé',
+        note: 'Note non enregistrée',
+        hint: 'La connexion a été interrompue. Vous pouvez réessayer : même si l’envoi avait abouti, il ne sera fait qu’une fois.',
+        toast: 'La connexion a été interrompue. Votre texte est conservé.',
+    },
     reply: {
         templateSent: 'Modèle envoyé',
         removeTemplate: 'Retirer le modèle',

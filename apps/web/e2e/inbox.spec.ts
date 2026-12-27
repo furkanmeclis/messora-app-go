@@ -406,3 +406,103 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     expect(payload).toContain('Deniz Müşteri');
     expect(payload).toContain('siparişiniz');
 });
+
+test('what a dropped connection did not confirm stays, and goes out once', async ({
+    page,
+}) => {
+    const conversationId = sql(`
+        WITH a AS (INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, status)
+                   VALUES ('E2E drop', '900000000011', '\\x00', 'disabled') RETURNING id),
+             n AS (INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name)
+                   SELECT id, '900000000012', '+1 555 0111', 'E2E Drop' FROM a RETURNING id),
+             c AS (INSERT INTO contacts (phone_e164, profile_name) VALUES ('+905559990021', 'Kopan Bağlantı') RETURNING id),
+             m AS (INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source)
+                   SELECT n.id, c.id, 'inbound', 'wamid.e2e-drop', 'text', 'Orada mısınız?', 'received', 'webhook'
+                   FROM n, c RETURNING id, phone_number_id, contact_id, occurred_at)
+        INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count)
+        SELECT contact_id, phone_number_id, id, occurred_at, occurred_at, 1 FROM m
+        RETURNING id;`);
+    const count = (table: string, body: string) =>
+        sql(`SELECT count(*) FROM ${table} WHERE body = '${body}'`);
+    /**
+     * Drops the connection of the next action that carries text: before the
+     * server got it, or after, so that only its answer is lost.
+     */
+    const drop = async (text: string, received: boolean) => {
+        let dropped = false;
+        await page.route('**/*', async (route) => {
+            const r = route.request();
+            if (
+                dropped ||
+                !r.headers()['next-action'] ||
+                !r.postData()?.includes(text)
+            )
+                return route.fallback();
+            dropped = true;
+            if (received) await route.fetch();
+            await route.abort('connectionreset');
+        });
+    };
+
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill(AGENT.email);
+    await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(
+        page.getByRole('heading', { name: homeHeading('Ari') }),
+    ).toBeVisible();
+    const address = `/inbox?c=${conversationId}`;
+    await page.goto(address);
+    const box = page.getByLabel('Reply', { exact: true });
+    const unsent = page.getByTestId('unsent');
+
+    // The server never got it.
+    const first = 'Buradayım, bakıyorum.';
+    await drop('Buradayım', false);
+    await box.fill(first);
+    await box.press('Control+Enter');
+    await expect(unsent).toContainText('Message not sent');
+    await expect(unsent).toContainText(first);
+    await expect(box).toHaveValue(first);
+    expect(count('messages', first)).toBe('0');
+    // Sending from the box is the same as "Try again".
+    await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+    await box.press('Control+Enter');
+    await expect(box).toHaveValue('');
+    await expect(unsent).toHaveCount(0);
+    expect(count('messages', first)).toBe('1');
+
+    // The server got it and only the answer was lost: after a reload it is
+    // still there to try again, and the customer gets it once.
+    const second = 'Siparişiniz yolda.';
+    await drop('yolda', true);
+    await box.fill(second);
+    await box.press('Control+Enter');
+    await expect(unsent).toContainText(second);
+    expect(count('messages', second)).toBe('1');
+    await page.reload();
+    await expect(box).toHaveValue(second);
+    await unsent.getByRole('button', { name: 'Try again' }).click();
+    await expect(unsent).toHaveCount(0);
+    await expect(box).toHaveValue('');
+    expect(count('messages', second)).toBe('1');
+    // Confirmed: the same words again are a new message.
+    await box.fill(second);
+    await box.press('Control+Enter');
+    await expect(box).toHaveValue('');
+    expect(count('messages', second)).toBe('2');
+
+    // An internal note, too.
+    const note = 'Müşteri akşam aranacak.';
+    await page.getByTestId('composer-note').click();
+    const noteBox = page.locator('#conversation-note');
+    await drop('aranacak', true);
+    await noteBox.fill(note);
+    await noteBox.press('Control+Enter');
+    await expect(unsent).toContainText('Note not saved');
+    await expect(noteBox).toHaveValue(note);
+    await unsent.getByRole('button', { name: 'Try again' }).click();
+    await expect(unsent).toHaveCount(0);
+    await expect(noteBox).toHaveValue('');
+    expect(count('conversation_notes', note)).toBe('1');
+});

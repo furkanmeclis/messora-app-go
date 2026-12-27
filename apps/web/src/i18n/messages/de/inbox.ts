@@ -228,6 +228,13 @@ const inbox: Messages['inbox'] = {
             contacts: 'Kontakt',
         },
     },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Nachricht nicht gesendet',
+        note: 'Notiz nicht gespeichert',
+        hint: 'Die Verbindung wurde unterbrochen. Versuchen Sie es erneut: Auch wenn sie doch angekommen ist, wird sie nur einmal gesendet.',
+        toast: 'Die Verbindung wurde unterbrochen. Ihr Text ist noch da.',
+    },
     reply: {
         templateSent: 'Vorlage gesendet',
         removeTemplate: 'Vorlage entfernen',

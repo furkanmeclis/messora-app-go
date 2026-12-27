@@ -224,6 +224,13 @@ const inbox = {
             contacts: 'Contact',
         },
     },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Message not sent',
+        note: 'Note not saved',
+        hint: 'The connection dropped. You can try again: even if it did get through, it goes out only once.',
+        toast: 'The connection dropped. What you wrote is kept.',
+    },
     reply: {
         templateSent: 'Template sent',
         removeTemplate: 'Remove template',

@@ -229,6 +229,13 @@ const inbox: Messages['inbox'] = {
             contacts: 'Contatto',
         },
     },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Messaggio non inviato',
+        note: 'Nota non salvata',
+        hint: 'La connessione si è interrotta. Può riprovare: anche se l’invio fosse riuscito, avverrà una sola volta.',
+        toast: 'La connessione si è interrotta. Il testo è conservato.',
+    },
     reply: {
         templateSent: 'Modello inviato',
         removeTemplate: 'Rimuovi modello',

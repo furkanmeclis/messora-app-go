@@ -19,6 +19,22 @@ approving an answer of the AI does not.
 The assignment is in the history, the timeline and the audit log and sends
 the webhook `conversation.assigned`, like one by hand.
 
+## A message the connection lost
+
+A reply, a template, a file or a note whose answer never came back (the
+connection dropped, the page was closed while sending) stays in the browser
+tab with its Idempotency-Key (`apps/web/src/lib/unsent.ts`,
+`components/unsent.tsx`). The composer shows it as **Message not sent** with
+**Try again** and **Discard**, also after a reload; the text stays in the box
+too. The same content is always sent with the same key, whether by **Try
+again** or from the box, so the server answers a second request with the first
+result and the customer gets one message. Changed content is another message
+with a key of its own. An entry is forgotten after 23 hours, because the
+server keeps keys for 24.
+
+A clear refusal by the server (window closed, no consent …) is no lost
+message: it is shown as before and the text stays.
+
 ## Handing over everything
 
 `POST /conversations/handover` moves every open conversation of a member:

@@ -226,6 +226,13 @@ const inbox: Messages['inbox'] = {
             contacts: 'Kişi',
         },
     },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Mesaj gönderilemedi',
+        note: 'Not kaydedilemedi',
+        hint: 'Bağlantı kesildi. Yeniden deneyebilirsiniz; ilk denemede ulaşmış olsa bile ikinci kez gönderilmez.',
+        toast: 'Bağlantı kesildi. Yazdıklarınız duruyor.',
+    },
     reply: {
         templateSent: 'Şablon gönderildi',
         removeTemplate: 'Şablonu kaldır',

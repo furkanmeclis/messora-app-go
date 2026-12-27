@@ -293,6 +293,9 @@ All notable changes to this project are documented here. The format follows
   changed. Translation stays allowed; the pages now cope with it.
 - **The cursor stays where one types** after adding a variable in the template
   builder, an automation, a quick reply or a colleague's name in a note.
+- **A reply is no longer lost when the connection drops while sending**
+  (docs/INBOX.md): it is shown as not sent, also after a reload, and trying
+  again never sends it twice. The same for templates, files and notes.
 - Keyboard shortcuts no longer fail when a browser's autofill sends a key press
   without a key.
 - **Account links and connections** (docs/SECURITY.md): links about a person's
