@@ -61,6 +61,7 @@ import {
 } from '../../(panel)/recommendations/actions';
 import { TechProviderCard } from '../../(panel)/settings/meta/tech-provider';
 import { cn } from '@/lib/utils';
+import { toastAfterLoad } from '@/lib/toast-after-load';
 import {
     completeSetupStepAction,
     saveSettingsAction,
@@ -678,15 +679,16 @@ function TeamStep({
                 return;
             }
             const sent = r.data.filter((x) => x.ok);
-            if (sent.length)
+            const allSent = r.data.every((x) => x.ok && x.emailSent);
+            if (sent.length) {
                 // The addresses, so that a typing mistake is noticed.
-                toast.success(
-                    t('wizard.team.invited', { count: sent.length }),
-                    {
-                        description: sent.map((x) => x.email).join(', '),
-                    },
-                );
-            if (r.data.every((x) => x.ok && x.emailSent)) return onNext();
+                const title = t('wizard.team.invited', { count: sent.length });
+                const description = sent.map((x) => x.email).join(', ');
+                toast.success(title, { description });
+                // Going on loads the home page: said there again.
+                if (allSent) toastAfterLoad({ title, description });
+            }
+            if (allSent) return onNext();
             // Links to pass on, or addresses to put right.
             setResults(r.data);
             const failed = filled.filter((row) =>

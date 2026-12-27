@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useTheme } from 'next-themes';
-import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { toast, Toaster as Sonner, type ToasterProps } from 'sonner';
 import {
     CircleCheckIcon,
     InfoIcon,
@@ -10,10 +11,16 @@ import {
     Loader2Icon,
 } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { takeKeptToast } from '@/lib/toast-after-load';
 
 const Toaster = ({ ...props }: ToasterProps) => {
     const { theme = 'system' } = useTheme();
     const t = useT();
+    // What the page before a full load had to say (lib/toast-after-load.ts).
+    useEffect(() => {
+        const kept = takeKeptToast();
+        if (kept) toast.success(kept.title, { description: kept.description });
+    }, []);
 
     return (
         <Sonner
