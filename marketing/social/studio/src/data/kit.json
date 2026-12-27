@@ -1,1 +1,5 @@
-{}
+{
+  "profile": {}, "profile-dark": {},
+  "cover-facebook": { "langs": ["en", "tr"] }, "cover-linkedin": { "langs": ["en", "tr"] }, "cover-x": { "langs": ["en", "tr"] }, "cover-youtube": { "langs": ["en", "tr"] },
+  "highlight-tips": {}, "highlight-howto": {}, "highlight-product": {}, "highlight-sectors": {}, "highlight-ask": {}, "highlight-app": {}
+}

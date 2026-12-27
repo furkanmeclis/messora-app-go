@@ -100,7 +100,7 @@
       { "title": "“Rejected.” Now what?", "body": "Four fixes for a WhatsApp template.", "series": "How-to" },
       { "title": "Fix the brackets", "a": { "label": "Rejected", "text": "Hello {1}, your order {{3}} has shipped: {{2}}" }, "b": { "label": "Better", "text": "Hello {{1}}, your order {{2}} shipped today. Tracking number: {{3}}. Thank you!", "note": "Double braces, in order, never at the very end." } },
       { "title": "Write a sentence", "a": { "label": "Rejected", "text": "{{1}} {{2}}, {{3}}" }, "b": { "label": "Better", "text": "Hello {{1}}, your table for {{2}} is booked for {{3}}. See you then!", "note": "The fewer the words, the fewer the variables." } },
-      { "title": "Give real samples", "a": { "label": "Rejected", "text": "{{1}} = test\n{{2}} = 123" }, "b": { "label": "Better", "text": "{{1}} = Anna\n{{2}} = SP-10482", "note": "The reviewer sees the message with your samples in it." } },
+      { "title": "Give real samples", "a": { "label": "Rejected", "text": "{{1}} = test\n{{2}} = 123" }, "b": { "label": "Better", "text": "{{1}} = Anna\n{{2}} = 10482", "note": "The reviewer sees the message with your samples in it." } },
       { "title": "Never ask for these", "rows": [ { "t": "A full card number", "ok": false }, { "t": "A password", "ok": false }, { "t": "An ID document", "ok": false } ], "body": "Not in a template, and not in the chat either." },
       { "title": "Submit it days before, not hours.", "body": "A decision can take up to 24 hours. Leave room for one correction.", "url": "messora.tech/en/blog" }
     ]

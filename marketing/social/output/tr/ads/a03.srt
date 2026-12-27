@@ -1,0 +1,19 @@
+1
+00:00:00,100 --> 00:00:03,100
+Saat on bir kırk. Dükkân kapalı, sorular gelmeye devam ediyor.
+
+2
+00:00:03,300 --> 00:00:06,200
+Messora’nın yapay zekası bildiğini cevaplar.
+
+3
+00:00:06,400 --> 00:00:09,300
+Emin değilse konuşmayı ekibinize devreder.
+
+4
+00:00:09,500 --> 00:00:12,100
+İnsanla konuşmak isteyen, insana ulaşır.
+
+5
+00:00:12,300 --> 00:00:15,300
+Kendi sorularınızla, on dört gün ücretsiz deneyin.

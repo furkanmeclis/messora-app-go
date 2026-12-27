@@ -1,0 +1,94 @@
+{
+ "r01": {
+  "linkedin": "Monday, 9:12. Five customers write at once. Three colleagues share one phone.\n\nMost teams don’t lose customers because they answer badly. They lose them because nobody knew who was answering.\n\nThat’s the problem we built Messora for: one inbox where every conversation has a name next to it.\n\nHow does your team decide who takes what?",
+  "x": "9:12 on a Monday: five customers, three colleagues, one phone.\n\nThe question is rarely “what do we answer?”. It’s “who’s on it?”."
+ },
+ "p01": {
+  "linkedin": "The WhatsApp API has one rule that surprises every new team: after a customer’s last message, you have 24 hours to answer in your own words.\n\nThree things worth telling your team:\n1. Only the customer’s message restarts the time. Yours doesn’t.\n2. After 24 hours, only approved templates get through.\n3. The most urgent chat isn’t the newest one. It’s the one whose window closes next.\n\nThe free WhatsApp Business app doesn’t have this rule.",
+  "x": "WhatsApp API in one rule: 24 hours to reply freely, counted from the customer’s last message, not yours.\n\nSo answer the shortest window first, not the newest message."
+ },
+ "r02": {
+  "linkedin": "Two colleagues, one customer, two different answers. It’s embarrassing, and it’s nobody’s fault: nobody could see who had the conversation.\n\nThree house rules that cost nothing:\n1. Whoever answers first keeps it\n2. Doubts go to a colleague, not to the customer\n3. If you hand over, say so in the chat\n\nWhich rule would you add?",
+  "x": "One customer, two colleagues, two answers.\n\nHouse rules that fix it:\n1. First to answer keeps it\n2. Doubts go to a colleague, not the customer\n3. Handing over? Say so in the chat"
+ },
+ "p02": {
+  "linkedin": "“We are closed” is the most common after-hours message, and the least useful.\n\nTry this one:\n“Hi, thanks for writing. We’re closed now and back tomorrow at 9:00. Send your order number or a photo in the meantime, and we’ll start with that.”\n\nIt says when, and it collects what you’d have asked for anyway. The morning starts one step ahead.",
+  "x": "Instead of “We’re closed”:\n\n“We’re back tomorrow at 9:00. Send your order number or a photo in the meantime, and we’ll start with that.”"
+ },
+ "p03": {
+  "linkedin": "“Your order has shipped” is a utility message. “Your order has shipped. Get 10% off your next one” is marketing.\n\nOne sentence changes the category, and with it the rate and the consent you need. Meta decides by content, and looks at approved templates again later.\n\nOur rule: news and offers never share a message.",
+  "x": "“Your order has shipped.” → utility\n“Your order has shipped. 10% off your next one!” → marketing\n\nOne sentence, another category, another rate."
+ },
+ "r03": {
+  "linkedin": "The best first automation is a boring one.\n\nA new contact writes → say hello and ask one question → the answer goes to a colleague.\n\nThat’s it. You’ll learn more from watching this one for a week than from building ten on day one.",
+  "x": "A good first automation has three blocks:\n\nNew contact writes → hello + one question → a person takes over\n\nStart with one. Not with ten."
+ },
+ "p04": {
+  "linkedin": "Most appointment reminders only talk. Good ones listen, too.\n\nAdd two buttons, “I’ll be there” and “Change the time”, and you know by the evening which slots are free again.\n\nFor health services: leave the treatment out of the text. Date, time and place are enough.",
+  "x": "A reminder that can’t be answered is half a reminder.\n\nAdd two buttons: “I’ll be there” and “Change the time”. By the evening you know tomorrow’s free slots."
+ },
+ "r04": {
+  "linkedin": "You upload 2,000 contacts and 250 receive the campaign. Support tickets everywhere. Nothing is broken.\n\nMeta limits how many different people a business can write to first within 24 hours: 250 at the start, then 2,000, 10,000, 100,000 and no limit. Replies don’t count.\n\nIf a launch depends on WhatsApp, verify your business with Meta weeks before, not on the day.",
+  "x": "2,000 contacts, 250 delivered. Not a bug: new businesses on WhatsApp start at 250 people in 24 hours.\n\nVerify your business with Meta before the campaign, not on the day."
+ },
+ "p05": {
+  "linkedin": "We sell software for the WhatsApp API. You may not need it.\n\nIf one person answers a few dozen messages a day, the free WhatsApp Business app does the job.\n\nLook at the API when several people share one phone, messages get missed, or your shop system should send updates by itself.\n\nAnd before you move a number: once it’s connected through us, it leaves the app and the chats on the phone are erased. Export them first.",
+  "x": "We sell software for the WhatsApp API, and many businesses don’t need it.\n\nOne person, a few dozen messages a day? Stay with the free app."
+ },
+ "p06": {
+  "linkedin": "The most useful sentence an AI can say to a customer is “I’ll get someone who knows.”\n\nWe judge our AI agents less by how much they answer than by how cleanly they hand over: at the right moment, to the right person, with a summary, so the customer doesn’t start again.\n\nWhere do you draw the line in your company?",
+  "x": "The best line an AI can give your customer: “I’ll get someone who knows.”"
+ },
+ "r05": {
+  "linkedin": "“Where is my order?” is rarely about the order. It’s about silence.\n\nThree messages answer most of it before it’s asked: received, shipped with the tracking number, delivered.\n\nIf you run WooCommerce, these can go out by themselves. The replies should still reach a person.",
+  "x": "“Where is my order?” is a question about silence.\n\nReceived. Shipped. Delivered. Three messages, and most people never ask."
+ },
+ "p07": {
+  "linkedin": "Five things our product won’t do:\n\n1. Connect with a QR code. It breaks WhatsApp’s terms.\n2. Write to someone who said STOP.\n3. Hide Meta’s fee until the invoice.\n4. Trap a customer with a bot.\n5. Make up a forecast.\n\nEach one makes a demo look a little less impressive. We’d decide the same way again.\n\nWhat does your product refuse to do?",
+  "x": "Five things Messora won’t do:\n\n1. Connect by QR code\n2. Write after a STOP\n3. Hide Meta’s fee\n4. Trap people with a bot\n5. Make up a forecast\n\nWhat’s on your list?"
+ },
+ "r06": {
+  "linkedin": "Nobody would post 1,240 letters without checking the addresses. With campaigns it happens every day.\n\nBefore sending, you should be able to answer three questions: Who gets it? Who doesn’t, and why? What will it cost?\n\nIf your tool can’t tell you, that’s a reason to wait.",
+  "x": "Three questions before any campaign:\n\nWho gets it?\nWho doesn’t, and why?\nWhat will it cost?\n\nNo answer, no send."
+ },
+ "p08": {
+  "linkedin": "A STOP reply is good news. The alternative is Block or Report, and Meta counts those against your templates.\n\nMake leaving easy: one line at the end of every campaign, and act on it the same minute.\n\nA shorter list of people who want to hear from you beats a longer one of people who don’t.",
+  "x": "A STOP is good news. The other way out is Report.\n\nMake leaving easy."
+ },
+ "p09": {
+  "linkedin": "A rejected WhatsApp template is usually a formatting problem, not a verdict.\n\nCheck these first:\n• variables in double braces and in order\n• no variable at the very start or end\n• more words than variables\n• realistic sample values\n• no request for card numbers or passwords\n\nAnd submit it days before the campaign. A decision can take up to 24 hours.",
+  "x": "WhatsApp template rejected? Check the brackets first.\n\n{{1}}, {{2}}, in order, never at the very end. Real sample values instead of “test”."
+ },
+ "r07": {
+  "linkedin": "Before you give an AI your customers, give it your knowledge: your website, your price list, and the answers only you know.\n\nThen read the list of questions it couldn’t answer. It’s the most honest customer survey you’ll ever get.",
+  "x": "The most honest customer survey: the list of questions your AI couldn’t answer.\n\nRead it now and then. Add the answers."
+ },
+ "p10": {
+  "linkedin": "Estate agents get “Is it still available?” all day. The good ones reply with three questions in one message: budget, area, moving date.\n\nIt isn’t a form. It’s a conversation that starts in the right place.\n\nWhat are the three questions in your business?",
+  "x": "“Is it still available?”\n\n“It is! What’s your budget, which area, and when would you like to move?”\n\nThree questions beat a form."
+ },
+ "p11": {
+  "linkedin": "A phone number on your list isn’t permission to use it for marketing.\n\nA yes that lasts has four parts: a good moment, a clear sentence, an empty box and a note of when and where.\n\nThe details differ by country, so check your own rules. But the habit works everywhere.",
+  "x": "A phone number is not a yes.\n\nAsk clearly, leave the box empty, write down when and where. And check your country’s rules."
+ },
+ "r08": {
+  "linkedin": "Three polite ways to lose a customer in a chat:\n\n1. The silence: an answer a day later\n2. The wall: six questions before the first answer\n3. The loop: “Choose 1, 2 or 3”\n\nThe opposite fits on a sticky note: answer, ask once, let people through.",
+  "x": "How to lose a customer in a chat, politely:\n\n1. Silence\n2. Six questions at once\n3. “Choose 1, 2 or 3.”"
+ },
+ "p12": {
+  "linkedin": "Our iPhone and iPad app shows the same inbox as the desk: conversations, owners, internal notes and campaign results.\n\nThe setting we like most is the one that turns notifications off for everything that isn’t yours.",
+  "x": "Messora for iPhone and iPad: the same inbox as at the desk.\n\nBest feature: notifications only for your own chats."
+ },
+ "p13": {
+  "linkedin": "A Tuesday at a small garage, in five messages: a reminder at 8:00, a price question at 9:20, a note for a colleague at 12:45, “your car is ready” at 16:10 and an after-hours reply at 19:30.\n\nThe garage is made up. But count how many of these are phone calls in your business today.",
+  "x": "A Tuesday at a garage, in five messages. Nobody had to come out from under a car.\n\nHow many of these are still phone calls for you?"
+ },
+ "r09": {
+  "linkedin": "No mock-ups: 25 seconds of Messora’s real screens, filled with made-up customers. Inbox, conversation, campaign check, automation, contact.\n\nWe’re curious which screen raises questions. Tell us, and we’ll explain that one next.",
+  "x": "25 seconds of the real Messora. No mock-ups, made-up customers.\n\nWhich screen should we explain next?"
+ },
+ "p14": {
+  "linkedin": "Five checks before you press send on a campaign:\n\n1. Everyone on the list said yes\n2. Line one says who you are and why you’re writing\n3. The last line says how to stop\n4. Somebody is there to answer for the next few hours\n5. You know who gets it and what it costs\n\nNumber four is the one everybody forgets.",
+  "x": "Before you press send:\n\n✓ Everyone said yes\n✓ Line one: who and why\n✓ Last line: how to stop\n✓ Somebody is there to answer\n✓ You know what it costs"
+ }
+}

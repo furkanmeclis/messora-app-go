@@ -1,0 +1,13 @@
+{
+  "words": { "tagline": "Her konuşma emin ellerde.", "line": "WhatsApp’ta satış, destek ve kampanya. Tek panelde." },
+  "bios": {
+    "instagram": { "limit": 150, "name": "Messora | Ekip gelen kutusu", "text": "WhatsApp’ta satış, destek ve kampanya. Tek panelde.\nKüçük işletmeler için her gün kısa ipuçları.\n14 gün ücretsiz, kart gerekmez ↓", "link": "https://messora.tech/?utm_source=instagram&utm_medium=social&utm_campaign=bio", "category": "Yazılım Şirketi" },
+    "facebook": { "limit": 101, "name": "Messora", "text": "WhatsApp’ta satış, destek ve kampanya. Tüm ekibiniz için tek panelde.", "link": "https://messora.tech/?utm_source=facebook&utm_medium=social&utm_campaign=bio", "category": "Yazılım Şirketi" },
+    "linkedin": { "limit": 120, "name": "Messora", "text": "İşletmelerin WhatsApp yazışmaları için ekip gelen kutusu, kampanya, yapay zeka ve otomasyon.", "link": "https://messora.tech/?utm_source=linkedin&utm_medium=social&utm_campaign=bio", "category": "Yazılım Geliştirme",
+      "about": "Messora, müşterileriyle WhatsApp’tan yazışan ekiplerin çalışma alanı. Konuşmalar tek gelen kutusuna düşer, hangisiyle kimin ilgilendiğini herkes görür. Kampanya başlamadan önce kime gideceği ve tahmini Meta ücreti ekrandadır. Yapay zeka bildiğini cevaplar, bilmediğini ekibe devreder.\n\nYalnızca Meta’nın Cloud API’siyle çalışırız, karekodlu araçlarla değil. Veriler Avrupa Birliği’nde saklanır.\n\nBurada öğrendiklerimizi yazıyoruz: iyi cevap vermek, izin istemek ve işin kuralları." },
+    "x": { "limit": 160, "name": "Messora", "text": "WhatsApp’ta satış, destek ve kampanya. Tüm ekibiniz için tek panelde. Yazışarak satmaya dair kısa ipuçları.", "link": "https://messora.tech/?utm_source=x&utm_medium=social&utm_campaign=bio", "category": "—" },
+    "youtube": { "limit": 1000, "name": "Messora", "text": "Müşterileriyle WhatsApp’tan yazışan ekipler için kısa anlatımlar: daha hızlı cevap vermek, izin istemek, insanların okumak isteyeceği kampanyalar göndermek ve yapay zekadan doğru yerde yararlanmak.\n\nMessora satışı, desteği ve kampanyayı tek panelde toplar. 14 gün ücretsiz deneyin, kart gerekmez.", "link": "https://messora.tech/?utm_source=youtube&utm_medium=social&utm_campaign=bio", "category": "Bilim ve Teknoloji" },
+    "tiktok": { "limit": 80, "name": "Messora", "text": "Yazışarak satın, yazışarak çözün. Küçük işletmelere kısa ipuçları.", "link": "https://messora.tech/?utm_source=tiktok&utm_medium=social&utm_campaign=bio", "category": "Yazılım ve Uygulamalar" }
+  },
+  "highlights": { "tips": "İpuçları", "howto": "Nasıl yapılır", "product": "Messora", "sectors": "Örnekler", "ask": "Sorular", "app": "iPhone" }
+}

@@ -1,0 +1,15 @@
+1
+00:00:00,100 --> 00:00:03,100
+Siparişim nerede? Kargoya verildi mi? Haber var mı?
+
+2
+00:00:03,300 --> 00:00:06,200
+Sipariş kargoya verilince mesaj kendiliğinden gider.
+
+3
+00:00:06,400 --> 00:00:09,300
+Yanıt gelirse ekibinizin gelen kutusuna düşer.
+
+4
+00:00:09,500 --> 00:00:12,700
+Messora’yı WooCommerce mağazanızla deneyin.

@@ -1,0 +1,22 @@
+A rejected template usually isn’t a judgement on your business. It’s a bracket.
+
+The usual reasons:
+1. Variables out of order, in single braces, or at the very end
+2. More variables than words
+3. “test” as the sample value
+4. Asking for card numbers or passwords
+5. The same text already exists as another template
+
+Correct it and submit it again, or appeal. A decision can take up to 24 hours, so don’t do it on the day of the campaign.
+
+Save this for the next “Rejected”.
+
+#whatsappbusiness #ecommercetips #marketingtips #smallbusiness
+
+---------- ALT TEXT ----------
+1. White bubble on a light background: “Rejected.” Now what?
+2. Wrong and right variable format side by side.
+3. Too many variables against a full sentence.
+4. Useless samples against realistic ones.
+5. What never to ask for in a template: card numbers and passwords.
+6. Closing slide: submit it days before, not hours.

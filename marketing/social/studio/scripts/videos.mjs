@@ -1,9 +1,9 @@
 // npm run videos -- [--lang en] [--set reels,ads] [--only r01,a01] [--size 9x16]
 import { renderMedia } from "@remotion/renderer";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { dirname, join } from "node:path";
-import { adSizes, browserExecutable, data, languages, options, outDir, pool, start, texts } from "./lib.mjs";
+import { adSizes, browserExecutable, data, languages, options, outDir, pool, srt, start, texts } from "./lib.mjs";
 
 const o = options();
 const sets = o.list("set") ?? ["reels", "ads"];
@@ -32,5 +32,7 @@ await pool(jobs.map((j) => ({ name: j.file, run: async () => {
     audioCodec: "aac", audioBitrate: "192k", enforceAudioTrack: true, imageFormat: "jpeg", jpegQuality: 92,
     concurrency: Math.max(1, Math.floor(cpus().length / 2)), puppeteerInstance: browser, browserExecutable, overwrite: true, x264Preset: "medium",
   });
+  // Captions follow the real scene lengths, so they still fit once a voice has stretched them.
+  writeFileSync(outputLocation.replace(/(-\dx\d+)?\.mp4$/, ".srt"), srt(texts(j.props.lang, j.props.set)[j.props.id].slides.map((x) => x.say), c.props.seconds));
 } })), 2);
 await browser.close({ silent: true });

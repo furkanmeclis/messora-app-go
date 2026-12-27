@@ -6,7 +6,7 @@
     "hashtags": "#smallbusiness #customerservice #teaminbox #shopowner",
     "slides": [
       { "title": "9:12 on a Monday", "msgs": [ { "from": "in", "text": "Is my order on its way?" }, { "from": "in", "text": "Are you open today?" }, { "from": "in", "text": "Can I change my appointment?" }, { "from": "in", "text": "Do you have it in blue?" }, { "from": "in", "text": "Hello??" } ], "say": "Monday, nine twelve. Everyone writes at once." },
-      { "title": "One phone. Three colleagues.", "body": "Who’s answering whom?", "say": "One phone, three colleagues. Who's answering whom?" },
+      { "title": "One phone. Three colleagues.", "body": "Who’s answering whom?", "say": "One phone, three colleagues. Who’s answering whom?" },
       { "title": "One inbox for the whole team", "inbox": { "title": "Conversations", "empty": "Open", "rows": [ { "n": "Olivia Bennett", "t": "Is my order on its way?", "o": "Emma" }, { "n": "James Walker", "t": "Are you open today?", "o": "AI", "ai": true }, { "n": "Mia R.", "t": "Can I change my appointment?", "o": "Jack" }, { "n": "Daniel Hughes", "t": "Do you have it in blue?", "o": "Emma" } ] }, "say": "In Messora, every conversation has a name next to it. Emma, Jack, or the AI." },
       { "title": "Everyone sees", "rows": [ { "t": "who has the conversation" }, { "t": "what a colleague noted" }, { "t": "how long is left to reply" } ], "say": "Everyone sees who has it, what a colleague noted, and how long is left to reply." },
       { "title": "Every conversation in good hands.", "url": "messora.tech/en", "say": "Messora. Every conversation in good hands." }
@@ -33,7 +33,7 @@
     "slides": [
       { "title": "The first hello can send itself.", "body": "Three blocks. No code.", "say": "The first hello can send itself. Three blocks, no code." },
       { "title": "Build it like this", "nodes": [ { "icon": "trigger", "k": "Trigger", "t": "A new contact writes" }, { "icon": "message", "k": "Message", "t": "Say hello, ask one question" }, { "icon": "person", "k": "Hand over", "t": "The answer goes to a colleague" } ], "say": "One: the trigger. A new contact writes. Two: a message. Say hello and ask one question. Three: hand the answer to a colleague." },
-      { "title": "What the customer sees", "msgs": [ { "from": "in", "text": "Hello" }, { "from": "out", "text": "Hi, and welcome! Is it about an order, an appointment or something else?" }, { "from": "in", "text": "An appointment" }, { "from": "sys", "text": "Goes to Emma" } ], "say": "The customer gets an answer right away. And Emma knows what it's about." },
+      { "title": "What the customer sees", "msgs": [ { "from": "in", "text": "Hello" }, { "from": "out", "text": "Hi, and welcome! Is it about an order, an appointment or something else?" }, { "from": "in", "text": "An appointment" }, { "from": "sys", "text": "Goes to Emma" } ], "say": "The customer gets an answer right away. And Emma knows what it’s about." },
       { "title": "Before you switch it on", "rows": [ { "t": "Press Try. It sends nothing" }, { "t": "Read the text out loud" }, { "t": "Make sure a person is there" } ], "say": "Before you switch it on: press Try, read the text out loud, and make sure a person is there." },
       { "title": "Start with one. Not with ten.", "url": "messora.tech/en", "say": "Start with one. Not with ten." }
     ]
@@ -45,8 +45,8 @@
     "hashtags": "#whatsappmarketing #smallbusiness #marketingtips #ecommercetips",
     "slides": [
       { "title": "2,000 contacts. Only 250 reached.", "say": "Two thousand contacts. Only two hundred and fifty got the message." },
-      { "title": "It’s not a bug. It’s a limit.", "say": "It's not a bug. It's a limit." },
-      { "title": "People you can write to first, in 24 hours", "rows": [ { "t": "250", "d": "where every new business starts" }, { "t": "2,000" }, { "t": "10,000" }, { "t": "100,000" }, { "t": "No limit" } ], "say": "Meta starts new businesses at two hundred and fifty people in twenty-four hours, and raises it step by step." },
+      { "title": "It’s not a bug. It’s a limit.", "say": "It’s not a bug. It’s a limit." },
+      { "title": "New people you can reach in 24 hours", "rows": [ { "t": "250 at the start" }, { "t": "2,000" }, { "t": "10,000" }, { "t": "100,000" }, { "t": "No limit" } ], "say": "Meta starts new businesses at two hundred and fifty people in twenty-four hours, and raises it step by step." },
       { "title": "How to move up", "rows": [ { "t": "Verify your business with Meta" }, { "t": "Write to people who expect it" }, { "t": "Split the first campaign over days" } ], "say": "To move up, verify your business with Meta, write to people who expect it, and split your first campaign over several days." },
       { "title": "Plan with the limit, not against it.", "url": "messora.tech/en/blog", "say": "Plan with the limit, not against it." }
     ]
@@ -59,8 +59,8 @@
     "slides": [
       { "title": "“Where is my order?”", "msgs": [ { "from": "in", "text": "Has it shipped yet?" }, { "from": "in", "text": "I ordered on Monday…" }, { "from": "in", "text": "Any news?" } ], "say": "Where is my order? Has it shipped? Any news?" },
       { "title": "The best answer comes before the question.", "say": "The best answer comes before the question." },
-      { "title": "Let the shop write first", "nodes": [ { "icon": "trigger", "k": "WooCommerce", "t": "The order is shipped" }, { "icon": "message", "k": "Template", "t": "“Your order is on its way”" }, { "icon": "person", "k": "Reply", "t": "Lands in the team inbox" } ], "say": "The order ships in WooCommerce. Messora sends the message. And a reply lands in your team's inbox." },
-      { "title": "What the customer sees", "msgs": [ { "from": "out", "text": "Hello Olivia, your order SP-10482 is on its way." }, { "from": "in", "text": "Great! Can you leave it next door?" }, { "from": "out", "label": "Emma", "text": "Of course, I’ve told the courier." } ], "say": "Olivia knows before she asks. And when she does write, Emma answers." },
+      { "title": "Let the shop write first", "nodes": [ { "icon": "trigger", "k": "WooCommerce", "t": "The order is shipped" }, { "icon": "message", "k": "Template", "t": "“Your order is on its way”" }, { "icon": "person", "k": "Reply", "t": "Lands in the team inbox" } ], "say": "The order ships in WooCommerce. Messora sends the message. And a reply lands in your team’s inbox." },
+      { "title": "What the customer sees", "msgs": [ { "from": "out", "text": "Hello Olivia, your order 10482 is on its way." }, { "from": "in", "text": "Great! Can you leave it next door?" }, { "from": "out", "label": "Emma", "text": "Of course, I’ve told the courier." } ], "say": "Olivia knows before she asks. And when she does write, Emma answers." },
       { "title": "Fewer questions. Better ones.", "url": "messora.tech/en", "say": "Fewer questions. Better ones." }
     ]
   },
@@ -85,7 +85,7 @@
     "slides": [
       { "title": "The question you answer every day", "msgs": [ { "from": "in", "text": "Are you open on Sunday?" }, { "from": "ai", "label": "AI", "text": "Yes, from 11:00 to 17:00." } ], "say": "Are you open on Sunday? You answer that every day." },
       { "title": "Teach it once", "rows": [ { "t": "Your website" }, { "t": "Your files", "d": "Price list, delivery terms, menu" }, { "t": "Your own questions and answers" } ], "say": "Teach the AI once. Your website. Your files. Your own questions and answers." },
-      { "title": "It answers what it knows", "msgs": [ { "from": "in", "text": "Do you deliver on Saturdays?" }, { "from": "ai", "label": "AI", "text": "We do, between 10:00 and 14:00." }, { "from": "in", "text": "Can you carry it up to the 4th floor?" }, { "from": "sys", "text": "Not in its knowledge: goes to Emma" } ], "say": "It answers what it knows. What it doesn't know goes to a person." },
+      { "title": "It answers what it knows", "msgs": [ { "from": "in", "text": "Do you deliver on Saturdays?" }, { "from": "ai", "label": "AI", "text": "We do, between 10:00 and 14:00." }, { "from": "in", "text": "Can you carry it up to the 4th floor?" }, { "from": "sys", "text": "Not in its knowledge: goes to Emma" } ], "say": "It answers what it knows. What it doesn’t know goes to a person." },
       { "title": "Then read the unanswered questions.", "body": "Messora lists them. Add the answer, and next time the AI knows it.", "say": "Then read the unanswered questions. Add an answer, and next time it knows." },
       { "title": "Start with what people ask most.", "url": "messora.tech/en", "say": "Start with what people ask most." }
     ]
@@ -97,10 +97,10 @@
     "hashtags": "#customerservice #customerexperience #smallbusiness #salestips",
     "slides": [
       { "title": "3 ways to lose a customer in a chat", "say": "Three ways to lose a customer in a chat." },
-      { "title": "1. The silence", "msgs": [ { "from": "time", "text": "Monday, 10:04" }, { "from": "in", "text": "Do you have this in size M?" }, { "from": "time", "text": "Tuesday, 16:30" }, { "from": "out", "text": "Hello! Which one?" } ], "say": "One, the silence. A day later, they've bought it somewhere else." },
+      { "title": "1. The silence", "msgs": [ { "from": "time", "text": "Monday, 10:04" }, { "from": "in", "text": "Do you have this in size M?" }, { "from": "time", "text": "Tuesday, 16:30" }, { "from": "out", "text": "Hello! Which one?" } ], "say": "One, the silence. A day later, they’ve bought it somewhere else." },
       { "title": "2. The wall", "msgs": [ { "from": "in", "text": "How much is delivery?" }, { "from": "out", "text": "Please send your full name, address, phone, email, order number and preferred date." }, { "from": "in", "text": "Never mind." } ], "say": "Two, the wall. Six questions before the first answer." },
       { "title": "3. The loop", "msgs": [ { "from": "in", "text": "I’d like to talk to someone." }, { "from": "out", "text": "Choose 1, 2 or 3." }, { "from": "in", "text": "A person, please." }, { "from": "out", "text": "Choose 1, 2 or 3." } ], "say": "Three, the loop. Choose one, two or three." },
-      { "title": "Answer. Ask once. Let people through.", "body": "Which of the three annoys you most?", "say": "Answer. Ask once. And let people through to a person." }
+      { "title": "Answer. Ask once.\nLet people through.", "body": "Which of the three annoys you most?", "say": "Answer. Ask once. And let people through to a person." }
     ]
   },
   "r09": {
@@ -111,10 +111,10 @@
     "slides": [
       { "title": "This is Messora. The real one.", "say": "This is Messora. The real one." },
       { "title": "Notes only your team sees", "say": "A conversation, with notes only your team can see." },
-      { "title": "A campaign, before it’s sent", "say": "A campaign, checked before it's sent." },
+      { "title": "A campaign, before it’s sent", "say": "A campaign, checked before it’s sent." },
       { "title": "An automation you can read", "say": "An automation you can read like a list." },
       { "title": "A contact, with their consent", "say": "And a contact, with their consent right there." },
-      { "title": "Try it for 14 days. No card.", "url": "messora.tech/en", "say": "Try it for fourteen days. No card needed." }
+      { "title": "Try it for 14 days.\nNo card needed.", "url": "messora.tech/en", "say": "Try it for fourteen days. No card needed." }
     ]
   }
 }

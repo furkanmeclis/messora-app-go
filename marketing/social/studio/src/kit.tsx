@@ -93,7 +93,7 @@ export const Thread: React.FC<{ readonly msgs: readonly Msg[]; readonly theme: T
                 {m.from === "ai" && <Sparkles size={size * 0.68} strokeWidth={2.4} />}{m.label}
               </div>
             )}
-            <span style={{ whiteSpace: "pre-line" }}>{withVars(m.text, mine ? "#fff" : c.indigo, mine ? "rgba(255,255,255,.2)" : c.indigoSoft)}</span>
+            <span style={{ display: "block", whiteSpace: "pre-line", textWrap: "pretty" }}>{withVars(m.text, mine ? "#fff" : c.indigo, mine ? "rgba(255,255,255,.2)" : c.indigoSoft)}</span>
           </Rise>
         );
       })}

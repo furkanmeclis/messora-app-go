@@ -1,0 +1,16 @@
+The AI doesn’t know your shop. You have to tell it, once.
+
+1. Give it your website
+2. Add files such as a price list or your terms
+3. Write questions and answers for everything else
+
+Then look at “Unanswered questions” now and then. That’s a list of what your customers want to know and nobody has written down.
+
+The knowledge base is a free extension in Messora and works together with AI agents.
+
+What do people ask you every single day?
+
+#aiforbusiness #customerservice #smallbusiness #howto
+
+---------- ALT TEXT ----------
+An AI answers a question about opening hours, hands over when it doesn’t know, and lists unanswered questions.

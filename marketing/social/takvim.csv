@@ -1,0 +1,320 @@
+﻿"Gün","Saat","Amaç","Biçim","Konu","Dosyalar","Metin","Etiketler","Alternatif metin","Hikâye dosyaları","Hikâye çıkartması"
+"1","18:00","Tanıtım: ne yaptığımızı 20 saniyede göstermek","Reels (22 sn)","Meet Messora: everyone writes at once","output/en/reels/r01.mp4
+output/en/reels/r01-cover.jpg","9:12 on a Monday. Five customers, one phone, three colleagues.
+
+We built Messora for that minute. One inbox for the whole team, on your WhatsApp Business number: everyone sees who has which conversation, what a colleague noted and how long is left to reply.
+
+Over the next 30 days we’ll share what we know about selling and helping people in a chat. Most of it works with any tool, or with none.
+
+How does your Monday at 9:12 look?","#smallbusiness #customerservice #teaminbox #shopowner","Animated chat messages arrive one after another, then an inbox shows which colleague has each one.","output/en/stories/s01-1.jpg
+output/en/stories/s01-2.jpg","1. ekran: Poll: Just me / A whole team"
+"2","12:30","Kaydettirmek: en çok sorulan kural","Kaydırmalı, 6 görsel","The WhatsApp 24-hour rule","output/en/posts/p01-1.jpg
+output/en/posts/p01-2.jpg
+output/en/posts/p01-3.jpg
+output/en/posts/p01-4.jpg
+output/en/posts/p01-5.jpg
+output/en/posts/p01-6.jpg","“Why can’t I reply to this customer?” is nearly always the 24-hour rule.
+
+When a customer writes to a business on the WhatsApp API, you have 24 hours to answer in your own words. Each new message from them starts the time again. Yours don’t.
+
+After that, only a template Meta has approved gets through. If the customer replies to it, a new window opens.
+
+The WhatsApp Business app on your phone has no such rule. It applies to the API only.
+
+Save this one. You’ll want it on a Friday at 17:55.","#smallbusiness #customerservice #whatsappbusiness #businesstips","Dark blue slide with a large message bubble that says: “Why can’t I reply to this customer?”
+A full clock face: every customer message opens a 24-hour window to reply freely.
+A short chat showing that only the customer’s message restarts the time.
+A template message card: after 24 hours you can only send approved templates.
+Three habits: answer the shortest window first, ask for everything at once, keep two templates approved.
+Closing slide: save this for Friday evening.","output/en/stories/s02-1.jpg
+output/en/stories/s02-2.jpg","1. ekran: Quiz: How long can you still reply freely? 1 hour / 3 hours ✓ / All day"
+"3","18:00","Paylaştırmak: herkesin yaşadığı sahne","Reels (26 sn)","Who answered this customer?","output/en/reels/r02.mp4
+output/en/reels/r02-cover.jpg","One question, two colleagues, two answers. The customer now trusts neither.
+
+Three rules that fix it, with any tool:
+1. Whoever answers first keeps the conversation
+2. Doubts go to a colleague, not to the customer
+3. If you hand over, say so in the chat
+
+In Messora the first reply assigns the conversation, and notes stay inside the team.
+
+Has this happened to you? Which side were you on?","#customerservice #teamwork #smallbusiness #customerexperience","A customer gets two different answers from two colleagues; three rules show how to avoid it.","output/en/stories/s03.jpg","Quiz: Who sees the yellow line? Only the team ✓ / The customer too"
+"4","17:00","Kaydettirmek: kopyalanacak hazır metin","Tek görsel","An after-hours reply to copy","output/en/posts/p02.jpg","“We are closed” tells people to leave. This one gives them something to do.
+
+Copy it:
+
+Hi [name], thanks for writing. We’re closed now and back tomorrow at 9:00. Send your order number or a photo in the meantime, and we’ll start with that.
+
+Why it works:
+1. It says when, not “soon”.
+2. It asks for the one thing you need anyway.
+3. It’s three sentences. Nobody reads five.
+
+What’s the first thing you ask every customer? Put that in the last line.","#smallbusiness #customerservice #businesstips #shopowner","A ready-made after-hours reply on a mint background: thanks for your message, we are closed, back tomorrow at 9:00, send your order number or a photo.","output/en/stories/s04.jpg","Question: What’s the first thing you ask a customer?"
+"5","12:00","Etkileşim: anket ile küçük bir alışkanlık","Yalnızca hikâye","“Soon” is not a time","","","","","output/en/stories/s05-1.jpg
+output/en/stories/s05-2.jpg","2. ekran: Poll: Which one do you write? The first / The second"
+"6","12:30","Yorum ve kaydırma: test","Kaydırmalı, 5 görsel","Utility or marketing? A template quiz","output/en/posts/p03-1.jpg
+output/en/posts/p03-2.jpg
+output/en/posts/p03-3.jpg
+output/en/posts/p03-4.jpg
+output/en/posts/p03-5.jpg","One extra sentence can change what a WhatsApp template costs you.
+
+Meta sorts templates by what they say, not by what you call them:
+• “Your order has shipped” → utility
+• “Your order has shipped. Get 10% off your next one” → marketing
+• “Your cart is waiting” → marketing, always
+
+Marketing has its own rate and needs the customer’s consent. And Meta checks approved templates again, so a wrong category can change later.
+
+How many did you get right? Be honest.","#ecommercetips #smallbusiness #whatsappmarketing #onlineshop","Coral slide: Utility or marketing? Three template texts, guess before you swipe.
+Three sample messages to sort: order shipped, order shipped with 10 percent off, cart reminder.
+Table with the answers: shipped is utility, shipped with a discount is marketing, cart reminder is marketing.
+Three reasons it matters: price, consent and Meta’s later checks.
+Closing slide: keep news and offers in separate messages.","output/en/stories/s06-1.jpg
+output/en/stories/s06-2.jpg","1. ekran: Quiz: Which category? Utility / Marketing ✓"
+"7","18:00","Öğretmek: ilk otomasyon","Reels (27 sn)","How-to: a welcome automation in three blocks","output/en/reels/r03.mp4
+output/en/reels/r03-cover.jpg","Your first automation should be boring. Three blocks:
+
+1. Trigger: a new contact writes
+2. Message: say hello and ask one question
+3. Person: the answer goes to a colleague
+
+Then press Try. It runs with sample data and sends nothing.
+
+Ten automations you don’t understand are worse than one you do. Start with this one.
+
+What would your one question be?","#automation #smallbusiness #howto #customerservice","Three blocks connect into an automation; then a chat shows what the customer sees.","output/en/stories/s07.jpg","Quiz: What comes last? A discount / A person ✓ / Nothing"
+"8","12:30","Sektör: randevulu işletmelere ulaşmak","Tek görsel","Sector: an appointment reminder that can be answered","output/en/posts/p04.jpg","A reminder that can’t be answered is only half a reminder.
+
+For clinics, salons, garages and anyone who works by appointment:
+
+Hello {{1}}, this is a reminder of your appointment on {{2}} at {{3}}. Can you make it?
+[ I’ll be there ] [ Change the time ]
+
+Two buttons, and you know by the evening which slots are free again.
+
+Run a clinic? Keep the treatment out of the text. Date, time and place are enough.
+
+Send this to someone who still calls through tomorrow’s list by hand.","#salonowner #clinicmanagement #smallbusiness #appointments","A WhatsApp template card for an appointment reminder with two buttons: I’ll be there, and Change the time.","output/en/stories/s08-1.jpg
+output/en/stories/s08-2.jpg","1. ekran: Poll: How do you remind customers? By message / By phone / Not at all"
+"9","12:00","Etkileşim: tek mesajda sormak","Yalnızca hikâye","Ask once","","","","","output/en/stories/s09-1.jpg
+output/en/stories/s09-2.jpg","2. ekran: Slider 😅: How often does this happen to you?"
+"10","18:00","Öğretmek: 250 kişi sınırı","Reels (23 sn)","Why a campaign reached only 250 people","output/en/reels/r04.mp4
+output/en/reels/r04-cover.jpg","You upload 2,000 contacts, press send, and 250 get it. Nothing is broken.
+
+Meta limits how many different people a business can write to first within 24 hours. New businesses start at 250. After that: 2,000, 10,000, 100,000 and no limit. Replies to customers who write to you don’t count.
+
+The surest step up: complete business verification at Meta. And send to people who expect to hear from you, because quality counts.
+
+Save this before your first campaign.","#whatsappmarketing #smallbusiness #marketingtips #ecommercetips","A field of dots of which only a small part is lit, followed by the steps of the WhatsApp sending limit.","output/en/stories/s10-1.jpg
+output/en/stories/s10-2.jpg","1. ekran: Quiz: How long for 1,000 people? 1 day / 4 days ✓ / 10 days"
+"11","12:30","Güven: uygulama yeter mi, dürüst cevap","Kaydırmalı, 6 görsel","WhatsApp Business app or API?","output/en/posts/p05-1.jpg
+output/en/posts/p05-2.jpg
+output/en/posts/p05-3.jpg
+output/en/posts/p05-4.jpg
+output/en/posts/p05-5.jpg
+output/en/posts/p05-6.jpg","We build software for the WhatsApp API, and we still think many businesses don’t need it.
+
+If one person answers a few dozen messages a day, the free WhatsApp Business app is enough. Stay there.
+
+It’s time to look at the API when three people share one phone, messages get missed on busy days, or orders and appointments should send their own updates.
+
+One thing to know before you move: a number works in one place only. Once it’s connected to the API through Messora, it leaves the app on your phone and the chats there are erased. Export them first, or start with a second number.
+
+How many people answer your messages today?","#smallbusiness #whatsappbusiness #businesstips #entrepreneur","Large white bubble on indigo: Do you need the WhatsApp API? Maybe not.
+Stay with the app if one person answers, there are a few dozen messages a day, few campaigns and nothing to connect.
+Think about the API when several people share a phone, messages get missed, you want campaigns or automatic updates.
+Table comparing app and API: who answers, writing first, cost and setup.
+Warning slide: a number works in one place only; export your chats first.
+Closing question: how many people answer your messages?","output/en/stories/s11.jpg","Poll: How many are true for you? 0–1 / 2 or more"
+"12","12:30","Ürün: devreden yapay zeka","Tek görsel","Feature: AI that hands over","output/en/posts/p06.jpg","The best sentence an AI can say to your customer: “I’ll get someone who knows.”
+
+In Messora, the AI answers what it has been told: opening hours, delivery, gift wrapping. When it isn’t sure, or the customer asks for a person, the conversation goes to your team with a short summary.
+
+That hand-over can’t be switched off when a customer asks for a human. We think that’s how it should be.
+
+What should an AI never answer in your business?","#customerservice #aiforbusiness #smallbusiness #customerexperience","A chat in which the AI answers a question about gift wrapping, is unsure about a bulk price and hands the conversation to Emma, who replies herself.","output/en/stories/s12.jpg","Poll: Who should answer? The AI / A person"
+"13","18:00","Sektör: internet mağazaları","Reels (24 sn)","Sector: online shops and “Where is my order?”","output/en/reels/r05.mp4
+output/en/reels/r05-cover.jpg","“Where is my order?” is a question about silence.
+
+Write first, and most people never ask:
+• order received
+• shipped, with the tracking number
+• delivered
+
+With the WooCommerce extension, Messora sends these from your shop once you’ve checked the texts and switched them on. Replies land in the team inbox, so a person can take over.
+
+Running a shop? Which message do you still send by hand?","#ecommercetips #woocommerce #onlineshop #smallbusiness","Three customers ask about their order; an automatic shipping message answers before they ask.","output/en/stories/s13-1.jpg
+output/en/stories/s13-2.jpg","1. ekran: Slider 📦: How often do you hear it?"
+"14","12:00","Etkileşim: kısa yazmak","Yalnızca hikâye","Cut it in half","","","","","output/en/stories/s14.jpg","Poll: Which would you read? The long one / The short one"
+"15","12:30","Ürünün hikâyesi: neyi neden yapmıyoruz","Kaydırmalı, 7 görsel","Story of the product: five things Messora won’t do","output/en/posts/p07-1.jpg
+output/en/posts/p07-2.jpg
+output/en/posts/p07-3.jpg
+output/en/posts/p07-4.jpg
+output/en/posts/p07-5.jpg
+output/en/posts/p07-6.jpg
+output/en/posts/p07-7.jpg","You learn a lot about a product from what it refuses to do. Here are five decisions behind Messora.
+
+1. No QR-code connection. Tools that imitate WhatsApp Web break WhatsApp’s terms. We only work with Meta’s Cloud API.
+2. No “just this once” after a STOP. No setting can override it.
+3. No surprise fees from Meta. You see the estimate before you start a campaign.
+4. No dead end. Whoever asks for a person gets one.
+5. No invented forecasts. Without enough history, Messora says so.
+
+Some of these make a demo look less impressive. We’d keep every one of them.
+
+What would you put at number six?","#buildinpublic #saas #smallbusiness #customerfirst","Dark slide: Five things Messora won’t do.
+One: connect with a QR code.
+Two: write to someone who said stop.
+Three: hide the fee until the invoice.
+Four: trap a customer with a bot.
+Five: make up a forecast.
+Closing question: what would you add?","output/en/stories/s15.jpg","Question: A tool should never…"
+"16","18:00","Ürün: göndermeden önce görmek","Reels (25 sn)","Feature: see who gets a campaign before you send it","output/en/reels/r06.mp4
+output/en/reels/r06-cover.jpg","Would you post 1,240 letters without looking at the addresses?
+
+Before a campaign starts, Messora shows:
+• who will get it, and who is left out and why
+• Meta’s estimated fee by country and category
+• roughly when it will be finished
+
+You can pause at any time. And if Meta’s quality rating for the number drops, the campaign stops by itself.
+
+The records in this video are made up. The screens work like this.","#whatsappmarketing #campaignmanagement #smallbusiness #marketingtips","A campaign summary shows selected contacts, those left out and the number who will receive it.","output/en/stories/s16.jpg","Quiz: How many will get it? 780 / 740 / 720 ✓"
+"17","12:30","Paylaştırmak: ters köşe bir ipucu","Tek görsel","Tip: why a STOP is good news","output/en/posts/p08.jpg","Someone replied STOP to your campaign. Good.
+
+The other way out is Block or Report. Meta sees both, and they pull your template’s quality down until it gets paused, for everyone.
+
+A STOP costs you one reader who wasn’t reading. So make it easy:
+• put “Reply STOP” in the last line of every campaign
+• act on it at once, not at the end of the week
+• don’t ask why
+
+The list gets shorter and better.","#whatsappmarketing #smallbusiness #marketingtips #customerexperience","Coral slide with a dark message bubble: A STOP is good news.","output/en/stories/s17.jpg","Poll: This month / Can’t remember"
+"18","12:00","Etkileşim: hızlı yanıtlar","Yalnızca hikâye","Quick replies","","","","","output/en/stories/s18-1.jpg
+output/en/stories/s18-2.jpg","1. ekran: Question: Which sentence do you type every day?"
+"19","12:30","Kaydettirmek: reddedilen şablonu düzeltmek","Kaydırmalı, 6 görsel","How-to: fixing a rejected template","output/en/posts/p09-1.jpg
+output/en/posts/p09-2.jpg
+output/en/posts/p09-3.jpg
+output/en/posts/p09-4.jpg
+output/en/posts/p09-5.jpg
+output/en/posts/p09-6.jpg","A rejected template usually isn’t a judgement on your business. It’s a bracket.
+
+The usual reasons:
+1. Variables out of order, in single braces, or at the very end
+2. More variables than words
+3. “test” as the sample value
+4. Asking for card numbers or passwords
+5. The same text already exists as another template
+
+Correct it and submit it again, or appeal. A decision can take up to 24 hours, so don’t do it on the day of the campaign.
+
+Save this for the next “Rejected”.","#whatsappbusiness #ecommercetips #marketingtips #smallbusiness","White bubble on a light background: “Rejected.” Now what?
+Wrong and right variable format side by side.
+Too many variables against a full sentence.
+Useless samples against realistic ones.
+What never to ask for in a template: card numbers and passwords.
+Closing slide: submit it days before, not hours.","output/en/stories/s19-1.jpg
+output/en/stories/s19-2.jpg","1. ekran: Quiz: What’s wrong? The brackets ✓ / Too short / No emoji"
+"20","18:00","Öğretmek: yapay zekaya bilgi vermek","Reels (26 sn)","How-to: teach the AI in three steps","output/en/reels/r07.mp4
+output/en/reels/r07-cover.jpg","The AI doesn’t know your shop. You have to tell it, once.
+
+1. Give it your website
+2. Add files such as a price list or your terms
+3. Write questions and answers for everything else
+
+Then look at “Unanswered questions” now and then. That’s a list of what your customers want to know and nobody has written down.
+
+The knowledge base is a free extension in Messora and works together with AI agents.
+
+What do people ask you every single day?","#aiforbusiness #customerservice #smallbusiness #howto","An AI answers a question about opening hours, hands over when it doesn’t know, and lists unanswered questions.","output/en/stories/s20.jpg","Question: What do customers ask you every day?"
+"21","12:30","Sektör: emlak","Tek görsel","Sector: three questions for estate agents","output/en/posts/p10.jpg","“Is it still available?” is where most property chats begin. And end.
+
+Instead of a form, ask three things in one message:
+• What’s your budget?
+• Which area?
+• When would you like to move?
+
+The answers tell you whether to offer a viewing, suggest another flat or wish them luck. Write them in a note, so a colleague can pick up where you stopped.
+
+It works outside property too. What are your three questions?","#realestateagent #estateagent #leadgeneration #smallbusiness","A chat between a flat hunter and an estate agent, who asks for budget, area and moving date in one message, and leaves a note for the team.","output/en/stories/s21.jpg","Question: What do you ask back?"
+"22","16:30","Etkileşim: cuma kontrolü","Yalnızca hikâye","Friday check","","","","","output/en/stories/s22-1.jpg
+output/en/stories/s22-2.jpg","2. ekran: Poll: Done? Yes / On Monday"
+"23","12:30","Güven: doğru izin istemek","Kaydırmalı, 6 görsel","Tip: asking for consent properly","output/en/posts/p11-1.jpg
+output/en/posts/p11-2.jpg
+output/en/posts/p11-3.jpg
+output/en/posts/p11-4.jpg
+output/en/posts/p11-5.jpg
+output/en/posts/p11-6.jpg","You have 2,000 numbers from the till. How many of them asked for your offers?
+
+A number is a way to reach someone, not permission to. Here’s how to get a yes that lasts:
+
+1. Ask at a good moment, for example right after you’ve helped
+2. Say what you’ll send and how to stop
+3. Leave the box empty. A ticked box isn’t a yes
+4. Write down who, when, where and for what
+
+Rules differ by country, so check yours too. This is a tip, not legal advice.
+
+Where do you ask today?","#smallbusiness #marketingtips #retailtips #gdpr","Indigo slide: A phone number is not a yes.
+Four good moments to ask: checkout, web form, till and at the end of a helpful chat.
+Two sentences compared: a hidden condition and a clear, optional yes.
+Three things to write down: who, when and where, and what for.
+A contact in the panel with separate consent for marketing and service messages.
+Closing slide: check your own country’s rules too.","output/en/stories/s23-1.jpg
+output/en/stories/s23-2.jpg","1. ekran: Poll: A box that’s already ticked. Is that a yes? Yes / No"
+"24","18:00","Paylaştırmak: üç tanıdık hata","Reels (24 sn)","Three ways to lose a customer in a chat","output/en/reels/r08.mp4
+output/en/reels/r08-cover.jpg","You can lose a customer without a single rude word.
+
+1. The silence. A day later, they’ve bought it somewhere else.
+2. The wall. Six questions before the first answer.
+3. The loop. “Choose 1, 2 or 3.”
+
+The opposite is short: answer, ask once, let people through to a person.
+
+Which of the three annoys you most as a customer?","#customerservice #customerexperience #smallbusiness #salestips","Three short chats: a late answer, a wall of questions and a bot that loops.","output/en/stories/s24.jpg","Poll: The silence / The wall / The loop"
+"25","12:30","Ürün: iPhone ve iPad uygulaması","Tek görsel","Feature: the iPhone app","output/en/posts/p12.jpg","The shop closes at seven. Questions don’t.
+
+Messora for iPhone and iPad shows the same inbox as the panel: conversations, who has them, internal notes and campaign results.
+
+Turn notifications on for your own chats, and off for everything else. You’re allowed to have an evening.
+
+It’s in the App Store. An Android version is on its way.","#smallbusiness #shopowner #iphoneapps #customerservice","The Messora app on an iPhone with a list of made-up customer conversations.","output/en/stories/s25.jpg","Link: App Store page of Messora"
+"26","12:00","Etkileşim: iyi özür","Yalnızca hikâye","Sorry, done right","","","","","output/en/stories/s26.jpg","Poll: Which one calms you down? The first / The second"
+"27","12:30","Sektör: servis ve atölye","Tek görsel","Sector: a Tuesday at a garage","output/en/posts/p13.jpg","A Tuesday at a garage. Five messages, and nobody had to come out from under a car.
+
+08:00 A reminder for the ten o’clock appointment
+09:20 A price question, answered by the AI from the price list
+12:45 A note for a colleague: the part arrives on Thursday
+16:10 “Your car is ready”
+19:30 An after-hours reply that asks for the number plate
+
+The garage is made up. The day isn’t.
+
+Which of these do you still do by phone?","#garageowner #autorepair #smallbusiness #servicebusiness","A timeline of a day at a garage with five WhatsApp messages between 8:00 and 19:30.","output/en/stories/s27.jpg","Poll: What do you still do by phone? Reminders / “It’s ready”"
+"28","18:00","Ürün: gerçek ekranlarla tur","Reels (25 sn)","Tour: the real panel in 25 seconds","output/en/reels/r09.mp4
+output/en/reels/r09-cover.jpg","No mock-ups this time. These are Messora’s own screens, filled with made-up customers.
+
+0:00 The inbox, with a name on every conversation
+0:04 A conversation, with notes only the team sees
+0:08 A campaign, before it’s sent
+0:13 An automation
+0:17 A contact, with their consent
+
+Want to try it with your own? 14 days, no card. Link in bio.
+
+Which screen should we explain next?","#saas #smallbusiness #customerservice #productdemo","Real screens of the Messora panel on a phone with made-up records: inbox, conversation, campaign, automation and contact.","output/en/stories/s28.jpg","Question: What should we show next?"
+"29","12:00","Etkileşim: yarınki listeye hazırlık","Yalnızca hikâye","Checklist","","","","","output/en/stories/s29.jpg","Poll: 5 of 5 / Not quite"
+"30","12:30","Kaydettirmek ve ayı kapatmak: kontrol listesi","Tek görsel","Checklist before every campaign","output/en/posts/p14.jpg","Five checks before you press send. The fourth is the one everybody forgets.
+
+1. Everyone on the list said yes
+2. The first line says who you are and why you’re writing
+3. The last line says how to stop
+4. Somebody is there to answer for the next few hours
+5. You know who gets it and what it costs
+
+A campaign isn’t finished when it’s sent. That’s when the questions start.
+
+That was day 30 of our first month here. Which post helped you most? We’ll make more of those.","#whatsappmarketing #marketingtips #smallbusiness #checklist","A checklist with five points to go through before sending a campaign.","output/en/stories/s30-1.jpg
+output/en/stories/s30-2.jpg","1. ekran: Question: What should we explain next?
+2. ekran: Link: messora.tech/en"

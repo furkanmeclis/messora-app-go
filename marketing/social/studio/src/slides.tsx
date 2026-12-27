@@ -111,9 +111,9 @@ export const Slide: React.FC<{ readonly d: Design; readonly t: Words; readonly k
       {t.body && <P size={wide ? 32 : 37} color={theme.muted} style={{ marginTop: wide ? 16 : 24 }}>{t.body}</P>}
     </div>
   );
-  const headMax = cover ? (wide ? 84 : 104) : tall ? 100 : wide ? 72 : 80;
+  const headMax = cover ? (wide ? 84 : 104) : tall ? (kind === "ad" ? 88 : 100) : wide ? 72 : 80;
 
-  const column = (children: React.ReactNode, gap = wide ? 30 : 48) => (
+  const column = (children: React.ReactNode, gap = wide ? 30 : tall && kind === "ad" ? 34 : 48) => (
     <div style={{ position: "absolute", left: box.x0, width: w, top: box.y0, height: inner, display: "flex", flexDirection: "column", gap }}>
       {chrome && <Chrome theme={theme} series={t.series} />}
       {children}
@@ -190,7 +190,7 @@ export const Slide: React.FC<{ readonly d: Design; readonly t: Words; readonly k
       content = column(<>{head(headMax)}<Fit flow width={w} align="top" max={tall ? 1.4 : 1.34}><Day items={t.day ?? []} theme={theme} at={at} step={d.step} size={tall ? 40 : 36} /></Fit></>);
       break;
     case "inbox":
-      content = column(<>{head(headMax)}<Fit width={w} align="top" max={1} min={0.45}><Inbox title={t.inbox!.title} empty={t.inbox!.empty} rows={t.inbox!.rows} theme={theme} at={at - 0.2} ownAt={d.step ?? at + 1.2} size={tall ? 40 : 37} /></Fit></>);
+      content = column(<>{head(headMax)}<Fit flow width={w} align="top" max={tall ? 1.1 : 1.14} min={0.52}><Inbox title={t.inbox!.title} empty={t.inbox!.empty} rows={t.inbox!.rows} theme={theme} at={at - 0.2} ownAt={d.step ?? at + 1.2} size={tall ? 40 : 37} /></Fit></>);
       break;
     case "table":
       content = column(<>{head(headMax)}<Fit flow width={w} max={tall ? 1.4 : 1.34}><Table t={t.table!} theme={theme} /></Fit></>);
@@ -200,7 +200,7 @@ export const Slide: React.FC<{ readonly d: Design; readonly t: Words; readonly k
       const h = head(headMax, 3, 0.3);
       content = (
         <>
-          {column(<>{h}<Fit width={640} bleed max={tall ? 1.1 : 1}><Phone src={shotPath(lang, d.shot!)} width={640} at={at - 0.3} y={d.shift} /></Fit></>)}
+          {column(<>{h}<Fit width={640} bleed max={kind === "reel" ? 1.3 : tall ? 1.1 : 1}><Phone src={shotPath(lang, d.shot!)} width={640} at={at - 0.3} y={d.shift} /></Fit></>)}
         </>
       );
       break;

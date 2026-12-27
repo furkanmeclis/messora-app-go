@@ -1,0 +1,15 @@
+1
+00:00:00,100 --> 00:00:03,300
+Pazartesi, dokuzu on iki geçiyor. Herkes aynı anda yazıyor.
+
+2
+00:00:03,500 --> 00:00:05,900
+Tek telefon, üç kişi. Kim, kime cevap verdi?
+
+3
+00:00:06,100 --> 00:00:11,100
+Messora’da her konuşmanın bir sahibi var. Elif, Can ya da yapay zeka.
+
+4
+00:00:11,300 --> 00:00:14,300
+Messora’yı ekibinizle on dört gün ücretsiz deneyin.

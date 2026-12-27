@@ -1,0 +1,19 @@
+1
+00:00:00,100 --> 00:00:03,100
+Eleven forty at night. The shop is closed, the questions aren’t.
+
+2
+00:00:03,300 --> 00:00:06,200
+Messora’s AI answers what it knows. When it isn’t
+
+3
+00:00:06,400 --> 00:00:09,300
+sure, it hands the conversation to your team.
+
+4
+00:00:09,500 --> 00:00:12,100
+Whoever asks for a person, gets a person.
+
+5
+00:00:12,300 --> 00:00:15,300
+Try it with your own questions, free for fourteen days.

@@ -1,1 +1,657 @@
-{}
+{
+ "s01": {
+  "topic": "Hello",
+  "stickers": [
+   "Poll: Just me / A whole team",
+   null
+  ],
+  "slides": [
+   {
+    "title": "How many people answer your messages?"
+   },
+   {
+    "title": "Hello, we’re Messora.",
+    "body": "For the next 30 days: short, useful things about selling and helping people in a chat."
+   }
+  ]
+ },
+ "s02": {
+  "topic": "24-hour quiz",
+  "stickers": [
+   "Quiz: How long can you still reply freely? 1 hour / 3 hours ✓ / All day",
+   null
+  ],
+  "slides": [
+   {
+    "title": "A customer writes on Sunday at 13:00. Now it’s Monday, 10:00."
+   },
+   {
+    "title": "Three hours left.",
+    "body": "The 24 hours started with their last message.",
+    "ring": {
+     "label": "{h} h",
+     "sub": "until Monday, 13:00"
+    }
+   }
+  ]
+ },
+ "s03": {
+  "topic": "Notes stay inside",
+  "stickers": [
+   "Quiz: Who sees the yellow line? Only the team ✓ / The customer too"
+  ],
+  "slides": [
+   {
+    "title": "One of these stays inside",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Is the lamp back in stock?"
+     },
+     {
+      "from": "note",
+      "label": "Jack:",
+      "text": "Two left, shelf 4."
+     },
+     {
+      "from": "out",
+      "label": "Emma",
+      "text": "Yes, two left. Shall I keep one for you?"
+     }
+    ]
+   }
+  ]
+ },
+ "s04": {
+  "topic": "After-hours text",
+  "stickers": [
+   "Question: What’s the first thing you ask a customer?"
+  ],
+  "slides": [
+   {
+    "title": "For tonight. Screenshot it.",
+    "template": {
+     "text": "Hi! We’re closed and back tomorrow at [9:00]. Send your order number or a photo, and we’ll start with that."
+    }
+   }
+  ]
+ },
+ "s05": {
+  "topic": "“Soon” is not a time",
+  "stickers": [
+   null,
+   "Poll: Which one do you write? The first / The second"
+  ],
+  "slides": [
+   {
+    "title": "“Soon” is not a time.",
+    "mark": "not a time."
+   },
+   {
+    "title": "Say when",
+    "a": {
+     "label": "Vague",
+     "text": "We’ll get back to you soon."
+    },
+    "b": {
+     "label": "Clear",
+     "text": "You’ll hear from us today, before 15:00."
+    }
+   }
+  ]
+ },
+ "s06": {
+  "topic": "Birthday quiz",
+  "stickers": [
+   "Quiz: Which category? Utility / Marketing ✓",
+   null
+  ],
+  "slides": [
+   {
+    "title": "“Happy birthday! Here’s 15% off.”"
+   },
+   {
+    "title": "Marketing. An offer is an offer.",
+    "body": "It needs the customer’s consent, birthday or not."
+   }
+  ]
+ },
+ "s07": {
+  "topic": "The missing block",
+  "stickers": [
+   "Quiz: What comes last? A discount / A person ✓ / Nothing"
+  ],
+  "slides": [
+   {
+    "title": "What’s missing?",
+    "nodes": [
+     {
+      "icon": "trigger",
+      "k": "Trigger",
+      "t": "A new contact writes"
+     },
+     {
+      "icon": "message",
+      "k": "Message",
+      "t": "Hello! How can we help?"
+     },
+     {
+      "icon": "smile",
+      "k": "Then",
+      "t": "?"
+     }
+    ]
+   }
+  ]
+ },
+ "s08": {
+  "topic": "Reminders",
+  "stickers": [
+   "Poll: How do you remind customers? By message / By phone / Not at all",
+   null
+  ],
+  "slides": [
+   {
+    "title": "Tomorrow, 10:30.\nWill they come?"
+   },
+   {
+    "title": "A good reminder has",
+    "rows": [
+     {
+      "t": "the date and the time"
+     },
+     {
+      "t": "the place"
+     },
+     {
+      "t": "an easy way to change it"
+     }
+    ]
+   }
+  ]
+ },
+ "s09": {
+  "topic": "Ask once",
+  "stickers": [
+   null,
+   "Slider 😅: How often does this happen to you?"
+  ],
+  "slides": [
+   {
+    "title": "The slow way",
+    "msgs": [
+     {
+      "from": "out",
+      "text": "What’s your order number?"
+     },
+     {
+      "from": "time",
+      "text": "2 hours later"
+     },
+     {
+      "from": "in",
+      "text": "10482"
+     },
+     {
+      "from": "out",
+      "text": "And your address?"
+     },
+     {
+      "from": "time",
+      "text": "5 hours later"
+     },
+     {
+      "from": "in",
+      "text": "Hello? Is anyone there?"
+     }
+    ]
+   },
+   {
+    "title": "The quick way",
+    "msgs": [
+     {
+      "from": "out",
+      "text": "Could you send me your order number and address? Then I’ll sort it out right away."
+     },
+     {
+      "from": "in",
+      "text": "10482, 14 Mill Lane"
+     }
+    ]
+   }
+  ]
+ },
+ "s10": {
+  "topic": "The 250 limit",
+  "stickers": [
+   "Quiz: How long for 1,000 people? 1 day / 4 days ✓ / 10 days",
+   null
+  ],
+  "slides": [
+   {
+    "title": "250 people a day",
+    "body": "That’s where every new business starts."
+   },
+   {
+    "big": "4",
+    "title": "days for 1,000 people",
+    "body": "Unless Meta raises your limit on the way."
+   }
+  ]
+ },
+ "s11": {
+  "topic": "App or API?",
+  "stickers": [
+   "Poll: How many are true for you? 0–1 / 2 or more"
+  ],
+  "slides": [
+   {
+    "title": "Count your yeses",
+    "rows": [
+     {
+      "t": "Several people answer"
+     },
+     {
+      "t": "Messages get missed"
+     },
+     {
+      "t": "You send campaigns"
+     },
+     {
+      "t": "Another system should write, too"
+     }
+    ]
+   }
+  ]
+ },
+ "s12": {
+  "topic": "Would you let AI answer?",
+  "stickers": [
+   "Poll: Who should answer? The AI / A person"
+  ],
+  "slides": [
+   {
+    "title": "Your call",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "The parcel arrived broken. I want my money back."
+     }
+    ]
+   }
+  ]
+ },
+ "s13": {
+  "topic": "Order questions",
+  "stickers": [
+   "Slider 📦: How often do you hear it?",
+   null
+  ],
+  "slides": [
+   {
+    "title": "“Where is my order?”"
+   },
+   {
+    "title": "Three messages that answer it",
+    "rows": [
+     {
+      "t": "We have your order"
+     },
+     {
+      "t": "It’s on its way",
+      "d": "With the tracking number"
+     },
+     {
+      "t": "It has arrived",
+      "d": "And who to write to if it hasn’t"
+     }
+    ]
+   }
+  ]
+ },
+ "s14": {
+  "topic": "Cut it in half",
+  "stickers": [
+   "Poll: Which would you read? The long one / The short one"
+  ],
+  "slides": [
+   {
+    "title": "Cut it in half",
+    "a": {
+     "label": "Before",
+     "text": "Dear valued customer, we would like to inform you that your order has now been prepared and may be collected."
+    },
+    "b": {
+     "label": "After",
+     "text": "Your order is ready. We’re open until 19:00."
+    }
+   }
+  ]
+ },
+ "s15": {
+  "topic": "What should a tool never do?",
+  "stickers": [
+   "Question: A tool should never…"
+  ],
+  "slides": [
+   {
+    "title": "A tool should never…",
+    "body": "Finish the sentence. Ours are in today’s post."
+   }
+  ]
+ },
+ "s16": {
+  "topic": "Guess the number",
+  "stickers": [
+   "Quiz: How many will get it? 780 / 740 / 720 ✓"
+  ],
+  "slides": [
+   {
+    "title": "Guess the last line",
+    "card": {
+     "title": "Summer sale"
+    },
+    "rows": [
+     {
+      "t": "Selected",
+      "v": "800"
+     },
+     {
+      "t": "No consent on record",
+      "v": "−60",
+      "ok": false
+     },
+     {
+      "t": "Said STOP",
+      "v": "−20",
+      "ok": false
+     },
+     {
+      "t": "Will receive it",
+      "v": "?"
+     }
+    ]
+   }
+  ]
+ },
+ "s17": {
+  "topic": "STOP",
+  "stickers": [
+   "Poll: This month / Can’t remember"
+  ],
+  "slides": [
+   {
+    "title": "When did you last say STOP to a shop?"
+   }
+  ]
+ },
+ "s18": {
+  "topic": "Quick replies",
+  "stickers": [
+   "Question: Which sentence do you type every day?",
+   null
+  ],
+  "slides": [
+   {
+    "title": "Which sentence do you type ten times a day?"
+   },
+   {
+    "title": "Save it once. Then type /",
+    "body": "Quick replies in the Messora inbox. The names are up to you.",
+    "rows": [
+     {
+      "t": "/hours",
+      "d": "We’re open Monday to Saturday, 9:00 to 19:00."
+     },
+     {
+      "t": "/return",
+      "d": "Send us your order number and a photo."
+     },
+     {
+      "t": "/address",
+      "d": "We’re at 14 Mill Lane, next to the station."
+     }
+    ]
+   }
+  ]
+ },
+ "s19": {
+  "topic": "Spot the mistake",
+  "stickers": [
+   "Quiz: What’s wrong? The brackets ✓ / Too short / No emoji",
+   null
+  ],
+  "slides": [
+   {
+    "title": "Why was it rejected?",
+    "template": {
+     "name": "order_ready",
+     "tag": "Rejected",
+     "text": "Hello {1}, your order is ready to collect."
+    }
+   },
+   {
+    "title": "One pair was missing",
+    "a": {
+     "label": "Rejected",
+     "text": "Hello {1}, …"
+    },
+    "b": {
+     "label": "Better",
+     "text": "Hello {{1}}, …",
+     "note": "Double braces, always."
+    }
+   }
+  ]
+ },
+ "s20": {
+  "topic": "Teach the AI",
+  "stickers": [
+   "Question: What do customers ask you every day?"
+  ],
+  "slides": [
+   {
+    "title": "Every single day",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Are you open on Sunday?"
+     }
+    ]
+   }
+  ]
+ },
+ "s21": {
+  "topic": "Three questions",
+  "stickers": [
+   "Question: What do you ask back?"
+  ],
+  "slides": [
+   {
+    "title": "“Is it still available?”",
+    "body": "Yes. And then?"
+   }
+  ]
+ },
+ "s22": {
+  "topic": "Friday check",
+  "stickers": [
+   null,
+   "Poll: Done? Yes / On Monday"
+  ],
+  "slides": [
+   {
+    "title": "Friday, 17:00.\nFive minutes."
+   },
+   {
+    "title": "Before you go",
+    "rows": [
+     {
+      "t": "Every conversation has a name"
+     },
+     {
+      "t": "No window closes over the weekend"
+     },
+     {
+      "t": "The after-hours reply is on"
+     }
+    ]
+   }
+  ]
+ },
+ "s23": {
+  "topic": "Is that a yes?",
+  "stickers": [
+   "Poll: A box that’s already ticked. Is that a yes? Yes / No",
+   null
+  ],
+  "slides": [
+   {
+    "title": "Is this a yes?",
+    "rows": [
+     {
+      "t": "Yes, send me offers on WhatsApp."
+     }
+    ]
+   },
+   {
+    "title": "We say no.\nA yes is something\npeople do.",
+    "body": "Not something they forgot to undo."
+   }
+  ]
+ },
+ "s24": {
+  "topic": "Which annoys you most?",
+  "stickers": [
+   "Poll: The silence / The wall / The loop"
+  ],
+  "slides": [
+   {
+    "title": "Which one annoys you most?",
+    "rows": [
+     {
+      "t": "The silence",
+      "d": "An answer a day later"
+     },
+     {
+      "t": "The wall",
+      "d": "Six questions at once"
+     },
+     {
+      "t": "The loop",
+      "d": "“Choose 1, 2 or 3.”"
+     }
+    ]
+   }
+  ]
+ },
+ "s25": {
+  "topic": "iPhone app",
+  "stickers": [
+   "Link: App Store page of Messora"
+  ],
+  "slides": [
+   {
+    "title": "For iPhone and iPad",
+    "body": "The same inbox, in your pocket."
+   }
+  ]
+ },
+ "s26": {
+  "topic": "Sorry, done right",
+  "stickers": [
+   "Poll: Which one calms you down? The first / The second"
+  ],
+  "slides": [
+   {
+    "title": "Two ways to say sorry",
+    "a": {
+     "label": "From a form",
+     "text": "We apologise for any inconvenience this may have caused."
+    },
+    "b": {
+     "label": "From a person",
+     "text": "That was our mistake. A new one leaves today, and you keep the first."
+    }
+   }
+  ]
+ },
+ "s27": {
+  "topic": "At the garage",
+  "stickers": [
+   "Poll: What do you still do by phone? Reminders / “It’s ready”"
+  ],
+  "slides": [
+   {
+    "title": "Two calls you can save",
+    "day": [
+     {
+      "time": "8:00",
+      "who": "Instead of a call",
+      "t": "Your service is at 10:00 today."
+     },
+     {
+      "time": "16:10",
+      "who": "Instead of a call",
+      "t": "Your car is ready. We’re open until 19:00."
+     }
+    ]
+   }
+  ]
+ },
+ "s28": {
+  "topic": "Real screens",
+  "stickers": [
+   "Question: What should we show next?"
+  ],
+  "slides": [
+   {
+    "title": "Real screen, made-up customer"
+   }
+  ]
+ },
+ "s29": {
+  "topic": "Checklist",
+  "stickers": [
+   "Poll: 5 of 5 / Not quite"
+  ],
+  "slides": [
+   {
+    "title": "How many do you tick?",
+    "rows": [
+     {
+      "t": "Everyone said yes"
+     },
+     {
+      "t": "Line one says who you are"
+     },
+     {
+      "t": "Last line says how to stop"
+     },
+     {
+      "t": "Somebody is there to answer"
+     },
+     {
+      "t": "You know what it costs"
+     }
+    ]
+   }
+  ]
+ },
+ "s30": {
+  "topic": "Thank you",
+  "stickers": [
+   "Question: What should we explain next?",
+   "Link: messora.tech/en"
+  ],
+  "slides": [
+   {
+    "title": "30 days. Thank you for reading."
+   },
+   {
+    "title": "Try it with your own customers.",
+    "body": "14 days, no card needed."
+   }
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+1
+00:00:00,100 --> 00:00:02,500
+Three ways to lose a customer in a chat.
+
+2
+00:00:02,700 --> 00:00:08,100
+One, the silence. A day later, they’ve bought it somewhere else.
+
+3
+00:00:08,300 --> 00:00:13,700
+Two, the wall. Six questions before the first answer.
+
+4
+00:00:13,900 --> 00:00:19,700
+Three, the loop. Choose one, two or three.
+
+5
+00:00:19,900 --> 00:00:23,700
+Answer. Ask once. And let people through to a person.

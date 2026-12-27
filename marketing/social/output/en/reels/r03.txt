@@ -1,0 +1,16 @@
+Your first automation should be boring. Three blocks:
+
+1. Trigger: a new contact writes
+2. Message: say hello and ask one question
+3. Person: the answer goes to a colleague
+
+Then press Try. It runs with sample data and sends nothing.
+
+Ten automations you don’t understand are worse than one you do. Start with this one.
+
+What would your one question be?
+
+#automation #smallbusiness #howto #customerservice
+
+---------- ALT TEXT ----------
+Three blocks connect into an automation; then a chat shows what the customer sees.

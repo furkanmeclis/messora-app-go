@@ -1,0 +1,469 @@
+{
+ "a01": {
+  "topic": "One inbox: who’s answering?",
+  "image": {
+   "title": "Three people reply. Who’s got whom?",
+   "body": "Every conversation shows the name of its owner.",
+   "inbox": {
+    "title": "Conversations",
+    "empty": "Open",
+    "rows": [
+     {
+      "n": "Olivia Bennett",
+      "t": "When does my order arrive?",
+      "o": "Emma"
+     },
+     {
+      "n": "James Walker",
+      "t": "Are you open on Sunday?",
+      "o": "AI",
+      "ai": true
+     },
+     {
+      "n": "Mia R.",
+      "t": "Can I change my appointment?",
+      "o": "Jack"
+     },
+     {
+      "n": "Daniel Hughes",
+      "t": "Do you have it in blue?",
+      "o": "Emma"
+     }
+    ]
+   }
+  },
+  "slides": [
+   {
+    "title": "9:12 on a Monday",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "When does my order arrive?"
+     },
+     {
+      "from": "in",
+      "text": "Are you open on Sunday?"
+     },
+     {
+      "from": "in",
+      "text": "Can I change my appointment?"
+     },
+     {
+      "from": "in",
+      "text": "Is anyone there?"
+     }
+    ],
+    "say": "Monday, nine twelve. Everyone writes at once."
+   },
+   {
+    "title": "One phone. Three people.",
+    "body": "Who replied to whom?",
+    "say": "One phone, three people. Who replied to whom?"
+   },
+   {
+    "title": "Give every conversation an owner",
+    "inbox": {
+     "title": "Conversations",
+     "empty": "Open",
+     "rows": [
+      {
+       "n": "Olivia Bennett",
+       "t": "When does my order arrive?",
+       "o": "Emma"
+      },
+      {
+       "n": "James Walker",
+       "t": "Are you open on Sunday?",
+       "o": "AI",
+       "ai": true
+      },
+      {
+       "n": "Mia R.",
+       "t": "Can I change my appointment?",
+       "o": "Jack"
+      },
+      {
+       "n": "Daniel Hughes",
+       "t": "Do you have it in blue?",
+       "o": "Emma"
+      }
+     ]
+    },
+    "say": "In Messora, every conversation has an owner. Emma, Jack, or the AI."
+   },
+   {
+    "title": "Try it with your team for 14 days.",
+    "body": "No card needed.",
+    "url": "messora.tech/en",
+    "say": "Try Messora with your team, free for fourteen days."
+   }
+  ],
+  "primary": [
+   "Three people replying from one phone? In Messora every conversation has an owner and notes stay in the team. 14 days free.",
+   "Stop sending two answers to one customer. Run your WhatsApp conversations from one shared inbox.",
+   "No more “who was on this?”. Whoever replies first takes the conversation, and everyone can see it."
+  ],
+  "headlines": [
+   "Every conversation has an owner",
+   "One inbox for the whole team",
+   "Always know who’s replying"
+  ],
+  "descriptions": [
+   "14 days free, no card",
+   "For your whole team"
+  ],
+  "cta": "Sign Up",
+  "audience": "English-speaking businesses in Türkiye with 2–20 people replying on WhatsApp (shops, services, clinics, agencies)",
+  "test": "Image (inbox with names) against video (9:12 scene); then question against promise as headline",
+  "page": "/en/features/team-inbox"
+ },
+ "a02": {
+  "topic": "See it before you send it",
+  "image": {
+   "title": "See who gets it before you press start.",
+   "card": {
+    "title": "Spring collection",
+    "chip": "Draft",
+    "button": "Start campaign"
+   },
+   "rows": [
+    {
+     "t": "Selected",
+     "v": "1,240"
+    },
+    {
+     "t": "No consent on record",
+     "v": "−87",
+     "ok": false
+    },
+    {
+     "t": "Said STOP",
+     "v": "−31",
+     "ok": false
+    },
+    {
+     "t": "Will receive it",
+     "v": "1,122"
+    }
+   ]
+  },
+  "slides": [
+   {
+    "title": "Would you press send without knowing who gets it?",
+    "say": "Would you press send without knowing who gets it?"
+   },
+   {
+    "title": "Look first",
+    "card": {
+     "title": "Spring collection",
+     "chip": "Draft",
+     "button": "Start campaign"
+    },
+    "rows": [
+     {
+      "t": "Selected",
+      "v": "1,240"
+     },
+     {
+      "t": "No consent on record",
+      "v": "−87",
+      "ok": false
+     },
+     {
+      "t": "Said STOP",
+      "v": "−31",
+      "ok": false
+     },
+     {
+      "t": "Will receive it",
+      "v": "1,122"
+     }
+    ],
+    "say": "Selected. No consent on record. Said stop. And the people who will really get it."
+   },
+   {
+    "title": "Look first. Then send.",
+    "body": "Pause the campaign whenever you like.",
+    "url": "messora.tech/en",
+    "say": "With Messora you look first, then send."
+   }
+  ],
+  "primary": [
+   "Before a campaign starts, see who gets it, who doesn’t and why, and Meta’s estimated fee. Try it free for 14 days.",
+   "You selected 1,240 people. How many agreed? How many said STOP? Messora tells you before you send.",
+   "No surprises in your WhatsApp campaign: recipients, estimated fee and finish time, up front."
+  ],
+  "headlines": [
+   "Look first, then send",
+   "WhatsApp campaigns, no surprises",
+   "Who gets it? Know up front"
+  ],
+  "descriptions": [
+   "Estimated fee up front",
+   "14 days free, no card"
+  ],
+  "cta": "Learn More",
+  "audience": "E-commerce and retail businesses with a customer list; marketing managers",
+  "test": "“Who gets it” against “fee up front”; same image, different text",
+  "page": "/en/features/campaigns"
+ },
+ "a03": {
+  "topic": "AI that hands over when unsure",
+  "image": {
+   "title": "Answers what it knows.\nHands over the rest.",
+   "msgs": [
+    {
+     "from": "in",
+     "text": "Do you offer gift wrapping?"
+    },
+    {
+     "from": "ai",
+     "label": "AI",
+     "text": "Yes, and it’s free. Just add it to your order note."
+    },
+    {
+     "from": "in",
+     "text": "What’s the price for 30 pieces?"
+    },
+    {
+     "from": "sys",
+     "text": "AI wasn’t sure: handed to Emma"
+    }
+   ]
+  },
+  "slides": [
+   {
+    "title": "11:40 pm. A question.",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Do you offer gift wrapping?"
+     },
+     {
+      "from": "in",
+      "text": "Could it be here tomorrow?"
+     }
+    ],
+    "say": "Eleven forty at night. The shop is closed, the questions aren’t."
+   },
+   {
+    "title": "Answers what it knows, hands over the rest",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Do you offer gift wrapping?"
+     },
+     {
+      "from": "ai",
+      "label": "AI",
+      "text": "Yes, and it’s free. Just add it to your order note."
+     },
+     {
+      "from": "in",
+      "text": "What’s the price for 30 pieces?"
+     },
+     {
+      "from": "sys",
+      "text": "AI wasn’t sure: handed to Emma"
+     }
+    ],
+    "say": "Messora’s AI answers what it knows. When it isn’t sure, it hands the conversation to your team."
+   },
+   {
+    "title": "Ask for a person, get a person.",
+    "say": "Whoever asks for a person, gets a person."
+   },
+   {
+    "title": "Try it with your own questions.",
+    "body": "14 days free. No card needed.",
+    "url": "messora.tech/en",
+    "say": "Try it with your own questions, free for fourteen days."
+   }
+  ],
+  "primary": [
+   "Let AI answer the question that comes in at night, and leave it to you when it isn’t sure. Try Messora free for 14 days.",
+   "AI without the “press 1, press 2” loop. Customers who ask for a person get one.",
+   "Tired of the same ten questions? Give Messora your website and files. It answers, and asks you about the hard ones."
+  ],
+  "headlines": [
+   "Unsure? It hands over to you",
+   "Reply after hours, too",
+   "AI that knows its limits"
+  ],
+  "descriptions": [
+   "A person is always reachable",
+   "14 days free, no card"
+  ],
+  "cta": "Sign Up",
+  "audience": "Shops, travel, education and service businesses with many questions after hours",
+  "test": "“Answers at night” against “hands over when unsure”; video against image",
+  "page": "/en/features/ai-agents"
+ },
+ "a04": {
+  "topic": "Cloud API, not a QR code",
+  "image": {
+   "title": "Don’t trust\nyour number\nto a QR code.",
+   "body": "Messora connects to WhatsApp through Meta’s Cloud API."
+  },
+  "primary": [
+   "Tools that imitate WhatsApp Web break the rules and put your number at risk. Messora works only with Meta’s Cloud API.",
+   "Tools that send in bulk after a QR scan look cheap. Until the number is gone. We explain the right way on one page.",
+   "Your number is your business’s address book. Use it on a platform that follows the rules."
+  ],
+  "headlines": [
+   "Cloud API, not a QR code",
+   "Don’t risk your number",
+   "WhatsApp API: is it for you?"
+  ],
+  "descriptions": [
+   "Cloud API only",
+   "Explained on one page"
+  ],
+  "cta": "Learn More",
+  "audience": "Businesses that use or look for QR-code bulk messaging tools",
+  "test": "Warning headline (“don’t risk”) against teaching headline (“is it for you?”)",
+  "page": "/en/what-is-whatsapp-business-api"
+ },
+ "a05": {
+  "topic": "E-commerce: “Where is my order?”",
+  "image": {
+   "title": "Answer “Where is my order?” before it’s asked.",
+   "msgs": [
+    {
+     "from": "out",
+     "text": "Hello Olivia, your order 10482 is on its way."
+    },
+    {
+     "from": "in",
+     "text": "Great, can you leave it next door?"
+    },
+    {
+     "from": "out",
+     "label": "Emma",
+     "text": "Of course, I’ve told the courier."
+    }
+   ]
+  },
+  "slides": [
+   {
+    "title": "“Where is my order?”",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Has it shipped yet?"
+     },
+     {
+      "from": "in",
+      "text": "I ordered on Monday…"
+     },
+     {
+      "from": "in",
+      "text": "Any news?"
+     }
+    ],
+    "say": "Where is my order? Has it shipped? Any news?"
+   },
+   {
+    "title": "Tell them before they ask",
+    "nodes": [
+     {
+      "icon": "trigger",
+      "k": "WooCommerce",
+      "t": "The order is shipped"
+     },
+     {
+      "icon": "message",
+      "k": "Template",
+      "t": "“Your order is on its way”"
+     },
+     {
+      "icon": "person",
+      "k": "Reply",
+      "t": "Lands in the team inbox"
+     }
+    ],
+    "say": "When the order ships, the message goes out by itself. Replies land in your team’s inbox."
+   },
+   {
+    "title": "Fewer questions. More time to sell.",
+    "body": "With the WooCommerce extension.",
+    "url": "messora.tech/en",
+    "say": "Try Messora with your WooCommerce shop."
+   }
+  ],
+  "primary": [
+   "Received, shipped, delivered. Let your WooCommerce shop tell customers, before they ask where their order is.",
+   "Your customers know before they ask. Messora sends WooCommerce order updates on WhatsApp.",
+   "Spend the time you lose on delivery questions on selling. You approve the texts and switch them on."
+  ],
+  "headlines": [
+   "Order updates that send themselves",
+   "WooCommerce order updates",
+   "Tell them before they ask"
+  ],
+  "descriptions": [
+   "WooCommerce extension",
+   "14 days free, no card"
+  ],
+  "cta": "Learn More",
+  "audience": "Small and medium shops selling with WooCommerce",
+  "test": "The quote “Where is my order?” against the promise “send themselves”; video against image",
+  "page": "/en/solutions/ecommerce"
+ },
+ "a06": {
+  "topic": "Consent and İYS",
+  "image": {
+   "title": "Said yes? It goes out.\nSaid STOP? Never again.",
+   "body": "With a free extension for İYS checks."
+  },
+  "primary": [
+   "Marketing goes to people who agreed, and never again to those who said STOP. There’s a free extension for İYS checks, too.",
+   "“Did this number agree?” Messora sorts it out before the campaign and shows who is left out and why.",
+   "Consent in one spreadsheet, STOP replies in another? Keep both on the customer’s card."
+  ],
+  "headlines": [
+   "A STOP is a STOP",
+   "Consent on every contact card",
+   "İYS checks with a free extension"
+  ],
+  "descriptions": [
+   "Sorted before you send",
+   "14 days free, no card"
+  ],
+  "cta": "Learn More",
+  "audience": "Shops and brands in Türkiye that send commercial messages and fall under İYS",
+  "test": "“STOP” against “İYS”; same image",
+  "page": "/en/features/campaigns"
+ },
+ "a07": {
+  "topic": "Appointment reminders",
+  "image": {
+   "title": "Stop calling through tomorrow’s appointments.",
+   "template": {
+    "text": "Hello {{1}}, this is a reminder of your appointment on {{2}} at {{3}}. Can you make it?",
+    "buttons": [
+     "I’ll be there",
+     "Change the time"
+    ]
+   }
+  },
+  "primary": [
+   "Don’t call through the list every evening. Send the reminder on WhatsApp and let customers answer with one tap.",
+   "Know tonight who won’t come, and give the slot to someone else. Reminders and replies in one place.",
+   "Garage, salon or workshop: reminders go out by themselves, and whoever needs another time writes to you."
+  ],
+  "headlines": [
+   "Reminders that get an answer",
+   "Fewer empty slots",
+   "Let a message do the calling"
+  ],
+  "descriptions": [
+   "Replies in one inbox",
+   "14 days free, no card"
+  ],
+  "cta": "Sign Up",
+  "audience": "Businesses that work by appointment: garages, beauty salons, consultants, workshops",
+  "test": "“Don’t call” against “empty slot”; same image with buttons",
+  "page": "/en/solutions/service-businesses"
+ }
+}

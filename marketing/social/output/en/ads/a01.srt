@@ -1,0 +1,15 @@
+1
+00:00:00,100 --> 00:00:03,300
+Monday, nine twelve. Everyone writes at once.
+
+2
+00:00:03,500 --> 00:00:05,900
+One phone, three people. Who replied to whom?
+
+3
+00:00:06,100 --> 00:00:11,100
+In Messora, every conversation has an owner. Emma, Jack, or the AI.
+
+4
+00:00:11,300 --> 00:00:14,300
+Try Messora with your team, free for fourteen days.

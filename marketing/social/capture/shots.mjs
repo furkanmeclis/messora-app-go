@@ -21,9 +21,10 @@ for (const lang of langs) {
     inbox: "/inbox", chat: `/inbox?c=${seed.conversation}`, automation: `/automations/${seed.automation}`,
     contact: `/contacts/${seed.contact}`, campaign: "/campaigns",
   };
-  for (const [kind, view] of Object.entries({ m: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, d: { viewport: { width: 1180, height: 800 }, deviceScaleFactor: 2 } })) {
+  {
+    const view = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
     const context = await browser.newContext({ ...view, colorScheme: "light", locale: lang === "tr" ? "tr-TR" : "en-GB", timezoneId: "Europe/Istanbul", storageState: join(state, `state-${lang}.json`) });
-    await Promise.all(Object.entries(pages).filter(([n]) => (!only || only.includes(n)) && (kind === "m" || n === "chat")).map(async ([name, path]) => {
+    await Promise.all(Object.entries(pages).filter(([n]) => !only || only.includes(n)).map(async ([name, path]) => {
       const page = await context.newPage();
       try {
         await page.goto(`http://${seed.host}${path}`, { waitUntil: "load", timeout: 40000 });
@@ -36,7 +37,7 @@ for (const lang of langs) {
           await page.getByText(/^(Who receives this message|Bu mesajı kimler alacak)/).first().evaluate((x) => { x.scrollIntoView({ block: "start" }); (document.scrollingElement ?? document.body).scrollBy(0, -90); });
           await page.waitForTimeout(500);
         }
-        if (name === "automation" && kind === "m") { await page.locator("button:has(svg.lucide-maximize-2)").first().click({ timeout: 4000 }); await page.waitForTimeout(1500); }
+        if (name === "automation") { await page.locator("button:has(svg.lucide-maximize-2)").first().click({ timeout: 4000 }); await page.waitForTimeout(1500); }
         // Numbers are shown masked, notices of the test stack are hidden.
         await page.evaluate(() => {
           const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -44,8 +45,8 @@ for (const lang of langs) {
           document.querySelectorAll("input").forEach((x) => { if (/^\+\d{8,}/.test(x.value)) x.value = "+90 5** *** 107"; });
           document.querySelectorAll("[data-sonner-toaster], nextjs-portal").forEach((x) => x.remove());
         });
-        await page.screenshot({ path: join(out, kind === "m" ? `${name}.png` : `${name}-wide.png`), animations: "disabled" });
-      } catch (e) { console.log(lang, kind, name, String(e).slice(0, 200)); }
+        await page.screenshot({ path: join(out, `${name}.png`), animations: "disabled" });
+      } catch (e) { console.log(lang, name, String(e).slice(0, 200)); }
       await page.close();
     }));
     await context.close();

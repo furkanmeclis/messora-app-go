@@ -1,0 +1,22 @@
+You learn a lot about a product from what it refuses to do. Here are five decisions behind Messora.
+
+1. No QR-code connection. Tools that imitate WhatsApp Web break WhatsApp’s terms. We only work with Meta’s Cloud API.
+2. No “just this once” after a STOP. No setting can override it.
+3. No surprise fees from Meta. You see the estimate before you start a campaign.
+4. No dead end. Whoever asks for a person gets one.
+5. No invented forecasts. Without enough history, Messora says so.
+
+Some of these make a demo look less impressive. We’d keep every one of them.
+
+What would you put at number six?
+
+#buildinpublic #saas #smallbusiness #customerfirst
+
+---------- ALT TEXT ----------
+1. Dark slide: Five things Messora won’t do.
+2. One: connect with a QR code.
+3. Two: write to someone who said stop.
+4. Three: hide the fee until the invoice.
+5. Four: trap a customer with a bot.
+6. Five: make up a forecast.
+7. Closing question: what would you add?

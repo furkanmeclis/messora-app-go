@@ -1,1 +1,9 @@
-{}
+{
+  "a01": {"image": {"layout": "inbox", "theme": "indigo"}, "video": [{"layout": "thread", "theme": "night", "sec": 3.4, "at": 0.1, "step": 0.5}, {"layout": "say", "theme": "coral", "sec": 2.6}, {"layout": "inbox", "theme": "indigo", "sec": 5.2, "step": 1.5}, {"layout": "cta", "theme": "night", "sec": 3.2}]},
+  "a02": {"image": {"layout": "facts", "theme": "night"}, "video": [{"layout": "bubble", "theme": "coral", "sec": 3}, {"layout": "facts", "theme": "night", "sec": 7, "at": 0.5, "step": 1}, {"layout": "cta", "theme": "indigo", "sec": 3.4}]},
+  "a03": {"image": {"layout": "thread", "theme": "night"}, "video": [{"layout": "thread", "theme": "fog", "sec": 3.2, "at": 0.1, "step": 0.9}, {"layout": "thread", "theme": "night", "sec": 6.2, "at": 0.4, "step": 1.4}, {"layout": "say", "theme": "mint", "sec": 2.8}, {"layout": "cta", "theme": "indigo", "sec": 3.2}]},
+  "a04": {"image": {"layout": "bubble", "theme": "coral"}},
+  "a05": {"image": {"layout": "thread", "theme": "mint"}, "video": [{"layout": "thread", "theme": "coral", "sec": 3.2, "at": 0.1, "step": 0.7}, {"layout": "flow", "theme": "indigo", "sec": 6.2, "at": 0.5, "step": 1.5}, {"layout": "cta", "theme": "night", "sec": 3.4}]},
+  "a06": {"image": {"layout": "phone", "theme": "fog", "shot": "campaign.png", "shift": -232}},
+  "a07": {"image": {"layout": "template", "theme": "indigo"}}
+}

@@ -1,0 +1,13 @@
+{
+  "words": { "tagline": "Every conversation in good hands.", "line": "Sales, support and campaigns on WhatsApp. In one place." },
+  "bios": {
+    "instagram": { "limit": 150, "name": "Messora | Team inbox", "text": "Sales, support and campaigns on WhatsApp. In one place.\nTips for small businesses, every day.\n14 days free, no card ↓", "link": "https://messora.tech/en?utm_source=instagram&utm_medium=social&utm_campaign=bio", "category": "Software Company" },
+    "facebook": { "limit": 101, "name": "Messora", "text": "Sales, support and campaigns on WhatsApp, in one place for your whole team.", "link": "https://messora.tech/en?utm_source=facebook&utm_medium=social&utm_campaign=bio", "category": "Software Company" },
+    "linkedin": { "limit": 120, "name": "Messora", "text": "Team inbox, campaigns, AI agents and automations for business conversations on WhatsApp.", "link": "https://messora.tech/en?utm_source=linkedin&utm_medium=social&utm_campaign=bio", "category": "Software Development",
+      "about": "Messora is a workspace for teams that talk to customers on WhatsApp. Conversations come into one inbox where everyone sees who has which one. Campaigns show who will get them and Meta’s estimated fee before they start. AI agents answer what they know and hand over what they don’t.\n\nWe work only with Meta’s Cloud API, never with QR-code tools. Data is kept in the EU.\n\nHere we write about what we learn: replying well, asking for consent, and the rules behind it all." },
+    "x": { "limit": 160, "name": "Messora", "text": "Sales, support and campaigns on WhatsApp, in one place for your whole team. Short tips on selling and helping people in a chat.", "link": "https://messora.tech/en?utm_source=x&utm_medium=social&utm_campaign=bio", "category": "—" },
+    "youtube": { "limit": 1000, "name": "Messora", "text": "Short how-tos for teams that talk to customers on WhatsApp: replying faster, asking for consent, sending campaigns people want, and letting AI help without getting in the way.\n\nMessora brings sales, support and campaigns together in one place. Try it free for 14 days, no card needed.", "link": "https://messora.tech/en?utm_source=youtube&utm_medium=social&utm_campaign=bio", "category": "Science & Technology" },
+    "tiktok": { "limit": 80, "name": "Messora", "text": "Sell and help people in a chat. Short tips for small businesses.", "link": "https://messora.tech/en?utm_source=tiktok&utm_medium=social&utm_campaign=bio", "category": "Software & Apps" }
+  },
+  "highlights": { "tips": "Tips", "howto": "How-to", "product": "Messora", "sectors": "Examples", "ask": "Q&A", "app": "iPhone app" }
+}

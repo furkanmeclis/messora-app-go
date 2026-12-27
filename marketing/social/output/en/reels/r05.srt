@@ -1,0 +1,23 @@
+1
+00:00:00,100 --> 00:00:03,700
+Where is my order? Has it shipped? Any news?
+
+2
+00:00:03,900 --> 00:00:06,700
+The best answer comes before the question.
+
+3
+00:00:06,900 --> 00:00:10,200
+The order ships in WooCommerce. Messora sends the message.
+
+4
+00:00:10,400 --> 00:00:13,700
+And a reply lands in your team’s inbox.
+
+5
+00:00:13,900 --> 00:00:20,700
+Olivia knows before she asks. And when she does write, Emma answers.
+
+6
+00:00:20,900 --> 00:00:23,900
+Fewer questions. Better ones.

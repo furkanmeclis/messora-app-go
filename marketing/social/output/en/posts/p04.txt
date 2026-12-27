@@ -1,0 +1,17 @@
+A reminder that can’t be answered is only half a reminder.
+
+For clinics, salons, garages and anyone who works by appointment:
+
+Hello {{1}}, this is a reminder of your appointment on {{2}} at {{3}}. Can you make it?
+[ I’ll be there ] [ Change the time ]
+
+Two buttons, and you know by the evening which slots are free again.
+
+Run a clinic? Keep the treatment out of the text. Date, time and place are enough.
+
+Send this to someone who still calls through tomorrow’s list by hand.
+
+#salonowner #clinicmanagement #smallbusiness #appointments
+
+---------- ALT TEXT ----------
+A WhatsApp template card for an appointment reminder with two buttons: I’ll be there, and Change the time.

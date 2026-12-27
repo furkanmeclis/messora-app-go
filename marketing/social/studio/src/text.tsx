@@ -14,15 +14,18 @@ export const textWidth = (text: string, size: number, weight = 400, family: stri
 const TRACKING = -0.032;
 const headWidth = (text: string) => textWidth(text, 100, 800, font.head, TRACKING) / 100;
 
-/** Splits words over `count` lines so that the longest line is as short as possible. */
+/** Every way to put the words on `count` lines. */
+const splits = (words: string[], count: number): string[][] =>
+  count === 1 ? [[words.join(" ")]] : Array.from({ length: words.length - count + 1 }, (_, i) => splits(words.slice(i + 1), count - 1).map((rest) => [words.slice(0, i + 1).join(" "), ...rest])).flat();
+
+/** The one whose longest line is short and whose lines are alike: no word stands alone if it can be helped. */
 const balance = (words: string[], count: number): string[] => {
-  if (count === 1) return [words.join(" ")];
   let best: string[] = [];
-  let bestWidth = Infinity;
-  for (let i = 1; i <= words.length - count + 1; i++) {
-    const lines = [words.slice(0, i).join(" "), ...balance(words.slice(i), count - 1)];
-    const width = Math.max(...lines.map(headWidth));
-    if (width < bestWidth) { best = lines; bestWidth = width; }
+  let least = Infinity;
+  for (const lines of splits(words, count)) {
+    const widths = lines.map(headWidth);
+    const cost = Math.max(...widths) * 1.3 - Math.min(...widths) * 0.3;
+    if (cost < least) { best = lines; least = cost; }
   }
   return best;
 };

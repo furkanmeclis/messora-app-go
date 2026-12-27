@@ -1,0 +1,15 @@
+“Where is my order?” is a question about silence.
+
+Write first, and most people never ask:
+• order received
+• shipped, with the tracking number
+• delivered
+
+With the WooCommerce extension, Messora sends these from your shop once you’ve checked the texts and switched them on. Replies land in the team inbox, so a person can take over.
+
+Running a shop? Which message do you still send by hand?
+
+#ecommercetips #woocommerce #onlineshop #smallbusiness
+
+---------- ALT TEXT ----------
+Three customers ask about their order; an automatic shipping message answers before they ask.

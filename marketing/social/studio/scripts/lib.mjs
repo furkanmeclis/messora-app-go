@@ -45,3 +45,21 @@ export const pool = async (jobs, n = Math.max(1, cpus().length - 1)) => {
   }));
   if (failed.length) { console.error(`${failed.length} failed: ${failed.join(", ")}`); process.exitCode = 1; }
 };
+
+const stamp = (s) => new Date(Math.round(s * 1000)).toISOString().slice(11, 23).replace(".", ",");
+/** Closed captions of the narration: one or two cues for each scene. */
+export const srt = (says, seconds) => {
+  let t = 0, n = 0, out = "";
+  says.forEach((say, i) => {
+    const length = seconds[i];
+    const words = say.split(" ");
+    const cues = Math.max(1, Math.ceil(say.length / 74));
+    const per = Math.ceil(words.length / cues);
+    for (let k = 0; k < cues; k++) {
+      const part = words.slice(k * per, (k + 1) * per).join(" ");
+      if (part) out += `${++n}\n${stamp(t + (length * k) / cues + 0.1)} --> ${stamp(t + (length * (k + 1)) / cues - 0.1)}\n${part}\n\n`;
+    }
+    t += length;
+  });
+  return out;
+};

@@ -1,0 +1,19 @@
+We build software for the WhatsApp API, and we still think many businesses don’t need it.
+
+If one person answers a few dozen messages a day, the free WhatsApp Business app is enough. Stay there.
+
+It’s time to look at the API when three people share one phone, messages get missed on busy days, or orders and appointments should send their own updates.
+
+One thing to know before you move: a number works in one place only. Once it’s connected to the API through Messora, it leaves the app on your phone and the chats there are erased. Export them first, or start with a second number.
+
+How many people answer your messages today?
+
+#smallbusiness #whatsappbusiness #businesstips #entrepreneur
+
+---------- ALT TEXT ----------
+1. Large white bubble on indigo: Do you need the WhatsApp API? Maybe not.
+2. Stay with the app if one person answers, there are a few dozen messages a day, few campaigns and nothing to connect.
+3. Think about the API when several people share a phone, messages get missed, you want campaigns or automatic updates.
+4. Table comparing app and API: who answers, writing first, cost and setup.
+5. Warning slide: a number works in one place only; export your chats first.
+6. Closing question: how many people answer your messages?

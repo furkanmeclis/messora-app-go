@@ -1,0 +1,469 @@
+{
+ "a01": {
+  "topic": "Tek gelen kutusu: kim cevap veriyor?",
+  "image": {
+   "title": "Üç kişi cevap yazıyor. Hangisi kiminle?",
+   "body": "Her konuşmanın yanında sahibinin adı yazar.",
+   "inbox": {
+    "title": "Konuşmalar",
+    "empty": "Boşta",
+    "rows": [
+     {
+      "n": "Ayşe Yılmaz",
+      "t": "Siparişim ne zaman gelir?",
+      "o": "Elif"
+     },
+     {
+      "n": "Mert Kaya",
+      "t": "Pazar açık mısınız?",
+      "o": "AI",
+      "ai": true
+     },
+     {
+      "n": "Deniz Ö.",
+      "t": "Randevumu değiştirebilir miyim?",
+      "o": "Can"
+     },
+     {
+      "n": "Selin Aydın",
+      "t": "Mavisi var mı?",
+      "o": "Elif"
+     }
+    ]
+   }
+  },
+  "slides": [
+   {
+    "title": "Pazartesi, 09.12",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Siparişim ne zaman gelir?"
+     },
+     {
+      "from": "in",
+      "text": "Pazar açık mısınız?"
+     },
+     {
+      "from": "in",
+      "text": "Randevumu değiştirebilir miyim?"
+     },
+     {
+      "from": "in",
+      "text": "Kimse yok mu?"
+     }
+    ],
+    "say": "Pazartesi, dokuzu on iki geçiyor. Herkes aynı anda yazıyor."
+   },
+   {
+    "title": "Tek telefon. Üç kişi.",
+    "body": "Kim, kime cevap verdi?",
+    "say": "Tek telefon, üç kişi. Kim, kime cevap verdi?"
+   },
+   {
+    "title": "Her konuşmanın bir sahibi olsun",
+    "inbox": {
+     "title": "Konuşmalar",
+     "empty": "Boşta",
+     "rows": [
+      {
+       "n": "Ayşe Yılmaz",
+       "t": "Siparişim ne zaman gelir?",
+       "o": "Elif"
+      },
+      {
+       "n": "Mert Kaya",
+       "t": "Pazar açık mısınız?",
+       "o": "AI",
+       "ai": true
+      },
+      {
+       "n": "Deniz Ö.",
+       "t": "Randevumu değiştirebilir miyim?",
+       "o": "Can"
+      },
+      {
+       "n": "Selin Aydın",
+       "t": "Mavisi var mı?",
+       "o": "Elif"
+      }
+     ]
+    },
+    "say": "Messora’da her konuşmanın bir sahibi var. Elif, Can ya da yapay zeka."
+   },
+   {
+    "title": "Ekibinizle 14 gün deneyin.",
+    "body": "Kart bilgisi gerekmez.",
+    "url": "messora.tech",
+    "say": "Messora’yı ekibinizle on dört gün ücretsiz deneyin."
+   }
+  ],
+  "primary": [
+   "Üç kişi aynı telefondan mı cevap veriyor? Messora’da her konuşmanın sahibi belli, notlar ekipte kalır. 14 gün ücretsiz.",
+   "Aynı müşteriye iki farklı cevap gitmesin. WhatsApp yazışmalarınızı ekipçe tek gelen kutusundan yönetin.",
+   "“Buna kim bakıyordu?” sorusunu ekipten kaldırın. Konuşmayı ilk cevaplayan üstlenir, herkes görür."
+  ],
+  "headlines": [
+   "Her konuşmanın bir sahibi var",
+   "Ekipçe tek gelen kutusu",
+   "Kim cevaplıyor, hep belli"
+  ],
+  "descriptions": [
+   "14 gün ücretsiz, kart yok",
+   "Tüm ekibiniz için"
+  ],
+  "cta": "Kaydol",
+  "audience": "WhatsApp’tan 2–20 kişiyle cevap veren mağaza, servis, klinik ve ajanslar",
+  "test": "Görsel (adlı liste) ile video (09.12 sahnesi); ardından soru ile vaat başlığı",
+  "page": "/features/team-inbox"
+ },
+ "a02": {
+  "topic": "Göndermeden önce görün",
+  "image": {
+   "title": "Başlatmadan önce kime gideceğini görün.",
+   "card": {
+    "title": "Bahar koleksiyonu",
+    "chip": "Taslak",
+    "button": "Kampanyayı başlat"
+   },
+   "rows": [
+    {
+     "t": "Seçilen",
+     "v": "1.240"
+    },
+    {
+     "t": "İzin kaydı yok",
+     "v": "−87",
+     "ok": false
+    },
+    {
+     "t": "DUR demiş",
+     "v": "−31",
+     "ok": false
+    },
+    {
+     "t": "Mesajı alacak",
+     "v": "1.122"
+    }
+   ]
+  },
+  "slides": [
+   {
+    "title": "Kime gideceğini bilmeden gönderir miydiniz?",
+    "say": "Kime gideceğini bilmeden, gönder tuşuna basar mıydınız?"
+   },
+   {
+    "title": "Önce bakın",
+    "card": {
+     "title": "Bahar koleksiyonu",
+     "chip": "Taslak",
+     "button": "Kampanyayı başlat"
+    },
+    "rows": [
+     {
+      "t": "Seçilen",
+      "v": "1.240"
+     },
+     {
+      "t": "İzin kaydı yok",
+      "v": "−87",
+      "ok": false
+     },
+     {
+      "t": "DUR demiş",
+      "v": "−31",
+      "ok": false
+     },
+     {
+      "t": "Mesajı alacak",
+      "v": "1.122"
+     }
+    ],
+    "say": "Seçilenler. İzin kaydı olmayanlar. DUR diyenler. Ve mesajı gerçekten alacak kişiler."
+   },
+   {
+    "title": "Önce görün, sonra gönderin.",
+    "body": "Kampanyayı istediğiniz an duraklatın.",
+    "url": "messora.tech",
+    "say": "Messora ile önce görün, sonra gönderin."
+   }
+  ],
+  "primary": [
+   "Kampanya başlamadan önce kime gideceğini, kime neden gitmeyeceğini ve tahmini Meta ücretini görün. 14 gün ücretsiz deneyin.",
+   "1.240 kişi seçtiniz. Kaçının izni var, kaçı DUR demiş? Messora bunu gönderimden önce söyler.",
+   "WhatsApp kampanyanızda sürpriz olmasın: alıcılar, tahmini ücret ve bitiş zamanı baştan önünüzde."
+  ],
+  "headlines": [
+   "Önce görün, sonra gönderin",
+   "WhatsApp kampanyası, sürprizsiz",
+   "Kime gidecek? Baştan bilin"
+  ],
+  "descriptions": [
+   "Tahmini ücret baştan belli",
+   "14 gün ücretsiz, kart yok"
+  ],
+  "cta": "Daha fazla bilgi al",
+  "audience": "Müşteri listesi olan e-ticaret ve perakende işletmeleri; pazarlama sorumluları",
+  "test": "“Kime gider” açısı ile “ücret baştan belli” açısı; aynı görsel, farklı metin",
+  "page": "/lp/whatsapp-bulk-messaging"
+ },
+ "a03": {
+  "topic": "Emin değilse devreden yapay zeka",
+  "image": {
+   "title": "Bilirse cevaplar.\nBilmezse size devreder.",
+   "msgs": [
+    {
+     "from": "in",
+     "text": "Hediye paketi yapıyor musunuz?"
+    },
+    {
+     "from": "ai",
+     "label": "AI",
+     "text": "Evet, ücretsiz. Sipariş notuna yazmanız yeterli."
+    },
+    {
+     "from": "in",
+     "text": "30 adet alsam fiyat ne olur?"
+    },
+    {
+     "from": "sys",
+     "text": "AI emin değil: Elif’e devredildi"
+    }
+   ]
+  },
+  "slides": [
+   {
+    "title": "Saat 23.40. Soru geldi.",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Hediye paketi yapıyor musunuz?"
+     },
+     {
+      "from": "in",
+      "text": "Yarın sabaha yetişir mi?"
+     }
+    ],
+    "say": "Saat on bir kırk. Dükkân kapalı, sorular gelmeye devam ediyor."
+   },
+   {
+    "title": "Bilirse cevaplar, bilmezse devreder",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Hediye paketi yapıyor musunuz?"
+     },
+     {
+      "from": "ai",
+      "label": "AI",
+      "text": "Evet, ücretsiz. Sipariş notuna yazmanız yeterli."
+     },
+     {
+      "from": "in",
+      "text": "30 adet alsam fiyat ne olur?"
+     },
+     {
+      "from": "sys",
+      "text": "AI emin değil: Elif’e devredildi"
+     }
+    ],
+    "say": "Messora’nın yapay zekası bildiğini cevaplar. Emin değilse konuşmayı ekibinize devreder."
+   },
+   {
+    "title": "İnsan isteyen, insana ulaşır.",
+    "say": "İnsanla konuşmak isteyen, insana ulaşır."
+   },
+   {
+    "title": "Kendi sorularınızla deneyin.",
+    "body": "14 gün ücretsiz. Kart bilgisi gerekmez.",
+    "url": "messora.tech",
+    "say": "Kendi sorularınızla, on dört gün ücretsiz deneyin."
+   }
+  ],
+  "primary": [
+   "Gece gelen soruya yapay zeka cevap versin, emin değilse sabah size bıraksın. Messora’yı 14 gün ücretsiz deneyin.",
+   "Müşteriyi “1’e basın, 2’ye basın” döngüsüne sokmayan yapay zeka. İnsan isteyen, insana ulaşır.",
+   "Aynı on soruyu her gün siz cevaplamayın. Sitenizi ve dosyalarınızı verin, gerisini Messora yanıtlasın, zor olanı size sorsun."
+  ],
+  "headlines": [
+   "Emin değilse size devreder",
+   "Mesai dışında da cevap verin",
+   "Haddini bilen yapay zeka"
+  ],
+  "descriptions": [
+   "İnsana devir hep açık",
+   "14 gün ücretsiz, kart yok"
+  ],
+  "cta": "Kaydol",
+  "audience": "Mesai dışında çok soru alan mağaza, konaklama, eğitim ve hizmet işletmeleri",
+  "test": "“Gece cevap verir” ile “emin değilse devreder” açısı; video ile görsel",
+  "page": "/lp/whatsapp-chatbot"
+ },
+ "a04": {
+  "topic": "Karekod değil, Cloud API",
+  "image": {
+   "title": "Numaranızı\nkarekoda\nemanet etmeyin.",
+   "body": "Messora, WhatsApp’a Meta’nın Cloud API’siyle bağlanır."
+  },
+  "primary": [
+   "WhatsApp Web’i taklit eden araçlar numaranızı riske atar. Messora yalnızca Meta’nın Cloud API’siyle çalışır.",
+   "Karekod okutup toplu mesaj atan araçlar ucuz görünür. Numaranız kapanana kadar. Doğru yolu tek sayfada anlattık.",
+   "Numaranız işinizin telefon defteri. Onu kurallara uygun bir altyapıyla kullanın."
+  ],
+  "headlines": [
+   "Karekod değil, Cloud API",
+   "Numaranızı riske atmayın",
+   "WhatsApp API nedir, kime göre?"
+  ],
+  "descriptions": [
+   "Yalnızca Cloud API ile",
+   "Tek sayfada anlatım"
+  ],
+  "cta": "Daha fazla bilgi al",
+  "audience": "Karekodlu toplu mesaj aracı kullanan ya da araştıran işletmeler",
+  "test": "Uyaran başlık (“riske atmayın”) ile öğreten başlık (“nedir, kime göre?”)",
+  "page": "/lp/whatsapp-business-api"
+ },
+ "a05": {
+  "topic": "E-ticaret: “Siparişim nerede?”",
+  "image": {
+   "title": "“Siparişim nerede?” sorulmadan cevaplansın.",
+   "msgs": [
+    {
+     "from": "out",
+     "text": "Merhaba Ayşe Hanım, 10482 numaralı siparişiniz kargoya verildi."
+    },
+    {
+     "from": "in",
+     "text": "Süper, komşuya bırakabilir misiniz?"
+    },
+    {
+     "from": "out",
+     "label": "Elif",
+     "text": "Tabii, kargoya ilettim."
+    }
+   ]
+  },
+  "slides": [
+   {
+    "title": "“Siparişim nerede?”",
+    "msgs": [
+     {
+      "from": "in",
+      "text": "Kargoya verildi mi?"
+     },
+     {
+      "from": "in",
+      "text": "Pazartesi sipariş vermiştim…"
+     },
+     {
+      "from": "in",
+      "text": "Haber var mı?"
+     }
+    ],
+    "say": "Siparişim nerede? Kargoya verildi mi? Haber var mı?"
+   },
+   {
+    "title": "Sormadan haber verin",
+    "nodes": [
+     {
+      "icon": "trigger",
+      "k": "WooCommerce",
+      "t": "Sipariş kargoya verildi"
+     },
+     {
+      "icon": "message",
+      "k": "Şablon",
+      "t": "“Siparişiniz yolda”"
+     },
+     {
+      "icon": "person",
+      "k": "Yanıt",
+      "t": "Ekibin gelen kutusuna düşer"
+     }
+    ],
+    "say": "Sipariş kargoya verilince mesaj kendiliğinden gider. Yanıt gelirse ekibinizin gelen kutusuna düşer."
+   },
+   {
+    "title": "Daha az soru, daha çok satış zamanı.",
+    "body": "WooCommerce eklentisiyle.",
+    "url": "messora.tech",
+    "say": "Messora’yı WooCommerce mağazanızla deneyin."
+   }
+  ],
+  "primary": [
+   "Sipariş alındı, kargoda, teslim edildi. WooCommerce mağazanız haber versin, siz “siparişim nerede?” diye aranmayın.",
+   "Müşteriniz sormadan öğrensin. Messora, WooCommerce siparişlerinin durumunu WhatsApp’tan bildirir.",
+   "Kargo sorularına ayırdığınız zamanı satışa ayırın. Metinleri siz onaylar, siz açarsınız."
+  ],
+  "headlines": [
+   "Sipariş haberi kendiliğinden",
+   "WooCommerce sipariş bildirimleri",
+   "Sormadan haber verin"
+  ],
+  "descriptions": [
+   "WooCommerce eklentisi",
+   "14 gün ücretsiz, kart yok"
+  ],
+  "cta": "Daha fazla bilgi al",
+  "audience": "WooCommerce ile satış yapan küçük ve orta ölçekli mağazalar",
+  "test": "“Siparişim nerede?” alıntısı ile “kendiliğinden” vaadi; video ile görsel",
+  "page": "/solutions/ecommerce"
+ },
+ "a06": {
+  "topic": "İzin ve İYS",
+  "image": {
+   "title": "İzni olana gider.\nDUR diyene\nbir daha gitmez.",
+   "body": "İYS kontrolü ücretsiz eklentiyle."
+  },
+  "primary": [
+   "Pazarlama mesajı izinli kişiye gider, DUR diyene bir daha gitmez. İYS kontrolü için ücretsiz eklenti de var.",
+   "“Bu numaranın izni var mıydı?” Messora kampanyadan önce tek tek ayırır, kimin neden dışarıda kaldığını gösterir.",
+   "İzinler bir tabloda, DUR diyenler başka bir yerde mi? Hepsini müşterinin kartında toplayın."
+  ],
+  "headlines": [
+   "DUR diyene bir daha gitmez",
+   "İzinler kişinin kartında",
+   "İYS kontrolü, ücretsiz eklenti"
+  ],
+  "descriptions": [
+   "Karar göndermeden önce",
+   "14 gün ücretsiz, kart yok"
+  ],
+  "cta": "Daha fazla bilgi al",
+  "audience": "Ticari ileti gönderen, İYS yükümlülüğü olan mağaza ve markalar",
+  "test": "“DUR” açısı ile “İYS” açısı; aynı görsel",
+  "page": "/features/campaigns"
+ },
+ "a07": {
+  "topic": "Randevu hatırlatması",
+  "image": {
+   "title": "Yarınki randevuyu telefonla tek tek hatırlatmayın.",
+   "template": {
+    "text": "Merhaba {{1}}, {{2}} günü saat {{3}} randevunuzu hatırlatırız. Gelebilecek misiniz?",
+    "buttons": [
+     "Geleceğim",
+     "Saati değiştirelim"
+    ]
+   }
+  },
+  "primary": [
+   "Randevu listesini her akşam tek tek aramayın. Hatırlatma WhatsApp’tan gitsin, müşteriniz tek dokunuşla cevaplasın.",
+   "Gelmeyecek olanı akşamdan öğrenin, boşalan saati başkasına verin. Hatırlatma ve yanıt aynı yerde.",
+   "Servis, salon ya da atölye: Randevu hatırlatması kendiliğinden gitsin, değişiklik isteyen size yazsın."
+  ],
+  "headlines": [
+   "Randevuyu mesaj hatırlatsın",
+   "Boş kalan saat azalsın",
+   "Hatırlatmaya cevap da gelsin"
+  ],
+  "descriptions": [
+   "Yanıtlar tek gelen kutusunda",
+   "14 gün ücretsiz, kart yok"
+  ],
+  "cta": "Kaydol",
+  "audience": "Servis, güzellik salonu, danışmanlık ve atölye gibi randevuyla çalışan işletmeler",
+  "test": "“Aramayın” ile “boşalan saat” açısı; düğmeli görsel sabit",
+  "page": "/solutions/service-businesses"
+ }
+}

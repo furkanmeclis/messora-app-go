@@ -1,0 +1,27 @@
+1
+00:00:00,100 --> 00:00:04,100
+Monday, nine twelve. Everyone writes at once.
+
+2
+00:00:04,300 --> 00:00:07,100
+One phone, three colleagues. Who’s answering whom?
+
+3
+00:00:07,300 --> 00:00:09,850
+In Messora, every conversation has a name next
+
+4
+00:00:10,050 --> 00:00:12,600
+to it. Emma, Jack, or the AI.
+
+5
+00:00:12,800 --> 00:00:15,350
+Everyone sees who has it, what a colleague
+
+6
+00:00:15,550 --> 00:00:18,100
+noted, and how long is left to reply.
+
+7
+00:00:18,300 --> 00:00:21,600
+Messora. Every conversation in good hands.

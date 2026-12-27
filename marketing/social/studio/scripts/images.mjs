@@ -33,6 +33,6 @@ for (const lang of o.list("lang") ?? languages()) {
 const { serveUrl, browser, composition } = await start();
 await pool(jobs.map((j) => ({ name: j.name, run: async () => {
   mkdirSync(dirname(j.file), { recursive: true });
-  await renderStill({ serveUrl, composition: await composition(j.comp, j.props), inputProps: j.props, output: j.file, imageFormat: j.file.endsWith("png") ? "png" : "jpeg", jpegQuality: 90, puppeteerInstance: browser, browserExecutable, overwrite: true });
+  await renderStill({ serveUrl, composition: await composition(j.comp, j.props), inputProps: j.props, output: j.file, imageFormat: j.file.endsWith("png") ? "png" : "jpeg", ...(j.file.endsWith("png") ? {} : { jpegQuality: 90 }), puppeteerInstance: browser, browserExecutable, overwrite: true });
 } })));
 await browser.close({ silent: true });

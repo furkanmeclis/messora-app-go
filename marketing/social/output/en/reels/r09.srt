@@ -1,0 +1,23 @@
+1
+00:00:00,100 --> 00:00:03,500
+This is Messora. The real one.
+
+2
+00:00:03,700 --> 00:00:08,100
+A conversation, with notes only your team can see.
+
+3
+00:00:08,300 --> 00:00:12,700
+A campaign, checked before it’s sent.
+
+4
+00:00:12,900 --> 00:00:17,300
+An automation you can read like a list.
+
+5
+00:00:17,500 --> 00:00:21,500
+And a contact, with their consent right there.
+
+6
+00:00:21,700 --> 00:00:24,900
+Try it for fourteen days. No card needed.

@@ -1,0 +1,6 @@
+{
+  "voice": "Warm, calm adult voice, 30 to 45 years old, neutral international English. Sounds like a colleague who explains something over coffee, not like a commercial.",
+  "pace": "About 150 words a minute. Short pause after every full stop. No rising tone at the end of statements.",
+  "say": { "Messora": "meh-SOH-rah (stress on the second syllable, /meˈsoːra/)", "WhatsApp": "WOTS-app", "API": "A-P-I, letter by letter", "WooCommerce": "WOO-commerce", "Emma": "EM-uh", "Olivia": "oh-LIV-ee-uh" },
+  "settings": "ElevenLabs: Multilingual v2, stability 50, similarity 75, style 10, speaker boost on, speed 1.0. Export one MP3 (44.1 kHz, 128 kbps or better) per scene."
+}

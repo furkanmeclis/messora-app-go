@@ -1,0 +1,19 @@
+“Why can’t I reply to this customer?” is nearly always the 24-hour rule.
+
+When a customer writes to a business on the WhatsApp API, you have 24 hours to answer in your own words. Each new message from them starts the time again. Yours don’t.
+
+After that, only a template Meta has approved gets through. If the customer replies to it, a new window opens.
+
+The WhatsApp Business app on your phone has no such rule. It applies to the API only.
+
+Save this one. You’ll want it on a Friday at 17:55.
+
+#smallbusiness #customerservice #whatsappbusiness #businesstips
+
+---------- ALT TEXT ----------
+1. Dark blue slide with a large message bubble that says: “Why can’t I reply to this customer?”
+2. A full clock face: every customer message opens a 24-hour window to reply freely.
+3. A short chat showing that only the customer’s message restarts the time.
+4. A template message card: after 24 hours you can only send approved templates.
+5. Three habits: answer the shortest window first, ask for everything at once, keep two templates approved.
+6. Closing slide: save this for Friday evening.

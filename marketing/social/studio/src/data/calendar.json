@@ -1,0 +1,205 @@
+[
+ {
+  "day": 1,
+  "feed": "r01",
+  "story": "s01",
+  "goal": "Tanıtım: ne yaptığımızı 20 saniyede göstermek",
+  "time": "18:00"
+ },
+ {
+  "day": 2,
+  "feed": "p01",
+  "story": "s02",
+  "goal": "Kaydettirmek: en çok sorulan kural",
+  "time": "12:30"
+ },
+ {
+  "day": 3,
+  "feed": "r02",
+  "story": "s03",
+  "goal": "Paylaştırmak: herkesin yaşadığı sahne",
+  "time": "18:00"
+ },
+ {
+  "day": 4,
+  "feed": "p02",
+  "story": "s04",
+  "goal": "Kaydettirmek: kopyalanacak hazır metin",
+  "time": "17:00"
+ },
+ {
+  "day": 5,
+  "story": "s05",
+  "goal": "Etkileşim: anket ile küçük bir alışkanlık",
+  "time": "12:00"
+ },
+ {
+  "day": 6,
+  "feed": "p03",
+  "story": "s06",
+  "goal": "Yorum ve kaydırma: test",
+  "time": "12:30"
+ },
+ {
+  "day": 7,
+  "feed": "r03",
+  "story": "s07",
+  "goal": "Öğretmek: ilk otomasyon",
+  "time": "18:00"
+ },
+ {
+  "day": 8,
+  "feed": "p04",
+  "story": "s08",
+  "goal": "Sektör: randevulu işletmelere ulaşmak",
+  "time": "12:30"
+ },
+ {
+  "day": 9,
+  "story": "s09",
+  "goal": "Etkileşim: tek mesajda sormak",
+  "time": "12:00"
+ },
+ {
+  "day": 10,
+  "feed": "r04",
+  "story": "s10",
+  "goal": "Öğretmek: 250 kişi sınırı",
+  "time": "18:00"
+ },
+ {
+  "day": 11,
+  "feed": "p05",
+  "story": "s11",
+  "goal": "Güven: uygulama yeter mi, dürüst cevap",
+  "time": "12:30"
+ },
+ {
+  "day": 12,
+  "feed": "p06",
+  "story": "s12",
+  "goal": "Ürün: devreden yapay zeka",
+  "time": "12:30"
+ },
+ {
+  "day": 13,
+  "feed": "r05",
+  "story": "s13",
+  "goal": "Sektör: internet mağazaları",
+  "time": "18:00"
+ },
+ {
+  "day": 14,
+  "story": "s14",
+  "goal": "Etkileşim: kısa yazmak",
+  "time": "12:00"
+ },
+ {
+  "day": 15,
+  "feed": "p07",
+  "story": "s15",
+  "goal": "Ürünün hikâyesi: neyi neden yapmıyoruz",
+  "time": "12:30"
+ },
+ {
+  "day": 16,
+  "feed": "r06",
+  "story": "s16",
+  "goal": "Ürün: göndermeden önce görmek",
+  "time": "18:00"
+ },
+ {
+  "day": 17,
+  "feed": "p08",
+  "story": "s17",
+  "goal": "Paylaştırmak: ters köşe bir ipucu",
+  "time": "12:30"
+ },
+ {
+  "day": 18,
+  "story": "s18",
+  "goal": "Etkileşim: hızlı yanıtlar",
+  "time": "12:00"
+ },
+ {
+  "day": 19,
+  "feed": "p09",
+  "story": "s19",
+  "goal": "Kaydettirmek: reddedilen şablonu düzeltmek",
+  "time": "12:30"
+ },
+ {
+  "day": 20,
+  "feed": "r07",
+  "story": "s20",
+  "goal": "Öğretmek: yapay zekaya bilgi vermek",
+  "time": "18:00"
+ },
+ {
+  "day": 21,
+  "feed": "p10",
+  "story": "s21",
+  "goal": "Sektör: emlak",
+  "time": "12:30"
+ },
+ {
+  "day": 22,
+  "story": "s22",
+  "goal": "Etkileşim: cuma kontrolü",
+  "time": "16:30"
+ },
+ {
+  "day": 23,
+  "feed": "p11",
+  "story": "s23",
+  "goal": "Güven: doğru izin istemek",
+  "time": "12:30"
+ },
+ {
+  "day": 24,
+  "feed": "r08",
+  "story": "s24",
+  "goal": "Paylaştırmak: üç tanıdık hata",
+  "time": "18:00"
+ },
+ {
+  "day": 25,
+  "feed": "p12",
+  "story": "s25",
+  "goal": "Ürün: iPhone ve iPad uygulaması",
+  "time": "12:30"
+ },
+ {
+  "day": 26,
+  "story": "s26",
+  "goal": "Etkileşim: iyi özür",
+  "time": "12:00"
+ },
+ {
+  "day": 27,
+  "feed": "p13",
+  "story": "s27",
+  "goal": "Sektör: servis ve atölye",
+  "time": "12:30"
+ },
+ {
+  "day": 28,
+  "feed": "r09",
+  "story": "s28",
+  "goal": "Ürün: gerçek ekranlarla tur",
+  "time": "18:00"
+ },
+ {
+  "day": 29,
+  "story": "s29",
+  "goal": "Etkileşim: yarınki listeye hazırlık",
+  "time": "12:00"
+ },
+ {
+  "day": 30,
+  "feed": "p14",
+  "story": "s30",
+  "goal": "Kaydettirmek ve ayı kapatmak: kontrol listesi",
+  "time": "12:30"
+ }
+]

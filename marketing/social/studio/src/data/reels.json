@@ -23,7 +23,7 @@
   "r04": [
     { "layout": "dots", "theme": "night", "sec": 4, "lit": 48, "at": 0.5 },
     { "layout": "say", "theme": "coral", "sec": 2.6 },
-    { "layout": "rows", "theme": "fog", "sec": 6.5, "at": 0.6, "step": 0.8 },
+    { "layout": "rows", "theme": "fog", "marks": "none", "sec": 6.5, "at": 0.6, "step": 0.8 },
     { "layout": "rows", "theme": "indigo", "sec": 7, "marks": "check", "at": 0.6, "step": 1.6 },
     { "layout": "cta", "theme": "night", "sec": 3.2 }
   ],
@@ -58,7 +58,7 @@
   "r09": [
     { "layout": "phone", "theme": "indigo", "sec": 3.6, "shot": "inbox.png" },
     { "layout": "phone", "theme": "fog", "sec": 4.6, "shot": "chat.png" },
-    { "layout": "phone", "theme": "coral", "sec": 4.6, "shot": "campaign.png" },
+    { "layout": "phone", "theme": "coral", "sec": 4.6, "shot": "campaign.png", "shift": -232 },
     { "layout": "phone", "theme": "night", "sec": 4.6, "shot": "automation.png" },
     { "layout": "phone", "theme": "mint", "sec": 4.2, "shot": "contact.png" },
     { "layout": "cta", "theme": "night", "sec": 3.4 }

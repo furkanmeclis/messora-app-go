@@ -1,0 +1,6 @@
+{
+  "voice": "Sıcak ve sakin bir yetişkin sesi, 30–45 yaş, İstanbul Türkçesi. Reklam sunucusu gibi değil, işini bilen bir arkadaş gibi konuşur.",
+  "pace": "Dakikada yaklaşık 125 kelime. Her noktadan sonra kısa bir durak. Düz cümlelerin sonunda ses yükselmez.",
+  "say": { "Messora": "me-SO-ra (vurgu ikinci hecede)", "WhatsApp": "vatsap", "API": "a-pe-i", "WooCommerce": "vu-komörs", "Meta": "me-ta", "DUR": "tek hece, vurgulu: dur", "Elif": "e-LİF" },
+  "settings": "ElevenLabs: Multilingual v2, stability 50, similarity 75, style 10, speaker boost açık, hız 1.0. Her sahne için ayrı MP3 (44,1 kHz, en az 128 kbps)."
+}
