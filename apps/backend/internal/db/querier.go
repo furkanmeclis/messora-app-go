@@ -136,6 +136,8 @@ type Querier interface {
 	// Account events of the campaign's account in a period: quality and
 	// template changes, restrictions (the spam and quality section).
 	CampaignAccountEvents(ctx context.Context, arg CampaignAccountEventsParams) ([]WhatsappAccountEvent, error)
+	// The first and the last event of the campaign's recipients (events 0: none).
+	CampaignActivity(ctx context.Context, campaignID uuid.UUID) (CampaignActivityRow, error)
 	// Recipients of a campaign by why they were not reached (unique contacts;
 	// class NULL = reached).
 	CampaignClassCounts(ctx context.Context, campaignID uuid.UUID) ([]CampaignClassCountsRow, error)
@@ -175,6 +177,11 @@ type Querier interface {
 	CampaignRecipientStats(ctx context.Context, campaignID uuid.UUID) ([]CampaignRecipientStatsRow, error)
 	// Whether a message of the campaign is on its way to Meta right now.
 	CampaignSending(ctx context.Context, campaignID *uuid.UUID) (bool, error)
+	// The recipients' events sorted into the buckets between the ascending
+	// bounds, in one pass over the rows: bucket 0 is before the first bound,
+	// bucket cardinality(bounds) from the last one on. As the a_* counters:
+	// failed are the people whose message failed for good.
+	CampaignSeries(ctx context.Context, arg CampaignSeriesParams) ([]CampaignSeriesRow, error)
 	// The campaign's template on its sender's account (category, status,
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)

@@ -36,6 +36,8 @@ import {
     StateView,
 } from '@/ui/kit';
 
+import { defaultActivity, type ActivityQuery } from './activity';
+import { ActivityPanel } from './activity-panel';
 import {
     useCampaignAnalytics,
     useCampaignBreakdown,
@@ -95,8 +97,14 @@ export function CampaignAnalytics({
 }) {
     const { t, intl } = useI18n();
     const tz = useTimeZone();
-    const q = useCampaignAnalytics(id, c?.status);
-    const a = q.data;
+    const [picked, setPicked] = useState<ActivityQuery | null>(null);
+    const query = picked ?? defaultActivity(c);
+    const q = useCampaignAnalytics(id, c?.status, query);
+    // Another period or interval keeps the numbers on the screen while it
+    // is read, and when it cannot be.
+    const [last, setLast] = useState(q.data);
+    if (q.data && q.data !== last) setLast(q.data);
+    const a = q.data ?? last;
     const r = a && resultsFrom(a);
     const waiting = c && (c.status === 'scheduled' || c.status === 'draft');
     return (
@@ -143,7 +151,22 @@ export function CampaignAnalytics({
                             failed: count(r.failed, intl),
                         })}
                     </Line>
-                    <Time analytics={a} />
+                    {a.series ? (
+                        <ActivityPanel
+                            series={a.series}
+                            query={query}
+                            onQuery={setPicked}
+                            busy={!q.data && q.isFetching}
+                            error={
+                                !q.data && q.isError && !q.isFetching
+                                    ? errorMessage(t, q.error)
+                                    : undefined
+                            }
+                            onRetry={() => void q.refetch()}
+                        />
+                    ) : (
+                        <Time analytics={a} />
+                    )}
                     <Reactions analytics={a} />
                     <Unreached analytics={a} />
                     <Breakdown id={id} />
@@ -156,6 +179,7 @@ export function CampaignAnalytics({
     );
 }
 
+/** Hour by hour, for a server that has no `series` yet. */
 function Time({ analytics: a }: { analytics: Analytics }) {
     const { t, intl } = useI18n();
     const { spacing } = useTheme();

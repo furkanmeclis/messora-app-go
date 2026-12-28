@@ -144,6 +144,7 @@ When protection pauses a campaign, its page shows which rule tripped. Resume the
 The **Analysis center** on the campaign's page shows what Meta reported and what Messora calculated side by side. Tabs: **Overview**, **Cost**, **Spam & quality**, **Breakdowns**, **Forecast vs actual** and **Reports**.
 
 - The **Overview** tab shows where messages drop off on the way from sent to replied.
+- The chart over time on the same tab shows sent, delivered, read, replied and failed messages. You choose the period (**First hour**, **First 24 hours**, **All**, **Custom**) and the interval (1 minute to 1 day, or **Automatic**); the **Cumulative** view shows how the total grows. Click a measure to hide it, or read the same numbers with **Show as a table**. Times are in your workspace's time zone. In the mobile app the chart is on the **Analytics** screen.
 - Every figure names its source: **Meta** (delivery statuses, errors, pricing category) or **System calculation** (audience, replies, positive/negative reactions, opt-outs, forecasts).
 - A reply or opt-out is credited to the campaign that reached the contact last, within the attribution window (7 days by default).
 - Filter the recipients table by status, tag or group, tag the recipients you select, or open a follow-up campaign draft with them.

@@ -10,23 +10,30 @@ import {
     type CampaignStatus,
 } from '@/features/campaigns/model';
 
+import type { ActivityQuery } from './activity';
 import type { BreakdownDimension } from './model';
 
-/** The campaign's analysis (refreshes while it is still sending). */
+/**
+ * The campaign's analysis (refreshes while it is still sending). With
+ * `activity` the answer also has `series`: that part of the campaign over
+ * time. A server that does not know it yet leaves it out.
+ */
 export function useCampaignAnalytics(
     id: string | undefined,
     status?: CampaignStatus,
+    activity?: ActivityQuery,
 ) {
     const { api, ws } = useApi();
+    const key = campaignKeys.analytics(ws.id, id ?? '-');
     return useQuery({
-        queryKey: campaignKeys.analytics(ws.id, id ?? '-'),
+        queryKey: activity ? [...key, activity] : key,
         enabled: Boolean(id),
         refetchInterval: status && isActive(status) ? 15_000 : false,
         queryFn: async () =>
             (
                 await unwrap(
                     api.GET('/campaigns/{campaignId}/analytics', {
-                        params: { path: { campaignId: id! } },
+                        params: { path: { campaignId: id! }, query: activity },
                     }),
                 )
             ).data,

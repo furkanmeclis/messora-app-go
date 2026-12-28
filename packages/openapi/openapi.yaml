@@ -7460,10 +7460,29 @@ paths:
         totals for the number, which cover all its messages), AI cost
         attributed to the campaign, the spam and quality section (number
         quality, template status and quality, the account's quality timeline
-        and why recipients were not reached) and hourly series.
+        and why recipients were not reached) and hourly series. With `interval`
+        (or `range`) the answer also has `series`: the activity in buckets of
+        that width on the workspace's clock.
       security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
       parameters:
         - { $ref: "#/components/parameters/CampaignId" }
+        - name: interval
+          in: query
+          description: >-
+            Adds `series` with buckets of this width; auto picks one that makes
+            a readable number of them. One that would make more than 400 is
+            replaced by the next coarser one (`series.interval` says which was
+            used).
+          schema: { type: string, enum: [auto, 1m, 5m, 10m, 30m, 1h, 1d] }
+        - name: range
+          in: query
+          description: >-
+            The part of the campaign `series` covers, from its first event on;
+            all by default. custom needs `from` and `to`, at most 366 days
+            apart.
+          schema: { type: string, enum: [first_hour, first_day, all, custom] }
+        - { name: from, in: query, description: Start of range=custom., schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: "End of range=custom, exclusive.", schema: { type: string, format: date-time } }
       responses:
         "200":
           description: Analysis
@@ -29524,6 +29543,82 @@ components:
               read: { type: integer, format: int64 }
               replied: { type: integer, format: int64 }
               failed: { type: integer, format: int64 }
+        series: { $ref: "#/components/schemas/CampaignSeries" }
+
+    CampaignSeries:
+      type: object
+      description: >-
+        The campaign's activity over time, only when `interval` or `range` was
+        asked for. The buckets follow the clock of the workspace's time zone,
+        clock changes included (a day can have 23 or 25 hours). Added up over
+        range=all the points are the campaign's own figures. Without activity
+        `points` is empty and the times are null.
+      example:
+        interval: 5m
+        range: first_day
+        timezone: Europe/Istanbul
+        from: "2026-12-01T09:00:00Z"
+        to: "2026-12-01T09:15:00Z"
+        first_at: "2026-12-01T09:01:12Z"
+        last_at: "2026-12-01T09:14:40Z"
+        intervals: [{interval: 1m, points: 14}, {interval: 5m, points: 3}, {interval: 10m, points: 2}]
+        ranges: [all, custom]
+        points:
+          - {at: "2026-12-01T09:00:00Z", sent: 3100, delivered: 2800, read: 610, replied: 12, failed: 20}
+          - {at: "2026-12-01T09:05:00Z", sent: 1030, delivered: 1190, read: 840, replied: 61, failed: 15}
+          - {at: "2026-12-01T09:10:00Z", sent: 0, delivered: 20, read: 400, replied: 40, failed: 0}
+        before: {sent: 0, delivered: 0, read: 0, replied: 0, failed: 0}
+        total: {sent: 4130, delivered: 4010, read: 1850, replied: 113, failed: 35}
+      required: [interval, range, timezone, from, to, first_at, last_at, intervals, ranges, points, before, total]
+      properties:
+        interval: { type: string, enum: [1m, 5m, 10m, 30m, 1h, 1d], description: The width used. }
+        range: { type: string, enum: [first_hour, first_day, all, custom] }
+        timezone: { type: string, description: The workspace's time zone (IANA name). }
+        from: { type: [string, "null"], format: date-time, description: Start of the first bucket. }
+        to: { type: [string, "null"], format: date-time, description: End of the last bucket. }
+        first_at: { type: [string, "null"], format: date-time, description: The campaign's first event. }
+        last_at: { type: [string, "null"], format: date-time, description: The campaign's last event. }
+        intervals:
+          type: array
+          description: The widths that suit the range, the finest first, with the number of buckets each makes.
+          items:
+            type: object
+            required: [interval, points]
+            properties:
+              interval: { type: string, enum: [1m, 5m, 10m, 30m, 1h, 1d] }
+              points: { type: integer }
+        ranges:
+          type: array
+          description: The ranges that differ for this campaign.
+          items: { type: string, enum: [first_hour, first_day, all, custom] }
+        points:
+          type: array
+          description: >-
+            Every bucket in order, those without activity as zeros; each lasts
+            until the next one's `at`, the last until `to`. At most 400.
+          items:
+            type: object
+            required: [at, sent, delivered, read, replied, failed]
+            properties:
+              at: { type: string, format: date-time }
+              sent: { type: integer, format: int64 }
+              delivered: { type: integer, format: int64 }
+              read: { type: integer, format: int64 }
+              replied: { type: integer, format: int64 }
+              failed: { type: integer, format: int64 }
+        before: { $ref: "#/components/schemas/CampaignSeriesCounts" }
+        total: { $ref: "#/components/schemas/CampaignSeriesCounts" }
+
+    CampaignSeriesCounts:
+      type: object
+      description: "People per step: `before` those before the first bucket, `total` those of the whole campaign."
+      required: [sent, delivered, read, replied, failed]
+      properties:
+        sent: { type: integer, format: int64 }
+        delivered: { type: integer, format: int64 }
+        read: { type: integer, format: int64 }
+        replied: { type: integer, format: int64 }
+        failed: { type: integer, format: int64, description: People whose message failed for good. }
 
     CampaignAnalyticsResponse:
       type: object
