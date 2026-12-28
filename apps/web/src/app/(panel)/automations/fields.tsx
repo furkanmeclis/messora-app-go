@@ -115,7 +115,7 @@ function useErr(errors: StepError[]) {
 /** The form of one step in the inspector (with its retry policy). */
 export function StepFields(props: Props) {
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <StepForm {...props} />
             {isRetryable(props.step.type) && <RetryFields {...props} />}
         </div>
@@ -196,7 +196,7 @@ function StepForm(props: Props) {
         }
         case 'set_field':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <SelectField
                         id={id('field')}
                         label={t('automations.fields.field')}
@@ -227,7 +227,7 @@ function StepForm(props: Props) {
             return <HttpFields {...props} />;
         case 'send_email':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <PlaceholderText
                         id={id('to')}
                         label={t('automations.fields.to')}
@@ -345,7 +345,7 @@ function StepForm(props: Props) {
                 });
             }
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <SelectField
                         id={id('department')}
                         label={t('automations.fields.transferTo')}
@@ -398,7 +398,7 @@ function StepForm(props: Props) {
             );
         case 'add_internal_note':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <PlaceholderText
                         id={id('text')}
                         label={t('automations.fields.note')}
@@ -422,7 +422,7 @@ function StepForm(props: Props) {
             );
         case 'ai_generate_message':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <PlaceholderText
                         id={id('prompt')}
                         label={t('automations.fields.prompt')}
@@ -451,14 +451,14 @@ function StepForm(props: Props) {
             );
         case 'ai_analyze_message':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <AIWrites names={['sentiment', 'summary']} />
                     <ExtraPrompt {...props} />
                 </div>
             );
         case 'ai_detect_intent':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <KeywordsInput
                         id={id('intents')}
                         label={t('automations.fields.intents')}
@@ -498,7 +498,7 @@ function StepForm(props: Props) {
             return <ExtensionActionFields {...props} />;
         case 'ai_build_profile':
             return (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <Field data-invalid={err('attribute') ? true : undefined}>
                         <FieldLabel htmlFor={id('attribute')}>
                             {t('automations.fields.attribute')}
@@ -562,7 +562,7 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
         });
     }
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <SelectField
                 id={id('if-field')}
                 label={t('automations.fields.if')}
@@ -856,7 +856,7 @@ function HandoffFields({ step, edit, errors, options, readOnly }: Props) {
         edit((s) => ({ ...s, ...patch }), group);
     const id = (f: string) => `${step.id}-${f}`;
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <SelectField
                 id={id('assignee')}
                 label={t('automations.fields.handoffTo')}
@@ -1087,7 +1087,7 @@ function SegmentFields(props: Props) {
     const byGroup = (step.group_ids?.length ?? 0) > 0 || step.mode === 'groups';
     const id = (f: string) => `${step.id}-${f}`;
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <SelectField
                 id={id('segment-kind')}
                 label={t('automations.fields.segmentKind')}
@@ -1237,7 +1237,7 @@ function HttpFields({ step, edit, errors, readOnly }: Props) {
             `header-${key}`,
         );
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <SelectField
                 id={id('method')}
                 label={t('automations.fields.method')}
@@ -1434,7 +1434,7 @@ function TemplateFields({ step, edit, errors, options, readOnly }: Props) {
     };
 
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             {options.templates.length > 0 || value ? (
                 <Field data-invalid={!!err}>
                     <FieldLabel htmlFor={id('template')}>
@@ -1454,7 +1454,7 @@ function TemplateFields({ step, edit, errors, options, readOnly }: Props) {
                     {err && <FieldError>{err}</FieldError>}
                 </Field>
             ) : (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <Field data-invalid={err ? true : undefined}>
                         <FieldLabel htmlFor={id('tpl-name')}>
                             {t('automations.fields.templateName')}
@@ -1885,7 +1885,7 @@ function ExtensionActionFields({
         t,
     );
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <SelectField
                 id={id('action')}
                 label={t('automations.extension.action')}
@@ -2179,7 +2179,7 @@ export function TriggerFields({
     }
 
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
             <TriggerPicker
                 type={type}
                 extension={trigger.extension}

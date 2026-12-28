@@ -13,7 +13,13 @@ export async function GET() {
         const r = await api<Schemas['UnreadConversations']>(
             '/conversations/unread-count',
         );
-        return NextResponse.json({ ok: true, data: r.data }, { headers });
+        // The menu is on every page: an answer that lacks something must not
+        // take the page down.
+        const data = {
+            unread: r.data.unread ?? 0,
+            department_ids: r.data.department_ids ?? [],
+        };
+        return NextResponse.json({ ok: true, data }, { headers });
     } catch (err) {
         const known = err instanceof ApiError;
         return NextResponse.json(
