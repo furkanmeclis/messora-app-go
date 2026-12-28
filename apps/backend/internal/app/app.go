@@ -94,7 +94,11 @@ func openAppPool(ctx context.Context, cfg *config.Config, role config.Role, log 
 // and may read something on a second one; with none left, all of them would
 // wait for each other, which PostgreSQL cannot see.
 func workerConns(maxConns int32, concurrency int) int32 {
-	return max(maxConns, int32(min(concurrency, 10_000))+2) //nolint:gosec // bounded
+	const most = 10_000
+	if concurrency > most {
+		return max(maxConns, most)
+	}
+	return max(maxConns, int32(concurrency)+2) //nolint:gosec // bounded above
 }
 
 // openSystemPool connects as messora_system (BYPASSRLS), for the outbox
