@@ -111,12 +111,21 @@ export function axisTicks(
             if (at.length > 0 && at.length <= spread) return at;
         }
     // The first bucket of each day (midnight can be missing).
-    const days = wall.filter(
-        (w, i) =>
-            i === 0 || w.iso.slice(0, 10) !== wall[i - 1]!.iso.slice(0, 10),
+    const days = wall.flatMap((w, i) =>
+        i === 0 || w.iso.slice(0, 10) !== wall[i - 1]!.iso.slice(0, 10)
+            ? [i]
+            : [],
     );
+    // The rest of a day before whole ones leaves its label no room.
+    const [, second, third = rows.length] = days;
+    if (
+        second !== undefined &&
+        second < third - second &&
+        second < rows.length / spread
+    )
+        days.shift();
     const every = Math.ceil(days.length / spread);
-    return days.filter((_, i) => i % every === 0).map((w) => w.at);
+    return days.filter((_, i) => i % every === 0).map((i) => wall[i]!.at);
 }
 
 function shortDay(at: number, prefs: DisplayPrefs): string {

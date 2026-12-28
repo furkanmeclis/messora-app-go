@@ -89,6 +89,16 @@ test('axis ticks turn to days when hours are too many', () => {
     );
 });
 
+test('the end of a first day gives its place to the next one', () => {
+    // From 22:00 on 4 May: two hours, then three days.
+    const h = buckets('2026-05-04T19:00:00Z', 60 * MIN, 74);
+    assert.deepEqual(iso(axisTicks(h, 'Europe/Istanbul', 4)), [
+        '04T21:00',
+        '05T21:00',
+        '06T21:00',
+    ]);
+});
+
 test('the day is said once, not at every tick', () => {
     const prefs = prefsFor('Europe/Istanbul', 'en');
     const at = ['20:00', '20:30', '21:00', '21:30'].map((t) =>
