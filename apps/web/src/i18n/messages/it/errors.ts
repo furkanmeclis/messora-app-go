@@ -135,6 +135,8 @@ const errors: Messages['errors'] = {
     LABEL_LIMIT:
         'Uno spazio di lavoro ha al massimo 500 etichette per le campagne.',
     LABEL_EXISTS: 'Un’altra etichetta ha già questo nome.',
+    COMPARE_TOO_SLOW:
+        'Questo confronto richiede troppo tempo. Riprova tra un momento oppure scegli meno campagne o un periodo più breve.',
     COMPARE_TOO_LARGE:
         'Più di 500 campagne hanno queste etichette. Scelga un periodo più breve.',
     COMPARE_EMPTY: 'Nessuna delle campagne scelte è ancora iniziata.',

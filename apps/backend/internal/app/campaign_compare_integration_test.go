@@ -4,6 +4,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/csv"
 	"fmt"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/ledongthuc/pdf"
 	"github.com/xuri/excelize/v2"
 
@@ -422,4 +424,87 @@ func TestCompareManyCampaigns(t *testing.T) {
 			t.Errorf("%s took %v, more than %v", step, took, limit)
 		}
 	}
+}
+
+// A kept result is used while the campaign's counters say the same, and
+// never after they changed: also when the change that began first is
+// committed last.
+func TestCompareKeepsResultsWhileTrue(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	ctx := h.ctx()
+	h.seedTagged(10, "+90584", "kept")
+	id := h.ran(ranCampaign{name: "K", started: 100 * time.Hour, prefix: "+90584", n: 10, sent: 10, read: 2})
+	read := func() (n float64, at time.Time) {
+		t.Helper()
+		n, _ = rateIn(h.compare(token, "campaign_ids="+id+"&window_hours=72")["columns"].([]any)[0], "read")
+		if err := h.pool.QueryRow(ctx, "SELECT computed_at FROM campaign_result_stats WHERE campaign_id = $1", id).Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+		return n, at
+	}
+	mark := func(q interface {
+		Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	}) {
+		t.Helper()
+		if _, err := q.Exec(ctx, `UPDATE campaign_recipients SET msg_status = 'read', read_at = sent_at + interval '1 hour'
+			WHERE id = (SELECT id FROM campaign_recipients WHERE campaign_id = $1 AND read_at IS NULL ORDER BY id LIMIT 1)`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, first := read()
+	if n != 2 {
+		t.Fatalf("%v read, want 2", n)
+	}
+	// Checking the counters changes no number, so nothing is counted again.
+	if _, err := h.pool.Exec(ctx, "SELECT campaign_counters_recompute($1)", id); err != nil {
+		t.Fatal(err)
+	}
+	if n, at := read(); n != 2 || !at.Equal(first) {
+		t.Errorf("after a check: %v read, counted again at %v (first %v)", n, at, first)
+	}
+	early, err := h.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = early.Rollback(ctx) }()
+	if _, err := early.Exec(ctx, "SELECT now()"); err != nil {
+		t.Fatal(err)
+	}
+	mark(h.pool)
+	if n, _ := read(); n != 3 {
+		t.Errorf("%v read after the later transaction, want 3", n)
+	}
+	mark(early)
+	if err := early.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := read(); n != 4 {
+		t.Errorf("%v read after the earlier transaction was committed last, want 4", n)
+	}
+}
+
+// A comparison that takes too long is stopped and says so.
+func TestCompareTooSlow(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	ctx := h.ctx()
+	h.seedTagged(10, "+90585", "slow")
+	id := h.ran(ranCampaign{name: "K", started: 100 * time.Hour, prefix: "+90585", n: 10, sent: 10, read: 2})
+	limit := h.svc.campaigns.CompareLimit
+	h.svc.campaigns.CompareLimit = 500 * time.Millisecond
+	lock, err := h.owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lock.Rollback(ctx) }()
+	if _, err := lock.Exec(ctx, "LOCK TABLE campaign_result_stats IN ACCESS EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "GET", path: "/api/v1/campaigns/compare?campaign_ids=" + id, token: token}), 409, "COMPARE_TOO_SLOW")
+	if err := lock.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	h.svc.campaigns.CompareLimit = limit
+	h.compare(token, "campaign_ids="+id)
 }

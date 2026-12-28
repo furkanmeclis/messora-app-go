@@ -78,6 +78,9 @@ type Service struct {
 	exports *ExportStore
 	// TickInterval is the dispatcher period (tests shorten it).
 	TickInterval time.Duration
+	// CompareLimit is how long the queries of a comparison may take (tests
+	// shorten it).
+	CompareLimit time.Duration
 	// sendGate is billing's say on sending (nil: always allowed).
 	sendGate SendGate
 	// messages sends campaign tests (nil: refused).
@@ -168,7 +171,7 @@ func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (strin
 
 // New returns the service.
 func New(pool *pgxpool.Pool, c *contacts.Service, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval}
+	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval, CompareLimit: 20 * time.Second}
 }
 
 // SetScheduler makes the dispatcher size campaigns by the number's

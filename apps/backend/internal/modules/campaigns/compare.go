@@ -4,13 +4,17 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
@@ -325,9 +329,31 @@ func (t *tally) figures() Figures {
 	return f
 }
 
+// within runs the queries of a comparison in a transaction that the database
+// stops at end. What was summed before stays kept, so trying again goes on
+// from there.
+func (s *Service) within(ctx context.Context, end time.Time, fn func(*db.Queries) error) error {
+	slow := &apperr.Error{Status: http.StatusConflict, Code: "COMPARE_TOO_SLOW", Message: "This comparison takes too long. Try again in a moment, or choose fewer campaigns or a shorter period."}
+	left := time.Until(end).Milliseconds()
+	if left <= 0 {
+		return slow
+	}
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if _, err := tx.Exec(ctx, "SELECT set_config('statement_timeout', $1, true)", strconv.FormatInt(left, 10)); err != nil {
+			return err
+		}
+		return fn(q)
+	})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "57014" {
+		return slow
+	}
+	return err
+}
+
 // results returns the results of campaigns within hours of their start: the
 // kept ones that are still true, the others summed again.
-func (s *Service) results(ctx context.Context, ids []uuid.UUID, hours int) (map[uuid.UUID]resultStats, error) {
+func (s *Service) results(ctx context.Context, ids []uuid.UUID, hours int, end time.Time) (map[uuid.UUID]resultStats, error) {
 	out := make(map[uuid.UUID]resultStats, len(ids))
 	put := func(id uuid.UUID, raw []byte) error {
 		var st resultStats
@@ -338,8 +364,11 @@ func (s *Service) results(ctx context.Context, ids []uuid.UUID, hours int) (map[
 		return nil
 	}
 	w := int32(hours) //nolint:gosec // one of CompareWindows
-	kept, err := s.q.CachedCampaignResults(ctx, db.CachedCampaignResultsParams{CampaignIds: ids, WindowHours: w})
-	if err != nil {
+	var kept []db.CachedCampaignResultsRow
+	if err := s.within(ctx, end, func(q *db.Queries) (err error) {
+		kept, err = q.CachedCampaignResults(ctx, db.CachedCampaignResultsParams{CampaignIds: ids, WindowHours: w})
+		return err
+	}); err != nil {
 		return nil, err
 	}
 	for _, r := range kept {
@@ -356,8 +385,11 @@ func (s *Service) results(ctx context.Context, ids []uuid.UUID, hours int) (map[
 	// Locked in one order by everybody who refreshes the same campaigns.
 	slices.SortFunc(rest, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
 	for part := range slices.Chunk(rest, 25) {
-		rows, err := s.q.RefreshCampaignResults(ctx, db.RefreshCampaignResultsParams{CampaignIds: part, WindowHours: w})
-		if err != nil {
+		var rows []db.RefreshCampaignResultsRow
+		if err := s.within(ctx, end, func(q *db.Queries) (err error) {
+			rows, err = q.RefreshCampaignResults(ctx, db.RefreshCampaignResultsParams{CampaignIds: part, WindowHours: w})
+			return err
+		}); err != nil {
 			return nil, err
 		}
 		for _, r := range rows {
@@ -493,8 +525,11 @@ func (s *Service) Compare(ctx context.Context, sel CompareSelection, zone *time.
 				p.CampaignIds, p.Cols = append(p.CampaignIds, id), append(p.Cols, int32(i)) //nolint:gosec // at most 8 columns
 			}
 		}
-		people, err := s.q.ComparedPeople(ctx, p)
-		if err != nil {
+		var people db.ComparedPeopleRow
+		if err := s.within(ctx, now.Add(s.CompareLimit), func(q *db.Queries) (err error) {
+			people, err = q.ComparedPeople(ctx, p)
+			return err
+		}); err != nil {
 			return out, err
 		}
 		out.People, out.InSeveral = people.People, people.Several
@@ -529,7 +564,7 @@ func (s *Service) compareCampaigns(ctx context.Context, out *CampaignComparison,
 	if len(ids) == 0 {
 		return map[uuid.UUID]resultStats{}, unpriced, nil
 	}
-	stats, err := s.results(ctx, ids, out.WindowHours)
+	stats, err := s.results(ctx, ids, out.WindowHours, now.Add(s.CompareLimit))
 	if err != nil {
 		return nil, nil, err
 	}

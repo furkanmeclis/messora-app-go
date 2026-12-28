@@ -48,7 +48,7 @@ const cachedCampaignResults = `-- name: CachedCampaignResults :many
 SELECT s.campaign_id, s.stats FROM campaign_result_stats s
 JOIN campaign_counters k ON k.campaign_id = s.campaign_id
 JOIN campaigns c ON c.id = s.campaign_id
-WHERE s.campaign_id = ANY($1::uuid[]) AND s.window_hours = $2 AND s.source_at = k.updated_at
+WHERE s.campaign_id = ANY($1::uuid[]) AND s.window_hours = $2 AND s.source_key = md5((to_jsonb(k) - 'updated_at' - 'reconciled_at')::text)
   AND (s.computed_at > now() - interval '1 hour' OR s.computed_at > coalesce(c.finished_at, now()) + interval '31 days')
 `
 
@@ -62,8 +62,10 @@ type CachedCampaignResultsRow struct {
 	Stats      []byte
 }
 
-// Results that are still true: nothing changed the campaign's counters
-// since. A tapped button after a first reply does not touch the counters,
+// Results that are still true: the campaign's counters are what they were.
+// The numbers themselves are compared, not the time of the last change: a
+// transaction that began earlier may commit later, and a check of the
+// counters renews the time without changing a number. A tapped button after a first reply does not touch the counters,
 // so while replies can still come the results are at most an hour old.
 func (q *Queries) CachedCampaignResults(ctx context.Context, arg CachedCampaignResultsParams) ([]CachedCampaignResultsRow, error) {
 	rows, err := q.db.Query(ctx, cachedCampaignResults, arg.CampaignIds, arg.WindowHours)
@@ -512,7 +514,7 @@ func (q *Queries) ListComparisonExports(ctx context.Context, requestedBy *uuid.U
 
 const refreshCampaignResults = `-- name: RefreshCampaignResults :many
 WITH c AS (
-    SELECT c.id, c.started_at, k.updated_at AS source_at,
+    SELECT c.id, c.started_at, md5((to_jsonb(k) - 'updated_at' - 'reconciled_at')::text) AS source_key,
         CASE WHEN $1::integer = 0 THEN 'infinity'::timestamptz
              ELSE c.started_at + make_interval(hours => $1::integer) END AS until
     FROM campaigns c JOIN campaign_counters k ON k.campaign_id = c.id
@@ -562,11 +564,11 @@ WITH c AS (
     SELECT p.campaign_id, jsonb_object_agg(p.part, p.o) AS o
     FROM (SELECT campaign_id, part, jsonb_object_agg(key, n) AS o FROM parts GROUP BY 1, 2) p GROUP BY 1
 )
-INSERT INTO campaign_result_stats (campaign_id, window_hours, source_at, stats)
-SELECT c.id, $1::integer, c.source_at, coalesce(s.o, '{}'::jsonb) || coalesce(o.o, '{}'::jsonb)
+INSERT INTO campaign_result_stats (campaign_id, window_hours, source_key, stats)
+SELECT c.id, $1::integer, c.source_key, coalesce(s.o, '{}'::jsonb) || coalesce(o.o, '{}'::jsonb)
 FROM c LEFT JOIN sums s ON s.campaign_id = c.id LEFT JOIN objects o ON o.campaign_id = c.id
 ON CONFLICT (tenant_id, campaign_id, window_hours) DO UPDATE
-    SET source_at = excluded.source_at, stats = excluded.stats, computed_at = now()
+    SET source_key = excluded.source_key, stats = excluded.stats, computed_at = now()
 RETURNING campaign_id, stats
 `
 
@@ -582,7 +584,7 @@ type RefreshCampaignResultsRow struct {
 
 // Sums the recipients of the campaigns within window_hours of each start (0:
 // until now) in one pass and keeps the result. Recipients and counters are
-// read in one snapshot, so source_at says exactly what was counted.
+// read in one snapshot, so source_key says exactly what was counted.
 // Delays are counted by the minute up to six hours and by the hour after
 // (minute 360 + n: n hours past the sixth).
 func (q *Queries) RefreshCampaignResults(ctx context.Context, arg RefreshCampaignResultsParams) ([]RefreshCampaignResultsRow, error) {

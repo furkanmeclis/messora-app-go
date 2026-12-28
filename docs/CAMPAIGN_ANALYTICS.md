@@ -256,9 +256,16 @@ these labels, `from` and `to` the ones started then.
   less blocked.
 - The numbers are counted from the recipients' timestamps in one query over the
   campaigns and kept in `campaign_result_stats`. A campaign is counted again
-  only after its `campaign_counters` row changed, so nothing is computed while
-  messages are being sent. Messages without a stored time cannot be placed;
+  only when somebody looks and its counters have other numbers than the ones
+  counted with (`source_key`, a hash of the numbers without their times), so
+  nothing is computed while messages are being sent. While replies can still
+  come a kept result is at most an hour old. Messages without a stored time cannot be placed;
   `untimed` says how many.
+- The queries of one comparison may take 20 seconds (`COMPARE_TOO_SLOW`). What
+  was counted until then stays kept, so trying again goes on from there.
+  Measured on a 4-core test machine: 8 campaigns with 100,000 recipients each
+  2–3 s the first time and 0.5–0.7 s after; two labels with 500 campaigns and
+  1,000,000 recipients 3–4 s and 0.6–0.7 s.
 - Messages to be retried are `retrying`, not failed. Recipients, pending and
   retrying are always the current state.
 - `people` and `in_several`: how many people got a message, and how many from

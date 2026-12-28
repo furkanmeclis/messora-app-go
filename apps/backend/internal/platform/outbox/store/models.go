@@ -626,7 +626,7 @@ type CampaignResultStat struct {
 	TenantID    pgtype.UUID
 	CampaignID  pgtype.UUID
 	WindowHours int32
-	SourceAt    pgtype.Timestamptz
+	SourceKey   string
 	Stats       []byte
 	ComputedAt  pgtype.Timestamptz
 }

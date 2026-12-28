@@ -180,6 +180,8 @@ const errors: Messages['errors'] = {
     },
     LABEL_LIMIT: 'Un espace de travail a au plus 500 libellés de campagne.',
     LABEL_EXISTS: 'Un autre libellé porte déjà ce nom.',
+    COMPARE_TOO_SLOW:
+        'Cette comparaison prend trop de temps. Réessayez dans un instant, ou choisissez moins de campagnes ou une période plus courte.',
     COMPARE_TOO_LARGE:
         'Plus de 500 campagnes portent ces libellés. Choisissez une période plus courte.',
     COMPARE_EMPTY: 'Aucune des campagnes choisies n’a encore commencé.',

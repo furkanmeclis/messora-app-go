@@ -628,7 +628,7 @@ type CampaignResultStat struct {
 	TenantID    uuid.UUID
 	CampaignID  uuid.UUID
 	WindowHours int32
-	SourceAt    time.Time
+	SourceKey   string
 	Stats       []byte
 	ComputedAt  time.Time
 }

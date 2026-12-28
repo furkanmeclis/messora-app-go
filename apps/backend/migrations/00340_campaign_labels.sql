@@ -34,14 +34,14 @@ CREATE INDEX campaign_label_links_label_idx ON campaign_label_links (tenant_id, 
 
 -- What came of a campaign within a time after its start (window_hours, 0:
 -- until now), summed from its recipients when somebody first looks and kept
--- until its counters change: source_at is campaign_counters.updated_at as it
--- was read together with the recipients.
+-- until its counters change: source_key is a hash of the counters as they
+-- were read together with the recipients.
 CREATE TABLE campaign_result_stats (
     tenant_id    uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     campaign_id  uuid NOT NULL,
     -- squawk-ignore prefer-bigint-over-int
     window_hours integer NOT NULL CHECK (window_hours BETWEEN 0 AND 720),
-    source_at    timestamptz NOT NULL,
+    source_key   text NOT NULL,
     stats        jsonb NOT NULL,
     computed_at  timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (tenant_id, campaign_id, window_hours),

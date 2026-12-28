@@ -115,8 +115,10 @@ type Querier interface {
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
 	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
 	BusinessNames(ctx context.Context) ([]string, error)
-	// Results that are still true: nothing changed the campaign's counters
-	// since. A tapped button after a first reply does not touch the counters,
+	// Results that are still true: the campaign's counters are what they were.
+	// The numbers themselves are compared, not the time of the last change: a
+	// transaction that began earlier may commit later, and a check of the
+	// counters renews the time without changing a number. A tapped button after a first reply does not touch the counters,
 	// so while replies can still come the results are at most an hour old.
 	CachedCampaignResults(ctx context.Context, arg CachedCampaignResultsParams) ([]CachedCampaignResultsRow, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
@@ -2697,7 +2699,7 @@ type Querier interface {
 	ReferralStatusCounts(ctx context.Context, since time.Time) ([]ReferralStatusCountsRow, error)
 	// Sums the recipients of the campaigns within window_hours of each start (0:
 	// until now) in one pass and keeps the result. Recipients and counters are
-	// read in one snapshot, so source_at says exactly what was counted.
+	// read in one snapshot, so source_key says exactly what was counted.
 	// Delays are counted by the minute up to six hours and by the hour after
 	// (minute 360 + n: n hours past the sixth).
 	RefreshCampaignResults(ctx context.Context, arg RefreshCampaignResultsParams) ([]RefreshCampaignResultsRow, error)

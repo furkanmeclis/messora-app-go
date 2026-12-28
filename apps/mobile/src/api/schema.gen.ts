@@ -1029,7 +1029,7 @@ export interface paths {
         };
         /**
          * Compare campaigns or groups of labelled campaigns
-         * @description Up to 8 campaigns side by side, or up to 8 labels with the campaigns behind each of them (at most 500 in all; `COMPARE_TOO_LARGE` asks for a shorter period). Every rate comes with its count and what it was taken from; the rates of a group come from its summed counts, not from an average of rates. Campaigns that started too recently for `window_hours` are listed in `waiting_ids` and left out of a group's figures. `chances` says whether a difference can be chance and stays silent for small numbers; `differences` lists what else is not the same (audience, number, category, weekday, hour …). Only totals are returned, never a recipient. One campaign alone is allowed too.
+         * @description Up to 8 campaigns side by side, or up to 8 labels with the campaigns behind each of them (at most 500 in all; `COMPARE_TOO_LARGE` asks for a shorter period, `COMPARE_TOO_SLOW` too when it takes over 20 seconds; what was counted until then is kept, so trying again goes on from there). Every rate comes with its count and what it was taken from; the rates of a group come from its summed counts, not from an average of rates. Campaigns that started too recently for `window_hours` are listed in `waiting_ids` and left out of a group's figures. `chances` says whether a difference can be chance and stays silent for small numbers; `differences` lists what else is not the same (audience, number, category, weekday, hour …). Only totals are returned, never a recipient. One campaign alone is allowed too.
          */
         get: operations["compareCampaigns"];
         put?: never;

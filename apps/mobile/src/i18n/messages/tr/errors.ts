@@ -165,6 +165,8 @@ const errors: Messages['errors'] = {
     },
     LABEL_LIMIT: 'Bir çalışma alanında en çok 500 kampanya etiketi olabilir.',
     LABEL_EXISTS: 'Bu adda başka bir etiket var.',
+    COMPARE_TOO_SLOW:
+        'Bu karşılaştırma çok uzun sürüyor. Biraz sonra yeniden deneyin ya da daha az kampanya veya daha kısa bir dönem seçin.',
     COMPARE_TOO_LARGE:
         'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
     COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
