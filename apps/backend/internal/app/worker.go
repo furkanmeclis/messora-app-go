@@ -478,6 +478,26 @@ func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Ser
 		}
 		return nil
 	})
+	mux.HandleFunc(channels.TypeTemplateSync, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			AccountID *uuid.UUID `json:"account_id"`
+		}
+		_ = json.Unmarshal(t.Payload(), &p) // empty payload (scheduler) = every account
+		// Problems are logged; the next hourly run repeats the sync.
+		if err := ch.SyncAccountTemplates(ctx, p.AccountID); err != nil {
+			log.WarnContext(ctx, "whatsapp template sync", "err", err)
+			return nil
+		}
+		if p.AccountID == nil {
+			return nil
+		}
+		// A template may have been paused or lost quality: campaign spam
+		// protection.
+		if err := camp.ProtectActive(ctx); err != nil {
+			log.WarnContext(ctx, "campaign protection after template sync", "err", err)
+		}
+		return nil
+	})
 	mux.HandleFunc(channels.TypeConfirmDisconnect, func(ctx context.Context, t *asynq.Task) error {
 		var r channels.DisconnectReport
 		if err := json.Unmarshal(t.Payload(), &r); err != nil {

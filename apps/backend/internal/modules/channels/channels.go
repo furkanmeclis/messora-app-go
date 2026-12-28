@@ -22,10 +22,10 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -45,6 +45,8 @@ type Service struct {
 	onCap func(ctx context.Context, number uuid.UUID, mps int)
 	// onboardingTimeout bounds one run of an onboarding's steps.
 	onboardingTimeout time.Duration
+	// samples reads the media examples of templates from Meta's CDN.
+	samples *safehttp.Client
 }
 
 // OnThroughputCap installs what follows a number that got a throughput
@@ -88,7 +90,7 @@ func metaIDs(numbers []whatsapp.PhoneNumber) []string {
 // New returns the service. Every Meta credential is the tenant's own and
 // lives in the database: there is no platform-wide app, token or secret.
 func New(pool *pgxpool.Pool, sealer *crypto.Sealer, wa *whatsapp.Client, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), sealer: sealer, wa: wa, log: log, onboardingTimeout: onboardingTimeout}
+	return &Service{pool: pool, q: db.New(pool), sealer: sealer, wa: wa, log: log, onboardingTimeout: onboardingTimeout, samples: metaSamples()}
 }
 
 // Client returns the Graph API client.
@@ -117,6 +119,9 @@ func metaFailure(err error) error {
 	var api *whatsapp.APIError
 	if errors.As(err, &api) {
 		msg := api.Data.Details
+		if msg == "" {
+			msg = api.UserMsg
+		}
 		if msg == "" {
 			msg = api.Message
 		}
@@ -590,16 +595,17 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 	if err != nil {
 		return 0, err
 	}
+	// Rows not touched by this sync (synced_at older than its start) were
+	// deleted on Meta's side. Rows a webhook or a member changed since are
+	// newer than what Meta answers here and stay as they are.
+	var since time.Time
+	if err := s.pool.QueryRow(ctx, "SELECT now()").Scan(&since); err != nil {
+		return 0, err
+	}
 	list, err := s.wa.ListTemplates(ctx, acc.WabaID, token)
 	if err != nil {
 		s.flag(ctx, acc.ID, err)
 		return 0, metaFailure(err)
-	}
-	// Rows not touched by this sync (synced_at older than its start) were
-	// deleted on Meta's side.
-	var since time.Time
-	if err := s.pool.QueryRow(ctx, "SELECT now()").Scan(&since); err != nil {
-		return 0, err
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -616,30 +622,40 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 		return 0, err
 	}
 	q := db.New(tx)
-	// A status the sync finds changed (a missed Meta webhook) is reported
-	// like Meta's own update (template.status).
-	known, err := q.ListTemplates(ctx, db.ListTemplatesParams{AccountID: &acc.ID})
+	// A change the sync finds (a missed Meta webhook) is reported like
+	// Meta's own; templates seen for the first time are not news.
+	known, err := q.LockAccountTemplates(ctx, acc.ID)
 	if err != nil {
 		return 0, err
 	}
-	before := make(map[[2]string]string, len(known))
+	before := make(map[[2]string]db.MessageTemplate, len(known))
 	for _, t := range known {
-		before[[2]string{t.Name, t.Language}] = t.Status
+		before[[2]string{t.Name, t.Language}] = t
 	}
+	var news []templateNews
 	for _, t := range list {
-		row, err := upsertTemplate(ctx, q, acc.ID, t)
+		prev, ok := before[[2]string{t.Name, t.Language}]
+		if ok && prev.ChangeSeenAt != nil && prev.ChangeSeenAt.After(since) {
+			if err := q.TouchTemplateSynced(ctx, prev.ID); err != nil {
+				return 0, err
+			}
+			continue
+		}
+		row, err := syncTemplate(ctx, q, acc.ID, t, since)
 		if err != nil {
 			return 0, err
 		}
-		prev, ok := before[[2]string{row.Name, row.Language}]
-		if !ok {
+		// Another template of the same name (deleted and created again) is
+		// not a change of the old one.
+		if !ok || prev.MetaTemplateID != row.MetaTemplateID {
 			continue
 		}
-		if err := webhooks.TemplateStatus(ctx, tx, webhooks.TemplateChange{ID: row.ID, AccountID: row.AccountID,
-			MetaTemplateID: row.MetaTemplateID, Name: row.Name, Language: row.Language, Category: row.Category, Status: row.Status,
-			PreviousStatus: prev, Reason: syncReason(row), Source: "sync"}); err != nil {
+		if err := templateChanged(ctx, tx, prev, row, "sync", &news); err != nil {
 			return 0, err
 		}
+	}
+	if err := tellTemplateNews(ctx, tx, news); err != nil {
+		return 0, err
 	}
 	if _, err := q.DeleteTemplatesNotSynced(ctx, db.DeleteTemplatesNotSyncedParams{AccountID: acc.ID, Since: since}); err != nil {
 		return 0, err
@@ -650,15 +666,7 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 	return len(list), tx.Commit(ctx)
 }
 
-// syncReason is the rejection reason a synced template reports.
-func syncReason(t db.MessageTemplate) string {
-	if t.Status == "REJECTED" {
-		return t.RejectedReason
-	}
-	return ""
-}
-
-func upsertTemplate(ctx context.Context, q *db.Queries, account uuid.UUID, t whatsapp.TemplateInfo) (db.MessageTemplate, error) {
+func syncTemplate(ctx context.Context, q *db.Queries, account uuid.UUID, t whatsapp.TemplateInfo, readAt time.Time) (db.MessageTemplate, error) {
 	comps := []byte(t.Components)
 	if len(comps) == 0 || !json.Valid(comps) || string(comps) == "null" {
 		comps = []byte("[]")
@@ -667,17 +675,22 @@ func upsertTemplate(ctx context.Context, q *db.Queries, account uuid.UUID, t wha
 	if pf == "" {
 		pf = "POSITIONAL"
 	}
-	var quality string
-	if len(t.QualityScore) > 0 {
-		var qs struct {
-			Score string `json:"score"`
-		}
-		_ = json.Unmarshal(t.QualityScore, &qs)
-		quality = qs.Score
+	p := db.SyncTemplateParams{AccountID: account, MetaTemplateID: t.ID, Name: t.Name, Language: t.Language, Category: t.Category,
+		Status: t.Status, ParameterFormat: pf, Components: comps, RejectedReason: t.RejectedReason, QualityReasons: []string{},
+		SubCategory: t.SubCategory, PreviousCategory: t.PreviousCategory, MetaUpdatedAt: t.UpdatedAt(), ReadAt: readAt}
+	if t.CorrectCategory != t.Category {
+		p.CorrectCategory = t.CorrectCategory
 	}
-	return q.UpsertTemplate(ctx, db.UpsertTemplateParams{AccountID: account, MetaTemplateID: t.ID, Name: t.Name,
-		Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: pf, Components: comps,
-		RejectedReason: t.RejectedReason, QualityScore: quality})
+	quality := t.Quality()
+	p.QualityScore = quality.Score
+	if quality.Reasons != nil {
+		p.QualityReasons = quality.Reasons
+	}
+	if quality.Date > 0 {
+		at := time.Unix(quality.Date, 0).UTC()
+		p.QualityAt = &at
+	}
+	return q.SyncTemplate(ctx, p)
 }
 
 // TemplateInput creates a template on Meta.
@@ -758,7 +771,7 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (db.Mess
 	err = s.tx(ctx, func(q *db.Queries) error {
 		out, err = q.UpsertTemplate(ctx, db.UpsertTemplateParams{AccountID: acc.ID, MetaTemplateID: metaID, Name: in.Name,
 			Language: in.Language, Category: in.Category, Status: status, ParameterFormat: in.ParameterFormat,
-			Components: in.Components})
+			Components: in.Components, SubmittedBy: memberID(ctx)})
 		if err != nil {
 			return err
 		}
@@ -792,6 +805,16 @@ func (s *Service) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 	return s.tx(ctx, func(q *db.Queries) error {
 		if _, err := q.DeleteTemplate(ctx, id); err != nil {
 			return err
+		}
+		// The tags belong to the name: they go with its last language.
+		left, err := q.CountTemplateLanguages(ctx, db.CountTemplateLanguagesParams{AccountID: t.AccountID, Name: t.Name})
+		if err != nil {
+			return err
+		}
+		if left == 0 {
+			if err := q.RemoveTemplateTagLinks(ctx, db.RemoveTemplateTagLinksParams{AccountID: t.AccountID, TemplateName: t.Name, Keep: []uuid.UUID{}}); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "template.delete", EntityType: "message_template", EntityID: &id,
 			Changes: map[string]any{"name": t.Name, "language": t.Language}})

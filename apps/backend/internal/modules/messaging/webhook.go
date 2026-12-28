@@ -21,7 +21,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -494,21 +493,8 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		if err := json.Unmarshal(c.Value, &v); err != nil {
 			return 0, nil, err
 		}
-		rows, err := q.UpdateTemplateStatusByMetaID(ctx, db.UpdateTemplateStatusByMetaIDParams{
-			Status: v.Event, Reason: v.Reason, MetaTemplateID: v.MessageTemplateID.String()})
-		if err != nil {
+		if err := s.ch.TemplateStatusReported(ctx, tx, q, v, e.At()); err != nil {
 			return 0, nil, err
-		}
-		for _, t := range rows {
-			reason := v.Reason
-			if reason == "" || reason == "NONE" {
-				reason = v.OtherInfo.Title
-			}
-			if err := webhooks.TemplateStatus(ctx, tx, webhooks.TemplateChange{ID: t.ID, AccountID: t.AccountID,
-				MetaTemplateID: t.MetaTemplateID, Name: t.Name, Language: t.Language, Category: t.Category, Status: t.Status,
-				PreviousStatus: t.PreviousStatus, Reason: reason, Detail: v.OtherInfo.Description, Source: "meta"}); err != nil {
-				return 0, nil, err
-			}
 		}
 		if s.hooks.Account == nil {
 			return 0, nil, nil
@@ -523,7 +509,7 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		return 0, nil, s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, TemplateName: v.MessageTemplateName,
 			TemplateLanguage: v.MessageTemplateLanguage, TemplateStatus: v.Event})
 	case "phone_number_quality_update", "phone_number_name_update", "account_update", "message_template_quality_update",
-		"business_capability_update", "user_preferences":
+		"template_category_update", "message_template_components_update", "business_capability_update", "user_preferences":
 		return 0, nil, s.accountChange(ctx, tx, q, e, c)
 	}
 	return unmatched, media, nil

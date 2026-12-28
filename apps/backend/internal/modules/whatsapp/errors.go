@@ -18,6 +18,10 @@ type APIError struct {
 	Type      string `json:"type"`
 	Message   string `json:"message"`
 	FBTraceID string `json:"fbtrace_id"`
+	// UserTitle and UserMsg are Meta's words for people (template
+	// requests have them).
+	UserTitle string `json:"error_user_title"`
+	UserMsg   string `json:"error_user_msg"`
 	Data      struct {
 		Details string `json:"details"`
 	} `json:"error_data"`

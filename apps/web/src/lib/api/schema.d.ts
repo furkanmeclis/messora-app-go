@@ -2050,7 +2050,7 @@ export interface paths {
         put?: never;
         /**
          * Always allow a member or a role
-         * @description Name either `user_id` (a member) or `role_key` (`manager` or `agent`; owners and admins never need approval). A rule that exists answers 409 CONFLICT.
+         * @description Name either `user_id` (a member) or `role_key` (`manager` or `agent`; owners and admins never need approval). The rule of `template.create` covers editing templates too. A rule that exists answers 409 CONFLICT.
          */
         post: operations['createApprovalPolicy'];
         delete?: never;
@@ -2508,6 +2508,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/templates/{templateId}/timeline': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happened to a template, newest first
+         * @description Status, quality and category changes (announced ones too), edits and the submission, at most 200 entries. Kept when the template is deleted and created again with the same name.
+         */
+        get: operations['getTemplateTimeline'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/templates/{templateId}/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What uses a template, and whether it can be edited now
+         * @description The campaigns, automations and offers that use the template. A caller without `campaigns.read` or `automations.read` gets the numbers without the names. `edit` says whether the template can be edited now, why not, how many edits of an approved template are left and when the next one is possible.
+         */
+        get: operations['getTemplateUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/templates/{templateId}/stats': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A template's figures for a period
+         * @description Messages sent with the template in the period, from Messora's own records (campaigns, inbox, automations and API). `replied` counts a reply within the campaign's attribution window, and within 72 hours outside campaigns. Messages sent outside Messora are not included.
+         */
+        get: operations['getTemplateStats'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/templates/{templateId}/tags': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the tags of a template
+         * @description Replaces the template's tags. They belong to the template's name on its account: every language version carries them. They are Messora's own, never go to Meta and stay when templates are synced.
+         */
+        put: operations['setTemplateTags'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/template-tags': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Template tags with how many templates carry them
+         * @description The workspace's own tags for message templates; not the tags of contacts (GET /tags).
+         */
+        get: operations['listTemplateTags'];
+        put?: never;
+        /**
+         * Create a template tag (returns the existing one for a duplicate name)
+         * @description A name that differs from an existing tag's only in upper and lower case or accents returns that tag. A workspace has at most 200 template tags.
+         */
+        post: operations['createTemplateTag'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/template-tags/{templateTagId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a template tag
+         * @description Takes the tag off every template; the templates stay.
+         */
+        delete: operations['deleteTemplateTag'];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or recolour a template tag
+         * @description A name another tag has already is refused (`TEMPLATE_TAG_EXISTS`).
+         */
+        patch: operations['updateTemplateTag'];
+        trace?: never;
+    };
     '/templates/{templateId}/departments': {
         parameters: {
             query?: never;
@@ -2549,7 +2677,15 @@ export interface paths {
         delete: operations['deleteTemplate'];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit a submitted template and send it to Meta's review again
+         * @description Replaces every component of the template on Meta. Only templates that are `APPROVED`, `REJECTED` or `PAUSED` can be edited; the name and the language never change, and the category of an approved template is locked. Meta may review the template again: until it is approved it cannot be sent, so the response usually carries `PENDING`.
+         *
+         *     Meta allows one edit of an approved template in 24 hours and ten in 30 days (`TEMPLATE_EDIT_LIMIT`; GET /templates/{templateId}/usage says how many are left and when the next one is possible). While a scheduled, running or paused campaign uses the template the edit is refused (`TEMPLATE_IN_CAMPAIGN`; `error.details` names the campaigns). A template in any other status is refused with `TEMPLATE_NOT_EDITABLE`. API keys need the `templates.manage` scope.
+         *
+         *     Members with `templates.create` need the company's approval as for a new template: then the answer is `202` with the approval request and nothing was sent to Meta yet.
+         */
+        patch: operations['updateTemplate'];
         trace?: never;
     };
     '/offers': {
@@ -17462,8 +17598,246 @@ export interface components {
             rejected_reason: string;
             /** @description Meta's template quality (GREEN, YELLOW, RED, UNKNOWN); updated by the message_template_quality_update webhook. */
             readonly quality_score?: string;
+            /** @description Meta's reasons for the quality, as codes. */
+            readonly quality_reasons?: string[];
+            /**
+             * Format: date-time
+             * @description Since when the quality is what it is.
+             */
+            readonly quality_at?: string;
+            /** @description The workspace's own tags (PUT /templates/{templateId}/tags). */
+            readonly tags?: components['schemas']['TemplateTagRef'][];
+            /** @description The member who submitted it, or its last edit, in Messora. Missing for templates made elsewhere or with an API key. */
+            readonly submitted_by?: components['schemas']['TemplateMember'];
+            /** Format: date-time */
+            readonly submitted_at?: string;
+            /**
+             * Format: date-time
+             * @description When the status last changed.
+             */
+            readonly status_at?: string;
+            /** @description Meta's code for a pause or limit, e.g. `FIRST_PAUSE`, `SECOND_PAUSE`, `RATE_LIMITING_PAUSE`. */
+            readonly status_title?: string;
+            /** @description Meta's words about the status. */
+            readonly status_detail?: string;
+            /**
+             * Format: date-time
+             * @description When Meta disables the template.
+             */
+            readonly disable_at?: string;
+            /** @description Meta's explanation of the rejection. */
+            readonly rejection_detail?: string;
+            /** @description What Meta recommends after the rejection. */
+            readonly rejection_recommendation?: string;
+            /** @description Meta's sub-category, e.g. `ORDER_STATUS`. */
+            readonly sub_category?: string;
+            /** @description The category before Meta last changed it. */
+            readonly previous_category?: string;
+            /** @description The category Meta will change the template to. */
+            readonly announced_category?: string;
+            /**
+             * Format: date-time
+             * @description When the announced change happens; missing when Meta did not say.
+             */
+            readonly announced_category_at?: string;
+            /**
+             * Format: date-time
+             * @description When the template last changed on Meta.
+             */
+            readonly meta_updated_at?: string;
             /** Format: date-time */
             synced_at?: string;
+        };
+        TemplateMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        TemplateTagRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: string;
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a0c-9c3d-5e7a1000003c",
+         *       "name": "Sezon",
+         *       "color": "amber",
+         *       "template_count": 4
+         *     }
+         */
+        TemplateTag: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: string;
+            /**
+             * Format: int64
+             * @description Templates that carry it; the languages of one name count once.
+             */
+            template_count: number;
+        };
+        /**
+         * @example {
+         *       "name": "Sezon",
+         *       "color": "amber"
+         *     }
+         */
+        CreateTemplateTagRequest: {
+            name: string;
+            /** @default gray */
+            color: string;
+        };
+        /**
+         * @example {
+         *       "name": "Yaz",
+         *       "color": "teal"
+         *     }
+         */
+        UpdateTemplateTagRequest: {
+            name?: string;
+            color?: string;
+        };
+        /**
+         * @example {
+         *       "tag_ids": [
+         *         "019a8c2e-4f1b-7a0c-9c3d-5e7a1000003c"
+         *       ]
+         *     }
+         */
+        SetTemplateTagsRequest: {
+            tag_ids: string[];
+        };
+        /**
+         * @example {
+         *       "components": [
+         *         {
+         *           "type": "BODY",
+         *           "text": "Hi {{1}}, your order is on its way.",
+         *           "example": {
+         *             "body_text": [
+         *               [
+         *                 "Ali"
+         *               ]
+         *             ]
+         *           }
+         *         },
+         *         {
+         *           "type": "FOOTER",
+         *           "text": "Reply STOP to opt out"
+         *         }
+         *       ]
+         *     }
+         */
+        UpdateTemplateRequest: {
+            /**
+             * @description Only for rejected and paused templates.
+             * @enum {string}
+             */
+            category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            /**
+             * @description Left out, it stays.
+             * @enum {string}
+             */
+            parameter_format?: 'POSITIONAL' | 'NAMED';
+            /** @description Every component of the template, as in POST /templates: what is left out is removed. A media example that stays the same may be sent as the link GET /templates/{templateId} returned; a new file needs a handle (POST /templates/samples). */
+            components: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * @example {
+         *       "type": "status",
+         *       "at": "2026-11-25T06:00:00Z",
+         *       "from": "PENDING",
+         *       "to": "APPROVED"
+         *     }
+         */
+        TemplateTimelineEntry: {
+            /** @description `submitted`, `status`, `quality`, `category`, `category_announced` or `edited`; more may follow. */
+            type: string;
+            /** Format: date-time */
+            at: string;
+            from?: string;
+            to?: string;
+            /** @description Meta's code for a rejection or pause. */
+            reason?: string;
+            /**
+             * Format: date-time
+             * @description When an announced category change happens.
+             */
+            effective_at?: string;
+            /** @description The parts an edit changed: `header`, `body`, `footer`, `buttons`, `category`, `other`. */
+            changed?: string[];
+            by?: components['schemas']['TemplateMember'];
+        };
+        TemplateUse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The campaign's status. */
+            status?: string;
+            /** @description Whether the automation is on. */
+            active?: boolean;
+        };
+        TemplateUsage: {
+            /** @description At most 50, those that still send first. */
+            campaigns: components['schemas']['TemplateUse'][];
+            /** Format: int64 */
+            campaign_count: number;
+            automations: components['schemas']['TemplateUse'][];
+            automation_count: number;
+            offers: components['schemas']['TemplateUse'][];
+            /** @description Whether the workspace, a provider, set it up for sending to its customers' customers. */
+            customer_messages: boolean;
+            edit: components['schemas']['TemplateEditState'];
+        };
+        TemplateEditState: {
+            allowed: boolean;
+            /** @description Why it cannot be edited now: `status`, `campaign` or `limit`. */
+            reason?: string;
+            category_locked: boolean;
+            /** @description Whether Meta's limits apply: they do to approved templates only. */
+            limited: boolean;
+            /** @description Edits left in the current 24 hours. */
+            left_24h?: number;
+            /** @description Edits left in the current 30 days. */
+            left_30d?: number;
+            /**
+             * Format: date-time
+             * @description When the next edit is possible.
+             */
+            next_at?: string;
+            /** @description The campaigns that stand in the way. */
+            campaigns?: components['schemas']['TemplateUse'][];
+        };
+        /**
+         * @example {
+         *       "from": "2026-11-01T00:00:00Z",
+         *       "to": "2026-12-01T00:00:00Z",
+         *       "sent": 1200,
+         *       "delivered": 1160,
+         *       "read": 840,
+         *       "replied": 96,
+         *       "failed": 18
+         *     }
+         */
+        TemplateStats: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            replied: number;
+            /** Format: int64 */
+            failed: number;
         };
         /**
          * @example {
@@ -17726,10 +18100,10 @@ export interface components {
         ApprovalStatus:
             'pending' | 'approved' | 'rejected' | 'cancelled' | 'failed';
         /**
-         * @description What the request asks to do. `template.create` submits a template to Meta.
+         * @description What the request asks to do. `template.create` submits a template to Meta, `template.update` sends an edit of a submitted one.
          * @enum {string}
          */
-        ApprovalActionType: 'template.create';
+        ApprovalActionType: 'template.create' | 'template.update';
         ApprovalRequest: {
             /** Format: uuid */
             id: string;
@@ -20465,6 +20839,26 @@ export interface components {
         };
         TemplateDraftListResponse: {
             data: components['schemas']['TemplateDraft'][];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateTagResponse: {
+            data: components['schemas']['TemplateTag'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateTagListResponse: {
+            data: components['schemas']['TemplateTag'][];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateTimelineResponse: {
+            data: components['schemas']['TemplateTimelineEntry'][];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateUsageResponse: {
+            data: components['schemas']['TemplateUsage'];
+            meta: components['schemas']['Meta'];
+        };
+        TemplateStatsResponse: {
+            data: components['schemas']['TemplateStats'];
             meta: components['schemas']['Meta'];
         };
         TemplateListResponse: {
@@ -33169,6 +33563,7 @@ export interface components {
         ConflictId: string;
         DraftId: string;
         ImportId: string;
+        TemplateTagId: string;
         TagId: string;
         GroupId: string;
         SegmentId: string;
@@ -36097,6 +36492,8 @@ export interface operations {
             query?: {
                 account_id?: string;
                 status?: string;
+                /** @description Only templates that carry this template tag (GET /template-tags). */
+                tag_id?: string;
                 /** @description Departments mode: the templates the conversation's department may send (owners and admins see every template). Each template then lists its departments. */
                 conversation_id?: string;
             };
@@ -37258,6 +37655,384 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getTemplateTimeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The timeline */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "type": "status",
+                     *           "at": "2026-11-25T06:00:00Z",
+                     *           "from": "PENDING",
+                     *           "to": "APPROVED"
+                     *         },
+                     *         {
+                     *           "type": "edited",
+                     *           "at": "2026-11-25T05:40:00Z",
+                     *           "changed": [
+                     *             "body"
+                     *           ],
+                     *           "by": {
+                     *             "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000021",
+                     *             "name": "Ali Yılmaz"
+                     *           }
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateTimelineResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTemplateUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What uses it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "campaigns": [
+                     *           {
+                     *             "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000031",
+                     *             "name": "Kargo bilgisi",
+                     *             "status": "completed"
+                     *           }
+                     *         ],
+                     *         "campaign_count": 1,
+                     *         "automations": [],
+                     *         "automation_count": 0,
+                     *         "offers": [],
+                     *         "customer_messages": false,
+                     *         "edit": {
+                     *           "allowed": true,
+                     *           "category_locked": true,
+                     *           "limited": true,
+                     *           "left_24h": 1,
+                     *           "left_30d": 9
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateUsageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTemplateStats: {
+        parameters: {
+            query?: {
+                /** @description Start of the period (default 30 days before its end). */
+                from?: string;
+                /** @description End of the period, not included (default now). At most 366 days after the start. */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "from": "2026-11-01T00:00:00Z",
+                     *         "to": "2026-12-01T00:00:00Z",
+                     *         "sent": 1200,
+                     *         "delivered": 1160,
+                     *         "read": 840,
+                     *         "replied": 96,
+                     *         "failed": 18
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateStatsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setTemplateTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetTemplateTagsRequest'];
+            };
+        };
+        responses: {
+            /** @description The template with its tags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000011",
+                     *         "account_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000012",
+                     *         "meta_template_id": "1234567890",
+                     *         "name": "order_shipped",
+                     *         "language": "en",
+                     *         "category": "UTILITY",
+                     *         "status": "APPROVED",
+                     *         "parameter_format": "POSITIONAL",
+                     *         "components": [
+                     *           {
+                     *             "type": "BODY",
+                     *             "text": "Your order is on its way."
+                     *           }
+                     *         ],
+                     *         "rejected_reason": "NONE",
+                     *         "synced_at": "2026-11-25T06:00:00Z",
+                     *         "tags": [
+                     *           {
+                     *             "id": "019a8c2e-4f1b-7a01-9c3d-5e7a1000003c",
+                     *             "name": "Sezon",
+                     *             "color": "amber"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listTemplateTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template tags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a01-9c3d-5e7a1000003c",
+                     *           "name": "Sezon",
+                     *           "color": "amber",
+                     *           "template_count": 4
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateTagListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createTemplateTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTemplateTagRequest'];
+            };
+        };
+        responses: {
+            /** @description Template tag */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a01-9c3d-5e7a1000003c",
+                     *         "name": "Sezon",
+                     *         "color": "amber",
+                     *         "template_count": 4
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateTagResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteTemplateTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateTagId: components['parameters']['TemplateTagId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateTemplateTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateTagId: components['parameters']['TemplateTagId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateTemplateTagRequest'];
+            };
+        };
+        responses: {
+            /** @description Template tag */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a01-9c3d-5e7a1000003c",
+                     *         "name": "Sezon",
+                     *         "color": "amber",
+                     *         "template_count": 4
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateTagResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     setTemplateDepartments: {
         parameters: {
             query?: never;
@@ -37339,6 +38114,80 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateTemplateRequest'];
+            };
+        };
+        responses: {
+            /** @description The template as Meta has it now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000011",
+                     *         "account_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000012",
+                     *         "meta_template_id": "1234567890",
+                     *         "name": "order_shipped",
+                     *         "language": "en",
+                     *         "category": "UTILITY",
+                     *         "status": "PENDING",
+                     *         "parameter_format": "POSITIONAL",
+                     *         "components": [
+                     *           {
+                     *             "type": "BODY",
+                     *             "text": "Your order is on its way."
+                     *           }
+                     *         ],
+                     *         "rejected_reason": "NONE",
+                     *         "synced_at": "2026-11-25T06:00:00Z",
+                     *         "tags": [
+                     *           {
+                     *             "id": "019a8c2e-4f1b-7a01-9c3d-5e7a1000003c",
+                     *             "name": "Sezon",
+                     *             "color": "amber"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['TemplateResponse'];
+                };
+            };
+            /** @description Waiting for the company's approval; nothing was sent to Meta yet */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

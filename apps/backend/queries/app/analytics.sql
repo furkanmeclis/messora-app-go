@@ -106,6 +106,7 @@ WHERE c.id = @campaign_id;
 SELECT e.* FROM whatsapp_account_events e
 WHERE e.account_id = @account_id AND e.occurred_at >= @from_at AND e.occurred_at <= @to_at
   AND (e.phone_number_id IS NULL OR e.phone_number_id = @phone_number_id)
+  AND e.kind <> 'template_category' -- on the template's own timeline
 ORDER BY e.occurred_at, e.id LIMIT 500;
 
 -- name: CampaignHourly :many

@@ -923,6 +923,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// company's approval; an approved one is submitted as its requester.
 	svc.approvals.Register(approvals.TemplateCreate{Submit: ch.SubmitTemplate})
 	ch.SetTemplateApproval(svc.approvals.TemplateApproval)
+	svc.approvals.Register(approvals.TemplateUpdate{Submit: ch.ResubmitTemplate})
+	ch.SetTemplateEditApproval(svc.approvals.TemplateEditApproval)
 	// Departments mode: template lists show their departments and narrow to
 	// a conversation's department.
 	ch.SetTemplateView(svc.departments.TemplateList)

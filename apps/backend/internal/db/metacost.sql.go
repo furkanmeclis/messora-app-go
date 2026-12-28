@@ -640,24 +640,6 @@ func (q *Queries) SetPhoneNumberSignals(ctx context.Context, arg SetPhoneNumberS
 	return err
 }
 
-const setTemplateQualityByMetaID = `-- name: SetTemplateQualityByMetaID :execrows
-UPDATE message_templates SET quality_score = $1, updated_at = now()
-WHERE meta_template_id = $2
-`
-
-type SetTemplateQualityByMetaIDParams struct {
-	QualityScore   string
-	MetaTemplateID string
-}
-
-func (q *Queries) SetTemplateQualityByMetaID(ctx context.Context, arg SetTemplateQualityByMetaIDParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setTemplateQualityByMetaID, arg.QualityScore, arg.MetaTemplateID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const setWhatsAppAccountCurrency = `-- name: SetWhatsAppAccountCurrency :exec
 
 UPDATE whatsapp_accounts SET currency = $1, updated_at = now() WHERE id = $2

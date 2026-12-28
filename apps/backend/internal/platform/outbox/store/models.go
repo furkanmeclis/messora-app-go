@@ -1829,21 +1829,37 @@ type Message struct {
 }
 
 type MessageTemplate struct {
-	ID              pgtype.UUID
-	AccountID       pgtype.UUID
-	MetaTemplateID  string
-	Name            string
-	Language        string
-	Category        string
-	Status          string
-	ParameterFormat string
-	Components      []byte
-	RejectedReason  string
-	QualityScore    string
-	SyncedAt        pgtype.Timestamptz
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	TenantID        pgtype.UUID
+	ID                      pgtype.UUID
+	AccountID               pgtype.UUID
+	MetaTemplateID          string
+	Name                    string
+	Language                string
+	Category                string
+	Status                  string
+	ParameterFormat         string
+	Components              []byte
+	RejectedReason          string
+	QualityScore            string
+	SyncedAt                pgtype.Timestamptz
+	CreatedAt               pgtype.Timestamptz
+	UpdatedAt               pgtype.Timestamptz
+	TenantID                pgtype.UUID
+	SubmittedBy             pgtype.UUID
+	SubmittedAt             pgtype.Timestamptz
+	StatusAt                pgtype.Timestamptz
+	ChangeSeenAt            pgtype.Timestamptz
+	StatusTitle             string
+	StatusDetail            string
+	DisableAt               pgtype.Timestamptz
+	RejectionDetail         string
+	RejectionRecommendation string
+	SubCategory             string
+	PreviousCategory        string
+	AnnouncedCategory       string
+	AnnouncedCategoryAt     pgtype.Timestamptz
+	QualityReasons          []string
+	QualityAt               pgtype.Timestamptz
+	MetaUpdatedAt           pgtype.Timestamptz
 }
 
 type MessageWallet struct {
@@ -3332,6 +3348,41 @@ type TemplateDraft struct {
 	CreatedBy  pgtype.UUID
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
+}
+
+type TemplateEdit struct {
+	ID                 pgtype.UUID
+	TenantID           pgtype.UUID
+	AccountID          pgtype.UUID
+	TemplateID         pgtype.UUID
+	MetaTemplateID     string
+	TemplateName       string
+	Language           string
+	State              string
+	StatusBefore       string
+	CategoryFrom       string
+	CategoryTo         string
+	Changed            []string
+	PreviousComponents []byte
+	SubmittedBy        pgtype.UUID
+	CreatedAt          pgtype.Timestamptz
+}
+
+type TemplateTag struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	Name      string
+	Color     string
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type TemplateTagLink struct {
+	TenantID     pgtype.UUID
+	AccountID    pgtype.UUID
+	TemplateName string
+	TagID        pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type Tenant struct {

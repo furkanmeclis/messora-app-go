@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Template management** (docs/WHATSAPP.md "Keeping templates current"): edit a
+  submitted template within Meta's limits, the company's own template tags, a
+  page and a side panel per template with its timeline, what uses it and its
+  figures, a search through the whole content, and any template as the start of a
+  new one, in the panel and the app. Templates are read from Meta every hour, and
+  the member who submitted one, owners and admins are told when Meta approves,
+  rejects, pauses or disables it, when its quality drops and when its category
+  changes. Webhook apps need two more fields: `template_category_update` and
+  `message_template_components_update`.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

@@ -1831,21 +1831,37 @@ type Message struct {
 }
 
 type MessageTemplate struct {
-	ID              uuid.UUID
-	AccountID       uuid.UUID
-	MetaTemplateID  string
-	Name            string
-	Language        string
-	Category        string
-	Status          string
-	ParameterFormat string
-	Components      []byte
-	RejectedReason  string
-	QualityScore    string
-	SyncedAt        time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	TenantID        uuid.UUID
+	ID                      uuid.UUID
+	AccountID               uuid.UUID
+	MetaTemplateID          string
+	Name                    string
+	Language                string
+	Category                string
+	Status                  string
+	ParameterFormat         string
+	Components              []byte
+	RejectedReason          string
+	QualityScore            string
+	SyncedAt                time.Time
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	TenantID                uuid.UUID
+	SubmittedBy             *uuid.UUID
+	SubmittedAt             *time.Time
+	StatusAt                *time.Time
+	ChangeSeenAt            *time.Time
+	StatusTitle             string
+	StatusDetail            string
+	DisableAt               *time.Time
+	RejectionDetail         string
+	RejectionRecommendation string
+	SubCategory             string
+	PreviousCategory        string
+	AnnouncedCategory       string
+	AnnouncedCategoryAt     *time.Time
+	QualityReasons          []string
+	QualityAt               *time.Time
+	MetaUpdatedAt           *time.Time
 }
 
 type MessageWallet struct {
@@ -3334,6 +3350,41 @@ type TemplateDraft struct {
 	CreatedBy  *uuid.UUID
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type TemplateEdit struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	AccountID          uuid.UUID
+	TemplateID         uuid.UUID
+	MetaTemplateID     string
+	TemplateName       string
+	Language           string
+	State              string
+	StatusBefore       string
+	CategoryFrom       string
+	CategoryTo         string
+	Changed            []string
+	PreviousComponents []byte
+	SubmittedBy        *uuid.UUID
+	CreatedAt          time.Time
+}
+
+type TemplateTag struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Color     string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type TemplateTagLink struct {
+	TenantID     uuid.UUID
+	AccountID    uuid.UUID
+	TemplateName string
+	TagID        uuid.UUID
+	CreatedAt    time.Time
 }
 
 type Tenant struct {

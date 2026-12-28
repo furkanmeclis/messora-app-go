@@ -81,6 +81,12 @@ push or e-mail) but the notification center does not list it.
 | `iys.connection_failed` | compliance | on / on / on | 24 h | the integrator refused the credentials; the connection is unverified |
 | `partner.credit_low` | billing | on / off·on / on | once a day per customer | a provider's customer fell below its credit threshold ([PARTNERS.md](PARTNERS.md#warnings)), to `partner.manage`. Six languages |
 | `partner.sends_failed` | channels | on / off·on / on | at most once in 24 h | a provider's failed sends reached its threshold ([PARTNERS.md](PARTNERS.md#warnings)), to `partner.manage`. Six languages |
+| `template.approved` | templates | on / on / off | — | Meta approved a template, or a paused one can be sent again. This and the kinds below go to the member who submitted it and to `templates.manage` (owners and admins), however the change was found, once ([WHATSAPP.md](WHATSAPP.md#keeping-templates-current)); more than three of a kind in one sync are one notification. They open `/templates/<id>`. Six languages |
+| `template.rejected` | templates | on / on / on | — | Meta rejected it, with the reason |
+| `template.paused` | templates | on / on / on | — | Meta paused it because of its quality |
+| `template.disabled` | templates | on / on / on | — | Meta disabled it for good |
+| `template.quality_dropped` | templates | on / off·on / on | — | its quality fell (push: phones only) |
+| `template.category_changed` | templates | on / on / on | — | Meta changed its category or announced it: the price changes with it |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, words
 in all six languages with `{param}` placeholders and `{count}`; a sentence

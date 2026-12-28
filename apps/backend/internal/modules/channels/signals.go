@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"strconv"
 	"time"
 
@@ -21,6 +22,10 @@ const (
 	// numbers' throughput, quality rating and messaging limit (payload
 	// {"account_id": …} limits it to one account).
 	TypeSignalSync = "channels:signal_sync"
+	// TypeTemplateSync reads the templates of one account (payload
+	// {"account_id": …}); without a payload (every hour) it queues that for
+	// every active account, spread over most of the hour.
+	TypeTemplateSync = "channels:template_sync"
 	// TypeCostReconcile stores Meta's daily cost (pricing_analytics) of the
 	// last ReconcileDays days.
 	TypeCostReconcile = "channels:cost_reconcile"
@@ -44,6 +49,38 @@ func (s *Service) SyncSignals(ctx context.Context, id *uuid.UUID) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// templateSyncSpread is the part of the hour the accounts' template syncs
+// are spread over.
+const templateSyncSpread = 50 * time.Minute
+
+// SyncAccountTemplates reads one account's templates (id), or queues that
+// for every active account (nil).
+func (s *Service) SyncAccountTemplates(ctx context.Context, id *uuid.UUID) error {
+	if id != nil {
+		_, err := s.SyncTemplates(ctx, *id)
+		return err
+	}
+	ids, err := s.accountIDs(ctx, nil)
+	if err != nil {
+		return err
+	}
+	return s.rawTx(ctx, func(tx pgx.Tx, _ *db.Queries) error {
+		for _, a := range ids {
+			if err := QueueTemplateSync(ctx, tx, a, templateSyncDelay(a)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// templateSyncDelay is an account's own place in the hour, always the same.
+func templateSyncDelay(account uuid.UUID) time.Duration {
+	h := fnv.New32a()
+	_, _ = h.Write(account[:])
+	return time.Duration(h.Sum32()%uint32(templateSyncSpread/time.Second)) * time.Second
 }
 
 func (s *Service) accountIDs(ctx context.Context, id *uuid.UUID) ([]uuid.UUID, error) {

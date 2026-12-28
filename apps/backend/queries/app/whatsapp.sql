@@ -553,10 +553,36 @@ WHERE f.identity_hash = d.hash AND f.requested_at = d.at AND NOT EXISTS (SELECT 
 -- ── Templates ───────────────────────────────────────────────────────────────
 
 -- name: UpsertTemplate :one
+-- A template a member just submitted.
 INSERT INTO message_templates (account_id, meta_template_id, name, language, category, status, parameter_format,
-                               components, rejected_reason, quality_score, synced_at)
+                               components, submitted_by, submitted_at, status_at, change_seen_at, synced_at)
 VALUES (@account_id, @meta_template_id, @name, @language, @category, @status, @parameter_format,
-        @components, @rejected_reason, @quality_score, now())
+        @components, sqlc.narg(submitted_by), now(), now(), now(), now())
+ON CONFLICT (account_id, name, language) DO UPDATE SET
+    meta_template_id = excluded.meta_template_id,
+    category         = excluded.category,
+    status           = excluded.status,
+    parameter_format = excluded.parameter_format,
+    components       = excluded.components,
+    submitted_by     = excluded.submitted_by,
+    submitted_at     = now(),
+    status_at        = now(),
+    change_seen_at   = now(),
+    synced_at        = now(),
+    updated_at       = now()
+RETURNING *;
+
+-- name: SyncTemplate :one
+-- What GET /{waba-id}/message_templates reported at @read_at. What Meta
+-- says only in its webhooks (the words of a pause, a rejection's
+-- recommendation, when an announced category change happens) stays while
+-- it still fits.
+INSERT INTO message_templates AS t (account_id, meta_template_id, name, language, category, status, parameter_format,
+                               components, rejected_reason, quality_score, quality_reasons, quality_at, sub_category,
+                               previous_category, announced_category, meta_updated_at, synced_at)
+VALUES (@account_id, @meta_template_id, @name, @language, @category, @status, @parameter_format,
+        @components, @rejected_reason, @quality_score, @quality_reasons::text[], sqlc.narg(quality_at), @sub_category,
+        @previous_category, @correct_category, sqlc.narg(meta_updated_at), now())
 ON CONFLICT (account_id, name, language) DO UPDATE SET
     meta_template_id = excluded.meta_template_id,
     category         = excluded.category,
@@ -564,43 +590,80 @@ ON CONFLICT (account_id, name, language) DO UPDATE SET
     parameter_format = excluded.parameter_format,
     components       = excluded.components,
     rejected_reason  = excluded.rejected_reason,
-    quality_score    = excluded.quality_score,
+    status_at        = CASE WHEN t.status = excluded.status THEN t.status_at ELSE @read_at::timestamptz END,
+    status_title     = CASE WHEN t.status = excluded.status THEN t.status_title ELSE '' END,
+    status_detail    = CASE WHEN t.status = excluded.status THEN t.status_detail ELSE '' END,
+    disable_at       = CASE WHEN t.status = excluded.status THEN t.disable_at END,
+    rejection_detail = CASE WHEN excluded.status = 'REJECTED' THEN t.rejection_detail ELSE '' END,
+    rejection_recommendation = CASE WHEN excluded.status = 'REJECTED' THEN t.rejection_recommendation ELSE '' END,
+    quality_score    = CASE WHEN excluded.quality_score = '' THEN t.quality_score ELSE excluded.quality_score END,
+    quality_reasons  = CASE WHEN excluded.quality_score = '' THEN t.quality_reasons ELSE excluded.quality_reasons END,
+    quality_at       = coalesce(excluded.quality_at, CASE WHEN t.quality_score = excluded.quality_score THEN t.quality_at END),
+    sub_category     = excluded.sub_category,
+    previous_category = CASE WHEN excluded.previous_category <> '' THEN excluded.previous_category
+                             WHEN t.category <> excluded.category THEN t.category ELSE t.previous_category END,
+    announced_category = CASE WHEN excluded.announced_category <> '' THEN excluded.announced_category
+                              WHEN t.announced_category <> excluded.category AND t.announced_category_at > now() THEN t.announced_category
+                              ELSE '' END,
+    announced_category_at = CASE WHEN t.announced_category = '' OR t.announced_category = excluded.category THEN NULL
+                                 WHEN excluded.announced_category IN ('', t.announced_category) AND t.announced_category_at > now()
+                                 THEN t.announced_category_at END,
+    meta_updated_at  = excluded.meta_updated_at,
     synced_at        = now(),
     updated_at       = now()
+RETURNING *;
+
+-- name: LockAccountTemplates :many
+SELECT * FROM message_templates WHERE account_id = @account_id ORDER BY id FOR NO KEY UPDATE;
+
+-- name: LockTemplate :one
+SELECT * FROM message_templates WHERE id = @id FOR NO KEY UPDATE;
+
+-- name: LockTemplatesByMetaID :many
+SELECT * FROM message_templates WHERE meta_template_id = @meta_template_id ORDER BY id FOR NO KEY UPDATE;
+
+-- name: TouchTemplateSynced :exec
+UPDATE message_templates SET synced_at = now() WHERE id = @id;
+
+-- name: SetTemplateState :one
+-- What a webhook or a member's edit changed on a locked row.
+UPDATE message_templates SET
+    category = @category, status = @status, status_at = sqlc.narg(status_at), status_title = @status_title,
+    status_detail = @status_detail, disable_at = sqlc.narg(disable_at), rejected_reason = @rejected_reason,
+    rejection_detail = @rejection_detail, rejection_recommendation = @rejection_recommendation,
+    previous_category = @previous_category, announced_category = @announced_category,
+    announced_category_at = sqlc.narg(announced_category_at), quality_score = @quality_score,
+    quality_reasons = @quality_reasons::text[], quality_at = sqlc.narg(quality_at),
+    parameter_format = @parameter_format, components = @components, submitted_by = sqlc.narg(submitted_by),
+    submitted_at = sqlc.narg(submitted_at), change_seen_at = clock_timestamp(), updated_at = now()
+WHERE id = @id
 RETURNING *;
 
 -- name: DeleteTemplatesNotSynced :execrows
 DELETE FROM message_templates WHERE account_id = @account_id AND synced_at < @since;
 
 -- name: ListTemplates :many
-SELECT t.*, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+SELECT sqlc.embed(t), a.name AS account_name, coalesce(u.name, '')::text AS submitted_by_name
+FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+LEFT JOIN users u ON u.id = t.submitted_by
 WHERE (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_id)::uuid)
   AND (sqlc.narg(status)::text IS NULL OR t.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(tag_id)::uuid IS NULL OR EXISTS (SELECT 1 FROM template_tag_links l
+       WHERE l.tag_id = sqlc.narg(tag_id)::uuid AND l.account_id = t.account_id AND l.template_name = t.name))
 ORDER BY t.name, t.language;
 
 -- name: GetTemplate :one
 SELECT * FROM message_templates WHERE id = @id;
 
 -- name: GetTemplateWithAccount :one
-SELECT t.*, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+SELECT sqlc.embed(t), a.name AS account_name, coalesce(u.name, '')::text AS submitted_by_name
+FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+LEFT JOIN users u ON u.id = t.submitted_by
 WHERE t.id = @id;
 
 -- name: FindApprovedTemplate :one
 SELECT * FROM message_templates
 WHERE account_id = @account_id AND name = @name AND language = @language;
-
--- name: UpdateTemplateStatusByMetaID :many
--- Meta's message_template_status_update: the changed rows with the status
--- they had before (the template.status webhook event reports both).
-WITH prev AS (
-    SELECT m.id, m.status FROM message_templates m WHERE m.meta_template_id = @meta_template_id FOR UPDATE
-)
-UPDATE message_templates t SET status = @status,
-    rejected_reason = CASE WHEN @status::text = 'REJECTED' THEN @reason::text ELSE t.rejected_reason END,
-    updated_at = now()
-FROM prev WHERE t.id = prev.id
-RETURNING t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.rejected_reason,
-          prev.status AS previous_status;
 
 -- name: DeleteTemplate :execrows
 DELETE FROM message_templates WHERE id = @id;

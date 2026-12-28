@@ -112,6 +112,7 @@ const campaignAccountEvents = `-- name: CampaignAccountEvents :many
 SELECT e.id, e.account_id, e.phone_number_id, e.kind, e.payload, e.occurred_at, e.received_at, e.tenant_id FROM whatsapp_account_events e
 WHERE e.account_id = $1 AND e.occurred_at >= $2 AND e.occurred_at <= $3
   AND (e.phone_number_id IS NULL OR e.phone_number_id = $4)
+  AND e.kind <> 'template_category' -- on the template's own timeline
 ORDER BY e.occurred_at, e.id LIMIT 500
 `
 
@@ -338,7 +339,7 @@ func (q *Queries) CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]C
 }
 
 const campaignTemplate = `-- name: CampaignTemplate :one
-SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, t.submitted_by, t.submitted_at, t.status_at, t.change_seen_at, t.status_title, t.status_detail, t.disable_at, t.rejection_detail, t.rejection_recommendation, t.sub_category, t.previous_category, t.announced_category, t.announced_category_at, t.quality_reasons, t.quality_at, t.meta_updated_at FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.id = $1
 `
@@ -364,6 +365,22 @@ func (q *Queries) CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (M
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
 	)
 	return i, err
 }

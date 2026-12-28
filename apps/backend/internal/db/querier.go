@@ -72,6 +72,7 @@ type Querier interface {
 	AddOldContactIdentity(ctx context.Context, arg AddOldContactIdentityParams) (uuid.UUID, error)
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
+	AddTemplateTagLinks(ctx context.Context, arg AddTemplateTagLinksParams) error
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
 	AdvanceCoexistenceEvent(ctx context.Context, arg AdvanceCoexistenceEventParams) error
 	AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnboardingParams) (MetaOnboarding, error)
@@ -82,6 +83,9 @@ type Querier interface {
 	// Monotonic status transition from a webhook; see the messages table comment.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
 	ApprovalPolicyMatches(ctx context.Context, arg ApprovalPolicyMatchesParams) (bool, error)
+	// When an approved template was edited in the last 30 days, newest first
+	// (Meta's limits).
+	ApprovedTemplateEdits(ctx context.Context, arg ApprovedTemplateEditsParams) ([]time.Time, error)
 	// The default department is never archived (another becomes default
 	// first).
 	ArchiveDepartment(ctx context.Context, id uuid.UUID) (Department, error)
@@ -108,6 +112,9 @@ type Querier interface {
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
 	AutomationsForTagMerge(ctx context.Context) ([]AutomationsForTagMergeRow, error)
+	// Automations whose steps have @template_name somewhere; the caller reads
+	// the steps.
+	AutomationsMentioning(ctx context.Context, templateName string) ([]AutomationsMentioningRow, error)
 	// Messages of the conversation since a time take its department (those
 	// that arrived while it was being routed).
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
@@ -458,7 +465,11 @@ type Querier interface {
 	// Mail of @from_email since @since that became a ticket or a reply.
 	CountSupportInboundFromSender(ctx context.Context, arg CountSupportInboundFromSenderParams) (int64, error)
 	CountTagContacts(ctx context.Context, tagID uuid.UUID) (int64, error)
+	CountTemplateCampaigns(ctx context.Context, arg CountTemplateCampaignsParams) (int64, error)
 	CountTemplateDrafts(ctx context.Context) (int64, error)
+	CountTemplateLanguages(ctx context.Context, arg CountTemplateLanguagesParams) (int64, error)
+	CountTemplateTags(ctx context.Context) (int64, error)
+	CountTemplateTagsAmong(ctx context.Context, ids []uuid.UUID) (int64, error)
 	// ── Redemptions ─────────────────────────────────────────────────────────────
 	CountTenantCodeRedemptions(ctx context.Context, codeID uuid.UUID) (int64, error)
 	CountTenantMembers(ctx context.Context, tenantID uuid.UUID) (int64, error)
@@ -664,6 +675,8 @@ type Querier interface {
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplateDepartments(ctx context.Context, templateID uuid.UUID) error
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteTemplateEdit(ctx context.Context, id uuid.UUID) error
+	DeleteTemplateTag(ctx context.Context, id uuid.UUID) (TemplateTag, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
 	DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.UUID) error
 	DeleteTenantDomain(ctx context.Context, id uuid.UUID) (int64, error)
@@ -852,6 +865,8 @@ type Querier interface {
 	// Items of a content pack reuse a workspace's own tag, group or segment of
 	// the same name (names are unique regardless of case).
 	FindTagByName(ctx context.Context, name string) (Tag, error)
+	// Tags are matched without regard to case and accents (fold_text).
+	FindTemplateTagByName(ctx context.Context, name string) (TemplateTag, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	// Only while the contact still exists.
@@ -1479,6 +1494,9 @@ type Querier interface {
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
 	InsertTemplateDepartment(ctx context.Context, arg InsertTemplateDepartmentParams) error
 	InsertTemplateDraft(ctx context.Context, arg InsertTemplateDraftParams) (TemplateDraft, error)
+	// ── Editing a submitted template ────────────────────────────────────────────
+	InsertTemplateEdit(ctx context.Context, arg InsertTemplateEditParams) (uuid.UUID, error)
+	InsertTemplateTag(ctx context.Context, arg InsertTemplateTagParams) (TemplateTag, error)
 	// Sign-up attribution (migration 00038). Platform role only:
 	// written by the sign-up, read by the platform admin panel.
 	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
@@ -2048,6 +2066,10 @@ type Querier interface {
 	ListTechProviderWABAIDs(ctx context.Context) ([]string, error)
 	ListTemplateDepartments(ctx context.Context, templateIds []uuid.UUID) ([]ListTemplateDepartmentsRow, error)
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
+	ListTemplateEdits(ctx context.Context, arg ListTemplateEditsParams) ([]ListTemplateEditsRow, error)
+	// ── Template tags ───────────────────────────────────────────────────────────
+	// With how many templates (names on an account) carry each.
+	ListTemplateTags(ctx context.Context) ([]ListTemplateTagsRow, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
 	ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error)
 	// The context company's installed extensions and their status (the
@@ -2124,6 +2146,7 @@ type Querier interface {
 	// approved deletion that did not finish.
 	ListWorkspaceDeletions(ctx context.Context, now time.Time) ([]ListWorkspaceDeletionsRow, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
+	LockAccountTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error)
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
 	LockActiveCreditLots(ctx context.Context, now time.Time) ([]AiCreditLot, error)
@@ -2197,6 +2220,8 @@ type Querier interface {
 	LockTags(ctx context.Context, ids []uuid.UUID) ([]Tag, error)
 	// Serializes changes of the rates (their overlaps are checked in Go).
 	LockTaxRates(ctx context.Context) error
+	LockTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
+	LockTemplatesByMetaID(ctx context.Context, metaTemplateID string) ([]MessageTemplate, error)
 	// Serialises the creating transactions of one counted resource of the
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
@@ -2686,6 +2711,8 @@ type Querier interface {
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
 	RemoveContactTagByName(ctx context.Context, arg RemoveContactTagByNameParams) (int64, error)
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
+	// Those not in @keep (every one with an empty list).
+	RemoveTemplateTagLinks(ctx context.Context, arg RemoveTemplateTagLinksParams) error
 	RenameAssistantThread(ctx context.Context, arg RenameAssistantThreadParams) (AssistantThread, error)
 	RenameExtensionConnection(ctx context.Context, arg RenameExtensionConnectionParams) (ExtensionConnection, error)
 	RenameMediaAssetFolders(ctx context.Context, arg RenameMediaAssetFoldersParams) error
@@ -2972,7 +2999,9 @@ type Querier interface {
 	// A status change (by either side); resolved_at and closed_at follow it.
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
-	SetTemplateQualityByMetaID(ctx context.Context, arg SetTemplateQualityByMetaIDParams) (int64, error)
+	SetTemplateEditSubmitted(ctx context.Context, id uuid.UUID) error
+	// What a webhook or a member's edit changed on a locked row.
+	SetTemplateState(ctx context.Context, arg SetTemplateStateParams) (MessageTemplate, error)
 	// Platform work (the tenants table): the owner in Settings or the platform admin.
 	SetTenantCountry(ctx context.Context, arg SetTenantCountryParams) (Tenant, error)
 	// Platform transaction (messora_app cannot write the registry): the
@@ -3094,6 +3123,11 @@ type Querier interface {
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
 	// Switches the search on or off in an AI profile.
 	SwitchKnowledgeProfile(ctx context.Context, arg SwitchKnowledgeProfileParams) (int64, error)
+	// What GET /{waba-id}/message_templates reported at @read_at. What Meta
+	// says only in its webhooks (the words of a pause, a rejection's
+	// recommendation, when an announced category change happens) stays while
+	// it still fits.
+	SyncTemplate(ctx context.Context, arg SyncTemplateParams) (MessageTemplate, error)
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
 	// The conversation's waiting messages, oldest first, removed as they are
 	// taken (a second call in another transaction waits and finds none).
@@ -3112,8 +3146,27 @@ type Querier interface {
 	TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
+	// Campaigns that would send the template after an edit: it is refused.
+	TemplateActiveCampaigns(ctx context.Context, arg TemplateActiveCampaignsParams) ([]TemplateActiveCampaignsRow, error)
+	// Recipients of campaigns whose message was sent in the period; replied is
+	// within the campaign's attribution window.
+	TemplateCampaignFigures(ctx context.Context, arg TemplateCampaignFiguresParams) (TemplateCampaignFiguresRow, error)
+	// Campaigns that use the template, those that still send first.
+	TemplateCampaigns(ctx context.Context, arg TemplateCampaignsParams) ([]TemplateCampaignsRow, error)
 	TemplateDepartmentIDs(ctx context.Context, templateID uuid.UUID) ([]uuid.UUID, error)
+	// ── The detail page ─────────────────────────────────────────────────────────
+	// Status, quality and category changes, newest first.
+	TemplateEvents(ctx context.Context, arg TemplateEventsParams) ([]TemplateEventsRow, error)
 	TemplateInDepartment(ctx context.Context, arg TemplateInDepartmentParams) (bool, error)
+	// The same for messages sent outside campaigns (inbox, API, automations);
+	// replied is a message of the customer within 72 hours.
+	TemplateMessageFigures(ctx context.Context, arg TemplateMessageFiguresParams) (TemplateMessageFiguresRow, error)
+	TemplateOffers(ctx context.Context, templateID *uuid.UUID) ([]TemplateOffersRow, error)
+	// Every tag of every template, or of one name on one account.
+	TemplateTagLinks(ctx context.Context, arg TemplateTagLinksParams) ([]TemplateTagLinksRow, error)
+	// Whether a provider set a price or a company name for sending it for
+	// their customers (docs/PARTNERS.md).
+	TemplateUsedByCustomers(ctx context.Context, arg TemplateUsedByCustomersParams) (bool, error)
 	// The synced templates with a header (or cards), those without a saved
 	// image first.
 	TemplatesForMedia(ctx context.Context, accountID *uuid.UUID) ([]TemplatesForMediaRow, error)
@@ -3180,6 +3233,7 @@ type Querier interface {
 	// The store still has the product (its stored version is the newer one).
 	TouchStoreProduct(ctx context.Context, arg TouchStoreProductParams) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
+	TouchTemplateSynced(ctx context.Context, id uuid.UUID) error
 	TrashContacts(ctx context.Context, arg TrashContactsParams) ([]uuid.UUID, error)
 	TrashConversationsOf(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error)
 	TrashTicketsOf(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error)
@@ -3244,9 +3298,7 @@ type Querier interface {
 	UpdateTemplateDraft(ctx context.Context, arg UpdateTemplateDraftParams) (TemplateDraft, error)
 	// A restored draft gets the pack's name, category and components again.
 	UpdateTemplateDraftContent(ctx context.Context, arg UpdateTemplateDraftContentParams) (TemplateDraft, error)
-	// Meta's message_template_status_update: the changed rows with the status
-	// they had before (the template.status webhook event reports both).
-	UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) ([]UpdateTemplateStatusByMetaIDRow, error)
+	UpdateTemplateTag(ctx context.Context, arg UpdateTemplateTagParams) (TemplateTag, error)
 	UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Tenant, error)
 	UpdateTicket(ctx context.Context, arg UpdateTicketParams) (Ticket, error)
 	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) error
@@ -3343,6 +3395,7 @@ type Querier interface {
 	// first spelling wins, one that differs in case only before the others.
 	UpsertTag(ctx context.Context, arg UpsertTagParams) (Tag, error)
 	// ── Templates ───────────────────────────────────────────────────────────────
+	// A template a member just submitted.
 	UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) (MessageTemplate, error)
 	UseEmailVerification(ctx context.Context, userID uuid.UUID) error
 	UseOAuthCode(ctx context.Context, codeHash []byte) error

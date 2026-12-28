@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-157 operations.
+166 operations.
 
 ## Messaging
 
@@ -30,12 +30,21 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 |---|---|---|---|---|
 | GET | `/offers` | Time-limited offers | `templates.read` | 300/min per key |
 | GET | `/offers/{offerId}` | One offer | `templates.read` | 300/min per key |
+| GET | `/template-tags` | Template tags with how many templates carry them | `templates.read` | 300/min per key |
+| POST | `/template-tags` | Create a template tag (returns the existing one for a duplicate name) | `templates.manage` | 300/min per key |
+| PATCH | `/template-tags/{templateTagId}` | Rename or recolour a template tag | `templates.manage` | 300/min per key |
+| DELETE | `/template-tags/{templateTagId}` | Delete a template tag | `templates.manage` | 300/min per key |
 | GET | `/templates` | Message templates mirrored from Meta | `templates.read` | 300/min per key |
 | POST | `/templates` | Submit a template for Meta's review | `templates.manage` | 300/min per key |
 | GET | `/templates/fee` | What Meta would charge for one template message | `templates.read` | 300/min per key |
 | POST | `/templates/samples` | Upload the example file of a media-header template | `templates.manage` | 300/min per key |
 | GET | `/templates/{templateId}` | One message template | `templates.read` | 300/min per key |
+| PATCH | `/templates/{templateId}` | Edit a submitted template and send it to Meta's review again | `templates.manage` | 300/min per key |
 | DELETE | `/templates/{templateId}` | Delete one language version of a template on Meta and locally | `templates.manage` | 300/min per key |
+| GET | `/templates/{templateId}/stats` | A template's figures for a period | `templates.read` | 300/min per key |
+| PUT | `/templates/{templateId}/tags` | Set the tags of a template | `templates.manage` | 300/min per key |
+| GET | `/templates/{templateId}/timeline` | What happened to a template, newest first | `templates.read` | 300/min per key |
+| GET | `/templates/{templateId}/usage` | What uses a template, and whether it can be edited now | `templates.read` | 300/min per key |
 
 ### Channels
 
