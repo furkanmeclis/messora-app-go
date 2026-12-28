@@ -4,7 +4,7 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-12-25
+updated: 2026-12-28
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
@@ -89,8 +89,8 @@ Under WhatsApp's rules you can send free-form messages within 24 hours of the cu
 ### Sending a template from the inbox
 
 1. Switch to the **Template** tab in the reply box.
-2. Choose an approved template under **Choose a template**; narrow the list with **Search templates**.
-3. Fill in the template's variables. If its header has an image, video or document, upload the file or pick it from the library.
+2. Click **Choose a template** and pick an approved one. Type to search, move with the arrow keys and choose with Enter; the whole message is shown beside the list.
+3. Fill in the template's variables. If it has an image, video or document, the template's own file is already chosen; you can upload another one or pick it from the library.
 4. Check the preview and click **Send template**.
 
 {{shot:inbox-template|The template picker and variable fields in the inbox reply area.}}
