@@ -176,19 +176,7 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleAIReply(ctx, p.ConversationID, p.MessageID)
 	})
-	for typ, run := range map[string]func(context.Context, uuid.UUID) error{
-		autoreply.TypeRecheck: svc.autoReplies.Recheck,
-		autoreply.TypeAI:      svc.autoReplies.AskAI,
-	} {
-		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {
-			var p autoreply.TaskPayload
-			if err := json.Unmarshal(t.Payload(), &p); err != nil {
-				return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
-			}
-			return run(ctx, p.MessageID)
-		})
-	}
-	mux.HandleFunc(autoreply.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.autoReplies.Sweep(ctx) })
+	registerAutoReplies(mux, svc.autoReplies)
 	mux.HandleFunc(ai.TypeClassifyReply, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ClassificationID uuid.UUID `json:"classification_id"`
@@ -984,4 +972,22 @@ func registerKnowledge(mux *asynq.ServeMux, svc *knowledge.Service) {
 		}
 		return svc.DeleteFiles(ctx, p)
 	})
+}
+
+// registerAutoReplies registers what decides about customers' automatic
+// messages after their arrival (docs/AUTO_REPLIES.md).
+func registerAutoReplies(mux *asynq.ServeMux, svc *autoreply.Service) {
+	for typ, run := range map[string]func(context.Context, uuid.UUID) error{
+		autoreply.TypeRecheck: svc.Recheck,
+		autoreply.TypeAI:      svc.AskAI,
+	} {
+		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {
+			var p autoreply.TaskPayload
+			if err := json.Unmarshal(t.Payload(), &p); err != nil {
+				return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+			}
+			return run(ctx, p.MessageID)
+		})
+	}
+	mux.HandleFunc(autoreply.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.Sweep(ctx) })
 }
