@@ -8,7 +8,6 @@ import {
     ratio,
     resendsWaiting,
     summarize,
-    withQuietHours,
 } from './campaign-counts.ts';
 
 test('summarize counts consent-skipped messages as skipped and done', () => {
@@ -163,32 +162,6 @@ test('a cost without prices is unknown, never zero', () => {
     assert.equal(costState(3, 5), 'atLeast');
     assert.equal(costState(3, 0), 'exact');
     assert.equal(costState(0, 0), 'exact');
-});
-
-test('hours without messages fall to zero on the time axis', () => {
-    const p = (hour: string, sent: number) => ({ hour, sent });
-    const out = withQuietHours(
-        [
-            p('2026-12-24T09:00:00Z', 5),
-            p('2026-12-24T10:00:00Z', 4),
-            p('2026-12-24T12:00:00Z', 3),
-            p('2026-12-26T12:00:00Z', 2),
-        ],
-        { sent: 0 },
-    );
-    assert.deepEqual(
-        out.map((x) => [new Date(x.at).toISOString().slice(8, 13), x.sent]),
-        [
-            ['24T08', 0],
-            ['24T09', 5],
-            ['24T10', 4],
-            ['24T11', 0],
-            ['24T12', 3],
-            ['24T13', 0],
-            ['26T11', 0],
-            ['26T12', 2],
-        ],
-    );
 });
 
 test('ratio has no value without a base', () => {

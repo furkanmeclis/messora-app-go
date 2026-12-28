@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **A campaign's activity in intervals you choose** (docs/CAMPAIGN_ANALYTICS.md
+  "Activity over time"): 1, 5, 10 or 30 minutes, hourly, daily or automatic, for
+  the first hour, the first 24 hours, everything or a period of your own, per
+  interval or cumulative, with failed messages and a table, in the panel and the
+  app. Past campaigns have it too. The API's campaign analytics take `interval`,
+  `range`, `from` and `to`; `hourly` is unchanged.
 - **Template management** (docs/WHATSAPP.md "Keeping templates current"): edit a
   submitted template within Meta's limits, the company's own template tags, a
   page and a side panel per template with its timeline, what uses it and its
@@ -306,6 +312,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The analysis center follows a campaign while it sends**: with a new counter
+  every two seconds it was never read again until the campaign paused.
 - **A large campaign no longer delays replies and customers' messages**
   (docs/ARCHITECTURE.md section 10): replies of agents, the API and automations
   and incoming messages now have worker slots of their own
