@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 )
 
@@ -134,6 +135,15 @@ func TestCampaignDispatchSendAndWebhooksDoNotDeadlock(t *testing.T) {
 			})
 		})
 	}
+	// Somebody changes the plan for the people Meta puts off.
+	attempts := 2
+	every(10*time.Millisecond, func() {
+		attempts = 3 - attempts
+		again("plan", func() error {
+			_, err := h.svc.campaigns.SetResendPlan(ctx, uuid.MustParse(id), campaigns.ResendPlan{Mode: campaigns.ResendAuto, Attempts: int32(attempts)}, nil) //nolint:gosec // 1 or 2
+			return err
+		})
+	})
 	every(20*time.Millisecond, func() { again("fold", func() error { return h.svc.campaigns.FoldCounters(ctx) }) })
 	every(50*time.Millisecond, func() {
 		again("reconcile", func() error {
@@ -204,6 +214,10 @@ func TestCampaignDispatchSendAndWebhooksDoNotDeadlock(t *testing.T) {
 					statuses <- statusesOf("failed", 131026, s)
 					continue
 				}
+				if s.phone[len(s.phone)-1] == '3' { // and another tenth put off
+					statuses <- statusesOf("failed", 131049, s)
+					continue
+				}
 				batch = append(batch, s)
 				report(3)
 			}
@@ -240,8 +254,8 @@ func TestCampaignDispatchSendAndWebhooksDoNotDeadlock(t *testing.T) {
 	h.assertExactlyOnce(id, people)
 	c := h.countersMatchRecompute(id)
 	all, tenth := int64(people), int64(people/10)
-	if c["recipients"] != all || c["sent"] != all || c["o_read"] != all-tenth || c["o_failed"] != tenth ||
-		c["replied"] != all-tenth || c["opted_out"] != tenth || c["m_pending"] != 0 || c["m_sending"] != 0 {
+	if c["recipients"] != all || c["sent"] != all || c["o_read"] != all-2*tenth || c["o_failed"] != tenth || c["r_retry"] != tenth ||
+		c["replied"] != all-2*tenth || c["opted_out"] != tenth || c["m_pending"] != 0 || c["m_sending"] != 0 {
 		t.Errorf("counters %v", c)
 	}
 }

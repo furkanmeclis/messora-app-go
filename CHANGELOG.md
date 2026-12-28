@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Planning the later tries of a campaign** (docs/CAMPAIGN_ANALYTICS.md
+  "Planning the later tries"): the company says when the people Meta put off
+  (131049) are tried again: automatically after 24 hours, at a date and time of
+  its own, once or twice more, until a last date after which nobody gets a
+  message, or not at all. In the panel, the app and the API
+  (`PUT /campaigns/{id}/resend-plan`, `Campaign.resend_plan`), once the sending
+  is over or already while creating the campaign. Quiet hours, consent, İYS,
+  limits, spam protection and pauses apply to the later tries as well.
 - **Template management** (docs/WHATSAPP.md "Keeping templates current"): edit a
   submitted template within Meta's limits, the company's own template tags, a
   page and a side panel per template with its timeline, what uses it and its
@@ -306,6 +314,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **People Meta put off right at the end of a campaign**: a campaign waits up
+  to two minutes for Meta's word on its last messages before it is completed;
+  whoever was put off in that moment was not tried again. A message Meta put
+  off in its answer to the request follows the same rules as one put off
+  later, the messaging limit included.
 - **A campaign's progress no longer stops at 99% when its sending is over**
   (docs/CAMPAIGN_ANALYTICS.md "Progress and people tried again later"): people
   Meta put off until the next day are shown on their own, with the time of the

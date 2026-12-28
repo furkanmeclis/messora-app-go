@@ -46,6 +46,48 @@ const campaigns: Messages['campaigns'] = {
         count: 'Se reintentará más tarde con {count} persona|Se reintentará más tarde con {count} personas',
         next: 'próximo intento {at}',
         why: 'Meta limita cuántos mensajes de marketing recibe una persona. A estas personas se les vuelve a enviar automáticamente.',
+        plan: {
+            title: 'Personas aplazadas por Meta',
+            intro: 'Meta limita cuántos mensajes de marketing recibe una persona y aplaza algunos. ¿Cuándo se debe volver a intentar con estas personas?',
+            auto: 'Automáticamente',
+            autoHint: '24 horas después del aplazamiento',
+            at: 'Elegir fecha y hora',
+            atHint: 'Como mínimo 24 horas después',
+            off: 'No volver a intentar',
+            offHint: 'La campaña termina al acabar el envío',
+            when: 'Próximo intento ({zone})',
+            attempts: '¿Cuántos intentos más como máximo?',
+            attemptsValue: '{count} intento|{count} intentos',
+            attemptsHint:
+                'Si Meta vuelve a aplazarlos, el segundo intento es un día después.',
+            setUntil: 'Fijar una fecha límite',
+            until: 'Fecha límite ({zone})',
+            untilHint:
+                'Después de esta fecha nadie recibe mensajes de esta campaña, ni siquiera quien aún espera el primero.',
+            rules: 'Las horas de silencio, los consentimientos y los límites de envío también se aplican a los intentos posteriores.',
+            sumAuto:
+                'Nuevo intento automático 24 horas después del aplazamiento',
+            sumAt: 'Próximo intento {at}',
+            sumOff: 'Sin nuevos intentos',
+            sumAttempts:
+                'como máximo {count} intento más|como máximo {count} intentos más',
+            sumUntil: 'fecha límite {at}',
+            change: 'Cambiar el plan',
+            dialogTitle: 'Planificar los intentos posteriores',
+            save: 'Guardar el plan',
+            saved: 'Plan guardado.',
+            ended: 'La campaña ha terminado.',
+            endNow: 'Terminar la campaña',
+            offEnds:
+                'No se volverá a intentar con {count} persona y la campaña termina enseguida.|No se volverá a intentar con {count} personas y la campaña termina enseguida.',
+            offLater:
+                'No se volverá a intentar con las personas aplazadas. La campaña termina cuando se haya enviado el mensaje a todas las demás.',
+            eChoose: 'Elija una fecha y una hora.',
+            eEarly: 'Lo antes posible: {at}.',
+            eLate: 'Como máximo: {at}.',
+            eUntilEarly:
+                'La fecha límite debe ser posterior al próximo intento ({at}).',
+        },
     },
     audience: {
         contacts: '{count} contactos seleccionados',
@@ -165,6 +207,7 @@ const campaigns: Messages['campaigns'] = {
             paused_limit: 'Pausada por el límite de mensajes',
             resume_scheduled: 'Reanudación programada',
             settings_changed: 'Configuración cambiada',
+            resend_plan: 'Plan de intentos posteriores cambiado',
             unscheduled: 'Vuelta a borrador',
         },
         eventFor: 'para {date}',
@@ -239,7 +282,11 @@ const campaigns: Messages['campaigns'] = {
         endedDisconnectedBody:
             'La oferta ya había terminado, así que las personas restantes no la recibieron.',
         endedDisconnectedLink: 'Mostrar quién no la recibió',
+        endedLastDateTitle: 'La fecha límite de la campaña ha pasado',
+        endedLastDateBody:
+            'Las personas a las que no les había llegado el turno no la recibieron.',
         pauseReasons: {
+            last_date_passed: 'la fecha límite ha pasado',
             iys_unavailable: 'no se pudo contactar con İYS',
             manual: 'pausada por un usuario',
             system: 'pausada por Messora',

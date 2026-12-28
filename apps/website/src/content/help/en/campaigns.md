@@ -82,6 +82,7 @@ The last step shows everything together:
 - **Who gets this marketing message?** Shown for marketing templates when the consent of some people is unknown. **Only people who gave consent** is selected. The other choice names the number of people it adds; choose it only if you have their consent elsewhere. People who refused never receive it, and your company's settings can rule this choice out: [Contacts and importing](/en/help/contacts-and-import).
 - **Pre-launch analysis:** estimated duration and finish, whether the send fits the messaging limit, the **Estimated Meta cost** (when no price is known for some recipients, the panel says so) and, when there is enough history, the expected delivery, read and reply rates. The forecast is fixed when the campaign starts.
 - **Positive / negative mapping:** label the template's quick reply buttons as positive, negative or neutral; the analysis counts recipients accordingly.
+- **People Meta puts off:** shown for marketing templates; you choose when they are tried again, see [People Meta puts off](#people-meta-puts-off).
 - **Priority:** campaigns on the same number share its capacity by priority (**High**, **Normal**, **Low**).
 - **Advanced:** an optional rate cap (messages per second) and the number of messages sent at once. Leave them empty if unsure.
 
@@ -106,6 +107,18 @@ The campaign's page shows the send live: recipients; sent, delivered, read, fail
 - **Resume:** consent is checked again for the remaining recipients and sending continues. You can also schedule the resume for later. Recipients already sent to are never sent to again.
 - **Cancel campaign:** recipients not sent to yet are cancelled; this cannot be undone.
 - **Back to draft:** takes the schedule off a campaign that has not started; you can edit it and schedule it again.
+
+### People Meta puts off
+
+Meta limits how many marketing messages a person gets and puts some messages off. These people do not get the message; Messora tries them again later. Once the sending is over, the campaign's page shows how many people wait and when the next try is. With **Change the plan** you decide:
+
+- **Automatically:** each person is tried again 24 hours after they were put off. This is what happens if you choose nothing else.
+- **Choose a date and time:** they are tried at that time. The first 24 hours cannot be chosen.
+- **Do not try again:** nobody is tried again. With nobody else left, the campaign ends at once.
+- **One or two more tries:** if Meta puts someone off again, the second try follows a day later.
+- **Last date:** after it nobody gets a message from this campaign, not even people still waiting for their first one.
+
+You can make the same choice while creating the campaign, in the **Review** step. Quiet hours, consent, the messaging limit and campaign protection apply to the later tries too. Nobody who got the message is sent it again.
 
 The **Pause history** shows each pause's reason and the figures at that moment.
 

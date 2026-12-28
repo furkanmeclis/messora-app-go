@@ -71,6 +71,7 @@ import {
     audienceOf,
     count,
     createBody,
+    isMarketing,
     offerFills,
     preflightBody,
     wizardProblems,
@@ -79,6 +80,8 @@ import {
     type WizardState,
     type WizardStep,
 } from './model';
+import { DEFAULT_PLAN, earliestTry } from './resend-plan';
+import { ResendPlanFields } from './resend-plan-parts';
 import { presets } from './schedule';
 import { AudienceStep } from './wizard-audience';
 import { ReviewStep } from './wizard-review';
@@ -599,6 +602,34 @@ export function CampaignWizard({
                                     keyRef.current = randomUUID();
                                     update({ consentedOnly: v });
                                 }}
+                                resendPlan={
+                                    isMarketing(state) ? (
+                                        <ResendPlanFields
+                                            value={s.resend ?? DEFAULT_PLAN}
+                                            onChange={(resend) => {
+                                                errors.clear('resendAt');
+                                                errors.clear('resendUntil');
+                                                if (create.isError) {
+                                                    // A new request, not the
+                                                    // refused one again.
+                                                    keyRef.current =
+                                                        randomUUID();
+                                                    create.reset();
+                                                }
+                                                update({ resend });
+                                            }}
+                                            earliest={earliestTry(
+                                                undefined,
+                                                scheduledAt,
+                                            )}
+                                            errors={{
+                                                at: errors.errors.resendAt,
+                                                until: errors.errors
+                                                    .resendUntil,
+                                            }}
+                                        />
+                                    ) : null
+                                }
                             />
                             {create.isError ? (
                                 <ErrorNotice

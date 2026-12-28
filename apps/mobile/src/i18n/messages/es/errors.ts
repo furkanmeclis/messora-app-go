@@ -88,6 +88,8 @@ const errors: Messages['errors'] = {
     EXPORT_NOT_READY: 'La exportación no está lista o su enlace ha caducado.',
     EXPORT_TOO_LARGE:
         'La exportación es demasiado grande para una descarga directa; créela como informe.',
+    LAST_DATE_PASSED:
+        'La fecha límite de la campaña es anterior al momento en que continuaría. Cambie antes el plan de intentos posteriores.',
     OFFER_EXPIRED:
         'La oferta ha finalizado. Elija una oferta activa o cree una nueva.',
     ACCOUNT_EXISTS: 'Esta cuenta de WhatsApp ya está conectada.',

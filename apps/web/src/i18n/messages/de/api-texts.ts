@@ -3,6 +3,22 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Trying again is automatic (auto), at a chosen time (at) or off.':
+            'Der neue Versuch erfolgt automatisch (auto), zu einer gewählten Zeit (at) oder gar nicht (off).',
+        'Choose one or two more tries.':
+            'Wählen Sie einen oder zwei weitere Versuche.',
+        'Choose the date and time of the next try; only a chosen time (at) has one.':
+            'Wählen Sie Datum und Uhrzeit des nächsten Versuchs; nur eine gewählte Zeit (at) hat eines.',
+        'There is no last date when nobody is tried again.':
+            'Ohne neuen Versuch gibt es kein letztes Datum.',
+        'The next try is at least 24 hours after Meta put the message off; choose a later time.':
+            'Der nächste Versuch ist frühestens 24 Stunden nach der Zurückstellung durch Meta möglich; wählen Sie eine spätere Zeit.',
+        'The next try is at most 30 days away.':
+            'Der nächste Versuch darf höchstens 30 Tage entfernt sein.',
+        'The last date is after the next try.':
+            'Das letzte Datum muss nach dem nächsten Versuch liegen.',
+        'The last date is at most 31 days away.':
+            'Das letzte Datum darf höchstens 31 Tage entfernt sein.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Dieser Schritt kann hier nicht ausgeführt werden: Der Ablauf erreicht ihn nicht, oder er kann mit diesem Kontakt und diesen Daten nicht laufen.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1147,6 +1163,8 @@ const apiTexts: ApiTexts = {
         'campaign.reaction_set': 'Reaktionsaktion der Kampagne geändert',
         'campaign.recipients_bulk': 'Sammelaktion für Kampagnenempfänger',
         'campaign.resume_scheduled': 'Fortsetzung der Kampagne geplant',
+        'campaign.resend_plan':
+            'Plan für spätere Versuche der Kampagne geändert',
         'campaign.resumed': 'Kampagne fortgesetzt',
         'campaign.scheduled': 'Kampagne geplant',
         'campaign.settings_update': 'Kampagneneinstellungen geändert',

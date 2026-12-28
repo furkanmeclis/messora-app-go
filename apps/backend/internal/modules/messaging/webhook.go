@@ -1040,9 +1040,8 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 		if err := announceStatus(ctx, tx, q, updated); err != nil {
 			return false, err
 		}
-		if m.CampaignID != nil && s.campaignWithheld != nil && updated.Status == "failed" &&
-			updated.FailureClass != nil && *updated.FailureClass == whatsapp.FailureEcosystemLimit {
-			if err := s.campaignWithheld(ctx, q, updated); err != nil {
+		if m.CampaignID != nil && s.campaignWithheld != nil && withheld(updated) {
+			if err := s.campaignWithheld(ctx, tx, q, updated); err != nil {
 				return false, err
 			}
 		}

@@ -28,6 +28,43 @@ const campaigns: Messages['campaigns'] = {
         count: '{count} personne sera réessayée plus tard|{count} personnes seront réessayées plus tard',
         next: 'prochain essai {at}',
         why: 'Meta limite le nombre de messages marketing qu’une personne reçoit. Le message leur est renvoyé automatiquement.',
+        plan: {
+            title: 'Personnes reportées par Meta',
+            intro: 'Meta limite le nombre de messages marketing qu’une personne reçoit et reporte certains messages. Quand faut-il réessayer pour ces personnes ?',
+            auto: 'Automatiquement',
+            autoHint: '24 heures après le report',
+            at: 'Choisir une date et une heure',
+            atHint: 'Au plus tôt 24 heures plus tard',
+            off: 'Ne pas réessayer',
+            offHint: 'La campagne se termine à la fin de l’envoi',
+            when: 'Prochain essai',
+            attempts: 'Combien d’essais de plus au maximum ?',
+            attemptsValue: '{count} essai|{count} essais',
+            attemptsHint:
+                'Si Meta reporte à nouveau, le second essai a lieu un jour plus tard.',
+            until: 'Date limite',
+            untilHint:
+                'Après cette date, plus personne ne reçoit de message de cette campagne, même les personnes qui attendent encore le premier.',
+            rules: 'Les heures calmes, les consentements et les limites d’envoi s’appliquent aussi aux essais suivants.',
+            sumAuto: 'Nouvel essai automatique 24 heures après le report',
+            sumAt: 'Prochain essai {at}',
+            sumOff: 'Pas de nouvel essai',
+            sumAttempts:
+                'au plus {count} essai de plus|au plus {count} essais de plus',
+            sumUntil: 'date limite {at}',
+            change: 'Modifier le plan',
+            dialogTitle: 'Planifier les essais suivants',
+            save: 'Enregistrer le plan',
+            saved: 'Plan enregistré.',
+            ended: 'La campagne est terminée.',
+            endNow: 'Terminer la campagne',
+            offEnds:
+                '{count} personne ne sera pas réessayée et la campagne se termine aussitôt.|{count} personnes ne seront pas réessayées et la campagne se termine aussitôt.',
+            offLater:
+                'Les personnes reportées ne seront pas réessayées. La campagne se termine une fois le message envoyé à toutes les autres.',
+            eAt: 'Choisissez une heure dans 24 heures au plus tôt et 30 jours au plus tard.',
+            eUntil: 'La date limite doit être postérieure au prochain essai et dans 31 jours au plus tard.',
+        },
     },
     rowProgress: '{done} sur {total} traités',
     recipients: '{count} destinataire|{count} destinataires',
@@ -64,6 +101,8 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Créée',
     startedAt: 'Démarrée',
     finishedAt: 'Terminée',
+    endedLastDate:
+        'La date limite de la campagne est passée. Les personnes dont le tour n’était pas venu ne l’ont pas reçue.',
     endedOffer:
         'L’offre a pris fin avant la fin de la campagne : les personnes restantes ne l’ont pas reçue.',
     endedDisconnected:
@@ -165,6 +204,10 @@ const campaigns: Messages['campaigns'] = {
         saveDraft: 'Enregistrer en brouillon',
         schedule: 'Programmer la campagne',
         missing: {
+            resendAt:
+                'Choisissez une heure dans 24 heures au plus tôt et 30 jours au plus tard.',
+            resendUntil:
+                'La date limite doit être postérieure au prochain essai et dans 31 jours au plus tard.',
             name: 'Donnez un nom à la campagne.',
             number: 'Choisissez le numéro d’envoi.',
             audience: 'Choisissez les destinataires.',

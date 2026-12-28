@@ -81,6 +81,7 @@ import {
     ResumeDialog,
 } from './engine';
 import { CampaignTest } from '../campaign-test';
+import { ResendPlanCard } from '../resend-plan';
 import { StartFacts, useForecast } from '../forecast';
 import { CampaignAnalysis } from './analysis';
 import { toneOf } from './analysis-parts';
@@ -238,6 +239,11 @@ export function CampaignDashboard({
             <EndNotice
                 campaign={c}
                 onShow={() => showRecipients('never_sent')}
+            />
+            <ResendPlanCard
+                campaign={c}
+                timezone={timezone}
+                canChange={perms.start}
             />
 
             {c.last_error && (
@@ -794,6 +800,7 @@ const EVENT_KINDS = [
     'paused_limit',
     'resume_scheduled',
     'settings_changed',
+    'resend_plan',
     'unscheduled',
 ] as const;
 

@@ -102,11 +102,21 @@ FOR UPDATE SKIP LOCKED;
 
 -- name: ClaimDueRetries :many
 -- Recipients whose withheld (131049) message may be sent again: a new
--- message replaces message_id.
-SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
+-- message replaces message_id. Only what the campaign's plan allows.
+SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r JOIN campaigns c ON c.id = r.campaign_id
 WHERE r.campaign_id = @campaign_id AND r.state = 'retry' AND r.next_attempt_at <= now()
+  AND c.resend_mode <> 'off' AND (c.resend_at IS NULL OR c.resend_at <= now()) AND r.resends < c.resend_attempts
 ORDER BY r.next_attempt_at, r.id LIMIT @lim
-FOR UPDATE SKIP LOCKED;
+FOR UPDATE OF r SKIP LOCKED;
+
+-- name: DueRetryContacts :many
+-- The people ClaimDueRetries is about to take whose numbers İYS may know
+-- (+90): it is asked again before a later try.
+SELECT sqlc.embed(k) FROM campaign_recipients r JOIN campaigns c ON c.id = r.campaign_id JOIN contacts k ON k.id = r.contact_id
+WHERE r.campaign_id = @campaign_id AND r.state = 'retry' AND r.next_attempt_at <= now() AND c.status = 'running'
+  AND c.resend_mode <> 'off' AND (c.resend_at IS NULL OR c.resend_at <= now()) AND r.resends < c.resend_attempts
+  AND k.phone_e164 LIKE '+90%'
+ORDER BY r.next_attempt_at, r.id LIMIT @lim;
 
 -- name: MarkRecipientQueued :exec
 -- The recipient now mirrors the new message (pending).
@@ -115,28 +125,60 @@ UPDATE campaign_recipients SET state = 'queued', message_id = @message_id,
     msg_status = 'pending', error_code = NULL, failure_class = NULL, failed_at = NULL, updated_at = now()
 WHERE id = @id;
 
--- name: ScheduleRecipientResend :one
--- Meta withheld an accepted campaign message (131049 in the status
--- webhook): its recipient gets a new message no earlier than after_seconds,
--- once, while the campaign is still running or paused and the recipient has
--- resends left.
+-- name: ScheduleRecipientResend :execrows
+-- Meta withheld a campaign message (131049): its recipient gets a new one no
+-- earlier than after_seconds, once. The caller holds the campaign's row and
+-- checked its plan.
 UPDATE campaign_recipients r SET state = 'retry',
     next_attempt_at = now() + make_interval(secs => @after_seconds::double precision), updated_at = now()
-FROM campaigns c
-WHERE r.message_id = @message_id AND r.state = 'queued' AND r.resends < @max_resends::integer
-  AND c.id = r.campaign_id AND (c.status = 'running' OR c.status LIKE 'paused%')
-RETURNING r.id, r.campaign_id, r.next_attempt_at;
+WHERE r.message_id = @message_id AND r.state = 'queued' AND r.resends < @max_resends::integer;
+
+-- name: GiveUpResends :execrows
+-- Nobody of these is written to again: they show the withheld message, failed
+-- for the ecosystem limit, so a later campaign can take them as its audience.
+-- all: everybody who waits; otherwise only who has no try left.
+UPDATE campaign_recipients r SET state = 'queued', next_attempt_at = NULL, updated_at = now()
+WHERE r.campaign_id = @campaign_id AND r.state = 'retry' AND (@all_waiting::boolean OR r.resends >= @max_resends::integer);
+
+-- name: AdoptDeferredMessages :execrows
+-- Until later tries could be planned, a campaign message Meta withheld in
+-- its answer to the request waited itself (status deferred). One that still
+-- waits joins the plan with the time it had.
+WITH m AS (
+    SELECT x.id, x.next_attempt_at FROM messages x WHERE x.campaign_id = @campaign_id AND x.status = 'deferred' FOR UPDATE
+), f AS (
+    UPDATE messages u SET status = 'failed', status_rank = 6, failure_class = 'ecosystem_limit',
+        failed_at = coalesce(u.failed_at, now()), next_attempt_at = NULL, updated_at = now()
+    FROM m WHERE u.id = m.id
+)
+UPDATE campaign_recipients r SET state = 'retry', next_attempt_at = coalesce(m.next_attempt_at, now()), updated_at = now()
+FROM m WHERE r.message_id = m.id AND r.state = 'queued';
+
+-- name: SetCampaignResendPlan :one
+UPDATE campaigns SET resend_mode = @mode, resend_at = sqlc.narg(at), resend_attempts = @attempts, resend_until = sqlc.narg(until), updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: AwaitingFate :one
+-- Whether Meta accepted a marketing message of the campaign a moment ago and
+-- has not said yet what became of it: it may still withhold it.
+SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND status = 'sent' AND consent_category = 'marketing'
+    AND sent_at > now() - make_interval(secs => @within_seconds::double precision))::boolean;
 
 -- name: CountRetries :one
-SELECT count(*) FILTER (WHERE next_attempt_at <= now()) AS due, count(*) AS total
-FROM campaign_recipients WHERE campaign_id = @campaign_id AND state = 'retry';
+SELECT count(*) FILTER (WHERE r.next_attempt_at <= now() AND (c.resend_at IS NULL OR c.resend_at <= now())) AS due, count(*) AS total
+FROM campaign_recipients r JOIN campaigns c ON c.id = r.campaign_id WHERE r.campaign_id = @campaign_id AND r.state = 'retry';
 
 -- name: CampaignNextResends :many
--- When the first person Meta put off is tried again, per campaign.
-SELECT t.campaign_id, t.next_at::timestamptz AS next_at FROM (
-    SELECT c.id AS campaign_id, least(
+-- When the first person Meta put off is tried again, per campaign, and from
+-- when everybody who waits may be (ready_at: Meta's day is over for all).
+SELECT t.campaign_id, greatest(t.next_at, t.resend_at)::timestamptz AS next_at, t.ready_at::timestamptz AS ready_at FROM (
+    SELECT c.id AS campaign_id, c.resend_at, least(
         (SELECT min(r.next_attempt_at) FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry'),
-        (SELECT min(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS next_at
+        (SELECT min(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS next_at,
+    greatest(
+        (SELECT max(r.next_attempt_at) FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry'),
+        (SELECT max(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS ready_at
     FROM campaigns c WHERE c.id = ANY (@ids::uuid[])) t
 WHERE t.next_at IS NOT NULL;
 
@@ -190,14 +232,15 @@ ORDER BY next_attempt_at LIMIT 1000;
 -- a cancelled or failed one cancels it.
 -- Every pause holds (paused, and later pause kinds such as an expired
 -- offer) except paused_limit: messages queued before the portfolio limit
--- was reached were within it and still go out.
-UPDATE messages m SET status = CASE WHEN c.status LIKE 'paused%' THEN 'held' ELSE 'cancelled' END,
-    failure_class = CASE WHEN c.status LIKE 'paused%' THEN m.failure_class ELSE 'cancelled' END,
+-- was reached were within it and still go out. After the campaign's last
+-- date nobody gets a message.
+UPDATE messages m SET status = CASE WHEN c.status LIKE 'paused%' AND c.status <> 'paused_limit' THEN 'held' ELSE 'cancelled' END,
+    failure_class = CASE WHEN c.status LIKE 'paused%' AND c.status <> 'paused_limit' THEN m.failure_class ELSE 'cancelled' END,
     next_attempt_at = NULL, updated_at = now()
 FROM campaigns c
 WHERE m.id = @id AND m.campaign_id = c.id
   AND (m.status = 'pending' OR (m.status = 'deferred' AND m.next_attempt_at <= now()))
-  AND ((c.status LIKE 'paused%' AND c.status <> 'paused_limit') OR c.status IN ('cancelled', 'failed'))
+  AND ((c.status LIKE 'paused%' AND c.status <> 'paused_limit') OR c.status IN ('cancelled', 'failed') OR c.resend_until <= now())
 RETURNING m.status;
 
 -- name: CampaignRecipientStats :many
@@ -354,7 +397,8 @@ RETURNING *;
 SELECT c.id, c.priority, c.max_mps FROM campaigns c
 WHERE c.phone_number_id = @phone_number_id AND c.status = 'running'
   AND (EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'pending')
-       OR EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry' AND r.next_attempt_at <= now()))
+       OR EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry' AND r.next_attempt_at <= now()
+           AND (c.resend_at IS NULL OR c.resend_at <= now())))
 ORDER BY c.id;
 
 -- name: RecordDispatch :one

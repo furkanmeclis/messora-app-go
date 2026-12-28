@@ -155,7 +155,7 @@ export function PauseNotice({
     );
 }
 
-/** The campaign ended because its time ran out while disconnected. */
+/** The campaign ended because its time ran out. */
 export function EndNotice({
     campaign: c,
     onShow,
@@ -165,20 +165,21 @@ export function EndNotice({
     onShow: () => void;
 }) {
     const t = useT();
-    const disconnected = c.end_reason === 'ended_while_disconnected';
-    if (!disconnected && c.end_reason !== 'offer_ended') return null;
+    const texts =
+        c.end_reason === 'ended_while_disconnected'
+            ? (['endedDisconnectedTitle', 'endedDisconnectedBody'] as const)
+            : c.end_reason === 'offer_ended'
+              ? (['endedOfferTitle', 'endedDisconnectedBody'] as const)
+              : c.end_reason === 'last_date_passed'
+                ? (['endedLastDateTitle', 'endedLastDateBody'] as const)
+                : null;
+    if (!texts) return null;
     return (
         <Alert data-testid="end-notice">
             <Hourglass />
-            <AlertTitle>
-                {t(
-                    disconnected
-                        ? 'campaigns.engine.endedDisconnectedTitle'
-                        : 'campaigns.engine.endedOfferTitle',
-                )}
-            </AlertTitle>
+            <AlertTitle>{t(`campaigns.engine.${texts[0]}`)}</AlertTitle>
             <AlertDescription className="space-y-2">
-                <p>{t('campaigns.engine.endedDisconnectedBody')}</p>
+                <p>{t(`campaigns.engine.${texts[1]}`)}</p>
                 <Button size="sm" variant="outline" onClick={onShow}>
                     {t('campaigns.engine.endedDisconnectedLink')}
                 </Button>

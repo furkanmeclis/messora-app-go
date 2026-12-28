@@ -28,6 +28,43 @@ const campaigns: Messages['campaigns'] = {
         count: '{count} persona verrà ritentata più tardi|{count} persone verranno ritentate più tardi',
         next: 'prossimo tentativo {at}',
         why: 'Meta limita quanti messaggi di marketing riceve una persona. A queste persone il messaggio viene inviato di nuovo automaticamente.',
+        plan: {
+            title: 'Persone rimandate da Meta',
+            intro: 'Meta limita quanti messaggi di marketing riceve una persona e ne rimanda alcuni. Quando ritentare con queste persone?',
+            auto: 'Automaticamente',
+            autoHint: '24 ore dopo il rinvio',
+            at: 'Scegli data e ora',
+            atHint: 'Non prima di 24 ore',
+            off: 'Non ritentare',
+            offHint: 'La campagna termina alla fine dell’invio',
+            when: 'Prossimo tentativo',
+            attempts: 'Quanti altri tentativi al massimo?',
+            attemptsValue: '{count} tentativo|{count} tentativi',
+            attemptsHint:
+                'Se Meta rimanda di nuovo, il secondo tentativo avviene un giorno dopo.',
+            until: 'Data limite',
+            untilHint:
+                'Dopo questa data nessuno riceve più messaggi di questa campagna, nemmeno chi attende ancora il primo.',
+            rules: 'Le ore di silenzio, i consensi e i limiti di invio valgono anche per i tentativi successivi.',
+            sumAuto: 'Nuovo tentativo automatico 24 ore dopo il rinvio',
+            sumAt: 'Prossimo tentativo {at}',
+            sumOff: 'Nessun nuovo tentativo',
+            sumAttempts:
+                'al massimo {count} altro tentativo|al massimo altri {count} tentativi',
+            sumUntil: 'data limite {at}',
+            change: 'Modifica il piano',
+            dialogTitle: 'Pianifica i tentativi successivi',
+            save: 'Salva il piano',
+            saved: 'Piano salvato.',
+            ended: 'La campagna è terminata.',
+            endNow: 'Termina la campagna',
+            offEnds:
+                '{count} persona non verrà ritentata e la campagna termina subito.|{count} persone non verranno ritentate e la campagna termina subito.',
+            offLater:
+                'Le persone rimandate non verranno ritentate. La campagna termina quando il messaggio è stato inviato a tutte le altre.',
+            eAt: 'Scelga un orario tra almeno 24 ore e al massimo 30 giorni.',
+            eUntil: 'La data limite deve essere successiva al prossimo tentativo e al massimo tra 31 giorni.',
+        },
     },
     rowProgress: '{done} di {total} gestiti',
     recipients: '{count} destinatario|{count} destinatari',
@@ -64,6 +101,8 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Creata',
     startedAt: 'Iniziata',
     finishedAt: 'Terminata',
+    endedLastDate:
+        'La data limite della campagna è passata. Chi non era ancora arrivato al proprio turno non l’ha ricevuta.',
     endedOffer:
         'L’offerta è terminata prima della fine della campagna, quindi le persone rimanenti non l’hanno ricevuta.',
     endedDisconnected:
@@ -164,6 +203,10 @@ const campaigns: Messages['campaigns'] = {
         saveDraft: 'Salva come bozza',
         schedule: 'Programma campagna',
         missing: {
+            resendAt:
+                'Scelga un orario tra almeno 24 ore e al massimo 30 giorni.',
+            resendUntil:
+                'La data limite deve essere successiva al prossimo tentativo e al massimo tra 31 giorni.',
             name: 'Dia un nome alla campagna.',
             number: 'Scelga il numero di invio.',
             audience: 'Scelga chi la riceve.',

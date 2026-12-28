@@ -7,6 +7,21 @@
  * validation.test.ts fails when a listed one no longer exists in the API.
  */
 export const validationMessages: Record<string, string> = {
+    'Trying again is automatic (auto), at a chosen time (at) or off.':
+        'Yeniden deneme otomatik (auto), seçilen bir zamanda (at) ya da kapalı (off) olabilir.',
+    'Choose one or two more tries.': 'Bir ya da iki deneme daha seçin.',
+    'Choose the date and time of the next try; only a chosen time (at) has one.':
+        'Sonraki denemenin tarih ve saatini seçin; yalnız seçilen zamanın (at) tarihi olur.',
+    'There is no last date when nobody is tried again.':
+        'Kimse yeniden denenmeyecekse son tarih olmaz.',
+    'The next try is at least 24 hours after Meta put the message off; choose a later time.':
+        'Sonraki deneme, Meta mesajı erteledikten en az 24 saat sonra olabilir; daha geç bir zaman seçin.',
+    'The next try is at most 30 days away.':
+        'Sonraki deneme en çok 30 gün sonrası için seçilebilir.',
+    'The last date is after the next try.':
+        'Son tarih sonraki denemeden sonra olmalıdır.',
+    'The last date is at most 31 days away.':
+        'Son tarih en çok 31 gün sonrası için seçilebilir.',
     'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
         'Bu adım burada yapılamaz: akış bu adıma ulaşmıyor ya da adım bu kişi ve verilerle çalışamıyor.',
     'This number belongs to one of your contacts: choose the contact instead.':

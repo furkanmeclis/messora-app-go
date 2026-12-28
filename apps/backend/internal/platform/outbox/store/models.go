@@ -435,6 +435,10 @@ type Campaign struct {
 	EndReason           *string
 	ReplyDepartmentID   pgtype.UUID
 	ReplyWindowHours    int32
+	ResendMode          string
+	ResendAt            pgtype.Timestamptz
+	ResendAttempts      int32
+	ResendUntil         pgtype.Timestamptz
 }
 
 type CampaignCounter struct {

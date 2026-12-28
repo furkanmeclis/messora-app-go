@@ -2902,8 +2902,14 @@ components:
           pending: 1789
           percent: 57
           resends_only: false
+          retry_ready_at: "2026-11-26T09:21:00Z"
           retry_waiting: 11
           total: 4200
+        resend_plan:
+          at: null
+          attempts: 2
+          mode: auto
+          until: null
         resume_at: null
         scheduled_at: null
         send_rate: 18.5
@@ -2939,8 +2945,10 @@ components:
           description: 'Why it ended, when the status alone does not say it: ended_while_disconnected
             (status cancelled) = its offer ran out while its WhatsApp account was
             disconnected; offer_ended (cancelled) = its offer ran out after the reconnect,
-            before it could go on. The people who did not get it are the recipients
-            with class never_sent. New reasons may be added.'
+            before it could go on; last_date_passed (completed) = the last date of
+            its resend_plan came before everybody got their first message. The people
+            who did not get it are the recipients with class never_sent. New reasons
+            may be added.'
           type:
             - string
             - "null"
@@ -2993,8 +3001,9 @@ components:
             by itself after the reconnect), template_unavailable (after a reconnect
             its template is missing or not approved), contact_limit (the plan''s contact
             limit is full and the next recipient would be a new contact), iys_unavailable
-            (İYS could not be asked while collecting recipients; resume to try again)
-            … (license_restricted on campaigns paused by the former licence check)'
+            (İYS could not be asked while collecting recipients or before a later
+            try; resume to try again) … (license_restricted on campaigns paused by
+            the former licence check)'
           type:
             - string
             - "null"
@@ -3020,6 +3029,8 @@ components:
           maximum: 720
           minimum: 1
           type: integer
+        resend_plan:
+          $ref: '#/components/schemas/CampaignResendPlan'
         resume_at:
           description: When it resumes by itself (limit frees up, or a scheduled resume).
           format: date-time
@@ -4897,14 +4908,16 @@ components:
     CampaignProgress:
       description: 'How far the current sending round is. Every recipient is in one
         part only: done + pending + retry_waiting = total. The people Meta put off
-        because of its limit on marketing messages per person are tried again about
-        a day later; they are in retry_waiting and do not hold the percentage back.'
+        because of its limit on marketing messages per person are tried again as the
+        campaign''s resend_plan says (about a day later by default); they are in retry_waiting
+        and do not hold the percentage back.'
       example:
         done: 4189
         next_retry_at: "2026-11-26T09:04:00Z"
         pending: 0
         percent: 100
         resends_only: true
+        retry_ready_at: "2026-11-26T09:21:00Z"
         retry_waiting: 11
         total: 4200
       properties:
@@ -4933,6 +4946,14 @@ components:
           description: The sending is done and only later resends are left; the campaign's
             status stays running (or paused) until they are over.
           type: boolean
+        retry_ready_at:
+          description: 'When 24 hours have passed for everybody in retry_waiting:
+            the earliest time a resend_plan may choose once resends_only is true.
+            Null when nobody waits.'
+          format: date-time
+          type:
+            - string
+            - "null"
         retry_waiting:
           description: People waiting for a later resend.
           format: int64
@@ -5266,7 +5287,7 @@ components:
             (WhatsApp shows only a user id or username).
           type: string
         resends:
-          description: New messages sent after Meta withheld an accepted one (131049).
+          description: New messages sent after Meta withheld one (131049).
           type: integer
         skip_reason:
           type:
@@ -5611,6 +5632,49 @@ components:
       required:
         - data
         - meta
+      type: object
+    CampaignResendPlan:
+      additionalProperties: false
+      description: When the people Meta put off (131049) are tried again.
+      example:
+        at: "2026-11-27T09:00:00Z"
+        attempts: 1
+        mode: at
+        until: "2026-11-29T18:00:00Z"
+      properties:
+        at:
+          description: 'The chosen time, only with mode at: at least 24 hours after
+            the start, or, once the sending is over, not before progress.retry_ready_at;
+            at most 30 days later. A second try follows a day after the first one
+            was put off.'
+          format: date-time
+          type:
+            - string
+            - "null"
+        attempts:
+          description: How many more messages a person may get (2 when omitted).
+          maximum: 2
+          minimum: 1
+          type: integer
+        mode:
+          description: 'auto: 24 hours after Meta put the person off; at: at the time
+            in at, and never within those 24 hours; off: not at all, the campaign
+            ends when its sending is over.'
+          enum:
+            - auto
+            - at
+            - "off"
+          type: string
+        until:
+          description: 'The last date: from then on nobody gets a message of the campaign,
+            people still waiting for their first one included. After the next try;
+            not with mode off.'
+          format: date-time
+          type:
+            - string
+            - "null"
+      required:
+        - mode
       type: object
     CampaignResponse:
       properties:
@@ -7832,6 +7896,8 @@ components:
           maximum: 720
           minimum: 1
           type: integer
+        resend_plan:
+          $ref: '#/components/schemas/CampaignResendPlan'
         template_language:
           maxLength: 15
           minLength: 2
@@ -20129,6 +20195,8 @@ components:
           maximum: 720
           minimum: 1
           type: integer
+        resend_plan:
+          $ref: '#/components/schemas/CampaignResendPlan'
         template_language:
           maxLength: 15
           minLength: 2
@@ -22591,6 +22659,55 @@ paths:
       tags:
         - campaigns
       x-messora-read-only: allow
+      x-mobile: true
+  /campaigns/{campaignId}/resend-plan:
+    put:
+      description: 'Meta puts marketing messages to some people off (error 131049).
+        The plan says when they are tried again: automatically a day later, at a chosen
+        time, or not at all, how often, and until when. It can be changed until the
+        campaign ends, also after its sending is over (progress.resends_only). Nobody
+        is tried within 24 hours after Meta put their message off, whatever the plan
+        says; quiet hours, consent, limits and pauses apply as for the first message.
+        Mode off with nobody else left ends the campaign. 409 CAMPAIGN_FINISHED once
+        it has ended.'
+      operationId: setCampaignResendPlan
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignResendPlan'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignResponse'
+          description: Campaign
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.start
+        - apiKey:
+            - campaigns.start
+      summary: Plan when the people Meta put off are tried again
+      tags:
+        - campaigns
       x-mobile: true
   /campaigns/{campaignId}/resume:
     post:

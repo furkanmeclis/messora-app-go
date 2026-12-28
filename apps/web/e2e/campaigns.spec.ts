@@ -355,6 +355,97 @@ test('a paused campaign resumes and its dashboard follows it live', async ({
     noErrors();
 });
 
+test('the later tries of people Meta put off are planned', async ({ page }) => {
+    const noErrors = watchErrors(page);
+    // The channel was seeded above. Everybody was written to; Meta put one
+    // person off, who is tried again in 20 hours.
+    const seed = (name: string) =>
+        sql(`
+        WITH k AS (INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language,
+                                          template_params, audience, total_recipients, started_at)
+                   SELECT '${name}', 'running', id, 'e2e_promo', 'en_US', '{"body":["{{name}}"]}', '{"all":true}', 1, now()
+                   FROM phone_numbers WHERE phone_number_id = '9002${TAG}' RETURNING id, phone_number_id),
+             e AS (INSERT INTO campaign_events (campaign_id, kind)
+                   SELECT k.id, kind FROM k, unnest(ARRAY['started', 'materialized']) kind),
+             m AS (INSERT INTO messages (phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source,
+                                         campaign_id, consent_category, error_code, failure_class, failed_at)
+                   SELECT k.phone_number_id, c.id, 'outbound', 'template', 'Hi', '{}', 'failed', 6, 'campaign', k.id, 'marketing',
+                          '131049', 'ecosystem_limit', now()
+                   FROM k, contacts c WHERE c.phone_e164 = '+90555${TAG}1' RETURNING id, contact_id, campaign_id),
+             r AS (INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, message_id, state, next_attempt_at,
+                                                    msg_status, error_code, failure_class, attempted_at)
+                   SELECT m.campaign_id, m.contact_id, '+90555${TAG}1', m.id, 'retry', now() + interval '20 hours',
+                          'failed', '131049', 'ecosystem_limit', now() FROM m)
+        SELECT id FROM k;`);
+    const id = seed(`E2E later tries ${TAG}`);
+    await signIn(page);
+    await page.goto(`/campaigns/${id}`);
+    const card = page.getByTestId('resend-plan');
+    await expect(card).toContainText('1 person is tried again later');
+    await expect(page.getByTestId('resend-summary')).toContainText(
+        'at most 2 more tries',
+    );
+
+    // A chosen time needs a date; the usual plan with one try does not.
+    await page.getByTestId('resend-change').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('resend-at').click();
+    await dialog.getByTestId('resend-save').click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+        'Choose a date and time.',
+    );
+    await dialog.getByTestId('resend-auto').click();
+    await dialog.getByRole('radio', { name: '1 try' }).click();
+    await dialog.getByTestId('resend-save').click();
+    await expect(page.getByTestId('resend-summary')).toContainText(
+        'at most 1 more try',
+    );
+    await expect(
+        page
+            .getByTestId('campaign-event')
+            .filter({ hasText: 'Plan for later tries changed' }),
+    ).toHaveCount(1);
+
+    // Nobody else is left: giving up ends the campaign.
+    await page.getByTestId('resend-change').click();
+    await dialog.getByTestId('resend-off').click();
+    await expect(dialog.getByTestId('resend-off-note')).toContainText(
+        'the campaign ends at once',
+    );
+    await dialog.getByRole('button', { name: 'End the campaign' }).click();
+    await expect(page.getByTestId('campaign-status')).toHaveAttribute(
+        'data-status',
+        'completed',
+    );
+    await expect(card).toHaveCount(0);
+
+    // The same choice while creating a campaign, in the review step.
+    const name = `E2E planned ${TAG}`;
+    await page.goto('/campaigns/new');
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    await page.getByRole('combobox', { name: 'Sender' }).click();
+    await page.getByRole('option', { name: new RegExp(`555 ${TAG}`) }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('combobox', { name: 'Template' }).click();
+    await page.getByRole('option', { name: /e2e_promo/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('combobox', { name: 'Body {{1}}' }).click();
+    await page.getByRole('option', { name: 'Full name' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('radio', { name: 'All contacts' }).check();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByTestId('resend-auto')).toBeChecked();
+    await page.getByTestId('resend-off').click();
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(page).toHaveURL(/\/campaigns\/[0-9a-f-]{36}$/);
+    expect(
+        sql(`SELECT resend_mode FROM campaigns WHERE name = '${name}'`),
+    ).toBe('off');
+    await page.goto(`${page.url()}/edit?step=review`);
+    await expect(page.getByTestId('resend-off')).toBeChecked();
+    noErrors();
+});
+
 test('image-header templates: the wizard takes the image and keeps it on edit', async ({
     page,
 }) => {

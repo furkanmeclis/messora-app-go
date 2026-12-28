@@ -184,6 +184,9 @@ func newHarnessWith(t *testing.T, change func(cfg *config.Config)) *harness {
 	// The server's own account of a 500 goes with the test's failure (the
 	// logs are discarded): see expect.
 	reports := &serverErrors{}
+	// A campaign ends without waiting for Meta's word on its last messages
+	// (TestCampaignWaitsForMetasWord turns it on).
+	svc.campaigns.SettleWait = 0
 	report := svc.errors.Reporter()
 	r.Use(httpx.RequestID, httpx.WithReporter(func(ctx context.Context, rep httpx.ErrorReport) {
 		reports.add(rep)

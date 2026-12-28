@@ -46,6 +46,47 @@ const campaigns: Messages['campaigns'] = {
         count: '{count} personne sera réessayée plus tard|{count} personnes seront réessayées plus tard',
         next: 'prochain essai {at}',
         why: 'Meta limite le nombre de messages marketing qu’une personne reçoit. Le message leur est renvoyé automatiquement.',
+        plan: {
+            title: 'Personnes reportées par Meta',
+            intro: 'Meta limite le nombre de messages marketing qu’une personne reçoit et reporte certains messages. Quand faut-il réessayer pour ces personnes ?',
+            auto: 'Automatiquement',
+            autoHint: '24 heures après le report',
+            at: 'Choisir une date et une heure',
+            atHint: 'Au plus tôt 24 heures plus tard',
+            off: 'Ne pas réessayer',
+            offHint: 'La campagne se termine à la fin de l’envoi',
+            when: 'Prochain essai ({zone})',
+            attempts: 'Combien d’essais de plus au maximum ?',
+            attemptsValue: '{count} essai|{count} essais',
+            attemptsHint:
+                'Si Meta reporte à nouveau, le second essai a lieu un jour plus tard.',
+            setUntil: 'Fixer une date limite',
+            until: 'Date limite ({zone})',
+            untilHint:
+                'Après cette date, plus personne ne reçoit de message de cette campagne, même les personnes qui attendent encore le premier.',
+            rules: 'Les heures calmes, les consentements et les limites d’envoi s’appliquent aussi aux essais suivants.',
+            sumAuto: 'Nouvel essai automatique 24 heures après le report',
+            sumAt: 'Prochain essai {at}',
+            sumOff: 'Pas de nouvel essai',
+            sumAttempts:
+                'au plus {count} essai de plus|au plus {count} essais de plus',
+            sumUntil: 'date limite {at}',
+            change: 'Modifier le plan',
+            dialogTitle: 'Planifier les essais suivants',
+            save: 'Enregistrer le plan',
+            saved: 'Plan enregistré.',
+            ended: 'La campagne est terminée.',
+            endNow: 'Terminer la campagne',
+            offEnds:
+                '{count} personne ne sera pas réessayée et la campagne se termine aussitôt.|{count} personnes ne seront pas réessayées et la campagne se termine aussitôt.',
+            offLater:
+                'Les personnes reportées ne seront pas réessayées. La campagne se termine une fois le message envoyé à toutes les autres.',
+            eChoose: 'Choisissez une date et une heure.',
+            eEarly: 'Au plus tôt : {at}.',
+            eLate: 'Au plus tard : {at}.',
+            eUntilEarly:
+                'La date limite doit être postérieure au prochain essai ({at}).',
+        },
     },
     audience: {
         contacts: '{count} contacts sélectionnés',
@@ -167,6 +208,7 @@ const campaigns: Messages['campaigns'] = {
             paused_limit: 'Suspendue par la limite de messagerie',
             resume_scheduled: 'Reprise programmée',
             settings_changed: 'Paramètres modifiés',
+            resend_plan: 'Plan des essais suivants modifié',
             unscheduled: 'Remise en brouillon',
         },
         eventFor: 'pour {date}',
@@ -241,7 +283,11 @@ const campaigns: Messages['campaigns'] = {
         endedDisconnectedBody:
             'L’offre était terminée : les personnes restantes ne l’ont pas reçue.',
         endedDisconnectedLink: 'Voir qui ne l’a pas reçue',
+        endedLastDateTitle: 'La date limite de la campagne est passée',
+        endedLastDateBody:
+            'Les personnes dont le tour n’était pas venu ne l’ont pas reçue.',
         pauseReasons: {
+            last_date_passed: 'la date limite est passée',
             iys_unavailable: 'l’İYS était injoignable',
             manual: 'suspendue par un utilisateur',
             system: 'suspendue par Messora',

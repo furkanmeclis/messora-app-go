@@ -400,6 +400,8 @@ const errors: Messages['errors'] = {
     OAUTH_PROVIDER_DISABLED: 'Questo metodo di accesso non è disponibile.',
     OAUTH_STATE_INVALID:
         'Questo tentativo di accesso è scaduto o è già stato usato. Ricominci.',
+    LAST_DATE_PASSED:
+        'La data limite della campagna precede il momento della ripresa. Modifichi prima il piano dei tentativi successivi.',
     OFFER_EXPIRED:
         'L’offerta è terminata. Scelga un’offerta in corso o ne crei una nuova.',
     QUICK_REPLY_SHORTCUT_TAKEN:

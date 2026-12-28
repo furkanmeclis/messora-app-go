@@ -28,6 +28,41 @@ const campaigns: Messages['campaigns'] = {
         count: '{count} kişi daha sonra yeniden denenecek',
         next: 'sonraki deneme {at}',
         why: 'Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar. Bu kişilere kendiliğinden yeniden gönderilir.',
+        plan: {
+            title: 'Meta’nın erteledikleri',
+            intro: 'Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar ve bazı mesajları erteler. Bu kişiler ne zaman yeniden denensin?',
+            auto: 'Otomatik',
+            autoHint: 'Ertelendikten 24 saat sonra',
+            at: 'Tarih ve saat seç',
+            atHint: 'En erken 24 saat sonra',
+            off: 'Tekrar deneme',
+            offHint: 'Gönderim bitince kampanya biter',
+            when: 'Sonraki deneme',
+            attempts: 'En çok kaç deneme daha?',
+            attemptsValue: '{count} deneme',
+            attemptsHint:
+                'Meta yine ertelerse ikinci deneme bir gün sonra yapılır.',
+            until: 'Son tarih',
+            untilHint:
+                'Bu tarihten sonra bu kampanyadan kimse mesaj almaz; ilk mesajını bekleyenler de.',
+            rules: 'Sessiz saatler, izinler ve gönderim sınırları sonraki denemelerde de geçerlidir.',
+            sumAuto: 'Ertelendikten 24 saat sonra otomatik denenir',
+            sumAt: 'Sonraki deneme {at}',
+            sumOff: 'Yeniden denenmez',
+            sumAttempts: 'en çok {count} deneme daha',
+            sumUntil: 'son tarih {at}',
+            change: 'Planı değiştir',
+            dialogTitle: 'Sonraki denemeleri planla',
+            save: 'Planı kaydet',
+            saved: 'Plan kaydedildi.',
+            ended: 'Kampanya bitti.',
+            endNow: 'Kampanyayı bitir',
+            offEnds: '{count} kişi yeniden denenmez ve kampanya hemen biter.',
+            offLater:
+                'Ertelenen kişiler yeniden denenmez. Kampanya, kalan kişilere gönderim bitince biter.',
+            eAt: 'En erken 24 saat sonrası, en geç 30 gün sonrası seçilebilir.',
+            eUntil: 'Son tarih, sonraki denemeden sonra ve en çok 31 gün içinde olmalıdır.',
+        },
     },
     rowProgress: '{total} alıcının {done} tanesi işlendi',
     recipients: '{count} alıcı|{count} alıcı',
@@ -64,6 +99,8 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Oluşturuldu',
     startedAt: 'Başladı',
     finishedAt: 'Bitti',
+    endedLastDate:
+        'Kampanyanın son tarihi geçti. Son tarihten önce sırası gelmeyen kişilere mesaj gönderilmedi.',
     endedOffer:
         'Kampanya bitmeden teklifin süresi doldu. Kalan kişilere gönderilmedi.',
     endedDisconnected:
@@ -165,6 +202,10 @@ const campaigns: Messages['campaigns'] = {
         saveDraft: 'Taslak olarak kaydet',
         schedule: 'Kampanyayı zamanla',
         missing: {
+            resendAt:
+                'En erken 24 saat sonrası, en geç 30 gün sonrası seçilebilir.',
+            resendUntil:
+                'Son tarih, sonraki denemeden sonra ve en çok 31 gün içinde olmalıdır.',
             name: 'Kampanyaya bir ad verin.',
             number: 'Gönderen numarayı seçin.',
             audience: 'Kimlere gideceğini seçin.',

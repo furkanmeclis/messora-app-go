@@ -430,6 +430,8 @@ const errors: Messages['errors'] = {
     OAUTH_PROVIDER_DISABLED: 'Diese Anmeldemethode ist nicht verfügbar.',
     OAUTH_STATE_INVALID:
         'Dieser Anmeldeversuch ist abgelaufen oder wurde bereits verwendet. Beginnen Sie erneut.',
+    LAST_DATE_PASSED:
+        'Das letzte Datum der Kampagne liegt vor dem Zeitpunkt, an dem sie weiterginge. Ändern Sie zuerst den Plan für spätere Versuche.',
     OFFER_EXPIRED:
         'Das Angebot ist beendet. Wählen Sie ein laufendes Angebot oder erstellen Sie ein neues.',
     QUICK_REPLY_SHORTCUT_TAKEN:

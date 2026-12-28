@@ -87,6 +87,14 @@ import { cn } from '@/lib/utils';
 import { changedFields } from '@/lib/changed-fields';
 import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
 import { contactLabel } from '@/lib/contact-label';
+import {
+    defaultPlan,
+    earliestTry,
+    planInput,
+    planIssues,
+    planValues,
+    type ResendPlanValues,
+} from '@/lib/resend-plan';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type {
     ActionResult,
@@ -113,6 +121,7 @@ import { PreviousAudience } from './previous-audience';
 import { CampaignTest } from './campaign-test';
 import { IysGate } from './iys-gate';
 import { PreflightPanel } from './preflight';
+import { planIssueText, ResendPlanFields } from './resend-plan';
 import {
     ForecastPanel,
     quickRepliesOf,
@@ -163,6 +172,8 @@ type State = {
     consentedOnly: boolean;
     /** Marketing also to people whose consent is unknown. */
     includeUnknown: boolean;
+    /** When the people Meta puts off are tried again. */
+    resend: ResendPlanValues;
 };
 
 /** The audience the API expects for the chosen kind. */
@@ -296,6 +307,7 @@ function initialState(
             replyWindowHours: 72,
             consentedOnly: false,
             includeUnknown: false,
+            resend: defaultPlan,
         };
     }
     const a = c.audience;
@@ -344,6 +356,7 @@ function initialState(
         replyWindowHours: c.reply_window_hours ?? 72,
         consentedOnly: a.consented_only === true,
         includeUnknown: a.include_unknown_consent === true,
+        resend: planValues(c.resend_plan, timezone),
     };
 }
 
@@ -362,8 +375,9 @@ const ERRORS_OF: Partial<Record<keyof State, string[]>> = {
     windowSize: ['window_size'],
     maxMps: ['max_mps'],
     priority: ['priority'],
-    when: ['scheduled_at'],
-    scheduledAt: ['scheduled_at'],
+    when: ['scheduled_at', 'resend_plan'],
+    scheduledAt: ['scheduled_at', 'resend_plan'],
+    resend: ['resend_plan'],
     replyDepartment: ['reply_department_id'],
     replyWindowHours: ['reply_window_hours'],
 };
@@ -648,6 +662,11 @@ function Wizard({
         };
     }, [step, preflightKey, preflights, template, sender, s]);
 
+    const scheduleAt =
+        s.when === 'schedule' ? zonedToUtc(s.scheduledAt, data.timezone) : null;
+    // Meta puts only marketing messages off.
+    const planned = template?.category?.toUpperCase() === 'MARKETING';
+
     // ── Validation ──────────────────────────────────────────────────────
     function validateStep(i: number): Record<string, string> {
         const e: Record<string, string> = {};
@@ -705,6 +724,18 @@ function Wizard({
                 else if (!isFuture(at))
                     e.scheduled_at = t('campaigns.wizard.errors.futureTime');
             }
+            if (planned)
+                for (const issue of planIssues(
+                    s.resend,
+                    data.timezone,
+                    earliestTry(null, scheduleAt),
+                ))
+                    e[`resend_plan.${issue.field}`] = planIssueText(
+                        t,
+                        intlLocale(locale),
+                        data.timezone,
+                        issue,
+                    );
         }
         return e;
     }
@@ -764,6 +795,10 @@ function Wizard({
                 : savedId && data.departments.length > 0
                   ? ({ clear_reply_department: true } as Partial<CampaignInput>)
                   : {}),
+            resend_plan: planInput(
+                planned ? s.resend : defaultPlan,
+                data.timezone,
+            ),
         };
     }
 
@@ -956,6 +991,8 @@ function Wizard({
                 'max_mps',
                 'priority',
                 'scheduled_at',
+                'resend_plan.at',
+                'resend_plan.until',
                 'buttons',
                 'params',
             ].includes(k) && !/^(header|body|button)\./.test(k),
@@ -1000,8 +1037,6 @@ function Wizard({
         preflight?.ok && preflight.data.unknown_marketing === 'allow'
             ? (preflight.data.unknown_consent ?? 0)
             : 0;
-    const scheduleAt =
-        s.when === 'schedule' ? zonedToUtc(s.scheduledAt, data.timezone) : null;
     const forecast = useForecast(
         step === 4 && preflightKey && template
             ? {
@@ -1680,6 +1715,27 @@ function Wizard({
                                 <p className="text-sm text-muted-foreground">
                                     {t('campaigns.wizard.cannotStart')}
                                 </p>
+                            )}
+                            {planned && (
+                                <FieldSet>
+                                    <FieldLegend variant="label">
+                                        {t('campaigns.resends.plan.title')}
+                                    </FieldLegend>
+                                    <FieldDescription>
+                                        {t('campaigns.resends.plan.intro')}
+                                    </FieldDescription>
+                                    <ResendPlanFields
+                                        idPrefix="cw-resend"
+                                        value={s.resend}
+                                        onChange={(v) => set('resend', v)}
+                                        timezone={data.timezone}
+                                        earliest={earliestTry(null, scheduleAt)}
+                                        errors={{
+                                            at: errors['resend_plan.at'],
+                                            until: errors['resend_plan.until'],
+                                        }}
+                                    />
+                                </FieldSet>
                             )}
                             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                                 <dl className="grid content-start gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">

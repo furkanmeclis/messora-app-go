@@ -79,7 +79,8 @@ without polling.
 ### Progress and people tried again later
 
 A person Meta puts off because of its limit on marketing messages per person
-(131049) is written to again about a day later. Until then the campaign stays
+(131049) is written to again as the campaign's plan says, by default about a
+day later ([below](#planning-the-later-tries)). Until then the campaign stays
 `running` (or paused), but its sending is over. `Campaign.progress`, the same
 object on the operations center's campaigns, the analysis and the realtime
 events, says how far the **current round** is:
@@ -91,7 +92,10 @@ events, says how far the **current round** is:
 - `resends_only`: only those later tries are left. The panel and the app then
   say that sending is over and how many people are tried again, and
   `eta_seconds` is null.
-- `next_retry_at`: when the first of them is due.
+- `next_retry_at`: when the first of them is due, the plan's chosen time
+  included.
+- `retry_ready_at`: when Meta's 24 hours are over for all of them, the
+  earliest time a plan can choose once `resends_only` is true.
 
 `status` and `counts` keep their meaning: such a person is still in `a_pending`,
 and the withheld message in `failed` and `a_rejected`. The panel and the app
@@ -99,6 +103,56 @@ subtract them there and work the state out from `counts`
 (`campaign-counts.ts`, the app's `round.ts`), so the app also shows it with a
 server that has no `progress`. `progress.go`, `campaign-counts.ts` and
 `round.ts` are tested with the same cases: change them together.
+
+### Planning the later tries
+
+Code: `resendplan.go`; columns `campaigns.resend_*` (migration 00380); API
+`Campaign.resend_plan`, `PUT /campaigns/{id}/resend-plan` (`campaigns.start`),
+and `resend_plan` when creating or editing a campaign.
+
+| Field | Meaning |
+|---|---|
+| `mode: auto` (default) | 24 hours after Meta put the person off |
+| `mode: at`, `at` | not before the chosen time; the first 24 hours cannot be chosen, at most 30 days ahead |
+| `mode: off` | nobody is tried again; the campaign ends when its sending is over, at once if it is over already |
+| `attempts` | 1 or 2 more messages per person (default 2); a second try follows a day after the first one was put off |
+| `until` | the last date: from then on **nobody** gets a message of the campaign, people waiting for their first one included |
+
+It is the one mechanism for 131049, whether Meta says so in its answer to the
+request or in a status webhook after accepting it: the message is `failed` /
+`ecosystem_limit` and its recipient waits in the state `retry`, if the plan
+still allows a try. `next_attempt_at` is always Meta's 24 hours, per person;
+the chosen time is the campaign's and is compared when the dispatcher takes
+the due recipients, so changing the plan rewrites no recipients. (Campaign
+messages deferred themselves, status `deferred`, before this; those still
+waiting go on by themselves and join the plan when somebody saves one.
+Messages outside campaigns are still deferred.)
+
+- **The same rules as the first message:** a later try is a new message the
+  dispatcher queues, so quiet hours, pauses, spam protection, an ended offer,
+  the subscription, the portfolio's limit, the contact limit and consent
+  apply. İYS is asked again before the try, since its first answer is a day
+  old or more; when it cannot be asked the campaign pauses with
+  `iys_unavailable`.
+- **Nobody twice:** a recipient has one current message, `messages.retry_of`
+  is unique, and only a message Meta withheld is ever replaced.
+- **Changing it** is possible until the campaign ends, also while it is
+  paused. Who has no try left under the new plan is given up: the recipient
+  shows the withheld message, and a later campaign can target them
+  (`ecosystem_limit`). Written to the event log and the audit log
+  (`campaign.resend_plan`).
+- **The last date:** the dispatcher ends the campaign as `completed`;
+  messages queued before are not sent either (`HoldIfCampaignStopped`).
+  `end_reason` is `last_date_passed` when people had not got their first
+  message; they are the recipients with class `never_sent`. A paused campaign
+  is left alone, but going on is refused (409 `LAST_DATE_PASSED`) until the
+  plan is changed.
+- **Before it ends** a campaign that wrote to everybody waits up to two
+  minutes for Meta's word on the marketing messages it accepted last
+  (`settleWait`): a withheld message usually comes back within seconds, and a
+  finished campaign tries nobody again.
+- **Locks:** scheduling a try reads the plan with the campaign's row locked,
+  through `messaging.TellCampaign` like everything in a webhook that does.
 
 ### Definitions
 

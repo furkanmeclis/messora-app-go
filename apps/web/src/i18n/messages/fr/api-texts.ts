@@ -3,6 +3,22 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in French (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Trying again is automatic (auto), at a chosen time (at) or off.':
+            'Le nouvel essai est automatique (auto), à une heure choisie (at) ou désactivé (off).',
+        'Choose one or two more tries.':
+            'Choisissez un ou deux essais de plus.',
+        'Choose the date and time of the next try; only a chosen time (at) has one.':
+            'Choisissez la date et l’heure du prochain essai ; seule une heure choisie (at) en a une.',
+        'There is no last date when nobody is tried again.':
+            'Il n’y a pas de date limite quand personne n’est réessayé.',
+        'The next try is at least 24 hours after Meta put the message off; choose a later time.':
+            'Le prochain essai a lieu au plus tôt 24 heures après le report par Meta ; choisissez une heure plus tardive.',
+        'The next try is at most 30 days away.':
+            'Le prochain essai a lieu dans 30 jours au plus tard.',
+        'The last date is after the next try.':
+            'La date limite doit être postérieure au prochain essai.',
+        'The last date is at most 31 days away.':
+            'La date limite est dans 31 jours au plus tard.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Cette étape ne peut pas être exécutée ici : le flux ne l’atteint pas, ou elle ne peut pas fonctionner avec ce contact et ces données.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1148,6 +1164,8 @@ const apiTexts: ApiTexts = {
         'campaign.recipients_bulk':
             'Action groupée sur les destinataires de la campagne',
         'campaign.resume_scheduled': 'Reprise de la campagne planifiée',
+        'campaign.resend_plan':
+            'Plan des essais suivants de la campagne modifié',
         'campaign.resumed': 'Campagne reprise',
         'campaign.scheduled': 'Campagne planifiée',
         'campaign.settings_update': 'Paramètres de la campagne modifiés',

@@ -3,6 +3,21 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Spanish (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Trying again is automatic (auto), at a chosen time (at) or off.':
+            'El nuevo intento es automático (auto), a una hora elegida (at) o desactivado (off).',
+        'Choose one or two more tries.': 'Elija uno o dos intentos más.',
+        'Choose the date and time of the next try; only a chosen time (at) has one.':
+            'Elija la fecha y la hora del próximo intento; solo una hora elegida (at) las tiene.',
+        'There is no last date when nobody is tried again.':
+            'No hay fecha límite cuando no se vuelve a intentar con nadie.',
+        'The next try is at least 24 hours after Meta put the message off; choose a later time.':
+            'El próximo intento es como mínimo 24 horas después de que Meta aplazara el mensaje; elija una hora posterior.',
+        'The next try is at most 30 days away.':
+            'El próximo intento es como máximo dentro de 30 días.',
+        'The last date is after the next try.':
+            'La fecha límite debe ser posterior al próximo intento.',
+        'The last date is at most 31 days away.':
+            'La fecha límite es como máximo dentro de 31 días.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Este paso no puede realizarse aquí: el flujo no llega a él o no puede ejecutarse con este contacto y estos datos.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1142,6 +1157,8 @@ const apiTexts: ApiTexts = {
         'campaign.recipients_bulk':
             'Acción masiva sobre destinatarios de la campaña',
         'campaign.resume_scheduled': 'Reanudación de la campaña programada',
+        'campaign.resend_plan':
+            'Plan de intentos posteriores de la campaña cambiado',
         'campaign.resumed': 'Campaña reanudada',
         'campaign.scheduled': 'Campaña programada',
         'campaign.settings_update': 'Configuración de la campaña modificada',

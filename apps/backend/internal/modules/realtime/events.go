@@ -405,6 +405,8 @@ type CampaignProgress struct {
 	Percent      int64      `json:"percent"`
 	ResendsOnly  bool       `json:"resends_only"`
 	NextRetryAt  *time.Time `json:"next_retry_at"`
+	// RetryReadyAt is when Meta's day is over for everybody who waits.
+	RetryReadyAt *time.Time `json:"retry_ready_at"`
 }
 
 // CampaignEvent announces campaign progress on CampaignsChannel and

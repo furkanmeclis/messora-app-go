@@ -416,6 +416,8 @@ const errors: Messages['errors'] = {
     OAUTH_PROVIDER_DISABLED: 'Cette méthode de connexion n’est pas disponible.',
     OAUTH_STATE_INVALID:
         'Cette tentative de connexion a expiré ou a déjà été utilisée. Recommencez.',
+    LAST_DATE_PASSED:
+        'La date limite de la campagne est antérieure à sa reprise. Modifiez d’abord le plan des essais suivants.',
     OFFER_EXPIRED:
         'L’offre est terminée. Choisissez une offre en cours ou créez-en une nouvelle.',
     QUICK_REPLY_SHORTCUT_TAKEN:

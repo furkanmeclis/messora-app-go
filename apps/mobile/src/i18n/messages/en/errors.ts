@@ -78,6 +78,8 @@ const errors = {
     EXPORT_NOT_READY: 'The export is not ready or its link has expired.',
     EXPORT_TOO_LARGE:
         'The export is too large for a direct download; create it as a report.',
+    LAST_DATE_PASSED:
+        'The campaign’s last date is before it would go on. Change the plan for later tries first.',
     OFFER_EXPIRED:
         'The offer has ended. Choose a running offer or create a new one.',
     ACCOUNT_EXISTS: 'This WhatsApp account is already connected.',

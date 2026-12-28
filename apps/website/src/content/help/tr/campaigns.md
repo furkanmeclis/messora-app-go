@@ -82,6 +82,7 @@ Son adımda her şeyi birlikte görürsünüz:
 - **Bu pazarlama mesajını kim alsın?** Pazarlama şablonlarında, bazı kişilerin izni bilinmiyorsa görünür. **Yalnızca izin verenler** seçili gelir. Diğer seçenek kaç kişi ekleyeceğini yazar; bunu yalnızca izinlerini başka bir yerde aldıysanız seçin. Reddeden kişilere hiçbir zaman gönderilmez; şirket ayarlarınız bu seçeneği tümüyle kapatabilir: [Kişiler ve içe aktarma](/help/contacts-and-import).
 - **Ön analiz:** Tahmini süre ve bitiş, mesajlaşma limitine sığıp sığmadığı, **Tahmini Meta maliyeti** (bazı alıcılar için fiyat bilinmiyorsa panel bunu belirtir) ve yeterli geçmiş varsa beklenen teslim, okunma ve yanıt oranları. Tahmin kampanya başladığında sabitlenir.
 - **Olumlu / olumsuz eşleme:** Şablonun hızlı yanıt butonlarını olumlu, olumsuz ya da nötr olarak etiketleyin; analizde alıcılar buna göre sayılır.
+- **Meta'nın erteledikleri:** Pazarlama şablonlarında görünür; Meta'nın ertelediği kişilerin ne zaman yeniden deneneceğini seçersiniz, bkz. [Meta'nın ertelediği kişiler](#metanın-ertelediği-kişiler).
 - **Öncelik:** Aynı numaradaki kampanyalar kapasiteyi önceliğe göre paylaşır (**Yüksek**, **Normal**, **Düşük**).
 - **Gelişmiş:** İsteğe bağlı hız sınırı (mesaj/saniye) ve aynı anda gönderilen mesaj sayısı. Emin değilseniz boş bırakın.
 
@@ -106,6 +107,18 @@ Kampanyanın sayfası gönderimi canlı gösterir: alıcı sayısı; gönderilen
 - **Devam ettir:** Kalan alıcılar izin açısından yeniden kontrol edilir ve gönderim sürer. Devamı ileri bir zamana da planlayabilirsiniz. Gönderim yapılmış alıcılara asla tekrar gönderilmez.
 - **Kampanyayı iptal et:** Henüz mesaj gönderilmemiş alıcılar iptal edilir; bu işlem geri alınamaz.
 - **Taslağa al:** Henüz başlamamış bir kampanyanın zamanlamasını kaldırır; kampanyayı düzenleyip yeniden zamanlayabilirsiniz.
+
+### Meta'nın ertelediği kişiler
+
+Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar ve bazı mesajları erteler. Bu kişilere mesaj ulaşmaz; Messora onları daha sonra yeniden dener. Gönderim bitince kampanyanın sayfası kaç kişinin beklediğini ve sonraki denemenin zamanını gösterir. **Planı değiştir** ile siz karar verirsiniz:
+
+- **Otomatik:** Her kişi, ertelendikten 24 saat sonra yeniden denenir. Başka bir şey seçmezseniz böyle olur.
+- **Tarih ve saat seç:** Seçtiğiniz zamanda denenirler. İlk 24 saatin içi seçilemez.
+- **Tekrar deneme:** Kimse yeniden denenmez. Bekleyen başka kimse yoksa kampanya hemen biter.
+- **1 ya da 2 deneme daha:** Meta yine ertelerse ikinci deneme bir gün sonra yapılır.
+- **Son tarih:** Bu tarihten sonra bu kampanyadan kimse mesaj almaz; ilk mesajını bekleyenler de.
+
+Aynı seçimi kampanyayı oluştururken **Kontrol** adımında da yapabilirsiniz. Sessiz saatler, izinler, mesajlaşma limiti ve kampanya koruması sonraki denemelerde de geçerlidir. Mesajı almış birine ikinci kez gönderilmez.
 
 Duraklatma geçmişi, her duraklatmanın sebebini ve o andaki sayıları gösterir.
 

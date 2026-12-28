@@ -234,6 +234,38 @@ export async function updateCampaignSettingsAction(
     return res;
 }
 
+const PLAN_MODES = new Set(['auto', 'at', 'off']);
+
+/** Plans when the people Meta put off are tried again. */
+export async function setResendPlanAction(
+    id: string,
+    plan: Schemas['CampaignResendPlan'],
+): Promise<ActionResult<Campaign>> {
+    check(id);
+    if (!PLAN_MODES.has(plan.mode)) throw new Error('invalid mode');
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Campaign>(`/campaigns/${id}/resend-plan`, {
+                    method: 'PUT',
+                    body: plan,
+                })
+            ).data,
+    );
+    revalidatePath('/campaigns');
+    return res.ok
+        ? {
+              ...res,
+              message: t(
+                  res.data.status === 'completed'
+                      ? 'campaigns.resends.plan.ended'
+                      : 'campaigns.resends.plan.saved',
+              ),
+          }
+        : res;
+}
+
 /** What resuming would do (consent checked again, estimated time). */
 export async function resumePreviewAction(
     id: string,

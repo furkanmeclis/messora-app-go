@@ -117,6 +117,7 @@ export function ReviewStep({
     preview,
     consentedOnly = false,
     onConsentedOnly,
+    resendPlan,
 }: {
     preflightBody: Schemas['CampaignPreflightRequest'] | null;
     forecastBody: Schemas['CampaignForecastRequest'] | null;
@@ -137,6 +138,8 @@ export function ReviewStep({
     /** Turkish numbers without recorded consent are skipped. */
     consentedOnly?: boolean;
     onConsentedOnly?: (v: boolean) => void;
+    /** When the people Meta puts off are tried again (marketing). */
+    resendPlan?: ReactNode;
 }) {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
@@ -434,6 +437,8 @@ export function ReviewStep({
                     />
                 </ChoiceCard>
             </View>
+
+            {resendPlan}
 
             <SheetSection title={t('campaigns.wizard.summary')}>
                 <SheetRow

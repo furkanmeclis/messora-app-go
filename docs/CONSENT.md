@@ -197,19 +197,20 @@ audited as `settings.consent_update`).
 |---|---|---|---|
 | `131050` | the customer stopped marketing from this business | `failed`, `user_stopped_marketing` | `meta_marketing_stopped_at` (marketing messages only) |
 | `131026` | undeliverable | `failed`, `undeliverable` | `undeliverable_at` |
-| `131049` | withheld for ecosystem health (per-user marketing limit) | `deferred` until `next_attempt_at` (≥ 24 h), then retried; `failed`, `ecosystem_limit` after three attempts | — |
+| `131049` | withheld for ecosystem health (per-user marketing limit) | campaigns: `failed`, `ecosystem_limit`, and the recipient gets a new message as the campaign's plan says; others: `deferred` until `next_attempt_at` (≥ 24 h), then retried; `failed`, `ecosystem_limit` after three attempts | — |
 
-Both synchronous refusals and failed status webhooks are handled. A
-`deferred` message does not count in its campaign's in-flight window (the
-dispatcher keeps topping up with other recipients); the campaign completes
-only once its deferred messages are sent or given up, ticking once a minute
-meanwhile. The campaign reaper re-queues deferred messages whose retry task
-was lost. A `131049` reported by the status webhook (after Meta accepted the
-request) is recorded as `failed` / `ecosystem_limit`; while its campaign is
-still running or paused, the recipient gets one new message at least 24 hours
-later (consent checked again then, three attempts per recipient in all; see
-ARCHITECTURE.md §7). Otherwise the "previous campaign's unreached customers"
-audience can target it.
+Both synchronous refusals and failed status webhooks are handled. A `131049`
+for a campaign message is recorded as `failed` / `ecosystem_limit` in both
+cases; while its campaign is still running or paused, the recipient gets a new
+message at least 24 hours later, when and how often the campaign's plan says
+(consent and İYS are checked again then, three attempts per recipient at most;
+see [CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md#planning-the-later-tries)).
+People who wait do not count in the campaign's in-flight window; the campaign
+completes only once they are sent to or given up, ticking once a minute
+meanwhile. Otherwise the "previous campaign's unreached customers" audience
+can target them. Any other message (automations, the API, the inbox) is
+`deferred` and retried itself; the campaign reaper re-queues those whose retry
+task was lost.
 
 `messages.failure_class` says why a message ended failed, skipped or
 cancelled: `rejected_by_meta`, `temporary` (gave up after repeated temporary

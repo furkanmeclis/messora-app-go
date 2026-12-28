@@ -832,6 +832,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaignId}/resend-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Plan when the people Meta put off are tried again
+         * @description Meta puts marketing messages to some people off (error 131049). The plan says when they are tried again: automatically a day later, at a chosen time, or not at all, how often, and until when. It can be changed until the campaign ends, also after its sending is over (progress.resends_only). Nobody is tried within 24 hours after Meta put their message off, whatever the plan says; quiet hours, consent, limits and pauses apply as for the first message. Mode off with nobody else left ends the campaign. 409 CAMPAIGN_FINISHED once it has ended.
+         */
+        put: operations["setCampaignResendPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/{campaignId}/resume": {
         parameters: {
             query?: never;
@@ -6418,8 +6438,15 @@ export interface components {
          *         "pending": 1789,
          *         "percent": 57,
          *         "resends_only": false,
+         *         "retry_ready_at": "2026-11-26T09:21:00Z",
          *         "retry_waiting": 11,
          *         "total": 4200
+         *       },
+         *       "resend_plan": {
+         *         "at": null,
+         *         "attempts": 2,
+         *         "mode": "auto",
+         *         "until": null
          *       },
          *       "resume_at": null,
          *       "scheduled_at": null,
@@ -6447,7 +6474,7 @@ export interface components {
             };
             /** Format: date-time */
             created_at: string;
-            /** @description Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer ran out while its WhatsApp account was disconnected; offer_ended (cancelled) = its offer ran out after the reconnect, before it could go on. The people who did not get it are the recipients with class never_sent. New reasons may be added. */
+            /** @description Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer ran out while its WhatsApp account was disconnected; offer_ended (cancelled) = its offer ran out after the reconnect, before it could go on; last_date_passed (completed) = the last date of its resend_plan came before everybody got their first message. The people who did not get it are the recipients with class never_sent. New reasons may be added. */
             end_reason?: string | null;
             /**
              * Format: int64
@@ -6474,7 +6501,7 @@ export interface components {
             paused_at?: string | null;
             /** Format: uuid */
             paused_by?: string | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: uuid */
             phone_number_id: string;
@@ -6488,6 +6515,7 @@ export interface components {
             reply_department_id?: string | null;
             /** @description Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id. */
             reply_window_hours?: number;
+            resend_plan?: components["schemas"]["CampaignResendPlan"];
             /**
              * Format: date-time
              * @description When it resumes by itself (limit frees up, or a scheduled resume).
@@ -7748,13 +7776,14 @@ export interface components {
          */
         CampaignPriority: "high" | "normal" | "low";
         /**
-         * @description How far the current sending round is. Every recipient is in one part only: done + pending + retry_waiting = total. The people Meta put off because of its limit on marketing messages per person are tried again about a day later; they are in retry_waiting and do not hold the percentage back.
+         * @description How far the current sending round is. Every recipient is in one part only: done + pending + retry_waiting = total. The people Meta put off because of its limit on marketing messages per person are tried again as the campaign's resend_plan says (about a day later by default); they are in retry_waiting and do not hold the percentage back.
          * @example {
          *       "done": 4189,
          *       "next_retry_at": "2026-11-26T09:04:00Z",
          *       "pending": 0,
          *       "percent": 100,
          *       "resends_only": true,
+         *       "retry_ready_at": "2026-11-26T09:21:00Z",
          *       "retry_waiting": 11,
          *       "total": 4200
          *     }
@@ -7779,6 +7808,11 @@ export interface components {
             percent: number;
             /** @description The sending is done and only later resends are left; the campaign's status stays running (or paused) until they are over. */
             resends_only: boolean;
+            /**
+             * Format: date-time
+             * @description When 24 hours have passed for everybody in retry_waiting: the earliest time a resend_plan may choose once resends_only is true. Null when nobody waits.
+             */
+            retry_ready_at?: string | null;
             /**
              * Format: int64
              * @description People waiting for a later resend.
@@ -7962,7 +7996,7 @@ export interface components {
             outcome?: "pending" | "retry_scheduled" | "in_flight" | "deferred" | "sent" | "delivered" | "read" | "unknown" | "failed" | "skipped" | "cancelled";
             /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
-            /** @description New messages sent after Meta withheld an accepted one (131049). */
+            /** @description New messages sent after Meta withheld one (131049). */
             resends?: number;
             skip_reason?: string | null;
             /** @enum {string} */
@@ -8125,6 +8159,34 @@ export interface components {
         CampaignRecipientSearchResponse: {
             data: components["schemas"]["CampaignRecipientRow"][];
             meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description When the people Meta put off (131049) are tried again.
+         * @example {
+         *       "at": "2026-11-27T09:00:00Z",
+         *       "attempts": 1,
+         *       "mode": "at",
+         *       "until": "2026-11-29T18:00:00Z"
+         *     }
+         */
+        CampaignResendPlan: {
+            /**
+             * Format: date-time
+             * @description The chosen time, only with mode at: at least 24 hours after the start, or, once the sending is over, not before progress.retry_ready_at; at most 30 days later. A second try follows a day after the first one was put off.
+             */
+            at?: string | null;
+            /** @description How many more messages a person may get (2 when omitted). */
+            attempts?: number;
+            /**
+             * @description auto: 24 hours after Meta put the person off; at: at the time in at, and never within those 24 hours; off: not at all, the campaign ends when its sending is over.
+             * @enum {string}
+             */
+            mode: "auto" | "at" | "off";
+            /**
+             * Format: date-time
+             * @description The last date: from then on nobody gets a message of the campaign, people still waiting for their first one included. After the next try; not with mode off.
+             */
+            until?: string | null;
         };
         CampaignResponse: {
             data: components["schemas"]["Campaign"];
@@ -9234,6 +9296,7 @@ export interface components {
             reply_department_id?: string;
             /** @description How long replies go to reply_department_id (default 72). */
             reply_window_hours?: number;
+            resend_plan?: components["schemas"]["CampaignResendPlan"];
             template_language: string;
             template_name: string;
             template_params?: components["schemas"]["CampaignParams"];
@@ -15135,6 +15198,7 @@ export interface components {
              */
             reply_department_id?: string;
             reply_window_hours?: number;
+            resend_plan?: components["schemas"]["CampaignResendPlan"];
             template_language?: string;
             template_name?: string;
             template_params?: components["schemas"]["CampaignParams"];
@@ -17139,6 +17203,39 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setCampaignResendPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignResendPlan"];
+            };
+        };
+        responses: {
+            /** @description Campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
