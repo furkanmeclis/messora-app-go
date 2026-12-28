@@ -477,6 +477,7 @@ function DateTimePicker({
     className,
     disabled,
     minuteStep = 5,
+    timeZone,
 }: {
     name?: string;
     value?: string;
@@ -487,10 +488,13 @@ function DateTimePicker({
     className?: string;
     disabled?: boolean;
     minuteStep?: number;
+    /** The zone of the value when it is not the user's own. */
+    timeZone?: string;
 }) {
     const t = useT();
     const locale = intlLocale(useLocale());
     const prefs = useDisplayPrefs();
+    const zone = timeZone ?? prefs.timeZone;
     const today = useToday();
     const [open, setOpen] = React.useState(false);
     const [inner, setInner] = React.useState(defaultValue ?? '');
@@ -592,8 +596,8 @@ function DateTimePicker({
                     <Globe className="size-3.5" />
                     {t('common.timeZone', {
                         zone: zoneLabel(
-                            zonedToUtc(current, prefs.timeZone) ?? new Date(),
-                            prefs.timeZone,
+                            zonedToUtc(current, zone) ?? new Date(),
+                            zone,
                         ),
                     })}
                 </p>

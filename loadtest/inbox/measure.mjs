@@ -14,7 +14,7 @@
 // (every conversation has a template with the same 2 MB header picture; EMAIL
 // needs the right to upload files), TABS (further tabs of the same session
 // with the inbox open; they share its request limit).
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -50,11 +50,13 @@ if (process.env.SEED !== "0")
 
 /** The API's requests since `since` that the panel made for people. */
 function apiLog(since) {
-    const out = execFileSync(
-        "sh",
-        ["-c", `docker logs --since ${since} ${PROJECT}-messora-api-1 2>&1`],
+    // No shell: the project's name is one argument, whatever it holds.
+    const { stdout, stderr } = spawnSync(
+        "docker",
+        ["logs", "--since", since, `${PROJECT}-messora-api-1`],
         { encoding: "utf8", maxBuffer: 1 << 28 },
     );
+    const out = stdout + stderr;
     return out.split("\n").flatMap((l) => {
         try {
             const e = JSON.parse(l);
