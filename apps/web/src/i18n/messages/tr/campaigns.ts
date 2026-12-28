@@ -53,7 +53,7 @@ const campaigns: Messages['campaigns'] = {
             autoHint: 'Ertelendikten 24 saat sonra',
             at: 'Tarih ve saat seç',
             atHint: 'En erken 24 saat sonra',
-            off: 'Tekrar deneme',
+            off: 'Yeniden denenmesin',
             offHint: 'Gönderim bitince kampanya biter',
             when: 'Sonraki deneme ({zone})',
             attempts: 'En çok kaç deneme daha?',

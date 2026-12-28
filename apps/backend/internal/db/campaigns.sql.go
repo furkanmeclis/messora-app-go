@@ -643,6 +643,19 @@ func (q *Queries) CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int
 	return count, err
 }
 
+const countNotSentRecipients = `-- name: CountNotSentRecipients :one
+SELECT count(*) FROM campaign_recipients
+WHERE campaign_id = $1 AND (state = 'cancelled' OR (state = 'queued' AND msg_status = 'cancelled'))
+`
+
+// The people an ended campaign did not write to because it ended.
+func (q *Queries) CountNotSentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countNotSentRecipients, campaignID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPendingRecipients = `-- name: CountPendingRecipients :one
 SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'pending'
 `

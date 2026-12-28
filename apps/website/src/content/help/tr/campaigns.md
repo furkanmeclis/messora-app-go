@@ -114,7 +114,7 @@ Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar ve baz�
 
 - **Otomatik:** Her kişi, ertelendikten 24 saat sonra yeniden denenir. Başka bir şey seçmezseniz böyle olur.
 - **Tarih ve saat seç:** Seçtiğiniz zamanda denenirler. İlk 24 saatin içi seçilemez.
-- **Tekrar deneme:** Kimse yeniden denenmez. Bekleyen başka kimse yoksa kampanya hemen biter.
+- **Yeniden denenmesin:** Kimse yeniden denenmez. Bekleyen başka kimse yoksa kampanya hemen biter.
 - **1 ya da 2 deneme daha:** Meta yine ertelerse ikinci deneme bir gün sonra yapılır.
 - **Son tarih:** Bu tarihten sonra bu kampanyadan kimse mesaj almaz; ilk mesajını bekleyenler de.
 

@@ -328,16 +328,19 @@ func (s *Service) endAtLastDate(ctx context.Context, tx pgx.Tx, q *db.Queries, c
 	if err != nil {
 		return err
 	}
-	left, err := q.CancelPendingRecipients(ctx, c.ID)
+	if _, err := q.CancelPendingRecipients(ctx, c.ID); err != nil {
+		return err
+	}
+	if _, err := q.CancelUnsentMessages(ctx, &c.ID); err != nil {
+		return err
+	}
+	// With the queued messages the send path cancelled since the date.
+	left, err := q.CountNotSentRecipients(ctx, c.ID)
 	if err != nil {
 		return err
 	}
-	unsent, err := q.CancelUnsentMessages(ctx, &c.ID)
-	if err != nil {
-		return err
-	}
-	detail := map[string]any{"reason": EndReasonLastDate, "until": c.ResendUntil, "given_up": given, "not_sent": left + unsent}
-	if left+unsent > 0 {
+	detail := map[string]any{"reason": EndReasonLastDate, "until": c.ResendUntil, "given_up": given, "not_sent": left}
+	if left > 0 {
 		if err := q.SetCampaignEndReason(ctx, db.SetCampaignEndReasonParams{ID: c.ID, EndReason: ptr(EndReasonLastDate)}); err != nil {
 			return err
 		}

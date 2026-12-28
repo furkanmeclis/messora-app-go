@@ -15,6 +15,7 @@ SET LOCAL statement_timeout = '1min';
 --                    from then on
 ALTER TABLE campaigns ADD COLUMN resend_mode text NOT NULL DEFAULT 'auto';
 ALTER TABLE campaigns ADD COLUMN resend_at timestamptz;
+-- squawk-ignore prefer-bigint-over-int
 ALTER TABLE campaigns ADD COLUMN resend_attempts integer NOT NULL DEFAULT 2;
 ALTER TABLE campaigns ADD COLUMN resend_until timestamptz;
 -- Every row has the defaults, and new ones are checked from now on.

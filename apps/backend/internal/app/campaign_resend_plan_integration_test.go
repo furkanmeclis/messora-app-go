@@ -319,6 +319,32 @@ func TestResendLastDate(t *testing.T) {
 	h.countersMatchRecompute(id)
 }
 
+// The send path cancels the last queued message when its turn comes after the
+// date; the campaign still says that somebody did not get it.
+func TestResendLastDateOfTheLastMessage(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	tag := h.seedTagged(1, "+90564", "last one")
+	id := h.newCampaign(token, map[string]any{"audience": map[string]any{"tag_id": tag}, "resend_plan": map[string]any{"mode": "auto", "until": inHours(40)}})
+	h.startCampaign(token, id)
+	for h.count("SELECT count(*) FROM messages WHERE campaign_id = $1", id) == 0 {
+		h.pump(h.ctx(), 1)
+	}
+	h.exec("UPDATE campaigns SET resend_until = now() - interval '1 second' WHERE id = $1", id)
+	h.wake()
+	if st := h.runCampaign(id, 30*time.Second); st != "completed" {
+		t.Fatalf("status %s", st)
+	}
+	h.want(1, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'cancelled'", id)
+	if c := h.campaign(token, id); c["end_reason"] != "last_date_passed" {
+		t.Fatalf("end reason %v", c["end_reason"])
+	}
+	if n := len(h.meta.Sent()); n != 0 {
+		t.Fatalf("%d messages went out", n)
+	}
+}
+
 // Quiet hours, a pause and an opt-out count for the later tries too.
 func TestResendKeepsTheRules(t *testing.T) {
 	h := newHarness(t)

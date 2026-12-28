@@ -338,6 +338,11 @@ SELECT count(*) FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.mess
 WHERE r.campaign_id = @campaign_id
   AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status IN ('pending', 'held', 'deferred')));
 
+-- name: CountNotSentRecipients :one
+-- The people an ended campaign did not write to because it ended.
+SELECT count(*) FROM campaign_recipients
+WHERE campaign_id = @campaign_id AND (state = 'cancelled' OR (state = 'queued' AND msg_status = 'cancelled'));
+
 -- name: CampaignSending :one
 -- Whether a message of the campaign is on its way to Meta right now.
 SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND status = 'sending')::boolean;

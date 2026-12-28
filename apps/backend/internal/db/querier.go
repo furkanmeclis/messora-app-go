@@ -437,6 +437,8 @@ type Querier interface {
 	CountLowPartnerCustomers(ctx context.Context) (int64, error)
 	CountMediaFolders(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
+	// The people an ended campaign did not write to because it ended.
+	CountNotSentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountOpenContactExports(ctx context.Context) (int64, error)
 	CountOpenDepartmentConversations(ctx context.Context, departmentID *uuid.UUID) (int32, error)
