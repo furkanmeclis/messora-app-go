@@ -16,10 +16,16 @@ SELECT id, tenant_id, topic, payload, attempts
 FROM outbox_events
 WHERE published_at IS NULL
   AND available_at <= now()
+  AND ($1::boolean IS NULL OR (topic LIKE 'task:%') = $1::boolean)
 ORDER BY id
-LIMIT $1
+LIMIT $2
 FOR UPDATE SKIP LOCKED
 `
+
+type ClaimOutboxBatchParams struct {
+	Tasks     *bool
+	BatchSize int32
+}
 
 type ClaimOutboxBatchRow struct {
 	ID       int64
@@ -30,9 +36,10 @@ type ClaimOutboxBatchRow struct {
 }
 
 // Rows stay locked until the surrounding transaction ends, so concurrent
-// relays never publish the same event twice in parallel.
-func (q *Queries) ClaimOutboxBatch(ctx context.Context, batchSize int32) ([]ClaimOutboxBatchRow, error) {
-	rows, err := q.db.Query(ctx, claimOutboxBatch, batchSize)
+// relays never publish the same event twice in parallel. tasks true claims
+// queue tasks only, false everything else, null both.
+func (q *Queries) ClaimOutboxBatch(ctx context.Context, arg ClaimOutboxBatchParams) ([]ClaimOutboxBatchRow, error) {
+	rows, err := q.db.Query(ctx, claimOutboxBatch, arg.Tasks, arg.BatchSize)
 	if err != nil {
 		return nil, err
 	}

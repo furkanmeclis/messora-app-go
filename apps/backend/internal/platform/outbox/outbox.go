@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -170,24 +171,54 @@ func NewRelay(pool *pgxpool.Pool, router *Router, o RelayOptions) *Relay {
 	return r
 }
 
+// lane is a part of the outbox drained on its own.
+type lane struct {
+	name  string
+	tasks *bool // the claim's filter (ClaimOutboxBatch)
+}
+
+// Queue tasks do not wait for realtime events: a task takes Redis a
+// fraction of a millisecond, an event is an HTTP request to Centrifugo,
+// which a slow or hanging Centrifugo turns into seconds. Drained in one
+// line, a campaign's events would hold up the reply behind them.
+func lanes() []lane {
+	tasks, events := true, false
+	return []lane{{"tasks", &tasks}, {"events", &events}}
+}
+
+// restartDelay is the pause after a failed drain or a lost listener.
+const restartDelay = 2 * time.Second
+
 // Run drains until ctx is cancelled. It listens for NOTIFY 'outbox' and also
 // polls, so a lost notification only delays publication by PollInterval.
 func (r *Relay) Run(ctx context.Context) error {
 	ctx = tenant.System(ctx)
-	log := r.o.Logger
+	var wakes []chan struct{}
+	var wg sync.WaitGroup
+	for _, l := range lanes() {
+		wake := make(chan struct{}, 1)
+		wakes = append(wakes, wake)
+		wg.Go(func() { r.drainLoop(ctx, l, wake) })
+	}
 	for ctx.Err() == nil {
-		if err := r.listenLoop(ctx); err != nil && ctx.Err() == nil {
-			log.Warn("outbox listener restarting", "err", err)
-			select {
-			case <-ctx.Done():
-			case <-time.After(2 * time.Second):
-			}
+		if err := r.listen(ctx, wakes); err != nil && ctx.Err() == nil {
+			r.o.Logger.Warn("outbox listener restarting", "err", err)
+			pause(ctx, restartDelay)
 		}
 	}
+	wg.Wait()
 	return nil
 }
 
-func (r *Relay) listenLoop(ctx context.Context) error {
+func pause(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
+	}
+}
+
+// listen wakes the lanes on every notification until the connection fails.
+func (r *Relay) listen(ctx context.Context, wakes []chan struct{}) error {
 	conn, err := r.pool.Acquire(ctx)
 	if err != nil {
 		return err
@@ -196,29 +227,43 @@ func (r *Relay) listenLoop(ctx context.Context) error {
 	if _, err := conn.Exec(ctx, "LISTEN outbox"); err != nil {
 		return err
 	}
-	for ctx.Err() == nil {
-		for {
-			n, err := r.DrainOnce(ctx)
-			if err != nil {
-				return err
-			}
-			if n < int(r.o.BatchSize) {
-				break
-			}
-		}
-		waitCtx, cancel := context.WithTimeout(ctx, r.o.PollInterval)
-		_, err := conn.Conn().WaitForNotification(waitCtx)
-		cancel()
-		if err != nil && !errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+	for {
+		if _, err := conn.Conn().WaitForNotification(ctx); err != nil {
 			return err
 		}
+		for _, w := range wakes {
+			select {
+			case w <- struct{}{}:
+			default: // woken already
+			}
+		}
 	}
-	return nil
 }
 
-// DrainOnce claims and publishes a single batch. It returns how many events
-// were claimed.
-func (r *Relay) DrainOnce(ctx context.Context) (int, error) {
+func (r *Relay) drainLoop(ctx context.Context, l lane, wake <-chan struct{}) {
+	for ctx.Err() == nil {
+		n, err := r.drain(ctx, l.tasks)
+		switch {
+		case err != nil && ctx.Err() == nil:
+			r.o.Logger.Warn("outbox drain failed", "lane", l.name, "err", err)
+			pause(ctx, restartDelay)
+			continue
+		case n >= int(r.o.BatchSize):
+			continue
+		}
+		select {
+		case <-ctx.Done():
+		case <-wake:
+		case <-time.After(r.o.PollInterval):
+		}
+	}
+}
+
+// DrainOnce claims and publishes a single batch of any events. It returns
+// how many events were claimed.
+func (r *Relay) DrainOnce(ctx context.Context) (int, error) { return r.drain(ctx, nil) }
+
+func (r *Relay) drain(ctx context.Context, tasks *bool) (int, error) {
 	ctx = tenant.System(ctx)
 	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
@@ -227,7 +272,7 @@ func (r *Relay) DrainOnce(ctx context.Context) (int, error) {
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	q := store.New(tx)
-	rows, err := q.ClaimOutboxBatch(ctx, r.o.BatchSize)
+	rows, err := q.ClaimOutboxBatch(ctx, store.ClaimOutboxBatchParams{Tasks: tasks, BatchSize: r.o.BatchSize})
 	if err != nil {
 		return 0, err
 	}

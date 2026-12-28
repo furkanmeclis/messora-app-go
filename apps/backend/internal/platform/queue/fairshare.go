@@ -29,6 +29,10 @@ import (
 // the other tenants. Counting in memory needs no Redis round trip per task
 // and cannot leak a slot when a process dies. Platform tasks (no tenant)
 // are not limited.
+//
+// An AI turn (ai:reply) answers a customer but runs for seconds, so it stays
+// off the interactive slots. On the shared ones it is measured against the
+// tenant's other AI turns only: its campaign does not defer it.
 type TenantLimiter struct {
 	concurrency int
 	share       func(context.Context) float64
@@ -36,7 +40,8 @@ type TenantLimiter struct {
 
 	mu      sync.Mutex
 	running map[uuid.UUID]int
-	total   int // tenant tasks running in this process
+	replies map[uuid.UUID]int // those of running that are AI turns
+	total   int               // tenant tasks running in this process
 
 	deferred prometheus.Counter
 }
@@ -51,16 +56,31 @@ const (
 // slots (at least one). share is read on every task, so a changed platform
 // setting applies at once; nil means the whole process (no limit).
 func NewTenantLimiter(concurrency int, share func(context.Context) float64) *TenantLimiter {
+	return newTenantLimiter(concurrency, share, "shared")
+}
+
+func newTenantLimiter(concurrency int, share func(context.Context) float64, slots string) *TenantLimiter {
 	return &TenantLimiter{
-		concurrency: max(concurrency, 1), share: share, running: map[uuid.UUID]int{},
+		concurrency: max(concurrency, 1), share: share, running: map[uuid.UUID]int{}, replies: map[uuid.UUID]int{},
 		// Spread the returns, so deferred tasks do not come back in one wave.
 		delay: func() time.Duration { return 500*time.Millisecond + rand.N(time.Second) }, //nolint:gosec // jitter
 		deferred: prometheus.NewCounter(prometheus.CounterOpts{
-			Name: "messora_tasks_tenant_deferred_total",
-			Help: "Tasks deferred because their tenant already ran its share of a worker's concurrency.",
+			Name:        "messora_tasks_tenant_deferred_total",
+			Help:        "Tasks deferred because their tenant already ran its share of a worker's slots (interactive or shared).",
+			ConstLabels: prometheus.Labels{"slots": slots},
 		}),
 	}
 }
+
+// interactiveDeferral is shorter than the shared slots' delay: somebody
+// waits for the task.
+func interactiveDeferral() time.Duration {
+	return 200*time.Millisecond + rand.N(300*time.Millisecond) //nolint:gosec // jitter
+}
+
+// answersCustomer reports whether a task on the shared slots answers a
+// customer.
+func answersCustomer(taskType string) bool { return taskType == "ai:reply" }
 
 // Register adds the limiter's metrics to reg.
 func (l *TenantLimiter) Register(reg prometheus.Registerer) { reg.MustRegister(l.deferred) }
@@ -89,10 +109,21 @@ func (l *TenantLimiter) Headroom(limit int) int {
 // regardless (a task on its last attempt: deferring it would archive it,
 // since asynq archives a task whose retries are spent whatever the error).
 func (l *TenantLimiter) Acquire(id uuid.UUID, limit int, force bool) bool {
+	return l.acquire(id, limit, force, false)
+}
+
+func (l *TenantLimiter) acquire(id uuid.UUID, limit int, force, reply bool) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if !force && limit < l.concurrency && l.running[id] >= limit && l.concurrency-l.total-1 < l.Headroom(limit) {
+	mine := l.running[id]
+	if reply {
+		mine = l.replies[id]
+	}
+	if !force && limit < l.concurrency && mine >= limit && l.concurrency-l.total-1 < l.Headroom(limit) {
 		return false
+	}
+	if reply {
+		l.replies[id]++
 	}
 	l.running[id]++
 	l.total++
@@ -100,9 +131,16 @@ func (l *TenantLimiter) Acquire(id uuid.UUID, limit int, force bool) bool {
 }
 
 // Release returns a slot of tenant id.
-func (l *TenantLimiter) Release(id uuid.UUID) {
+func (l *TenantLimiter) Release(id uuid.UUID) { l.release(id, false) }
+
+func (l *TenantLimiter) release(id uuid.UUID, reply bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if reply {
+		if l.replies[id]--; l.replies[id] <= 0 {
+			delete(l.replies, id)
+		}
+	}
 	if l.running[id] == 0 {
 		return
 	}
@@ -131,11 +169,12 @@ func (l *TenantLimiter) Middleware(next asynq.Handler) asynq.Handler {
 		retried, _ := asynq.GetRetryCount(ctx)
 		maxRetry, okMax := asynq.GetMaxRetry(ctx)
 		last := okMax && retried >= maxRetry
-		if !l.Acquire(id, l.Limit(ctx), last) {
+		reply := answersCustomer(t.Type())
+		if !l.acquire(id, l.Limit(ctx), last, reply) {
 			l.deferred.Inc()
 			return &RetryAfterError{After: l.delay(), Reason: "tenant at its share of the worker"}
 		}
-		defer l.Release(id)
+		defer l.release(id, reply)
 		return next.ProcessTask(ctx, t)
 	})
 }

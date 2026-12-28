@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/businesshours"
@@ -246,6 +247,16 @@ func (s *Service) Evaluate(ctx context.Context, e trigger.Event) error {
 	return nil
 }
 
+// RunPayload is the payload of a TypeRun task; reply says that a customer
+// waits for the run.
+func RunPayload(run uuid.UUID, reply bool) map[string]string {
+	p := map[string]string{"run_id": run.String()}
+	if reply {
+		p[queue.ReplyField] = queue.ReplyYes
+	}
+	return p
+}
+
 // start starts a run of a for e when the trigger matches and neither a
 // mute nor the cooldown holds it back; false when nothing started (also
 // when the run for this event exists already).
@@ -277,7 +288,7 @@ func (s *Service) start(ctx context.Context, a db.Automation, e trigger.Event, c
 			return err
 		}
 		started = true
-		if _, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeRun), map[string]string{"run_id": id.String()}, 0); err != nil {
+		if _, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeRun), RunPayload(id, e.FromCustomer()), 0); err != nil {
 			return err
 		}
 		return activity.AnnounceRun(ctx, tx, q, id, true)

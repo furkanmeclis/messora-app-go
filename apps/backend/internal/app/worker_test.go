@@ -10,7 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 
+	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 )
 
 // engineCalls records which campaign each task reached.
@@ -73,9 +75,27 @@ func TestWorkerConns(t *testing.T) {
 		maxConns    int32
 		concurrency int
 		want        int32
-	}{{20, 20, 22}, {20, 10, 20}, {5, 40, 42}} {
+	}{{20, 20, 22}, {20, 10, 20}, {5, 40, 42}, {20, -1, 20}, {20, 1 << 40, 10_000}} {
 		if got := workerConns(c.maxConns, c.concurrency); got != c.want {
 			t.Errorf("workerConns(%d, %d) = %d, want %d", c.maxConns, c.concurrency, got, c.want)
+		}
+	}
+}
+
+// The pool covers the slots this process really runs: interactive and shared
+// ones, and only those of the queues it listens to.
+func TestWorkerConnsCoverEverySlot(t *testing.T) {
+	for name, c := range map[string]struct {
+		queues map[string]int
+		want   int32
+	}{
+		"all queues":    {map[string]int{queue.Critical: 6, queue.Campaigns: 3, queue.Default: 3}, 52},
+		"only critical": {map[string]int{queue.Critical: 1}, 32},
+		"no critical":   {map[string]int{queue.Campaigns: 1, queue.Bulk: 1}, 22},
+	} {
+		w := config.WorkerConfig{Concurrency: 20, InteractiveConcurrency: 30, Queues: c.queues}
+		if got := workerConns(20, workersOptions(w).Slots()); got != c.want {
+			t.Errorf("%s: %d connections, want %d", name, got, c.want)
 		}
 	}
 }

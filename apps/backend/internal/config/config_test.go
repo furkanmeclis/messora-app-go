@@ -291,3 +291,22 @@ func TestAccountDeletionGraceDays(t *testing.T) {
 		}
 	}
 }
+
+func TestInteractiveConcurrency(t *testing.T) {
+	for _, c := range []struct {
+		env  map[string]string
+		want int
+	}{
+		{nil, 20},
+		{map[string]string{"WORKER_CONCURRENCY": "50"}, 50},
+		{map[string]string{"WORKER_CONCURRENCY": "50", "WORKER_INTERACTIVE_CONCURRENCY": "10"}, 10},
+	} {
+		cfg, err := loadFrom(envFrom(c.env), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := cfg.Worker.InteractiveConcurrency; got != c.want {
+			t.Errorf("%v: %d interactive slots, want %d", c.env, got, c.want)
+		}
+	}
+}

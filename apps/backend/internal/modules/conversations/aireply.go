@@ -903,7 +903,7 @@ func (s *Service) startAutomation(ctx context.Context, tx pgx.Tx, q *db.Queries,
 	if err != nil {
 		return err
 	}
-	if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(automation.TypeRun), map[string]string{"run_id": runID.String()}, 0); err != nil {
+	if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(automation.TypeRun), automation.RunPayload(runID, true), 0); err != nil {
 		return err
 	}
 	if _, err := activity.Record(ctx, tx, q, c.ID, activity.AIAction, activity.AI, activity.Data{"action": "start_automation",

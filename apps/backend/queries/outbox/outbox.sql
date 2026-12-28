@@ -8,11 +8,13 @@ RETURNING id;
 
 -- name: ClaimOutboxBatch :many
 -- Rows stay locked until the surrounding transaction ends, so concurrent
--- relays never publish the same event twice in parallel.
+-- relays never publish the same event twice in parallel. tasks true claims
+-- queue tasks only, false everything else, null both.
 SELECT id, tenant_id, topic, payload, attempts
 FROM outbox_events
 WHERE published_at IS NULL
   AND available_at <= now()
+  AND (sqlc.narg(tasks)::boolean IS NULL OR (topic LIKE 'task:%') = sqlc.narg(tasks)::boolean)
 ORDER BY id
 LIMIT @batch_size
 FOR UPDATE SKIP LOCKED;

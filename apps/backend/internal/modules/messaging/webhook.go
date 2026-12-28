@@ -26,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -172,9 +173,53 @@ func (s *Service) store(ctx context.Context, body []byte) error {
 		if err != nil {
 			return err
 		}
-		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeWebhook), map[string]string{"event_id": id.String()}, 0)
+		task := map[string]string{"event_id": id.String()}
+		if onlyStatuses(body) {
+			task[queue.KindField] = queue.KindStatuses
+		}
+		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeWebhook), task, 0)
 		return err
 	})
+}
+
+// onlyStatuses reports whether a webhook body holds delivery reports and
+// nothing else. Those come by the thousands with a campaign and wait behind
+// customers' messages (queue.RouteTask). Everything it does not recognise
+// for certain, and a body with both, is not.
+func onlyStatuses(body []byte) bool {
+	var n struct {
+		Entry []struct {
+			Changes []struct {
+				Field string                     `json:"field"`
+				Value map[string]json.RawMessage `json:"value"`
+			} `json:"changes"`
+		} `json:"entry"`
+	}
+	if json.Unmarshal(body, &n) != nil {
+		return false
+	}
+	found := false
+	for _, e := range n.Entry {
+		for _, c := range e.Changes {
+			if c.Field != "messages" {
+				return false
+			}
+			for key, raw := range c.Value {
+				switch key {
+				case "messaging_product", "metadata", "contacts":
+				case "statuses":
+					var list []json.RawMessage
+					if json.Unmarshal(raw, &list) != nil {
+						return false
+					}
+					found = found || len(list) > 0
+				default:
+					return false
+				}
+			}
+		}
+	}
+	return found
 }
 
 // TechProviderWebhookHandler serves https://hooks.<base domain>/meta/tp,
