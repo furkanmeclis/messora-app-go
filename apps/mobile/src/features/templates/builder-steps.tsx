@@ -34,6 +34,7 @@ import {
     Notice,
     Segmented,
     SheetButton,
+    SheetInfo,
     SheetRow,
     SheetSection,
     TextField,
@@ -70,6 +71,88 @@ export function normalizeName(v: string): string {
     return fold(v)
         .replace(/[\s-]+/g, '_')
         .replace(/[^a-z0-9_]/g, '');
+}
+
+function CategoryChoice({ draft: d, set }: Omit<StepProps, 'form'>) {
+    const { t } = useI18n();
+    const { spacing } = useTheme();
+    return (
+        <FieldFrame label={t('templates.builder.categoryTitle')}>
+            <View role="radiogroup" style={{ gap: spacing.sm }}>
+                {(
+                    [
+                        ['MARKETING', Megaphone],
+                        ['UTILITY', Package],
+                    ] as const
+                ).map(([c, icon]) => (
+                    <ChoiceCard
+                        key={c}
+                        testID={`builder-category-${c}`}
+                        icon={icon}
+                        title={t(`templates.categories.${c}`)}
+                        body={t(`templates.builder.categoryHints.${c}`)}
+                        selected={d.category === c}
+                        onPress={() => set({ category: c })}
+                    />
+                ))}
+            </View>
+        </FieldFrame>
+    );
+}
+
+/**
+ * The first step of an edit: what stays (the name, the language, for an
+ * approved template the category) and how often Meta still allows it.
+ */
+export function EditPurposeStep({
+    draft: d,
+    set,
+    locked,
+    left,
+}: Omit<StepProps, 'form'> & {
+    /** The category cannot change. */
+    locked: boolean;
+    /** The edits left, where Meta limits them. */
+    left: string | null;
+}) {
+    const { t } = useI18n();
+    return (
+        <>
+            <SheetSection
+                testID="builder-fixed"
+                footer={t(
+                    locked
+                        ? 'templates.edit.categoryLocked'
+                        : 'templates.edit.fixed',
+                )}
+            >
+                <SheetInfo
+                    icon={Type}
+                    label={t('templates.builder.name')}
+                    value={d.name}
+                />
+                <SheetInfo
+                    icon={Languages}
+                    label={t('templates.builder.languageOf')}
+                    value={languageName(d.language)}
+                />
+                {locked ? (
+                    <SheetInfo
+                        icon={d.category === 'UTILITY' ? Package : Megaphone}
+                        label={t('templates.detail.category')}
+                        value={t(`templates.categories.${d.category}`)}
+                    />
+                ) : null}
+            </SheetSection>
+            {locked ? null : (
+                <>
+                    <CategoryChoice draft={d} set={set} />
+                    <Notice title={t('templates.builder.categoryRule')} />
+                </>
+            )}
+            {left ? <Notice testID="builder-edits-left" title={left} /> : null}
+        </>
+    );
 }
 
 /** What it is for, its name and its language. */
@@ -115,26 +198,7 @@ export function PurposeStep({
                     </View>
                 </FieldFrame>
             ) : null}
-            <FieldFrame label={t('templates.builder.categoryTitle')}>
-                <View role="radiogroup" style={{ gap: spacing.sm }}>
-                    {(
-                        [
-                            ['MARKETING', Megaphone],
-                            ['UTILITY', Package],
-                        ] as const
-                    ).map(([c, icon]) => (
-                        <ChoiceCard
-                            key={c}
-                            testID={`builder-category-${c}`}
-                            icon={icon}
-                            title={t(`templates.categories.${c}`)}
-                            body={t(`templates.builder.categoryHints.${c}`)}
-                            selected={d.category === c}
-                            onPress={() => set({ category: c })}
-                        />
-                    ))}
-                </View>
-            </FieldFrame>
+            <CategoryChoice draft={d} set={set} />
             <Notice title={t('templates.builder.categoryRule')} />
             <TextField
                 testID="builder-name"
@@ -354,7 +418,12 @@ export function FrameStep({
     file,
 }: StepProps & {
     /** The example file of a photo, video or document. */
-    file: { busy: boolean; onPick: () => void };
+    file: {
+        busy: boolean;
+        /** The submitted template's own file is still the example. */
+        kept?: boolean;
+        onPick: () => void;
+    };
 }) {
     const { t } = useI18n();
     const { spacing } = useTheme();
@@ -417,7 +486,9 @@ export function FrameStep({
                                     />
                                     <Notice
                                         title={t(
-                                            'templates.builder.headerFileHint',
+                                            file.kept
+                                                ? 'templates.edit.fileKept'
+                                                : 'templates.builder.headerFileHint',
                                         )}
                                     />
                                 </View>

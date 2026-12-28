@@ -15,6 +15,7 @@ import { ThemeProvider } from '@/design/theme';
 import { TemplateSheet } from '@/features/inbox/template-sheet';
 import { TemplateBuilder } from '@/features/templates/builder';
 import { TemplateDetail } from '@/features/templates/template-detail';
+import { TemplateList } from '@/features/templates/template-list';
 import { TemplatePicker } from '@/features/templates/template-picker';
 import { TemplatesScreen } from '@/features/templates/templates-screen';
 import { I18nProvider } from '@/i18n/i18n';
@@ -115,6 +116,34 @@ const tpl = (id: string, name: string, status: string, components = []) => ({
         : [{ type: 'BODY', text: `Body of ${name}` }],
 });
 
+/** The endpoints of template management; a server before them says 404. */
+const NEW =
+    /^\/api\/v1\/(template-tags|templates\/t\d\/(tags|usage|timeline|stats))/;
+let extended = true;
+/** What this server knows more about t1. */
+let more: Record<string, unknown> = {};
+let usage: Record<string, unknown> = {};
+let patch: () => Response = () => json({ data: [], meta: {} });
+const tags = [
+    { id: 'g1', name: 'Season', color: 'amber', template_count: 1 },
+    { id: 'g2', name: 'Orders', color: 'blue', template_count: 0 },
+];
+const plainUsage = {
+    automation_count: 0,
+    automations: [],
+    campaign_count: 0,
+    campaigns: [],
+    customer_messages: false,
+    offers: [],
+    edit: {
+        allowed: true,
+        category_locked: true,
+        limited: true,
+        left_24h: 1,
+        left_30d: 9,
+    },
+};
+
 let calls: { method: string; url: URL; body?: unknown }[] = [];
 let permissions = ['templates.read', 'templates.manage', 'channels.read'];
 
@@ -130,19 +159,76 @@ function mockApi() {
             body: text ? JSON.parse(text) : undefined,
         });
         const meta = { request_id: 'r' };
+        if (!extended && (NEW.test(url.pathname) || req.method === 'PATCH'))
+            return json(
+                { error: { code: 'NOT_FOUND', message: 'Not found' }, meta },
+                404,
+            );
+        if (req.method === 'PATCH' && url.pathname === '/api/v1/templates/t1')
+            return patch();
         const one = /^\/api\/v1\/templates\/(t\d)$/.exec(url.pathname);
         if (one)
             return json({
-                data: tpl(one[1]!, 'winter_sale', 'APPROVED'),
+                data: {
+                    ...tpl(one[1]!, 'winter_sale', 'APPROVED'),
+                    ...(extended ? more : {}),
+                },
                 meta,
             });
         switch (`${req.method} ${url.pathname}`) {
             case 'GET /api/v1/me':
                 return json({ data: { permissions, user: {} }, meta });
+            case 'GET /api/v1/template-tags':
+                return json({ data: tags, meta });
+            case 'POST /api/v1/template-tags':
+                return json(
+                    {
+                        data: {
+                            id: 'g3',
+                            name: 'Winter',
+                            color: 'red',
+                            template_count: 0,
+                        },
+                        meta,
+                    },
+                    201,
+                );
+            case 'GET /api/v1/templates/t1/usage':
+                return json({ data: { ...plainUsage, ...usage }, meta });
+            case 'GET /api/v1/templates/t1/timeline':
+                return json({
+                    data: [
+                        {
+                            type: 'edited',
+                            at: '2026-12-02T10:00:00Z',
+                            changed: ['body'],
+                            by: { id: 'u1', name: 'Ada' },
+                        },
+                        { type: 'from_the_future', at: '2026-12-01T11:00:00Z' },
+                        { type: 'submitted', at: '2026-12-01T10:00:00Z' },
+                    ],
+                    meta,
+                });
+            case 'GET /api/v1/templates/t1/stats':
+                return json({
+                    data: {
+                        from: '2026-11-28T00:00:00Z',
+                        to: '2026-12-28T00:00:00Z',
+                        sent: 200,
+                        delivered: 190,
+                        read: 95,
+                        replied: 19,
+                        failed: 7,
+                    },
+                    meta,
+                });
             case 'GET /api/v1/templates':
                 return json({
                     data: [
-                        tpl('t1', 'winter_sale', 'APPROVED'),
+                        {
+                            ...tpl('t1', 'winter_sale', 'APPROVED'),
+                            ...(extended ? { tags: [tags[0]] } : {}),
+                        },
                         tpl('t2', 'bad_one', 'REJECTED'),
                         tpl('t3', 'media_one', 'APPROVED', [
                             { type: 'HEADER', format: 'IMAGE' },
@@ -253,6 +339,9 @@ function wrap(children: ReactNode) {
 
 beforeEach(async () => {
     mockPush.mockClear();
+    extended = true;
+    more = {};
+    usage = {};
     permissions = ['templates.read', 'templates.manage', 'channels.read'];
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -492,4 +581,250 @@ test('the inbox sender asks for the header file of a media template', async () =
         await screen.findByTestId('template-header-media-error'),
     ).toBeTruthy();
     expect(onSend).not.toHaveBeenCalled();
+});
+
+test('the list searches the texts, marks matches and shows tags', async () => {
+    mockWidth = 390;
+    await render(
+        wrap(
+            <TemplateList
+                onSelect={jest.fn()}
+                onOpenDraft={jest.fn()}
+                query="winter body"
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('template-row-t1')).toBeTruthy();
+    expect(screen.queryByTestId('template-row-t2')).toBeNull();
+    // Marked in the name and in the text.
+    const marks = screen.getAllByText('winter');
+    expect(marks).toHaveLength(2);
+    for (const m of marks)
+        expect(m).toHaveStyle({ backgroundColor: '#FFE08A' });
+    expect(screen.getByText('Body')).toBeTruthy();
+    expect(screen.getByText('Season')).toBeTruthy();
+    expect(await screen.findByTestId('templates-tag')).toBeTruthy();
+});
+
+test('a template shows its tags, figures, uses and history', async () => {
+    mockWidth = 390;
+    more = {
+        tags: [tags[0]],
+        quality_score: 'YELLOW',
+        quality_reasons: ['USER_REPORTS'],
+        previous_category: 'UTILITY',
+        submitted_by: { id: 'u1', name: 'Ada' },
+        submitted_at: '2026-12-01T10:00:00Z',
+        departments: [{ id: 'd1', name: 'Sales', color: 'blue' }],
+    };
+    usage = {
+        automation_count: 1,
+        automations: [{ id: 'x1', name: 'Welcome flow', active: true }],
+        campaign_count: 3,
+    };
+    const onEdit = jest.fn();
+    await render(
+        wrap(
+            <TemplateDetail
+                id="t1"
+                header
+                onDeleted={jest.fn()}
+                onEdit={onEdit}
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('template-figures')).toBeTruthy();
+    expect(screen.getByText('50%')).toBeTruthy();
+    expect(screen.getByText('95 of 190')).toBeTruthy();
+    expect(screen.getByText('Season')).toBeTruthy();
+    expect(screen.getByText('Sales')).toBeTruthy();
+    expect(screen.getByText(/User reports/)).toBeTruthy();
+    expect(screen.getByTestId('template-category-news')).toBeTruthy();
+    expect(await screen.findByText('Edited: text')).toBeTruthy();
+    expect(screen.queryByText(/from_the_future/)).toBeNull();
+    expect(await screen.findByText('3 campaigns')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('template-use-x1'));
+    expect(mockPush).toHaveBeenCalledWith('/automations/x1');
+    expect(screen.getByText(/Edits left at Meta: 1/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('template-edit'));
+    expect(onEdit).toHaveBeenCalledWith('t1');
+});
+
+test('a server without the new endpoints shows the template as before', async () => {
+    mockWidth = 390;
+    extended = false;
+    await render(
+        wrap(
+            <TemplateDetail
+                id="t1"
+                header
+                onDeleted={jest.fn()}
+                onCopy={jest.fn()}
+                onEdit={jest.fn()}
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('template-preview')).toBeTruthy();
+    await waitFor(() =>
+        expect(
+            calls.filter((c) => NEW.test(c.url.pathname)).length,
+        ).toBeGreaterThanOrEqual(4),
+    );
+    await act(async () => {
+        await new Promise((r) => setTimeout(r, 50));
+    });
+    for (const id of [
+        'template-tags',
+        'template-figures',
+        'template-usage',
+        'template-timeline',
+        'template-edit',
+    ])
+        expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.getByTestId('template-copy')).toBeTruthy();
+    expect(screen.getByTestId('template-delete')).toBeTruthy();
+
+    await screen.unmount();
+    await render(wrap(<TemplatesScreen />));
+    expect(await screen.findByTestId('template-row-t1')).toBeTruthy();
+    expect(screen.queryByTestId('templates-tag')).toBeNull();
+
+    await screen.unmount();
+    await render(wrap(<TemplateBuilder editId="t1" onDone={jest.fn()} />));
+    expect(
+        await screen.findByText('This template cannot be edited here.'),
+    ).toBeTruthy();
+});
+
+test('readers see a template without any way to change it', async () => {
+    mockWidth = 390;
+    permissions = ['templates.read'];
+    more = { tags: [tags[0]] };
+    await render(
+        wrap(
+            <TemplateDetail
+                id="t1"
+                header
+                onDeleted={jest.fn()}
+                onEdit={jest.fn()}
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('template-usage')).toBeTruthy();
+    expect(screen.getByText('Season')).toBeTruthy();
+    for (const id of [
+        'template-tags-change',
+        'template-edit',
+        'template-copy',
+        'template-delete',
+    ])
+        expect(screen.queryByTestId(id)).toBeNull();
+});
+
+test('tags are chosen, created and saved on a template', async () => {
+    mockWidth = 390;
+    more = { tags: [tags[0]] };
+    await render(wrap(<TemplateDetail id="t1" onDeleted={jest.fn()} />));
+    await fireEvent.press(await screen.findByTestId('template-tags-change'));
+    await tapInSheet('template-tag-toggle-g2');
+    await write('template-tag-search', 'Winter');
+    await tapInSheet('template-tag-create');
+    expect(await screen.findByTestId('template-tag-chip-g3')).toBeTruthy();
+    await tapInSheet('template-tags-save');
+    await waitFor(() =>
+        expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+            tag_ids: ['g1', 'g2', 'g3'],
+        }),
+    );
+    expect(
+        calls.find((c) => c.method === 'POST' && NEW.test(c.url.pathname))
+            ?.body,
+    ).toEqual({ name: 'Winter', color: 'red' });
+});
+
+/** Opens the editor of t1, changes its text and goes to the last step. */
+async function editText(done: () => void, text: string) {
+    await render(wrap(<TemplateBuilder editId="t1" onDone={done} />));
+    expect(await screen.findByTestId('builder-fixed')).toBeTruthy();
+    expect(screen.queryByTestId('builder-name')).toBeNull();
+    expect(screen.queryByTestId('builder-category-UTILITY')).toBeNull();
+    expect(screen.queryByTestId('builder-save-draft')).toBeNull();
+    expect(screen.getByTestId('builder-edits-left')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('builder-continue'));
+    await write('builder-body', text);
+    for (let i = 0; i < 3; i++)
+        await fireEvent.press(screen.getByTestId('builder-continue'));
+    expect(await screen.findByTestId('builder-review-again')).toBeTruthy();
+}
+
+test('a submitted template is edited after a warning', async () => {
+    mockWidth = 390;
+    usage = {
+        automation_count: 1,
+        automations: [{ id: 'x1', name: 'Welcome flow', active: true }],
+    };
+    patch = () => json({ data: tpl('t1', 'winter_sale', 'PENDING'), meta: {} });
+    const alert = jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+    const done = jest.fn();
+    await editText(done, 'A better text');
+    expect(screen.getByText(/Welcome flow/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('builder-send'));
+    await waitFor(() => expect(done).toHaveBeenCalledWith('t1'));
+    expect(alert.mock.calls[0]?.[1]).toMatch(/cannot be sent/);
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        parameter_format: 'POSITIONAL',
+        components: [{ type: 'BODY', text: 'A better text' }],
+    });
+});
+
+test('an edit that needs approval says so; a refusal names the campaign', async () => {
+    mockWidth = 390;
+    permissions = ['templates.read', 'templates.create'];
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) =>
+        buttons?.[1]?.onPress?.(),
+    );
+    const done = jest.fn();
+    patch = () =>
+        json(
+            {
+                error: {
+                    code: 'TEMPLATE_IN_CAMPAIGN',
+                    message: 'in use',
+                    details: [
+                        { field: 'c1', code: 'CAMPAIGN', message: 'Spring' },
+                    ],
+                },
+                meta: {},
+            },
+            409,
+        );
+    await editText(done, 'A better text');
+    await fireEvent.press(screen.getByTestId('builder-send'));
+    expect(await screen.findByTestId('builder-failed')).toBeTruthy();
+    expect(screen.getByText(/campaign uses it: Spring/)).toBeTruthy();
+    expect(done).not.toHaveBeenCalled();
+
+    patch = () =>
+        json({ data: { id: 'r1', status: 'pending' }, meta: {} }, 202);
+    await fireEvent.press(screen.getByTestId('builder-send'));
+    await waitFor(() => expect(done).toHaveBeenCalledWith('t1'));
+    expect(await screen.findByText(/Your company has to approve/)).toBeTruthy();
+});
+
+test('an unchanged or blocked template cannot be sent', async () => {
+    mockWidth = 390;
+    usage = {
+        edit: {
+            ...plainUsage.edit,
+            allowed: false,
+            reason: 'campaign',
+            campaigns: [{ id: 'c1', name: 'Spring' }],
+        },
+    };
+    await editText(jest.fn(), 'Body of winter_sale');
+    expect(screen.getByTestId('builder-unchanged')).toBeTruthy();
+    expect(screen.getByTestId('builder-blocked')).toBeTruthy();
+    expect(screen.getByTestId('builder-send')).toBeDisabled();
 });

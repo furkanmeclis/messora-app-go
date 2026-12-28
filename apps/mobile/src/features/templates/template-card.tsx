@@ -19,7 +19,9 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import type { Schemas } from '@/api/client';
 import { useTheme } from '@/design/theme';
 import { fillVariables, parseComponents } from '@/features/inbox/templates';
+import { Marked } from '@/features/inbox/highlight';
 import { WaText } from '@/features/inbox/wa-text';
+import { TagDot } from '@/features/contacts/tag-picker';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { MAX_FONT_SCALE, Pill, systemType } from '@/ui/kit';
@@ -33,6 +35,7 @@ import {
     statusLabel,
 } from './labels';
 import { languageName } from './languages';
+import { CARD_BUTTONS, excerpt, matchTemplate } from './search';
 
 type Template = Schemas['Template'];
 
@@ -52,7 +55,15 @@ const MEDIA: Record<string, { icon: LucideIcon; label: MessageKey }> = {
 };
 
 /** A small muted line with an icon (a file header, a carousel, buttons). */
-function Part({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+function Part({
+    icon: Icon,
+    label,
+    words,
+}: {
+    icon: LucideIcon;
+    label: string;
+    words?: readonly string[];
+}) {
     const { colors } = useTheme();
     return (
         <View
@@ -76,7 +87,7 @@ function Part({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
                     { color: colors.textMuted, flexShrink: 1 },
                 ]}
             >
-                {label}
+                <Marked text={label} words={words} />
             </Text>
         </View>
     );
@@ -97,6 +108,7 @@ export const TemplateCard = memo(function TemplateCard({
     bodyLines = 3,
     showAccount,
     hideApproved,
+    words,
     testID,
 }: {
     template: Template;
@@ -107,19 +119,22 @@ export const TemplateCard = memo(function TemplateCard({
     showAccount?: boolean;
     /** Only a status other than "Approved" is worth a pill. */
     hideApproved?: boolean;
+    /** The words searched for: marked, and named where they are not shown. */
+    words?: readonly string[];
     testID?: string;
 }) {
     const { colors, spacing } = useTheme();
     const t = useT();
-    const { parsed, header, body } = useMemo(() => {
+    const { parsed, header, body, hidden } = useMemo(() => {
         const p = parseComponents(template.components);
         const ex = exampleText(template);
         return {
             parsed: p,
             header: p.header ? fillVariables(p.header, ex.header) : undefined,
             body: fillVariables(p.body, ex.body),
+            hidden: matchTemplate(template, words ?? [])?.hidden ?? [],
         };
-    }, [template]);
+    }, [template, words]);
     const Category = categoryIcon(template.category);
     const media = parsed.headerFormat ? MEDIA[parsed.headerFormat] : undefined;
     const approved = template.status.toUpperCase() === 'APPROVED';
@@ -127,13 +142,11 @@ export const TemplateCard = memo(function TemplateCard({
         template.status.toUpperCase() === 'REJECTED'
             ? rejectionOf(template)
             : undefined;
-    const meta = [
-        categoryLabel(t, template.category),
-        languageName(template.language),
-        showAccount ? template.account_name : undefined,
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    const category = categoryLabel(t, template.category);
+    const language = languageName(template.language);
+    const account = showAccount ? template.account_name : undefined;
+    const meta = [category, language, account].filter(Boolean).join(' · ');
+    const tags = template.tags ?? [];
     const buttons = parsed.buttons.map(
         (b) =>
             b.text ||
@@ -141,6 +154,11 @@ export const TemplateCard = memo(function TemplateCard({
                 ? t('inbox.template.copyCode')
                 : b.type),
     );
+    const foundIn = hidden.length
+        ? t('templates.foundIn.title', {
+              parts: hidden.map((x) => t(`templates.foundIn.${x}`)).join(', '),
+          })
+        : undefined;
     const card = (pressed: boolean) => (
         <View
             style={{
@@ -183,7 +201,7 @@ export const TemplateCard = memo(function TemplateCard({
                             { color: colors.text, fontWeight: '600' },
                         ]}
                     >
-                        {template.name}
+                        <Marked text={template.name} words={words} />
                     </Text>
                     <Text
                         numberOfLines={1}
@@ -193,7 +211,8 @@ export const TemplateCard = memo(function TemplateCard({
                             { color: colors.textMuted },
                         ]}
                     >
-                        {meta}
+                        {category} · <Marked text={language} words={words} />
+                        {account ? ` · ${account}` : ''}
                     </Text>
                 </View>
                 {approved && hideApproved ? null : (
@@ -232,6 +251,7 @@ export const TemplateCard = memo(function TemplateCard({
                         <Part
                             icon={Timer}
                             label={parsed.lto.text || t('templates.card.offer')}
+                            words={words}
                         />
                     ) : null}
                     {parsed.cards.length ? (
@@ -253,14 +273,15 @@ export const TemplateCard = memo(function TemplateCard({
                         { color: colors.text, fontWeight: '700' },
                     ]}
                 >
-                    {header}
+                    <Marked text={header} words={words} />
                 </Text>
             ) : null}
             {body ? (
                 <WaText
                     system
                     selectable={false}
-                    text={body}
+                    text={words?.length ? excerpt(body, words) : body}
+                    words={words}
                     numberOfLines={bodyLines}
                     style={systemType.subhead}
                 />
@@ -269,14 +290,15 @@ export const TemplateCard = memo(function TemplateCard({
                 <View
                     style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
                 >
-                    {buttons.slice(0, 3).map((label, i) => (
+                    {buttons.slice(0, CARD_BUTTONS).map((label, i) => (
                         <Part
                             key={i}
                             icon={BUTTON_ICON[parsed.buttons[i]!.type] ?? Reply}
                             label={label}
+                            words={words}
                         />
                     ))}
-                    {buttons.length > 3 ? (
+                    {buttons.length > CARD_BUTTONS ? (
                         <Text
                             maxFontSizeMultiplier={1.4}
                             style={[
@@ -287,10 +309,49 @@ export const TemplateCard = memo(function TemplateCard({
                                 },
                             ]}
                         >
-                            +{buttons.length - 3}
+                            +{buttons.length - CARD_BUTTONS}
                         </Text>
                     ) : null}
                 </View>
+            ) : null}
+            {tags.length ? (
+                <View
+                    testID="template-card-tags"
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}
+                >
+                    {tags.map((x) => (
+                        <View
+                            key={x.id}
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 5,
+                                maxWidth: '100%',
+                            }}
+                        >
+                            <TagDot color={x.color} />
+                            <Text
+                                numberOfLines={1}
+                                maxFontSizeMultiplier={1.4}
+                                style={[
+                                    systemType.caption,
+                                    { color: colors.textMuted, flexShrink: 1 },
+                                ]}
+                            >
+                                <Marked text={x.name} words={words} />
+                            </Text>
+                        </View>
+                    ))}
+                </View>
+            ) : null}
+            {hidden.length ? (
+                <Text
+                    testID="template-found-in"
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.textMuted }]}
+                >
+                    {foundIn}
+                </Text>
             ) : null}
             {reason ? (
                 <Text
@@ -317,6 +378,8 @@ export const TemplateCard = memo(function TemplateCard({
                 header,
                 body,
                 ...buttons,
+                ...tags.map((x) => x.name),
+                foundIn,
             ]
                 .filter(Boolean)
                 .join(', ')}

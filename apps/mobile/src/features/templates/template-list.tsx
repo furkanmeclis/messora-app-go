@@ -33,6 +33,7 @@ import {
     useDeleteDraft,
     useTemplateDrafts,
     useTemplateList,
+    useTemplateTags,
     useWhatsAppAccounts,
     type Template,
     type TemplateDraft,
@@ -41,9 +42,14 @@ import { browseTemplates, facet } from './browse';
 import { STATUSES } from './draft';
 import { CATEGORIES, categoryLabel, statusLabel } from './labels';
 import { languageName } from './languages';
+import { searchWords } from './search';
+import { ManageTagsSheet } from './tag-sheets';
 import { TemplateCard } from './template-card';
 
 const INSET = 16 + 40 + 12;
+
+/** The tag menu's entry that opens the tags themselves. */
+const MANAGE = 'manage';
 
 /** The round mark before a draft. */
 function Mark() {
@@ -175,22 +181,34 @@ export function TemplateList({
     const [category, setCategory] = useState<string | undefined>();
     const [language, setLanguage] = useState<string | undefined>();
     const [account, setAccount] = useState<string | undefined>();
+    const [tagId, setTagId] = useState<string | undefined>();
+    const [managing, setManaging] = useState(false);
     const list = useTemplateList(account);
     const manage = can('templates.manage');
+    const tags = useTemplateTags();
+    // A deleted tag filters nothing.
+    const tag = tags.data?.some((x) => x.id === tagId) ? tagId : undefined;
     const drafts = useTemplateDrafts(manage);
     const accounts = useWhatsAppAccounts(can('channels.read'));
     const deleteDraft = useDeleteDraft();
     const q = query.trim();
     const items = useMemo(
         () =>
-            browseTemplates(list.data ?? [], { q, status, category, language }),
-        [list.data, q, status, category, language],
+            browseTemplates(list.data ?? [], {
+                q,
+                status,
+                category,
+                language,
+                tag,
+            }),
+        [list.data, q, status, category, language, tag],
     );
+    const words = useMemo(() => searchWords(q), [q]);
     const languages = useMemo(
         () => facet(list.data ?? [], (x) => x.language),
         [list.data],
     );
-    const filtered = Boolean(q || status || category || language);
+    const filtered = Boolean(q || status || category || language || tag);
 
     const confirmDeleteDraft = (d: TemplateDraft) =>
         Alert.alert(t('templates.drafts.delete'), d.name, [
@@ -261,6 +279,34 @@ export function TemplateList({
                         }
                     />
                 ) : null}
+                {tags.data && (tags.data.length || manage) ? (
+                    <MenuChip
+                        testID="templates-tag"
+                        label={t('templates.tags.title')}
+                        value={tag ?? '-'}
+                        options={[
+                            { id: '-', title: t('templates.tags.all') },
+                            ...tags.data.map((x) => ({
+                                id: x.id,
+                                title: x.name,
+                            })),
+                            ...(manage
+                                ? [
+                                      {
+                                          id: MANAGE,
+                                          title: t('templates.tags.manage'),
+                                          icon: 'pencil' as const,
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                        onChange={(id) =>
+                            id === MANAGE
+                                ? setManaging(true)
+                                : setTagId(id === '-' ? undefined : id)
+                        }
+                    />
+                ) : null}
                 {(accounts.data?.length ?? 0) > 1 ? (
                     <MenuChip
                         testID="templates-account"
@@ -303,40 +349,50 @@ export function TemplateList({
     );
 
     return (
-        <NativeList
-            testID="templates-list"
-            query={{
-                ...list,
-                refetch: () => {
-                    void list.refetch();
-                    if (manage) void drafts.refetch();
-                },
-            }}
-            data={items}
-            keyExtractor={(x) => x.id}
-            extraData={selectedId}
-            header={header}
-            separatorInset={null}
-            empty={
-                filtered
-                    ? { icon: SearchX, title: t('templates.emptyFiltered') }
-                    : {
-                          icon: LayoutTemplate,
-                          title: t('templates.emptyTitle'),
-                          body: t('templates.emptyBody'),
-                      }
-            }
-            renderItem={({ item }) => (
-                <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-                    <TemplateCard
-                        testID={`template-row-${item.id}`}
-                        template={item}
-                        selected={item.id === selectedId}
-                        showAccount={(accounts.data?.length ?? 0) > 1}
-                        onPress={onSelect}
-                    />
-                </View>
-            )}
-        />
+        <>
+            <NativeList
+                testID="templates-list"
+                query={{
+                    ...list,
+                    refetch: () => {
+                        void list.refetch();
+                        void tags.refetch();
+                        if (manage) void drafts.refetch();
+                    },
+                }}
+                data={items}
+                keyExtractor={(x) => x.id}
+                extraData={`${selectedId}|${words.join(' ')}`}
+                header={header}
+                separatorInset={null}
+                empty={
+                    filtered
+                        ? { icon: SearchX, title: t('templates.emptyFiltered') }
+                        : {
+                              icon: LayoutTemplate,
+                              title: t('templates.emptyTitle'),
+                              body: t('templates.emptyBody'),
+                          }
+                }
+                renderItem={({ item }) => (
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+                        <TemplateCard
+                            testID={`template-row-${item.id}`}
+                            template={item}
+                            selected={item.id === selectedId}
+                            words={words}
+                            showAccount={(accounts.data?.length ?? 0) > 1}
+                            onPress={onSelect}
+                        />
+                    </View>
+                )}
+            />
+            {manage ? (
+                <ManageTagsSheet
+                    visible={managing}
+                    onClose={() => setManaging(false)}
+                />
+            ) : null}
+        </>
     );
 }

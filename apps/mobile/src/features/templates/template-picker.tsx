@@ -34,17 +34,14 @@ import {
 
 import { useTemplateList } from './api';
 import { browseTemplates, exampleText, facet, recentOf } from './browse';
-import { rejectionOf, STATUSES, statusTone } from './draft';
-import {
-    CATEGORIES,
-    categoryIcon,
-    categoryLabel,
-    rejectionText,
-    statusLabel,
-} from './labels';
+import { useTemplateDates } from './dates';
+import { STATUSES, statusTone } from './draft';
+import { statusLines } from './insight';
+import { CATEGORIES, categoryIcon, categoryLabel, statusLabel } from './labels';
 import { languageName } from './languages';
 import { TemplatePreviewBubble } from './preview';
 import { useRecentTemplates } from './recent';
+import { searchWords } from './search';
 import { TemplateCard } from './template-card';
 
 type Template = Schemas['Template'];
@@ -104,6 +101,7 @@ export function TemplateBrowser({
         () => browseTemplates(all, { q: search, status, category, language }),
         [all, search, status, category, language],
     );
+    const words = useMemo(() => searchWords(search), [search]);
     const filtered = Boolean(search.trim() || category || language);
     const used =
         status === 'APPROVED' && !filtered && all.length > 5
@@ -120,6 +118,7 @@ export function TemplateBrowser({
             selected={templateKey(x) === selected}
             showAccount={accounts}
             hideApproved
+            words={words}
             onPress={onPick}
         />
     );
@@ -242,24 +241,22 @@ export function TemplateBrowser({
     );
 }
 
-/** Why a template cannot be sent now; nothing for an approved one. */
+/**
+ * Why a template cannot be sent now, with what Meta says and recommends;
+ * nothing for an approved one unless Meta will disable it.
+ */
 export function TemplateStatusNotice({ template }: { template: Template }) {
     const t = useT();
+    const { when } = useTemplateDates();
     const status = template.status.toUpperCase();
-    if (status === 'APPROVED') return null;
-    const reason = rejectionOf(template);
+    const lines = statusLines(t, template, when);
+    if (!lines.length) return null;
     return (
         <Notice
             testID="template-not-approved"
             tone={statusTone(status) === 'danger' ? 'danger' : 'warning'}
             title={statusLabel(t, status)}
-            body={
-                reason
-                    ? rejectionText(t, reason)
-                    : status === 'PENDING'
-                      ? t('templates.picker.pending')
-                      : t('templates.picker.notApproved')
-            }
+            body={lines.join('\n')}
         />
     );
 }
