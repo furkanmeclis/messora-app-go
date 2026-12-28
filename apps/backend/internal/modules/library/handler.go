@@ -280,8 +280,17 @@ func (h *Handler) DownloadMediaAsset(w http.ResponseWriter, r *http.Request, id 
 	if p.Download != nil && *p.Download {
 		disp = "attachment"
 	}
-	err = storage.Serve(w, r, h.svc.stores.Private, key, storage.ServeOptions{ContentType: ct,
-		ContentDisposition: storage.DispositionHeader(disp, a.Name), CacheControl: "private, max-age=300"})
+	o := storage.ServeOptions{ContentType: ct, ContentDisposition: storage.DispositionHeader(disp, a.Name)}
+	switch {
+	case disp == "attachment":
+		o.CacheControl = storage.CacheNone
+		err = storage.Serve(w, r, h.svc.stores.Private, key, o)
+	case p.Preview != nil && *p.Preview && !thumb:
+		err = h.svc.previews.Serve(w, r, key, a.MimeType, o)
+	default:
+		o.CacheControl, o.ETag = storage.CacheImmutable, storage.KeyETag(key, "")
+		err = storage.Serve(w, r, h.svc.stores.Private, key, o)
+	}
 	if errors.Is(err, storage.ErrNotFound) {
 		httpx.WriteError(w, r, apperr.NotFound("The stored file is missing."), h.log)
 		return

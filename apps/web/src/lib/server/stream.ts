@@ -17,6 +17,12 @@ const PASS = [
     'cache-control',
 ];
 
+/** Further headers of a file that is shown (a picture, a video's range). */
+const PASS_SHOWN = ['etag', 'content-range', 'accept-ranges'];
+
+/** Request headers the API needs to answer with 304 or a part of a file. */
+const ASK_SHOWN = ['if-none-match', 'range', 'if-range'];
+
 /**
  * Only the panel itself may call these routes: a cross-site page must not
  * trigger an upload or a download with the user's cookie.
@@ -54,6 +60,7 @@ function plain(status: number, text: string) {
         status,
         headers: {
             'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
         },
     });
@@ -127,15 +134,24 @@ async function failure(
 /**
  * Streams a file from the Go API (`path` below /api/v1) to the browser with
  * the user's session. Nothing is buffered, so large exports start at once.
+ *
+ * The browser keeps nothing (`no-store`), unless the file is one the panel
+ * shows (`shown`: pictures, video, audio): then the API's own Cache-Control
+ * and ETag pass, and ranges and 304 work (docs/STORAGE.md).
  */
 export async function streamDownload(
     req: NextRequest,
     path: string,
     auth: 'session' | 'platform' = 'session',
+    { shown = false }: { shown?: boolean } = {},
 ): Promise<NextResponse> {
     if (crossSite(req)) return plain(403, 'Forbidden');
     const h = await apiHeaders(req, auth);
     if (!h) return plain(401, (await getT())('errors.SESSION_INVALID'));
+    for (const k of shown ? ASK_SHOWN : []) {
+        const v = req.headers.get(k);
+        if (v) h.set(k, v);
+    }
     let res: Response;
     try {
         res = await fetch(`${serverConfig().apiInternalUrl}/api/v1${path}`, {
@@ -146,21 +162,36 @@ export async function streamDownload(
     } catch {
         return plain(503, (await getT())('errors.API_UNREACHABLE'));
     }
-    if (!res.ok || !res.body) {
-        const status = [400, 401, 402, 403, 404, 409, 422].includes(res.status)
+    const unchanged = shown && res.status === 304;
+    if (!unchanged && (!res.ok || !res.body)) {
+        const status = [
+            400,
+            401,
+            402,
+            403,
+            404,
+            409,
+            422,
+            ...(shown ? [416] : []),
+        ].includes(res.status)
             ? res.status
             : 502;
         return plain(status, await errorText(res));
     }
     const out = new Headers();
-    for (const k of PASS) {
+    for (const k of shown ? [...PASS, ...PASS_SHOWN] : PASS) {
         const v = res.headers.get(k);
         if (v) out.set(k, v);
     }
-    out.set('Cache-Control', 'no-store');
+    if (!shown || !out.has('cache-control')) {
+        out.set('Cache-Control', 'no-store');
+    }
     out.set('X-Content-Type-Options', 'nosniff');
     out.set('Content-Security-Policy', "default-src 'none'; sandbox");
-    return new NextResponse(res.body, { status: 200, headers: out });
+    return new NextResponse(unchanged ? null : res.body, {
+        status: shown ? res.status : 200,
+        headers: out,
+    });
 }
 
 /**

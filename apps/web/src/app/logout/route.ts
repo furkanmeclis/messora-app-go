@@ -13,10 +13,14 @@ async function logout() {
         await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
     }
     await clearSession();
-    return NextResponse.redirect(
+    const res = NextResponse.redirect(
         `${requestOrigin(await headers())}/login`,
         303,
     );
+    // Pictures of conversations stay in the browser's cache for a day
+    // (docs/STORAGE.md): on a shared computer they go with the session.
+    res.headers.set('Clear-Site-Data', '"cache"');
+    return res;
 }
 
 export const GET = logout;

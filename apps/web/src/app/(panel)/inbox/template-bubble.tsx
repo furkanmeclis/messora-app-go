@@ -1,10 +1,28 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FileQuestionMark, LayoutTemplate } from 'lucide-react';
 import { TemplateMessage } from '@/components/whatsapp-preview';
 import { useT } from '@/i18n/client';
+import { useCancelLoads } from './message-media';
+import { libraryPreviewSrc, messagePreviewSrc } from '@/lib/media-url';
 import { templateView, type TemplateSnapshot } from '@/lib/template-snapshot';
+
+/**
+ * Library files this member does not see in the library (somebody's private
+ * ones), with a conversation that showed them: they are served through it.
+ * Kept for the page's life, so each file keeps one address in every
+ * conversation. Only filled in the browser.
+ */
+const through = new Map<string, string>();
+
+/** The library file an <img> failed to load, if that is what it showed. */
+function failedAsset(img: EventTarget): string | undefined {
+    if (!(img instanceof HTMLImageElement)) return undefined;
+    return /^\/bff\/library\/([0-9a-f-]{36})\?/.exec(
+        img.getAttribute('src') ?? '',
+    )?.[1];
+}
 
 /**
  * A sent template inside the inbox bubble, drawn by the same renderer as
@@ -23,10 +41,26 @@ export function TemplateBubble({
     top?: ReactNode;
 }) {
     const t = useT();
+    const root = useRef<HTMLDivElement>(null);
+    const [, redraw] = useState(0);
+    useCancelLoads(root);
+    const failed = (img: EventTarget) => {
+        const id = failedAsset(img);
+        if (!id || through.get(id) === conversationId) return;
+        through.set(id, conversationId);
+        redraw((n) => n + 1);
+    };
+    // An error before hydration fires no event: look once.
+    useLayoutEffect(() => {
+        for (const img of root.current?.querySelectorAll('img') ?? []) {
+            if (img.complete && img.naturalWidth === 0) failed(img);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the first draw
+    }, []);
     const v = templateView(
         snapshot,
-        (id) => `/bff/media/${conversationId}/${id}`,
-        (id) => `/bff/library/${id}?conversation=${conversationId}`,
+        (id) => messagePreviewSrc(conversationId, id),
+        (id) => libraryPreviewSrc(id, through.get(id)),
     );
     const meta = (
         <p
@@ -59,6 +93,8 @@ export function TemplateBubble({
     }
     return (
         <div
+            ref={root}
+            onErrorCapture={(e) => failed(e.target)}
             data-testid="template-message"
             data-template-source={snapshot.source}
         >

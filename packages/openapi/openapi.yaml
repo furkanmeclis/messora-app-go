@@ -5148,6 +5148,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/AssetId" }
         - { name: thumbnail, in: query, schema: { type: boolean }, description: The image preview (JPEG) instead of the file. }
+        - name: preview
+          in: query
+          schema: { type: boolean }
+          description: >-
+            An image scaled to fit 640 × 960 pixels (JPEG, or PNG when it has
+            transparent parts), made the first time it is asked for. A file
+            without one (animated, small already, unreadable, not an image)
+            is served as it is. Ignored with `thumbnail` or `download`.
         - { name: download, in: query, schema: { type: boolean }, description: As an attachment. }
         - name: conversation_id
           in: query
@@ -8749,6 +8757,13 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/ConversationId" }
         - { $ref: "#/components/parameters/MediaId" }
+        - name: preview
+          in: query
+          schema: { type: boolean }
+          description: >-
+            An image scaled to fit 640 × 960 pixels (JPEG, or PNG when it has
+            transparent parts), made the first time it is asked for. A file
+            without one is served as it is.
       responses:
         "200":
           description: The file
@@ -27287,6 +27302,12 @@ components:
         filename: { type: string }
         size_bytes: { type: [integer, "null"], format: int64 }
         status: { type: string, enum: [pending, stored, failed] }
+        library_asset:
+          type: boolean
+          description: >-
+            Present and true when `id` is a media library file the message was
+            sent with (also served by GET /library/assets/{assetId}/content to
+            who sees it in the library).
     LinkPreview:
       description: >-
         What a page says about itself, for the first link of a text message. Messora reads

@@ -22163,6 +22163,8 @@ export interface components {
             size_bytes: number | null;
             /** @enum {string} */
             status: 'pending' | 'stored' | 'failed';
+            /** @description Present and true when `id` is a media library file the message was sent with (also served by GET /library/assets/{assetId}/content to who sees it in the library). */
+            library_asset?: boolean;
         };
         /**
          * @description What a page says about itself, for the first link of a text message. Messora reads the page once and serves the picture itself; a client never contacts the page.
@@ -40397,6 +40399,8 @@ export interface operations {
             query?: {
                 /** @description The image preview (JPEG) instead of the file. */
                 thumbnail?: boolean;
+                /** @description An image scaled to fit 640 × 960 pixels (JPEG, or PNG when it has transparent parts), made the first time it is asked for. A file without one (animated, small already, unreadable, not an image) is served as it is. Ignored with `thumbnail` or `download`. */
+                preview?: boolean;
                 /** @description As an attachment. */
                 download?: boolean;
                 /** @description Opens the file as the header of a template sent in this conversation: a file the viewer does not see in the library (a private one) is served when a template message of a conversation the viewer reads shows it. */
@@ -44410,7 +44414,10 @@ export interface operations {
     };
     downloadConversationMedia: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description An image scaled to fit 640 × 960 pixels (JPEG, or PNG when it has transparent parts), made the first time it is asked for. A file without one is served as it is. */
+                preview?: boolean;
+            };
             header?: never;
             path: {
                 conversationId: components['parameters']['ConversationId'];

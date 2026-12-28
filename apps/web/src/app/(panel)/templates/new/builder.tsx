@@ -31,6 +31,7 @@ import {
     MediaLibraryPicker,
     type PickerOutcome,
 } from '@/components/media-library/picker';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import { sendFile, type SendOptions } from '@/lib/send-file';
 import {
     DropdownMenu,
@@ -435,7 +436,7 @@ export function TemplateBuilder({
                         ? URL.createObjectURL(file)
                         : undefined
                     : file.kind === 'image'
-                      ? `/bff/library/${file.id}`
+                      ? libraryPreviewSrc(file.id)
                       : undefined;
             if (target === 'header') {
                 setD((p) => ({
