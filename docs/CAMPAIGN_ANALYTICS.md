@@ -207,6 +207,52 @@ contact in two tags counts in both; segments are evaluated as `FILTER`
 clauses of one query, at most 30). Contacts have an optional free-text
 `contact_type` (contact detail page).
 
+## Activity over time
+
+`GET /campaigns/{id}/analytics` takes four optional parameters; with any of
+them the answer also has `series`, the campaign's activity in intervals:
+
+| Parameter | Values |
+| --- | --- |
+| `interval` | `auto` (default), `1m`, `5m`, `10m`, `30m`, `1h`, `1d` |
+| `range` | `all` (default), `first_hour`, `first_day`, `custom` |
+| `from`, `to` | the bounds of `custom`, at most 366 days apart |
+
+Without them the answer is what it always was. `hourly` (UTC hours, the quiet
+ones left out) stays in both cases: the mobile app 1.0.2 and API clients use it.
+
+- **Source.** The times on `campaign_recipients` (`sent_at`, `delivered_at`,
+  `read_at`, `replied_at`, and `failed_at` of recipients whose outcome is
+  failed), so past campaigns have it too and the whole range adds up to
+  `a_sent`, `a_delivered`, `a_read`, `a_replied` and `a_failed`.
+- **Clock.** The intervals start at round times in the workspace's time zone,
+  half-hour and quarter-hour zones included. Go builds their bounds and
+  PostgreSQL sorts the events into them (`width_bucket`). When the clocks
+  change, a day has 23 or 25 hours and an hour that is repeated appears twice.
+- **Empty intervals are zeros**, never left out. `before` has what happened
+  before the first one (a cumulative view starts there), `total` the whole
+  campaign.
+- **Limits.** `auto` makes at most 100 points, any answer at most 400: an
+  interval that would make more is replaced by the next coarser one, and
+  `interval` says which one was used. `intervals` and `ranges` list the choices
+  that make sense for the campaign; the panel and the app offer only those.
+- **While it sends**, the series goes on to the present moment. The panel reads
+  it again as the live counters change, at most every 2.5 seconds and never for
+  more than a tenth of the time; the app every 15 seconds.
+- **Cost.** One read of the campaign's recipients through an existing index,
+  without row locks: about 30 ms for 15,000 recipients and 150 ms for 100,000.
+  There is no extra index or table, since each would add a write to every
+  status update of a campaign that is sending.
+
+A campaign that was sent within an hour opens with its first hour, any other
+with its first day.
+
+To use it elsewhere (reports, a comparison of campaigns):
+`campaigns.Service.TimeSeries(ctx, id, SeriesRequest{…})` in Go, whose zero
+request is the whole campaign at the automatic interval, and `<ActivityChart
+series label cumulative />` (`apps/web/src/components/activity-chart.tsx`) with
+the helpers in `apps/web/src/lib/activity-series.ts` in the panel.
+
 ## Report
 
 The report export, in the workspace's language: XLSX with the sheets

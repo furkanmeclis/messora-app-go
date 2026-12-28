@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **A campaign's activity in intervals you choose** (docs/CAMPAIGN_ANALYTICS.md
+  "Activity over time"): 1, 5, 10 or 30 minutes, hourly, daily or automatic, for
+  the first hour, the first 24 hours, everything or a period of your own, per
+  interval or cumulative, with failed messages and a table, in the panel and the
+  app. Past campaigns have it too. The API's campaign analytics take `interval`,
+  `range`, `from` and `to`; `hourly` is unchanged.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and
@@ -282,6 +288,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The analysis center follows a campaign while it sends**: with a new counter
+  every two seconds it was never read again until the campaign paused.
 - **Setup**: the message with the addresses you invited stays on the home page instead of
   disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does
