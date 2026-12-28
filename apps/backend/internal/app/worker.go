@@ -949,20 +949,47 @@ func purgeEnqueuer(client *asynq.Client) func(ctx context.Context, runID uuid.UU
 // change of a conversation, queues the workspace's widget refresh push
 // (notify.TypeWidgetRefresh), one task per workspace and minute. Queueing
 // is best effort: it never holds up the realtime event.
-func widgetRefreshTrigger(next outbox.Publisher, client *asynq.Client, log *slog.Logger) outbox.Publisher {
-	return outbox.PublisherFunc(func(ctx context.Context, e outbox.Event) error {
-		if err := next.Publish(ctx, e); err != nil {
-			return err
+func widgetRefreshTrigger(next outbox.BatchPublisher, client *asynq.Client, log *slog.Logger) outbox.BatchPublisher {
+	return widgetRefresher{next, client, log}
+}
+
+type widgetRefresher struct {
+	next   outbox.BatchPublisher
+	client *asynq.Client
+	log    *slog.Logger
+}
+
+func (w widgetRefresher) Publish(ctx context.Context, e outbox.Event) error {
+	if err := w.next.Publish(ctx, e); err != nil {
+		return err
+	}
+	if notify.IsWidgetChange(e) {
+		w.refresh(ctx, e.TenantID)
+	}
+	return nil
+}
+
+func (w widgetRefresher) PublishBatch(ctx context.Context, events []outbox.Event) ([]error, error) {
+	errs, err := w.next.PublishBatch(ctx, events)
+	if err != nil {
+		return nil, err
+	}
+	told := map[uuid.UUID]bool{}
+	for i, e := range events {
+		if errs[i] == nil && !told[e.TenantID] && notify.IsWidgetChange(e) {
+			told[e.TenantID] = true
+			w.refresh(ctx, e.TenantID)
 		}
-		if notify.IsWidgetChange(e) {
-			err := queue.EnqueueFor(ctx, client, e.TenantID, notify.TypeWidgetRefresh, []byte("{}"),
-				asynq.TaskID(notify.WidgetRefreshTaskID(e.TenantID, time.Now())), asynq.ProcessIn(notify.WidgetRefreshDelay))
-			if err != nil && !errors.Is(err, queue.ErrDuplicate) {
-				log.WarnContext(ctx, "widget refresh not queued", "tenant_id", e.TenantID, "error", err)
-			}
-		}
-		return nil
-	})
+	}
+	return errs, nil
+}
+
+func (w widgetRefresher) refresh(ctx context.Context, tenantID uuid.UUID) {
+	err := queue.EnqueueFor(ctx, w.client, tenantID, notify.TypeWidgetRefresh, []byte("{}"),
+		asynq.TaskID(notify.WidgetRefreshTaskID(tenantID, time.Now())), asynq.ProcessIn(notify.WidgetRefreshDelay))
+	if err != nil && !errors.Is(err, queue.ErrDuplicate) {
+		w.log.WarnContext(ctx, "widget refresh not queued", "tenant_id", tenantID, "error", err)
+	}
 }
 
 // registerKnowledge handles the AI knowledge base's reads (docs/KNOWLEDGE.md).

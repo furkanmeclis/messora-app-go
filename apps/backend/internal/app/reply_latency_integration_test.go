@@ -172,14 +172,17 @@ func (p *latencyProbe) realtimeServer(t *testing.T) *centrifugo.Client {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		time.Sleep(2 * time.Millisecond)
-		var pub struct {
+		type publication struct {
 			Data struct {
 				Type      string `json:"type"`
 				MessageID string `json:"message_id"`
 				Direction string `json:"direction"`
 			} `json:"data"`
 		}
-		if json.Unmarshal(body, &pub) == nil && pub.Data.Type == realtime.TypeMessageCreated && pub.Data.Direction == "inbound" {
+		note := func(pub publication) {
+			if pub.Data.Type != realtime.TypeMessageCreated || pub.Data.Direction != "inbound" {
+				return
+			}
 			p.mu.Lock()
 			if _, ok := p.seen[pub.Data.MessageID]; !ok {
 				p.seen[pub.Data.MessageID] = time.Now()
@@ -187,6 +190,26 @@ func (p *latencyProbe) realtimeServer(t *testing.T) *centrifugo.Client {
 			p.mu.Unlock()
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/batch") {
+			var batch struct {
+				Commands []struct {
+					Publish publication `json:"publish"`
+				} `json:"commands"`
+			}
+			if err := json.Unmarshal(body, &batch); err != nil {
+				t.Errorf("batch: %v", err)
+			}
+			for _, c := range batch.Commands {
+				time.Sleep(100 * time.Microsecond)
+				note(c.Publish)
+			}
+			_, _ = w.Write([]byte(`{"replies":[` + strings.TrimSuffix(strings.Repeat(`{"publish":{}},`, len(batch.Commands)), ",") + `]}`))
+			return
+		}
+		var pub publication
+		if json.Unmarshal(body, &pub) == nil {
+			note(pub)
+		}
 		_, _ = w.Write([]byte(`{"result":{}}`))
 	}))
 	t.Cleanup(srv.Close)

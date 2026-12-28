@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -78,6 +79,18 @@ type Publisher interface {
 	Publish(ctx context.Context, e Event) error
 }
 
+// BatchPublisher publishes many events at once, in the order given. It
+// returns each one's error, or one error when none may have been published;
+// ErrOneByOne when that is because of something in the batch.
+type BatchPublisher interface {
+	Publisher
+	PublishBatch(ctx context.Context, events []Event) ([]error, error)
+}
+
+// ErrOneByOne asks for a batch's events to be published one by one: one of
+// them made the whole batch fail.
+var ErrOneByOne = errors.New("outbox: publish one by one")
+
 // PublisherFunc adapts a function to Publisher.
 type PublisherFunc func(ctx context.Context, e Event) error
 
@@ -111,7 +124,8 @@ func NewRouter() *Router { return &Router{routes: map[string]Publisher{}} }
 // Handle registers p for topics starting with prefix.
 func (r *Router) Handle(prefix string, p Publisher) { r.routes[prefix] = p }
 
-func (r *Router) lookup(topic string) (Publisher, bool) {
+// lookup returns topic's publisher and the prefix it is registered for.
+func (r *Router) lookup(topic string) (Publisher, string) {
 	var best string
 	var pub Publisher
 	for prefix, p := range r.routes {
@@ -119,7 +133,7 @@ func (r *Router) lookup(topic string) (Publisher, bool) {
 			best, pub = prefix, p
 		}
 	}
-	return pub, pub != nil
+	return pub, best
 }
 
 // RelayOptions configures a Relay.
@@ -185,12 +199,6 @@ func lanes() []lane {
 	tasks, events := true, false
 	return []lane{{"tasks", &tasks}, {"events", &events}}
 }
-
-// eventPublishers is how many lines of events (channels, see
-// ClaimOutboxBatch) are published at the same time. A customer message is
-// announced on several channels, and one request to Centrifugo at a time is
-// too slow when a campaign's recipients answer at once.
-const eventPublishers = 8
 
 // restartDelay is the pause after a failed drain or a lost listener.
 const restartDelay = 2 * time.Second
@@ -293,7 +301,7 @@ func (r *Relay) drain(ctx context.Context, tasks *bool) (int, error) {
 	}
 	var errs []error
 	if tasks != nil && !*tasks {
-		errs = r.publishLines(ctx, events, lines)
+		errs = r.publishEvents(ctx, events, lines)
 	} else {
 		errs = make([]error, len(events))
 		for i, e := range events {
@@ -331,8 +339,8 @@ func (r *Relay) drain(ctx context.Context, tasks *bool) (int, error) {
 }
 
 func (r *Relay) publish(ctx context.Context, e Event) error {
-	pub, ok := r.router.lookup(e.Topic)
-	if !ok {
+	pub, _ := r.router.lookup(e.Topic)
+	if pub == nil {
 		return fmt.Errorf("no publisher for topic %q", e.Topic)
 	}
 	return pub.Publish(ctx, e)
@@ -345,37 +353,88 @@ const holdAttempts = 5
 // errHeld is an event not tried because one before it in its line failed.
 var errHeld = errors.New("outbox: an earlier event of the line failed")
 
-// publishLines publishes events and returns each one's error. Those of one
-// line go out one after the other, in the order given, and stop at one that
-// fails; up to eventPublishers lines go out at the same time.
-func (r *Relay) publishLines(ctx context.Context, events []Event, lines []string) []error {
+// eventBatch is how many events go out in one request at most.
+const eventBatch = 100
+
+// publishEvents publishes the events lane and returns each event's error.
+// They go out in the order given, many in one request where the publisher
+// can (one request each is too slow when a campaign's recipients answer at
+// once). After a failure the rest of the line waits; only what the same
+// request already published stays published.
+func (r *Relay) publishEvents(ctx context.Context, events []Event, lines []string) []error {
 	errs := make([]error, len(events))
-	var order []string
-	members := map[string][]int{}
-	for i, line := range lines {
-		if _, ok := members[line]; !ok {
-			order = append(order, line)
+	failed := map[string]bool{}
+	settle := func(i int, err error) {
+		switch {
+		case err != nil && failed[lines[i]]:
+			errs[i] = errHeld
+		case err != nil:
+			errs[i] = err
+			failed[lines[i]] = events[i].Attempts < holdAttempts
 		}
-		members[line] = append(members[line], i)
 	}
-	slots := make(chan struct{}, eventPublishers)
-	var wg sync.WaitGroup
-	for _, line := range order {
-		slots <- struct{}{}
-		wg.Go(func() {
-			defer func() { <-slots }()
-			held := false
-			for _, i := range members[line] {
-				if held {
-					errs[i] = errHeld
-					continue
-				}
-				errs[i] = r.publish(ctx, events[i])
-				held = errs[i] != nil && events[i].Attempts < holdAttempts
+	oneByOne := func(of []int) {
+		for _, i := range of {
+			if failed[lines[i]] {
+				errs[i] = errHeld
+				continue
 			}
-		})
+			settle(i, r.publish(ctx, events[i]))
+		}
 	}
-	wg.Wait()
+	type group struct {
+		to BatchPublisher
+		of []int
+	}
+	groups := map[string]*group{} // by the publisher's prefix
+	var order []*group
+	var single []int
+	for i, e := range events {
+		pub, prefix := r.router.lookup(e.Topic)
+		b, ok := pub.(BatchPublisher)
+		if !ok {
+			single = append(single, i)
+			continue
+		}
+		g := groups[prefix]
+		if g == nil {
+			g = &group{to: b}
+			groups[prefix], order = g, append(order, g)
+		}
+		g.of = append(g.of, i)
+	}
+	for _, g := range order {
+		for of := range slices.Chunk(g.of, eventBatch) {
+			var try []int
+			for _, i := range of {
+				if failed[lines[i]] {
+					errs[i] = errHeld
+				} else {
+					try = append(try, i)
+				}
+			}
+			if len(try) == 0 {
+				continue
+			}
+			batch := make([]Event, len(try))
+			for n, i := range try {
+				batch[n] = events[i]
+			}
+			got, err := g.to.PublishBatch(ctx, batch)
+			if errors.Is(err, ErrOneByOne) {
+				oneByOne(try)
+				continue
+			}
+			for n, i := range try {
+				if err != nil {
+					settle(i, err)
+				} else {
+					settle(i, got[n])
+				}
+			}
+		}
+	}
+	oneByOne(single)
 	return errs
 }
 

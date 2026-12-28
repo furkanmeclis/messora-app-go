@@ -270,98 +270,181 @@ func TestSlowEventsDoNotDelayTasks(t *testing.T) {
 	}
 }
 
-// Events of different channels go out together. One that fails holds back
-// the later ones of its channel, written before or after it failed, and
-// nobody else's; campaign channels count as one.
-func TestEventsKeepTheirLine(t *testing.T) {
+// batches is a publisher of many events at once; refuse decides about each,
+// whole about the request.
+type batches struct {
+	mu     sync.Mutex
+	got    []outbox.Event
+	sizes  []int
+	alone  int
+	refuse func(outbox.Event) error
+	whole  func([]outbox.Event) error
+}
+
+func (b *batches) Publish(_ context.Context, e outbox.Event) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.alone++
+	return b.take(e)
+}
+
+func (b *batches) take(e outbox.Event) error {
+	if err := b.refuse(e); err != nil {
+		return err
+	}
+	b.got = append(b.got, e)
+	return nil
+}
+
+func (b *batches) PublishBatch(_ context.Context, events []outbox.Event) ([]error, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.sizes = append(b.sizes, len(events))
+	if err := b.whole(events); err != nil {
+		return nil, err
+	}
+	errs := make([]error, len(events))
+	for i, e := range events {
+		errs[i] = b.take(e)
+	}
+	return errs, nil
+}
+
+func (b *batches) topics(topic string) (ids []int64) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, e := range b.got {
+		if strings.HasPrefix(e.Topic, topic) {
+			ids = append(ids, e.ID)
+		}
+	}
+	return ids
+}
+
+// batched starts a relay for topics "rt:" and returns a way to write events
+// and one to wait until n have gone out.
+func batched(t *testing.T, b *batches) (db *testutil.DB, write func(topics ...string), arrived func(topic string, n int)) {
+	t.Helper()
+	if b.refuse == nil {
+		b.refuse = func(outbox.Event) error { return nil }
+	}
+	if b.whole == nil {
+		b.whole = func([]outbox.Event) error { return nil }
+	}
 	ctx, cancel := context.WithCancel(tenant.WithID(context.Background(), tenant.DefaultID))
-	db := testutil.TenantDB(t)
-	write := func(topic string) {
+	db = testutil.TenantDB(t)
+	router := outbox.NewRouter()
+	router.Handle("rt:", b)
+	relay := outbox.NewRelay(db.System, router, outbox.RelayOptions{Logger: testutil.DiscardLogger(), PollInterval: 50 * time.Millisecond})
+	done := make(chan struct{})
+	started := false
+	t.Cleanup(func() {
+		cancel()
+		if started {
+			<-done
+		}
+	})
+	write = func(topics ...string) {
 		t.Helper()
-		if _, err := outbox.Write(ctx, db.App, topic, nil, 0); err != nil {
+		if err := database.InTx(ctx, db.App, func(tx pgx.Tx) error {
+			for _, topic := range topics {
+				if _, err := outbox.Write(ctx, tx, topic, nil, 0); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
 			t.Fatal(err)
 		}
-	}
-	for range 10 {
-		for _, topic := range []string{"rt:a", "rt:b", "rt:c", "rt:campaign:all", "rt:campaign:one"} {
-			write(topic)
+		if !started {
+			started = true
+			go func() { defer close(done); _ = relay.Run(ctx) }()
 		}
 	}
-	line := func(topic string) string {
-		if strings.HasPrefix(topic, "rt:campaign:") {
-			return "campaigns"
-		}
-		return topic
-	}
-	var mu sync.Mutex
-	got, busy := map[string][]int64{}, map[string]int{}
-	tries, active, most, n := 0, 0, 0, 0
-	refused := make(chan struct{})
-	var recovered, othersDone time.Time
-	router := outbox.NewRouter()
-	router.Handle("rt:", outbox.PublisherFunc(func(_ context.Context, e outbox.Event) error {
-		l := line(e.Topic)
-		mu.Lock()
-		if busy[l]++; busy[l] > 1 {
-			t.Errorf("two events of %s at once", l)
-		}
-		active++
-		most = max(most, active)
-		mu.Unlock()
-		time.Sleep(10 * time.Millisecond)
-		mu.Lock()
-		defer mu.Unlock()
-		busy[l]--
-		active--
-		if l == "rt:a" && len(got[l]) == 3 && tries < 2 {
-			if tries++; tries == 1 {
-				close(refused)
+	arrived = func(topic string, n int) {
+		t.Helper()
+		for deadline := time.Now().Add(20 * time.Second); len(b.topics(topic)) != n; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("%d events of %s arrived, want %d", len(b.topics(topic)), topic, n)
 			}
-			return errors.New("refused")
 		}
-		if l == "rt:a" && len(got[l]) == 3 {
-			recovered = time.Now()
-		}
-		got[l] = append(got[l], e.ID)
-		if n++; l != "rt:a" {
-			othersDone = time.Now()
+	}
+	return db, write, arrived
+}
+
+// Realtime events go out many at a time, in the order written.
+func TestEventsGoOutInBatches(t *testing.T) {
+	b := &batches{}
+	_, write, arrived := batched(t, b)
+	var topics []string
+	for range 100 {
+		topics = append(topics, "rt:a", "rt:campaign:all", "rt:campaign:one")
+	}
+	write(topics...)
+	arrived("rt:", 300)
+	if ids := b.topics("rt:"); !slices.IsSorted(ids) {
+		t.Errorf("out of order: %v", ids)
+	}
+	if len(b.sizes) > 5 || b.alone > 0 {
+		t.Errorf("300 events took requests of %v and %d alone", b.sizes, b.alone)
+	}
+}
+
+// While Centrifugo does not answer nothing is lost, and afterwards every
+// channel goes on in order, with what was written meanwhile.
+func TestEventsKeepTheirOrderAfterAnOutage(t *testing.T) {
+	down := 2
+	b := &batches{whole: func([]outbox.Event) error {
+		if down--; down >= 0 {
+			return errors.New("connection refused")
 		}
 		return nil
-	}))
-	relay := outbox.NewRelay(db.System, router, outbox.RelayOptions{Logger: testutil.DiscardLogger(), PollInterval: 100 * time.Millisecond})
-	done := make(chan struct{})
-	go func() { defer close(done); _ = relay.Run(ctx) }()
-	select {
-	case <-refused:
-	case <-time.After(20 * time.Second):
-		t.Fatal("nothing was published")
-	}
-	write("rt:a")
-	write("rt:b")
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-		mu.Lock()
-		all := n == 52
-		mu.Unlock()
-		if all {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Error("events were left behind")
-			break
+	}}
+	_, write, arrived := batched(t, b)
+	write("rt:a", "rt:campaign:all", "rt:campaign:one", "rt:a", "rt:campaign:all")
+	time.Sleep(300 * time.Millisecond)
+	write("rt:a", "rt:campaign:one", "rt:b")
+	arrived("rt:", 8)
+	for _, topic := range []string{"rt:a", "rt:b", "rt:campaign:"} {
+		if ids := b.topics(topic); !slices.IsSorted(ids) {
+			t.Errorf("%s out of order: %v", topic, ids)
 		}
 	}
-	cancel()
-	<-done
-	if most != 4 {
-		t.Errorf("%d lines went out together, want 4", most)
-	}
-	if !othersDone.Before(recovered) {
-		t.Error("the other channels waited for the one that failed")
-	}
-	for l, ids := range got {
-		if !slices.IsSorted(ids) {
-			t.Errorf("%s out of order: %v", l, ids)
+}
+
+// One event that spoils the request goes alone: the later ones of its
+// channel wait for it, the others do not.
+func TestAnEventThatSpoilsABatch(t *testing.T) {
+	bad, spoiled := int64(0), true
+	is := func(e outbox.Event) bool { return e.Topic == "rt:a" && (bad == 0 || bad == e.ID) }
+	b := &batches{}
+	b.refuse = func(e outbox.Event) error {
+		if spoiled && is(e) {
+			bad = e.ID
+			return errors.New("refused")
 		}
+		return nil
+	}
+	b.whole = func(events []outbox.Event) error {
+		if spoiled && slices.ContainsFunc(events, is) {
+			return outbox.ErrOneByOne
+		}
+		return nil
+	}
+	_, write, arrived := batched(t, b)
+	write("rt:b", "rt:a", "rt:a", "rt:b")
+	arrived("rt:b", 2)
+	write("rt:a", "rt:b")
+	arrived("rt:b", 3)
+	if ids := b.topics("rt:a"); len(ids) > 0 {
+		t.Errorf("%v passed the event before them", ids)
+	}
+	b.mu.Lock()
+	spoiled = false
+	b.mu.Unlock()
+	arrived("rt:a", 3)
+	if ids := b.topics("rt:a"); !slices.IsSorted(ids) {
+		t.Errorf("out of order: %v", ids)
 	}
 }
 
