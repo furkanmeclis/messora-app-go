@@ -54,6 +54,21 @@ kodu %17, GC %5). Yani bu sayfa başına maliyet "hata" değil, App Router
    süren derleme kalkar. Sunucunun bu imajları çekmesi için GHCR okuma
    anahtarı gerekir (bkz. "Deploy").
 
+4. **Küçük görseller ve tarayıcı önbelleği** (docs/STORAGE.md "Image
+   previews", "Browser caching"): sohbetler, şablon önizlemeleri ve formlar
+   özgün dosya yerine 640 piksellik kopyayı yükler; aynı görsel bir kez iner.
+   Yerel ölçüm, ortak hat 4 Mbit/sn ve 80 ms, art arda 16 sohbet, 2 MB'lık
+   kampanya görseli (2048 × 2048 PNG):
+
+   | | Önce p50 / p95 | Sonra p50 / p95 | Sohbet başına inen (önce → sonra) |
+   |---|---|---|---|
+   | Kampanya görseli | 813 / 876 ms | 185 / 255 ms | 917 → 10 KB |
+   | Müşteri fotoğrafı (her sohbette ayrı) | 708 / 776 ms | 176 / 225 ms | 870 → 46 KB |
+   | Kampanya görseli, 1 Mbit/sn | 2184 / 2979 ms | 234 / 309 ms | 400 → 10 KB |
+
+   Görsel tümüyle engellendiğinde 4 Mbit/sn'de p50 / p95 217 / 263 ms idi:
+   bekleme görselden geliyordu.
+
 ## Darboğaz el kitabı
 
 Belirtiye göre, ucuzdan pahalıya sırayla:

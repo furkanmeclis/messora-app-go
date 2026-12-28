@@ -88,6 +88,7 @@ test.beforeAll(() => {
 
 test('a member opens a ticket, support answers, the member sees the reply', async ({
     browser,
+    browserName,
 }) => {
     const member = await browser.newContext();
     const page = await member.newPage();
@@ -244,6 +245,24 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     await expect(mine).toContainText('New reply');
     await expect(page.getByTestId('help-unread')).toBeVisible();
     await shoot(page, 'tenant-tickets');
+
+    // On a slow device the list hydrates after the menu and the live
+    // connection: a reply sent meanwhile still marks the row.
+    await page.goto(ticketUrl);
+    await expect(thread).toContainText('Glad to hear that!');
+    await expect(page.getByTestId('help-unread')).toHaveCount(0);
+    // Only Chromium can slow the processor down.
+    const cdp =
+        browserName === 'chromium' ? await member.newCDPSession(page) : null;
+    await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await page.goto('/support', { waitUntil: 'commit' });
+    await expect(mine).toBeVisible();
+    await expect(mine).not.toContainText('New reply');
+    await admin.getByTestId('admin-reply-body').fill('One more thing.');
+    await admin.getByTestId('admin-reply-send').click();
+    await expect(page.getByTestId('help-unread')).toBeVisible();
+    await expect(mine).toContainText('New reply');
+    await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     expect(errors, 'browser errors').toEqual([]);
     await adminCtx.close();
     await member.close();

@@ -71,6 +71,28 @@ func MustKey(tenantID, kind, ext string) string {
 // TenantPrefix is the key prefix of a tenant's objects.
 func TenantPrefix(tenantID string) string { return "t/" + tenantID + "/" }
 
+// PreviewKind is the storage kind of the small copies of images
+// (PreviewKey). They are made from the original whenever they are missing.
+const PreviewKind = "previews"
+
+// PreviewKey is the key of the small copy of the image at key, next to it
+// under the same tenant's prefix:
+//
+//	t/<tenant>/library/2026/12/<uuid>.png
+//	t/<tenant>/previews/library/2026/12/<uuid>.png.w640
+//
+// It follows from the original's key alone, so nothing else records it.
+// Delete the two with DeleteWithPreview.
+func PreviewKey(key string) string {
+	owner, rest := LegacyTenant, key
+	if t, ok := strings.CutPrefix(key, "t/"); ok {
+		if o, r, ok := strings.Cut(t, "/"); ok {
+			owner, rest = o, r
+		}
+	}
+	return TenantPrefix(owner) + PreviewKind + "/" + rest + ".w640"
+}
+
 // CheckTenantKey rejects a key that does not belong to tenantID. Keys
 // stored before tenant-scoped keys existed (no "t/" prefix) belong to
 // LegacyTenant only.

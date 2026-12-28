@@ -38,6 +38,7 @@ import {
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { useLocale, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import { templateLanguageName } from '@/lib/template-languages';
 import { findRanges, matchTemplate, searchWords } from '@/lib/template-search';
 import { sortTemplates } from '@/lib/template-sort';
@@ -75,9 +76,10 @@ function categoryLabel(t: Translate, value: string): string {
 const mediaOf = (x: PickableTemplate) => {
     const shape = shapeOf(x as Schemas['Template']);
     const file = shape.file;
-    return file && file.kind !== 'document'
-        ? `/bff/library/${file.asset_id}`
-        : shape.exampleMedia;
+    if (!file || file.kind === 'document') return shape.exampleMedia;
+    return file.kind === 'image'
+        ? libraryPreviewSrc(file.asset_id)
+        : `/bff/library/${file.asset_id}`;
 };
 
 /**

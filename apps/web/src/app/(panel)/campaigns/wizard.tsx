@@ -59,6 +59,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT, useLocale } from '@/i18n/client';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import {
     emptyValues,
     initialValues,
@@ -213,7 +214,7 @@ function isFuture(at: Date): boolean {
 function offerImage(o: Offer | undefined): string | undefined {
     if (!o) return undefined;
     return o.image_asset_id
-        ? `/bff/library/${o.image_asset_id}`
+        ? libraryPreviewSrc(o.image_asset_id)
         : (o.image_url ?? undefined);
 }
 

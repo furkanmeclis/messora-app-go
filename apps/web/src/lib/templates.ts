@@ -1,3 +1,4 @@
+import { libraryPreviewSrc } from './media-url.ts';
 import type { CampaignParams, Template } from './types';
 
 /**
@@ -662,9 +663,10 @@ export function templateTitle(
 
 /** A stored library file's picture or video (uploads to Meta have none). */
 function libraryPreview(m: CampaignParams['header_media']): string | undefined {
-    return m?.asset_id && m.type !== 'document'
-        ? `/bff/library/${m.asset_id}`
-        : undefined;
+    if (!m?.asset_id || m.type === 'document') return undefined;
+    return m.type === 'image'
+        ? libraryPreviewSrc(m.asset_id)
+        : `/bff/library/${m.asset_id}`;
 }
 
 /** The Flow data object, or undefined when the text is not a JSON object. */

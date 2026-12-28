@@ -21,7 +21,7 @@ import {
 import { hostStatus } from '@/lib/server/host-status';
 import { appArgument, smartBannerContent } from '@/lib/mobile-app';
 import { serverConfig } from '@/lib/server/config-core';
-import { panelCsp } from '@/lib/csp';
+import { fileCsp, panelCsp } from '@/lib/csp';
 import { preferredLang, unknownWorkspacePage } from '@/lib/unknown-workspace';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
@@ -274,7 +274,8 @@ export async function proxy(req: NextRequest) {
     } else {
         res = NextResponse.next({ request: { headers: requestHeaders } });
     }
-    res.headers.set('Content-Security-Policy', csp);
+    // This header wins over a route's own.
+    res.headers.set('Content-Security-Policy', fileCsp(pathname) ?? csp);
     return res;
 }
 
