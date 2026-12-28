@@ -4843,6 +4843,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/unread-count': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many conversations have unread messages
+         * @description Open conversations with unread customer messages the caller may see, by the same rules as `GET /conversations?status=open&unread=true`. Counting stops at 100: read 100 as "100 or more".
+         */
+        get: operations['countUnreadConversations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/assignees': {
         parameters: {
             query?: never;
@@ -31547,6 +31567,16 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        UnreadConversations: {
+            /** @description Open conversations with unread messages; 100 means 100 or more. */
+            unread: number;
+            /** @description In Departments mode the caller's departments: their realtime channels (`inbox:department:<id>`) announce what changes the number. Empty for a caller who sees every conversation, and outside the mode. */
+            department_ids: string[];
+        };
+        UnreadConversationsResponse: {
+            data: components['schemas']['UnreadConversations'];
+            meta: components['schemas']['Meta'];
+        };
         NotificationList: {
             items: components['schemas']['Notification'][];
             /** Format: int64 */
@@ -42627,6 +42657,41 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    countUnreadConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number of conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "unread": 4,
+                     *         "department_ids": []
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['UnreadConversationsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };

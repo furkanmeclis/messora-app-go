@@ -7676,6 +7676,32 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/unread-count:
+    get:
+      operationId: countUnreadConversations
+      tags: [conversations]
+      summary: How many conversations have unread messages
+      description: >-
+        Open conversations with unread customer messages the caller may see, by the same rules as
+        `GET /conversations?status=open&unread=true`. Counting stops at 100: read 100 as "100 or more".
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+        - { apiKey: [conversations.read] }
+        - { apiKey: [conversations.read_all] }
+      responses:
+        "200":
+          description: The number of conversations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnreadConversationsResponse" }
+              example:
+                data: { unread: 4, department_ids: [] }
+                meta: { request_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
   /conversations/assignees:
     get:
       operationId: listConversationAssignees
@@ -35474,6 +35500,22 @@ components:
         read_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    UnreadConversations:
+      type: object
+      required: [unread, department_ids]
+      properties:
+        unread: { type: integer, minimum: 0, maximum: 100, description: Open conversations with unread messages; 100 means 100 or more. }
+        department_ids:
+          type: array
+          items: { type: string, format: uuid }
+          description: >-
+            In Departments mode the caller's departments: their realtime channels
+            (`inbox:department:<id>`) announce what changes the number. Empty for a caller who sees
+            every conversation, and outside the mode.
+    UnreadConversationsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/UnreadConversations" }, meta: { $ref: "#/components/schemas/Meta" } }
     NotificationList:
       type: object
       required: [items, unread_count, has_more]

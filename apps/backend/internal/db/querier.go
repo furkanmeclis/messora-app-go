@@ -482,6 +482,10 @@ type Querier interface {
 	CountTrashedContacts(ctx context.Context, arg CountTrashedContactsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
 	CountUnplacedOpenConversations(ctx context.Context) (int64, error)
+	// Open conversations with unread messages the viewer may read, the same
+	// rows as ListConversations with status open and only_unread. It stops at
+	// lim: the badge says 99+ from there.
+	CountUnreadConversations(ctx context.Context, arg CountUnreadConversationsParams) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
 	// As CountUnreadNotifications, of these categories only.
 	CountUnreadNotificationsIn(ctx context.Context, arg CountUnreadNotificationsInParams) (int64, error)

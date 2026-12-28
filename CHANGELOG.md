@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
   rejects, pauses or disables it, when its quality drops and when its category
   changes. Webhook apps need two more fields: `template_category_update` and
   `message_template_components_update`.
+- **Unread conversations in the panel's menu** (docs/INBOX.md): the number next
+  to the inbox, a dot when the menu is collapsed, and the number in the browser
+  tab's title, live and only for conversations the member may see.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

@@ -635,6 +635,8 @@ TestUnconfirmedTokenKeepsMessage 11
 TestUninstallMainRefusedWithSubs 9
 TestUninstallMainWithDependents 9
 TestUnknownLimitUsesTheAccountsOtherNumber 12
+TestUnreadConversationCount 22
+TestUnreadConversationCountUsesItsIndex 15
 TestUnreadableEventsAreKept 12
 TestUnreadableLimitIsLoggedWhenBorrowed 14
 TestUnsupported131060Placeholder 14
