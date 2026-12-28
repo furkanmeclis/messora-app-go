@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -209,5 +210,60 @@ func TestOutboxIsTenantScoped(t *testing.T) {
 	}
 	if _, err := db.App.Exec(b, "INSERT INTO outbox_events (tenant_id, topic) VALUES ($1, 'test:forged')", tenant.DefaultID); err == nil {
 		t.Fatal("tenant B wrote an event as tenant A")
+	}
+}
+
+// A hanging Centrifugo and a pile of realtime events do not hold up tasks,
+// and the events still arrive, in order.
+func TestSlowEventsDoNotDelayTasks(t *testing.T) {
+	ctx, cancel := context.WithCancel(tenant.WithID(context.Background(), tenant.DefaultID))
+	db := testutil.TenantDB(t)
+	const events = 60
+	if _, err := db.Owner.Exec(ctx, `INSERT INTO outbox_events (tenant_id, topic, payload)
+		SELECT $1, 'slow:event', '{}' FROM generate_series(1, $2::int)`, tenant.DefaultID, events); err != nil {
+		t.Fatal(err)
+	}
+	var got []int64
+	first, all := make(chan struct{}, events), make(chan struct{})
+	task := make(chan time.Time, 1)
+	router := outbox.NewRouter()
+	router.Handle("slow:", outbox.PublisherFunc(func(_ context.Context, e outbox.Event) error {
+		first <- struct{}{}
+		time.Sleep(50 * time.Millisecond)
+		if got = append(got, e.ID); len(got) == events {
+			close(all)
+		}
+		return nil
+	}))
+	router.Handle(outbox.TaskTopicPrefix, outbox.PublisherFunc(func(context.Context, outbox.Event) error {
+		task <- time.Now()
+		return nil
+	}))
+	relay := outbox.NewRelay(db.System, router, outbox.RelayOptions{Logger: testutil.DiscardLogger()})
+	done := make(chan struct{})
+	go func() { defer close(done); _ = relay.Run(ctx) }()
+	defer func() { cancel(); <-done }()
+
+	<-first
+	start := time.Now()
+	if _, err := outbox.Write(ctx, db.App, outbox.TaskTopic("whatsapp:send"), nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case at := <-task:
+		// One line for both would take 60 × 50 ms.
+		if d := at.Sub(start); d > 1500*time.Millisecond {
+			t.Errorf("the task waited %s behind realtime events", d)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("the task was never published")
+	}
+	select {
+	case <-all:
+	case <-time.After(20 * time.Second):
+		t.Fatal("realtime events were left behind")
+	}
+	if !slices.IsSorted(got) {
+		t.Errorf("events out of order: %v", got)
 	}
 }

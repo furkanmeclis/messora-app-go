@@ -10,8 +10,9 @@ import (
 
 type Querier interface {
 	// Rows stay locked until the surrounding transaction ends, so concurrent
-	// relays never publish the same event twice in parallel.
-	ClaimOutboxBatch(ctx context.Context, batchSize int32) ([]ClaimOutboxBatchRow, error)
+	// relays never publish the same event twice in parallel. tasks true claims
+	// queue tasks only, false everything else, null both.
+	ClaimOutboxBatch(ctx context.Context, arg ClaimOutboxBatchParams) ([]ClaimOutboxBatchRow, error)
 	CountUnpublishedOutbox(ctx context.Context) (int64, error)
 	DeletePublishedOutboxBefore(ctx context.Context, arg DeletePublishedOutboxBeforeParams) (int64, error)
 	// The database clock is the only clock: delays are relative to now() so

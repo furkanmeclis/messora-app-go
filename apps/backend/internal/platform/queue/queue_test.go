@@ -76,3 +76,23 @@ func TestPoliciesAreExplicitAndValid(t *testing.T) {
 		t.Fatal("send budget changed: update docs/ARCHITECTURE.md §11")
 	}
 }
+
+// What a campaign causes waits behind what people wait for; a payload that
+// says nothing, or cannot be read, keeps its type's queue.
+func TestRouteTaskByPayload(t *testing.T) {
+	for _, c := range []struct{ typ, payload, want string }{
+		{"whatsapp:webhook", `{"event_id":"e","kind":"statuses"}`, Campaigns},
+		{"whatsapp:webhook", `{"event_id":"e"}`, Critical},
+		{"whatsapp:webhook", `{"event_id":"e","kind":"new"}`, Critical},
+		{"whatsapp:webhook", `not json`, Critical},
+		{"automation:evaluate", `{"type":"message_status","campaign_id":"c"}`, Campaigns},
+		{"automation:evaluate", `{"type":"message_status"}`, Critical},
+		{"automation:evaluate", `{"type":"campaign_reply","campaign_id":"c"}`, Critical},
+		{"automation:run", `{"run_id":"r","reply":"yes"}`, Critical},
+		{"automation:run", `{"run_id":"r"}`, Default},
+	} {
+		if got := RouteTask(c.typ, []byte(c.payload)); got != c.want {
+			t.Errorf("%s %s runs in %s, want %s", c.typ, c.payload, got, c.want)
+		}
+	}
+}
