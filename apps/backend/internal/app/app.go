@@ -93,12 +93,12 @@ func openAppPool(ctx context.Context, cfg *config.Config, role config.Role, log 
 // once, whatever DB_MAX_CONNS says. A task holds its transaction's connection
 // and may read something on a second one; with none left, all of them would
 // wait for each other, which PostgreSQL cannot see.
-func workerConns(maxConns int32, concurrency int) int32 {
+func workerConns(maxConns int32, slots int) int32 {
 	const most = 10_000
-	if concurrency > most {
+	if slots > most {
 		return max(maxConns, most)
 	}
-	return max(maxConns, int32(concurrency)+2) //nolint:gosec // bounded above
+	return max(maxConns, int32(slots)+2) //nolint:gosec // bounded above
 }
 
 // openSystemPool connects as messora_system (BYPASSRLS), for the outbox
@@ -108,8 +108,10 @@ func openSystemPool(ctx context.Context, cfg *config.Config, role config.Role, l
 	if err != nil {
 		return nil, err
 	}
+	// The worker holds most of them: two listeners (outbox, search) and up
+	// to three relay transactions.
 	return database.Open(ctx, database.PoolOptions{
-		DSN: dsn, MaxConns: 4, ApplicationName: "messora-" + string(role) + "-system", Traced: tracing.Enabled(),
+		DSN: dsn, MaxConns: 6, ApplicationName: "messora-" + string(role) + "-system", Traced: tracing.Enabled(),
 	}, dependencyTimeout, log)
 }
 

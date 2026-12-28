@@ -315,6 +315,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A large campaign no longer delays replies and customers' messages**
+  (docs/ARCHITECTURE.md section 10): replies of agents, the API and automations
+  and incoming messages now have worker slots of their own
+  (`WORKER_INTERACTIVE_CONCURRENCY`), delivery reports wait with the campaign
+  that causes them, and a tenant's campaign no longer uses up the share of its
+  replies. System health counts worker processes and fails when none serves the
+  `critical` or `campaigns` queue; `messora_send_wait_seconds` shows how long
+  messages wait before Meta is called.
 - **A campaign's progress no longer stops at 99% when its sending is over**
   (docs/CAMPAIGN_ANALYTICS.md "Progress and people tried again later"): people
   Meta put off until the next day are shown on their own, with the time of the

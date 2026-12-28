@@ -58,7 +58,8 @@ const WindowClosingThreshold = 4 * time.Hour
 
 // SendPayload is the payload of a TypeSend task. A campaign message names its
 // campaign, which routes the task to the campaigns queue (queue.RouteTask);
-// inbox, API and automation sends stay in the critical queue.
+// inbox, API and automation sends stay in the critical queue, which has
+// handler slots of its own.
 func SendPayload(messageID uuid.UUID, campaignID *uuid.UUID) map[string]string {
 	p := map[string]string{"message_id": messageID.String()}
 	if campaignID != nil && *campaignID != uuid.Nil {
@@ -203,6 +204,7 @@ type Service struct {
 	hooks            CampaignHooks
 	partner          PartnerHooks
 	throttle         *Throttle
+	sendMetrics      *SendMetrics
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
 	inboundHook      InboundHook
@@ -811,6 +813,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		countsTowardLimit = !WindowOpen(last, time.Now())
 	}
 
+	s.sendMetrics.first(m)
 	started = time.Now()
 	res, err := s.ch.Client().SendMessage(ctx, sender.PhoneNumber.PhoneNumberID, sender.Token, wm, int(m.Attempts)-1)
 	if s.throttle != nil {

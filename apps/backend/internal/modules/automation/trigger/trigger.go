@@ -87,6 +87,17 @@ type Event struct {
 	Data         map[string]string `json:"data,omitempty"`
 }
 
+// FromCustomer reports whether a customer's message or reaction caused the
+// event: they wait for what the automation answers, so its run goes ahead
+// of campaigns (queue.ReplyField).
+func (e Event) FromCustomer() bool {
+	switch e.Type {
+	case MessageReceived, NewContact, SubscriptionRequest, CampaignReply, Reaction, AIEscalation:
+		return true
+	}
+	return false
+}
+
 // Checker reports whether any active automation listens to a trigger type
 // (db.Queries satisfies it).
 type Checker interface {

@@ -7,6 +7,7 @@ package system
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -186,9 +187,54 @@ func schemaCheck(pool *pgxpool.Pool) health.Check {
 }
 
 type workerDetail struct {
-	Servers int            `json:"servers"`
-	Workers int            `json:"active_tasks"`
-	Queues  map[string]int `json:"pending_by_queue"`
+	Servers int `json:"servers"`
+	Workers int `json:"active_tasks"`
+	// Interactive is the number of slots that run replies and customers'
+	// messages.
+	Interactive int `json:"interactive_slots"`
+	// Unserved are the message queues no worker process listens to.
+	Unserved []string       `json:"unserved_queues,omitempty"`
+	Queues   map[string]int `json:"pending_by_queue"`
+}
+
+// workersOf sums up the connected servers. A worker process runs two of
+// them (queue.Workers) and counts once.
+func workersOf(servers []*asynq.ServerInfo) workerDetail {
+	type process struct {
+		host string
+		pid  int
+	}
+	processes, served := map[process]bool{}, map[string]bool{}
+	d := workerDetail{Queues: map[string]int{}}
+	for _, s := range servers {
+		processes[process{s.Host, s.PID}] = true
+		d.Workers += len(s.ActiveWorkers)
+		for q := range s.Queues {
+			served[q] = true
+		}
+		if _, ok := s.Queues[queue.Critical]; ok {
+			d.Interactive += s.Concurrency
+		}
+	}
+	d.Servers = len(processes)
+	// Messages and their delivery reports stop when one of these is left
+	// out of every WORKER_QUEUES.
+	for _, q := range []string{queue.Critical, queue.Campaigns} {
+		if !served[q] {
+			d.Unserved = append(d.Unserved, q)
+		}
+	}
+	return d
+}
+
+func (d workerDetail) err() error {
+	switch {
+	case d.Servers == 0:
+		return errors.New("no worker process is connected to the queue")
+	case len(d.Unserved) > 0:
+		return fmt.Errorf("no worker process serves %s (WORKER_QUEUES)", strings.Join(d.Unserved, ", "))
+	}
+	return nil
 }
 
 func workerCheck(insp *asynq.Inspector) health.Check {
@@ -204,10 +250,7 @@ func workerCheck(insp *asynq.Inspector) health.Check {
 				ch <- result{err: err}
 				return
 			}
-			d := workerDetail{Servers: len(servers), Queues: map[string]int{}}
-			for _, s := range servers {
-				d.Workers += len(s.ActiveWorkers)
-			}
+			d := workersOf(servers)
 			for _, q := range queue.AllQueues {
 				if info, err := insp.GetQueueInfo(q); err == nil {
 					d.Queues[q] = info.Pending
@@ -222,10 +265,7 @@ func workerCheck(insp *asynq.Inspector) health.Check {
 			if r.err != nil {
 				return nil, r.err
 			}
-			if r.d.Servers == 0 {
-				return r.d, errors.New("no worker process is connected to the queue")
-			}
-			return r.d, nil
+			return r.d, r.d.err()
 		}
 	}
 }
