@@ -4319,6 +4319,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/campaign-labels': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campaign labels with how many campaigns carry them
+         * @description The workspace's own labels for campaigns, by group and name. They are not the tags of contacts (GET /tags) and never change what a campaign sends.
+         */
+        get: operations['listCampaignLabels'];
+        put?: never;
+        /**
+         * Create a campaign label (returns the existing one for a duplicate name)
+         * @description A name that differs from an existing label's only in upper and lower case or accents returns that label. `group` is optional: labels with the same group ("Price": with price, without price) are offered together for a comparison. A workspace has at most 500 labels.
+         */
+        post: operations['createCampaignLabel'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaign-labels/assign': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add and remove labels on many campaigns
+         * @description Works for campaigns in every status, finished, cancelled and failed ones included, and changes nothing that was sent. A campaign has at most 20 labels; if one would have more, nothing changes.
+         */
+        post: operations['assignCampaignLabels'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaign-labels/{campaignLabelId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a campaign label
+         * @description Takes the label off every campaign; the campaigns stay. This cannot be undone.
+         */
+        delete: operations['deleteCampaignLabel'];
+        options?: never;
+        head?: never;
+        /**
+         * Rename, recolour or regroup a campaign label
+         * @description A name another label has already is refused (`LABEL_EXISTS`).
+         */
+        patch: operations['updateCampaignLabel'];
+        trace?: never;
+    };
+    '/campaign-labels/{campaignLabelId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a campaign label into another one
+         * @description Moves the label's campaigns to `into_label_id` and deletes the label. This cannot be undone.
+         */
+        post: operations['mergeCampaignLabel'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/campaigns': {
         parameters: {
             query?: never;
@@ -4328,7 +4416,7 @@ export interface paths {
         };
         /**
          * Campaigns, newest first
-         * @description Campaigns of every status, newest first; filter with `status`. `counts` holds live recipient and message counts. Paged with `cursor`.
+         * @description Campaigns of every status, newest first; filter with `status`, `label_ids` and `q`. `counts` holds live recipient and message counts. Paged with `cursor`; keep the filters the same while paging.
          */
         get: operations['listCampaigns'];
         put?: never;
@@ -4337,6 +4425,64 @@ export interface paths {
          * @description Creates a campaign in `draft` status: a template, its parameters and exactly one audience (segment, group, tag or all contacts). Nothing is sent until you start it. Check the audience first with POST /campaigns/preflight.
          */
         post: operations['createCampaign'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/compare': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare campaigns or groups of labelled campaigns
+         * @description Up to 8 campaigns side by side, or up to 8 labels with the campaigns behind each of them (at most 500 in all; `COMPARE_TOO_LARGE` asks for a shorter period, `COMPARE_TOO_SLOW` too when it takes over 20 seconds; what was counted until then is kept, so trying again goes on from there). Every rate comes with its count and what it was taken from; the rates of a group come from its summed counts, not from an average of rates. Campaigns that started too recently for `window_hours` are listed in `waiting_ids` and left out of a group's figures. `chances` says whether a difference can be chance and stays silent for small numbers; `differences` lists what else is not the same (audience, number, category, weekday, hour …). Only totals are returned, never a recipient. One campaign alone is allowed too.
+         */
+        get: operations['compareCampaigns'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/compare/exports': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's recent comparison files */
+        get: operations['listCampaignComparisonExports'];
+        put?: never;
+        /**
+         * Make a CSV, Excel or PDF file of a comparison
+         * @description The file says what GET /campaigns/compare answers at this moment, in the caller's language, time zone and number format, and holds totals only. It is made in the background (poll the list until its status is done) and kept for 7 days. With one campaign it is that campaign's analysis.
+         */
+        post: operations['createCampaignComparisonExport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/compare/exports/{exportId}/download': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a finished comparison file */
+        get: operations['downloadCampaignComparisonExport'];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4470,6 +4616,26 @@ export interface paths {
          * @description Changes a campaign that has not started yet (`draft` or `scheduled`). Only the given fields change. A running or finished campaign answers 409.
          */
         patch: operations['updateCampaign'];
+        trace?: never;
+    };
+    '/campaigns/{campaignId}/labels': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the labels of a campaign
+         * @description Replaces the campaign's labels, whatever its status; what it sent or will send stays the same. An empty list takes every label off.
+         */
+        put: operations['setCampaignLabels'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/campaigns/{campaignId}/start': {
@@ -24093,6 +24259,14 @@ export interface components {
          *       "send_rate": 18.5,
          *       "eta_seconds": 97,
          *       "created_at": "2026-11-24T15:20:00Z",
+         *       "labels": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a21-9c3d-5e7a10000021",
+         *           "name": "With price",
+         *           "color": "teal",
+         *           "group": "Price"
+         *         }
+         *       ],
          *       "updated_at": "2026-11-25T09:00:00Z"
          *     }
          */
@@ -24165,10 +24339,626 @@ export interface components {
             reply_department_id?: string | null;
             /** @description Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id. */
             reply_window_hours?: number;
+            /** @description The workspace's own labels of the campaign (PUT /campaigns/{campaignId}/labels). */
+            labels?: components['schemas']['CampaignLabelRef'][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        CampaignLabelRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: string;
+            /** @description The label's group; empty without one. */
+            group: string;
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a21-9c3d-5e7a10000021",
+         *       "name": "With price",
+         *       "color": "teal",
+         *       "group": "Price",
+         *       "campaigns": 12
+         *     }
+         */
+        CampaignLabel: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: string;
+            /** @description The label's group; empty without one. */
+            group: string;
+            /**
+             * Format: int64
+             * @description How many campaigns carry the label.
+             */
+            campaigns: number;
+        };
+        /**
+         * @example {
+         *       "name": "With price",
+         *       "color": "teal",
+         *       "group": "Price"
+         *     }
+         */
+        CreateCampaignLabelRequest: {
+            name: string;
+            /** @description A colour name: gray, red, orange, amber, yellow, green, teal, cyan, blue, indigo, violet or pink. */
+            color?: string;
+            group?: string;
+        };
+        /**
+         * @example {
+         *       "name": "Price shown"
+         *     }
+         */
+        UpdateCampaignLabelRequest: {
+            name?: string;
+            /** @description A colour name: gray, red, orange, amber, yellow, green, teal, cyan, blue, indigo, violet or pink. */
+            color?: string;
+            /** @description Empty takes the label out of its group. */
+            group?: string;
+        };
+        /**
+         * @example {
+         *       "into_label_id": "019a8c2e-4f1b-7a22-9c3d-5e7a10000022"
+         *     }
+         */
+        MergeCampaignLabelRequest: {
+            /**
+             * Format: uuid
+             * @description The label that is kept.
+             */
+            into_label_id: string;
+        };
+        /**
+         * @example {
+         *       "label_ids": [
+         *         "019a8c2e-4f1b-7a21-9c3d-5e7a10000021"
+         *       ]
+         *     }
+         */
+        SetCampaignLabelsRequest: {
+            label_ids: string[];
+        };
+        /**
+         * @example {
+         *       "campaign_ids": [
+         *         "019a8c2e-4f1b-7a03-9c3d-5e7a10000003"
+         *       ],
+         *       "add": [
+         *         "019a8c2e-4f1b-7a21-9c3d-5e7a10000021"
+         *       ]
+         *     }
+         */
+        AssignCampaignLabelsRequest: {
+            campaign_ids: string[];
+            add?: string[];
+            remove?: string[];
+        };
+        CampaignRate: {
+            /** @description delivery (of sent), read, reply, positive, negative, neutral, tap, opt_out (of delivered), failed (of the audience without the blocked). More may be added. */
+            key: string;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description What the count was taken from.
+             */
+            of: number;
+            /**
+             * Format: double
+             * @description count / of; null when of is 0.
+             */
+            value: number | null;
+        };
+        CampaignMoney: {
+            currency: string;
+            /** @description Decimal amount. */
+            amount: string;
+            /** Format: double */
+            per_delivered: number | null;
+            /** Format: double */
+            per_read: number | null;
+            /** Format: double */
+            per_reply: number | null;
+        };
+        /** @description Results within the compared time. audience, blocked, cancelled, pending, retrying and unknown are as of now. */
+        CampaignFigures: {
+            /** Format: int64 */
+            audience: number;
+            /**
+             * Format: int64
+             * @description Not written to because of consent or company rules.
+             */
+            blocked: number;
+            /** Format: int64 */
+            cancelled: number;
+            /**
+             * Format: int64
+             * @description Not sent yet.
+             */
+            pending: number;
+            /**
+             * Format: int64
+             * @description Will be tried again; not counted as failed.
+             */
+            retrying: number;
+            /** Format: int64 */
+            unknown: number;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            replied: number;
+            /** Format: int64 */
+            positive: number;
+            /** Format: int64 */
+            negative: number;
+            /** Format: int64 */
+            neutral: number;
+            /** Format: int64 */
+            opted_out: number;
+            /**
+             * Format: int64
+             * @description People whose first reply was a quick reply button. Taps on link buttons are not known.
+             */
+            tapped: number;
+            /** Format: int64 */
+            failed: number;
+            rates: components['schemas']['CampaignRate'][];
+            failures: {
+                /** @description Meta's error code. */
+                code: string;
+                class: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+            buttons: {
+                name: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+            /** @description One entry per currency; currencies are never added together. */
+            costs: components['schemas']['CampaignMoney'][];
+            /**
+             * Format: int64
+             * @description Messages without a known price: the cost is at least the amount.
+             */
+            unpriced: number;
+            /**
+             * Format: double
+             * @description Median minutes from sending to the first reading.
+             */
+            read_minutes: number | null;
+            /**
+             * Format: double
+             * @description Median minutes from sending to the first reply.
+             */
+            reply_minutes: number | null;
+            /** @description First replies by hour after the start (0 = the first hour); hours without a reply are left out. */
+            reply_hours: {
+                hour: number;
+                /** Format: int64 */
+                count: number;
+            }[];
+            /**
+             * Format: int64
+             * @description Messages that reached somebody but have no kept times; they are missing from the counts.
+             */
+            untimed: number;
+        };
+        ComparedCampaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components['schemas']['CampaignStatus'];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /**
+             * Format: int64
+             * @description From the start to the end, or until now.
+             */
+            duration_seconds: number;
+            /** @description False when it started less than window_hours ago. */
+            window_reached: boolean;
+            template: {
+                name: string;
+                language: string;
+                category: string;
+                /** @description none, text, image, video, document or location */
+                header: string;
+                body: string;
+                footer: string;
+                buttons: string[];
+                /** @description The template's components as they are now. */
+                components: {
+                    [key: string]: unknown;
+                }[];
+                params: components['schemas']['CampaignParams'];
+                /** @description The template no longer exists. */
+                missing: boolean;
+            };
+            audience: {
+                /** @description segment, group, tag, all, contacts or previous_campaign */
+                kind: string;
+                /** @description Empty when it has none or no longer exists. */
+                name: string;
+            };
+            /** Format: uuid */
+            phone_number_id: string;
+            phone_number: string;
+            labels: components['schemas']['CampaignLabelRef'][];
+            figures: components['schemas']['CampaignFigures'];
+        };
+        ComparisonColumn: {
+            /**
+             * Format: uuid
+             * @description The campaign's or the label's id.
+             */
+            id: string;
+            name: string;
+            color: string;
+            group: string;
+            /** @description The campaigns counted in figures. */
+            campaign_ids: string[];
+            /** @description Campaigns that started less than window_hours ago; not counted in a label's figures. */
+            waiting_ids: string[];
+            figures: components['schemas']['CampaignFigures'];
+        };
+        ComparisonChance: {
+            /** @description delivery, read, reply, positive or opt_out */
+            metric: string;
+            /**
+             * @description too_few: not enough people to say anything. shared: a campaign is on both sides. chance: the difference may well be chance. few_campaigns: more than the luck of people, but too few campaigns to be sure. maybe: hints at a real difference. likely: hardly chance.
+             * @enum {string}
+             */
+            verdict:
+                | 'too_few'
+                | 'shared'
+                | 'chance'
+                | 'few_campaigns'
+                | 'maybe'
+                | 'likely';
+            /**
+             * Format: double
+             * @description The p value after correction for the metrics tested together.
+             */
+            p?: number;
+            /**
+             * Format: uuid
+             * @description The column whose rate is above every other one's beyond chance.
+             */
+            leader?: string;
+            /** @description The campaigns of a side were weighed against each other too. */
+            several: boolean;
+        };
+        ComparisonDifference: {
+            /** @description audience (kind:name), phone_number, category, language, header, buttons, weekday (1 = Monday), hour, period (dates), duration (seconds) or age (hours since the start). More may be added. */
+            kind: string;
+            /** @description One list per column (at most 6 values each). */
+            values: string[][];
+        };
+        /**
+         * @example {
+         *       "kind": "labels",
+         *       "window_hours": 24,
+         *       "timezone": "Europe/Istanbul",
+         *       "generated_at": "2026-11-25T09:00:00Z",
+         *       "from": null,
+         *       "to": null,
+         *       "within": [],
+         *       "columns": [
+         *         {
+         *           "id": "019a8c2e-4f1b-7a21-9c3d-5e7a10000021",
+         *           "name": "With price",
+         *           "color": "teal",
+         *           "group": "Price",
+         *           "campaign_ids": [
+         *             "019a8c2e-4f1b-7a03-9c3d-5e7a10000003"
+         *           ],
+         *           "waiting_ids": [],
+         *           "figures": {
+         *             "audience": 1000,
+         *             "blocked": 0,
+         *             "cancelled": 0,
+         *             "pending": 0,
+         *             "retrying": 0,
+         *             "unknown": 0,
+         *             "sent": 1000,
+         *             "delivered": 980,
+         *             "read": 640,
+         *             "replied": 50,
+         *             "positive": 0,
+         *             "negative": 0,
+         *             "neutral": 50,
+         *             "opted_out": 3,
+         *             "tapped": 0,
+         *             "failed": 20,
+         *             "rates": [
+         *               {
+         *                 "key": "delivery",
+         *                 "count": 980,
+         *                 "of": 1000,
+         *                 "value": 0.98
+         *               },
+         *               {
+         *                 "key": "read",
+         *                 "count": 640,
+         *                 "of": 980,
+         *                 "value": 0.6531
+         *               },
+         *               {
+         *                 "key": "reply",
+         *                 "count": 50,
+         *                 "of": 980,
+         *                 "value": 0.051
+         *               }
+         *             ],
+         *             "failures": [
+         *               {
+         *                 "code": "131026",
+         *                 "class": "undeliverable",
+         *                 "count": 20
+         *               }
+         *             ],
+         *             "buttons": [],
+         *             "costs": [
+         *               {
+         *                 "currency": "USD",
+         *                 "amount": "10.50",
+         *                 "per_delivered": 0.0107,
+         *                 "per_read": 0.0164,
+         *                 "per_reply": 0.21
+         *               }
+         *             ],
+         *             "unpriced": 0,
+         *             "read_minutes": 14,
+         *             "reply_minutes": 32,
+         *             "reply_hours": [
+         *               {
+         *                 "hour": 0,
+         *                 "count": 50
+         *               }
+         *             ],
+         *             "untimed": 0
+         *           }
+         *         },
+         *         {
+         *           "id": "019a8c2e-4f1b-7a22-9c3d-5e7a10000022",
+         *           "name": "Without price",
+         *           "color": "amber",
+         *           "group": "Price",
+         *           "campaign_ids": [
+         *             "019a8c2e-4f1b-7a04-9c3d-5e7a10000013"
+         *           ],
+         *           "waiting_ids": [],
+         *           "figures": {
+         *             "audience": 1000,
+         *             "blocked": 0,
+         *             "cancelled": 0,
+         *             "pending": 0,
+         *             "retrying": 0,
+         *             "unknown": 0,
+         *             "sent": 1000,
+         *             "delivered": 975,
+         *             "read": 652,
+         *             "replied": 91,
+         *             "positive": 0,
+         *             "negative": 0,
+         *             "neutral": 91,
+         *             "opted_out": 3,
+         *             "tapped": 0,
+         *             "failed": 25,
+         *             "rates": [
+         *               {
+         *                 "key": "delivery",
+         *                 "count": 975,
+         *                 "of": 1000,
+         *                 "value": 0.975
+         *               },
+         *               {
+         *                 "key": "read",
+         *                 "count": 652,
+         *                 "of": 975,
+         *                 "value": 0.6687
+         *               },
+         *               {
+         *                 "key": "reply",
+         *                 "count": 91,
+         *                 "of": 975,
+         *                 "value": 0.0933
+         *               }
+         *             ],
+         *             "failures": [
+         *               {
+         *                 "code": "131026",
+         *                 "class": "undeliverable",
+         *                 "count": 25
+         *               }
+         *             ],
+         *             "buttons": [],
+         *             "costs": [
+         *               {
+         *                 "currency": "USD",
+         *                 "amount": "10.50",
+         *                 "per_delivered": 0.0107,
+         *                 "per_read": 0.0164,
+         *                 "per_reply": 0.21
+         *               }
+         *             ],
+         *             "unpriced": 0,
+         *             "read_minutes": 14,
+         *             "reply_minutes": 32,
+         *             "reply_hours": [
+         *               {
+         *                 "hour": 0,
+         *                 "count": 91
+         *               }
+         *             ],
+         *             "untimed": 0
+         *           }
+         *         }
+         *       ],
+         *       "campaigns": [],
+         *       "chances": [
+         *         {
+         *           "metric": "read",
+         *           "verdict": "chance",
+         *           "p": 0.62,
+         *           "several": false
+         *         },
+         *         {
+         *           "metric": "reply",
+         *           "verdict": "likely",
+         *           "p": 0.0009,
+         *           "leader": "019a8c2e-4f1b-7a22-9c3d-5e7a10000022",
+         *           "several": false
+         *         }
+         *       ],
+         *       "differences": [
+         *         {
+         *           "kind": "weekday",
+         *           "values": [
+         *             [
+         *               "1"
+         *             ],
+         *             [
+         *               "4"
+         *             ]
+         *           ]
+         *         }
+         *       ],
+         *       "people": 1810,
+         *       "in_several": 190,
+         *       "shared_ids": [],
+         *       "left_out": 0
+         *     }
+         */
+        CampaignComparison: {
+            /** @enum {string} */
+            kind: 'campaigns' | 'labels';
+            window_hours: number;
+            timezone: string;
+            /** Format: date-time */
+            generated_at: string;
+            /** Format: date-time */
+            from: string | null;
+            /** Format: date-time */
+            to: string | null;
+            within: components['schemas']['CampaignLabelRef'][];
+            columns: components['schemas']['ComparisonColumn'][];
+            /** @description Every campaign behind the columns, once. */
+            campaigns: components['schemas']['ComparedCampaign'][];
+            chances: components['schemas']['ComparisonChance'][];
+            differences: components['schemas']['ComparisonDifference'][];
+            /**
+             * Format: int64
+             * @description How many people the compared campaigns sent a message to.
+             */
+            people: number;
+            /**
+             * Format: int64
+             * @description How many of them got one from more than one column.
+             */
+            in_several: number;
+            /** @description Campaigns that are in more than one column. */
+            shared_ids: string[];
+            /** @description Chosen campaigns that have not started or no longer exist. */
+            left_out: number;
+        };
+        /**
+         * @example {
+         *       "format": "pdf",
+         *       "label_ids": [
+         *         "019a8c2e-4f1b-7a21-9c3d-5e7a10000021",
+         *         "019a8c2e-4f1b-7a22-9c3d-5e7a10000022"
+         *       ],
+         *       "window_hours": 24
+         *     }
+         */
+        CampaignComparisonExportRequest: {
+            /** @enum {string} */
+            format: 'csv' | 'xlsx' | 'pdf';
+            campaign_ids?: string[];
+            label_ids?: string[];
+            within?: string[];
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            /**
+             * @default 0
+             * @enum {integer}
+             */
+            window_hours: 0 | 1 | 24 | 72;
+            /**
+             * @description Default the member's language.
+             * @enum {string}
+             */
+            locale?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
+            /** @description Default the member's time zone. */
+            timezone?: string;
+        };
+        CampaignComparisonExport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            format: 'csv' | 'xlsx' | 'pdf';
+            /** @enum {string} */
+            status: 'queued' | 'running' | 'done' | 'failed' | 'expired';
+            filename?: string | null;
+            /** Format: int64 */
+            size_bytes?: number | null;
+            error?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: date-time */
+            expires_at?: string | null;
+        };
+        CampaignLabelResponse: {
+            data: components['schemas']['CampaignLabel'];
+            meta: components['schemas']['Meta'];
+        };
+        CampaignLabelListResponse: {
+            data: components['schemas']['CampaignLabel'][];
+            meta: components['schemas']['Meta'];
+        };
+        AssignCampaignLabelsResponse: {
+            /**
+             * @example {
+             *       "changed": 12
+             *     }
+             */
+            data: {
+                /**
+                 * Format: int64
+                 * @example 12
+                 */
+                changed: number;
+            };
+            meta: components['schemas']['Meta'];
+        };
+        CampaignComparisonResponse: {
+            data: components['schemas']['CampaignComparison'];
+            meta: components['schemas']['Meta'];
+        };
+        CampaignComparisonExportResponse: {
+            data: components['schemas']['CampaignComparisonExport'];
+            meta: components['schemas']['Meta'];
+        };
+        CampaignComparisonExportListResponse: {
+            data: components['schemas']['CampaignComparisonExport'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -24214,6 +25004,8 @@ export interface components {
             reply_department_id?: string;
             /** @description How long replies go to reply_department_id (default 72). */
             reply_window_hours?: number;
+            /** @description Labels of the campaign (GET /campaign-labels). */
+            label_ids?: string[];
         };
         /**
          * @example {
@@ -24257,6 +25049,8 @@ export interface components {
             /** @description Replies follow the normal routing again. */
             clear_reply_department?: boolean;
             reply_window_hours?: number;
+            /** @description Replaces the campaign's labels. PUT /campaigns/{campaignId}/labels also works after the start. */
+            label_ids?: string[];
         };
         /**
          * @example {
@@ -34462,6 +35256,7 @@ export interface components {
         TagId: string;
         GroupId: string;
         SegmentId: string;
+        CampaignLabelId: string;
         CampaignId: string;
         AutomationId: string;
         RunId: string;
@@ -42561,12 +43356,193 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listCampaignLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Labels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignLabelListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createCampaignLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateCampaignLabelRequest'];
+            };
+        };
+        responses: {
+            /** @description Label */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignLabelResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    assignCampaignLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssignCampaignLabelsRequest'];
+            };
+        };
+        responses: {
+            /** @description How many labels were added or removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssignCampaignLabelsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteCampaignLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignLabelId: components['parameters']['CampaignLabelId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateCampaignLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignLabelId: components['parameters']['CampaignLabelId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateCampaignLabelRequest'];
+            };
+        };
+        responses: {
+            /** @description Label */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignLabelResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    mergeCampaignLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignLabelId: components['parameters']['CampaignLabelId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeCampaignLabelRequest'];
+            };
+        };
+        responses: {
+            /** @description The label that is left */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignLabelResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listCampaigns: {
         parameters: {
             query?: {
                 status?: components['schemas']['CampaignStatus'];
                 /** @description created (default): newest first. activity: campaigns that are sending or paused first, then by when they finished, else started, else were created. Keep it the same while paging. */
                 sort?: 'created' | 'activity';
+                /** @description Only campaigns with these labels (comma-separated; see label_match). */
+                label_ids?: string[];
+                /** @description any (default): with at least one of label_ids. all: with every one of them. none: only campaigns without any label (label_ids is ignored). */
+                label_match?: 'any' | 'all' | 'none';
+                /** @description Only campaigns whose name, template name or label contains this text, whatever its case and accents. */
+                q?: string;
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -42623,6 +43599,127 @@ export interface operations {
             409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    compareCampaigns: {
+        parameters: {
+            query?: {
+                /** @description The campaigns to compare side by side (comma-separated). Give either these or label_ids. */
+                campaign_ids?: string[];
+                /** @description The labels to compare; each one is the group of the campaigns that carry it. */
+                label_ids?: string[];
+                /** @description With label_ids - only campaigns that also carry every one of these labels. */
+                within?: string[];
+                /** @description With label_ids - campaigns started at or after this moment. */
+                from?: string;
+                /** @description With label_ids - campaigns started before this moment. */
+                to?: string;
+                /** @description Counts only what happened within this many hours of each campaign's start, so that an old and a new campaign had the same time: 1, 24, 72, or 0 (default) for everything until now. */
+                window_hours?: 0 | 1 | 24 | 72;
+                /** @description IANA time zone for the weekday and hour of the starts (default UTC). */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comparison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignComparisonResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listCampaignComparisonExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Files, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignComparisonExportListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createCampaignComparisonExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CampaignComparisonExportRequest'];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignComparisonExportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    downloadCampaignComparisonExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/octet-stream': string;
+                };
+            };
             default: components['responses']['Error'];
         };
     };
@@ -42909,6 +44006,38 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setCampaignLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetCampaignLabelsRequest'];
+            };
+        };
+        responses: {
+            /** @description The campaign with its labels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

@@ -202,5 +202,12 @@ const errors: Messages['errors'] = {
             'Dieses Telefon kann derzeit keine Passkeys speichern. Aktivieren Sie die Bildschirmsperre und einen Passwortmanager und versuchen Sie es erneut.',
         failed: 'Der Passkey konnte nicht verwendet werden. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an.',
     },
+    LABEL_LIMIT: 'Ein Arbeitsbereich hat höchstens 500 Kampagnenlabels.',
+    LABEL_EXISTS: 'Ein anderes Label trägt bereits diesen Namen.',
+    COMPARE_TOO_SLOW:
+        'Dieser Vergleich dauert zu lange. Versuchen Sie es gleich noch einmal oder wählen Sie weniger Kampagnen oder einen kürzeren Zeitraum.',
+    COMPARE_TOO_LARGE:
+        'Mehr als 500 Kampagnen tragen diese Labels. Wählen Sie einen kürzeren Zeitraum.',
+    COMPARE_EMPTY: 'Keine der gewählten Kampagnen hat begonnen.',
 };
 export default errors;

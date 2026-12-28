@@ -5,6 +5,7 @@ import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import { getT } from '@/i18n/server';
 import type { ActionResult, Campaign, Schemas, Segment } from '@/lib/types';
+import { listParams, type ListFilter } from './list-filter';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const STATUSES = new Set([
@@ -28,18 +29,16 @@ export type CampaignInput = Schemas['CreateCampaignRequest'];
 
 /** More campaigns for the list ("Load more"). */
 export async function loadCampaignsAction(
-    status: string,
+    filter: ListFilter,
     cursor: string,
 ): Promise<ActionResult<{ items: Campaign[]; next?: string }>> {
     check(cursor);
-    const q = new URLSearchParams({
-        limit: '25',
-        sort: 'activity',
-        cursor,
-    });
-    if (STATUSES.has(status)) q.set('status', status);
+    filter.labels.forEach(check);
+    const status = STATUSES.has(filter.status) ? filter.status : '';
     return runAction(async () => {
-        const r = await api<Campaign[]>(`/campaigns?${q}`);
+        const r = await api<Campaign[]>(
+            `/campaigns?${listParams({ ...filter, status }, cursor)}`,
+        );
         return { items: r.data, next: r.nextCursor };
     });
 }

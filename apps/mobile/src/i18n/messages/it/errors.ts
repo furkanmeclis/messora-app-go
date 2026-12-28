@@ -189,5 +189,13 @@ const errors: Messages['errors'] = {
             'Al momento questo telefono non può salvare passkey. Attivi il blocco schermo e un gestore di password, poi riprovi.',
         failed: 'Non è stato possibile usare la passkey. Riprovi o acceda con la password.',
     },
+    LABEL_LIMIT:
+        'Uno spazio di lavoro ha al massimo 500 etichette per le campagne.',
+    LABEL_EXISTS: 'Un’altra etichetta ha già questo nome.',
+    COMPARE_TOO_SLOW:
+        'Questo confronto richiede troppo tempo. Riprova tra un momento oppure scegli meno campagne o un periodo più breve.',
+    COMPARE_TOO_LARGE:
+        'Più di 500 campagne hanno queste etichette. Scelga un periodo più breve.',
+    COMPARE_EMPTY: 'Nessuna delle campagne scelte è ancora iniziata.',
 };
 export default errors;

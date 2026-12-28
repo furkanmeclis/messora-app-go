@@ -159,6 +159,7 @@ Hangi yöntemle bağlanmış olursanız olun Meta mesaj ücretlerini doğrudan s
 
 ## İlgili rehberler
 
+- [Kampanyaları etiketleme ve karşılaştırma](/help/compare-campaigns)
 - [Mesaj şablonları](/help/message-templates)
 - [Telefon numaraları ve görünen ad](/help/phone-numbers-and-display-name)
 - [Otomasyonlar](/help/automations)

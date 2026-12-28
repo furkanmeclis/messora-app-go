@@ -363,6 +363,9 @@ func (s *Service) BulkRecipients(ctx context.Context, id uuid.UUID, f RecipientF
 			if _, err := q.SetCampaignReactionMap(ctx, db.SetCampaignReactionMapParams{ID: fc.ID, ReactionMap: c.ReactionMap}); err != nil {
 				return err
 			}
+			if err := q.CopyCampaignLabels(ctx, db.CopyCampaignLabelsParams{ToID: fc.ID, FromID: id}); err != nil {
+				return err
+			}
 			out.Campaign, out.Affected = &fc, int64(len(ids))
 			if err := audit.Record(ctx, q, audit.Entry{Action: "campaign.create", EntityType: "campaign", EntityID: &fc.ID,
 				Changes: map[string]any{"follow_up_of": id, "contacts": len(ids)}}); err != nil {

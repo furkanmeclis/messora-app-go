@@ -569,6 +569,7 @@ type campaignEngine interface {
 	StartDue(ctx context.Context) (int, error)
 	ReconcileCounters(ctx context.Context) (int, error)
 	RunExport(ctx context.Context, exportID uuid.UUID) error
+	RunComparisonExport(ctx context.Context, id uuid.UUID) error
 	Reap(ctx context.Context, send func(context.Context, uuid.UUID) error) (int, error)
 }
 
@@ -630,6 +631,15 @@ func registerCampaigns(mux *asynq.ServeMux, c campaignEngine, m *messaging.Servi
 			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
 		}
 		return c.RunExport(ctx, e.ExportID)
+	})
+	mux.HandleFunc(campaigns.TypeComparisonExport, func(ctx context.Context, t *asynq.Task) error {
+		var e struct {
+			ExportID uuid.UUID `json:"export_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &e); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return c.RunComparisonExport(ctx, e.ExportID)
 	})
 	mux.HandleFunc(campaigns.TypeReaper, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := c.Reap(ctx, m.Send)

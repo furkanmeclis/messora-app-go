@@ -17,6 +17,12 @@ All notable changes to this project are documented here. The format follows
   tag the contact. The AI can be asked in unclear cases (off by default, with a
   monthly limit). Also in the API, webhooks (`message.auto_reply`), the MCP
   server and the mobile app.
+- **Campaign labels and comparison** (docs/CAMPAIGN_ANALYTICS.md "Labels",
+  "Comparison"): label campaigns in any status, filter by labels, and put
+  campaigns or labels side by side over the same time after their start. The
+  page says what else differs and whether a difference may be chance. The
+  comparison and a single campaign's analysis can be exported as PDF, Excel
+  and CSV. In the panel, the app, the API, webhooks and MCP.
 - **Mark conversations as read in bulk** (docs/INBOX.md): choose several in the
   inbox, or all that match the current filters after seeing how many they are.
   One request (`POST /conversations/read`), the member's own access, live for

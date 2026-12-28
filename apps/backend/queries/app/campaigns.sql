@@ -15,6 +15,13 @@ SELECT * FROM campaigns WHERE id = @id FOR NO KEY UPDATE;
 SELECT * FROM campaigns
 WHERE (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
   AND (sqlc.narg(before_id)::uuid IS NULL OR id < sqlc.narg(before_id)::uuid)
+  AND (coalesce(cardinality(@label_ids::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = campaigns.id AND k.label_id = ANY(@label_ids::uuid[]))
+       >= CASE WHEN @all_labels::boolean THEN cardinality(@label_ids::uuid[]) ELSE 1 END)
+  AND (NOT @unlabelled::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = campaigns.id))
+  AND (sqlc.narg(query)::text IS NULL OR fold_text(campaigns.name) LIKE sqlc.narg(query)::text OR fold_text(campaigns.template_name) LIKE sqlc.narg(query)::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = campaigns.id AND fold_text(l.name || ' ' || l.group_name) LIKE sqlc.narg(query)::text))
 ORDER BY id DESC LIMIT @lim;
 
 -- name: ListCampaignsByActivity :many
@@ -28,6 +35,13 @@ WHERE (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
           < (SELECT CASE WHEN b.status IN ('preparing', 'running') OR b.status LIKE 'paused%' THEN 1 ELSE 0 END,
                     coalesce(b.finished_at, b.started_at, b.created_at), b.id
              FROM campaigns b WHERE b.id = sqlc.narg(before_id)::uuid))
+  AND (coalesce(cardinality(@label_ids::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = c.id AND k.label_id = ANY(@label_ids::uuid[]))
+       >= CASE WHEN @all_labels::boolean THEN cardinality(@label_ids::uuid[]) ELSE 1 END)
+  AND (NOT @unlabelled::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = c.id))
+  AND (sqlc.narg(query)::text IS NULL OR fold_text(c.name) LIKE sqlc.narg(query)::text OR fold_text(c.template_name) LIKE sqlc.narg(query)::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = c.id AND fold_text(l.name || ' ' || l.group_name) LIKE sqlc.narg(query)::text))
 ORDER BY CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END DESC,
     coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT @lim;
 

@@ -114,7 +114,7 @@ var indexSettings = map[Kind]struct {
 		filterable: []string{"assignee", "status", "contact_id", "department", "readers"}, sortable: []string{"at"}, noTypos: []string{"phones", "username"}},
 	KindMessages: {searchable: []string{"body", "contact_name", "folded"},
 		filterable: []string{"assignee", "conversation_id", "contact_id", "at", "department", "readers"}, sortable: []string{"at"}},
-	KindCampaigns:   {searchable: []string{"name", "template_name", "folded"}, filterable: []string{"status"}, sortable: []string{"updated_at"}},
+	KindCampaigns:   {searchable: []string{"name", "template_name", "labels", "folded"}, filterable: []string{"status"}, sortable: []string{"updated_at"}},
 	KindTemplates:   {searchable: []string{"name", "body", "folded"}, filterable: []string{"status"}},
 	KindAutomations: {searchable: []string{"name", "description", "folded"}},
 	KindOffers:      {searchable: []string{"title", "product", "coupon_code", "description", "folded"}, filterable: []string{"status"}},

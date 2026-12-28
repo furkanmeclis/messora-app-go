@@ -175,6 +175,7 @@ const routes: [string, () => string][] = [
     ['/contacts/import/[id]', () => `/contacts/import/${ids.import}`],
     ['/campaigns', () => '/campaigns'],
     ['/campaigns/new', () => '/campaigns/new'],
+    ['/campaigns/compare', () => '/campaigns/compare'],
     ['/campaigns/[id]', () => `/campaigns/${ids.campaign}`],
     ['/campaigns/[id]/edit', () => `/campaigns/${ids.campaign}/edit`],
     ['/templates', () => '/templates'],

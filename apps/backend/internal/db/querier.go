@@ -108,6 +108,8 @@ type Querier interface {
 	AssignUnowned(ctx context.Context, arg AssignUnownedParams) (Conversation, error)
 	// The member's assistant turns since @since (rate and the usage card).
 	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
+	// Names of the segments, groups and tags campaigns were sent to.
+	AudienceNames(ctx context.Context, ids []uuid.UUID) ([]AudienceNamesRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
 	// @before are closed.
 	AutoCloseSupportTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
@@ -148,6 +150,12 @@ type Querier interface {
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
 	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
 	BusinessNames(ctx context.Context) ([]string, error)
+	// Results that are still true: the campaign's counters are what they were.
+	// The numbers themselves are compared, not the time of the last change: a
+	// transaction that began earlier may commit later, and a check of the
+	// counters renews the time without changing a number. A tapped button after a first reply does not touch the counters,
+	// so while replies can still come the results are at most an hour old.
+	CachedCampaignResults(ctx context.Context, arg CachedCampaignResultsParams) ([]CachedCampaignResultsRow, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"):
 	// requests and AI credits (millicredits), never the model, tokens or cost.
@@ -213,6 +221,7 @@ type Querier interface {
 	// The campaign's template on its sender's account (category, status,
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)
+	CampaignsByIDs(ctx context.Context, ids []uuid.UUID) ([]Campaign, error)
 	// Active campaigns and those finished within the attribution horizon
 	// (replies and opt-outs still arrive).
 	CampaignsToReconcile(ctx context.Context, horizonDays int32) ([]uuid.UUID, error)
@@ -239,6 +248,7 @@ type Querier interface {
 	// Returns the campaign when its progress may be published now; otherwise
 	// marks it dirty for the reaper and returns no row.
 	ClaimCampaignProgress(ctx context.Context, id uuid.UUID) (ClaimCampaignProgressRow, error)
+	ClaimComparisonExport(ctx context.Context, id uuid.UUID) (CampaignComparisonExport, error)
 	// The key is kept from the start, so that the file of a run that stops
 	// half-way is found and removed.
 	ClaimContactExport(ctx context.Context, arg ClaimContactExportParams) (ContactExport, error)
@@ -345,6 +355,12 @@ type Querier interface {
 	// Companies that sent or received a message in the period (from @since) and
 	// in the one before it.
 	CompaniesWithMessages(ctx context.Context, arg CompaniesWithMessagesParams) (CompaniesWithMessagesRow, error)
+	ComparedNumbers(ctx context.Context, ids []uuid.UUID) ([]ComparedNumbersRow, error)
+	// How many people the columns wrote to, and how many of them got a message
+	// from more than one. col is the campaign's column (0, 1 …).
+	ComparedPeople(ctx context.Context, arg ComparedPeopleParams) (ComparedPeopleRow, error)
+	// The campaigns' templates as they are now.
+	ComparedTemplates(ctx context.Context, campaignIds []uuid.UUID) ([]ComparedTemplatesRow, error)
 	// The record keeps the former account ID only.
 	CompleteAccountDeletion(ctx context.Context, id uuid.UUID) (AccountDeletion, error)
 	CompleteDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
@@ -425,6 +441,7 @@ type Querier interface {
 	// app: Messora's app id, no app secret, the business token.
 	ConvertAccountToTechProvider(ctx context.Context, arg ConvertAccountToTechProviderParams) (WhatsappAccount, error)
 	ConvertFeedbackItem(ctx context.Context, arg ConvertFeedbackItemParams) (FeedbackItem, error)
+	CopyCampaignLabels(ctx context.Context, arg CopyCampaignLabelsParams) error
 	// What an earlier onboarding of the same number requested already: Meta
 	// takes each request once per number. What another app requested is asked
 	// again: the number may have been taken out of the app and added since. So
@@ -446,6 +463,7 @@ type Querier interface {
 	// in the calendar month: the volume that selects a rate tier.
 	CountBillableInMonth(ctx context.Context, arg CountBillableInMonthParams) (int64, error)
 	CountBillingEvents(ctx context.Context, kind string) (int64, error)
+	CountCampaignLabels(ctx context.Context) (int64, error)
 	CountCampaignTestsSince(ctx context.Context, arg CountCampaignTestsSinceParams) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
@@ -629,6 +647,7 @@ type Querier interface {
 	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteCampaignLabel(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCoexistenceEvent(ctx context.Context, id uuid.UUID) error
 	DeleteContact(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContactFieldSource(ctx context.Context, arg DeleteContactFieldSourceParams) error
@@ -840,6 +859,7 @@ type Querier interface {
 	// First step of erasing contacts: their orders are emptied (by their
 	// numbers and by the store customers linked to them).
 	EraseStoreOrdersOfContacts(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error)
+	ExistingCampaigns(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	// Phones that have a contact; counted_only: one that counts towards the
 	// plan's contacts already.
 	ExistingContactPhones(ctx context.Context, arg ExistingContactPhonesParams) ([]string, error)
@@ -852,6 +872,7 @@ type Querier interface {
 	// Frees the address of an expired, unaccepted invitation so it can be re-invited.
 	ExpireStaleInvitation(ctx context.Context, email string) error
 	ExpiredCampaignExports(ctx context.Context) ([]ExpiredCampaignExportsRow, error)
+	ExpiredComparisonExports(ctx context.Context) ([]ExpiredComparisonExportsRow, error)
 	// Imports past the retention period (finished, or uploaded and never
 	// started), oldest first; their files and the rows are removed
 	// (contacts.ExpireImports). Running and queued imports are left alone.
@@ -882,6 +903,7 @@ type Querier interface {
 	// four times as long each time, at most a day, or after retry_seconds. What
 	// a try imported is recognised.
 	FailCoexistenceEvent(ctx context.Context, arg FailCoexistenceEventParams) error
+	FailComparisonExport(ctx context.Context, arg FailComparisonExportParams) error
 	FailContactExport(ctx context.Context, id uuid.UUID) (int64, error)
 	FailDataRequest(ctx context.Context, arg FailDataRequestParams) (DataRequest, error)
 	// API and partner messages do not wait: their sender is told now.
@@ -897,12 +919,15 @@ type Querier interface {
 	FailRefusedMessage(ctx context.Context, arg FailRefusedMessageParams) (Message, error)
 	// The request failed; closed: Meta takes no more of them.
 	FailSMBSync(ctx context.Context, arg FailSMBSyncParams) (MetaOnboarding, error)
+	FailStaleComparisonExports(ctx context.Context, error *string) error
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing.
 	FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error)
 	// The media webhook of an imported message: what its placeholder stood for.
 	FillHistoryMedia(ctx context.Context, arg FillHistoryMediaParams) (Message, error)
 	FindApprovedTemplate(ctx context.Context, arg FindApprovedTemplateParams) (MessageTemplate, error)
+	// A label by its name, whatever the case and accents.
+	FindCampaignLabel(ctx context.Context, name string) (CampaignLabel, error)
 	// ── Notifications ──────────────────────────────────────────────────────────
 	// The recipient's unread notification of the same kind and object updated
 	// within the window, locked: a repeated event folds into it.
@@ -932,6 +957,7 @@ type Querier interface {
 	FindTemplateTagByName(ctx context.Context, name string) (TemplateTag, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
+	FinishComparisonExport(ctx context.Context, arg FinishComparisonExportParams) error
 	// Only while the contact still exists.
 	FinishContactExport(ctx context.Context, arg FinishContactExportParams) (int64, error)
 	FinishContactImport(ctx context.Context, arg FinishContactImportParams) error
@@ -1009,11 +1035,13 @@ type Querier interface {
 	GetCampaignCounters(ctx context.Context, campaignID uuid.UUID) (GetCampaignCountersRow, error)
 	GetCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
 	GetCampaignForecast(ctx context.Context, campaignID uuid.UUID) (CampaignForecast, error)
+	GetCampaignLabel(ctx context.Context, id uuid.UUID) (GetCampaignLabelRow, error)
 	// Any company's payment by its order number (platform: the callback).
 	GetCardPaymentByOid(ctx context.Context, merchantOid string) (CardPayment, error)
 	GetCardPaymentForUpdate(ctx context.Context, id uuid.UUID) (CardPayment, error)
 	GetClassifier(ctx context.Context) (DepartmentClassifier, error)
 	GetCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (bool, error)
+	GetComparisonExport(ctx context.Context, id uuid.UUID) (CampaignComparisonExport, error)
 	GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	GetContactByPhone(ctx context.Context, phoneE164 string) (Contact, error)
 	GetContactExport(ctx context.Context, id uuid.UUID) (GetContactExportRow, error)
@@ -1339,6 +1367,8 @@ type Querier interface {
 	InsertCampaignEvent(ctx context.Context, arg InsertCampaignEventParams) error
 	InsertCampaignExport(ctx context.Context, arg InsertCampaignExportParams) (CampaignExport, error)
 	InsertCampaignForecast(ctx context.Context, arg InsertCampaignForecastParams) (int64, error)
+	// No row when the name is taken.
+	InsertCampaignLabel(ctx context.Context, arg InsertCampaignLabelParams) (CampaignLabel, error)
 	InsertCampaignMessage(ctx context.Context, arg InsertCampaignMessageParams) (Message, error)
 	InsertCampaignPause(ctx context.Context, arg InsertCampaignPauseParams) (CampaignPause, error)
 	// Test messages of campaigns (campaigns/tests.go).
@@ -1359,6 +1389,7 @@ type Querier interface {
 	// The same value delivered again is one row. last_error and retry_at are
 	// set for one that was tried already.
 	InsertCoexistenceEvent(ctx context.Context, arg InsertCoexistenceEventParams) error
+	InsertComparisonExport(ctx context.Context, arg InsertComparisonExportParams) (CampaignComparisonExport, error)
 	InsertConsentEvent(ctx context.Context, arg InsertConsentEventParams) (ConsentEvent, error)
 	// Contact listing with filters and segments is built in Go (contacts/list.go)
 	// because segment conditions are dynamic; everything else lives here.
@@ -1601,6 +1632,8 @@ type Querier interface {
 	IsIysExempt(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	IsRecognizedDevice(ctx context.Context, arg IsRecognizedDeviceParams) (bool, error)
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
+	// Takes every label off a campaign but these.
+	KeepCampaignLabels(ctx context.Context, arg KeepCampaignLabelsParams) (int64, error)
 	// Takes away every tag but these.
 	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
 	// Before contacts are erased, and their decisions with them: the campaigns'
@@ -1626,6 +1659,10 @@ type Querier interface {
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
+	// The started campaigns with one of the labels and all of the labels in
+	// within, newest first.
+	LabelledCampaigns(ctx context.Context, arg LabelledCampaignsParams) ([]LabelledCampaignsRow, error)
+	LabelsOfCampaigns(ctx context.Context, campaignIds []uuid.UUID) ([]LabelsOfCampaignsRow, error)
 	// Files past their end, those of deleted contacts and of failed runs
 	// (platform role).
 	LapsedContactExports(ctx context.Context, now time.Time) ([]ContactExport, error)
@@ -1689,6 +1726,7 @@ type Querier interface {
 	LedDepartmentIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	// The members of the departments @user_id leads.
 	LedDepartmentMemberIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
+	LinkCampaignLabels(ctx context.Context, arg LinkCampaignLabelsParams) (int64, error)
 	// Links @uploaded_by's unlinked uploads to a ticket (and a message) or a
 	// feedback item.
 	LinkSupportAttachments(ctx context.Context, arg LinkSupportAttachmentsParams) ([]SupportAttachment, error)
@@ -1759,6 +1797,7 @@ type Querier interface {
 	ListCampaignCounters(ctx context.Context, campaignIds []uuid.UUID) ([]ListCampaignCountersRow, error)
 	ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignEventsRow, error)
 	ListCampaignExports(ctx context.Context, campaignID uuid.UUID) ([]CampaignExport, error)
+	ListCampaignLabels(ctx context.Context) ([]ListCampaignLabelsRow, error)
 	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignPausesRow, error)
 	// A campaign's tests, or a sender's own without a campaign; newest first.
 	ListCampaignTests(ctx context.Context, arg ListCampaignTestsParams) ([]ListCampaignTestsRow, error)
@@ -1781,6 +1820,7 @@ type Querier interface {
 	ListCardRefunds(ctx context.Context, cardPaymentID uuid.UUID) ([]CardRefund, error)
 	ListClassifierCalls(ctx context.Context, arg ListClassifierCallsParams) ([]DepartmentClassifierCall, error)
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
+	ListComparisonExports(ctx context.Context, requestedBy *uuid.UUID) ([]CampaignComparisonExport, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
 	ListContactAttributeKeys(ctx context.Context) ([]string, error)
 	// The departments a contact's conversations went to, newest first.
@@ -2245,6 +2285,7 @@ type Querier interface {
 	// NO KEY: whoever writes a row that refers to the campaign (a message) does
 	// not wait for it.
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
+	LockCampaignLabels(ctx context.Context, ids []uuid.UUID) ([]CampaignLabel, error)
 	// One test of a sender at a time, so the hourly limit holds.
 	LockCampaignTests(ctx context.Context, sentBy uuid.UUID) error
 	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
@@ -2427,6 +2468,8 @@ type Querier interface {
 	// The start dates of the imported rate cards and when each was imported
 	// (the price check compares them with the cards Meta publishes).
 	MetaRateDates(ctx context.Context) ([]MetaRateDatesRow, error)
+	MostLabelsOnACampaign(ctx context.Context, campaignIds []uuid.UUID) (int64, error)
+	MoveCampaignLabelLinks(ctx context.Context, arg MoveCampaignLabelLinksParams) (int64, error)
 	// Also sent campaigns: their audience still names the tag it was.
 	MoveCampaignTagAudiences(ctx context.Context, arg MoveCampaignTagAudiencesParams) error
 	MoveContactTags(ctx context.Context, arg MoveContactTagsParams) (int64, error)
@@ -2785,6 +2828,12 @@ type Querier interface {
 	RecountActivity(ctx context.Context, arg RecountActivityParams) (int64, error)
 	ReferralRewardCounts(ctx context.Context, since time.Time) ([]ReferralRewardCountsRow, error)
 	ReferralStatusCounts(ctx context.Context, since time.Time) ([]ReferralStatusCountsRow, error)
+	// Sums the recipients of the campaigns within window_hours of each start (0:
+	// until now) in one pass and keeps the result. Recipients and counters are
+	// read in one snapshot, so source_key says exactly what was counted.
+	// Delays are counted by the minute up to six hours and by the hour after
+	// (minute 360 + n: n hours past the sixth).
+	RefreshCampaignResults(ctx context.Context, arg RefreshCampaignResultsParams) ([]RefreshCampaignResultsRow, error)
 	// The WhatsApp profile name of a contact found by its BSUID (the phone
 	// path does this in UpsertInboundContact).
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
@@ -3387,6 +3436,7 @@ type Querier interface {
 	UndoRecipientReplied(ctx context.Context, arg UndoRecipientRepliedParams) (int64, error)
 	// Campaigns whose counters have changes that are not in their row yet.
 	UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error)
+	UnlinkCampaignLabels(ctx context.Context, arg UnlinkCampaignLabelsParams) (int64, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UnverifyDomain(ctx context.Context, id uuid.UUID) error
@@ -3396,6 +3446,7 @@ type Querier interface {
 	// base_*: only when nobody saved a newer flow, name or description meanwhile.
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
+	UpdateCampaignLabel(ctx context.Context, arg UpdateCampaignLabelParams) (CampaignLabel, error)
 	// What may change while a campaign is in progress (and when resuming).
 	UpdateCampaignSettings(ctx context.Context, arg UpdateCampaignSettingsParams) (Campaign, error)
 	UpdateCoalescedNotification(ctx context.Context, arg UpdateCoalescedNotificationParams) (Notification, error)

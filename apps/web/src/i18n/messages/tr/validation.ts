@@ -13,6 +13,10 @@ export const validationMessages: Record<string, string> = {
         'Bu numara kişilerinizden birine ait: bunun yerine o kişiyi seçin.',
     'Enter a phone number for the sample contact.':
         'Örnek kişi için bir telefon numarası girin.',
+    'A campaign has at most 20 labels.':
+        'Bir kampanyada en çok 20 etiket olabilir.',
+    'Unknown label.': 'Bu etiket artık yok.',
+    'Choose 1 to 500 campaigns.': '1 ile 500 arasında kampanya seçin.',
     'Choose a contact or sample data, not both.':
         'Bir kişi ya da örnek veri seçin; ikisi birden olmaz.',
     'Name a campaign, or a template and its language.':

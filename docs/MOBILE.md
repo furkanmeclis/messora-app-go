@@ -700,6 +700,20 @@ against servers without any of this: every part below stays away then.
   messages with their own text, as in the panel. Servers that do not send
   `unsupported_kind` give the text for unknown kinds.
 
+### Campaign labels and comparison
+
+`features/campaigns/labels*.ts*` and `compare*.ts*`; the numbers and rules are in
+[CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md#labels).
+
+- **Labels** in the list (a chip filters), on a campaign's page, in the wizard's
+  first step and for several selected campaigns. "Manage labels" is in the filter.
+- **Comparison** (`/campaigns/compare`, the panel's address, also from a link).
+  A phone shows one figure at a time for all sides; from the split layout on it is
+  a table. The curve is adjustable for screen readers.
+- **Files**: the server makes them, the app hands them to the system's share sheet.
+- **Older servers** answer 404 on `/campaign-labels`: labels, selecting and
+  comparing stay away, and the list's search narrows on the phone as before.
+
 Test on real phones before the release: adding a passkey and signing in with it
 (iCloud Keychain; Google Password Manager), a passkey made in the panel used in
 the app, the code offered above the keyboard, and VoiceOver and TalkBack on the
