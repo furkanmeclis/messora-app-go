@@ -17,6 +17,12 @@ All notable changes to this project are documented here. The format follows
   Video and audio load when they are scrolled into view and played, library
   videos can be sought, and what a conversation still loads stops when it is
   left. The API's file routes take `preview`.
+- **A campaign's activity in intervals you choose** (docs/CAMPAIGN_ANALYTICS.md
+  "Activity over time"): 1, 5, 10 or 30 minutes, hourly, daily or automatic, for
+  the first hour, the first 24 hours, everything or a period of your own, per
+  interval or cumulative, with failed messages and a table, in the panel and the
+  app. Past campaigns have it too. The API's campaign analytics take `interval`,
+  `range`, `from` and `to`; `hourly` is unchanged.
 - **Template management** (docs/WHATSAPP.md "Keeping templates current"): edit a
   submitted template within Meta's limits, the company's own template tags, a
   page and a side panel per template with its timeline, what uses it and its
@@ -319,6 +325,8 @@ All notable changes to this project are documented here. The format follows
   (docs/ARCHITECTURE.md §12): on a slow device a support reply that came
   while the ticket list opened showed in the menu but not in the list until the
   next change or a reload.
+- **The analysis center follows a campaign while it sends**: with a new counter
+  every two seconds it was never read again until the campaign paused.
 - **A large campaign no longer delays replies and customers' messages**
   (docs/ARCHITECTURE.md section 10): replies of agents, the API and automations
   and incoming messages now have worker slots of their own

@@ -131,6 +131,7 @@ Koruma bir kampanyayı duraklattığında kampanyanın sayfası hangi kuralın t
 Kampanyanın sayfasındaki **Analiz merkezi**, Meta'nın bildirdikleriyle Messora'nın hesapladıklarını yan yana gösterir. Sekmeler: **Genel**, **Maliyet**, **Spam ve kalite**, **Kırılımlar**, **Tahmin vs gerçek** ve **Raporlar**.
 
 - **Genel** sekmesi, mesajların gönderimden yanıta kadar hangi adımda azaldığını gösterir.
+- Aynı sekmedeki zaman grafiği gönderilen, teslim edilen, okunan, yanıtlanan ve başarısız mesajları gösterir. Dönemi (**İlk saat**, **İlk 24 saat**, **Hepsi**, **Özel**) ve aralığı (1 dakikadan 1 güne kadar ya da **Otomatik**) siz seçersiniz; **Birikimli** görünüm toplamın nasıl büyüdüğünü gösterir. Bir ölçüyü adına tıklayarak gizleyebilir, aynı sayıları **Tablo olarak göster** ile okuyabilirsiniz. Saatler çalışma alanınızın saat dilimindedir. Mobil uygulamada grafik **Analitik** ekranındadır.
 - Her rakamın kaynağı belirtilir: **Meta** (teslim durumları, hatalar, fiyat kategorisi) ya da **Sistem hesaplaması** (hedef kitle, yanıtlar, olumlu/olumsuz dönüşler, çıkışlar, tahminler).
 - Bir yanıt ya da abonelikten çıkma, kişiye en son ulaşan kampanyaya, atama penceresi içinde yazılır (varsayılan 7 gün).
 - Alıcılar tablosunu duruma, etikete ya da gruba göre süzebilir, seçtiğiniz alıcıları etiketleyebilir ya da onlarla bir takip kampanyası taslağı açabilirsiniz.
