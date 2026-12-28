@@ -19,6 +19,7 @@ import {
     Clock,
     ExternalLink,
     FileText,
+    FlaskConical,
     HelpCircle,
     Image as ImageIcon,
     Inbox as InboxIcon,
@@ -43,6 +44,7 @@ import {
 import { deliveryError } from '@/i18n/meta-terms';
 import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
+import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -154,6 +156,12 @@ import {
 } from './inbox-ai';
 import { AISources } from './ai-sources';
 import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { isNotice, unsupportedText } from '@/lib/unsupported';
+import {
     addNoteAction,
     markReadAction,
     moreConversationsAction,
@@ -161,6 +169,7 @@ import {
     reactAction,
     replyAction,
     typingAction,
+    type Reply,
 } from './actions';
 
 /** The translated name of a WhatsApp message type, or the type itself. */
@@ -171,8 +180,12 @@ function kindLabel(t: Translate, type: string): string {
 }
 
 /** A message's one-line preview; old template rows carried only a name. */
-function previewText(t: Translate, type: string, body: string): string {
+function previewText(
+    t: Translate,
+    { type, body, unsupported_kind }: NonNullable<Conversation['last_message']>,
+): string {
     if (type === 'revoked') return t('inbox.status.revoked');
+    if (type === 'unsupported') return unsupportedText(t, unsupported_kind);
     const name = type === 'template' ? legacyTemplateName(body) : undefined;
     if (name) return t('inbox.template.listLabel', { name });
     if (body) return body;
@@ -486,11 +499,7 @@ export function ConversationList({
                                                         'outbound'
                                                             ? `${senderName(t, senderOf(last, me))}: `
                                                             : '') +
-                                                        previewText(
-                                                            t,
-                                                            last.type,
-                                                            last.body,
-                                                        )
+                                                        previewText(t, last)
                                                       : '—'}
                                             </span>
                                         </span>
@@ -779,6 +788,69 @@ function ReactionLine({ m, contact }: { m: InboxMessage; contact: string }) {
                     ? t('inbox.reactions.earlier', { name, emoji })
                     : t('inbox.reactions.earlierRemoved', { name })}
             </p>
+        </li>
+    );
+}
+
+/**
+ * Something the customer did to a message (deleted it, edited it …): a line
+ * between the messages, not one of them. Which message it was is not known.
+ */
+function NoticeLine({ m }: { m: InboxMessage }) {
+    const t = useT();
+    const prefs = useDisplayPrefs();
+    const formatDateTime = useFormatDateTime();
+    const [open, setOpen] = useState(false);
+    const text = (
+        <>
+            {unsupportedText(t, m.unsupported_kind)}
+            <span aria-hidden> · </span>
+            <time
+                dateTime={m.occurred_at}
+                title={
+                    m.unsupported_kind === 'revoke'
+                        ? undefined
+                        : formatDateTime(m.occurred_at)
+                }
+            >
+                {formatTime(m.occurred_at, prefs)}
+            </time>
+        </>
+    );
+    const look =
+        'rounded-md bg-white/80 px-2 py-0.5 text-center text-xs text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]';
+    return (
+        <li
+            className="flex justify-center"
+            data-testid="message-notice"
+            data-kind={m.unsupported_kind}
+        >
+            {m.unsupported_kind === 'revoke' ? (
+                <Tooltip open={open} onOpenChange={setOpen}>
+                    <TooltipTrigger asChild>
+                        {/* A tap opens it too; the tooltip alone closes on one. */}
+                        <button
+                            type="button"
+                            className={cn(
+                                look,
+                                'cursor-help outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            )}
+                            onPointerDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                setOpen(true);
+                            }}
+                        >
+                            {text}
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        {t('inbox.unsupported.revokeHint')}
+                    </TooltipContent>
+                </Tooltip>
+            ) : (
+                <p className={look}>{text}</p>
+            )}
         </li>
     );
 }
@@ -1178,6 +1250,21 @@ function Bubble({
             </p>
         )
     );
+    // Marked on my own too: the text alone reads like the campaign itself.
+    const top = m.campaign_test ? (
+        <>
+            {by}
+            <p
+                className="flex items-center gap-1 text-[11px] font-medium opacity-80"
+                data-testid="campaign-test"
+            >
+                <FlaskConical className="size-3" />
+                {t('inbox.thread.campaignTest')}
+            </p>
+        </>
+    ) : (
+        by
+    );
     // Deleted on WhatsApp: only that is said, whatever is still stored.
     const deleted = !!m.revoked_at;
     const failure = deliveryError(t, m.error_code, m.error_title);
@@ -1218,6 +1305,7 @@ function Bubble({
     );
     const template = m.type === 'template' ? m.template : null;
     if (m.type === 'reaction') return <ReactionLine m={m} contact={contact} />;
+    if (isNotice(m)) return <NoticeLine m={m} />;
     return (
         <li
             className={cn(
@@ -1269,12 +1357,12 @@ function Bubble({
                             <TemplateBubble
                                 conversationId={conversationId}
                                 snapshot={template}
-                                top={by}
+                                top={top}
                                 chrome={footer}
                             />
                         ) : (
                             <>
-                                {by}
+                                {top}
                                 {fromPhone(m) && (
                                     <p
                                         className="flex items-center gap-1 text-[11px] font-medium opacity-70"
@@ -1315,9 +1403,17 @@ function Bubble({
                                             ? t('inbox.status.revoked')
                                             : m.placeholder
                                               ? t('inbox.status.viewInApp')
-                                              : t('inbox.media.missing', {
-                                                    type: kindLabel(t, m.type),
-                                                })}
+                                              : m.type === 'unsupported'
+                                                ? unsupportedText(
+                                                      t,
+                                                      m.unsupported_kind,
+                                                  )
+                                                : t('inbox.media.missing', {
+                                                      type: kindLabel(
+                                                          t,
+                                                          m.type,
+                                                      ),
+                                                  })}
                                     </p>
                                 )}
                                 {footer}
@@ -1468,7 +1564,13 @@ function OpenThread({
         } else setSheet(true);
     };
     const panel = (
-        <ContactPanel data={data} canNote={canNote} tab={tab} onTab={setTab} />
+        <ContactPanel
+            data={data}
+            me={me}
+            canNote={canNote}
+            tab={tab}
+            onTab={setTab}
+        />
     );
     return (
         <div
@@ -1636,7 +1738,10 @@ function ThreadMain({
     };
     const react = (m: InboxMessage, emoji: string) => {
         setOwnPending((p) => ({ ...p, [m.id]: { emoji, settled: false } }));
-        void reactAction(c.id, m.id, emoji, newIdempotencyKey()).then((r) => {
+        void orUndelivered(
+            () => reactAction(c.id, m.id, emoji, newIdempotencyKey()),
+            t('inbox.unsent.toast'),
+        ).then((r) => {
             const ok = notify(r);
             setOwnPending((p) => {
                 const { [m.id]: mine, ...rest } = p;
@@ -2164,6 +2269,18 @@ function ComposerEmoji({
     );
 }
 
+/** A message as it was sent, with the message it quotes. */
+type Outgoing = { reply: Reply; replyTo?: string };
+
+/** What an unsent message says, in one line. */
+function outgoingText(t: Translate, r: Reply): string {
+    if (r.type === 'text') return r.body;
+    if (r.type === 'template') return `${t('inbox.reply.template')}: ${r.name}`;
+    return [r.filename || kindLabel(t, r.type), r.caption]
+        .filter(Boolean)
+        .join(' · ');
+}
+
 function ReplyBox({
     c,
     templates,
@@ -2230,7 +2347,7 @@ function ReplyBox({
     };
 
     const [pending, startTransition] = useTransition();
-    const key = useRef(newIdempotencyKey());
+    const { unsent, deliver, discard } = useUnsent<Outgoing>(`${me}:${c.id}`);
     const [attachOpen, setAttachOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     // After an attachment is chosen: write the caption, or Enter sends.
@@ -2239,6 +2356,8 @@ function ReplyBox({
     const picked = useRef(false);
     const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
+    // Trying again sends the file that is at Meta already: the same message.
+    const uploaded = useRef<{ file: File; id: string } | null>(null);
 
     // "/hou" in an empty box offers the team's quick replies.
     const [quickAsked, setQuickAsked] = useState(false);
@@ -2307,31 +2426,39 @@ function ReplyBox({
         caret.current = { start: pos, end: pos };
     };
 
-    const send = (
-        reply: Parameters<typeof replyAction>[1],
-        after?: () => void,
-    ) =>
+    /** Empties the box of what was sent, not of what was typed since then. */
+    const clearSent = (reply: Reply) => {
+        if (reply.type === 'template') return;
+        // The draft is the text also when another chat is open by now.
+        const now = textarea.current?.value ?? readDraft(me, c.id);
+        const sent = reply.type === 'text' ? reply.body : reply.caption;
+        if (now.trim() === (sent ?? '').trim()) setText('');
+        if (reply.type !== 'text') {
+            setFile(null);
+            setAsset(null);
+        }
+        caret.current = null;
+    };
+    const deliverReply = (out: Outgoing, after?: () => void) =>
         startTransition(async () => {
-            // A quote goes with free-form messages only (the action leaves
-            // it off templates).
-            const r = await replyAction(
-                c.id,
-                reply,
-                key.current,
-                reply.type !== 'template' ? quoted?.wamid : undefined,
+            const { reply, replyTo } = out;
+            const r = await deliver(out, (o, key) =>
+                replyAction(c.id, o.reply, key, o.replyTo),
             );
-            if (notify(r)) {
-                key.current = newIdempotencyKey();
-                // What was typed since then is the next message.
-                const now = textarea.current?.value ?? '';
-                if (now === text) setText('');
-                setFile(null);
-                setAsset(null);
-                caret.current = null;
-                if (reply.type !== 'template') onClearQuote();
-                after?.();
-            }
+            if (!notify(r)) return;
+            clearSent(reply);
+            if (replyTo && replyTo === quoted?.wamid) onClearQuote();
+            after?.();
         });
+    // A quote goes with free-form messages only.
+    const send = (reply: Reply, after?: () => void) =>
+        deliverReply(
+            {
+                reply,
+                replyTo: reply.type !== 'template' ? quoted?.wamid : undefined,
+            },
+            after,
+        );
     const sendText = async () => {
         // "/refund" is a quick reply being chosen, not a message.
         const chosen = quickOpen ? quickMatches[quickActive] : undefined;
@@ -2352,6 +2479,15 @@ function ReplyBox({
             return;
         }
         if (file) {
+            const sendFile = (id: string) =>
+                send({
+                    type: mediaKind(file.type),
+                    id,
+                    filename: file.name,
+                    caption: text.trim() || undefined,
+                });
+            if (uploaded.current?.file === file)
+                return sendFile(uploaded.current.id);
             setUploading(true);
             try {
                 const q = new URLSearchParams({
@@ -2364,9 +2500,9 @@ function ReplyBox({
                         'Content-Type': file.type || 'application/octet-stream',
                     },
                     body: file,
-                });
-                const out = await res.json().catch(() => null);
-                if (!res.ok || !out?.data?.id) {
+                }).catch(() => null);
+                const out = await res?.json().catch(() => null);
+                if (!res?.ok || !out?.data?.id) {
                     notify({
                         ok: false,
                         code: out?.error?.code ?? 'UPLOAD_FAILED',
@@ -2376,12 +2512,8 @@ function ReplyBox({
                     });
                     return;
                 }
-                send({
-                    type: mediaKind(file.type),
-                    id: out.data.id,
-                    filename: file.name,
-                    caption: text.trim() || undefined,
-                });
+                uploaded.current = { file, id: out.data.id };
+                sendFile(out.data.id);
             } finally {
                 setUploading(false);
             }
@@ -2415,8 +2547,21 @@ function ReplyBox({
                     <StickyNote /> {t('inbox.ai.composer.note')}
                 </TabsTrigger>
             </TabsList>
+            {unsent.map((u) => (
+                <UnsentNotice
+                    key={u.key}
+                    title={t('inbox.unsent.message')}
+                    preview={outgoingText(t, u.content.reply)}
+                    pending={pending || uploading}
+                    onRetry={() => deliverReply(u.content)}
+                    onDiscard={() => {
+                        discard(u.key);
+                        clearSent(u.content.reply);
+                    }}
+                />
+            ))}
             <TabsContent value="note">
-                <NoteComposer c={c} colleagues={colleagues} />
+                <NoteComposer c={c} me={me} colleagues={colleagues} />
             </TabsContent>
             <TabsContent value="text" className="space-y-2">
                 {quoted && c.window_open && (
@@ -2774,11 +2919,13 @@ function ReplyBox({
 
 function ContactPanel({
     data,
+    me,
     canNote,
     tab,
     onTab,
 }: {
     data: ThreadData;
+    me: string;
     canNote: boolean;
     tab: PanelTab;
     onTab: (tab: PanelTab) => void;
@@ -2813,7 +2960,7 @@ function ContactPanel({
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="customer">
-                <CustomerDetails data={data} canNote={canNote} />
+                <CustomerDetails data={data} canNote={canNote} me={me} />
             </TabsContent>
             {data.orders && (
                 <TabsContent value="orders">
@@ -2844,9 +2991,11 @@ function ContactPanel({
 
 function CustomerDetails({
     data,
+    me,
     canNote,
 }: {
     data: ThreadData;
+    me: string;
     canNote: boolean;
 }) {
     const t = useT();
@@ -2855,6 +3004,19 @@ function CustomerDetails({
     const [note, setNote] = useState('');
     const noteBox = useRef<HTMLTextAreaElement>(null);
     const [pending, startTransition] = useTransition();
+    const { unsent, deliver, discard } = useUnsent<{ body: string }>(
+        `${me}:contact-note:${contact?.id ?? ''}`,
+    );
+    const addNote = (body: string) =>
+        startTransition(async () => {
+            if (!contact) return;
+            const r = await deliver({ body }, (n, key) =>
+                addNoteAction(contact.id, n.body, key),
+            );
+            if (!notify(r)) return;
+            setNote((now) => (now.trim() === body ? '' : now));
+            noteBox.current?.focus();
+        });
     const name = contactLabel(t, data.conversation.contact);
     return (
         <div className="space-y-5">
@@ -2912,25 +3074,22 @@ function CustomerDetails({
                     <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                         {t('inbox.panel.notes')}
                     </h3>
+                    {unsent.map((u) => (
+                        <UnsentNotice
+                            key={u.key}
+                            title={t('inbox.unsent.note')}
+                            preview={u.content.body}
+                            pending={pending}
+                            onRetry={() => addNote(u.content.body)}
+                            onDiscard={() => discard(u.key)}
+                        />
+                    ))}
                     {canNote && (
                         <form
                             className="space-y-2"
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                if (!note.trim()) return;
-                                startTransition(async () => {
-                                    if (
-                                        notify(
-                                            await addNoteAction(
-                                                contact.id,
-                                                note.trim(),
-                                            ),
-                                        )
-                                    ) {
-                                        setNote('');
-                                        noteBox.current?.focus();
-                                    }
-                                });
+                                if (note.trim()) addNote(note.trim());
                             }}
                         >
                             <Label htmlFor="note" className="sr-only">

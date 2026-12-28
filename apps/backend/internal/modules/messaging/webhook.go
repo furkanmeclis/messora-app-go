@@ -642,6 +642,14 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	// but creates no inbox work: no inbox announcements, no automations,
 	// no AI, no auto-replies.
 	quiet := pn.NotificationOnly
+	if m.IsNotice() {
+		// The customer deleted, edited or pinned a message: nobody is asked
+		// to answer that, no person and no automation.
+		if quiet {
+			return uuid.Nil, nil
+		}
+		return uuid.Nil, recordNotice(ctx, tx, q, row)
+	}
 	conv, thread, err := recordNew(ctx, tx, q, row, quiet)
 	if err != nil {
 		return uuid.Nil, err
@@ -724,7 +732,7 @@ func (s *Service) wroteAgain(ctx context.Context, q *db.Queries, id uuid.UUID, m
 	if err != nil || !c.InTrash() {
 		return false, err
 	}
-	if m.Type == "system" {
+	if m.Type == "system" || m.IsNotice() {
 		return true, nil
 	}
 	known, err := q.GetMessageByWAMID(ctx, &m.ID)

@@ -26,13 +26,14 @@ import (
 // audit entries of the data requests. Accounts that belong to no other
 // company are anonymized (a person's account is global).
 
-// retained are the tables a deletion keeps: money (tax retention) and the
+// retained are the tables a deletion keeps: money (tax retention), the
+// contracts accepted with the orders (docs/BILLING.md) and the
 // record of the request itself.
 var retained = []string{
 	"tenants", "data_requests", "data_request_events",
 	"subscriptions", "proformas", "invoices", "billing_payments", "billing_account_entries", "billing_events",
 	"billing_profiles", "card_payments", "card_refunds", "message_wallets", "message_wallet_entries", "ai_credit_lots",
-	"bank_transfers", "paytr_callbacks", "platform_audit_logs",
+	"bank_transfers", "paytr_callbacks", "platform_audit_logs", "contract_acceptances",
 }
 
 // Retained returns the tables a deletion keeps (tests).
@@ -66,6 +67,8 @@ var personalTables = []string{
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
+	// What erased contacts had refused, by a digest of their number.
+	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and
 	// orders go with their connection.
 	"store_shipments", "store_order_lines", "store_orders", "store_customers", "store_variants", "store_products", "stores",
@@ -157,6 +160,9 @@ var billingStatements = []string{
 		address = CASE WHEN kind = 'individual' THEN 'Anonymized' ELSE address END, updated_by = NULL, updated_at = now()
 	 WHERE tenant_id = $1`,
 	`UPDATE proformas SET buyer = buyer || '{"email": "", "phone": ""}'::jsonb WHERE tenant_id = $1 AND jsonb_typeof(buyer) = 'object'`,
+	`UPDATE contract_acceptances SET user_id = NULL, user_email = 'anonymized@invalid',
+		order_summary = jsonb_set(order_summary, '{buyer}', (order_summary->'buyer') || '{"email": "", "phone": ""}'::jsonb)
+	 WHERE tenant_id = $1 AND jsonb_typeof(order_summary->'buyer') = 'object'`,
 	`UPDATE invoices SET buyer = buyer || '{"email": "", "phone": ""}'::jsonb WHERE tenant_id = $1 AND jsonb_typeof(buyer) = 'object'`,
 }
 

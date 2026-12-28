@@ -130,6 +130,9 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 	if d, ok := cancelDatesOf(t, sub, pricing.API.GraceDays); ok {
 		out.EndDates = &api.BillingEndDates{EndsAt: d.Ends, ReadOnlyAt: d.ReadOnly}
 	}
+	if out.DataDeletionAt, err = deletionDate(ctx, q, id, sub, t, pricing.DeletionDays()); err != nil {
+		return out, err
+	}
 	out.ReadOnly, _ = s.readOnly(ctx, id, s.now())
 	if p, err := planOf(ctx, q, t.PlanKey); err != nil {
 		return out, err

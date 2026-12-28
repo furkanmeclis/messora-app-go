@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Consent to the contracts with every order** (docs/BILLING.md "Contract
+  consent"): plans, AI credit packs, paid extensions and card payments show the
+  order, the pre-contract information form and the distance sales agreement and
+  need a box ticked. The accepted texts are recorded, e-mailed to the buyer as
+  PDF and shown to platform admins.
+- **Ended workspaces are deleted after 30 days, once an admin approves**
+  (docs/PURGE.md "Ended workspaces"): owners are warned by e-mail 14 and 3 days
+  before and see the date on the billing page, buying a plan cancels it, and
+  the admin panel lists what is due. Each deletion is approved by typing the
+  address and is checked again when it runs; invoices, payments and accepted
+  contracts stay.
+- **Support tickets update live** (docs/SUPPORT.md "Realtime"): replies and
+  status changes appear in the workspace's tickets, the help menu's badge and
+  the platform's support inbox without a reload; a half-typed reply stays.
+- **Departments on the offer screen** (docs/OFFERS.md): in Departments mode the
+  new offer's template can be opened to departments right there.
 - **A new status page in six languages** (docs/OPERATIONS.md "Durum sayfası"):
   status.messora.tech has a new design, each language has its own address and
   Atom feed, and search engines get canonical, hreflang and a sitemap.
@@ -266,6 +282,28 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Setup**: the message with the addresses you invited stays on the home page instead of
+  disappearing with the setup.
+- **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does
+  not pass on"): a message the customer deleted is a small line in the
+  conversation and no longer makes it unread, waiting or overdue. Polls, GIFs
+  and other content WhatsApp keeps to itself say what they are.
+- **Erased contacts leave the campaigns too** (docs/CONSENT.md "Erased
+  contacts"): the recipient lists no longer keep the number, the totals stay,
+  and an opt-out holds when the number is added again.
+- **An access token that cannot be read any more** no longer ends in a server
+  error (docs/WHATSAPP.md): the account says that it has to be connected again
+  and offers it.
+- **Pages survive the browser's page translation**: the setup and other pages
+  showed an error as soon as a button's text was translated and the page
+  changed. Translation stays allowed; the pages now cope with it.
+- **The cursor stays where one types** after adding a variable in the template
+  builder, an automation, a quick reply or a colleague's name in a note.
+- **A reply is no longer lost when the connection drops while sending**
+  (docs/INBOX.md): it is shown as not sent, also after a reload, and trying
+  again never sends it twice. The same for templates, files and notes.
+- **Test messages of campaigns are marked in the conversation**
+  (docs/INBOX.md, `campaign_test` in the API).
 - Keyboard shortcuts no longer fail when a browser's autofill sends a key press
   without a key.
 - **Account links and connections** (docs/SECURITY.md): links about a person's
@@ -410,6 +448,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The browser tab icon of the panel is always Messora's**, also when the
+  company uploaded a logo; the logo stays in the sidebar and on the sign-in
+  page.
+- **Website and help texts brought up to date**: connecting WhatsApp is
+  described with Connect with Meta only, the settings tour and the paths in
+  the help articles follow today's settings menu, the offers article follows
+  the guided offer page, and the WooCommerce extension, marketing consent and
+  the newer webhook events are described as they work now.
 - **Marketing goes only to people with recorded consent by default**
   (docs/CONSENT.md), in campaigns, automations and the API. Contacts whose
   consent is unknown are included only on purpose

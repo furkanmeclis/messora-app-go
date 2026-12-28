@@ -86,6 +86,9 @@ func (h *Handler) CreateOffer(w http.ResponseWriter, r *http.Request, _ api.Crea
 		if t.BodyExamples != nil {
 			sp.BodyExamples = *t.BodyExamples
 		}
+		if t.DepartmentIds != nil {
+			sp.DepartmentIDs = *t.DepartmentIds
+		}
 		o, _, err := h.svc.CreateWithTemplate(r.Context(), f, sp, publish, actor)
 		h.write(w, r, http.StatusCreated, o, err)
 		return

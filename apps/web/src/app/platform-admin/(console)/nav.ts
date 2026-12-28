@@ -158,6 +158,10 @@ export const NAV: NavGroup[] = [
                         href: '/account-deletions',
                         label: 'privacy.accounts.nav',
                     },
+                    {
+                        href: '/workspace-deletions',
+                        label: 'privacy.ended.nav',
+                    },
                 ],
             },
             {

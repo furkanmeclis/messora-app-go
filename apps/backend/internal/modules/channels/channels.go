@@ -918,7 +918,7 @@ func (s *Service) openToken(ctx context.Context, acc db.WhatsappAccount) (string
 	}
 	tok, err := s.sealer.Open(acc.AccessTokenEnc, tokenAD(acc.ID))
 	if err != nil {
-		return "", fmt.Errorf("decrypt access token: %w", err)
+		return "", s.tokenUnreadable(ctx, acc, err)
 	}
 	return string(tok), nil
 }

@@ -110,8 +110,8 @@ LIMIT 100;
 UPDATE data_requests SET alerted_at = now() WHERE id = @id;
 
 -- name: InsertPurgeRun :one
-INSERT INTO purge_runs (kind, execute, include_accounts, target_id, requested_by)
-VALUES (@kind, @execute, @include_accounts, @target_id, @requested_by)
+INSERT INTO purge_runs (kind, execute, include_accounts, target_id, requested_by, ended)
+VALUES (@kind, @execute, @include_accounts, @target_id, @requested_by, @ended)
 RETURNING *;
 
 -- name: GetPurgeRun :one

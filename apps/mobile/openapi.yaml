@@ -7383,6 +7383,12 @@ components:
           type: string
         type:
           type: string
+        unsupported_kind:
+          description: As in InboxMessage.unsupported_kind; absent for every other
+            message.
+          type:
+            - string
+            - "null"
       required:
         - direction
         - type
@@ -10298,6 +10304,10 @@ components:
             the AI, an API key or the phone sent it.
         body:
           type: string
+        campaign_test:
+          description: True for a message that was sent to try a campaign out (POST
+            /campaigns/test-messages), in the conversation's history; absent otherwise.
+          type: boolean
         created_at:
           format: date-time
           type: string
@@ -10440,6 +10450,17 @@ components:
             - type: "null"
         type:
           type: string
+        unsupported_kind:
+          description: 'What a message of type unsupported was, in Meta''s words;
+            Meta does not pass its content on. revoke (the customer deleted a message),
+            edit, pin, keep_in_chat and poll_update are only events: they leave the
+            conversation as it was. Others are messages, such as poll_creation, gif
+            or group_invite. More values can follow. Absent when Meta does not say,
+            and for every other message.'
+          maxLength: 64
+          type:
+            - string
+            - "null"
         wamid:
           type:
             - string
@@ -13630,6 +13651,15 @@ components:
           maxLength: 25
           minLength: 1
           type: string
+        department_ids:
+          description: 'Departments mode: the active departments the template is opened
+            to, with the rules of PUT /templates/{templateId}/departments. Checked
+            before the template goes to Meta; none by default.'
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          type: array
         header:
           description: 'image: the offer''s library image (image_asset_id) is Meta''s
             sample; text: header_text.'
@@ -28102,8 +28132,9 @@ paths:
         that the user may read: `inbox:all` needs conversations.read_all, `inbox:unassigned`
         needs conversations.read or conversations.read_all, `conversation:<id>` needs
         conversations.read_all, or conversations.read when the conversation is assigned
-        to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read.
-        Any other channel answers 403 CHANNEL_FORBIDDEN.'
+        to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read,
+        `support:tickets` (hints that a support ticket of the workspace changed) is
+        every member''s. Any other channel answers 403 CHANNEL_FORBIDDEN.'
       operationId: createRealtimeSubscriptionToken
       requestBody:
         content:

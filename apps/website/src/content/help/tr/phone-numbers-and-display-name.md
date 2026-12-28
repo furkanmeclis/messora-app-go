@@ -1,10 +1,10 @@
 ---
 title: "Telefon numaraları, kalite, mesajlaşma limiti ve görünen ad"
 seoTitle: "Telefon numaraları, kalite ve görünen ad"
-description: "Messora'daki Kanallar sayfasında numaralarınızı, kalite puanını, mesajlaşma limitini ve gönderim hızını izleyin; görünen adın Meta onayını öğrenin."
+description: "Messora'daki Numaralar sayfasında numaralarınızı, kalite puanını, mesajlaşma limitini ve gönderim hızını izleyin; görünen adın Meta onayını öğrenin."
 category: "whatsapp"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-27
 faq:
   - q: "Mesajlaşma limiti dolarsa ne olur?"
     a: "Limit, 24 saatlik pencere dışında mesaj başlatabileceğiniz tekil müşteri sayısıdır. Dolduğunda kampanyalar Limit bekleniyor durumuna geçer ve limit açıldığında kendiliğinden devam eder. Size yazan müşterilere pencere içinde yanıt vermeye devam edebilirsiniz."
@@ -14,17 +14,17 @@ faq:
     a: "Kalite puanı, müşterilerin son günlerde mesajlarınıza verdiği tepkilere göre Meta tarafından belirlenir. Engellemeler ve şikâyetler artınca puan düşer. İstenmeyen ya da sık pazarlama mesajlarından kaçının."
 ---
 
-WhatsApp Business hesabınızı bağladığınızda numaralarınız Messora'ya otomatik olarak gelir. **Kanallar** sayfası her numaranın kalite puanını, mesajlaşma limitini ve gönderim hızını gösterir; görünen adınız ise Meta'nın onayından geçer.
+WhatsApp Business hesabınızı bağladığınızda numaralarınız Messora'ya otomatik olarak gelir. **Numaralar** sayfası her numaranın kalite puanını, mesajlaşma limitini ve gönderim hızını gösterir; görünen adınız ise Meta'nın onayından geçer.
 
-## Kanallar sayfası
+## Numaralar sayfası
 
-Kenar çubuğunda **Kanallar**'a ya da **Ayarlar → Kanallar → Numaralar**'a gidin. Sayfada üç bölüm vardır:
+**Ayarlar → WhatsApp → Numaralar**'a gidin. Sayfada şu bölümler vardır:
 
-- **WhatsApp hesapları:** Bağlı hesaplarınız, durumları (**Etkin**, **Hata**, **Devre dışı**), WABA ID, son eşitleme zamanı ve token sağlığı.
+- **WhatsApp hesapları:** Bağlı hesaplarınız, durumları (**Etkin**, **Hata**, **Devre dışı**, **Bağlantı kesik**), WABA ID ve son eşitleme zamanı.
 - **Telefon numaraları:** Hesaplarınızdaki bütün numaralar.
-- **Webhook kurulumu:** Webhook ayarlarının artık **WhatsApp bağlantısı** sayfasında olduğunu gösteren kısa yol.
+- **Numara başına gönderim kapasitesi:** Kampanya gönderilirken ya da beklerken görünür; her numaranın anlık hızı ve mesajlaşma limitinden kalan.
 
-{{shot:phone-numbers|Kanallar sayfasında WhatsApp hesapları ve kalite, mesajlaşma limiti ile hız sütunlarıyla telefon numaraları tablosu.}}
+{{shot:phone-numbers|Numaralar sayfasında WhatsApp hesapları ve kalite, mesajlaşma limiti ile hız sütunlarıyla telefon numaraları tablosu.}}
 
 ### Telefon numaraları tablosu
 
@@ -43,7 +43,7 @@ Bir numaranın yanındaki **Varsayılan** işareti, gönderen belirtilmeyen iste
 
 Messora kalite puanını, mesajlaşma limitini ve hız seviyesini Meta'dan düzenli olarak okur; Meta'nın gönderdiği değişiklik bildirimleri de bu değerleri arada günceller. Hemen yenilemek için hesabın yanındaki **Eşitle** düğmesini kullanın: numaralar ve şablonlar Meta'dan yeniden alınır.
 
-**Bağlantıyı kontrol et** ise hesabın erişim token'ını Meta ile yeniden doğrular. Meta hesabı reddederse **Son hata** kutusu çıkar; token değiştirilene ya da kontrol başarılı olana kadar gönderimler başarısız olur.
+Meta hesabın erişimini artık kabul etmiyorsa hesapta sorun ve Meta ile yeniden bağlanma düğmesi görünür. O zamana kadar bu hesaptan gönderim yapılamaz.
 
 ## Kalite puanı
 
@@ -76,8 +76,8 @@ Her numaranın Meta tarafından belirlenen bir hız seviyesi vardır. Standart s
 Görünen ad, müşterilerinizin WhatsApp'ta işletmeniz için gördüğü addır. Numarayı eklerken (örneğin **Meta ile bağlan** penceresinde) girersiniz ve Meta bu adı inceler.
 
 - Ad, işletmenizle tutarlı olmalı ve Meta'nın görünen ad kurallarına uymalıdır; örneğin işletmenizle ilgisi olmayan genel kelimeler ya da başka bir markanın adı kabul edilmez.
-- Onaylanan ad, **Kanallar** sayfasındaki **Doğrulanmış ad** sütununda görünür.
-- Adı değiştirmek için Meta'da WhatsApp Manager'ı açın; yeni ad yeniden incelenir. Değişiklik onaylandıktan sonra **Eşitle** ile Messora'daki bilgiyi yenileyin.
+- Onaylanan ad, **Numaralar** sayfasındaki **Doğrulanmış ad** sütununda görünür.
+- Adı değiştirmek için Meta'da WhatsApp Manager'ı açın; yeni ad yeniden incelenir. İncelemenin durumu numaranın satırında görünür (örneğin **Yeni ad incelemede**). Meta adı onayladığında Messora numarayı yeni adla kendiliğinden kaydeder; sizin bir şey yapmanız gerekmez.
 
 Ayrıntılı kurallar için [Meta'nın telefon numaraları belgelerine](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers) bakın.
 

@@ -19,6 +19,22 @@ approving an answer of the AI does not.
 The assignment is in the history, the timeline and the audit log and sends
 the webhook `conversation.assigned`, like one by hand.
 
+## A message the connection lost
+
+A reply, a template, a file or a note whose answer never came back (the
+connection dropped, the page was closed while sending) stays in the browser
+tab with its Idempotency-Key (`apps/web/src/lib/unsent.ts`,
+`components/unsent.tsx`). The composer shows it as **Message not sent** with
+**Try again** and **Discard**, also after a reload; the text stays in the box
+too. The same content is always sent with the same key, whether by **Try
+again** or from the box, so the server answers a second request with the first
+result and the customer gets one message. Changed content is another message
+with a key of its own. An entry is forgotten after 23 hours, because the
+server keeps keys for 24.
+
+A clear refusal by the server (window closed, no consent …) is no lost
+message: it is shown as before and the text stays.
+
 ## Handing over everything
 
 `POST /conversations/handover` moves every open conversation of a member:
@@ -41,6 +57,12 @@ notification.
 overdue conversations and the open and overdue tickets;
 `include_inactive=true` adds former members who still have some.
 
+## Campaign tests in the conversation
+
+A message that was sent to try a campaign out carries the label **Campaign
+test** in the thread. The history marks it with `campaign_test: true`
+(absent on every other message); `campaign_tests` says which ones they are.
+
 ## Waiting customers
 
 `conversations.waiting_since` is set by a customer's message and cleared by
@@ -48,6 +70,10 @@ an answer. **No reply needed**
 (`PUT /conversations/{id}/no-reply-needed`, `conversations.reply`) clears it
 without one, meets the running response clocks, and is over with the
 customer's next message. Taking it back restores the wait.
+An event (the customer deleted or edited a message) is no message: it changes
+neither the wait nor the thread's status (docs/WHATSAPP.md "Messages WhatsApp
+does not pass on"). A poll or a GIF, whose content WhatsApp keeps, does start
+the wait.
 
 The company sets two times on **Settings → Notification defaults**
 (`/settings/waiting-alerts`, 5 to 1440 minutes):

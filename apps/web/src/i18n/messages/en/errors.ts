@@ -133,6 +133,12 @@ const errors = {
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_ENDING:
         'The subscription is cancelled. Take the cancellation back before you change the plan.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Read and accept the distance sales agreement and the pre-contract information form first.',
+    CONTRACT_TEXT_CHANGED:
+        'The contracts changed since they were shown. Please read and accept them again.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Only a member of the company, signed in to the panel, can accept the contracts and order.',
     SUBSCRIPTION_OWNER_ONLY:
         'Only an owner of the workspace can cancel the subscription or take that back.',
     SUBSCRIPTION_NOT_RUNNING: 'There is no running subscription to cancel.',
@@ -318,6 +324,8 @@ const errors = {
     DOMAIN_REQUIRED: 'The first company’s main address cannot be removed.',
     COMPANY_ACTIVE: 'The company is active. Suspend it first.',
     PURGE_REFUSED: 'This cannot be purged.',
+    DELETION_NOT_DUE:
+        'The workspace runs again, or its deletion date has not come.',
     PURGE_RUNNING: 'A purge of this is already running.',
     DOMAIN_TAKEN: 'This domain is already in use.',
     EMAIL_CHANGE_INVALID: 'This confirmation link is invalid or has expired.',

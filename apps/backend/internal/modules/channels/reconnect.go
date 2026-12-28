@@ -11,6 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -128,9 +129,28 @@ func (s *Service) checkSwitchOn(ctx context.Context, acc db.WhatsappAccount) err
 	return metaFailure(err)
 }
 
-func errNeedsReconnect() error {
+func errNeedsReconnect() *apperr.Error {
 	return apperr.Conflict(CodeDisconnected, "This account is disconnected; connect it again with a new access token or with Meta.")
 }
+
+// unreadableText is the account's last_error (packages/meta-texts).
+const unreadableText = "The stored access of this account can no longer be read. Connect the account again."
+
+// tokenUnreadable is the answer for a stored token that does not open: it
+// was sealed with another key or not by Messora. No retry helps, so the
+// account shows that it needs a new one. It is flagged, not disconnected: if
+// the server had the wrong key, the next check takes the flag back.
+func (s *Service) tokenUnreadable(ctx context.Context, acc db.WhatsappAccount, err error) error {
+	s.log.ErrorContext(ctx, "a stored access token cannot be decrypted", "account_id", acc.ID, "error", err)
+	s.FlagAccountProblem(ctx, acc.ID, unreadableText)
+	e := errNeedsReconnect()
+	e.Cause = err
+	return e
+}
+
+// IsTokenUnreadable reports whether err is that answer; the account itself
+// is not disconnected then.
+func IsTokenUnreadable(err error) bool { return errors.Is(err, crypto.ErrDecrypt) }
 
 // TokenMissing follows a send that found no token on the account, in tx:
 // the account is disconnected, so its messages wait for a new one.

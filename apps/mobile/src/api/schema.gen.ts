@@ -3852,7 +3852,7 @@ export interface paths {
         put?: never;
         /**
          * Token for subscribing to one channel
-         * @description Issued only for a channel of the session's workspace (its wire name, `tenant:<tenant_id>:<channel>`; see the connection token's `channel_prefix`) that the user may read: `inbox:all` needs conversations.read_all, `inbox:unassigned` needs conversations.read or conversations.read_all, `conversation:<id>` needs conversations.read_all, or conversations.read when the conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read. Any other channel answers 403 CHANNEL_FORBIDDEN.
+         * @description Issued only for a channel of the session's workspace (its wire name, `tenant:<tenant_id>:<channel>`; see the connection token's `channel_prefix`) that the user may read: `inbox:all` needs conversations.read_all, `inbox:unassigned` needs conversations.read or conversations.read_all, `conversation:<id>` needs conversations.read_all, or conversations.read when the conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need campaigns.read, `support:tickets` (hints that a support ticket of the workspace changed) is every member's. Any other channel answers 403 CHANNEL_FORBIDDEN.
          */
         post: operations["createRealtimeSubscriptionToken"];
         delete?: never;
@@ -8708,6 +8708,8 @@ export interface components {
             source?: string;
             status: string;
             type: string;
+            /** @description As in InboxMessage.unsupported_kind; absent for every other message. */
+            unsupported_kind?: string | null;
         };
         ConversationListResponse: {
             data: components["schemas"]["Conversation"][];
@@ -10097,6 +10099,8 @@ export interface components {
             /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
             author?: components["schemas"]["UserRef"];
             body: string;
+            /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
+            campaign_test?: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -10155,6 +10159,8 @@ export interface components {
             /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
             template: components["schemas"]["TemplateSnapshot"] | null;
             type: string;
+            /** @description What a message of type unsupported was, in Meta's words; Meta does not pass its content on. revoke (the customer deleted a message), edit, pin, keep_in_chat and poll_update are only events: they leave the conversation as it was. Others are messages, such as poll_creation, gif or group_invite. More values can follow. Absent when Meta does not say, and for every other message. */
+            unsupported_kind?: string | null;
             wamid: string | null;
         };
         InboxMessageListResponse: {
@@ -11574,6 +11580,8 @@ export interface components {
             body_examples?: string[];
             /** @description The website button's text. */
             button_text: string;
+            /** @description Departments mode: the active departments the template is opened to, with the rules of PUT /templates/{templateId}/departments. Checked before the template goes to Meta; none by default. */
+            department_ids?: string[];
             /**
              * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
              * @enum {string}

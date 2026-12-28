@@ -186,6 +186,31 @@ const privacy: Messages['privacy'] = {
             saved: 'Paramètres enregistrés.',
         },
     },
+    ended: {
+        nav: 'Espaces terminés',
+        title: 'Espaces de travail terminés',
+        description:
+            'Espaces de travail dont l’essai ou l’abonnement est terminé et qui ont été avertis par e-mail. Aucun n’est supprimé automatiquement : vous approuvez chacun lorsque sa date est arrivée. Un espace qui paie quitte la liste.',
+        empty: 'Aucun espace de travail n’attend sa suppression.',
+        columns: {
+            workspace: 'Espace de travail',
+            status: 'Statut',
+            reason: 'Ce qui a pris fin',
+            ended: 'Terminé le',
+            deleteAfter: 'Supprimable après le',
+            warned: 'Averti le',
+            kept: 'Documents conservés',
+        },
+        reasons: { trial: 'Essai', subscription: 'Abonnement' },
+        states: {
+            due: 'À approuver',
+            waiting: 'Pas encore échu',
+            running: 'Suppression en cours',
+            failed: 'Suppression incomplète',
+        },
+        keeps: 'Factures et contrats',
+        keepsNone: 'Aucun',
+    },
     accounts: {
         nav: 'Suppressions de compte',
         title: 'Suppressions de compte',

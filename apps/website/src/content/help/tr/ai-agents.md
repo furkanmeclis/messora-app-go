@@ -4,11 +4,11 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-12-24
+updated: 2026-12-27
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
-    - "Ayarlar'da Yapay zekâ ayarları sayfasını açın ve Yapay zekâ açık anahtarını açın."
+    - "Ayarlar'da Yapay zekâ ayarları sayfasını açın ve Yapay zekâyı kullan anahtarını açın."
     - "Kenar çubuğunda AI profilleri'ni açıp Yeni profil'e tıklayın."
     - "Profile bir ad verin ve yanıt vereceği WhatsApp numarasını seçin."
     - "Talimatlar alanına işletmenizi, ürünlerinizi ve üslubunuzu yazın."
@@ -25,22 +25,21 @@ faq:
 
 AI ajanları, WhatsApp numaralarınıza gelen mesajları sizin talimatlarınızla yanıtlar ya da ekibinize yanıt önerir. Her ajan bir **AI profilidir**: bir numaraya bağlanır, ne bildiğini ve nasıl konuşacağını siz yazarsınız, ne zaman bir insana devredeceğini siz belirlersiniz.
 
-> **Not:** Kenar çubuğunda bu bölüm **AI profilleri**, Ayarlar'da **Yapay zekâ ajanları** olarak geçer; ikisi aynı sayfayı açar.
-
 ## Başlamadan önce: yapay zekâyı açın
 
-Önce **Market**'ten **AI ajanları** eklentisini kurun. Ardından **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarının açık olduğunu kontrol edin. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
+Önce **Market**'ten **AI ajanları** eklentisini kurun. Ardından **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâyı kullan** anahtarının açık olduğunu kontrol edin. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
 
-- **Varsayılan model**: Messora AI kurulum gerektirmeden yanıt verir ve AI kredisiyle ödenir.
 - **Yapay zekâ bilgilendirmesi**: AI'ın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği (Türkçe ve İngilizce).
 - **Veri paylaşımı bilgilendirmesi**: mesajların AI sağlayıcısına iletildiğini ve eğitimde kullanılmadığını açıklayan metin.
 - **Konuşma ve saat başına AI yanıtı**: hız ve maliyet koruması; aşılınca konuşma bir temsilciye geçer.
+- **AI'ın okuduğu mesaj sayısı**: AI'ın bir turda gördüğü son mesaj sayısı.
+- **Kampanya cevaplarını sınıflandır**: AI, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz ya da nötr olarak etiketler.
 
-AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir; değiştirmek **Sahip** ve **Yönetici** rollerine açıktır.
+AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir. Profilleri **Sahip** ve **Yönetici** değiştirir; AI ayarlarını ise sahip ve sahibin **Kimler değiştirebilir** bölümünde seçtiği kişiler değiştirir.
 
 ## AI profili oluşturma
 
-{{shot:ai-agents|Yapay zekâ profilleri listesi: her profilin bağlı olduğu numara, modeli, otomatik yanıt durumu ve etkin ya da duraklatılmış olduğu.}}
+{{shot:ai-agents|Yapay zekâ profilleri listesi: her profilin bağlı olduğu numara, otomatik yanıt durumu ve etkin ya da duraklatılmış olduğu.}}
 
 **AI profilleri** sayfasında **Yeni profil**'e tıklayın. Her numaranın en fazla bir profili olur.
 

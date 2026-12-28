@@ -87,7 +87,7 @@ export const solutions: Solution[] = [
     faq: [
       {
         q: "Is there a ready integration for my store platform?",
-        a: "There is no ready store plugin. Your store's system connects to Messora through the REST API and webhooks: a small integration that sends order and shipping events to the API drives notifications, tags and automations. API calls are available from the Growth plan.",
+        a: "For WooCommerce, yes: the extension in the Market connects your store, order events start automations and AI agents can answer questions about orders and products. Other platforms connect through the REST API and webhooks: a small integration that sends order and shipping events to the API drives notifications, tags and automations. API calls are available from the Growth plan.",
       },
       {
         q: "Can I show my product catalogue on WhatsApp?",

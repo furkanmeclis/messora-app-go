@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -352,6 +353,11 @@ func TestLargeImportBoundedMemoryAndCancel(t *testing.T) {
 	id := uuid.MustParse(imp["id"].(string))
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contact-imports/" + id.String() + "/start", token: token,
 		body: map[string]any{"mapping": map[string]string{"phone": "phone", "name": "name", "var1": "var1", "tags": "tags"}}}), 202, "")
+	// The whole server lives in this process: with the default GC percent the
+	// heap may double before anything is collected, which says nothing about
+	// the import. Collected often, the peak is what the import holds.
+	gcPercent := debug.SetGCPercent(25)
+	defer debug.SetGCPercent(gcPercent)
 	runtime.GC()
 	var base runtime.MemStats
 	runtime.ReadMemStats(&base)

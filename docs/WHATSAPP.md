@@ -5,15 +5,19 @@ version `v26.0`, configurable with `META_GRAPH_API_VERSION`).
 
 ## Connecting an account
 
-Every company connects **its own Meta app** (Phase 17 WP5; the step-by-step
-guide in Turkish is [META_SETUP.md](META_SETUP.md)). There are no
+Companies connect through Messora's own Meta app with **Connect with Meta**
+(Embedded Signup; platform setting `tech_provider.enabled`, see
+[TECH_PROVIDER.md](TECH_PROVIDER.md)). Connecting with a Meta app of the
+company's own (Phase 17 WP5; the guide in Turkish is
+[META_SETUP.md](META_SETUP.md)) is off unless the platform setting
+`tech_provider.own_app_enabled` allows it. For that method there are no
 platform-wide Meta credentials: `META_APP_ID`, `META_APP_SECRET`,
 `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN` and `META_WABA_ID` are ignored (the
-API warns at start-up when one is set). Messora as a Meta Tech Provider with
-Embedded Signup is the second method, off until Meta approves it (WP6,
-platform setting `tech_provider.enabled`). With it a number can also stay in
-the WhatsApp Business app (coexistence, see [Phone app data](#phone-app-data));
+API warns at start-up when one is set). With Connect with Meta a number can
+also stay in the WhatsApp Business app (coexistence, see [Phone app data](#phone-app-data));
 that has a switch of its own, which is off.
+
+With a Meta app of the company's own:
 
 1. In Meta for Developers create a Business app with the WhatsApp product;
    note its **App ID** and **App secret** (App settings → Basic).
@@ -80,6 +84,14 @@ An account becomes `disconnected` (migration 00116) when its connection ends:
 | `app_uninstalled` | `PARTNER_APP_UNINSTALLED` |
 | `offboarded` | `ACCOUNT_OFFBOARDED`: Meta ended the number's use with the API |
 | `token_lost` | Meta refused the token of two message sends (error 190, 0, 10 or 200–299) within 24 hours, and the token itself when asked about it |
+
+A stored token that cannot be decrypted (sealed with another
+`APP_ENCRYPTION_KEY`, or not by Messora) is no server error: the account gets
+the status `error` with the text "connect the account again" and the button for
+it, requests answer `409 channel_disconnected`, and a message fails with that
+reason. It is not marked as disconnected, because the cause may be the server's
+key: once the token opens again, the next check takes the flag back. The log
+has `a stored access token cannot be decrypted` with the account's id.
 
 One refused token may be a blip, so it is only counted
 (`whatsapp_accounts.token_error_at`) and the message is tried again 90
@@ -492,6 +504,23 @@ inbound or outbound message write updates it in the same transaction
   goes to `inbox:all` and `conversation:<id>`; message events carry
   `conversation_id`. Events on `inbox:all` contain identifiers only; the
   panel re-reads the data through the API with the user's permissions.
+
+### Messages WhatsApp does not pass on
+
+For some things a customer does, Meta sends only a message of type
+`unsupported` (error 131051) with a kind and no content. Messora stores the
+kind (`unsupported_kind` on the message and in the list's `last_message`, in
+Meta's words; a kind or form that is new breaks nothing).
+
+| Kind | In the inbox |
+| --- | --- |
+| `revoke` (deleted for everyone), `edit`, `pin`, `keep_in_chat`, `poll_update` | an event: a line in the conversation. It is not unread, starts no wait and reopens nothing; no notification, automation, AI turn or `message.received` webhook; the list keeps the message before it |
+| `poll_creation`, `gif`, `group_invite` and everything else, known or not | a message of the customer: unread, reopens, and waits for an answer. It opens no service window |
+
+Meta does not say which message a deletion or an edit was about, so the panel
+marks none. `placeholder: view_in_app` (131060, below) is something else.
+Migration 00281 filled in the kind of older rows whose raw event was still
+stored.
 
 ### Reactions
 

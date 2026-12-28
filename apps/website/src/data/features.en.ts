@@ -107,7 +107,7 @@ export const features: Feature[] = [
         body: "The preflight counts your audience against the category of the template you chose: who can receive it, who gets a warning and who is blocked, with the reasons. Contacts who opted out of marketing, stopped your messages in WhatsApp or whose number cannot be reached get nothing, and no setting can override that.",
         points: [
           "Blocked contacts counted by reason",
-          "A \"warn\" or \"block\" policy for contacts with unknown consent",
+          "Contacts with unknown consent get marketing only if you include them on purpose",
           "Consent checked once more right before each message goes out",
           "İYS checks for the +90 numbers of customers in Türkiye, with the free İYS extension",
         ],
@@ -164,7 +164,7 @@ export const features: Feature[] = [
       },
       {
         q: "Can I upload my Excel list and send to it?",
-        a: "Yes. Upload a CSV or XLSX file and map the columns; rows with errors are reported. New contacts start with marketing consent \"unknown\". Do not send marketing to lists without consent; you can record consent during import or update it later.",
+        a: "Yes. Upload a CSV or XLSX file and map the columns; rows with errors are reported. New contacts start with marketing consent \"unknown\", so marketing campaigns leave them out until you record their consent or include them on purpose. Do not send marketing to lists without consent. After the import you can record the consent of people who agreed, one by one or in bulk.",
       },
       {
         q: "Can you tell me the read rate in advance?",

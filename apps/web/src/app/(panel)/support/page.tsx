@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LifeBuoy, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SupportLive } from '@/components/support/live';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requireMe } from '@/lib/server/auth';
@@ -37,6 +38,7 @@ export default async function SupportPage() {
                     </Button>
                 }
             />
+            <SupportLive />
             <TicketTable
                 userId={me.user.id}
                 tickets={tickets}

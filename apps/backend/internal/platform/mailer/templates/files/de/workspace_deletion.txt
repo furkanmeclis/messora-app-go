@@ -1,0 +1,13 @@
+{{define "subject"}}Ihre Daten werden nach dem {{date .D.DeleteAfter}} gelöscht{{end}}
+{{define "preheader"}}Wenn Sie einen Plan wählen, wird die Löschung aufgehoben.{{end}}
+{{define "title"}}Ihre Daten werden gelöscht{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
+{{define "content"}}Der Testzeitraum oder das Abonnement {{with .C.TenantName}}des Workspace {{.}}{{else}}Ihres Workspace{{end}} ist beendet und es wurde kein neuer Plan gewählt.
+{{template "rows" (rows "Beendet am" (datetime .D.EndedAt) "Löschung nach" (datetime .D.DeleteAfter))}}
+Nach diesem Datum werden Kontakte, Unterhaltungen, Vorlagen, Berichte und Dateien endgültig gelöscht und können nicht wiederhergestellt werden. Rechnungen und Vertragsunterlagen, die wir gesetzlich aufbewahren müssen, bleiben erhalten.
+
+Wenn Sie Ihre Daten benötigen, exportieren Sie sie vor diesem Datum. Um den Workspace weiter zu nutzen, wählen Sie einen Plan: Die Löschung wird aufgehoben, sobald Ihre Zahlung bestätigt ist.
+
+Abrechnungsseite öffnen:
+{{.D.BillingURL}}
+{{end}}

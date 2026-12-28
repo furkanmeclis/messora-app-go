@@ -201,6 +201,12 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	if !ok {
 		return db.Proforma{}, errNoTax()
 	}
+	if previewing(ctx) {
+		if err := s.discountDraft(ctx, q, &d); err != nil {
+			return db.Proforma{}, err
+		}
+		return s.unissued(d, currency, buyerOf(profile), seller, region, tax, now), nil
+	}
 	seq, err := q.NextProformaSeq(ctx)
 	if err != nil {
 		return db.Proforma{}, err
@@ -264,7 +270,11 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 func (s *Service) Purchase(ctx context.Context, actor *principal.Principal, req api.CreateBillingProformaRequest) (db.Proforma, error) {
 	id := tenant.ID(ctx)
 	var out db.Proforma
-	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
+	acc, err := s.accept(ctx, actor, req.Consent)
+	if err != nil {
+		return out, err
+	}
+	err = s.orderTx(ctx, id, acc, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		sub, err := s.ensure(ctx, q)
 		if err != nil {
 			return err
@@ -294,7 +304,7 @@ func (s *Service) Purchase(ctx context.Context, actor *principal.Principal, req 
 		}
 		out, err = s.issue(ctx, q, &sub, fx, d)
 		return err
-	})
+	}, func() order { return order{kind: orderAICredits, effect: EffectProforma, f: out} })
 	return out, err
 }
 

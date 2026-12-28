@@ -1,0 +1,13 @@
+{{define "subject"}}Sus datos se eliminarán después del {{date .D.DeleteAfter}}{{end}}
+{{define "preheader"}}Si elige un plan, la eliminación se cancela.{{end}}
+{{define "title"}}Sus datos se eliminarán{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}La prueba o la suscripción {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} ha terminado y no se ha elegido un plan nuevo.
+{{template "rows" (rows "Terminó el" (datetime .D.EndedAt) "Eliminación después del" (datetime .D.DeleteAfter))}}
+Después de esta fecha, los contactos, conversaciones, plantillas, informes y archivos se eliminan definitivamente y no se pueden recuperar. Se conservan las facturas y los documentos contractuales que la ley nos obliga a guardar.
+
+Si necesita sus datos, expórtelos antes de esta fecha. Para seguir usando el espacio de trabajo, elija un plan: la eliminación se cancela en cuanto se confirme su pago.
+
+Abrir la página de facturación:
+{{.D.BillingURL}}
+{{end}}

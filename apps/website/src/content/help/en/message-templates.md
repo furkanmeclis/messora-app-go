@@ -4,7 +4,7 @@ seoTitle: "Creating WhatsApp message templates"
 description: "Build WhatsApp templates in Messora's template builder: categories, components, variable examples, a media header from the library and Meta's approval statuses."
 category: "messaging"
 order: 1
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "How to create a WhatsApp message template in Messora and submit it for approval"
   steps:
@@ -68,8 +68,6 @@ Click **New template**. The builder shows the fields and the template's **Previe
 Optional: **Text**, **Image**, **Video**, **Document** or **Location**. A text header has up to 60 characters and one variable.
 
 An image, video or document header needs a **sample file** for Meta's review (JPEG/PNG, MP4 or PDF). Pick it from your computer on the **Upload** tab, or from your team's media library on the **Library** tab. If you tick **Save to library** while uploading, the file can be reused in later templates and campaigns. See [Media library](/en/help/media-library).
-
-> **Note:** If you connected the account with your own Meta app, the account needs its App ID saved to create templates with a media header.
 
 ### 3. Message body and variables
 

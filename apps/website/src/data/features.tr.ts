@@ -107,7 +107,7 @@ export const features: Feature[] = [
         body: "Ön kontrol kitlenizi seçtiğiniz şablonun kategorisine göre sayar: gönderilebilecek, uyarılı ve engellenen kişiler, engel nedenleriyle birlikte. Pazarlama iznini kapatmış, WhatsApp'ta işletmenizin mesajlarını durdurmuş ya da numarasına ulaşılamayan kişilere mesaj gitmez; bu engeli hiçbir ayar kaldıramaz.",
         points: [
           "Engellenenler nedenlerine göre ayrı ayrı sayılır",
-          "İzni bilinmeyen kişiler için \"uyar\" ya da \"engelle\" politikası",
+          "İzni bilinmeyen kişilere, bilerek dahil etmediğiniz sürece pazarlama gitmez",
           "Gönderimden hemen önce izin bir kez daha kontrol edilir",
           "Ücretsiz İYS eklentisiyle Türkiye'deki müşterilerin +90 numaralarında İYS kontrolü",
         ],
@@ -164,7 +164,7 @@ export const features: Feature[] = [
       },
       {
         q: "Excel listemi yükleyip gönderebilir miyim?",
-        a: "Evet. CSV ya da XLSX dosyanızı yükler, kolonları eşlersiniz; hatalı satırlar raporlanır. Yeni eklenen kişilerin pazarlama izni \"bilinmiyor\" olarak başlar. İzni olmayan listelere pazarlama mesajı göndermeyin; izin bilgisini içe aktarırken ya da sonradan güncelleyebilirsiniz.",
+        a: "Evet. CSV ya da XLSX dosyanızı yükler, kolonları eşlersiniz; hatalı satırlar raporlanır. Yeni eklenen kişilerin pazarlama izni \"bilinmiyor\" olarak başlar; izinlerini kaydedene ya da onları bilerek dahil edene kadar pazarlama kampanyaları bu kişileri atlar. İzni olmayan listelere pazarlama mesajı göndermeyin. İzin verenlerin iznini içe aktarmadan sonra tek tek ya da toplu olarak kaydedebilirsiniz.",
       },
       {
         q: "Okunma oranını önceden söyleyebilir misiniz?",

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { SupportLive } from '@/components/support/live';
 import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
@@ -57,14 +58,17 @@ export default async function AdminTicketPage({
         ),
     ]);
     return (
-        <AdminTicket
-            ticket={ticket}
-            title={ticket.subject}
-            description={`${ticket.number} · ${ticket.tenant?.name ?? ticket.requester?.email ?? ''}`}
-            settings={settings}
-            admins={admins}
-            canned={canned}
-            siblings={siblings}
-        />
+        <>
+            <SupportLive ticketId={ticket.id} />
+            <AdminTicket
+                ticket={ticket}
+                title={ticket.subject}
+                description={`${ticket.number} · ${ticket.tenant?.name ?? ticket.requester?.email ?? ''}`}
+                settings={settings}
+                admins={admins}
+                canned={canned}
+                siblings={siblings}
+            />
+        </>
     );
 }

@@ -2,11 +2,13 @@ import { cookies, headers } from 'next/headers';
 import { HardRedirect } from '@/components/hard-redirect';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
+import { OrderConsentProvider } from '@/components/order-consent';
 import { ActionGuard } from '@/components/action-guard';
 import { FocusKeeper, SkipLink } from '@/components/focus-keeper';
 import { Shortcuts } from '@/components/shortcuts';
 import { ContextMenuProvider } from '@/components/context-menu';
 import { DisplayPreferences } from '@/components/display-preferences';
+import { SUPPORT_CHANNEL } from '@/lib/realtime-sync';
 import { api } from '@/lib/server/api';
 import { getAppearance } from '@/lib/server/appearance';
 import { requireMe } from '@/lib/server/auth';
@@ -73,7 +75,8 @@ export default async function PanelLayout({
         me.support || me.mfa_required ? [] : await myMemberships();
     // Channels the role may read; the API checks the same rules again when
     // it issues each subscription token.
-    const channels: string[] = [];
+    // Every member sees the workspace's support tickets.
+    const channels: string[] = [SUPPORT_CHANNEL];
     // inbox:all names every conversation, so only read_all gets it; agents
     // follow the unassigned pool, and conversations assigned to them arrive
     // on their personal channel (subscribed server-side).
@@ -183,9 +186,11 @@ export default async function PanelLayout({
                                             dateFormat={appearance.date_format}
                                             timeFormat={appearance.time_format}
                                         >
-                                            <UnsavedGuard>
-                                                {children}
-                                            </UnsavedGuard>
+                                            <OrderConsentProvider>
+                                                <UnsavedGuard>
+                                                    {children}
+                                                </UnsavedGuard>
+                                            </OrderConsentProvider>
                                             {!me.mfa_required &&
                                                 !me.support && (
                                                     <AppPrompt

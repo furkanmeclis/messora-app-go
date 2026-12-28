@@ -315,6 +315,10 @@ const platform: Messages['platform'] = {
         title: '{name} kalıcı olarak silinsin mi?',
         companyBody:
             'Firmanın bütün kayıtları, dosyaları ve arama verileri silinir. Kimseye e-posta ya da bildirim gitmez. Geri alınamaz.',
+        endedBody:
+            'Çalışma alanının kişileri, konuşmaları, dosyaları ve yalnızca bu firmada olan hesaplar silinir. Silmeden hemen önce süre ve ödeme durumu yeniden denetlenir. Geri alınamaz.',
+        keepsRecords:
+            'Yasa gereği saklanan fatura, ödeme ve onaylanan sözleşme kayıtları silinmez.',
         accountBody:
             'Hesap ve ona bağlı her şey silinir. Kişinin firmalarda yazdıkları adsız kalır. Geri alınamaz.',
         checking: 'Silinecekler sayılıyor…',
@@ -341,6 +345,10 @@ const platform: Messages['platform'] = {
                 'Bu hesap platform yöneticisi. Önce yetkisini kaldırın.',
             sole_owner:
                 '{count} firmanın tek sahibi. Önce başka bir sahip atayın ya da o firmayı silin.',
+            not_due:
+                'Çalışma alanı yeniden etkin ya da silinme tarihi gelmedi.',
+            payment_pending:
+                'Bu firmanın işlenmeyi bekleyen bir ödemesi var. Önce ödemeyi sonuçlandırın.',
         },
     },
     user: {

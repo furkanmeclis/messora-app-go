@@ -1,0 +1,13 @@
+{{define "subject"}}Your data will be deleted after {{date .D.DeleteAfter}}{{end}}
+{{define "preheader"}}Choose a plan and the deletion is cancelled.{{end}}
+{{define "title"}}Your data will be deleted{{end}}
+{{define "reason"}}You're receiving this because billing notices for your Messora subscription are sent to this address.{{end}}
+{{define "content"}}The trial or subscription of {{with .C.TenantName}}the {{.}} workspace{{else}}your workspace{{end}} ended and no new plan was chosen.
+{{template "rows" (rows "Ended" (datetime .D.EndedAt) "Deleted after" (datetime .D.DeleteAfter))}}
+After this date, contacts, conversations, templates, reports and files are deleted for good and cannot be restored. Invoices and contract records that the law requires us to keep stay.
+
+If you need your data, export it before this date. To keep using the workspace, choose a plan: the deletion is cancelled once your payment is confirmed.
+
+Open the billing page:
+{{.D.BillingURL}}
+{{end}}

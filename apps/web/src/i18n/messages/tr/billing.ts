@@ -34,7 +34,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'ABD doları ödemelerden kalan alacak',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur, verileriniz korunur.',
+            'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur; verilerinizi en az 30 gün daha dışa aktarabilirsiniz, sonra silinebilir.',
     },
     end: {
         button: 'Aboneliği iptal et',
@@ -55,7 +55,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
         readOnly:
-            'Her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma açık proforma ödenene kadar duraklatıldı. Hiçbir veri silinmedi.',
+            'Her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma açık proforma ödenene kadar duraklatıldı.',
+        readOnlyKept: 'Hiçbir veri silinmedi.',
+        readOnlyDeletion:
+            'Verileriniz {date} tarihinden sonra silinebilir; bir plan seçip öderseniz silinmez.',
         pastDueTitle: 'Yenileme henüz ödenmedi',
         pastDue:
             '{date} tarihine kadar her şey çalışmaya devam eder; sonra çalışma alanı salt okunur moda geçer.',
@@ -98,6 +101,24 @@ const billing: Messages['billing'] = {
         trying: 'Şu an deniyorsunuz',
         planned: 'Planlandı',
         compare: 'Planların içeriğini karşılaştırın',
+    },
+    order: {
+        title: 'Siparişinizi onaylayın',
+        description:
+            'Siparişi kontrol edin ve onaylamadan önce iki metni okuyun.',
+        version: 'Sürüm {version}',
+        back: 'Siparişe dön',
+        website: 'Web sitesinde aç',
+        accept: 'Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum, onaylıyorum',
+        immediate:
+            'İsteğe bağlı: Cayma süresi dolmadan hizmete başlanmasını istiyorum; bu durumda sözleşmede belirtilen hâllerde cayma hakkımı kaybedeceğimi biliyorum.',
+        place: 'Siparişi ver',
+        pay: 'Onayla ve öde',
+        scheduled:
+            'Değişiklik bir sonraki yenilemede geçerli olur. Tutar, bir dönemin bugünkü fiyatıdır; şimdi ödeme alınmaz.',
+        pending:
+            'Eklenti, ilk plan proformanıza eklenir. Tutar, bir dönemin bugünkü fiyatıdır; şimdi ödeme alınmaz.',
+        buyer: 'Alıcı',
     },
     buy: {
         packs: 'AI kredi paketleri',
@@ -346,6 +367,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Yenileme proforması (bitişten kaç gün önce)',
             dueDays: 'Ödeme süresi (gün)',
             graceDays: 'Ek süre (gün)',
+            deletionDays: 'Silmeye kadar geçen süre (gün, en az 30)',
             validity: 'Satın alınan AI kredisinin geçerliliği (ay)',
             saved: 'Faturalama ayarları kaydedildi.',
             bankCurrency: 'Para birimi',
@@ -369,6 +391,15 @@ const billing: Messages['billing'] = {
             cancelled: 'İptal edildi: {date}',
             noProfile: 'Henüz fatura bilgisi yok.',
             payments: 'Ödemeler',
+            contracts: 'Onaylanan sözleşmeler',
+            contractsHint:
+                'Ön bilgilendirme formunu ve mesafeli satış sözleşmesini kimin, hangi sipariş için onayladığı. PDF’ler metni onaylandığı hâliyle gösterir.',
+            immediateYes: 'hemen başlama istendi',
+            mailed: 'Kopyası e-postayla gönderildi',
+            notMailed: 'Kopyası henüz gönderilmedi',
+            preInformation: 'Ön bilgilendirme formu v{version}',
+            distanceSales: 'Mesafeli satış sözleşmesi v{version}',
+            noProforma: 'proformasız',
             entries: 'Hesap alacağı',
             action: 'İşlem',
             reason: 'Gerekçe (zorunlu)',

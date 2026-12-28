@@ -9,7 +9,7 @@ SELECT * FROM conversations WHERE contact_id = @contact_id AND phone_number_id =
 -- name: TouchConversation :one
 -- Records a new message in its thread. A customer message (inbound) counts
 -- as unread and reopens a closed conversation; opens_window extends the
--- 24-hour customer service window. Late (out of order) messages never move
+-- 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 -- the recency backwards. The contact counts towards the plan's contacts from
 -- now on, unless uncounted (a message that did not go through Messora).
 WITH c AS (
@@ -19,7 +19,7 @@ INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_me
 VALUES (@contact_id, @phone_number_id, @message_id, @at,
         CASE WHEN @opens_window::bool THEN @at::timestamptz END,
         CASE WHEN @inbound::bool THEN 1 ELSE 0 END,
-        CASE WHEN @opens_window::bool THEN @at::timestamptz END)
+        CASE WHEN @awaits::bool THEN @at::timestamptz END)
 ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_message_id = CASE WHEN excluded.last_message_at >= conversations.last_message_at
                            THEN excluded.last_message_id ELSE conversations.last_message_id END,
@@ -28,15 +28,15 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
                            ELSE greatest(conversations.last_inbound_at, excluded.last_inbound_at) END,
     unread_count    = conversations.unread_count + excluded.unread_count,
     -- The first unanswered customer message starts the wait, ours ends it.
-    waiting_since   = CASE WHEN excluded.last_inbound_at IS NOT NULL
-                                THEN coalesce(conversations.waiting_since, excluded.last_inbound_at)
+    waiting_since   = CASE WHEN excluded.waiting_since IS NOT NULL
+                                THEN coalesce(conversations.waiting_since, excluded.waiting_since)
                            WHEN NOT @inbound::bool AND excluded.last_message_at >= conversations.last_message_at THEN NULL
                            ELSE conversations.waiting_since END,
     -- "No reply needed" was about what they had written until then.
-    no_reply_at     = CASE WHEN excluded.last_inbound_at IS NOT NULL
+    no_reply_at     = CASE WHEN excluded.waiting_since IS NOT NULL
                                 OR (NOT @inbound::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
                            ELSE conversations.no_reply_at END,
-    no_reply_from   = CASE WHEN excluded.last_inbound_at IS NOT NULL
+    no_reply_from   = CASE WHEN excluded.waiting_since IS NOT NULL
                                 OR (NOT @inbound::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
                            ELSE conversations.no_reply_from END,
     status          = CASE WHEN @inbound::bool THEN 'open' ELSE conversations.status END,
@@ -75,7 +75,7 @@ SELECT * FROM conversations WHERE id = @id;
 -- name: GetConversationRow :one
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
        (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
 FROM conversations c
@@ -92,7 +92,7 @@ WHERE c.id = @id;
 -- What the viewer may read: the one visibility rule (migration 00183).
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
        (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
 FROM conversations c
@@ -148,7 +148,7 @@ LIMIT @lim;
 -- longest wait first. Same columns, same filters.
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
-       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
        u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
        (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
 FROM conversations c
@@ -293,9 +293,10 @@ ORDER BY e.id DESC
 LIMIT @lim;
 
 -- name: ListThreadMessages :many
--- A conversation's messages, newest first, before the cursor message.
+-- A conversation's messages, newest first, before the cursor message;
+-- mere events (a message was deleted) left out, as the AI reads them.
 SELECT * FROM messages
-WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
+WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND NOT message_is_notice(type, payload)
   AND (sqlc.narg(before_id)::uuid IS NULL OR id < sqlc.narg(before_id)::uuid)
 ORDER BY id DESC
 LIMIT @lim;

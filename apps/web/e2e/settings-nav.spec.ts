@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM } from './platform';
 import { homeHeading } from './regexp';
+import { translatePage } from './translated';
 
 /**
  * The settings area's own navigation (rail, mobile
@@ -290,4 +291,35 @@ test('a module outside the plan shows a lock and its intro', async ({
     await expect(
         page.getByRole('navigation', { name: 'Step 2 of 3' }),
     ).toBeVisible();
+});
+
+test('the setup works while the browser translates the page', async ({
+    page,
+}) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    member(LOCKED.email, LOCKED.name, betaId, true);
+    await signIn(page, LOCKED.email, 'Luz', PLATFORM.platformUrl);
+    await page.goto(PLATFORM.platformUrl + '/welcome');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('Connect your WhatsApp number');
+
+    // The spinner goes in front of the button's text.
+    await translatePage(page);
+    await page.getByRole('button', { name: '[Skip for now]' }).click();
+    await expect(heading).toHaveText('Your sector');
+
+    // A new label takes the place of the translated one.
+    await translatePage(page);
+    await page.getByTestId('sector-services').click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(heading).toHaveText('Invite your team');
+
+    // The chosen value replaces the text in the list's button.
+    await translatePage(page);
+    const role = page.getByRole('combobox', { name: 'Role' });
+    await role.click();
+    await page.getByRole('option', { name: 'Manager' }).click();
+    await expect(role).toHaveText('Manager');
+    expect(errors, 'browser errors').toEqual([]);
 });

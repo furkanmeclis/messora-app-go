@@ -1,0 +1,11 @@
+{{define "subject"}}I testi contrattuali che ha accettato{{end}}
+{{define "preheader"}}Il modulo informativo precontrattuale e il contratto di vendita a distanza sono allegati.{{end}}
+{{define "title"}}I testi contrattuali che ha accettato{{end}}
+{{define "reason"}}Riceve questa e-mail perché ha effettuato un ordine su Messora.{{end}}
+{{define "content"}}Il modulo informativo precontrattuale e il contratto di vendita a distanza che ha accettato con il Suo ordine sono allegati a questa e-mail in PDF. Li conservi per la Sua documentazione.
+
+{{template "rows" (rows "Ordine" .D.Order "Proforma n." .D.OrderNo "Totale (imposte incluse)" (money .D.Amount) "Accettato il" (datetime .D.AcceptedAt))}}
+
+Apri la pagina di fatturazione:
+{{.D.BillingURL}}
+{{end}}

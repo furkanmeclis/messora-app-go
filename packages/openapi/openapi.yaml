@@ -6125,7 +6125,9 @@ paths:
         or conversations.read_all, `conversation:<id>` needs
         conversations.read_all, or conversations.read when the
         conversation is assigned to the user or to nobody, `campaign:all` and `campaign:<id>` need
-        campaigns.read. Any other channel answers 403 CHANNEL_FORBIDDEN.
+        campaigns.read, `support:tickets` (hints that a support ticket of the
+        workspace changed) is every member's. Any other channel answers 403
+        CHANNEL_FORBIDDEN.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -10185,6 +10187,27 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformMeResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/realtime/connection-token:
+    post:
+      operationId: createPlatformRealtimeConnectionToken
+      tags: [platform]
+      summary: Token for opening the admin panel's Centrifugo connection
+      description: >-
+        A short-lived HS256 JWT for Centrifugo. The platform's own channels
+        are subscribed server-side (`support:tickets`: a support ticket of
+        any company changed; `support.ticket.updated` carries its id only).
+        Their wire names start with `channel_prefix`. No subscription tokens
+        are issued for them.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Connection token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RealtimeTokenResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/me/mfa/totp:
     post:
       operationId: startPlatformTotpSetup
@@ -12833,6 +12856,54 @@ paths:
               schema: { $ref: "#/components/schemas/BillingProfileResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /billing/contracts:
+    get:
+      operationId: getBillingContracts
+      tags: [billing]
+      summary: The contract texts an order accepts
+      description: >-
+        The distance sales agreement and the pre-information form as they are
+        published today, with the seller's details filled in. An order sends
+        the two `sha256` values back in `consent` (docs/BILLING.md "Contract
+        consent").
+      security: [{ session: [settings.read] }]
+      parameters:
+        - name: language
+          in: query
+          description: The language of the texts (default Turkish, the original; English when there is none in it).
+          schema: { type: string, maxLength: 10 }
+      responses:
+        "200":
+          description: The texts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingContractsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /billing/order-preview:
+    post:
+      operationId: previewBillingOrder
+      tags: [billing]
+      summary: What an order would do and cost
+      description: >-
+        Checks an order and prices it without placing it: exactly one of
+        `plan`, `pack_key`, `extension` and `proforma_id` (an open proforma to
+        pay by card). It fails with the same errors as the order itself.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BillingOrderPreviewRequest" }
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingOrderPreviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /billing/plan-change:
     post:
       operationId: changeBillingPlan
@@ -12847,7 +12918,10 @@ paths:
         (effect "scheduled"). 409 BILLING_PROFILE_REQUIRED without invoice
         details. A discount_code applies to the period proforma only (409
         CODE_NOT_APPLICABLE during a paid period: redeem it for the
-        renewals instead).
+        renewals instead). The order needs `consent`: 409
+        CONTRACT_CONSENT_REQUIRED without it, 409 CONTRACT_TEXT_CHANGED when
+        the accepted texts are not today's, 403 CONTRACT_CONSENT_PERSON_ONLY
+        when no member of the company gives it in person.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -12937,7 +13011,8 @@ paths:
       description: >-
         A proforma for a pack of the catalogue (`pack_key`). Paid by bank
         transfer with the proforma's reference. Messora sells no message
-        balance: every workspace pays Meta for its messages itself.
+        balance: every workspace pays Meta for its messages itself. The
+        order needs `consent` (errors as for POST /billing/plan-change).
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -13045,6 +13120,9 @@ paths:
         to keep the card for automatic renewals (only PayTR's token is
         stored, never the card number). 409 CARD_PAYMENTS_DISABLED while card
         payments are off, 409 PROFORMA_NOT_OPEN for a paid or void proforma.
+        A proforma that was issued without an order (a renewal) needs
+        `consent` with its first card payment (errors as for POST
+        /billing/plan-change).
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -13576,6 +13654,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTenantBillingResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/contract-acceptances/{acceptanceId}/pdf:
+    parameters:
+      - { name: acceptanceId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadPlatformContractAcceptance
+      tags: [platform]
+      summary: A contract text exactly as a buyer accepted it
+      description: The stored text with the order, the buyer and the time of the acceptance.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: document
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/ContractDocumentKey" }
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/billing/actions:
@@ -16882,8 +16983,9 @@ paths:
         owned (details: `missing`); 409 EXTENSION_NEEDS_PERIOD without a
         paid period outside the trial (read-only, cancelled); 409
         RENEWAL_DUE while a renewal is past due; 409
-        BILLING_PROFILE_REQUIRED without invoice details. Not in the mobile
-        app.
+        BILLING_PROFILE_REQUIRED without invoice details. The order needs
+        `consent` (errors as for POST /billing/plan-change). Not in the
+        mobile app.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -17536,8 +17638,12 @@ paths:
         company's address or the account's e-mail (`report.confirm` of the
         check). The first company, active companies, companies with issued
         invoices or received payments, platform admins and a company's only
-        owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or
-        PURGE_RUNNING.
+        owner are refused. With `ended` the company is one of
+        listPlatformWorkspaceDeletions: it need not be suspended, its date
+        must have passed (checked again at the moment of the deletion), and
+        invoices, payments and accepted contracts are kept instead of
+        refused. Errors: 409 COMPANY_ACTIVE, DELETION_NOT_DUE, PURGE_REFUSED
+        or PURGE_RUNNING.
       security: [{ platform: [] }]
       x-messora-host: platform
       requestBody:
@@ -17568,6 +17674,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/workspace-deletions:
+    get:
+      operationId: listPlatformWorkspaceDeletions
+      tags: [platform]
+      summary: Ended workspaces whose data is to be deleted
+      description: >-
+        Workspaces whose trial or subscription ended and that were warned
+        (at most 500, the next one first). Nothing is deleted by itself: once
+        `due`, an admin approves one workspace with createPlatformPurge and
+        `ended`. A new plan takes a workspace off the list.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The workspaces
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformWorkspaceDeletionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/data-requests:
@@ -18672,6 +18798,7 @@ components:
         target_id: { type: string, format: uuid }
         execute: { type: boolean, default: false, description: "Delete; otherwise only count." }
         include_accounts: { type: boolean, default: false, description: Also purge the accounts whose only company is this one. }
+        ended: { type: boolean, default: false, description: The approved deletion of an ended workspace; its accounts without another company go too. }
         confirm: { type: string, maxLength: 254, description: The company's address or the account's e-mail (with `execute`). }
     PlatformPurgeBlocker:
       type: object
@@ -18679,7 +18806,7 @@ components:
       properties:
         code:
           type: string
-          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner]
+          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner, not_due, payment_pending]
         count: { type: integer, format: int64, description: Records that block; 0 when it is not about records. }
     PlatformPurgeReport:
       type: object
@@ -18696,15 +18823,17 @@ components:
         accounts: { type: integer, format: int64, description: Accounts purged. }
         sole_accounts: { type: integer, format: int64, description: Accounts whose only company is this one. }
         blockers: { type: array, items: { $ref: "#/components/schemas/PlatformPurgeBlocker" } }
+        keeps_records: { type: boolean, description: "Invoices, payments and accepted contracts are kept (ended workspaces only)." }
         confirm: { type: string, description: What to type to confirm (a check only). }
     PlatformPurgeRun:
       type: object
-      required: [id, kind, execute, include_accounts, target_id, status, created_at, finished_at]
+      required: [id, kind, execute, include_accounts, ended, target_id, status, created_at, finished_at]
       properties:
         id: { type: string, format: uuid }
         kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
         execute: { type: boolean }
         include_accounts: { type: boolean }
+        ended: { type: boolean }
         target_id: { type: string, format: uuid }
         status: { type: string, enum: [queued, running, completed, refused, failed] }
         report: { $ref: "#/components/schemas/PlatformPurgeReport" }
@@ -18716,6 +18845,27 @@ components:
       required: [data, meta]
       properties:
         data: { $ref: "#/components/schemas/PlatformPurgeRun" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformWorkspaceDeletion:
+      type: object
+      required: [tenant_id, name, slug, reason, ended_at, delete_after, due, warned_at, reminded_at, keeps_records]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        reason: { type: string, enum: [trial, subscription], description: What ended. }
+        ended_at: { type: string, format: date-time }
+        delete_after: { type: string, format: date-time }
+        due: { type: boolean, description: The date passed; an admin can approve the deletion. }
+        warned_at: { type: string, format: date-time }
+        reminded_at: { type: [string, "null"], format: date-time }
+        keeps_records: { type: boolean, description: "Invoices, payments or accepted contracts are kept." }
+        run_status: { type: string, enum: [queued, running, completed, refused, failed], description: The last approved deletion; absent without one. }
+    PlatformWorkspaceDeletionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformWorkspaceDeletion" } }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:
@@ -22873,6 +23023,13 @@ components:
         body: { type: string, minLength: 1, maxLength: 600, description: "The message; positional variables {{1}}, {{2}}… need body_examples." }
         body_examples: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
         button_text: { type: string, minLength: 1, maxLength: 25, description: The website button's text. }
+        department_ids:
+          type: array
+          maxItems: 100
+          items: { type: string, format: uuid }
+          description: >-
+            Departments mode: the active departments the template is opened to, with the rules of
+            PUT /templates/{templateId}/departments. Checked before the template goes to Meta; none by default.
 
     OfferUpdate:
       type: object
@@ -26111,6 +26268,7 @@ components:
         source: { type: string, description: "What created an outbound message, as in Message.source." }
         sent_by: { type: [string, "null"], description: "Who sent it, as in Message.sent_by." }
         author: { $ref: "#/components/schemas/UserRef" }
+        unsupported_kind: { type: [string, "null"], description: "As in InboxMessage.unsupported_kind; absent for every other message." }
     Conversation:
       example:
         id: 019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e
@@ -26424,10 +26582,24 @@ components:
             The person of the workspace who wrote an outbound message, in the conversation's
             history; absent when a campaign, an automation, the AI, an API key or the phone
             sent it.
+        campaign_test:
+          type: boolean
+          description: >-
+            True for a message that was sent to try a campaign out
+            (POST /campaigns/test-messages), in the conversation's history; absent otherwise.
         placeholder:
           type: string
           enum: [view_in_app]
           description: The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
+        unsupported_kind:
+          type: [string, "null"]
+          maxLength: 64
+          description: >-
+            What a message of type unsupported was, in Meta's words; Meta does not pass its
+            content on. revoke (the customer deleted a message), edit, pin, keep_in_chat and
+            poll_update are only events: they leave the conversation as it was. Others are
+            messages, such as poll_creation, gif or group_invite. More values can follow.
+            Absent when Meta does not say, and for every other message.
         edited_at: { type: [string, "null"], format: date-time, description: "When the message was edited in the WhatsApp Business app." }
         revoked_at: { type: [string, "null"], format: date-time, description: "When the message was deleted for everyone in the WhatsApp Business app; it has type revoked and no content then." }
         ai_usage_id: { type: [string, "null"], format: uuid, description: The AI request that wrote the message. }
@@ -30105,7 +30277,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors]
+          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, workspace_deletions, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors]
           description: "my_tickets: open tickets assigned to the signed-in admin (critical when one is past its deadline), first within its level. mobile_errors: open mobile app issues."
         level: { type: string, enum: [critical, warning, info] }
         count: { type: integer, format: int64 }
@@ -32166,7 +32338,7 @@ components:
       type: object
       required: [status, read_only, code, plan_key, plan_name_tr, plan_name_en, billing_cycle, period_start, period_end, next_renewal_at,
                  trial_ends_at, grace_ends_at, read_only_since, status_reason, pending_plan_key, pending_cycle, account_credit, account_credit_try, custom_price, price, currency,
-                 contact_tier, pending_contact_tier, auto_renew, cancel_requested_at, end_dates]
+                 contact_tier, pending_contact_tier, auto_renew, cancel_requested_at, end_dates, data_deletion_at]
       properties:
         status: { $ref: "#/components/schemas/SubscriptionStatus" }
         read_only: { type: boolean, description: "Sending, AI, automations and creating are blocked (402 SUBSCRIPTION_READ_ONLY)." }
@@ -32181,6 +32353,7 @@ components:
         trial_ends_at: { type: [string, "null"], format: date-time }
         grace_ends_at: { type: [string, "null"], format: date-time }
         read_only_since: { type: [string, "null"], format: date-time }
+        data_deletion_at: { type: [string, "null"], format: date-time, description: "When the data of an ended workspace may be deleted; null while it runs." }
         status_reason: { type: string }
         pending_plan_key: { type: [string, "null"], description: A lower plan the next renewal switches to. }
         pending_cycle:
@@ -32316,6 +32489,7 @@ components:
         grace_days: { type: integer, minimum: 0, maximum: 60 }
         ai_credit_validity_months: { type: integer, minimum: 1, maximum: 60 }
         try_rounding: { $ref: "#/components/schemas/TryRounding" }
+        deletion_days: { type: integer, minimum: 30, maximum: 365, default: 30, description: "Days between the end of a trial or a subscription and the deletion of its data (the terms promise 30 to export it)." }
     TryRounding:
       type: string
       enum: [kurus, lira, ten_lira]
@@ -32604,6 +32778,131 @@ components:
             A discount code for the new period's proforma (only without a paid
             period: a first purchase or a returning company). Its discount is a
             line of its own. Errors as for POST /billing/codes/preview.
+        consent: { $ref: "#/components/schemas/ContractConsent" }
+    ContractDocumentKey:
+      type: string
+      enum: [distance_sales, pre_information]
+    ContractConsent:
+      type: object
+      additionalProperties: false
+      required: [accepted, distance_sales, pre_information]
+      description: >-
+        The buyer read and accepts the distance sales agreement and the
+        pre-information form: the `sha256` of each text that was shown (GET
+        /billing/contracts), both in one language.
+      properties:
+        accepted: { type: boolean, description: The buyer ticked the box; false is the same as no consent. }
+        distance_sales: { type: string, pattern: '^[0-9a-f]{64}$' }
+        pre_information: { type: string, pattern: '^[0-9a-f]{64}$' }
+        immediate_start:
+          type: boolean
+          default: false
+          description: >-
+            Optional and separate: the buyer asks for the service to start
+            within the withdrawal period and knows what that means for the
+            right of withdrawal.
+    ContractDocument:
+      type: object
+      required: [key, language, version, updated_on, title, body, url, sha256]
+      properties:
+        key: { $ref: "#/components/schemas/ContractDocumentKey" }
+        language: { type: string }
+        version: { type: string }
+        updated_on: { type: string, format: date }
+        title: { type: string }
+        body: { type: string, description: The text (Markdown). }
+        url: { type: string, description: The published text on the website. }
+        sha256: { type: string, description: Identifies exactly this text. }
+    BillingContracts:
+      type: object
+      required: [distance_sales, pre_information]
+      properties:
+        distance_sales: { $ref: "#/components/schemas/ContractDocument" }
+        pre_information: { $ref: "#/components/schemas/ContractDocument" }
+    BillingContractsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/BillingContracts" }, meta: { $ref: "#/components/schemas/Meta" } }
+    BillingOrderPreviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        plan:
+          type: object
+          additionalProperties: false
+          required: [plan_key, billing_cycle]
+          description: As in POST /billing/plan-change.
+          properties:
+            plan_key: { type: string, minLength: 1, maxLength: 40 }
+            billing_cycle: { $ref: "#/components/schemas/BillingCycle" }
+            contact_tier: { type: string, maxLength: 30 }
+            discount_code: { type: string, maxLength: 60 }
+        pack_key: { type: string, minLength: 1, maxLength: 30, description: An AI credit pack of the catalogue. }
+        extension: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$', description: The key of an extension to buy. }
+        with:
+          type: array
+          maxItems: 50
+          items: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$' }
+          description: Extensions ordered just before `extension`; they count as bought when it requires them.
+        proforma_id: { type: string, format: uuid, description: An open proforma to pay by card. }
+    BillingOrder:
+      type: object
+      required: [effect, kind, lines, net, tax, tax_rate_percent, tax_name, prices_include_tax, total, currency, billing_cycle, period_start, period_end, buyer]
+      properties:
+        effect:
+          type: string
+          enum: [proforma, scheduled, pending, card_payment]
+          description: >-
+            proforma: issued with the order and paid afterwards; scheduled: the
+            change applies from the next renewal; pending: a line of the next
+            plan proforma; card_payment: pays an open proforma. The amounts of
+            scheduled and pending are today's prices for one period.
+        kind: { type: string, enum: [plan, ai_credits, extension, card_payment] }
+        lines: { type: array, items: { $ref: "#/components/schemas/ProformaLine" } }
+        net: { $ref: "#/components/schemas/Amount" }
+        tax: { $ref: "#/components/schemas/Amount" }
+        tax_rate_percent: { type: string }
+        tax_name: { type: string }
+        prices_include_tax: { type: boolean }
+        total: { $ref: "#/components/schemas/Amount" }
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        billing_cycle:
+          oneOf:
+            - { $ref: "#/components/schemas/BillingCycle" }
+            - { type: "null" }
+        period_start: { type: [string, "null"], format: date-time }
+        period_end: { type: [string, "null"], format: date-time }
+        buyer: { type: object, additionalProperties: true, description: The invoice details (empty when none are entered yet). }
+        proforma_number: { type: [string, "null"] }
+    BillingOrderPreview:
+      type: object
+      required: [order, consent_required]
+      properties:
+        order: { $ref: "#/components/schemas/BillingOrder" }
+        consent_required: { type: boolean, description: "false: the contracts were accepted with this proforma's order already." }
+    BillingOrderPreviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/BillingOrderPreview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ContractAcceptance:
+      type: object
+      required: [id, accepted_at, user_id, user_name, user_email, order, proforma_id, language, distance_sales_version, pre_information_version,
+                 distance_sales_sha256, pre_information_sha256, immediate_start, mailed_at]
+      properties:
+        id: { type: string, format: uuid }
+        accepted_at: { type: string, format: date-time }
+        user_id: { type: [string, "null"], format: uuid, description: The member who accepted; null when the account is gone. }
+        user_name: { type: string }
+        user_email: { type: string }
+        order: { $ref: "#/components/schemas/BillingOrder" }
+        proforma_id: { type: [string, "null"], format: uuid }
+        language: { type: string }
+        distance_sales_version: { type: string }
+        pre_information_version: { type: string }
+        distance_sales_sha256: { type: string }
+        pre_information_sha256: { type: string }
+        immediate_start: { type: boolean }
+        mailed_at: { type: [string, "null"], format: date-time, description: When the buyer was e-mailed a copy. }
     BillingPlanChangeResult:
       type: object
       required: [effect, proforma, subscription]
@@ -32627,6 +32926,7 @@ components:
           description: >-
             Optional: a subscription follows the plan's cycle; a cycle given
             during a paid period must be the plan's (422 otherwise).
+        consent: { $ref: "#/components/schemas/ContractConsent" }
     ExtensionPurchaseResult:
       type: object
       required: [effect, proforma, subscription]
@@ -32698,6 +32998,7 @@ components:
       properties:
         kind: { type: string, enum: [ai_credits] }
         pack_key: { type: string, maxLength: 30, description: An AI credit pack of the catalogue. }
+        consent: { $ref: "#/components/schemas/ContractConsent" }
     PromoCodeKind:
       type: string
       enum: [percent, fixed, ai_credits, message_balance, trial_days, feature, extension]
@@ -33503,7 +33804,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/PlatformBillingOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformTenantBilling:
       type: object
-      required: [tenant, subscription, profile, proformas, invoices, payments, account_entries]
+      required: [tenant, subscription, profile, proformas, invoices, payments, account_entries, contract_acceptances]
       properties:
         tenant: { $ref: "#/components/schemas/TenantRef" }
         subscription: { $ref: "#/components/schemas/BillingSubscription" }
@@ -33515,6 +33816,7 @@ components:
         invoices: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
         payments: { type: array, items: { $ref: "#/components/schemas/BillingPayment" } }
         account_entries: { type: array, items: { $ref: "#/components/schemas/BillingAccountEntry" } }
+        contract_acceptances: { type: array, items: { $ref: "#/components/schemas/ContractAcceptance" }, description: "The contract texts the company accepted with its orders, newest first." }
     PlatformTenantBillingResponse:
       type: object
       required: [data, meta]
@@ -35376,6 +35678,7 @@ components:
       properties:
         store_card: { type: boolean, default: false, description: Keep the card at PayTR for automatic renewals. }
         lang: { type: string, enum: [tr, en] }
+        consent: { $ref: "#/components/schemas/ContractConsent" }
     CardCheckout:
       type: object
       required: [merchant_oid, iframe_url, amount, currency, test_mode]

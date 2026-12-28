@@ -1,6 +1,7 @@
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
 import { DisplayPreferences } from '@/components/display-preferences';
+import { RealtimeProvider } from '@/components/realtime';
 import { getLocale } from '@/i18n/server';
 import { papi, requirePlatformMe } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
@@ -33,22 +34,28 @@ export default async function ConsoleLayout({
         navContext(),
     ]);
     return (
-        <SidebarProvider>
-            <PlatformSidebar admin={me.admin} nav={nav} />
-            <SidebarInset>
-                <AdminHeader email={me.admin.email} locale={locale} nav={nav} />
-                <AdminShortcuts nav={nav} />
-                <ConfirmProvider>
-                    <DisplayPreferences
-                        timeZone="Europe/Istanbul"
+        <RealtimeProvider channels={[]} identity={me.admin.id}>
+            <SidebarProvider>
+                <PlatformSidebar admin={me.admin} nav={nav} />
+                <SidebarInset>
+                    <AdminHeader
+                        email={me.admin.email}
                         locale={locale}
-                    >
-                        <div className="w-full min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8">
-                            {children}
-                        </div>
-                    </DisplayPreferences>
-                </ConfirmProvider>
-            </SidebarInset>
-        </SidebarProvider>
+                        nav={nav}
+                    />
+                    <AdminShortcuts nav={nav} />
+                    <ConfirmProvider>
+                        <DisplayPreferences
+                            timeZone="Europe/Istanbul"
+                            locale={locale}
+                        >
+                            <div className="w-full min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8">
+                                {children}
+                            </div>
+                        </DisplayPreferences>
+                    </ConfirmProvider>
+                </SidebarInset>
+            </SidebarProvider>
+        </RealtimeProvider>
     );
 }

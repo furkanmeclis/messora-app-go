@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>Il modulo informativo precontrattuale e il contratto di vendita a distanza che ha accettato con il Suo ordine sono allegati a questa e-mail in PDF. Li conservi per la Sua documentazione.</p>
+{{template "rows" (rows "Ordine" .D.Order "Proforma n." .D.OrderNo "Totale (imposte incluse)" (money .D.Amount) "Accettato il" (datetime .D.AcceptedAt))}}
+{{template "button" (dict "URL" .D.BillingURL "Label" "Apri la pagina di fatturazione")}}
+{{end}}

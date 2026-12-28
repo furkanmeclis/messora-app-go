@@ -156,6 +156,7 @@ const ACTIONS: [string, string, string][] = [
     ['billing.code_redeem', 'Code redeemed', 'Kod kullanıldı'],
     ['billing.code_release', 'Code released', 'Kodun ayrılması kaldırıldı'],
     ['billing.code_reserve', 'Code reserved', 'Kod ayrıldı'],
+    ['billing.contract_accept', 'Contracts accepted', 'Sözleşmeler onaylandı'],
     ['billing.extension_cancel', 'Extension cancelled', 'Eklenti iptal edildi'],
     [
         'billing.extension_pending_dropped',
@@ -1232,6 +1233,16 @@ const ACTIONS: [string, string, string][] = [
         'tenant.billing_set_status',
         'Company’s subscription status changed',
         'Firmanın abonelik durumu değiştirildi',
+    ],
+    [
+        'tenant.deletion_warned',
+        'Announced the deletion of the data',
+        'Verilerin silineceği bildirildi',
+    ],
+    [
+        'tenant.deletion_cancelled',
+        'Cancelled the deletion of the data',
+        'Verilerin silinmesi iptal edildi',
     ],
     ['tenant.card_payment', 'Company paid by card', 'Firma kartla ödedi'],
     [

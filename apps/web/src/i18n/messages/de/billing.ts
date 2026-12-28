@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Guthaben aus Zahlungen in US-Dollar',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Ihre Daten bleiben erhalten.',
+            'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Sie können Ihre Daten noch mindestens 30 Tage exportieren, danach können sie gelöscht werden.',
     },
     end: {
         button: 'Abonnement kündigen',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
         readOnly:
-            'Sie können alles lesen und exportieren, aber Senden, Kampagnen, Automatisierungen, KI-Antworten und das Erstellen sind pausiert, bis die offene Proforma-Rechnung bezahlt ist. Nichts wird gelöscht.',
+            'Sie können alles lesen und exportieren, aber Senden, Kampagnen, Automatisierungen, KI-Antworten und das Erstellen sind pausiert, bis die offene Proforma-Rechnung bezahlt ist.',
+        readOnlyKept: 'Nichts wird gelöscht.',
+        readOnlyDeletion:
+            'Ihre Daten können nach dem {date} gelöscht werden; wenn Sie einen Plan wählen und bezahlen, bleiben sie erhalten.',
         pastDueTitle: 'Die Verlängerung ist noch nicht bezahlt',
         pastDue:
             'Alles funktioniert bis {date} weiter; danach wird der Workspace schreibgeschützt.',
@@ -101,6 +104,24 @@ const billing: Messages['billing'] = {
         trying: 'Jetzt im Test',
         planned: 'Geplant',
         compare: 'Inhalte der Pläne vergleichen',
+    },
+    order: {
+        title: 'Bestellung bestätigen',
+        description:
+            'Prüfen Sie die Bestellung und lesen Sie die beiden Texte, bevor Sie zustimmen.',
+        version: 'Version {version}',
+        back: 'Zurück zur Bestellung',
+        website: 'Auf der Website öffnen',
+        accept: 'Ich habe das vorvertragliche Informationsformular und den Fernabsatzvertrag gelesen und stimme ihnen zu',
+        immediate:
+            'Optional: Ich wünsche, dass die Leistung vor Ablauf der Widerrufsfrist beginnt, und weiß, dass ich dann in den im Vertrag genannten Fällen mein Widerrufsrecht verliere.',
+        place: 'Bestellen',
+        pay: 'Zustimmen und bezahlen',
+        scheduled:
+            'Die Änderung gilt ab der nächsten Verlängerung. Der Betrag ist der heutige Preis für einen Zeitraum; jetzt wird nichts berechnet.',
+        pending:
+            'Die Erweiterung kommt auf Ihre erste Plan-Proforma. Der Betrag ist der heutige Preis für einen Zeitraum; jetzt wird nichts berechnet.',
+        buyer: 'Käufer',
     },
     buy: {
         packs: 'KI-Credit-Pakete',
@@ -354,6 +375,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Verlängerungs-Proforma (Tage vor Ende)',
             dueDays: 'Zahlungsfrist (Tage)',
             graceDays: 'Kulanzfrist (Tage)',
+            deletionDays: 'Tage bis zur Löschung (mindestens 30)',
             validity: 'Gültigkeit gekaufter KI-Credits (Monate)',
             saved: 'Abrechnungseinstellungen gespeichert.',
             bankCurrency: 'Währung',
@@ -377,6 +399,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Gekündigt am {date}',
             noProfile: 'Noch keine Rechnungsdaten.',
             payments: 'Zahlungen',
+            contracts: 'Angenommene Verträge',
+            contractsHint:
+                'Wer dem vorvertraglichen Informationsformular und dem Fernabsatzvertrag für welche Bestellung zugestimmt hat. Die PDFs zeigen den Text genau so, wie er angenommen wurde.',
+            immediateYes: 'sofortiger Beginn gewünscht',
+            mailed: 'Kopie per E-Mail gesendet',
+            notMailed: 'Kopie noch nicht gesendet',
+            preInformation: 'Informationsformular v{version}',
+            distanceSales: 'Fernabsatzvertrag v{version}',
+            noProforma: 'ohne Proforma',
             entries: 'Kontoguthaben',
             action: 'Aktion',
             reason: 'Grund (erforderlich)',

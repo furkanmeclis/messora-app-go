@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>L’essai ou l’abonnement {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}} est terminé et aucun nouveau forfait n’a été choisi.</p>
+{{template "rows" (rows "Terminé le" (datetime .D.EndedAt) "Suppression après" (datetime .D.DeleteAfter))}}
+<p {{ui "p"}}>Après cette date, les contacts, conversations, modèles, rapports et fichiers sont supprimés définitivement et ne peuvent pas être restaurés. Les factures et documents contractuels que la loi nous oblige à conserver sont gardés.</p>
+<p {{ui "p"}}>Si vous avez besoin de vos données, exportez-les avant cette date. Pour continuer à utiliser l’espace de travail, choisissez un forfait : la suppression est annulée dès que votre paiement est confirmé.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Ouvrir la page de facturation")}}
+{{end}}

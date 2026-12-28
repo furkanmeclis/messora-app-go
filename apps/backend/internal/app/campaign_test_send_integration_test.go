@@ -106,6 +106,18 @@ func TestCampaignTestMessage(t *testing.T) {
 	if msg["status"] != "sent" || msg["campaign_id"] != nil {
 		t.Fatalf("message: %v", msg)
 	}
+	// The conversation says that it was a test, and of no other message.
+	conv := h.threadOf(h.contactID("+905551112233"))
+	h.say("wamid.answer", "merhaba")
+	msgs, _ := h.history(token, conv)
+	if len(msgs) != 2 {
+		t.Fatalf("history: %v", msgs)
+	}
+	for _, m := range msgs {
+		if test, marked := m["campaign_test"]; marked != (m["id"] == d["message_id"]) || marked && test != true {
+			t.Fatalf("test mark: %v", m)
+		}
+	}
 	l := list(token, "?campaign_id="+id)
 	if tests := l["tests"].([]any); l["last_to"] != "+905551112233" || len(tests) != 1 || tests[0].(map[string]any)["status"] != "sent" {
 		t.Fatalf("list: %v", l)

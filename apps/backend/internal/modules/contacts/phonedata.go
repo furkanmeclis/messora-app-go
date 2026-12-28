@@ -136,7 +136,8 @@ func (b Business) in(value map[string]any) Business {
 }
 
 // erasePeople is the first step of deleting contacts for good, in the
-// deleting transaction: it takes them out of the raw data WhatsApp sent and
+// deleting transaction: it takes them out of the campaigns' recipient lists
+// (a refusal stays, without the number) and of the raw data WhatsApp sent, and
 // empties their orders in the workspace's stores. A
 // merge is no deletion and does not come here.
 //
@@ -146,6 +147,11 @@ func (b Business) in(value map[string]any) Business {
 func (s *Service) erasePeople(ctx context.Context, q *db.Queries, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
+	}
+	for _, step := range []func(context.Context, []uuid.UUID) error{q.KeepErasedOptOuts, q.ForgetMetaUserPreferences, q.ForgetCampaignRecipients} {
+		if err := step(ctx, ids); err != nil {
+			return err
+		}
 	}
 	if err := commerce.EraseContacts(ctx, q, ids); err != nil {
 		return err

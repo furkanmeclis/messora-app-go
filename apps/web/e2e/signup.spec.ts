@@ -88,11 +88,11 @@ test('sign-up, e-mail verification and the first sign-in at the shared host', as
         .getByRole('textbox', { name: 'E-mail address' })
         .fill(`mate+${RUN}@example.com`);
     await page.getByRole('button', { name: 'Invite and finish' }).click();
-    // It says to whom, so that a typing mistake is noticed.
-    await expect(page.getByText(`mate+${RUN}@example.com`)).toBeVisible();
     await expect(
         page.getByRole('heading', { name: homeHeading('Sam') }),
     ).toBeVisible();
+    // The home says to whom, so that a typing mistake is noticed.
+    await expect(page.getByText(`mate+${RUN}@example.com`)).toBeVisible();
     await waitForMail(`mate+${RUN}@example.com`, /Sunny/);
 
     // A brand-new workspace's home: the first steps instead of empty

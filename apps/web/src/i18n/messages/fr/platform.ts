@@ -319,6 +319,10 @@ const platform: Messages['platform'] = {
         title: 'Supprimer définitivement {name} ?',
         companyBody:
             'Tous les enregistrements, fichiers et données de recherche de l’entreprise sont supprimés. Personne ne reçoit d’e-mail ni de notification. C’est irréversible.',
+        endedBody:
+            'Supprime les contacts, conversations et fichiers de l’espace de travail ainsi que les comptes qui n’appartiennent qu’à lui. La date et les paiements sont vérifiés à nouveau juste avant la suppression. Cette action est irréversible.',
+        keepsRecords:
+            'Les factures, paiements et contrats acceptés que la loi impose de conserver sont gardés.',
         accountBody:
             'Le compte et tout ce qui y est lié sont supprimés. Ce que la personne a écrit dans les entreprises reste sans nom. C’est irréversible.',
         checking: 'Comptage de ce qui serait supprimé…',
@@ -349,6 +353,10 @@ const platform: Messages['platform'] = {
                 'Ce compte est administrateur de la plateforme. Retirez d’abord cet accès.',
             sole_owner:
                 'Seul propriétaire de {count} entreprise. Nommez un autre propriétaire ou supprimez d’abord cette entreprise.|Seul propriétaire de {count} entreprises. Nommez d’autres propriétaires ou supprimez d’abord ces entreprises.',
+            not_due:
+                'L’espace de travail est de nouveau actif ou sa date n’est pas arrivée.',
+            payment_pending:
+                'Un paiement de cette entreprise est en cours de traitement. Traitez-le d’abord.',
         },
     },
     user: {

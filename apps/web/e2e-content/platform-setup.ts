@@ -10,7 +10,7 @@ import { totp } from '../e2e/totp';
  * screenshots.
  */
 export async function enableAssistant(browser: Browser) {
-    const ctx = await browser.newContext();
+    const ctx = await browser.newContext({ locale: 'en-US' });
     const page = await ctx.newPage();
     try {
         if (!existsSync(platformStateFile())) {
@@ -43,7 +43,7 @@ export async function enableAssistant(browser: Browser) {
                 .getByRole('link', { name: 'Continue to the panel' })
                 .click();
             await expect(
-                page.getByRole('heading', { name: 'Overview' }),
+                page.getByRole('heading', { name: 'Today' }),
             ).toBeVisible();
         } else {
             await signInAdmin(page);

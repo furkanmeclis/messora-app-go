@@ -4,7 +4,7 @@ seoTitle: "Hesap güvenliği ve iki adımlı doğrulama | Messora"
 description: "Messora hesabınızı koruyun: şifre, doğrulayıcı uygulamayla iki adımlı doğrulama, kurtarma kodları, passkey, bağlı hesaplar, oturumlar ve giriş uyarıları."
 category: "account"
 order: 1
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "Messora hesabında iki adımlı doğrulamayı açma"
   steps:
@@ -83,7 +83,7 @@ GitHub, Google ya da Apple ile giriş, yalnızca Messora bu sağlayıcıları a�
 - Bir cihazdan çıkış yapmak için satırındaki **Çıkış yap**'a basın.
 - Kullandığınız cihaz dışındaki her yerden çıkmak için **Diğer tüm oturumları kapat**'a basın.
 
-Oturumların ne kadar süre açık kalacağını çalışma alanınızın yöneticisi belirler (**Ayarlar** → **İki adımlı doğrulama ve oturumlar**).
+Oturumların ne kadar süre açık kalacağını çalışma alanınızın yöneticisi belirler (**Ayarlar** → **Firma ayarları** → **Oturumlar**).
 
 ## Güvenlik e-postaları
 

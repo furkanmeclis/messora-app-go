@@ -49,6 +49,9 @@ var platformTables = []string{
 	// Incoming bank transfers: recorded by the platform admin before
 	// any company is known; tenant_id names the company once matched.
 	"bank_transfers",
+	// The contract texts, stored once per content; who accepted them is
+	// recorded per company (contract_acceptances).
+	"contract_texts",
 	// PayTR's callbacks: recorded before the order's company
 	// is known; tenant_id names it once found. TCMB's exchange rates.
 	"paytr_callbacks", "fx_rates",

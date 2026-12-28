@@ -412,6 +412,27 @@ func (q *Queries) FinishContactImport(ctx context.Context, arg FinishContactImpo
 	return err
 }
 
+const forgetCampaignRecipients = `-- name: ForgetCampaignRecipients :exec
+UPDATE campaign_recipients SET phone_e164 = NULL, updated_at = now() WHERE contact_id = ANY ($1::uuid[]) AND phone_e164 IS NOT NULL
+`
+
+// Campaigns keep the recipient, for their totals, without the number.
+func (q *Queries) ForgetCampaignRecipients(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, forgetCampaignRecipients, ids)
+	return err
+}
+
+const forgetMetaUserPreferences = `-- name: ForgetMetaUserPreferences :exec
+DELETE FROM meta_user_preferences p USING contact_identities i
+WHERE i.contact_id = ANY ($1::uuid[])
+  AND ((i.kind = 'phone' AND (p.phone_e164 = i.value OR p.wa_id = ltrim(i.value, '+'))) OR (i.kind IN ('bsuid', 'parent_bsuid') AND p.user_id = i.value))
+`
+
+func (q *Queries) ForgetMetaUserPreferences(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, forgetMetaUserPreferences, ids)
+	return err
+}
+
 const getContactByPhone = `-- name: GetContactByPhone :one
 SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE phone_e164 = $1::text
 `
@@ -865,6 +886,30 @@ func (q *Queries) InsertSegment(ctx context.Context, arg InsertSegmentParams) (S
 		&i.TenantID,
 	)
 	return i, err
+}
+
+const keepErasedOptOuts = `-- name: KeepErasedOptOuts :exec
+INSERT INTO erased_opt_outs (phone_digest, marketing_at, marketing_source, service_at, service_source, meta_stopped_at)
+SELECT erased_phone_digest(tenant_id, phone_e164),
+    CASE WHEN m THEN coalesce(marketing_consent_at, opted_out_at, now()) END, CASE WHEN m THEN coalesce(marketing_consent_source, 'manual') END,
+    CASE WHEN s THEN coalesce(service_consent_at, opted_out_at, now()) END, CASE WHEN s THEN coalesce(service_consent_source, 'manual') END,
+    meta_marketing_stopped_at
+FROM (SELECT c.id, c.phone_e164, c.wa_id, c.name, c.profile_name, c.last_inbound_at, c.created_at, c.updated_at, c.email, c.var1, c.var2, c.var3, c.var4, c.var5, c.attributes, c.opted_out_at, c.opt_out_reason, c.source, c.automations_muted_until, c.marketing_consent, c.marketing_consent_at, c.marketing_consent_source, c.marketing_consent_reason, c.service_consent, c.service_consent_at, c.service_consent_source, c.service_consent_reason, c.meta_marketing_stopped_at, c.undeliverable_at, c.undeliverable_code, c.ai_disabled, c.contact_type, c.created_by_inbound_at, c.profile_status, c.profile_progress, c.tenant_id, c.address_book_name, c.address_book_at, c.counted, c.import_id, c.deleted_at, c.deleted_by,
+        (c.opted_out_at IS NOT NULL OR c.marketing_consent IN ('opted_out', 'opt_out_requested'))
+            AND c.marketing_consent_source IS DISTINCT FROM 'imported_from_phone' AS m,
+        (c.opted_out_at IS NOT NULL OR c.service_consent IN ('opted_out', 'opt_out_requested'))
+            AND c.service_consent_source IS DISTINCT FROM 'imported_from_phone' AS s
+    FROM contacts c WHERE c.id = ANY ($1::uuid[]) AND c.phone_e164 IS NOT NULL) c
+WHERE m OR s OR meta_marketing_stopped_at IS NOT NULL
+ON CONFLICT (tenant_id, phone_digest) DO UPDATE SET marketing_at = excluded.marketing_at, marketing_source = excluded.marketing_source,
+    service_at = excluded.service_at, service_source = excluded.service_source, meta_stopped_at = excluded.meta_stopped_at
+`
+
+// What contacts about to be erased had refused stays, without the number
+// (migration 00279). Contacts taken over from a phone refused nothing.
+func (q *Queries) KeepErasedOptOuts(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, keepErasedOptOuts, ids)
+	return err
 }
 
 const listConsentEvents = `-- name: ListConsentEvents :many

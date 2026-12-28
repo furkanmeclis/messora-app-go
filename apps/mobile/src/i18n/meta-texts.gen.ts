@@ -38,6 +38,25 @@ const REPLACE_TOKEN: Row = [
 ];
 
 const problems = {
+    access_unreadable: {
+        tone: 'danger',
+        title: [
+            'Messora can no longer read the stored access',
+            'Messora, kayıtlı erişim iznini artık okuyamıyor',
+            'Messora kann den gespeicherten Zugriff nicht mehr lesen',
+            'Messora ne peut plus lire l’accès enregistré',
+            'Messora non riesce più a leggere l’accesso salvato',
+            'Messora ya no puede leer el acceso guardado',
+        ],
+        body: [
+            'Nothing can be sent until the account is connected again. Your conversations, templates and settings stay.',
+            'Hesap yeniden bağlanana kadar hiçbir şey gönderilemez. Konuşmalarınız, şablonlarınız ve ayarlarınız kalır.',
+            'Bis das Konto erneut verbunden ist, kann nichts gesendet werden. Ihre Unterhaltungen, Vorlagen und Einstellungen bleiben erhalten.',
+            'Aucun envoi n’est possible tant que le compte n’est pas reconnecté. Vos conversations, modèles et réglages sont conservés.',
+            'Non è possibile inviare nulla finché l’account non viene ricollegato. Conversazioni, modelli e impostazioni restano.',
+            'No se puede enviar nada hasta que se vuelva a conectar la cuenta. Sus conversaciones, plantillas y ajustes se conservan.',
+        ],
+    },
     token_expired: {
         tone: 'danger',
         title: [
@@ -318,6 +337,10 @@ type Problem = keyof typeof problems;
  * modules/channels token.go and onboarding.go). Groups fill {1}.
  */
 const PROBLEM_TEXTS: readonly (readonly [RegExp, Problem])[] = [
+    [
+        /^The stored access of this account can no longer be read/,
+        'access_unreadable',
+    ],
     [/^The access token has expired\b/, 'token_expired'],
     [/^The access token was invalidated\b/, 'token_invalidated'],
     [/^Meta rejected the access token\b/, 'token_rejected'],

@@ -186,6 +186,31 @@ const privacy: Messages['privacy'] = {
             saved: 'Impostazioni salvate.',
         },
     },
+    ended: {
+        nav: 'Spazi terminati',
+        title: 'Spazi di lavoro terminati',
+        description:
+            'Spazi di lavoro la cui prova o il cui abbonamento è terminato e che sono stati avvisati via e-mail. Nessuno viene eliminato da solo: Lei approva ciascuno quando arriva la sua data. Chi paga esce dall’elenco.',
+        empty: 'Nessuno spazio di lavoro in attesa di eliminazione.',
+        columns: {
+            workspace: 'Spazio di lavoro',
+            status: 'Stato',
+            reason: 'Cosa è terminato',
+            ended: 'Terminato il',
+            deleteAfter: 'Eliminabile dopo il',
+            warned: 'Avvisato il',
+            kept: 'Documenti conservati',
+        },
+        reasons: { trial: 'Prova', subscription: 'Abbonamento' },
+        states: {
+            due: 'Da approvare',
+            waiting: 'Non ancora scaduto',
+            running: 'Eliminazione in corso',
+            failed: 'Eliminazione incompleta',
+        },
+        keeps: 'Fatture e contratti',
+        keepsNone: 'Nessuno',
+    },
     accounts: {
         nav: 'Eliminazioni account',
         title: 'Eliminazioni account',

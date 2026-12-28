@@ -174,6 +174,7 @@ type Querier interface {
 	CancelRunsOfAutomation(ctx context.Context, automationID uuid.UUID) (int64, error)
 	CancelRunsOfContacts(ctx context.Context, contactIds []uuid.UUID) (int64, error)
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	CancelWorkspaceDeletion(ctx context.Context) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
 	ClaimCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
 	// Returns the campaign when its progress may be published now; otherwise
@@ -736,6 +737,10 @@ type Querier interface {
 	// it: the unused days became account credit).
 	EndRightAt(ctx context.Context, arg EndRightAtParams) error
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
+	// Whether the workspace can be deleted now: it was warned about this end,
+	// its date passed and nothing was bought since ('deleted' is an approved
+	// deletion that did not finish).
+	EndedWorkspaceDue(ctx context.Context, arg EndedWorkspaceDueParams) (bool, error)
 	EnsureCoexistenceImport(ctx context.Context, phoneNumberID string) error
 	// The first published version of an extension seeds its settings: the
 	// manifest's price model and trial length. From then on the platform
@@ -871,8 +876,11 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	// Campaigns keep the recipient, for their totals, without the number.
+	ForgetCampaignRecipients(ctx context.Context, ids []uuid.UUID) error
 	ForgetInImport(ctx context.Context, arg ForgetInImportParams) error
 	ForgetInWebhooks(ctx context.Context, hashes [][]byte) error
+	ForgetMetaUserPreferences(ctx context.Context, ids []uuid.UUID) error
 	// The WABA's replaced onboardings end like cancelled ones (phone_number_id
 	// '' is every number): no token, and no syncs to wait for. One that never
 	// learned its number ends with any of them.
@@ -926,6 +934,8 @@ type Querier interface {
 	GetContactGroup(ctx context.Context, id uuid.UUID) (ContactGroup, error)
 	GetContactIdentityConflict(ctx context.Context, id uuid.UUID) (ContactIdentityConflict, error)
 	GetContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
+	GetContractAcceptance(ctx context.Context, id uuid.UUID) (ContractAcceptance, error)
+	GetContractText(ctx context.Context, sha256 string) (ContractText, error)
 	GetConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	GetConversationByThread(ctx context.Context, arg GetConversationByThreadParams) (Conversation, error)
 	GetConversationRow(ctx context.Context, arg GetConversationRowParams) (GetConversationRowRow, error)
@@ -1153,6 +1163,8 @@ type Querier interface {
 	GetWebhookEvent(ctx context.Context, id uuid.UUID) (WebhookEvent, error)
 	GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error)
+	// Ended workspaces whose data is to be deleted (docs/PURGE.md).
+	GetWorkspaceDeletion(ctx context.Context) (WorkspaceDeletion, error)
 	// The first platform admin (bootstrap, or created on the server) may reset
 	// two-factor sign-in while no other active admin may.
 	GiveFirstPlatformMFAReset(ctx context.Context, id uuid.UUID) error
@@ -1161,6 +1173,7 @@ type Querier interface {
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
+	HasContractAcceptance(ctx context.Context, proformaID uuid.UUID) (bool, error)
 	HasKnowledgePassages(ctx context.Context) (bool, error)
 	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
 	// The workspace has a store the AI may read.
@@ -1272,6 +1285,7 @@ type Querier interface {
 	// Click-to-WhatsApp ad data on contacts (docs/WHATSAPP.md).
 	// One row per inbound ad message; a retry of the same message adds nothing.
 	InsertContactReferral(ctx context.Context, arg InsertContactReferralParams) error
+	InsertContractAcceptance(ctx context.Context, arg InsertContractAcceptanceParams) (ContractAcceptance, error)
 	// ── Activity ───────────────────────────────────────────────────────────────
 	InsertConversationActivity(ctx context.Context, arg InsertConversationActivityParams) (ConversationActivity, error)
 	InsertConversationEvent(ctx context.Context, arg InsertConversationEventParams) (ConversationEvent, error)
@@ -1493,6 +1507,9 @@ type Querier interface {
 	// (messora_platform), read by the app.
 	IsIysExempt(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
+	// What contacts about to be erased had refused stays, without the number
+	// (migration 00279). Contacts taken over from a phone refused nothing.
+	KeepErasedOptOuts(ctx context.Context, ids []uuid.UUID) error
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
 	// one of its WABA that does not know its number yet) is under way, done or
@@ -1642,6 +1659,8 @@ type Querier interface {
 	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignPausesRow, error)
 	// A campaign's tests, or a sender's own without a campaign; newest first.
 	ListCampaignTests(ctx context.Context, arg ListCampaignTestsParams) ([]ListCampaignTestsRow, error)
+	// Which of these messages are tests (the conversation's history marks them).
+	ListCampaignTestsAmong(ctx context.Context, messageIds []uuid.UUID) ([]uuid.UUID, error)
 	ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error)
 	// The panel's list: what is going on first (sending or paused), then by the
 	// campaign's own date: when it finished, else started, else was created.
@@ -1676,6 +1695,7 @@ type Querier interface {
 	ListContactOrders(ctx context.Context, arg ListContactOrdersParams) ([]ListContactOrdersRow, error)
 	ListContactReferrals(ctx context.Context, contactID uuid.UUID) ([]ContactReferral, error)
 	ListContactTypes(ctx context.Context) ([]ListContactTypesRow, error)
+	ListContractAcceptances(ctx context.Context, tenantID uuid.UUID) ([]ListContractAcceptancesRow, error)
 	// A page of the timeline, newest first, before the cursor item (the
 	// service returns it oldest first).
 	ListConversationActivity(ctx context.Context, arg ListConversationActivityParams) ([]ListConversationActivityRow, error)
@@ -2040,7 +2060,8 @@ type Querier interface {
 	// ── Unsettled sends (the partners job) ─────────────────────────────────────
 	// Platform role: companies with sends still reserved since before a time.
 	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
-	// A conversation's messages, newest first, before the cursor message.
+	// A conversation's messages, newest first, before the cursor message;
+	// mere events (a message was deleted) left out, as the AI reads them.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
 	ListTicketEvents(ctx context.Context, arg ListTicketEventsParams) ([]ListTicketEventsRow, error)
 	ListTicketNotes(ctx context.Context, arg ListTicketNotesParams) ([]ListTicketNotesRow, error)
@@ -2060,6 +2081,7 @@ type Querier interface {
 	// Usage rows of conversations without a campaign since @since (the
 	// reconcile job retries them for late-arriving campaign data).
 	ListUnattributedAIUsage(ctx context.Context, arg ListUnattributedAIUsageParams) ([]ListUnattributedAIUsageRow, error)
+	ListUnmailedContractAcceptances(ctx context.Context) ([]uuid.UUID, error)
 	// The setup's backfill: open conversations without a department (not
 	// being routed), in id order after after_id.
 	ListUnplacedOpenConversations(ctx context.Context, arg ListUnplacedOpenConversationsParams) ([]Conversation, error)
@@ -2089,6 +2111,9 @@ type Querier interface {
 	ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error)
 	ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAccount, error)
+	// Every ended workspace that was warned, the next one first, with its last
+	// approved deletion that did not finish.
+	ListWorkspaceDeletions(ctx context.Context, now time.Time) ([]ListWorkspaceDeletionsRow, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
@@ -2181,6 +2206,7 @@ type Querier interface {
 	MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPaidParams) (CardPayment, error)
 	// The number stays in the WhatsApp Business app; its throughput is fixed.
 	MarkCoexistenceNumber(ctx context.Context, arg MarkCoexistenceNumberParams) (uuid.UUID, error)
+	MarkContractMailed(ctx context.Context, id uuid.UUID) error
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
@@ -2236,6 +2262,7 @@ type Querier interface {
 	MarkWhatsAppAccountError(ctx context.Context, arg MarkWhatsAppAccountErrorParams) error
 	MarkWhatsAppAccountSynced(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) error
+	MarkWorkspaceDeletionReminded(ctx context.Context, remindedAt *time.Time) error
 	MatchBankTransfer(ctx context.Context, arg MatchBankTransferParams) (BankTransfer, error)
 	// Passages with at least one word of the question, and how often each word
 	// occurs, in the question's order.
@@ -2524,6 +2551,7 @@ type Querier interface {
 	// Unique customers the account messaged outside their window in the last
 	// 24 hours, and when the oldest of them stops counting.
 	PortfolioUsage(ctx context.Context, accountID uuid.UUID) (PortfolioUsageRow, error)
+	PostponeWorkspaceDeletion(ctx context.Context, deleteAfter time.Time) error
 	// An active department of a member: the given one if it is theirs, else
 	// the one they joined first.
 	PreferredDepartmentOfMember(ctx context.Context, arg PreferredDepartmentOfMemberParams) (uuid.UUID, error)
@@ -2757,6 +2785,9 @@ type Querier interface {
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
 	// The caller holds the row's lock.
 	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
+	// Which contract texts a buyer accepted for which order
+	// (docs/BILLING.md "Contract consent").
+	SaveContractText(ctx context.Context, arg SaveContractTextParams) error
 	SaveGoogleInspection(ctx context.Context, arg SaveGoogleInspectionParams) (GoogleUrlInspection, error)
 	SaveGoogleInspectionError(ctx context.Context, arg SaveGoogleInspectionErrorParams) error
 	// What a part of a run stored; written after each part, so the next run
@@ -2766,6 +2797,8 @@ type Querier interface {
 	SaveSLAClock(ctx context.Context, arg SaveSLAClockParams) (SlaClock, error)
 	// After a page (or a failure): the lock is given back.
 	SaveStoreSync(ctx context.Context, arg SaveStoreSyncParams) error
+	// The first warning of an end; a row of an earlier end is replaced.
+	SaveWorkspaceDeletion(ctx context.Context, arg SaveWorkspaceDeletionParams) error
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has
@@ -3108,7 +3141,7 @@ type Querier interface {
 	TouchContactInbound(ctx context.Context, arg TouchContactInboundParams) error
 	// Records a new message in its thread. A customer message (inbound) counts
 	// as unread and reopens a closed conversation; opens_window extends the
-	// 24-hour customer service window. Late (out of order) messages never move
+	// 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 	// the recency backwards. The contact counts towards the plan's contacts from
 	// now on, unless uncounted (a message that did not go through Messora).
 	TouchConversation(ctx context.Context, arg TouchConversationParams) (Conversation, error)

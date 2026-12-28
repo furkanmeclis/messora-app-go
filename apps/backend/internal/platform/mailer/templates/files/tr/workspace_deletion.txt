@@ -1,0 +1,13 @@
+{{define "subject"}}Verileriniz {{date .D.DeleteAfter}} tarihinden sonra silinecek{{end}}
+{{define "preheader"}}Bir plan seçerseniz silme işlemi iptal olur.{{end}}
+{{define "title"}}Verileriniz silinecek{{end}}
+{{define "reason"}}Bu e-postayı, Messora aboneliğinizin fatura bildirimleri bu adrese gönderildiği için aldınız.{{end}}
+{{define "content"}}{{with .C.TenantName}}{{.}} çalışma alanının{{else}}Çalışma alanınızın{{end}} denemesi ya da aboneliği sona erdi ve yeni bir plan seçilmedi.
+{{template "rows" (rows "Sona erme" (datetime .D.EndedAt) "Silme başlangıcı" (datetime .D.DeleteAfter))}}
+Bu tarihten sonra kişiler, konuşmalar, şablonlar, raporlar ve dosyalar kalıcı olarak silinir ve geri getirilemez. Yasa gereği saklanması gereken fatura ve sözleşme kayıtları kalır.
+
+Verilerinize ihtiyacınız varsa bu tarihe kadar dışa aktarın. Kullanmaya devam etmek isterseniz bir plan seçmeniz yeterli; silme işlemi ödemeniz onaylanınca iptal olur.
+
+Faturalandırma sayfasını aç:
+{{.D.BillingURL}}
+{{end}}

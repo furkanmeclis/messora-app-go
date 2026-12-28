@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Credito da pagamenti in dollari USA',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura e i Suoi dati restano.',
+            'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura; può esportare i Suoi dati per almeno altri 30 giorni, poi possono essere eliminati.',
     },
     end: {
         button: 'Disdici l’abbonamento',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Lo spazio di lavoro è in sola lettura',
         readOnly:
-            'Può leggere ed esportare tutto, ma invii, campagne, automazioni, risposte IA e creazione sono sospesi finché la proforma aperta non viene pagata. Nulla viene eliminato.',
+            'Può leggere ed esportare tutto, ma invii, campagne, automazioni, risposte IA e creazione sono sospesi finché la proforma aperta non viene pagata.',
+        readOnlyKept: 'Nulla viene eliminato.',
+        readOnlyDeletion:
+            'I Suoi dati possono essere eliminati dopo il {date}; scegliendo e pagando un piano non accade.',
         pastDueTitle: 'Il rinnovo non è ancora stato pagato',
         pastDue:
             'Tutto continua a funzionare fino al {date}; poi lo spazio di lavoro passa in sola lettura.',
@@ -100,6 +103,24 @@ const billing: Messages['billing'] = {
         trying: 'In prova ora',
         planned: 'Previsto',
         compare: 'Confronta il contenuto dei piani',
+    },
+    order: {
+        title: 'Confermi l’ordine',
+        description:
+            'Controlli l’ordine e legga i due testi prima di accettarli.',
+        version: 'Versione {version}',
+        back: 'Torna all’ordine',
+        website: 'Apri sul sito',
+        accept: 'Ho letto e accetto il modulo informativo precontrattuale e il contratto di vendita a distanza',
+        immediate:
+            'Facoltativo: chiedo che il servizio inizi prima della fine del termine di recesso e so che in tal caso perdo il diritto di recesso nei casi previsti dal contratto.',
+        place: 'Invia l’ordine',
+        pay: 'Accetta e paga',
+        scheduled:
+            'La modifica vale dal prossimo rinnovo. L’importo è il prezzo di oggi per un periodo; ora non viene addebitato nulla.',
+        pending:
+            'L’estensione si aggiunge alla prima proforma del piano. L’importo è il prezzo di oggi per un periodo; ora non viene addebitato nulla.',
+        buyer: 'Acquirente',
     },
     buy: {
         packs: 'Pacchetti di crediti IA',
@@ -351,6 +372,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Proforma di rinnovo (giorni prima della fine)',
             dueDays: 'Termine di pagamento (giorni)',
             graceDays: 'Periodo di tolleranza (giorni)',
+            deletionDays: 'Giorni prima dell’eliminazione (almeno 30)',
             validity: 'Validità dei crediti IA acquistati (mesi)',
             saved: 'Impostazioni di fatturazione salvate.',
             bankCurrency: 'Valuta',
@@ -374,6 +396,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Disdetto il {date}',
             noProfile: 'Nessun dato di fatturazione.',
             payments: 'Pagamenti',
+            contracts: 'Contratti accettati',
+            contractsHint:
+                'Chi ha accettato il modulo informativo precontrattuale e il contratto di vendita a distanza, e per quale ordine. I PDF mostrano il testo esattamente come è stato accettato.',
+            immediateYes: 'inizio immediato richiesto',
+            mailed: 'Copia inviata per e-mail',
+            notMailed: 'Copia non ancora inviata',
+            preInformation: 'Modulo informativo v{version}',
+            distanceSales: 'Contratto di vendita a distanza v{version}',
+            noProforma: 'senza proforma',
             entries: 'Credito sul conto',
             action: 'Azione',
             reason: 'Motivo (obbligatorio)',

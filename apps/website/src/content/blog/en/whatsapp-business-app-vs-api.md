@@ -3,7 +3,7 @@ title: "WhatsApp Business app vs WhatsApp Business API"
 seoTitle: "WhatsApp Business app vs API: which one?"
 description: "WhatsApp Business app vs API compared: users, automation, bulk messaging, integrations, cost, moving your number, coexistence and the risks of unofficial tools."
 date: 2026-11-16
-updated: 2026-12-24
+updated: 2026-12-27
 translationKey: "app-vs-api"
 tags: ["WhatsApp Business API", "WhatsApp Business app", "Comparison"]
 faq:
@@ -130,6 +130,6 @@ Some panels offer both the official API and an unofficial "QR" line. Ask any pro
 
 ## Moving with Messora
 
-Messora runs only on the WhatsApp Business Cloud API; there is no unofficial connection option. In the [team inbox](/en/features/team-inbox) you assign conversations, add internal notes and see the 24-hour window. You can import customers from CSV or XLSX and send [campaigns](/en/features/campaigns) that follow consent rules. Today you connect your own Meta app; one-click Embedded Signup is coming soon, so coexistence isn't available through Messora yet.
+Messora runs only on the WhatsApp Business Cloud API; there is no unofficial connection option. In the [team inbox](/en/features/team-inbox) you assign conversations, add internal notes and see the 24-hour window. You can import customers from CSV or XLSX and send [campaigns](/en/features/campaigns) that follow consent rules. You connect your number in Meta's own window with **Connect with Meta**; you do not need your own Meta app. Messora does not offer coexistence yet, so a number you connect stops working in the app on your phone.
 
 If you want to talk through your own move before you decide, [book a demo](/en/demo). What the platform costs is on the [pricing page](/en/pricing).

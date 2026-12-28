@@ -4,11 +4,11 @@ seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
 description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
 category: "developers"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-27
 howto:
   name: "How to connect an AI app to the Messora MCP server"
   steps:
-    - "In the settings menu, open Connected apps (MCP) in the Developer group and copy the MCP address."
+    - "In the settings menu, open Connected apps (MCP) in the Integrations group and copy the MCP address."
     - "In your AI app, open the screen for adding a remote MCP server or custom connector."
     - "Paste the address you copied; if authentication is asked for, choose OAuth."
     - "On the Messora consent screen that opens, check the app, the workspace and the tool packs."

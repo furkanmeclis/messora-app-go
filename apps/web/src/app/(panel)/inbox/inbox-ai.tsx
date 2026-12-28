@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { groupActivity } from '@/lib/activity-groups';
 import { notify } from '@/components/notify';
+import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ import {
     useDisplayPrefs,
     useFormatDateTime,
 } from '@/components/display-preferences';
+import { useCaret } from '@/hooks/use-caret';
 import { aiExtensionText, collapseExtensionErrors } from '@/lib/ai-extension';
 import { lookupText } from '@/lib/ai-lookup';
 import { formatTime } from '@/lib/format';
@@ -195,8 +197,12 @@ export function DraftCard({
     const [body, setBody] = useState(draft.body);
     const decide = (decision: 'accept' | 'reject', text?: string) =>
         start(async () => {
-            if (notify(await decideDraftAction(c.id, draft.id, decision, text)))
-                setEditing(false);
+            // A draft is decided once, so trying again sends nothing twice.
+            const r = await orUndelivered(
+                () => decideDraftAction(c.id, draft.id, decision, text),
+                t('inbox.unsent.toast'),
+            );
+            if (notify(r)) setEditing(false);
         });
     return (
         <div
@@ -345,9 +351,11 @@ export function NoteBubble({ n }: { n: ConversationNote }) {
 /** The composer's note mode. */
 export function NoteComposer({
     c,
+    me,
     colleagues,
 }: {
     c: Conversation;
+    me: string;
     /** Who can be mentioned with "@". */
     colleagues: { id: string; name: string }[];
 }) {
@@ -355,7 +363,22 @@ export function NoteComposer({
     const [text, setText] = useState('');
     const [forAI, setForAI] = useState(false);
     const [pending, start] = useTransition();
+    const { unsent, deliver, discard } = useUnsent<{
+        body: string;
+        forAI: boolean;
+    }>(`${me}:note:${c.id}`);
+    const add = (note: { body: string; forAI: boolean }) =>
+        start(async () => {
+            const r = await deliver(note, (n, key) =>
+                addConversationNoteAction(c.id, n.body, n.forAI, key),
+            );
+            if (!notify(r)) return;
+            setText((now) => (now.trim() === note.body ? '' : now));
+            // The button is off now; the next note starts here.
+            box.current?.focus();
+        });
     const box = useRef<HTMLTextAreaElement>(null);
+    const placeCaret = useCaret(box);
     // "@ay" offers the colleagues whose name starts with it.
     const [mention, setMention] = useState<{
         query: string;
@@ -373,10 +396,7 @@ export function NoteComposer({
         const caret = mention.start + name.length + 2;
         setText(next);
         setMention(null);
-        requestAnimationFrame(() => {
-            box.current?.focus();
-            box.current?.setSelectionRange(caret, caret);
-        });
+        placeCaret(caret);
     };
     return (
         <form
@@ -384,24 +404,19 @@ export function NoteComposer({
             data-testid="note-composer"
             onSubmit={(e) => {
                 e.preventDefault();
-                if (!text.trim()) return;
-                start(async () => {
-                    if (
-                        notify(
-                            await addConversationNoteAction(
-                                c.id,
-                                text.trim(),
-                                forAI,
-                            ),
-                        )
-                    ) {
-                        setText('');
-                        // The button is off now; the next note starts here.
-                        box.current?.focus();
-                    }
-                });
+                if (text.trim()) add({ body: text.trim(), forAI });
             }}
         >
+            {unsent.map((u) => (
+                <UnsentNotice
+                    key={u.key}
+                    title={t('inbox.unsent.note')}
+                    preview={u.content.body}
+                    pending={pending}
+                    onRetry={() => add(u.content)}
+                    onDiscard={() => discard(u.key)}
+                />
+            ))}
             <Label htmlFor="conversation-note" className="sr-only">
                 {t('inbox.ai.composer.note')}
             </Label>

@@ -176,6 +176,11 @@ func Sample(kind Kind, locale string) Data {
 	case AccountSecurity:
 		return AccountSecurityData{Common: Common{Name: "Ayşe"}, Event: SecurityRecoveryUsed, At: at, IP: "88.230.14.7",
 			Device: "Safari, macOS", CodesLeft: 9, SecureURL: app + "/forgot-password"}
+	case ContractAccepted:
+		return ContractAcceptedData{Common: tenant, AcceptedAt: at, OrderNo: "PF-2026-000112", Order: "Messora Growth · monthly",
+			Amount: Money{Minor: 358800, Currency: "TRY"}, BillingURL: "https://acme.messora.tech/settings/billing"}
+	case WorkspaceDeletion:
+		return WorkspaceDeletionData{Common: tenant, EndedAt: at.AddDate(0, 0, -16), DeleteAfter: at.AddDate(0, 0, 14), BillingURL: app + "/settings/billing"}
 	case SubscriptionCancelled:
 		return SubscriptionCancelledData{Common: tenant, Stage: SubscriptionCancelScheduled, At: at, EndsAt: at.AddDate(0, 0, 14),
 			ReadOnlyAt: at.AddDate(0, 0, 21), BillingURL: app + "/settings/billing"}

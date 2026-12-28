@@ -110,7 +110,7 @@ func (s Syncer) Sync(ctx context.Context, p *principal.Principal, channel string
 			out = append(out, e)
 		}
 		return out, more, nil
-	default: // system notices are not re-synced
+	default: // system notices and support hints are not re-synced
 		return []Event{}, false, nil
 	}
 	if s.Conversations == nil {

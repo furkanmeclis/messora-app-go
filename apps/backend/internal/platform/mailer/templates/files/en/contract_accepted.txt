@@ -1,0 +1,11 @@
+{{define "subject"}}The contract texts you accepted{{end}}
+{{define "preheader"}}The pre-contract information form and the distance sales agreement are attached.{{end}}
+{{define "title"}}The contract texts you accepted{{end}}
+{{define "reason"}}You're receiving this because you placed an order with Messora.{{end}}
+{{define "content"}}The pre-contract information form and the distance sales agreement you accepted with your order are attached to this e-mail as PDFs. Please keep them for your records.
+
+{{template "rows" (rows "Order" .D.Order "Proforma no." .D.OrderNo "Total (tax included)" (money .D.Amount) "Accepted at" (datetime .D.AcceptedAt))}}
+
+Open the billing page:
+{{.D.BillingURL}}
+{{end}}

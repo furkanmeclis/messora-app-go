@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>{{with .C.TenantName}}{{.}} çalışma alanının{{else}}Çalışma alanınızın{{end}} denemesi ya da aboneliği sona erdi ve yeni bir plan seçilmedi.</p>
+{{template "rows" (rows "Sona erme" (datetime .D.EndedAt) "Silme başlangıcı" (datetime .D.DeleteAfter))}}
+<p {{ui "p"}}>Bu tarihten sonra kişiler, konuşmalar, şablonlar, raporlar ve dosyalar kalıcı olarak silinir ve geri getirilemez. Yasa gereği saklanması gereken fatura ve sözleşme kayıtları kalır.</p>
+<p {{ui "p"}}>Verilerinize ihtiyacınız varsa bu tarihe kadar dışa aktarın. Kullanmaya devam etmek isterseniz bir plan seçmeniz yeterli; silme işlemi ödemeniz onaylanınca iptal olur.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Faturalandırma sayfasını aç")}}
+{{end}}

@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -508,13 +509,27 @@ func sla(st api.SupportSettings, t db.SupportTicket, now time.Time) api.SupportS
 // ── Transactions ───────────────────────────────────────────────────────────
 
 // tx runs fn in a transaction of ctx (a company's request or job).
-func (s *Service) tx(ctx context.Context, fn func(q *db.Queries) error) error {
+// txq is the queries of a transaction together with the transaction, which
+// the realtime events of its changes are written in (announce).
+type txq struct {
+	*db.Queries
+	tx pgx.Tx
+}
+
+// announce tells the open panels that ticket id changed, once q's
+// transaction commits: the support team always, the ticket's company only
+// when it can see the change (public).
+func announce(ctx context.Context, q txq, company *uuid.UUID, id uuid.UUID, public bool) error {
+	return realtime.PublishSupportTicket(ctx, q.tx, company, id, public)
+}
+
+func (s *Service) tx(ctx context.Context, fn func(q txq) error) error {
 	t, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = t.Rollback(ctx) }()
-	if err := fn(s.q.WithTx(t)); err != nil {
+	if err := fn(txq{Queries: s.q.WithTx(t), tx: t}); err != nil {
 		return err
 	}
 	return t.Commit(ctx)
@@ -526,9 +541,9 @@ func pctx(ctx context.Context) context.Context { return tenant.Platform(ctx) }
 // tenantTx is a platform transaction scoped to one company's rows; for
 // nil (an e-mail ticket without a company) it stays the platform's, so
 // new rows get no company either.
-func (s *Service) tenantTx(ctx context.Context, id *uuid.UUID, fn func(ctx context.Context, q *db.Queries) error) error {
+func (s *Service) tenantTx(ctx context.Context, id *uuid.UUID, fn func(ctx context.Context, q txq) error) error {
 	c := pctx(ctx)
-	return s.tx(c, func(q *db.Queries) error {
+	return s.tx(c, func(q txq) error {
 		if id != nil {
 			if err := q.SetTenantLocal(c, id.String()); err != nil {
 				return err

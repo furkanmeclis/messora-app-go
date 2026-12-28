@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -241,6 +242,8 @@ type InboundMessage struct {
 	Referral *Referral      `json:"referral"`
 	System   *System        `json:"system"`
 	Errors   []WebhookError `json:"errors"`
+	// Unsupported says what a message of type "unsupported" was.
+	Unsupported *Unsupported `json:"unsupported"`
 	// Edit and Revoke are the content of the echo types "edit" and
 	// "revoke": a message was changed, or deleted for everyone, in the
 	// WhatsApp Business app.
@@ -255,6 +258,55 @@ type InboundMessage struct {
 	HistoryContext *struct {
 		Status string `json:"status"` // ERROR | PENDING | SENT | DELIVERED | READ | PLAYED
 	} `json:"history_context"`
+}
+
+// Unsupported is what Meta tells about a message it does not pass on (type
+// "unsupported", error 131051): only its kind, never which message a
+// deletion or an edit was about.
+type Unsupported struct {
+	Type    string `json:"type"`
+	RawType string `json:"raw_type"`
+}
+
+// UnmarshalJSON never fails: a form that is not known yet must not cost the
+// rest of the webhook.
+func (u *Unsupported) UnmarshalJSON(b []byte) error {
+	var v struct {
+		Type    any `json:"type"`
+		RawType any `json:"raw_type"`
+	}
+	if json.Unmarshal(b, &v) == nil {
+		u.Type, _ = v.Type.(string)
+		u.RawType, _ = v.RawType.(string)
+	}
+	return nil
+}
+
+// Kind is Meta's word for what the message was ("revoke", "poll_creation" …);
+// "" when it does not say.
+func (u *Unsupported) Kind() string {
+	if u == nil {
+		return ""
+	}
+	k := u.Type
+	if (k == "" || k == "unknown") && u.RawType != "" {
+		k = u.RawType
+	}
+	if r := []rune(k); len(r) > 64 {
+		k = string(r[:64])
+	}
+	return k
+}
+
+// noticeKinds are the kinds that are only an event, not something the
+// customer waits for an answer to.
+var noticeKinds = []string{"revoke", "edit", "pin", "keep_in_chat", "poll_update"}
+
+// IsNotice reports whether the message only says that something happened to
+// another one: it was deleted, edited or pinned, or a poll got a vote. The
+// same rule as message_is_notice in the database (migration 00281).
+func (m *InboundMessage) IsNotice() bool {
+	return m.Type == "unsupported" && slices.Contains(noticeKinds, m.Unsupported.Kind())
 }
 
 // Referral is the click-to-WhatsApp ad (or post) the first message came from.

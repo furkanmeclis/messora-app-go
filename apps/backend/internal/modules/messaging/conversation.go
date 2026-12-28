@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
 
 // Conversations (the inbox threads) are derived from messages: every message
@@ -23,6 +25,41 @@ import (
 // customer service window. Reactions and system notices do not.
 func opensWindow(typ string) bool {
 	return typ != "reaction" && typ != "unsupported" && typ != "system"
+}
+
+// awaitsReply reports whether the customer waits for an answer to m: to
+// everything that opens the window, and to what WhatsApp does not pass on (a
+// poll, a GIF), but not to mere events and not to what is in the phone.
+func awaitsReply(m db.Message) bool {
+	if m.Type == "unsupported" {
+		return !IsNotice(m) && !OnPhoneOnly(m)
+	}
+	return opensWindow(m.Type)
+}
+
+// UnsupportedKind is Meta's word for what a message it did not pass on was
+// ("" for every other message).
+func UnsupportedKind(m db.Message) string { return unsupported(m).Unsupported.Kind() }
+
+// IsNotice reports whether m is only an event about another message
+// (whatsapp.InboundMessage.IsNotice).
+func IsNotice(m db.Message) bool {
+	n := unsupported(m)
+	return n.IsNotice()
+}
+
+func unsupported(m db.Message) whatsapp.InboundMessage {
+	out := whatsapp.InboundMessage{Type: m.Type}
+	if m.Type != "unsupported" {
+		return out
+	}
+	var p struct {
+		Unsupported *whatsapp.Unsupported `json:"unsupported"`
+	}
+	if json.Unmarshal(m.Payload, &p) == nil {
+		out.Unsupported = p.Unsupported
+	}
+	return out
 }
 
 // WindowOpen reports whether free-form messages may be sent in a thread
@@ -88,6 +125,20 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 	return c, st, err
 }
 
+// recordNotice shows an event of the customer's (they deleted a message …) in
+// the open thread. The thread itself does not change: it is not unread,
+// waiting or reopened, and the list keeps the message before it.
+func recordNotice(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error {
+	c, err := q.GetConversationByThread(ctx, db.GetConversationByThreadParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return realtime.PublishMessage(ctx, tx, realtime.NewMessageEvent(realtime.TypeMessageCreated, m), &c)
+}
+
 // threadState is what a new message did to its thread.
 type threadState struct {
 	Reopened     bool
@@ -101,7 +152,7 @@ func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, qu
 		at = m.CreatedAt
 	}
 	c, err := q.TouchConversation(ctx, db.TouchConversationParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
-		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Inbound: inbound,
+		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Awaits: inbound && awaitsReply(m), Inbound: inbound,
 		Uncounted: !ThroughMessora(m.Source)})
 	if err != nil {
 		return c, err
