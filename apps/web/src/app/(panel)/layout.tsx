@@ -15,6 +15,7 @@ import { requireMe } from '@/lib/server/auth';
 import { getCapabilities } from '@/lib/server/auth-context';
 import { HelpCenterProvider } from '@/components/help-link';
 import { RealtimeProvider } from '@/components/realtime';
+import { MemberProvider } from '@/components/member';
 import { ReauthProvider } from '@/components/reauth';
 import { TabIdentity } from '@/components/tab-identity';
 import { UnsavedGuard } from '@/components/unsaved-guard';
@@ -155,83 +156,93 @@ export default async function PanelLayout({
                                 features={features}
                                 extensions={me.tenant?.plan?.extensions}
                             />
-                            <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
-                                <ConfirmProvider>
-                                    <div
-                                        id="page"
-                                        tabIndex={-1}
-                                        className="w-full flex-1 p-4 outline-none md:p-6 xl:px-8"
-                                    >
-                                        {me.support && (
-                                            <SupportBanner
-                                                support={me.support}
-                                            />
-                                        )}
-                                        {!me.mfa_required && (
-                                            <BillingBanner
-                                                plan={me.tenant?.plan}
-                                                prefs={prefsFor(
-                                                    me.user.timezone,
-                                                    me.user.locale,
-                                                    appearance.date_format,
-                                                    appearance.time_format,
-                                                )}
-                                            />
-                                        )}
-                                        {me.tenant?.plan
-                                            ?.ai_credits_exhausted &&
-                                            !me.mfa_required && (
-                                                <CreditsBanner />
-                                            )}
-                                        {needsSetup && (
-                                            // The home has a setup row instead.
-                                            <HideOnHome>
-                                                <SetupBanner
-                                                    organization={
-                                                        appearance.organization_name
-                                                    }
-                                                />
-                                            </HideOnHome>
-                                        )}
-                                        <DisplayPreferences
-                                            timeZone={me.user.timezone}
-                                            locale={me.user.locale}
-                                            dateFormat={appearance.date_format}
-                                            timeFormat={appearance.time_format}
+                            <MemberProvider id={me.user.id}>
+                                <ReauthProvider
+                                    mfaEnabled={me.user.mfa_enabled}
+                                >
+                                    <ConfirmProvider>
+                                        <div
+                                            id="page"
+                                            tabIndex={-1}
+                                            className="w-full flex-1 p-4 outline-none md:p-6 xl:px-8"
                                         >
-                                            <OrderConsentProvider>
-                                                <UnsavedGuard>
-                                                    {children}
-                                                </UnsavedGuard>
-                                            </OrderConsentProvider>
-                                            {offerPasskey ? (
-                                                <PasskeyOffer
-                                                    userId={me.user.id}
+                                            {me.support && (
+                                                <SupportBanner
+                                                    support={me.support}
                                                 />
-                                            ) : (
-                                                !me.mfa_required &&
-                                                !me.support && (
-                                                    <AppPrompt
-                                                        userId={me.user.id}
-                                                    />
-                                                )
                                             )}
                                             {!me.mfa_required && (
-                                                <AssistantSheet
-                                                    userName={me.user.name}
-                                                    locked={
-                                                        lockOf(
-                                                            me,
-                                                            'ai-assistant',
-                                                        ) !== null
-                                                    }
+                                                <BillingBanner
+                                                    plan={me.tenant?.plan}
+                                                    prefs={prefsFor(
+                                                        me.user.timezone,
+                                                        me.user.locale,
+                                                        appearance.date_format,
+                                                        appearance.time_format,
+                                                    )}
                                                 />
                                             )}
-                                            {!me.mfa_required && <Feedback />}
-                                        </DisplayPreferences>
-                                    </div>
-                                </ConfirmProvider>
-                            </ReauthProvider>
+                                            {me.tenant?.plan
+                                                ?.ai_credits_exhausted &&
+                                                !me.mfa_required && (
+                                                    <CreditsBanner />
+                                                )}
+                                            {needsSetup && (
+                                                // The home has a setup row instead.
+                                                <HideOnHome>
+                                                    <SetupBanner
+                                                        organization={
+                                                            appearance.organization_name
+                                                        }
+                                                    />
+                                                </HideOnHome>
+                                            )}
+                                            <DisplayPreferences
+                                                timeZone={me.user.timezone}
+                                                locale={me.user.locale}
+                                                dateFormat={
+                                                    appearance.date_format
+                                                }
+                                                timeFormat={
+                                                    appearance.time_format
+                                                }
+                                            >
+                                                <OrderConsentProvider>
+                                                    <UnsavedGuard>
+                                                        {children}
+                                                    </UnsavedGuard>
+                                                </OrderConsentProvider>
+                                                {offerPasskey ? (
+                                                    <PasskeyOffer
+                                                        userId={me.user.id}
+                                                    />
+                                                ) : (
+                                                    !me.mfa_required &&
+                                                    !me.support && (
+                                                        <AppPrompt
+                                                            userId={me.user.id}
+                                                        />
+                                                    )
+                                                )}
+                                                {!me.mfa_required && (
+                                                    <AssistantSheet
+                                                        userName={me.user.name}
+                                                        locked={
+                                                            lockOf(
+                                                                me,
+                                                                'ai-assistant',
+                                                            ) !== null
+                                                        }
+                                                    />
+                                                )}
+                                                {!me.mfa_required && (
+                                                    <Feedback />
+                                                )}
+                                            </DisplayPreferences>
+                                        </div>
+                                    </ConfirmProvider>
+                                </ReauthProvider>
+                            </MemberProvider>
                         </SidebarInset>
                     </SidebarProvider>
                 </ContextMenuProvider>

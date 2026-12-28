@@ -9,7 +9,7 @@ import {
 } from '@/components/template-params';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
+import { TemplatePicker } from '@/components/template-picker';
 import {
     Sheet,
     SheetContent,
@@ -35,12 +35,6 @@ import {
     type SampleContact,
 } from '@/lib/templates';
 import type { CampaignParams, Template } from '@/lib/types';
-
-/** The template's own text, to tell the names apart. */
-const bodyOf = (x: Template): string =>
-    (x.components as { type?: string; text?: string }[]).find(
-        (c) => c.type?.toUpperCase() === 'BODY',
-    )?.text ?? '';
 
 /** Pick a template, then fill its values for this customer in a side panel
  * that shows the finished message. Used by the inbox and by tickets. */
@@ -112,21 +106,14 @@ export function TemplateComposer({
     return (
         <>
             <div className="flex items-center gap-2">
-                <Combobox
+                <TemplatePicker
                     className="min-w-0 flex-1"
                     aria-label={t('inbox.reply.template')}
                     shortcut="r"
+                    templates={templates}
                     value={chosen}
-                    onValueChange={choose}
+                    onChange={choose}
                     placeholder={t('inbox.reply.chooseTemplate')}
-                    searchPlaceholder={t('campaigns.wizard.searchTemplates')}
-                    emptyText={t('campaigns.wizard.noTemplateMatch')}
-                    options={templates.map((x) => ({
-                        value: templateKey(x),
-                        label: `${x.name} (${x.language})`,
-                        hint: bodyOf(x),
-                        keywords: `${x.name} ${x.language} ${x.category} ${bodyOf(x)}`,
-                    }))}
                 />
                 {template && (
                     <>

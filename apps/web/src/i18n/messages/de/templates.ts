@@ -411,6 +411,21 @@ const templates: Messages['templates'] = {
                 'Für dieses Land und diese Nachrichtenkategorie liegt noch kein Preis vor. Meta kann trotzdem eine Gebühr berechnen.',
         },
     },
+    sort: {
+        label: 'Sortierung',
+        newest: 'Neueste',
+        used: 'Zuletzt verwendet',
+        name: 'Nach Name',
+    },
+    picker: {
+        title: 'Vorlage wählen',
+        description:
+            'Suchen, mit den Pfeiltasten bewegen und mit Enter wählen.',
+        use: 'Diese Vorlage verwenden',
+        chosen: 'Ausgewählt',
+        lastUsed: 'Zuletzt verwendet: {date}',
+        neverUsed: 'Noch nicht verwendet',
+    },
     search: {
         foundIn: 'Auch gefunden in: {parts}',
         parts: {

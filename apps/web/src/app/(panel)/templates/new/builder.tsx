@@ -938,6 +938,7 @@ export function TemplateBuilder({
                                 hint={t('templates.create.sampleHint')}
                             >
                                 <MediaLibraryPicker
+                                    alwaysSave
                                     kinds={[SAMPLE_KIND[d.headerKind]]}
                                     accept={SAMPLE_ACCEPT[d.headerKind]}
                                     onFile={(f, o) => sample(f, 'header', o)}
@@ -1883,6 +1884,7 @@ function CarouselSection({
                                 error={errors[f('media')]}
                             >
                                 <MediaLibraryPicker
+                                    alwaysSave
                                     kinds={[SAMPLE_KIND[d.cardHeader]]}
                                     testId={`tpl-card-${k}-picker`}
                                     onAsset={(a) => onSample(a, k)}

@@ -4,7 +4,12 @@ import { use, useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
 import { Switch } from '@/components/ui/switch';
@@ -78,8 +83,14 @@ import {
     SUBSCRIPTION_KINDS,
     type TriggerForm,
 } from './model';
+import { TemplatePicker } from '@/components/template-picker';
 import { TemplateParamsEditor } from '@/components/template-params';
-import { paramsFromValues, shapeOf, valuesFromParams } from '@/lib/templates';
+import {
+    initialValues,
+    paramsFromValues,
+    shapeOf,
+    valuesFromParams,
+} from '@/lib/templates';
 import type { CampaignParams, Template } from '@/lib/types';
 
 export type StepPatch = (
@@ -1409,40 +1420,39 @@ function TemplateFields({ step, edit, errors, options, readOnly }: Props) {
             (o) => o.name === name && o.language === language,
         );
         const sp = x ? templateVariables(x.components) : null;
+        // The template's own files, chosen already.
+        const shape = x && shapeOf(x as unknown as Template);
+        const own = shape && paramsFromValues(initialValues(shape), shape);
         setTpl({
             name,
             language,
             body: sp ? fresh(sp.body) : undefined,
             header: sp ? fresh(sp.header) : undefined,
+            header_media: own?.header_media,
+            cards: own?.cards,
         });
     };
-
-    const opts = options.templates.map((x) => ({
-        value: `${x.name}|${x.language}`,
-        label: `${x.name} · ${x.language}`,
-    }));
-    if (value && !known) {
-        opts.push({
-            value,
-            label: t('automations.fields.notApproved', {
-                name: `${tpl.name} · ${tpl.language}`,
-            }),
-        });
-    }
 
     return (
         <div className="grid gap-4">
             {options.templates.length > 0 || value ? (
-                <SelectField
-                    id={id('template')}
-                    label={t('automations.fields.template')}
-                    value={value}
-                    onChange={choose}
-                    disabled={readOnly}
-                    options={opts}
-                    placeholder={t('automations.fields.chooseTemplate')}
-                    error={err}
-                />
+                <Field data-invalid={!!err}>
+                    <FieldLabel htmlFor={id('template')}>
+                        {t('automations.fields.template')}
+                    </FieldLabel>
+                    <TemplatePicker
+                        id={id('template')}
+                        templates={options.templates}
+                        value={value}
+                        onChange={choose}
+                        disabled={readOnly}
+                        placeholder={t('automations.fields.chooseTemplate')}
+                        unknown={t('automations.fields.notApproved', {
+                            name: `${tpl.name} · ${tpl.language}`,
+                        })}
+                    />
+                    {err && <FieldError>{err}</FieldError>}
+                </Field>
             ) : (
                 <div className="grid gap-4">
                     <Field data-invalid={err ? true : undefined}>

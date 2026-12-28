@@ -401,6 +401,20 @@ const templates: Messages['templates'] = {
                 'Bu ülke ve mesaj kategorisi için henüz fiyat bilgisi yok. Meta yine de ücret alabilir.',
         },
     },
+    sort: {
+        label: 'Sıralama',
+        newest: 'En yeni',
+        used: 'Son kullanılan',
+        name: 'Ada göre',
+    },
+    picker: {
+        title: 'Şablon seç',
+        description: 'Ara, okları kullan, Enter ile seç.',
+        use: 'Bu şablonu kullan',
+        chosen: 'Seçili',
+        lastUsed: 'Son kullanım: {date}',
+        neverUsed: 'Henüz kullanılmadı',
+    },
     search: {
         foundIn: 'Eşleşme burada: {parts}',
         parts: {

@@ -399,6 +399,20 @@ const templates = {
                 'There is no price for this country and message category yet. Meta may still charge for it.',
         },
     },
+    sort: {
+        label: 'Order',
+        newest: 'Newest',
+        used: 'Last used',
+        name: 'By name',
+    },
+    picker: {
+        title: 'Choose a template',
+        description: 'Search, move with the arrow keys and choose with Enter.',
+        use: 'Use this template',
+        chosen: 'Chosen',
+        lastUsed: 'Last used: {date}',
+        neverUsed: 'Not used yet',
+    },
     search: {
         foundIn: 'Also found in: {parts}',
         parts: {

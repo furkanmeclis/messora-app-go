@@ -412,6 +412,20 @@ const templates: Messages['templates'] = {
                 'Non c’è ancora un prezzo per questo Paese e questa categoria di messaggio. Meta può comunque addebitare un costo.',
         },
     },
+    sort: {
+        label: 'Ordine',
+        newest: 'Più recenti',
+        used: 'Ultimo uso',
+        name: 'Per nome',
+    },
+    picker: {
+        title: 'Scegli un modello',
+        description: 'Cerca, spostati con le frecce e scegli con Invio.',
+        use: 'Usa questo modello',
+        chosen: 'Scelto',
+        lastUsed: 'Ultimo uso: {date}',
+        neverUsed: 'Non ancora usato',
+    },
     search: {
         foundIn: 'Trovato anche in: {parts}',
         parts: {

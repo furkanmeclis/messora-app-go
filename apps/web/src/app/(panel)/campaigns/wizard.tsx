@@ -3,7 +3,14 @@
 import { assumedLimit, numberLimit } from '@/i18n/meta-terms';
 import { intlLocale } from '@/i18n/config';
 import { inSentence } from '@/i18n/text';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Check, Info, Users, History } from 'lucide-react';
@@ -54,6 +61,7 @@ import { useNumbers, useT, useLocale } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import {
     emptyValues,
+    initialValues,
     fieldOf,
     issuesOf,
     isMediaHeader,
@@ -66,6 +74,10 @@ import {
     type ParamValues,
     type SampleContact,
 } from '@/lib/templates';
+import {
+    TemplatePicker,
+    type PickableTemplate,
+} from '@/components/template-picker';
 import {
     ParamIssues,
     TemplateParamsEditor,
@@ -239,7 +251,7 @@ function initialState(
             name: initialOffer?.title ?? '',
             phoneNumberId: sender?.id ?? '',
             template: pre ? templateKey(pre) : '',
-            params: emptyValues(),
+            params: pre ? initialValues(shapeOf(pre)) : emptyValues(),
             // "Add to a campaign" from the command palette: these contacts.
             audienceKind:
                 initialContacts.length > 0
@@ -506,6 +518,11 @@ function Wizard({
     );
     const template: Template | undefined = templates.find(
         (t) => templateKey(t) === s.template,
+    );
+    const titleOf = useCallback(
+        (x: PickableTemplate) =>
+            templateTitle(x as Template, data.offers ?? null),
+        [data.offers],
     );
     const shape = useMemo(
         () => (template ? shapeOf(template) : null),
@@ -1239,55 +1256,27 @@ function Wizard({
                                         </AlertDescription>
                                     </Alert>
                                 ) : (
-                                    <Combobox
+                                    <TemplatePicker
                                         id="cw-template"
+                                        templates={templates}
                                         value={template ? s.template : ''}
-                                        onValueChange={(v) =>
+                                        onChange={(v) => {
+                                            const next = templates.find(
+                                                (x) => templateKey(x) === v,
+                                            );
                                             patch({
                                                 template: v,
-                                                params: emptyValues(),
-                                            })
-                                        }
+                                                params: next
+                                                    ? initialValues(
+                                                          shapeOf(next),
+                                                      )
+                                                    : emptyValues(),
+                                            });
+                                        }}
                                         placeholder={t(
                                             'campaigns.wizard.chooseTemplate',
                                         )}
-                                        searchPlaceholder={t(
-                                            'campaigns.wizard.searchTemplates',
-                                        )}
-                                        emptyText={t(
-                                            'campaigns.wizard.noTemplateMatch',
-                                        )}
-                                        options={templates.map((tpl) => {
-                                            const sh = shapeOf(tpl);
-                                            const vars =
-                                                sh.headerVars.length +
-                                                sh.bodyVars.length +
-                                                sh.urlButtons.length;
-                                            return {
-                                                value: templateKey(tpl),
-                                                label: `${templateTitle(tpl, data.offers)} (${tpl.language})`,
-                                                keywords: `${tpl.name} ${tpl.language} ${tpl.category}`,
-                                                hint: [
-                                                    categoryLabel(
-                                                        t,
-                                                        tpl.category,
-                                                    ),
-                                                    isMediaHeader(sh.header)
-                                                        ? t(
-                                                              `params.media.${sh.header}`,
-                                                          )
-                                                        : null,
-                                                    vars > 0
-                                                        ? t(
-                                                              'campaigns.wizard.variableCount',
-                                                              { count: vars },
-                                                          )
-                                                        : null,
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(' · '),
-                                            };
-                                        })}
+                                        titleOf={titleOf}
                                     />
                                 )}
                                 {err('template') ??

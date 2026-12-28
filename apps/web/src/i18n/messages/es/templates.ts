@@ -408,6 +408,20 @@ const templates: Messages['templates'] = {
                 'Aún no hay precio para este país y esta categoría de mensaje. Aun así, Meta puede cobrarlo.',
         },
     },
+    sort: {
+        label: 'Orden',
+        newest: 'Más recientes',
+        used: 'Último uso',
+        name: 'Por nombre',
+    },
+    picker: {
+        title: 'Elegir una plantilla',
+        description: 'Busca, muévete con las flechas y elige con Intro.',
+        use: 'Usar esta plantilla',
+        chosen: 'Elegida',
+        lastUsed: 'Último uso: {date}',
+        neverUsed: 'Aún sin usar',
+    },
     search: {
         foundIn: 'También aparece en: {parts}',
         parts: {

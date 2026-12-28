@@ -66,6 +66,11 @@ import {
 } from '@/lib/templates';
 import type { Schemas, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import {
+    TemplateSortSelect,
+    useTemplateSort,
+} from '@/components/template-sort';
+import { sortTemplates } from '@/lib/template-sort';
 import { TagChip, TagDot } from '../contacts/tag-chip';
 import {
     SaveTemplateMediaChoice,
@@ -288,6 +293,7 @@ export function TemplateList({
         }, 300);
         return () => clearTimeout(timer);
     }, [q]);
+    const [sort, setSort] = useTemplateSort();
     const { open, reload } = useOpenTemplate(templates);
     const show = (id: string) => setQuery({ id }, !open);
     const close = () => {
@@ -303,7 +309,7 @@ export function TemplateList({
         setQuery({ q: '', category: '', language: '', header: '', tag: '' });
     };
     const languages = [...new Set(templates.map((x) => x.language))].sort();
-    const shown = templates.flatMap((x) => {
+    const shown = sortTemplates(templates, sort).flatMap((x) => {
         const sh = shapeOf(x);
         if (cat !== ALL && x.category.toUpperCase() !== cat) return [];
         if (lang !== ALL && x.language !== lang) return [];
@@ -375,6 +381,7 @@ export function TemplateList({
                         onChange={(e) => setQ(e.target.value)}
                     />
                 </div>
+                <TemplateSortSelect value={sort} onChange={setSort} />
                 {select(t('templates.list.category'), 'category', cat, [
                     [ALL, t('templates.list.allCategories')],
                     ...CATEGORIES.map((c): [string, string] => [
