@@ -315,6 +315,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A page that is still starting no longer misses a live change**
+  (docs/ARCHITECTURE.md §12): on a slow device a support reply that came
+  while the ticket list opened showed in the menu but not in the list until the
+  next change or a reload.
 - **A campaign's progress no longer stops at 99% when its sending is over**
   (docs/CAMPAIGN_ANALYTICS.md "Progress and people tried again later"): people
   Meta put off until the next day are shown on their own, with the time of the

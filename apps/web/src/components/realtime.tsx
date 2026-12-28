@@ -46,6 +46,8 @@ type Listener = (channel: string, event: RealtimeEvent) => void;
 
 type Ctx = {
     subscribe: (fn: Listener) => () => void;
+    /** The channels that already had an event or a RESYNCED. */
+    announced: () => string[];
     /** Subscribes to channel while the returned function is not called. */
     watch: (channel: string) => () => void;
     getState: () => RealtimeState;
@@ -160,6 +162,7 @@ export function RealtimeProvider({
 }) {
     const router = useRouter();
     const listeners = useRef(new Set<Listener>());
+    const announced = useRef(new Set<string>());
     const stateListeners = useRef(new Set<() => void>());
     const state = useRef<RealtimeState>('connecting');
     const key = channels.join(',');
@@ -178,6 +181,7 @@ export function RealtimeProvider({
             listeners.current.add(fn);
             return () => listeners.current.delete(fn);
         },
+        announced: () => [...announced.current],
         watch: (channel) => {
             const n = (watched.current.get(channel) ?? 0) + 1;
             watched.current.set(channel, n);
@@ -236,6 +240,7 @@ export function RealtimeProvider({
             // One event published to several channels (inbox:all and the
             // assignee's personal channel) arrives once.
             if (dedupe.seen(event.id)) return;
+            announced.current.add(channel);
             listeners.current.forEach((fn) => fn(channel, event));
         };
         const reload = debounce(() => router.refresh(), 300);
@@ -446,14 +451,46 @@ function useCtx(): Ctx {
     return ctx;
 }
 
-/** Calls fn for every event the panel receives. */
+const noStore = () => () => {};
+
+/**
+ * Whether the component's first render took over the server's HTML. A page
+ * opened by navigating in the panel was rendered just now instead.
+ */
+function useHydrated(): boolean {
+    const hydrating = useSyncExternalStore(
+        noStore,
+        () => false,
+        () => true,
+    );
+    const [first] = useState(hydrating);
+    return first;
+}
+
+/**
+ * Calls fn for every event the panel receives. A page behind a loading
+ * state (loading.tsx) hydrates after the layout, on a slow device after the
+ * channels are subscribed: what was announced in between is made up for with
+ * one RESYNCED per channel, because the server's HTML may be older.
+ */
 export function useRealtimeEvents(fn: Listener) {
-    const { subscribe } = useCtx();
+    const { subscribe, announced } = useCtx();
     const ref = useRef(fn);
+    const hydrated = useHydrated();
+    const late = useRef(hydrated);
     useEffect(() => {
         ref.current = fn;
     });
-    useEffect(() => subscribe((c, e) => ref.current(c, e)), [subscribe]);
+    useEffect(() => {
+        const stop = subscribe((c, e) => ref.current(c, e));
+        if (late.current) {
+            late.current = false;
+            for (const c of announced()) {
+                ref.current(c, { type: RESYNCED, v: 1, synced: true });
+            }
+        }
+        return stop;
+    }, [subscribe, announced]);
 }
 
 /** Subscribes to channel while the calling component is mounted. */
