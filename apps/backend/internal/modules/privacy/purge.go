@@ -50,6 +50,8 @@ type PurgeRequest struct {
 	// IncludeAccounts purges the accounts whose only company is this one
 	// too.
 	IncludeAccounts bool
+	// Ended is the approved deletion of an ended workspace (ended.go).
+	Ended bool
 	// Actor is the platform admin who asked (nil: the command line).
 	Actor *uuid.UUID
 }
@@ -62,6 +64,8 @@ const (
 	BlockPayments      = "received_payments"
 	BlockPlatformAdmin = "platform_admin"
 	BlockSoleOwner     = "sole_owner"
+	BlockNotDue        = "not_due"
+	BlockPending       = "payment_pending"
 )
 
 // PurgeBlocker is a reason the target cannot be purged.
@@ -92,6 +96,9 @@ type PurgeReport struct {
 	// or not.
 	SoleAccounts int64          `json:"sole_accounts"`
 	Blockers     []PurgeBlocker `json:"blockers"`
+	// KeepsRecords: invoices, payments and accepted contracts stay (an
+	// ended workspace).
+	KeepsRecords bool `json:"keeps_records,omitempty"`
 	// Confirm is what the admin types to confirm (a check only: it names
 	// the target).
 	Confirm string `json:"confirm,omitempty"`
@@ -110,6 +117,8 @@ var blockerText = map[string]string{
 	BlockPayments:      "the company has received payments",
 	BlockPlatformAdmin: "the account is a platform admin",
 	BlockSoleOwner:     "the account is the only owner of a company",
+	BlockNotDue:        "the workspace runs again or its date has not come",
+	BlockPending:       "a payment of the company is being processed",
 }
 
 // String is the blocker in words (the command line and the error).
@@ -135,6 +144,9 @@ func (s *Service) Purge(ctx context.Context, r PurgeRequest) (PurgeReport, error
 	}
 	switch r.Kind {
 	case PurgeCompany:
+		if r.Ended {
+			return s.purgeEnded(ctx, r)
+		}
 		return s.purgeCompany(ctx, r)
 	case PurgeAccount:
 		return s.purgeAccount(ctx, r)
@@ -639,7 +651,7 @@ func (r *PurgeReport) sum() {
 // who asked (an ID) and counts, nothing that names the company or a person.
 func purgeAudit(ctx context.Context, tx pgx.Tx, r PurgeRequest, entity string, rep PurgeReport) error {
 	changes, err := json.Marshal(map[string]any{"rows": rep.Rows, "tables": rep.Tables, "files": rep.Files.Count, "accounts": rep.Accounts,
-		"from": map[bool]string{true: "panel", false: "cli"}[r.Actor != nil]})
+		"from": map[bool]string{true: "panel", false: "cli"}[r.Actor != nil], "ended": r.Ended, "kept_records": rep.KeepsRecords})
 	if err != nil {
 		return err
 	}

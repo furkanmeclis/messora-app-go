@@ -23,6 +23,10 @@ LEFT JOIN contacts x ON x.id = t.sample_contact_id
 WHERE CASE WHEN sqlc.narg(campaign_id)::uuid IS NULL THEN t.sent_by = @sent_by ELSE t.campaign_id = sqlc.narg(campaign_id)::uuid END
 ORDER BY t.created_at DESC, t.message_id DESC LIMIT 20;
 
+-- name: ListCampaignTestsAmong :many
+-- Which of these messages are tests (the conversation's history marks them).
+SELECT message_id FROM campaign_tests WHERE message_id = ANY(@message_ids::uuid[]);
+
 -- name: LastCampaignTestNumber :one
 -- The number a sender's last test went to.
 SELECT coalesce(c.phone_e164, '')::text AS phone

@@ -4,7 +4,7 @@ seoTitle: "Faturalama, planlar ve ödeme | Messora"
 description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
 category: "account"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "Messora aboneliğini kartla ödeme"
   steps:
@@ -52,7 +52,7 @@ Bir plan kişi sayısı aralıklarıyla satılabilir; aralık yükseldikçe plan
 2. **Planlar** bölümünden planı ve dönemi (**Aylık** ya da **Yıllık**) seçip **Seç**'e basın.
 3. Bir proforma oluşturulur; ödendiğinde plan geçerli olur.
 
-Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Para birimi, kayıtta seçtiğiniz ülke olan **firma bölgenize** göre belirlenir (**Ayarlar** → **Dil ve saat**): Türkiye'deki işletmeler TL + KDV ile fiyatlandırılır, faturalanır ve öder; yurt dışındaki işletmeler ABD doları ile, Türk KDV'si olmadan. Proformada verginin adı, oranı ve tutarı ayrı bir satırdır. Firma sahibi bölgeyi ilk proforma ya da faturaya kadar değiştirebilir; sonrasında yalnızca Messora desteği değiştirebilir ve mevcut belgeler kendi para birimlerini korur.
+Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Para birimi, kayıtta seçtiğiniz ülke olan **firma bölgenize** göre belirlenir (**Ayarlar** → **Firma ayarları** → **Firma bölgesi**): Türkiye'deki işletmeler TL + KDV ile fiyatlandırılır, faturalanır ve öder; yurt dışındaki işletmeler ABD doları ile, Türk KDV'si olmadan. Proformada verginin adı, oranı ve tutarı ayrı bir satırdır. Firma sahibi bölgeyi ilk proforma ya da faturaya kadar değiştirebilir; sonrasında yalnızca Messora desteği değiştirebilir ve mevcut belgeler kendi para birimlerini korur.
 
 İndirim kodunuz varsa planı seçmeden önce planların üstündeki **İndirim kodu** alanına girin; bkz. [İndirim ve bonus kodları](/help/discount-and-bonus-codes). Başka bir Messora müşterisinin davetiyle mi geldiniz? Davetin ilk alım indirimi kendiliğinden uygulanır; bkz. [Davet programı](/help/referral-programme).
 
@@ -92,7 +92,7 @@ Her plan her ay belirli bir AI kredisi içerir; kredi Messora'nın anahtarlarıy
 
 Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messora planına dahil değildir.
 
-- **Meta size doğrudan fatura eder**; kendi Meta uygulamanızla da, Messora'nın **Meta ile bağlan** (Tech Provider) bağlantısıyla da bağlansanız böyledir. Ücretler WhatsApp Business hesabınıza yansır ve WhatsApp Manager'da eklediğiniz ödeme yöntemiyle (**Ödeme yöntemi ekle**) ödenir.
+- **Meta size doğrudan fatura eder.** Ücretler WhatsApp Business hesabınıza yansır ve WhatsApp Manager'da eklediğiniz ödeme yöntemiyle (**Ödeme yöntemi ekle**) ödenir.
 - **Messora Meta ücretlerini ödemez ve yeniden satmaz.** Yüklenecek bir mesaj bakiyesi yoktur ve Messora, Meta ücretlerini Messora bakiyelerinizden düşmez; Messora faturaları yalnızca planı ve AI kredilerini kapsar.
 - **Meta'da ödeme yöntemi yoksa** Meta pazarlama ve hizmet şablonları gibi ücretli mesajları teslim etmez. 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
 
@@ -105,7 +105,7 @@ Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messor
 3. Dönem sonunda ödenmemişse durum **Ödeme bekliyor** olur ve ek süre başlar (varsayılan 7 gün). Bu sürede her şey çalışmaya devam eder.
 4. Ek süre de dolarsa çalışma alanı **Salt okunur** olur.
 
-Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder ve hiçbir veri silinmez. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir.
+Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir. Sona eren abonelikler için de aynısı geçerlidir. Silmeden 14 gün ve 3 gün önce sahiplere e-posta gider; tarih **Ayarlar → Faturalama** sayfasında da görünür. Bir plan ödenirse silme iptal olur.
 
 ## Aboneliği iptal etme
 

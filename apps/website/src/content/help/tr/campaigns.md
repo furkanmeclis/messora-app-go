@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -21,7 +21,7 @@ faq:
   - q: "Çalışan bir kampanyayı durdurabilir miyim?"
     a: "Evet. Duraklat ile yeni mesaj gönderimi durur; Meta'ya iletilmiş mesajlar yine ulaşır. Devam ettir ile kalan alıcılara gönderim sürer. İptal et ise henüz gönderilmemiş alıcıları kalıcı olarak iptal eder."
   - q: "Kampanya mesajlarının ücretini kim öder?"
-    a: "Mesaj ücretlerini Meta belirler. Kendi Meta uygulamanızla bağlıysanız Meta sizi doğrudan faturalar. Kontrol adımındaki tahmini Meta maliyeti fiyat kartına göre hesaplanır."
+    a: "Mesaj ücretlerini Meta belirler. Meta bunları doğrudan WhatsApp Business hesabınıza faturalar. Kontrol adımındaki tahmini Meta maliyeti fiyat kartına göre hesaplanır."
 ---
 
 Kampanya, Meta'nın onayladığı bir şablonu kişilerinizden oluşan bir segmente, gruba ya da etikete, numaranızın izin verdiği hızda gönderir. Messora her kişiye bir kez gönderir, reddeden kişileri her zaman dışarıda bırakır ve gönderimi canlı olarak izlemenizi sağlar.
@@ -140,7 +140,7 @@ Meta, hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez
 
 ## Meta ücretleri
 
-Kampanya mesajlarının ücretini Meta, alıcının ülkesine ve şablonun kategorisine göre belirler. Kontrol adımındaki **Tahmini Meta maliyeti** **Ayarlar → Kanallar → Meta ücretleri** sayfasındaki fiyat kartına göre hesaplanır; fiyat kartında olmayan ülkeler tahmin edilmez: panel, fiyatın kaç alıcı için bilinmediğini söyler. Gerçekleşen maliyet **Maliyet** sekmesinde görünür.
+Kampanya mesajlarının ücretini Meta, alıcının ülkesine ve şablonun kategorisine göre belirler. Kontrol adımındaki **Tahmini Meta maliyeti** **Ayarlar → WhatsApp → Meta ücretleri** sayfasındaki fiyat kartına göre hesaplanır; fiyat kartında olmayan ülkeler tahmin edilmez: panel, fiyatın kaç alıcı için bilinmediğini söyler. Gerçekleşen maliyet **Maliyet** sekmesinde görünür.
 
 Hangi yöntemle bağlanmış olursanız olun Meta mesaj ücretlerini doğrudan sizden alır: ücretler WhatsApp Business hesabınıza ve Meta'daki ödeme yönteminize yansır. Messora bu ücretleri hiçbir bakiyeden düşmez; tahmin yalnızca planlama içindir. Güncel fiyatlar için: [Fiyatlandırma](/pricing), [WhatsApp fiyatlandırması 2026](/blog/whatsapp-pricing-2026-guide).
 

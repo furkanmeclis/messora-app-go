@@ -174,6 +174,18 @@ test('the request: a new template, or the reused one', () => {
     assert.equal(r.template_id, 'tpl');
 });
 
+test('the departments of a new template: optional, never of a reused one', () => {
+    assert.ok(!('department_ids' in guideBody(form()).template!));
+    const chosen = { department_ids: ['d1', 'd2'] };
+    assert.deepEqual(guideBody(form(chosen)).template?.department_ids, [
+        'd1',
+        'd2',
+    ]);
+    const r = guideBody(form({ ...chosen, mode: 'reuse', template_id: 'tpl' }));
+    assert.equal(r.template, undefined);
+    assert.equal(fieldOfServer('template.department_ids'), 'department_ids');
+});
+
 test('server field names map onto the form', () => {
     assert.equal(fieldOfServer('template.body'), 'body');
     assert.equal(fieldOfServer('template.body_examples'), 'example-0');

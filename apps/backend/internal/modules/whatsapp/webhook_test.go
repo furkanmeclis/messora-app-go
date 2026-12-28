@@ -375,3 +375,32 @@ func TestMockCoexistenceBuildersDecode(t *testing.T) {
 		t.Fatalf("account update: %+v", a)
 	}
 }
+
+// What a message that Meta does not pass on was; a form nobody knows yet must
+// not cost the rest of the webhook.
+func TestUnsupportedKind(t *testing.T) {
+	for _, tc := range []struct {
+		in, kind string
+		notice   bool
+	}{
+		{`{"type":"unsupported","unsupported":{"type":"revoke","raw_type":"revoke"}}`, "revoke", true},
+		{`{"type":"unsupported","unsupported":{"type":"edit"}}`, "edit", true},
+		{`{"type":"unsupported","unsupported":{"type":"poll_update"}}`, "poll_update", true},
+		{`{"type":"unsupported","unsupported":{"type":"poll_creation"}}`, "poll_creation", false},
+		{`{"type":"unsupported","unsupported":{"type":"unknown","raw_type":"gif"}}`, "gif", false},
+		{`{"type":"unsupported","unsupported":{"type":"unknown"}}`, "unknown", false},
+		{`{"type":"unsupported","unsupported":{"type":7,"raw_type":["x"]}}`, "", false},
+		{`{"type":"unsupported","unsupported":"revoke"}`, "", false},
+		{`{"type":"unsupported","unsupported":null}`, "", false},
+		{`{"type":"unsupported"}`, "", false},
+		{`{"type":"text","unsupported":{"type":"revoke"}}`, "revoke", false},
+	} {
+		var m whatsapp.InboundMessage
+		if err := json.Unmarshal([]byte(tc.in), &m); err != nil {
+			t.Fatalf("%s: %v", tc.in, err)
+		}
+		if m.Unsupported.Kind() != tc.kind || m.IsNotice() != tc.notice {
+			t.Errorf("%s: %q, notice %v", tc.in, m.Unsupported.Kind(), m.IsNotice())
+		}
+	}
+}

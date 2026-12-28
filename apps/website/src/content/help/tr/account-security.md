@@ -83,7 +83,7 @@ GitHub, Google ya da Apple ile giriş, yalnızca Messora bu sağlayıcıları a�
 - Bir cihazdan çıkış yapmak için satırındaki **Çıkış yap**'a basın.
 - Kullandığınız cihaz dışındaki her yerden çıkmak için **Diğer tüm oturumları kapat**'a basın.
 
-Oturumların ne kadar süre açık kalacağını çalışma alanınızın yöneticisi belirler (**Ayarlar** → **İki adımlı doğrulama ve oturumlar**).
+Oturumların ne kadar süre açık kalacağını çalışma alanınızın yöneticisi belirler (**Ayarlar** → **Firma ayarları** → **Oturumlar**).
 
 ## Güvenlik e-postaları
 

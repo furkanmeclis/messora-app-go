@@ -183,6 +183,31 @@ const privacy: Messages['privacy'] = {
             saved: 'Ayarlar kaydedildi.',
         },
     },
+    ended: {
+        nav: 'Süresi biten çalışma alanları',
+        title: 'Süresi biten çalışma alanları',
+        description:
+            'Denemesi ya da aboneliği biten ve uyarı e-postası gönderilen çalışma alanları. Hiçbiri kendiliğinden silinmez: tarihi gelen her birini siz onaylarsınız. Ödeme yapan çalışma alanı listeden çıkar.',
+        empty: 'Silinmeyi bekleyen çalışma alanı yok.',
+        columns: {
+            workspace: 'Çalışma alanı',
+            status: 'Durum',
+            reason: 'Sona eren',
+            ended: 'Bitiş',
+            deleteAfter: 'Silinebileceği tarih',
+            warned: 'Uyarı',
+            kept: 'Saklanan kayıtlar',
+        },
+        reasons: { trial: 'Deneme', subscription: 'Abonelik' },
+        states: {
+            due: 'Onay bekliyor',
+            waiting: 'Süresi dolmadı',
+            running: 'Siliniyor',
+            failed: 'Silme yarım kaldı',
+        },
+        keeps: 'Fatura ve sözleşmeler',
+        keepsNone: 'Yok',
+    },
     accounts: {
         nav: 'Hesap silmeleri',
         title: 'Hesap silmeleri',

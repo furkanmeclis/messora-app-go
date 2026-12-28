@@ -4,7 +4,7 @@ seoTitle: "Getting started with Messora: setup and first steps"
 description: "Create a Messora account, verify your e-mail, go through the setup wizard and sector suggestions, and learn the Overview dashboard, step by step."
 category: "start"
 order: 1
-updated: 2026-12-24
+updated: 2026-12-27
 howto:
   name: "How to set up a Messora workspace"
   steps:
@@ -67,7 +67,7 @@ If WhatsApp is not connected yet, your choice is saved; you find the suggestions
 
 Enter your teammates' e-mail addresses and roles and click **Invite and finish**, or finish without adding anyone. What each role can do is in [Roles and permissions](/en/help/roles-and-permissions).
 
-If your plan lets you connect your own SMTP server, there is an **E-mail** step as well. Language, time zone and date format follow the country you chose when signing up; change them in **Settings → General**. The two-factor rule for your team is on the same page; more in [Account security](/en/help/account-security).
+If your plan lets you connect your own SMTP server, there is an **E-mail** step as well. Language, time zone and date format follow the country you chose when signing up; change them in **Settings → Company settings**. The two-factor rule for your team is on the same page; more in [Account security](/en/help/account-security).
 
 ## 4. Get to know the Overview dashboard
 

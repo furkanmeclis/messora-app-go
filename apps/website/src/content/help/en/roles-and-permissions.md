@@ -4,7 +4,7 @@ seoTitle: "Team, roles and permissions | Messora"
 description: "Inviting team members to Messora, what the Owner, Admin, Manager and Agent roles can do, mandatory two-factor authentication and handing over ownership."
 category: "workspace"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "How to invite a team member to a Messora workspace"
   steps:
@@ -116,6 +116,6 @@ Because the workspace always keeps at least one active owner, follow this order.
 
 ## Mandatory two-factor authentication for roles
 
-On **Settings** → **Two-factor and sessions**, the **Required for** field sets which roles must use two-factor authentication. By default nobody is required. A member in a selected role is sent to set up an authenticator app before they can use the panel. The same page sets the inactivity sign-out and the maximum session length.
+On **Settings** → **Company settings**, under **Two-factor authentication**, the **Required for** field sets which roles must use two-factor authentication. By default nobody is required. A member in a selected role is sent to set up an authenticator app before they can use the panel. **Sessions** on the same page sets the inactivity sign-out and the maximum session length.
 
 How members turn on two-factor authentication is explained in [Account security](/en/help/account-security). For the layout of the settings area, see the [settings tour](/en/help/settings-tour).

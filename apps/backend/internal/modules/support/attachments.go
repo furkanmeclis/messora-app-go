@@ -139,7 +139,7 @@ func checkFile(raw []byte, declared string, lim api.SupportAttachmentLimits) (st
 
 // link attaches the uploads ids (of by) to a ticket and message or to
 // feedback; any id that is not by's unsent upload fails the request.
-func link(ctx context.Context, q *db.Queries, ids []uuid.UUID, by uuid.UUID, limit int, p db.LinkSupportAttachmentsParams) error {
+func link(ctx context.Context, q txq, ids []uuid.UUID, by uuid.UUID, limit int, p db.LinkSupportAttachmentsParams) error {
 	ids = slices.Clone(ids)
 	slices.SortFunc(ids, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
 	ids = slices.Compact(ids)

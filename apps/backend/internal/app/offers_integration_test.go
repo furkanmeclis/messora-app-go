@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
 
@@ -372,4 +374,77 @@ func TestOfferWithItsTemplate(t *testing.T) {
 	b := body("Winter sale")
 	b["template_id"] = offer["template_id"]
 	h.expect(h.do(call{method: "POST", path: "/api/v1/offers", token: token, body: b}), 422, "VALIDATION_ERROR")
+}
+
+// The offer screen opens the offer's new template to departments
+// (docs/DEPARTMENTS.md "Templates and approvals").
+func TestOfferTemplateDepartments(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	sales := h.createDepartment(token, "Satış", "sales")
+	support := h.createDepartment(token, "Destek", "support")
+	h.enterDepartmentsMode(token)
+	create := func(title string, ids ...string) resp {
+		tpl := map[string]any{"language": "en", "body": "25% off all coats.", "button_text": "Visit website"}
+		if ids != nil {
+			tpl["department_ids"] = ids
+		}
+		return h.do(call{method: "POST", path: "/api/v1/offers", token: token, body: map[string]any{"title": title,
+			"cta_url": "https://shop.test/winter", "starts_at": time.Now().Add(-time.Minute), "ends_at": time.Now().Add(48 * time.Hour),
+			"status": "scheduled", "template": tpl}})
+	}
+	opened := func(r resp) []string {
+		t.Helper()
+		h.expect(r, 201, "")
+		out := []string{}
+		list := h.do(call{method: "GET", path: "/api/v1/templates", token: token})
+		for _, x := range list.list() {
+			row := x.(map[string]any)
+			if row["id"] != r.data()["template_id"] {
+				continue
+			}
+			ds, _ := row["departments"].([]any)
+			for _, d := range ds {
+				out = append(out, d.(map[string]any)["id"].(string))
+			}
+		}
+		return out
+	}
+
+	if got := opened(create("Both", sales, support, sales)); len(got) != 2 {
+		t.Fatalf("opened to %v", got)
+	}
+	if got := opened(create("Sales", sales)); len(got) != 1 || got[0] != sales {
+		t.Fatalf("opened to %v", got)
+	}
+	// Optional: without a choice the template is opened to none.
+	if got := opened(create("None")); len(got) != 0 {
+		t.Fatalf("opened to %v", got)
+	}
+
+	// A department that is unknown, another company's or deleted is refused
+	// before Meta gets anything, and no offer is stored.
+	b := h.tenant("beta")
+	other := uuid.New().String()
+	h.ownerExec(`INSERT INTO departments (id, tenant_id, name, code) VALUES ($1, $2, 'Beta', 'beta')`, other, b.tenantID)
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/departments/" + support, token: token}), 204, "")
+	before := len(h.meta.CreatedTemplates())
+	for name, id := range map[string]string{"unknown": uuid.New().String(), "other company": other, "deleted": support} {
+		r := create("Refused", sales, id)
+		h.expect(r, 422, "VALIDATION_ERROR")
+		if !strings.Contains(string(r.raw), `"template.department_ids"`) {
+			t.Fatalf("%s: %s", name, r.raw)
+		}
+	}
+	if n := len(h.meta.CreatedTemplates()); n != before {
+		t.Fatalf("%d templates reached Meta", n-before)
+	}
+	if strings.Contains(string(h.do(call{method: "GET", path: "/api/v1/offers", token: token}).raw), "Refused") {
+		t.Fatal("a refused offer was stored")
+	}
+
+	// Without the extension there are no departments to choose.
+	h.uninstall("departments")
+	h.expect(create("Off", sales), 403, "EXTENSION_NOT_ACTIVE")
+	h.expect(create("Off"), 201, "")
 }

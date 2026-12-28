@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Saldo de pagos en dólares estadounidenses',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'No hace falta cancelar la prueba: no se cobra nada por sí solo. Si no elige un plan, el espacio de trabajo pasa a solo lectura al terminar la prueba y sus datos se conservan.',
+            'No hace falta cancelar la prueba: no se cobra nada por sí solo. Si no elige un plan, el espacio de trabajo pasa a solo lectura al terminar la prueba; puede exportar sus datos durante al menos 30 días más y después pueden eliminarse.',
     },
     end: {
         button: 'Cancelar la suscripción',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'El espacio de trabajo está en solo lectura',
         readOnly:
-            'Puede consultar y exportar todo, pero los envíos, las campañas, las automatizaciones, las respuestas de IA y la creación de elementos quedan en pausa hasta que se pague la proforma pendiente. No se elimina nada.',
+            'Puede consultar y exportar todo, pero los envíos, las campañas, las automatizaciones, las respuestas de IA y la creación de elementos quedan en pausa hasta que se pague la proforma pendiente.',
+        readOnlyKept: 'No se elimina nada.',
+        readOnlyDeletion:
+            'Sus datos pueden eliminarse después del {date}; si elige y paga un plan, se conservan.',
         pastDueTitle: 'La renovación aún no está pagada',
         pastDue:
             'Todo sigue funcionando hasta el {date}; después, el espacio de trabajo pasa a solo lectura.',
@@ -100,6 +103,24 @@ const billing: Messages['billing'] = {
         trying: 'En prueba ahora',
         planned: 'Previsto',
         compare: 'Comparar lo que incluyen los planes',
+    },
+    order: {
+        title: 'Confirme su pedido',
+        description:
+            'Revise el pedido y lea los dos textos antes de aceptarlos.',
+        version: 'Versión {version}',
+        back: 'Volver al pedido',
+        website: 'Abrir en el sitio web',
+        accept: 'He leído y acepto el formulario de información precontractual y el contrato de venta a distancia',
+        immediate:
+            'Opcional: pido que el servicio empiece antes de que termine el plazo de desistimiento y sé que entonces pierdo el derecho de desistimiento en los casos que indica el contrato.',
+        place: 'Realizar pedido',
+        pay: 'Aceptar y pagar',
+        scheduled:
+            'El cambio se aplica en la próxima renovación. El importe es el precio de hoy por un periodo; ahora no se cobra nada.',
+        pending:
+            'La extensión se añade a la primera proforma de su plan. El importe es el precio de hoy por un periodo; ahora no se cobra nada.',
+        buyer: 'Comprador',
     },
     buy: {
         packs: 'Paquetes de créditos de IA',
@@ -350,6 +371,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Proforma de renovación (días antes del fin)',
             dueDays: 'Plazo de pago (días)',
             graceDays: 'Periodo de gracia (días)',
+            deletionDays: 'Días hasta la eliminación (30 como mínimo)',
             validity: 'Validez de los créditos de IA comprados (meses)',
             saved: 'Configuración de facturación guardada.',
             bankCurrency: 'Moneda',
@@ -373,6 +395,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Cancelada el {date}',
             noProfile: 'Aún no hay datos de facturación.',
             payments: 'Pagos',
+            contracts: 'Contratos aceptados',
+            contractsHint:
+                'Quién aceptó el formulario de información precontractual y el contrato de venta a distancia, y para qué pedido. Los PDF muestran el texto tal como se aceptó.',
+            immediateYes: 'inicio inmediato solicitado',
+            mailed: 'Copia enviada por correo',
+            notMailed: 'Copia aún no enviada',
+            preInformation: 'Formulario de información v{version}',
+            distanceSales: 'Contrato de venta a distancia v{version}',
+            noProforma: 'sin proforma',
             entries: 'Saldo a favor',
             action: 'Acción',
             reason: 'Motivo (obligatorio)',

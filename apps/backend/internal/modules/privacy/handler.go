@@ -212,6 +212,12 @@ func (h *Handler) ListPlatformAccountDeletions(w http.ResponseWriter, r *http.Re
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// ListPlatformWorkspaceDeletions implements api.ServerInterface.
+func (h *Handler) ListPlatformWorkspaceDeletions(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.WorkspaceDeletions(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
 // CreatePlatformPurge implements api.ServerInterface.
 func (h *Handler) CreatePlatformPurge(w http.ResponseWriter, r *http.Request) {
 	req, ok := decode[api.CreatePlatformPurgeRequest](h, w, r)

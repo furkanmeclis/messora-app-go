@@ -13,10 +13,13 @@ import {
 import {
     ChannelPositions,
     EventDeduper,
+    isHintChannel,
     isSyncable,
     planCatchUp,
     planResync,
+    RESYNCED,
     sameWorkspace,
+    SUPPORT_CHANNEL,
     type Position,
 } from '@/lib/realtime-sync';
 import type { Schemas } from '@/lib/types';
@@ -35,12 +38,7 @@ export type RealtimeEvent = {
     [key: string]: unknown;
 };
 
-/**
- * Client-side event emitted on a channel after it was re-synced through
- * GET /realtime/sync (missed events could not be recovered); pages whose
- * lists may have lost items re-render on it.
- */
-export const RESYNCED = 'realtime.resynced';
+export { RESYNCED };
 
 export type RealtimeState = 'connecting' | 'connected' | 'disconnected';
 
@@ -123,7 +121,9 @@ function debounce(fn: () => void, ms: number, every = 0) {
 }
 
 /**
- * One Centrifugo connection for the whole panel. It connects through the
+ * One Centrifugo connection for the whole panel (the platform admin panel
+ * has its own, with the platform's channels subscribed server-side; its
+ * /bff/realtime is app/platform-admin/bff/realtime). It connects through the
  * same origin (`/connection/websocket`, routed by Caddy), subscribes to the
  * given channels with recovery, and reconnects by itself with backoff, for
  * example after Centrifugo restarts. Pages name channels without their
@@ -258,9 +258,9 @@ export function RealtimeProvider({
         // state of what the channel announces since it was last current,
         // and reload the page only when that is too much or too long ago.
         const resync = async (channel: string, last: Position | undefined) => {
-            // Hints of the operations center are not replayed: its page
-            // re-reads every section on RESYNCED.
-            if (channel === 'system:ops') {
+            // Hints (the operations center, support tickets) are not
+            // replayed: their pages read everything again on RESYNCED.
+            if (isHintChannel(channel)) {
                 return emit(channel, { type: RESYNCED, v: 1, synced: true });
             }
             if (!isSyncable(channel)) return;
@@ -272,6 +272,10 @@ export function RealtimeProvider({
         // The first subscription of a channel: what changed between the
         // page's render and now (sync-after-subscribe).
         const catchUp = (channel: string) => {
+            // No snapshots to fetch: the page showing tickets reads again.
+            if (channel === SUPPORT_CHANNEL) {
+                return emit(channel, { type: RESYNCED, v: 1, synced: true });
+            }
             if (!isSyncable(channel)) return;
             const plan = planCatchUp(
                 watchedAt.current.get(channel) ?? renderedAt,

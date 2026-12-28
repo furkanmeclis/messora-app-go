@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LifeBuoy, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SupportLive } from '@/components/support/live';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
@@ -115,6 +116,7 @@ export default async function TicketsPage({
                 ],
             }}
         >
+            <SupportLive />
             <InboxClient list={list} categories={settings.categories} />
         </AdminListPage>
     );

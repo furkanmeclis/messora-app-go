@@ -23,10 +23,11 @@ test('problems the API stores are explained in every language', () => {
     const go =
         read('apps/backend/internal/modules/whatsapp/errors.go') +
         read('apps/backend/internal/modules/channels/token.go') +
+        read('apps/backend/internal/modules/channels/reconnect.go') +
         read('apps/backend/internal/modules/channels/onboarding.go');
     const texts = [
         ...go.matchAll(
-            /"((?:The access token|Meta (?:rejected|has restricted|did not report|says this)|The phone number is not|This token|Disconnected from|Connecting through)(?:[^"\\]|\\.)*)"/g,
+            /"((?:The access token|The stored access|Meta (?:rejected|has restricted|did not report|says this)|The phone number is not|This token|Disconnected from|Connecting through)(?:[^"\\]|\\.)*)"/g,
         ),
     ].map((m) =>
         m[1]!

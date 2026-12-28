@@ -92,13 +92,14 @@ func TestReplyTakesTheConversation(t *testing.T) {
 }
 
 // Of several who answer at the same moment exactly one gets it; all
-// messages go out.
+// messages go out. They are members who see every conversation: an agent
+// whose request starts after a colleague's reply no longer sees it.
 func TestTwoRepliesAtOnceAssignOne(t *testing.T) {
 	h := newHarness(t)
 	owner, _ := h.connect()
 	tokens := []string{owner}
 	for _, m := range []string{"a@example.com", "b@example.com", "c@example.com"} {
-		tok, _ := h.invite(owner, m, "agent")
+		tok, _ := h.invite(owner, m, "admin")
 		tokens = append(tokens, tok)
 	}
 	h.inbound(testCustomer, "wamid.race", "Merhaba", time.Now())

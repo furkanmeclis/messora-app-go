@@ -89,6 +89,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['feedback', '/feedback'],
             ['data-requests', '/data-requests'],
             ['account-deletions', '/account-deletions'],
+            ['workspace-deletions', '/workspace-deletions'],
             ['support-access', '/support-access'],
             // Revenue
             ['billing', '/billing'],

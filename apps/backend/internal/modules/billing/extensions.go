@@ -258,6 +258,15 @@ func lineKeys(raw []byte) map[string]string {
 type ExtensionPurchase struct {
 	Effect   string
 	Proforma *db.Proforma
+	// quote prices one period of a pending extension (no proforma yet).
+	quote db.Proforma
+}
+
+func (r ExtensionPurchase) order() order {
+	if r.Proforma != nil {
+		return order{kind: orderExtension, effect: r.Effect, f: *r.Proforma}
+	}
+	return order{kind: orderExtension, effect: r.Effect, f: r.quote}
 }
 
 // PurchaseExtension buys extension key for the context company
@@ -265,14 +274,19 @@ type ExtensionPurchase struct {
 // during a paid period gets a proforma of kind extension (a subscription
 // prorated to the period's end); a subscription without a paid period
 // waits in pending_extensions for the next plan proforma. cycle ("" =
-// the plan's) must be the plan's cycle during a paid period.
-func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Principal, key, cycle string) (ExtensionPurchase, error) {
+// the plan's) must be the plan's cycle during a paid period. consent is
+// the buyer's consent to the contracts.
+func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Principal, key, cycle string, consent *api.ContractConsent) (ExtensionPurchase, error) {
 	if cycle != "" && cycle != CycleMonthly && cycle != CycleYearly {
 		return ExtensionPurchase{}, apperr.Validation("cycle", "Choose monthly or yearly.")
 	}
 	id := tenant.ID(ctx)
+	acc, err := s.accept(ctx, actor, consent)
+	if err != nil {
+		return ExtensionPurchase{}, err
+	}
 	var out ExtensionPurchase
-	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
+	err = s.orderTx(ctx, id, acc, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		sub, err := s.ensure(ctx, q)
 		if err != nil {
 			return err
@@ -295,7 +309,7 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 		if t.SubscriptionStatus == StatusPastDue {
 			return apperr.Conflict("RENEWAL_DUE", "Pay the open renewal first; extensions can be bought afterwards.")
 		}
-		missing, err := s.missingRequires(ctx, id, e, sub.PendingExtensions)
+		missing, err := s.missingRequires(ctx, id, e, append(slices.Clone(sub.PendingExtensions), orderedWith(ctx)...))
 		if err != nil {
 			return err
 		}
@@ -340,7 +354,18 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 			if err := q.SetPendingExtensions(ctx, keys); err != nil {
 				return err
 			}
-			out = ExtensionPurchase{Effect: EffectPending}
+			term := cycle
+			if term == "" {
+				term = sub.BillingCycle
+			}
+			quote, err := s.quote(ctx, q, draft{kind: KindExtension, cycle: &term, prices: pr}, func() (int64, []line) {
+				price, _ := e.price(term, pr)
+				return price, []line{extensionLine(key, e.names, term, price, time.Time{}, time.Time{})}
+			})
+			if err != nil {
+				return err
+			}
+			out = ExtensionPurchase{Effect: EffectPending, quote: quote}
 			return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "pending": true})
 		}
 		if cycle != "" && cycle != sub.BillingCycle {
@@ -353,7 +378,7 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 		out = ExtensionPurchase{Effect: EffectProforma, Proforma: &f}
 		return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "proforma": f.Number,
 			"prorated": FormatKurus(f.NetKurus)})
-	})
+	}, func() order { return out.order() })
 	return out, err
 }
 
@@ -1144,7 +1169,7 @@ func (h *Handler) PurchaseExtension(w http.ResponseWriter, r *http.Request, key 
 	if req.Cycle != nil {
 		cycle = string(*req.Cycle)
 	}
-	res, err := h.svc.PurchaseExtension(r.Context(), principal.From(r.Context()), key, cycle)
+	res, err := h.svc.PurchaseExtension(r.Context(), principal.From(r.Context()), key, cycle, req.Consent)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

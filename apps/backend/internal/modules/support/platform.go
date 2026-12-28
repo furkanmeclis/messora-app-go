@@ -34,7 +34,7 @@ func admin(ctx context.Context) (*principal.Principal, error) {
 
 // both records an action in the platform audit log and, when public, in
 // the company's.
-func both(ctx context.Context, q *db.Queries, tenantID *uuid.UUID, public bool, action string, id uuid.UUID, changes map[string]any) error {
+func both(ctx context.Context, q txq, tenantID *uuid.UUID, public bool, action string, id uuid.UUID, changes map[string]any) error {
 	if public && tenantID != nil {
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: action, EntityType: "support_ticket", EntityID: &id, Changes: changes}); err != nil {
 			return err
@@ -216,7 +216,7 @@ func (s *Service) PlatformUpdate(ctx context.Context, id uuid.UUID, req api.Plat
 		return api.PlatformSupportTicketDetail{}, err
 	}
 	statusChanged := ""
-	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q txq) error {
 		cur, err := q.GetSupportTicketForUpdate(ctx, id)
 		if err != nil {
 			return err
@@ -292,6 +292,12 @@ func (s *Service) PlatformUpdate(ctx context.Context, id uuid.UUID, req api.Plat
 			statusChanged = string(*req.Status)
 			changes["status"] = []string{cur.Status, statusChanged}
 		}
+		if len(changes) > 0 || assigned {
+			// The company is told only about what it can see.
+			if err := announce(ctx, q, t.TenantID, id, len(changes) > 0); err != nil {
+				return err
+			}
+		}
 		if len(changes) > 0 {
 			if err := both(ctx, q, t.TenantID, true, "support.ticket_update", id, changes); err != nil {
 				return err
@@ -341,7 +347,7 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 		after db.SupportTicket
 		m     db.SupportMessage
 	)
-	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q txq) error {
 		cur, err := q.GetSupportTicketForUpdate(ctx, id)
 		if err != nil {
 			return err
@@ -362,6 +368,9 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 		}
 		if internal {
 			// Changes nothing the company sees (not even the activity time).
+			if err := announce(ctx, q, t.TenantID, id, false); err != nil {
+				return err
+			}
 			return both(ctx, q, t.TenantID, false, "support.ticket_note", id, nil)
 		}
 		if after, err = q.RecordSupportReply(ctx, db.RecordSupportReplyParams{ID: id, Status: status}); err != nil {
@@ -373,6 +382,9 @@ func (s *Service) PlatformReply(ctx context.Context, id uuid.UUID, req api.Platf
 				Event: ptr("status"), EventData: data}); err != nil {
 				return err
 			}
+		}
+		if err := announce(ctx, q, t.TenantID, id, true); err != nil {
+			return err
 		}
 		return both(ctx, q, t.TenantID, true, "support.ticket_answer", id, map[string]any{"status": status})
 	})
@@ -407,7 +419,7 @@ func (s *Service) PlatformUpload(ctx context.Context, id uuid.UUID, filename, co
 	return s.store(ctx, upload{tenantID: t.TenantID, by: a.ID, kind: "support", filename: filename, declared: contentType, body: body},
 		func(p db.InsertSupportAttachmentParams) (db.SupportAttachment, error) {
 			var out db.SupportAttachment
-			err := s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
+			err := s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q txq) error {
 				var err error
 				out, err = q.InsertSupportAttachment(ctx, p)
 				return err
@@ -454,7 +466,7 @@ func (s *Service) PlatformMerge(ctx context.Context, id uuid.UUID, into uuid.UUI
 	if src.MergedInto != nil || dst.MergedInto != nil {
 		return api.PlatformSupportTicketDetail{}, apperr.Conflict("SUPPORT_TICKET_MERGED", "One of the tickets was merged already")
 	}
-	err = s.tenantTx(ctx, src.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, src.TenantID, func(ctx context.Context, q txq) error {
 		if _, err := q.MergeSupportTicket(ctx, db.MergeSupportTicketParams{ID: id, MergedInto: &into}); err != nil {
 			return err
 		}
@@ -472,6 +484,11 @@ func (s *Service) PlatformMerge(ctx context.Context, id uuid.UUID, into uuid.UUI
 		}
 		if err := q.TouchSupportTicket(ctx, into); err != nil {
 			return err
+		}
+		for _, ticket := range []uuid.UUID{id, into} {
+			if err := announce(ctx, q, src.TenantID, ticket, true); err != nil {
+				return err
+			}
 		}
 		return both(ctx, q, src.TenantID, true, "support.ticket_merge", id, map[string]any{"into": Number(dst.Number)})
 	})
@@ -518,11 +535,13 @@ func (s *Service) PlatformSupportAccess(ctx context.Context, id uuid.UUID, req a
 	if err != nil {
 		return started, err
 	}
-	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q txq) error {
 		raw, _ := json.Marshal(map[string]any{"minutes": minutes, "write": write, "grant_id": started.Grant.Id})
-		_, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: id, AuthorKind: "system", AuthorID: &a.ID,
-			Internal: true, Event: ptr("support_access"), EventData: raw})
-		return err
+		if _, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: id, AuthorKind: "system", AuthorID: &a.ID,
+			Internal: true, Event: ptr("support_access"), EventData: raw}); err != nil {
+			return err
+		}
+		return announce(ctx, q, t.TenantID, id, false)
 	})
 	return started, err
 }
@@ -550,7 +569,7 @@ func (s *Service) SaveSettings(ctx context.Context, v api.SupportSettings) (api.
 	}
 	raw, _ := json.Marshal(v)
 	c := pctx(ctx)
-	err := s.tx(c, func(q *db.Queries) error {
+	err := s.tx(c, func(q txq) error {
 		if err := q.UpsertPlatformSetting(c, db.UpsertPlatformSettingParams{Key: SettingKey, Value: raw}); err != nil {
 			return err
 		}
@@ -596,7 +615,7 @@ func (s *Service) CreateCanned(ctx context.Context, in api.CannedResponseInput) 
 	}
 	c := pctx(ctx)
 	var row db.SupportCannedResponse
-	err = s.tx(c, func(q *db.Queries) error {
+	err = s.tx(c, func(q txq) error {
 		var err error
 		if row, err = q.InsertSupportCannedResponse(c, db.InsertSupportCannedResponseParams{Title: title, Body: body, Locale: locale, CreatedBy: &a.ID}); err != nil {
 			return err
@@ -627,7 +646,7 @@ func (s *Service) UpdateCanned(ctx context.Context, id uuid.UUID, in api.CannedR
 	}
 	c := pctx(ctx)
 	var row db.SupportCannedResponse
-	err := s.tx(c, func(q *db.Queries) error {
+	err := s.tx(c, func(q txq) error {
 		var err error
 		row, err = q.UpdateSupportCannedResponse(c, p)
 		if noRows(err) {
@@ -647,7 +666,7 @@ func (s *Service) DeleteCanned(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	c := pctx(ctx)
-	return s.tx(c, func(q *db.Queries) error {
+	return s.tx(c, func(q txq) error {
 		n, err := q.DeleteSupportCannedResponse(c, id)
 		if err != nil {
 			return err
@@ -746,7 +765,7 @@ func (s *Service) UpdateFeedback(ctx context.Context, id uuid.UUID, in api.Platf
 	if in.Status != nil && f.Status != "converted" {
 		p.Status = ptr(string(*in.Status))
 	}
-	err = s.tenantTx(ctx, &f.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, &f.TenantID, func(ctx context.Context, q txq) error {
 		if _, err := q.UpdateFeedbackItem(ctx, p); err != nil {
 			return err
 		}
@@ -811,7 +830,7 @@ func (s *Service) ConvertFeedback(ctx context.Context, id uuid.UUID, in api.Plat
 	now := s.now()
 	first, resolution := dueDates(st, cat, priority, now)
 	var t db.SupportTicket
-	err = s.tenantTx(ctx, &f.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err = s.tenantTx(ctx, &f.TenantID, func(ctx context.Context, q txq) error {
 		var err error
 		t, err = q.InsertSupportTicket(ctx, db.InsertSupportTicketParams{Category: cat, Priority: priority, Subject: subject,
 			Description: desc, Context: f.Context, Source: "feedback", CreatedBy: f.CreatedBy, FirstResponseDueAt: &first, ResolutionDueAt: &resolution})
@@ -827,6 +846,9 @@ func (s *Service) ConvertFeedback(ctx context.Context, id uuid.UUID, in api.Plat
 		raw, _ := json.Marshal(map[string]any{"feedback_id": id, "rating": f.Rating})
 		if _, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: t.ID, AuthorKind: "system", AuthorID: &a.ID,
 			Internal: true, Event: ptr("from_feedback"), EventData: raw}); err != nil {
+			return err
+		}
+		if err := announce(ctx, q, &f.TenantID, t.ID, true); err != nil {
 			return err
 		}
 		return both(ctx, q, &f.TenantID, true, "support.ticket_from_feedback", t.ID, map[string]any{"number": Number(t.Number)})

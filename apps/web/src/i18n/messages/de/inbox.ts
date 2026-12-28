@@ -143,6 +143,24 @@ const inbox: Messages['inbox'] = {
         edited: 'bearbeitet',
         importEnd: 'Hier endet der vom Telefon übertragene Chat',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'Der Kunde hat eine Nachricht gelöscht',
+        revokeHint:
+            'WhatsApp teilt nicht mit, welche Nachricht gelöscht wurde.',
+        edit: 'Der Kunde hat eine Nachricht bearbeitet. WhatsApp übermittelt den neuen Text nicht.',
+        pin: 'Der Kunde hat eine Nachricht angeheftet oder gelöst.',
+        keep_in_chat:
+            'Der Kunde hat eine selbstlöschende Nachricht im Chat behalten.',
+        poll_update:
+            'Der Kunde hat in einer Umfrage abgestimmt. WhatsApp übermittelt die Stimme nicht.',
+        poll_creation:
+            'Der Kunde hat eine Umfrage gesendet. WhatsApp übermittelt den Inhalt nicht.',
+        gif: 'Der Kunde hat ein GIF gesendet. WhatsApp übermittelt es nicht.',
+        group_invite:
+            'Der Kunde hat eine Gruppeneinladung gesendet. WhatsApp übermittelt den Inhalt nicht.',
+        other: 'Der Kunde hat eine Art von Nachricht gesendet, die WhatsApp nicht übermittelt.',
+    },
     media: {
         failed: 'Die Datei konnte nicht von WhatsApp heruntergeladen werden.',
         downloading: 'Datei wird heruntergeladen …',
@@ -160,6 +178,8 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Vorlage: {name}',
     },
     thread: {
+        /** Marks a message that was sent to try a campaign out. */
+        campaignTest: 'Kampagnentest',
         /** Who wrote an outbound message, when it was not a named person. */
         senders: {
             phone: 'Telefon',
@@ -227,6 +247,13 @@ const inbox: Messages['inbox'] = {
             interactive: 'Nachricht',
             contacts: 'Kontakt',
         },
+    },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Nachricht nicht gesendet',
+        note: 'Notiz nicht gespeichert',
+        hint: 'Die Verbindung wurde unterbrochen. Versuchen Sie es erneut: Auch wenn sie doch angekommen ist, wird sie nur einmal gesendet.',
+        toast: 'Die Verbindung wurde unterbrochen. Ihr Text ist noch da.',
     },
     reply: {
         templateSent: 'Vorlage gesendet',

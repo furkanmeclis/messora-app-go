@@ -40,12 +40,15 @@ export function PurgeDialog({
     targetId,
     name,
     back,
+    ended = false,
 }: {
     kind: Schemas['PlatformPurgeKind'];
     targetId: string;
     name: string;
     /** Where to go when the record is gone. */
     back: string;
+    /** The approved deletion of an ended workspace. */
+    ended?: boolean;
 }) {
     const t = useT();
     const id = useId();
@@ -78,6 +81,7 @@ export function PurgeDialog({
             let r = await startPurgeAction({
                 kind,
                 target_id: targetId,
+                ended,
                 ...body,
             });
             while (mine === turn.current) {
@@ -92,7 +96,7 @@ export function PurgeDialog({
             }
             return null;
         },
-        [kind, targetId],
+        [kind, targetId, ended],
     );
 
     const count = async (withAccounts: boolean) => {
@@ -120,6 +124,7 @@ export function PurgeDialog({
             toast.success(t('platform.purge.done', { name }));
             setOpen(false);
             router.push(back);
+            router.refresh();
             return;
         }
         // Refused at the last moment: show why. Failed: it can be started
@@ -162,9 +167,11 @@ export function PurgeDialog({
                             {t('platform.purge.title', { name })}
                         </DialogTitle>
                         <DialogDescription>
-                            {kind === 'company'
-                                ? t('platform.purge.companyBody')
-                                : t('platform.purge.accountBody')}
+                            {ended
+                                ? t('platform.purge.endedBody')
+                                : kind === 'company'
+                                  ? t('platform.purge.companyBody')
+                                  : t('platform.purge.accountBody')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -217,35 +224,47 @@ export function PurgeDialog({
                             >
                                 <Report report={report} kind={kind} />
                             </div>
-                            {kind === 'company' && report.sole_accounts > 0 && (
-                                <Label
-                                    htmlFor={`${id}-accounts`}
-                                    className="flex items-start gap-3 rounded-lg border p-3 font-normal"
-                                >
-                                    <Switch
-                                        id={`${id}-accounts`}
-                                        checked={accounts}
-                                        disabled={purging || counting}
-                                        onCheckedChange={(v) => {
-                                            setAccounts(v);
-                                            void count(v);
-                                        }}
-                                    />
-                                    <span className="grid gap-0.5">
-                                        <span className="font-medium">
-                                            {t(
-                                                'platform.purge.includeAccounts',
-                                                { count: report.sole_accounts },
-                                            )}
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {t(
-                                                'platform.purge.includeAccountsHint',
-                                            )}
-                                        </span>
-                                    </span>
-                                </Label>
+                            {report.keeps_records && (
+                                <Alert data-testid="purge-keeps">
+                                    <FileText />
+                                    <AlertDescription>
+                                        {t('platform.purge.keepsRecords')}
+                                    </AlertDescription>
+                                </Alert>
                             )}
+                            {kind === 'company' &&
+                                !ended &&
+                                report.sole_accounts > 0 && (
+                                    <Label
+                                        htmlFor={`${id}-accounts`}
+                                        className="flex items-start gap-3 rounded-lg border p-3 font-normal"
+                                    >
+                                        <Switch
+                                            id={`${id}-accounts`}
+                                            checked={accounts}
+                                            disabled={purging || counting}
+                                            onCheckedChange={(v) => {
+                                                setAccounts(v);
+                                                void count(v);
+                                            }}
+                                        />
+                                        <span className="grid gap-0.5">
+                                            <span className="font-medium">
+                                                {t(
+                                                    'platform.purge.includeAccounts',
+                                                    {
+                                                        count: report.sole_accounts,
+                                                    },
+                                                )}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {t(
+                                                    'platform.purge.includeAccountsHint',
+                                                )}
+                                            </span>
+                                        </span>
+                                    </Label>
+                                )}
                             <div className="grid gap-2">
                                 <Label htmlFor={`${id}-confirm`}>
                                     <span>

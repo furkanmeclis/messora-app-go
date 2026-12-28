@@ -4,7 +4,7 @@ seoTitle: "WhatsApp mesaj şablonu oluşturma"
 description: "Messora şablon oluşturucusuyla WhatsApp şablonu hazırlayın: kategoriler, bileşenler, değişken örnekleri, kütüphaneden medya başlığı ve Meta onay durumları."
 category: "messaging"
 order: 1
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "Messora'da WhatsApp mesaj şablonu nasıl oluşturulur ve onaya gönderilir"
   steps:
@@ -68,8 +68,6 @@ Kategori Meta'nın ücretini ve izin kurallarını belirler. Pazarlama içeriği
 İsteğe bağlıdır: **Metin**, **Görsel**, **Video**, **Belge** ya da **Konum**. Metin başlık en fazla 60 karakter ve bir değişken içerebilir.
 
 Görsel, video ya da belge başlığında Meta incelemesi için bir **örnek dosya** gerekir (JPEG/PNG, MP4 ya da PDF). Dosyayı **Yükle** sekmesinden bilgisayarınızdan seçebilir ya da **Kütüphane** sekmesinden ekibinizin medya kütüphanesinden alabilirsiniz. Yüklerken **Kütüphaneye kaydet** derseniz dosya sonraki şablon ve kampanyalarda yeniden kullanılır. Bkz. [Medya kütüphanesi](/help/media-library).
-
-> **Not:** Hesabınızı kendi Meta uygulamanızla bağladıysanız medya başlıklı şablon oluşturmak için hesapta App ID kayıtlı olmalıdır.
 
 ### 3. Mesaj gövdesi ve değişkenler
 

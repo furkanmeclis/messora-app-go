@@ -1,0 +1,11 @@
+{{define "subject"}}Les textes contractuels que vous avez acceptés{{end}}
+{{define "preheader"}}Le formulaire d’information précontractuelle et le contrat de vente à distance sont joints.{{end}}
+{{define "title"}}Les textes contractuels que vous avez acceptés{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous avez passé une commande chez Messora.{{end}}
+{{define "content"}}Le formulaire d’information précontractuelle et le contrat de vente à distance que vous avez acceptés avec votre commande sont joints à cet e-mail en PDF. Veuillez les conserver.
+
+{{template "rows" (rows "Commande" .D.Order "N° de pro forma" .D.OrderNo "Total (taxe comprise)" (money .D.Amount) "Accepté le" (datetime .D.AcceptedAt))}}
+
+Ouvrir la page de facturation:
+{{.D.BillingURL}}
+{{end}}

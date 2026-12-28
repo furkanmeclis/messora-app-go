@@ -44,7 +44,7 @@ func (s *Service) StartPurge(ctx context.Context, req api.CreatePlatformPurgeReq
 		return api.PlatformPurgeRun{}, err
 	}
 	c := pctx(ctx)
-	kind, execute := string(req.Kind), req.Execute != nil && *req.Execute
+	kind, execute, ended := string(req.Kind), req.Execute != nil && *req.Execute, req.Ended != nil && *req.Ended
 	var confirm string
 	switch kind {
 	case PurgeCompany:
@@ -55,11 +55,21 @@ func (s *Service) StartPurge(ctx context.Context, req api.CreatePlatformPurgeReq
 		if err != nil {
 			return api.PlatformPurgeRun{}, err
 		}
-		if execute && t.Status == "active" {
+		if execute && !ended && t.Status == "active" {
 			return api.PlatformPurgeRun{}, apperr.Conflict("COMPANY_ACTIVE", "Suspend the company first.")
 		}
 		if req.TargetId == tenant.DefaultID {
 			return api.PlatformPurgeRun{}, apperr.Conflict("PURGE_REFUSED", "The first company cannot be purged.")
+		}
+		if ended {
+			// The worker checks everything again when it deletes.
+			due, err := s.q.EndedWorkspaceDue(c, db.EndedWorkspaceDueParams{TenantID: req.TargetId, Now: s.now()})
+			if err != nil {
+				return api.PlatformPurgeRun{}, err
+			}
+			if !due {
+				return api.PlatformPurgeRun{}, apperr.Conflict("DELETION_NOT_DUE", "The workspace runs again, or its date has not come.")
+			}
 		}
 		confirm = t.Confirm
 	case PurgeAccount:
@@ -73,6 +83,9 @@ func (s *Service) StartPurge(ctx context.Context, req api.CreatePlatformPurgeReq
 		if u.IsPlatformAdmin {
 			return api.PlatformPurgeRun{}, apperr.Conflict("PURGE_REFUSED", "A platform admin cannot be purged.")
 		}
+		if ended {
+			return api.PlatformPurgeRun{}, apperr.Validation("ended", "Only for a company")
+		}
 		confirm = u.Email
 	default:
 		return api.PlatformPurgeRun{}, apperr.Validation("kind", "company or account")
@@ -81,7 +94,7 @@ func (s *Service) StartPurge(ctx context.Context, req api.CreatePlatformPurgeReq
 		return api.PlatformPurgeRun{}, apperr.Validation("confirm", "It does not match")
 	}
 	r, err := s.q.InsertPurgeRun(c, db.InsertPurgeRunParams{Kind: kind, Execute: execute, TargetID: req.TargetId, RequestedBy: &p.ID,
-		IncludeAccounts: kind == PurgeCompany && req.IncludeAccounts != nil && *req.IncludeAccounts})
+		IncludeAccounts: kind == PurgeCompany && (ended || (req.IncludeAccounts != nil && *req.IncludeAccounts)), Ended: ended})
 	var pe *pgconn.PgError
 	if errors.As(err, &pe) && pe.Code == "23505" {
 		return api.PlatformPurgeRun{}, apperr.Conflict("PURGE_RUNNING", "A purge is already running.")
@@ -114,7 +127,7 @@ func (s *Service) PurgeRun(ctx context.Context, id uuid.UUID) (api.PlatformPurge
 }
 
 func purgeView(r db.PurgeRun) api.PlatformPurgeRun {
-	v := api.PlatformPurgeRun{Id: r.ID, Kind: api.PlatformPurgeKind(r.Kind), Execute: r.Execute, IncludeAccounts: r.IncludeAccounts,
+	v := api.PlatformPurgeRun{Id: r.ID, Kind: api.PlatformPurgeKind(r.Kind), Execute: r.Execute, IncludeAccounts: r.IncludeAccounts, Ended: r.Ended,
 		TargetId: r.TargetID, Status: api.PlatformPurgeRunStatus(r.Status), CreatedAt: r.CreatedAt, FinishedAt: r.FinishedAt, Error: nonEmpty(r.Error)}
 	if r.Status != purgeCompleted && r.Status != purgeRefused {
 		return v
@@ -124,7 +137,7 @@ func purgeView(r db.PurgeRun) api.PlatformPurgeRun {
 		return v
 	}
 	out := api.PlatformPurgeReport{Tables: rep.Tables, Rows: rep.Rows, FileCount: rep.Files.Count, FileBytes: rep.Files.Bytes,
-		SearchDocuments: rep.SearchDocuments, Accounts: rep.Accounts, SoleAccounts: rep.SoleAccounts, Confirm: nonEmpty(rep.Confirm),
+		SearchDocuments: rep.SearchDocuments, Accounts: rep.Accounts, SoleAccounts: rep.SoleAccounts, KeepsRecords: &rep.KeepsRecords, Confirm: nonEmpty(rep.Confirm),
 		Blockers: make([]api.PlatformPurgeBlocker, len(rep.Blockers))}
 	if out.Tables == nil {
 		out.Tables = map[string]int64{}
@@ -151,7 +164,7 @@ func (s *Service) RunPurge(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	rep, err := s.Purge(ctx, PurgeRequest{Kind: r.Kind, Target: r.TargetID, Execute: r.Execute, IncludeAccounts: r.IncludeAccounts, Actor: r.RequestedBy})
+	rep, err := s.Purge(ctx, PurgeRequest{Kind: r.Kind, Target: r.TargetID, Execute: r.Execute, IncludeAccounts: r.IncludeAccounts, Ended: r.Ended, Actor: r.RequestedBy})
 	status, msg := purgeCompleted, ""
 	switch {
 	case errors.Is(err, ErrPurgeRefused):

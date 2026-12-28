@@ -186,6 +186,31 @@ const privacy: Messages['privacy'] = {
             saved: 'Einstellungen gespeichert.',
         },
     },
+    ended: {
+        nav: 'Beendete Workspaces',
+        title: 'Beendete Workspaces',
+        description:
+            'Workspaces, deren Testzeitraum oder Abonnement beendet ist und die per E-Mail gewarnt wurden. Keiner wird von selbst gelöscht: Sie genehmigen jeden einzeln, wenn sein Datum erreicht ist. Wer bezahlt, verschwindet aus der Liste.',
+        empty: 'Kein Workspace wartet auf die Löschung.',
+        columns: {
+            workspace: 'Workspace',
+            status: 'Status',
+            reason: 'Was endete',
+            ended: 'Beendet',
+            deleteAfter: 'Löschbar nach',
+            warned: 'Gewarnt',
+            kept: 'Aufbewahrte Unterlagen',
+        },
+        reasons: { trial: 'Testzeitraum', subscription: 'Abonnement' },
+        states: {
+            due: 'Genehmigung nötig',
+            waiting: 'Noch nicht fällig',
+            running: 'Wird gelöscht',
+            failed: 'Löschung unvollständig',
+        },
+        keeps: 'Rechnungen und Verträge',
+        keepsNone: 'Keine',
+    },
     accounts: {
         nav: 'Kontolöschungen',
         title: 'Kontolöschungen',

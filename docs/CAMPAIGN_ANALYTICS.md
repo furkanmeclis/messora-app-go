@@ -163,7 +163,8 @@ variables come from a sample person of the audience, the header media and
 buttons are the campaign's. The message is an ordinary single message under
 the usual rules (consent, İYS, limits); its row in `campaign_tests`
 is the only link to the campaign, so recipients, counters, attribution,
-costs and reports never see it. At most 20 an hour per member (429
+costs and reports never see it. In the conversation it is labelled as a
+campaign test ([INBOX.md](INBOX.md)). At most 20 an hour per member (429
 `CAMPAIGN_TEST_LIMIT`). `GET /campaigns/test-messages` lists them with their
 delivery state and the number the member used last.
 

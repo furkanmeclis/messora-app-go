@@ -202,3 +202,36 @@ test('Tab leaves the text editor', async () => {
     await page.keyboard.press('Tab');
     await expect(editor).not.toBeFocused();
 });
+
+test('the tab icon stays Messora’s when the company has a logo', async () => {
+    const icon = page.locator('link[rel="icon"]');
+    const check = async () => {
+        await expect(icon).toHaveCount(1);
+        await expect(icon).toHaveAttribute('type', 'image/svg+xml');
+        await expect(icon).toHaveAttribute('href', '/bff/favicon?v=messora-3');
+        const r = await page.request.get('/bff/favicon', { maxRedirects: 0 });
+        expect(r.status()).toBe(200);
+        expect(r.headers()['content-type']).toContain('image/svg+xml');
+        return r.text();
+    };
+    await page.goto('/settings');
+    const before = await check();
+    expect(before).toContain('#3b4cca');
+
+    await page.locator('input[type="file"]').setInputFiles({
+        name: 'logo.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+            'base64',
+        ),
+    });
+    await expect(page.getByText('Logo updated')).toBeVisible();
+    // The panel itself shows the company's logo.
+    await page.reload();
+    await expect(page.locator('img[src*="/bff/logo"]').first()).toBeVisible();
+    expect(await check()).toBe(before);
+
+    await page.getByRole('button', { name: 'Remove logo' }).click();
+    await expect(page.getByText('Logo removed')).toBeVisible();
+});

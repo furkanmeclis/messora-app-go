@@ -91,7 +91,7 @@ jobs:
               # Single files that another area's checks read.
               case "$f" in
                 docs/API.md|apps/mobile/openapi.yaml|apps/web/src/lib/auth/slug.ts) area[go-input]=1 ;;
-                apps/website/src/content/help/*) area[go-input]=1 ;;
+                apps/website/src/content/help/*|apps/website/src/content/legal/*) area[go-input]=1 ;;
                 apps/mobile/src/i18n/*) area[web-input]=1 ;;
               esac
             done < "$RUNNER_TEMP/files.txt"
@@ -162,6 +162,13 @@ jobs:
           - { shard: app, index: 9 }
           - { shard: app, index: 10 }
     steps:
+      # The race-instrumented build, its cache and the database images do not
+      # fit on the smaller disk of a private repository's runner: make room
+      # by removing preinstalled SDKs that no Go test uses.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

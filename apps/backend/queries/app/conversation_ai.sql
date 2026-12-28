@@ -31,6 +31,7 @@ UPDATE conversations SET ai_disclosed_at = now() WHERE id = @id AND ai_disclosed
 -- of a burst is answered).
 SELECT * FROM messages
 WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND direction = 'inbound'
+  AND NOT message_is_notice(type, payload)
 ORDER BY id DESC
 LIMIT 1;
 

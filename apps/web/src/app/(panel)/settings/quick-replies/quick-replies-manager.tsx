@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { useCaret } from '@/hooks/use-caret';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
 import { useT } from '@/i18n/client';
 import {
@@ -90,6 +91,7 @@ export function QuickRepliesManager({
     const [assetName, setAssetName] = useState('');
     const [highlight, setHighlight] = useState<string>();
     const bodyRef = useRef<HTMLTextAreaElement>(null);
+    const placeCaret = useCaret(bodyRef);
     const formatDateTime = useFormatDateTime();
     const [confirm, setConfirm] = useState<QuickReply | null>(null);
     const set = <K extends keyof QuickReplyForm>(k: K, v: QuickReplyForm[K]) =>
@@ -103,10 +105,7 @@ export function QuickRepliesManager({
         const body = form.body.slice(0, from) + text + form.body.slice(to);
         if (body.length > MAX_BODY) return;
         set('body', body);
-        requestAnimationFrame(() => {
-            el?.focus();
-            el?.setSelectionRange(from + text.length, from + text.length);
-        });
+        placeCaret(from + text.length);
     };
 
     const open = (r: QuickReply | null) => {

@@ -139,6 +139,25 @@ test('a trial company enters its invoice details and gets a proforma', async ({
         .locator('[data-testid="billing-plan-option"][data-plan="growth"]')
         .getByTestId('choose-plan')
         .click();
+    // The order needs the consent to both contract texts, never ticked
+    // beforehand, and shows what is bought.
+    const consent = page.getByTestId('order-consent');
+    await expect(consent.getByTestId('order-summary')).toContainText(
+        /82[.,]80/,
+    );
+    await expect(consent.getByTestId('accept-contracts')).not.toBeChecked();
+    await expect(
+        consent.getByTestId('accept-immediate-start'),
+    ).not.toBeChecked();
+    await expect(consent.getByTestId('place-order')).toBeDisabled();
+    for (const key of ['pre_information', 'distance_sales']) {
+        await consent.getByTestId(`contract-${key}`).click();
+        await expect(consent.getByTestId('contract-text')).not.toBeEmpty();
+        await consent.getByTestId('contract-back').click();
+    }
+    await shoot(page, 'order-consent');
+    await consent.getByTestId('accept-contracts').click();
+    await consent.getByTestId('place-order').click();
     await expect(page.getByTestId('plan-change-result')).toBeVisible();
     const card = page.getByTestId('proforma-card').first();
     await expect(card).toBeVisible();

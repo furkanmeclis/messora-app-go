@@ -4,7 +4,7 @@ seoTitle: "Contacts and CSV/Excel import"
 description: "Manage contacts, tags, groups and segments in Messora, track consent and opt-outs, import contacts from CSV or Excel, and understand the contact quota."
 category: "inbox"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "How to import contacts from a CSV or Excel file"
   steps:
@@ -116,7 +116,7 @@ Your plan's contact tier sets how many **unique contacts** you can work with in 
 
 When the quota is full, new contacts cannot be added in the panel or through the API; import rows that would create a new contact fail (existing contacts are still updated). Customers who write to you on WhatsApp are always stored, so the quota can be exceeded, and while it is exceeded no new campaign can start.
 
-You see the period's usage in **Settings → Workspace → Plan and usage**. If you need more contacts, choose a larger contact tier: [Billing and plans](/en/help/billing-and-plans), [Pricing](/en/pricing).
+You see the period's usage in **Settings → Plan and billing → Plan and usage**. If you need more contacts, choose a larger contact tier: [Billing and plans](/en/help/billing-and-plans), [Pricing](/en/pricing).
 
 ## Related guides
 

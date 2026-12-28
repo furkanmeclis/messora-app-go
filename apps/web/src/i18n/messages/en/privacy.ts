@@ -180,6 +180,31 @@ const privacy = {
             saved: 'Settings saved.',
         },
     },
+    ended: {
+        nav: 'Ended workspaces',
+        title: 'Ended workspaces',
+        description:
+            'Workspaces whose trial or subscription ended and that were warned by e-mail. None is deleted by itself: you approve each one when its date has come. A workspace that pays leaves the list.',
+        empty: 'No workspace is waiting for deletion.',
+        columns: {
+            workspace: 'Workspace',
+            status: 'Status',
+            reason: 'What ended',
+            ended: 'Ended',
+            deleteAfter: 'Can be deleted after',
+            warned: 'Warned',
+            kept: 'Kept records',
+        },
+        reasons: { trial: 'Trial', subscription: 'Subscription' },
+        states: {
+            due: 'Needs approval',
+            waiting: 'Not due yet',
+            running: 'Being deleted',
+            failed: 'Deletion incomplete',
+        },
+        keeps: 'Invoices and contracts',
+        keepsNone: 'None',
+    },
     accounts: {
         nav: 'Account deletions',
         title: 'Account deletions',

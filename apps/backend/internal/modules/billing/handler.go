@@ -12,6 +12,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/contracts"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -48,6 +49,10 @@ func decode[T any](h *Handler, w http.ResponseWriter, r *http.Request) (T, bool)
 
 var errProformaNotFound = apperr.NotFound("Proforma not found.")
 
+func errProformaNotOpen() error {
+	return apperr.Conflict("PROFORMA_NOT_OPEN", "This proforma is paid or void.")
+}
+
 // ── Workspace ──────────────────────────────────────────────────────────────
 
 // GetBilling implements api.ServerInterface.
@@ -66,14 +71,49 @@ func (h *Handler) UpdateBillingProfile(w http.ResponseWriter, r *http.Request) {
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// GetBillingContracts implements api.ServerInterface.
+func (h *Handler) GetBillingContracts(w http.ResponseWriter, r *http.Request, p api.GetBillingContractsParams) {
+	v, err := h.svc.Contracts(r.Context(), deref(p.Language, ""))
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// PreviewBillingOrder implements api.ServerInterface.
+func (h *Handler) PreviewBillingOrder(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.BillingOrderPreviewRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.OrderPreview(r.Context(), principal.From(r.Context()), req)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// DownloadPlatformContractAcceptance implements api.ServerInterface.
+func (h *Handler) DownloadPlatformContractAcceptance(w http.ResponseWriter, r *http.Request, id openapi_types.UUID,
+	p api.DownloadPlatformContractAcceptanceParams) {
+	d, annex, err := h.svc.AcceptedContract(r.Context(), id, string(p.Document))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	var buf bytes.Buffer
+	if err := contracts.WritePDF(&buf, d, annex); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", storage.DispositionHeader("attachment", contractFilename(d)))
+	w.Header().Set("Cache-Control", "private, no-store")
+	_, _ = w.Write(buf.Bytes())
+}
+
 // ChangeBillingPlan implements api.ServerInterface.
 func (h *Handler) ChangeBillingPlan(w http.ResponseWriter, r *http.Request) {
 	req, ok := decode[api.BillingPlanChangeRequest](h, w, r)
 	if !ok {
 		return
 	}
-	res, err := h.svc.ChangePlanWithCode(r.Context(), principal.From(r.Context()), req.PlanKey, string(req.BillingCycle), deref(req.ContactTier, ""),
-		deref(req.DiscountCode, ""))
+	res, err := h.svc.ChangePlan(r.Context(), principal.From(r.Context()), req.PlanKey, string(req.BillingCycle), deref(req.ContactTier, ""),
+		deref(req.DiscountCode, ""), req.Consent)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

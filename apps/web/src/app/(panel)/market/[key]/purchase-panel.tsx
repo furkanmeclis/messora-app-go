@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CreditCard, Sparkles } from 'lucide-react';
 import { notify } from '@/components/notify';
+import { useOrderConsent } from '@/components/order-consent';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
@@ -56,6 +57,7 @@ export function PurchasePanel({
     const router = useRouter();
     const rightText = useRightText();
     const [pending, start] = useTransition();
+    const order = useOrderConsent();
     const buyable = canBuy(main.offer);
     const sum = subtotal([main.offer.price]);
     const trial = trialOffer(main.offer);
@@ -66,7 +68,9 @@ export function PurchasePanel({
     const done = () => router.refresh();
     const buy = () =>
         start(async () => {
-            notify(await purchaseExtensionsAction([main.key]));
+            const consent = await order([{ extension: main.key }]);
+            if (!consent) return;
+            notify(await purchaseExtensionsAction([main.key], consent));
             done();
         });
     const tryIt = () =>

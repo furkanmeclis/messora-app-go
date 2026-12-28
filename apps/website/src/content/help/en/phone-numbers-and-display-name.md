@@ -1,10 +1,10 @@
 ---
 title: "Phone numbers, quality, messaging limit and display name"
 seoTitle: "Phone numbers, quality and display name"
-description: "Follow your numbers, quality rating, messaging limit and throughput on Messora's Channels page, and learn how Meta approves your display name."
+description: "Follow your numbers, quality rating, messaging limit and throughput on Messora's Numbers page, and learn how Meta approves your display name."
 category: "whatsapp"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-27
 faq:
   - q: "What happens when the messaging limit is reached?"
     a: "The limit is the number of unique customers you can start conversations with outside the 24-hour window. When it is reached, campaigns switch to Waiting for limit and continue by themselves once the limit frees up. You can still reply to customers who write to you inside the window."
@@ -14,17 +14,17 @@ faq:
     a: "Meta sets the quality rating from how customers reacted to your messages recently. It drops when blocks and reports increase. Avoid unwanted or too frequent marketing messages."
 ---
 
-When you connect your WhatsApp Business account, its numbers arrive in Messora automatically. The **Channels** page shows each number's quality rating, messaging limit and throughput; your display name goes through Meta's approval.
+When you connect your WhatsApp Business account, its numbers arrive in Messora automatically. The **Numbers** page shows each number's quality rating, messaging limit and throughput; your display name goes through Meta's approval.
 
-## The Channels page
+## The Numbers page
 
-Go to **Channels** in the sidebar, or **Settings → Channels → Numbers**. The page has three parts:
+Go to **Settings → WhatsApp → Numbers**. The page has these parts:
 
-- **WhatsApp accounts:** your connected accounts, their status (**Active**, **Error**, **Disabled**), WABA ID, last sync time and token health.
+- **WhatsApp accounts:** your connected accounts, their status (**Active**, **Error**, **Disabled**, **Disconnected**), WABA ID and last sync time.
 - **Phone numbers:** every number in your accounts.
-- **Webhook setup:** a shortcut showing that the webhook settings now live on the **WhatsApp connection** page.
+- **Send capacity per number:** shown while campaigns are sending or waiting; each number's current rate and what is left of its messaging limit.
 
-{{shot:phone-numbers|The Channels page with WhatsApp accounts and the phone numbers table with quality, messaging limit and throughput columns.}}
+{{shot:phone-numbers|The Numbers page with WhatsApp accounts and the phone numbers table with quality, messaging limit and throughput columns.}}
 
 ### The phone numbers table
 
@@ -43,7 +43,7 @@ The **Default** mark next to a number shows the number used by requests and camp
 
 Messora reads the quality rating, messaging limit and throughput level from Meta regularly; the change notifications Meta sends update them in between. To refresh at once, use **Sync** next to the account: numbers and templates are fetched from Meta again.
 
-**Check connection** validates the account's access token with Meta again. If Meta refuses the account, a **Last error** box appears; sending fails until the token is replaced or a check succeeds.
+If Meta no longer accepts the account's access, the account shows the problem and a button to connect it again with Meta. Nothing can be sent from it until then.
 
 ## Quality rating
 
@@ -76,8 +76,8 @@ Each number has a throughput level set by Meta. At the standard level it can sen
 The display name is the name your customers see for your business in WhatsApp. You enter it when you add the number (for example in the **Connect with Meta** window) and Meta reviews it.
 
 - The name must match your business and follow Meta's display name rules; generic words unrelated to your business or another brand's name are not accepted, for example.
-- The approved name appears in the **Verified name** column on the **Channels** page.
-- To change the name, open WhatsApp Manager in Meta; the new name is reviewed again. Once it is approved, use **Sync** to refresh it in Messora.
+- The approved name appears in the **Verified name** column on the **Numbers** page.
+- To change the name, open WhatsApp Manager in Meta; the new name is reviewed again. The number's row shows how the review is going (for example **New name in review**). Once Meta approves the name, Messora registers the number with it by itself; you do not need to do anything.
 
 For the detailed rules see [Meta's phone numbers documentation](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers).
 

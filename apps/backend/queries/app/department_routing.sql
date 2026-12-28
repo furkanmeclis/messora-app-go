@@ -86,6 +86,7 @@ SELECT count(*) FROM conversation_transfers WHERE kind = 'route' AND detail @> '
 SELECT m.id, m.type, coalesce(m.body, '')::text AS body, coalesce(m.payload -> m.type ->> 'mime_type', '')::text AS media_type, m.created_at
 FROM messages m JOIN conversations c ON c.id = @conversation_id
 WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
+  AND NOT message_is_notice(m.type, m.payload)
   AND m.created_at >= coalesce(c.routing_started_at, c.last_message_at, now()) - interval '1 minute'
 ORDER BY m.created_at, m.id
 LIMIT sqlc.arg(lim)::int;

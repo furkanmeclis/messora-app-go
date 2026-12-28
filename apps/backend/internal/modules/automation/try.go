@@ -297,7 +297,7 @@ func (s *Service) tryInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, rc *
 		return err
 	}
 	conv, err := q.TouchConversation(ctx, db.TouchConversationParams{ContactID: rc.contact.ID, PhoneNumberID: *rc.ev.PhoneNumberID,
-		MessageID: &m.ID, At: at, OpensWindow: true, Inbound: true})
+		MessageID: &m.ID, At: at, OpensWindow: true, Awaits: true, Inbound: true})
 	if err != nil {
 		return err
 	}

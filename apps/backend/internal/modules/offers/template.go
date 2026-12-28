@@ -37,6 +37,11 @@ type Templates interface {
 	// Sample uploads library image assetID as the template's header
 	// example and returns Meta's handle.
 	Sample(ctx context.Context, accountID, assetID uuid.UUID) (string, error)
+	// CheckDepartments reports whether the caller may open a new template
+	// to departments ids (docs/DEPARTMENTS.md).
+	CheckDepartments(ctx context.Context, ids []uuid.UUID) error
+	// OpenToDepartments opens the created template to them.
+	OpenToDepartments(ctx context.Context, templateID uuid.UUID, ids []uuid.UUID) error
 }
 
 // SetTemplates installs what creates an offer's template (nil: refused).
@@ -57,6 +62,9 @@ type TemplateSpec struct {
 	BodyExamples []string
 	// ButtonText is the website button's text.
 	ButtonText string
+	// DepartmentIDs are the departments the template is opened to (empty:
+	// none, as for any new template).
+	DepartmentIDs []uuid.UUID
 }
 
 var (
@@ -208,6 +216,14 @@ func (s *Service) CreateWithTemplate(ctx context.Context, f Fields, sp TemplateS
 		}
 		return db.Offer{}, db.MessageTemplate{}, err
 	}
+	if len(sp.DepartmentIDs) > 0 {
+		if err := s.tpl.CheckDepartments(ctx, sp.DepartmentIDs); err != nil {
+			if e, ok := apperr.As(err); ok && e.Status == 422 {
+				return db.Offer{}, db.MessageTemplate{}, apperr.Validation("template.department_ids", e.Message)
+			}
+			return db.Offer{}, db.MessageTemplate{}, err
+		}
+	}
 	account, err := s.tpl.TemplateAccount(ctx, sp.AccountID)
 	if err != nil {
 		return db.Offer{}, db.MessageTemplate{}, err
@@ -228,6 +244,13 @@ func (s *Service) CreateWithTemplate(ctx context.Context, f Fields, sp TemplateS
 			e.Field = "template." + e.Field
 		}
 		return db.Offer{}, db.MessageTemplate{}, err
+	}
+	if len(sp.DepartmentIDs) > 0 {
+		// Checked above; if a department went meanwhile, the offer is kept
+		// (Meta has the template) and the template's page opens it later.
+		if err := s.tpl.OpenToDepartments(ctx, t.ID, sp.DepartmentIDs); err != nil {
+			s.log.ErrorContext(ctx, "offer template not opened to its departments", "template_id", t.ID, "err", err)
+		}
 	}
 	f.TemplateID = &t.ID
 	o, err := s.Create(ctx, f, publish, actor)

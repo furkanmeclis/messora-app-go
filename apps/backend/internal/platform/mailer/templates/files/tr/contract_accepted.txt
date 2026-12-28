@@ -1,0 +1,11 @@
+{{define "subject"}}Onayladığınız sözleşme metinleri{{end}}
+{{define "preheader"}}Ön bilgilendirme formu ve mesafeli satış sözleşmesi ekte.{{end}}
+{{define "title"}}Onayladığınız sözleşme metinleri{{end}}
+{{define "reason"}}Bu e-postayı, Messora’da bir sipariş verdiğiniz için aldınız.{{end}}
+{{define "content"}}Siparişinizle birlikte onayladığınız ön bilgilendirme formu ve mesafeli satış sözleşmesi bu e-postanın ekinde PDF olarak yer alıyor. Lütfen kayıtlarınız için saklayın.
+
+{{template "rows" (rows "Sipariş" .D.Order "Proforma no" .D.OrderNo "Toplam (vergi dahil)" (money .D.Amount) "Onay zamanı" (datetime .D.AcceptedAt))}}
+
+Faturalandırma sayfasını aç:
+{{.D.BillingURL}}
+{{end}}

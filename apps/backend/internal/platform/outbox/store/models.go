@@ -896,6 +896,33 @@ type ContactTag struct {
 	TenantID  pgtype.UUID
 }
 
+type ContractAcceptance struct {
+	ID                   pgtype.UUID
+	TenantID             pgtype.UUID
+	UserID               pgtype.UUID
+	UserName             string
+	UserEmail            string
+	AcceptedAt           pgtype.Timestamptz
+	OrderKind            string
+	ProformaID           pgtype.UUID
+	OrderSummary         []byte
+	DistanceSalesSha256  string
+	PreInformationSha256 string
+	ImmediateStart       bool
+	MailedAt             pgtype.Timestamptz
+}
+
+type ContractText struct {
+	Sha256    string
+	Document  string
+	Language  string
+	Version   string
+	UpdatedOn pgtype.Date
+	Title     string
+	Body      string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Conversation struct {
 	ID                 pgtype.UUID
 	ContactID          pgtype.UUID
@@ -1192,6 +1219,17 @@ type EmailVerificationToken struct {
 	CreatedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
 	UsedAt    pgtype.Timestamptz
+}
+
+type ErasedOptOut struct {
+	TenantID        pgtype.UUID
+	PhoneDigest     []byte
+	MarketingAt     pgtype.Timestamptz
+	MarketingSource *string
+	ServiceAt       pgtype.Timestamptz
+	ServiceSource   *string
+	MetaStoppedAt   pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
 }
 
 type ErrorEvent struct {
@@ -2727,6 +2765,7 @@ type PurgeRun struct {
 	CreatedAt       pgtype.Timestamptz
 	StartedAt       pgtype.Timestamptz
 	FinishedAt      pgtype.Timestamptz
+	Ended           bool
 }
 
 type PushSubscription struct {
@@ -3683,4 +3722,14 @@ type WhatsappAccountEvent struct {
 	OccurredAt    pgtype.Timestamptz
 	ReceivedAt    pgtype.Timestamptz
 	TenantID      pgtype.UUID
+}
+
+type WorkspaceDeletion struct {
+	TenantID      pgtype.UUID
+	Reason        string
+	EndedAt       pgtype.Timestamptz
+	ReadOnlySince pgtype.Timestamptz
+	DeleteAfter   pgtype.Timestamptz
+	WarnedAt      pgtype.Timestamptz
+	RemindedAt    pgtype.Timestamptz
 }

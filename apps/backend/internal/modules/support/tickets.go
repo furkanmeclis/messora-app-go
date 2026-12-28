@@ -260,7 +260,7 @@ func (s *Service) Create(ctx context.Context, req api.CreateSupportTicketRequest
 	now := s.now()
 	first, resolution := dueDates(st, cat.Key, priority, now)
 	var t db.SupportTicket
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q txq) error {
 		var err error
 		t, err = q.InsertSupportTicket(ctx, db.InsertSupportTicketParams{Category: cat.Key, Priority: priority, Subject: subject,
 			Description: desc, Context: cctx, Source: "panel", CreatedBy: &p.ID, FirstResponseDueAt: &first, ResolutionDueAt: &resolution})
@@ -271,6 +271,9 @@ func (s *Service) Create(ctx context.Context, req api.CreateSupportTicketRequest
 			if err := link(ctx, q, *req.AttachmentIds, p.ID, st.Attachments.MaxFiles, db.LinkSupportAttachmentsParams{TicketID: &t.ID}); err != nil {
 				return err
 			}
+		}
+		if err := announce(ctx, q, t.TenantID, t.ID, true); err != nil {
+			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "support.ticket_create", EntityType: "support_ticket", EntityID: &t.ID,
 			Changes: map[string]any{"number": Number(t.Number), "category": t.Category, "priority": t.Priority}})
@@ -299,7 +302,7 @@ func (s *Service) Reply(ctx context.Context, id uuid.UUID, req api.SupportReplyR
 		return api.SupportTicketDetail{}, err
 	}
 	var t db.SupportTicket
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q txq) error {
 		var err error
 		if t, err = s.lockForWrite(ctx, q, p, id); err != nil {
 			return err
@@ -321,6 +324,9 @@ func (s *Service) Reply(ctx context.Context, id uuid.UUID, req api.SupportReplyR
 		} else if err := q.TouchSupportTicket(ctx, id); err != nil {
 			return err
 		}
+		if err := announce(ctx, q, t.TenantID, id, true); err != nil {
+			return err
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "support.ticket_reply", EntityType: "support_ticket", EntityID: &id})
 	})
 	if err != nil {
@@ -331,7 +337,7 @@ func (s *Service) Reply(ctx context.Context, id uuid.UUID, req api.SupportReplyR
 }
 
 // lockForWrite locks a ticket the caller may write to (not merged).
-func (s *Service) lockForWrite(ctx context.Context, q *db.Queries, p *principal.Principal, id uuid.UUID) (db.SupportTicket, error) {
+func (s *Service) lockForWrite(ctx context.Context, q txq, p *principal.Principal, id uuid.UUID) (db.SupportTicket, error) {
 	t, err := q.GetSupportTicketForUpdate(ctx, id)
 	if noRows(err) {
 		return t, notFound()
@@ -349,7 +355,7 @@ func (s *Service) lockForWrite(ctx context.Context, q *db.Queries, p *principal.
 }
 
 // statusChange sets a ticket's status and notes it in the thread.
-func statusChange(ctx context.Context, q *db.Queries, t db.SupportTicket, to, by string, who *uuid.UUID) error {
+func statusChange(ctx context.Context, q txq, t db.SupportTicket, to, by string, who *uuid.UUID) error {
 	if _, err := q.SetSupportTicketStatus(ctx, db.SetSupportTicketStatusParams{ID: t.ID, Status: to}); err != nil {
 		return err
 	}
@@ -366,7 +372,7 @@ func (s *Service) SetStatus(ctx context.Context, id uuid.UUID, to string) (api.S
 		return api.SupportTicketDetail{}, err
 	}
 	var t db.SupportTicket
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q txq) error {
 		var err error
 		if t, err = s.lockForWrite(ctx, q, p, id); err != nil {
 			return err
@@ -383,6 +389,9 @@ func (s *Service) SetStatus(ctx context.Context, id uuid.UUID, to string) (api.S
 		action := "support.ticket_close"
 		if to == "open" {
 			action = "support.ticket_reopen"
+		}
+		if err := announce(ctx, q, t.TenantID, id, true); err != nil {
+			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: action, EntityType: "support_ticket", EntityID: &id})
 	})
@@ -403,7 +412,7 @@ func (s *Service) Rate(ctx context.Context, id uuid.UUID, req api.SupportRatingR
 		return api.SupportTicketDetail{}, apperr.Validation("rating", "1 to 5")
 	}
 	comment := clip(deref(req.Comment), 2000)
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q txq) error {
 		t, err := q.GetSupportTicketForUpdate(ctx, id)
 		if noRows(err) {
 			return notFound()
@@ -423,6 +432,9 @@ func (s *Service) Rate(ctx context.Context, id uuid.UUID, req api.SupportRatingR
 		data, _ := json.Marshal(map[string]any{"rating": req.Rating})
 		if _, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: id, AuthorKind: "system", AuthorID: &p.ID,
 			Event: ptr("rated"), EventData: data}); err != nil {
+			return err
+		}
+		if err := announce(ctx, q, t.TenantID, id, true); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "support.ticket_rate", EntityType: "support_ticket", EntityID: &id,
@@ -485,7 +497,7 @@ func (s *Service) CreateFeedback(ctx context.Context, req api.CreateFeedbackRequ
 	c := s.clientContext(ctx, p, req.Context)
 	raw, _ := json.Marshal(c)
 	var f db.FeedbackItem
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q txq) error {
 		var err error
 		f, err = q.InsertFeedbackItem(ctx, db.InsertFeedbackItemParams{Rating: int16(req.Rating), Message: clip(deref(req.Message), 5000), //nolint:gosec // 1..5
 			PageUrl: c["page_url"], Context: raw, CreatedBy: &p.ID})

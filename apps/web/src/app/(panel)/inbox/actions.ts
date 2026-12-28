@@ -287,6 +287,7 @@ export async function moreConversationsAction(
 export async function addNoteAction(
     contactId: string,
     body: string,
+    idempotencyKey: string,
 ): Promise<ActionResult<Note>> {
     check(contactId);
     const res = await runAction(
@@ -295,6 +296,7 @@ export async function addNoteAction(
                 await api<Note>(`/contacts/${contactId}/notes`, {
                     method: 'POST',
                     body: { body },
+                    idempotencyKey,
                 })
             ).data,
         (await getT())('inbox.toast.noteAdded'),
@@ -391,6 +393,7 @@ export async function addConversationNoteAction(
     conversationId: string,
     body: string,
     forAI: boolean,
+    idempotencyKey: string,
 ): Promise<ActionResult> {
     check(conversationId);
     const res = await runAction(
@@ -398,6 +401,7 @@ export async function addConversationNoteAction(
             api<ConversationNote>(`/conversations/${conversationId}/notes`, {
                 method: 'POST',
                 body: { body, for_ai: forAI },
+                idempotencyKey,
             }).then(() => undefined),
         (await getT())('inbox.toast.noteAdded'),
     );

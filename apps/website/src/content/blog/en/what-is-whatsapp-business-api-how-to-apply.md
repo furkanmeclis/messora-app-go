@@ -3,7 +3,7 @@ title: "What is the WhatsApp Business API and how do you apply?"
 seoTitle: "How to apply for the WhatsApp Business API"
 description: "How to get the WhatsApp Business API: Meta business portfolio, business verification, phone number, display name, messaging limits and common rejection reasons."
 date: 2026-11-12
-updated: 2026-12-24
+updated: 2026-12-27
 translationKey: "api-apply"
 tags: ["WhatsApp Business API", "Onboarding", "Meta"]
 faq:
@@ -95,7 +95,7 @@ Menu names change from time to time, but the flow is:
 
 Meta's **Embedded Signup** turns the setup into one window on a provider's site: you log in with Facebook, choose or create the portfolio, verify the number and the provider receives the permissions it needs. No app, system user or token copying. Only Meta-approved Tech Providers and Solution Partners can offer it.
 
-In Messora, one-click Embedded Signup is **coming soon**. Today you connect your own Meta app (App ID and System User token), and the panel walks you through it.
+Messora works this way: you click **Connect with Meta** in the panel and finish the steps in Meta's window. You do not need your own Meta app, a System User token or a webhook. The app, token and webhook steps above are only for those who connect to the Cloud API directly.
 
 ## Messaging limits
 
@@ -142,13 +142,12 @@ A banned number, often one previously used with unofficial bulk-messaging tools,
 - Display name follows Meta's guidelines
 - Two-step verification PIN stored safely
 - Payment method added, account currency chosen deliberately
-- Non-expiring System User token in use
-- Webhook configured and subscribed
+- If you connect directly with your own Meta app: non-expiring System User token in use, webhook configured and subscribed
 - First templates submitted
 - Opt-in collection and opt-out path ready
 
 ## Setting up with Messora
 
-Messora runs on the WhatsApp Business Cloud API. You connect your own Meta app with an App ID and a System User token; Messora checks the token with Meta, warns you before it expires and imports your numbers and templates. One-click Embedded Signup is coming soon.
+Messora runs on the WhatsApp Business Cloud API. You click **Connect with Meta**, sign in with Facebook, choose your business and number in Meta's window and enter the code you receive. Messora then imports your numbers and templates. You do not need your own Meta app or a token. The steps are in [Connecting your WhatsApp Business account](/en/help/connect-whatsapp).
 
 Once connected, the [team inbox](/en/features/team-inbox), [template builder](/en/features/template-builder) and [campaigns](/en/features/campaigns) are ready in the same panel. To go through the setup together, [book a demo](/en/demo).

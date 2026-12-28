@@ -123,6 +123,7 @@ func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 	add(api.PlatformAttentionKindReadOnly, warning, a.ReadOnly, nil)
 	add(api.PlatformAttentionKindPastDue, warning, a.PastDue, nil)
 	money(api.PlatformAttentionKindOverdueProformas, warning, a.OverdueProformas, a.OverdueCents, a.OverdueKurus)
+	add(api.PlatformAttentionKindWorkspaceDeletions, warning, a.WorkspaceDeletions, nil)
 	add(api.PlatformAttentionKindDataRequests, warning, a.DataRequests, known(a.DataRequestDue))
 	money(api.PlatformAttentionKindUnmatchedTransfers, warning, a.UnmatchedTransfers, a.UnmatchedCents, a.UnmatchedKurus)
 	add(api.PlatformAttentionKindFailedOnboardings, warning, a.FailedOnboardings, nil)

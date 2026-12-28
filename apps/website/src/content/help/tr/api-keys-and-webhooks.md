@@ -4,11 +4,11 @@ seoTitle: "API anahtarları ve webhook'lar | Messora"
 description: "Messora API anahtarı oluşturma, yetki kapsamları ve istek sınırları; imzalı webhook uç noktası ekleme, olaylar, test gönderimi ve yeniden denemeler."
 category: "developers"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-27
 howto:
   name: "Messora'da API anahtarı ve webhook uç noktası oluşturma"
   steps:
-    - "Ayarlar menüsünde Geliştirici grubundan API anahtarları sayfasını açın."
+    - "Ayarlar menüsünde Bağlantılar grubundan API anahtarları sayfasını açın."
     - "Anahtar oluştur'a tıklayın, bir ad ve gerekirse geçerlilik süresi girin, yalnızca gereken yetki kapsamlarını seçin."
     - "Gösterilen anahtarı hemen kopyalayıp güvenli bir yerde saklayın; bir daha gösterilmez."
     - "Webhook'lar sayfasında Uç nokta ekle'ye tıklayın ve olayları alacak HTTPS adresini girin."
@@ -28,7 +28,7 @@ Messora'yı mağazanıza, CRM'inize ya da kendi yazılımınıza iki yoldan bağ
 
 ## API anahtarları
 
-API anahtarlarını **Ayarlar** → **Bağlantılar** → **API anahtarları** sayfasında yönetirsiniz. Sayfayı API anahtarı yönetme yetkisi olan roller (varsayılan olarak **Sahip** ve **Yönetici**) açabilir. API erişimi Büyüme ve üstü planlarda vardır. Önce **Market**'ten **Public API** eklentisini kurun; o zamana kadar sayfa kilitli görünür ve sizi oraya yönlendirir.
+API anahtarlarını **Ayarlar** → **Bağlantılar** → **API anahtarları** sayfasında yönetirsiniz. Sayfayı API anahtarı yönetme yetkisi olan roller (varsayılan olarak **Sahip** ve **Yönetici**) açabilir. API erişimi Büyüme ve üstü planlarda vardır. Önce **Market**'ten **Public API** eklentisini kurun; sayfa Ayarlar'da eklenti kurulunca görünür.
 
 {{shot:api-keys|API anahtarları sayfası: çalışma alanının API adresi ve anahtar listesi.}}
 
@@ -59,11 +59,11 @@ Listede bir anahtarın satırından **İptal et**'i seçin; birden çok anahtar�
 
 ### API dokümanı
 
-Bütün uç noktalar, istek ve yanıt örnekleri ve kod parçalarıyla etkileşimli API referansı [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api) adresindedir. Panelde API anahtarları sayfasındaki **API dokümantasyonu** düğmesi ya da ayar menüsündeki **API dokümanı** bağlantısı da aynı referansı açar; örneklerde çalışma alanınızın kendi adresi kullanılır.
+Bütün uç noktalar, istek ve yanıt örnekleri ve kod parçalarıyla etkileşimli API referansı [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api) adresindedir. Panelde API anahtarları sayfasındaki **API dokümantasyonu** düğmesi ya da kenar çubuğunun altındaki **API dokümantasyonu** bağlantısı da aynı referansı açar; örneklerde çalışma alanınızın kendi adresi kullanılır.
 
 ## Webhook'lar
 
-Webhook'ları **Ayarlar** → **Bağlantılar** → **Webhook'lar** sayfasında yönetirsiniz (webhook yönetme yetkisi gerekir). Messora, seçtiğiniz her olay için adresinize imzalı bir HTTPS `POST` isteği gönderir.
+Webhook'ları **Ayarlar** → **Bağlantılar** → **Webhook'lar** sayfasında yönetirsiniz (webhook yönetme yetkisi gerekir). Önce **Market**'ten **Webhook'lar** eklentisini kurun; sayfa Ayarlar'da eklenti kurulunca görünür. Messora, seçtiğiniz her olay için adresinize imzalı bir HTTPS `POST` isteği gönderir.
 
 {{shot:webhooks|Webhook'lar sayfası: uç nokta listesi, olaylar ve durum sütunları.}}
 
@@ -84,6 +84,15 @@ Kaydettiğinizde **İmzalama anahtarı** (`whsec_…`) bir kez gösterilir. Heme
 | Kampanyalar | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Kişiler | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
 | Şablonlar | `template.status` (Meta bir şablonu onayladı, reddetti, duraklattı ya da devre dışı bıraktı) |
+| Diğer | `approval.requested`, `approval.decided` (şirket onayı bekleyen şablon talebi) |
+
+Bazı olaylar bir eklentiyle gelir; eklenti kuruluyken listede görünür:
+
+| Eklenti | Olaylar |
+|---|---|
+| Departmanlar | `conversation.routed`, `conversation.transferred`, `conversation.routing_requested`, `department.created`, `department.updated`, `department.archived` |
+| Talepler | `ticket.created`, `ticket.updated`, `ticket.status_changed` |
+| SLA | `sla.warning`, `sla.breached` |
 
 Her istek aynı zarfla gelir:
 
@@ -118,4 +127,4 @@ Satırdaki **Test olayı gönder** ile yalnızca o uç noktaya (etkin değilse d
 ## İlgili yazılar
 
 - [MCP ve bağlı uygulamalar](/help/mcp-connected-apps): Claude, ChatGPT ve Cursor gibi yapay zekâ araçlarını bağlama.
-- [Ayarlar turu](/help/settings-tour): Geliştirici grubundaki diğer sayfalar.
+- [Ayarlar turu](/help/settings-tour): diğer ayar sayfaları.

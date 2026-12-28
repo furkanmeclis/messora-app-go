@@ -33,7 +33,7 @@ const billing = {
         accountCreditUsd: 'Credit from payments in US dollars',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'You do not have to cancel the trial: nothing is charged by itself. If you choose no plan, the workspace becomes read-only when the trial ends and your data is kept.',
+            'You do not have to cancel the trial: nothing is charged by itself. If you choose no plan, the workspace becomes read-only when the trial ends; you can export your data for at least 30 more days, then it may be deleted.',
     },
     end: {
         button: 'Cancel subscription',
@@ -55,7 +55,10 @@ const billing = {
     alert: {
         readOnlyTitle: 'The workspace is read-only',
         readOnly:
-            'You can read and export everything, but sending, campaigns, automations, AI replies and creating are paused until the open proforma is paid. Nothing is deleted.',
+            'You can read and export everything, but sending, campaigns, automations, AI replies and creating are paused until the open proforma is paid.',
+        readOnlyKept: 'Nothing is deleted.',
+        readOnlyDeletion:
+            'Your data may be deleted after {date}; choosing and paying for a plan prevents that.',
         pastDueTitle: 'The renewal is not paid yet',
         pastDue:
             'Everything keeps working until {date}; then the workspace turns read-only.',
@@ -98,6 +101,24 @@ const billing = {
         trying: 'On trial now',
         planned: 'Planned',
         compare: 'Compare what the plans include',
+    },
+    order: {
+        title: 'Confirm your order',
+        description:
+            'Check the order and read the two texts before you accept them.',
+        version: 'Version {version}',
+        back: 'Back to the order',
+        website: 'Open on the website',
+        accept: 'I have read and accept the pre-contract information form and the distance sales agreement',
+        immediate:
+            'Optional: I ask for the service to start before the withdrawal period ends, and I know that I then lose the right of withdrawal in the cases the agreement names.',
+        place: 'Place order',
+        pay: 'Accept and pay',
+        scheduled:
+            'The change applies from the next renewal. The amount is today’s price for one period; nothing is charged now.',
+        pending:
+            'The extension is added to your first plan proforma. The amount is today’s price for one period; nothing is charged now.',
+        buyer: 'Buyer',
     },
     buy: {
         packs: 'AI credit packs',
@@ -345,6 +366,7 @@ const billing = {
             leadDays: 'Renewal proforma (days before the end)',
             dueDays: 'Payment term (days)',
             graceDays: 'Grace period (days)',
+            deletionDays: 'Days until deletion (at least 30)',
             validity: 'Purchased AI credits valid (months)',
             saved: 'Billing settings saved.',
             bankCurrency: 'Currency',
@@ -368,6 +390,15 @@ const billing = {
             cancelled: 'Cancelled on {date}',
             noProfile: 'No invoice details yet.',
             payments: 'Payments',
+            contracts: 'Accepted contracts',
+            contractsHint:
+                'Who accepted the pre-contract information form and the distance sales agreement, for which order. The PDFs show the text exactly as it was accepted.',
+            immediateYes: 'immediate start requested',
+            mailed: 'Copy e-mailed',
+            notMailed: 'Copy not e-mailed yet',
+            preInformation: 'Pre-information form v{version}',
+            distanceSales: 'Distance sales agreement v{version}',
+            noProforma: 'without a proforma',
             entries: 'Account credit',
             action: 'Action',
             reason: 'Reason (required)',

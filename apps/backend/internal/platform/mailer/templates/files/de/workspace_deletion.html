@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Der Testzeitraum oder das Abonnement {{with .C.TenantName}}des Workspace {{.}}{{else}}Ihres Workspace{{end}} ist beendet und es wurde kein neuer Plan gewählt.</p>
+{{template "rows" (rows "Beendet am" (datetime .D.EndedAt) "Löschung nach" (datetime .D.DeleteAfter))}}
+<p {{ui "p"}}>Nach diesem Datum werden Kontakte, Unterhaltungen, Vorlagen, Berichte und Dateien endgültig gelöscht und können nicht wiederhergestellt werden. Rechnungen und Vertragsunterlagen, die wir gesetzlich aufbewahren müssen, bleiben erhalten.</p>
+<p {{ui "p"}}>Wenn Sie Ihre Daten benötigen, exportieren Sie sie vor diesem Datum. Um den Workspace weiter zu nutzen, wählen Sie einen Plan: Die Löschung wird aufgehoben, sobald Ihre Zahlung bestätigt ist.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Abrechnungsseite öffnen")}}
+{{end}}

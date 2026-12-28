@@ -1,0 +1,11 @@
+{{define "subject"}}Die Vertragstexte, denen Sie zugestimmt haben{{end}}
+{{define "preheader"}}Vorvertragliches Informationsformular und Fernabsatzvertrag sind angehängt.{{end}}
+{{define "title"}}Die Vertragstexte, denen Sie zugestimmt haben{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie bei Messora etwas bestellt haben.{{end}}
+{{define "content"}}Das vorvertragliche Informationsformular und den Fernabsatzvertrag, denen Sie mit Ihrer Bestellung zugestimmt haben, finden Sie als PDF im Anhang dieser E-Mail. Bitte bewahren Sie sie für Ihre Unterlagen auf.
+
+{{template "rows" (rows "Bestellung" .D.Order "Proforma-Nr." .D.OrderNo "Gesamt (inkl. Steuer)" (money .D.Amount) "Zugestimmt am" (datetime .D.AcceptedAt))}}
+
+Abrechnungsseite öffnen:
+{{.D.BillingURL}}
+{{end}}

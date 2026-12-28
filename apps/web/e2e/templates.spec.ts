@@ -161,6 +161,30 @@ test('the builder makes a limited-time offer template and checks Meta’s limits
     noErrors();
 });
 
+test('typing goes on behind an added variable', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/templates/new');
+    const builder = page.getByTestId('template-builder');
+    const body = builder.getByLabel('Body', { exact: true });
+    await body.fill('Hello , welcome');
+    // Between "Hello " and the comma, all with the keyboard and without a
+    // pause: the menu is still closing while the next keys arrive.
+    await body.press('Home');
+    for (let i = 0; i < 6; i++) await body.press('ArrowRight');
+    await builder.getByRole('button', { name: 'Add variable' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(
+        page.getByRole('menuitem', { name: 'Customer name' }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(' (dear customer)');
+    await expect(body).toHaveValue('Hello {{1}} (dear customer), welcome');
+    // Once the menu is gone the caret is still where the typing ended.
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.keyboard.type('!');
+    await expect(body).toHaveValue('Hello {{1}} (dear customer)!, welcome');
+});
+
 test('the carousel builder keeps cards identical and previews them side by side', async ({
     page,
 }) => {

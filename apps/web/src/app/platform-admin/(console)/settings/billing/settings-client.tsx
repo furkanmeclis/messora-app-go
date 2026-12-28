@@ -440,6 +440,13 @@ export function BillingSettingsForm({
                         type="number"
                     />
                     <Field
+                        id="p-deletion"
+                        label={t('billing.admin.settings.deletionDays')}
+                        value={pricing.deletion_days}
+                        onChange={n('deletion_days')}
+                        type="number"
+                    />
+                    <Field
                         id="p-validity"
                         label={t('billing.admin.settings.validity')}
                         value={pricing.ai_credit_validity_months}

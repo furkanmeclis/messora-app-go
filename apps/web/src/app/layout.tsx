@@ -3,8 +3,10 @@ import { ErrorReporter } from '@/components/error-reporter';
 import { ServiceWorkerCleanup } from '@/components/service-worker-cleanup';
 import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
+import { CarriedToast } from '@/components/carried-toast';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { TranslationGuard } from '@/components/translation-guard';
 import { I18nProvider } from '@/i18n/client';
 import { getLocale, getT } from '@/i18n/server';
 import { getAppearance } from '@/lib/server/appearance';
@@ -18,19 +20,15 @@ export const dynamic = 'force-dynamic';
 export const viewport: Viewport = { interactiveWidget: 'resizes-content' };
 
 export async function generateMetadata(): Promise<Metadata> {
-    const { organization_name: org, logo } = await getAppearance();
-    // The version changes with the logo, so browsers refetch it. Browsers
-    // keep a tab icon per address: a new Messora mark needs a new version.
-    const v = encodeURIComponent(logo?.version ?? 'messora-2');
+    const { organization_name: org } = await getAppearance();
     const banner = (await headers()).get('x-app-banner');
     return {
         title: { default: org, template: `%s · ${org}` },
         icons: {
             icon: [
-                {
-                    url: `/bff/favicon?v=${v}`,
-                    type: logo?.content_type ?? 'image/svg+xml',
-                },
+                // Browsers keep a tab icon per address: a new Messora mark
+                // needs a new version. A company's logo never replaces it.
+                { url: '/bff/favicon?v=messora-3', type: 'image/svg+xml' },
             ],
         },
         description: (await getT())('common.appDescription'),
@@ -56,6 +54,7 @@ export default async function RootLayout({
                     <I18nProvider locale={locale}>
                         <ServiceWorkerCleanup />
                         <ErrorReporter />
+                        <TranslationGuard />
                         <TooltipProvider>{children}</TooltipProvider>
                         {/* Not at the bottom: the reply box and most save
                             buttons are there. */}
@@ -65,6 +64,8 @@ export default async function RootLayout({
                             offset={{ top: 64 }}
                             mobileOffset={{ top: 64 }}
                         />
+                        {/* After the Toaster, which has to listen first. */}
+                        <CarriedToast />
                     </I18nProvider>
                 </ThemeProvider>
             </body>

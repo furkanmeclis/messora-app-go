@@ -102,11 +102,11 @@
     "slug": "connect-whatsapp",
     "tr": {
       "title": "WhatsApp Business hesabını Messora'ya bağlama",
-      "description": "WhatsApp Business hesabınızı Meta ile bağlan ya da kendi Meta uygulamanızla Messora'ya bağlayın: Meta'nın istedikleri, PIN, test ve bağlantıyı kesme."
+      "description": "WhatsApp Business hesabınızı Meta ile bağlan düğmesiyle Messora'ya bağlayın: gerekenler, Meta penceresindeki adımlar, PIN, takılan adımlar ve bağlantıyı kesme."
     },
     "en": {
       "title": "Connecting your WhatsApp Business account to Messora",
-      "description": "Connect your WhatsApp Business account to Messora with Connect with Meta or your own Meta app: what Meta asks for, the PIN, testing and disconnecting."
+      "description": "Connect your WhatsApp Business account to Messora with Connect with Meta: what you need, the steps in Meta's window, the PIN and disconnecting."
     }
   },
   {
@@ -267,11 +267,11 @@
     "slug": "phone-numbers-and-display-name",
     "tr": {
       "title": "Telefon numaraları, kalite, mesajlaşma limiti ve görünen ad",
-      "description": "Messora'daki Kanallar sayfasında numaralarınızı, kalite puanını, mesajlaşma limitini ve gönderim hızını izleyin; görünen adın Meta onayını öğrenin."
+      "description": "Messora'daki Numaralar sayfasında numaralarınızı, kalite puanını, mesajlaşma limitini ve gönderim hızını izleyin; görünen adın Meta onayını öğrenin."
     },
     "en": {
       "title": "Phone numbers, quality, messaging limit and display name",
-      "description": "Follow your numbers, quality rating, messaging limit and throughput on Messora's Channels page, and learn how Meta approves your display name."
+      "description": "Follow your numbers, quality rating, messaging limit and throughput on Messora's Numbers page, and learn how Meta approves your display name."
     }
   },
   {

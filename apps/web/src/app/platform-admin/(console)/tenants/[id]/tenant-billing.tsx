@@ -4,7 +4,10 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePlanKeyName } from '@/components/plan-usage';
 import { BillingStatusBadge, useMoney } from '@/components/billing';
-import { useFormatDate } from '@/components/display-preferences';
+import {
+    useFormatDate,
+    useFormatDateTime,
+} from '@/components/display-preferences';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
@@ -138,6 +141,9 @@ export function TenantBilling({
                 {t('billing.docs.invoices')}
             </h3>
             <InvoicesTable rows={data.invoices} showTenant={false} />
+            {data.contract_acceptances.length > 0 && (
+                <Acceptances rows={data.contract_acceptances} />
+            )}
             {(data.payments.length > 0 || data.account_entries.length > 0) && (
                 <div className="grid gap-4 lg:grid-cols-2">
                     {data.payments.length > 0 && (
@@ -180,6 +186,71 @@ export function TenantBilling({
                 </div>
             )}
         </section>
+    );
+}
+
+/** Which contract texts the company accepted with its orders. */
+function Acceptances({ rows }: { rows: Schemas['ContractAcceptance'][] }) {
+    const t = useT();
+    const money = useMoney();
+    const fmtTime = useFormatDateTime();
+    const pdf = (id: string, key: Schemas['ContractDocumentKey']) =>
+        `/bff/billing/contract-acceptances/${id}/pdf?document=${key}`;
+    return (
+        <div data-testid="contract-acceptances">
+            <h3 className="mt-2 text-sm font-medium">
+                {t('billing.admin.tenant.contracts')}
+            </h3>
+            <p className="mb-2 text-xs text-muted-foreground">
+                {t('billing.admin.tenant.contractsHint')}
+            </p>
+            <ul className="grid gap-2 text-sm">
+                {rows.map((a) => (
+                    <li key={a.id} className="grid gap-0.5">
+                        <span>
+                            {fmtTime(a.accepted_at)} · {a.user_name} (
+                            {a.user_email}) ·{' '}
+                            {a.order.proforma_number ??
+                                t('billing.admin.tenant.noProforma')}{' '}
+                            · {money(a.order.total, a.order.currency)}
+                        </span>
+                        <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                            <a
+                                className="text-primary hover:underline"
+                                href={pdf(a.id, 'pre_information')}
+                                download
+                            >
+                                {t('billing.admin.tenant.preInformation', {
+                                    version: a.pre_information_version,
+                                })}
+                            </a>
+                            <a
+                                className="text-primary hover:underline"
+                                href={pdf(a.id, 'distance_sales')}
+                                download
+                            >
+                                {t('billing.admin.tenant.distanceSales', {
+                                    version: a.distance_sales_version,
+                                })}
+                            </a>
+                            <span>{a.language.toUpperCase()}</span>
+                            <span>
+                                {t(
+                                    a.mailed_at
+                                        ? 'billing.admin.tenant.mailed'
+                                        : 'billing.admin.tenant.notMailed',
+                                )}
+                            </span>
+                            {a.immediate_start && (
+                                <span>
+                                    {t('billing.admin.tenant.immediateYes')}
+                                </span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
