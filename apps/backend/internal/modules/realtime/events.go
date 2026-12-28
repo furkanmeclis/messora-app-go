@@ -396,6 +396,19 @@ func PublishConversationChangeFor(ctx context.Context, tx outbox.DBTX, before, a
 	return PublishAll(ctx, tx, channels, NewConversationEvent(after))
 }
 
+// CampaignProgress is how far a campaign's current sending round is (as
+// Campaign.progress in the API). Done, Pending and RetryWaiting add up to
+// Total.
+type CampaignProgress struct {
+	Total        int64      `json:"total"`
+	Done         int64      `json:"done"`
+	Pending      int64      `json:"pending"`
+	RetryWaiting int64      `json:"retry_waiting"`
+	Percent      int64      `json:"percent"`
+	ResendsOnly  bool       `json:"resends_only"`
+	NextRetryAt  *time.Time `json:"next_retry_at"`
+}
+
 // CampaignEvent announces campaign progress on CampaignsChannel and
 // CampaignChannel(id).
 type CampaignEvent struct {
@@ -403,6 +416,8 @@ type CampaignEvent struct {
 	CampaignID uuid.UUID        `json:"campaign_id"`
 	Status     string           `json:"status"`
 	Counts     map[string]int64 `json:"counts,omitempty"`
+	// Progress is how far the current sending round is.
+	Progress *CampaignProgress `json:"progress,omitempty"`
 	// Rate is the measured send rate (messages per second) and ETASeconds
 	// the estimated time left at that rate; both absent when unknown.
 	Rate       *float64 `json:"rate,omitempty"`
@@ -430,9 +445,9 @@ func PublishOffer(ctx context.Context, tx outbox.DBTX, o db.Offer, deleted bool)
 		EndsAt: o.EndsAt.UTC(), Deleted: deleted})
 }
 
-// NewCampaignEvent describes campaign c with its counters.
-func NewCampaignEvent(c db.Campaign, counts map[string]int64) CampaignEvent {
-	return CampaignEvent{Envelope: NewEnvelope(TypeCampaignUpdated), CampaignID: c.ID, Status: c.Status, Counts: counts,
+// NewCampaignEvent describes campaign c with its counters and progress.
+func NewCampaignEvent(c db.Campaign, counts map[string]int64, p CampaignProgress) CampaignEvent {
+	return CampaignEvent{Envelope: NewEnvelope(TypeCampaignUpdated), CampaignID: c.ID, Status: c.Status, Counts: counts, Progress: &p,
 		PausedReason: c.PausedReason, ResumeAt: c.ResumeAt, At: time.Now().UTC()}
 }
 

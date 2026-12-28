@@ -350,7 +350,7 @@ UPDATE whatsapp_accounts SET connection_method = 'own_app', platform_managed = f
     access_token_enc = $4, status = 'active', last_error = NULL, token_notified_at = NULL,
     disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, last_error_code = NULL, updated_at = now()
 WHERE id = $5 AND connection_method = 'tech_provider'
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type ConvertAccountToOwnAppParams struct {
@@ -402,6 +402,7 @@ func (q *Queries) ConvertAccountToOwnApp(ctx context.Context, arg ConvertAccount
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -412,7 +413,7 @@ UPDATE whatsapp_accounts SET connection_method = 'tech_provider', app_id = $1, a
     access_token_enc = $3, status = 'disabled', last_error = $4,
     disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = $5
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type ConvertAccountToTechProviderParams struct {
@@ -465,6 +466,7 @@ func (q *Queries) ConvertAccountToTechProvider(ctx context.Context, arg ConvertA
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -558,7 +560,7 @@ const disableWhatsAppAccount = `-- name: DisableWhatsAppAccount :one
 UPDATE whatsapp_accounts SET status = 'disabled', last_error = $1,
     disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = $2
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type DisableWhatsAppAccountParams struct {
@@ -600,6 +602,7 @@ func (q *Queries) DisableWhatsAppAccount(ctx context.Context, arg DisableWhatsAp
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -1152,7 +1155,7 @@ const insertTechProviderAccount = `-- name: InsertTechProviderAccount :one
 
 INSERT INTO whatsapp_accounts (id, name, waba_id, app_id, access_token_enc, connection_method, status, last_error, created_by, platform_managed)
 VALUES ($1, $2, $3, $4, $5, 'tech_provider', 'disabled', $6, $7, $8)
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type InsertTechProviderAccountParams struct {
@@ -1211,6 +1214,7 @@ func (q *Queries) InsertTechProviderAccount(ctx context.Context, arg InsertTechP
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -1940,7 +1944,7 @@ func (q *Queries) SetNumberOnBizApp(ctx context.Context, arg SetNumberOnBizAppPa
 const setTechProviderAccountToken = `-- name: SetTechProviderAccountToken :one
 UPDATE whatsapp_accounts SET access_token_enc = $1, app_id = $2, platform_managed = $3, updated_at = now()
 WHERE id = $4 AND connection_method = 'tech_provider'
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type SetTechProviderAccountTokenParams struct {
@@ -1989,6 +1993,7 @@ func (q *Queries) SetTechProviderAccountToken(ctx context.Context, arg SetTechPr
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }

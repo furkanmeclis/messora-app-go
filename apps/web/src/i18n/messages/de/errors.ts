@@ -466,6 +466,14 @@ const errors: Messages['errors'] = {
         'PayTR hat nicht geantwortet. Versuchen Sie es später erneut.',
     PLAN_EXISTS: 'Ein Tarif mit diesem Schlüssel existiert bereits.',
     TEMPLATE_EXISTS: 'Eine Vorlage mit diesem Namen existiert bereits.',
+    TEMPLATE_NOT_EDITABLE:
+        'Nur genehmigte, abgelehnte und pausierte Vorlagen können bearbeitet werden.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Eine geplante, laufende oder pausierte Kampagne verwendet diese Vorlage.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta erlaubt bei einer genehmigten Vorlage eine Bearbeitung in 24 Stunden und 10 in 30 Tagen.',
+    TEMPLATE_TAG_EXISTS: 'Ein anderer Vorlagen-Tag hat diesen Namen.',
+    TOO_MANY_TAGS: 'Löschen Sie zuerst einige Vorlagen-Tags (höchstens 200).',
     PRICE_CHECK_CHANGED:
         'Dieser Preis hat sich geändert, seit Sie die Seite geöffnet haben. Sehen Sie ihn erneut an.',
     PRICE_HELD:

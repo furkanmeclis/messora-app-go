@@ -331,8 +331,11 @@ export function summaryClause(
 ): string | null {
     for (const x of data.campaigns?.active ?? []) {
         if (x.status !== 'running') continue;
-        const { percent } = summarize(x.counts, x.total_recipients);
-        if (percent > 0)
+        const { percent, resendsOnly } = summarize(
+            x.counts,
+            x.total_recipients,
+        );
+        if (percent > 0 && !resendsOnly)
             return t('dashboard.summary.campaign', { name: x.name, percent });
     }
     const ai = data.pulse?.ai_only?.value ?? 0;

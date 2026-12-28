@@ -428,7 +428,6 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Modelli',
-        search: 'Cerca per nome, testo o lingua',
         all: 'Tutti',
         language: 'Lingua',
         category: {
@@ -450,11 +449,9 @@ const inbox: Messages['inbox'] = {
             coordinates: 'Indichi gradi decimali, ad esempio 41.0082 e 28.9784',
             past: 'Scelga un momento nel futuro',
         },
-        cards: '{count} scheda|{count} schede',
 
         noMatch: 'Nessun modello corrisponde.',
         values: '{count} valore|{count} valori',
-        buttons: '{count} pulsante|{count} pulsanti',
         step: 'Valore {at} di {count}',
         next: 'Valore successivo',
         fromContact: 'Dati di questo cliente',

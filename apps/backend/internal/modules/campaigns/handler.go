@@ -12,6 +12,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -35,10 +36,14 @@ func (h *Handler) toAPI(r *http.Request, c db.Campaign) (api.Campaign, error) {
 	if err != nil {
 		return api.Campaign{}, err
 	}
-	return campaignAPI(c, counts), nil
+	p, err := progress(r.Context(), h.svc.q, c, counts)
+	if err != nil {
+		return api.Campaign{}, err
+	}
+	return campaignAPI(c, counts, p), nil
 }
 
-func campaignAPI(c db.Campaign, counts map[string]int64) api.Campaign {
+func campaignAPI(c db.Campaign, counts map[string]int64, p realtime.CampaignProgress) api.Campaign {
 	var params api.CampaignParams
 	_ = json.Unmarshal(c.TemplateParams, &params)
 	var aud api.CampaignAudience
@@ -48,7 +53,7 @@ func campaignAPI(c db.Campaign, counts map[string]int64) api.Campaign {
 	window := int(c.ReplyWindowHours)
 	return api.Campaign{ReactionMap: &rm, Id: c.ID, Name: c.Name, Status: api.CampaignStatus(c.Status), PhoneNumberId: c.PhoneNumberID,
 		TemplateName: c.TemplateName, TemplateLanguage: c.TemplateLanguage, TemplateParams: params, Audience: aud,
-		WindowSize: int(c.WindowSize), TotalRecipients: c.TotalRecipients, Counts: counts, ScheduledAt: c.ScheduledAt,
+		WindowSize: int(c.WindowSize), TotalRecipients: c.TotalRecipients, Counts: counts, Progress: ProgressToAPI(p), ScheduledAt: c.ScheduledAt,
 		StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, LastError: c.LastError, EndReason: c.EndReason, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		OfferId: c.OfferID, Priority: api.CampaignPriority(c.Priority), MaxMps: c.MaxMps, PausedReason: c.PausedReason,
 		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts),
@@ -150,9 +155,14 @@ func (h *Handler) ListCampaigns(w http.ResponseWriter, r *http.Request, p api.Li
 		h.fail(w, r, err)
 		return
 	}
+	ps, err := progressPage(r.Context(), h.svc.q, rows, counts)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	out := make([]api.Campaign, len(rows))
 	for i, c := range rows {
-		out[i] = campaignAPI(c, counts[c.ID])
+		out[i] = campaignAPI(c, counts[c.ID], ps[c.ID])
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }

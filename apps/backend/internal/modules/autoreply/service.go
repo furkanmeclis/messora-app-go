@@ -17,10 +17,10 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
-	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -139,8 +139,10 @@ func (s *Service) On(ctx context.Context, phone uuid.UUID) (bool, error) {
 	return st.For(phone).Mode != ModeOff, err
 }
 
-func (s *Service) inTx(ctx context.Context, fn func(tx pgx.Tx, q *db.Queries) error) error {
-	return database.InTx(ctx, s.pool, func(tx pgx.Tx) error { return fn(tx, db.New(tx)) })
+// inTx runs a transaction with the lock order of a webhook; it may run
+// again after a deadlock.
+func (s *Service) inTx(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx, q *db.Queries) error) error {
+	return s.msg.InTxLikeWebhook(ctx, "auto reply", fn)
 }
 
 // reading reads the person's thread and what the signals say about m.
@@ -325,11 +327,18 @@ func (s *Service) progress(ctx context.Context, tx pgx.Tx, q *db.Queries, k db.A
 	if k.CampaignID == nil {
 		return nil
 	}
-	return s.camp.PublishProgress(ctx, tx, q, *k.CampaignID)
+	return s.publishProgress(ctx, tx, q, *k.CampaignID)
 }
 
-// locked is a message with its conversation and decision, locked in the
-// order the webhook takes them.
+// publishProgress may lock the campaign: it waits for the transaction's end.
+func (s *Service) publishProgress(ctx context.Context, tx pgx.Tx, q *db.Queries, campaign uuid.UUID) error {
+	return messaging.TellCampaign(ctx, tx, q, campaign, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+		return s.camp.PublishProgress(ctx, tx, q, campaign)
+	})
+}
+
+// locked is a message with its person, conversation and decision, locked in
+// the order the webhook takes them.
 type locked struct {
 	m    db.Message
 	conv db.Conversation
@@ -342,6 +351,19 @@ func (s *Service) lock(ctx context.Context, q *db.Queries, message uuid.UUID) (*
 	m, err := q.GetMessage(ctx, message)
 	if err != nil {
 		return nil, err
+	}
+	// The person may be merged into another while we wait.
+	for {
+		contact := m.ContactID
+		if err := contacts.LockPerson(ctx, q, contact); err != nil {
+			return nil, err
+		}
+		if m, err = q.GetMessage(ctx, message); err != nil {
+			return nil, err
+		}
+		if m.ContactID == contact {
+			break
+		}
 	}
 	l := &locked{m: m}
 	if l.conv, err = q.LockConversationByThread(ctx, db.LockConversationByThreadParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID}); err != nil {
@@ -362,7 +384,7 @@ func (s *Service) lock(ctx context.Context, q *db.Queries, message uuid.UUID) (*
 // Recheck looks at a message again with what is known now, and lets it go on
 // when its time to wait is over. Running it again changes nothing.
 func (s *Service) Recheck(ctx context.Context, message uuid.UUID) error {
-	err := s.inTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err := s.inTx(ctx, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
 		l, err := s.lock(ctx, q, message)
 		if err != nil || !l.has {
 			return err
@@ -596,8 +618,9 @@ func (s *Service) AskAI(ctx context.Context, message uuid.UUID) error {
 	if acc, err := s.opts.AI.Access(ctx); err != nil || !acc.OK {
 		return s.answered(ctx, message, aiFailed, nil)
 	}
-	state := aiAsked
-	err = s.inTx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	state := ""
+	err = s.inTx(ctx, func(ctx context.Context, _ pgx.Tx, q *db.Queries) error {
+		state = aiAsked
 		n, err := q.ClaimAutoReplyAI(ctx, message)
 		if err != nil || n == 0 {
 			state = ""
@@ -662,7 +685,7 @@ func (s *Service) transcript(ctx context.Context, m db.Message) (ai.AutoReplyInp
 
 // answered takes the AI's answer, or that there is none.
 func (s *Service) answered(ctx context.Context, message uuid.UUID, state string, usage *uuid.UUID) error {
-	err := s.inTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err := s.inTx(ctx, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
 		l, err := s.lock(ctx, q, message)
 		if err != nil || !l.has {
 			return err
@@ -707,7 +730,7 @@ var (
 // nobody and starts no automation, unless the message was still waiting.
 func (s *Service) Correct(ctx context.Context, p *principal.Principal, conversation, message uuid.UUID, automatic bool) (db.AutoReplyCheck, error) {
 	var out db.AutoReplyCheck
-	err := s.inTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err := s.inTx(ctx, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
 		conv, err := q.GetConversation(ctx, conversation)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NotFound("Conversation not found.")

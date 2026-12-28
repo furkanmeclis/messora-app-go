@@ -125,7 +125,9 @@ DELETE FROM contacts WHERE id = ANY (@ids::uuid[]);
 SELECT * FROM contacts WHERE phone_e164 = @phone_e164::text;
 
 -- name: LockContact :one
-SELECT * FROM contacts WHERE id = @id FOR UPDATE;
+-- NO KEY: whoever writes a row that refers to the contact (the dispatcher a
+-- campaign's message) does not wait for it.
+SELECT * FROM contacts WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: SetContactConsent :one
 -- Sets the consent status of the chosen categories and keeps the legacy

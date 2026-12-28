@@ -668,6 +668,22 @@ func TestAutoReplyRecount(t *testing.T) {
 	if d := r.data(); d["checked_count"] != 1.0 || d["changed_count"] != 1.0 || d["remaining"] != false {
 		t.Fatalf("recount: %s", r.raw)
 	}
+	// The reply is taken back as a difference of -1, which the fold moves
+	// into the campaign's row.
+	replied := func(what string, row, deltas, total int) {
+		t.Helper()
+		got := [3]int{h.count("SELECT replied FROM campaign_counters WHERE campaign_id = $1", w.campID),
+			h.count("SELECT coalesce(sum(replied), 0) FROM campaign_counter_deltas WHERE campaign_id = $1", w.campID),
+			h.count("SELECT replied FROM campaign_counter_totals WHERE campaign_id = $1", w.campID)}
+		if got != [3]int{row, deltas, total} {
+			t.Fatalf("%s: row, differences, total %v, want %v", what, got, [3]int{row, deltas, total})
+		}
+	}
+	replied("taken back", 1, -1, 0)
+	if err := h.svc.campaigns.FoldCounters(h.ctx()); err != nil {
+		t.Fatal(err)
+	}
+	replied("folded", 0, 0, 0)
 	h.drain()
 	w.want("after", did{unread: 1, waiting: 1, notified: 1, autoReplied: 1, runs: 1, campaignRuns: 1})
 	r = h.do(call{method: "POST", path: path, token: w.owner})

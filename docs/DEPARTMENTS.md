@@ -190,6 +190,7 @@ see everything. The template builder and the offer screen (`POST /offers`,
 `template.department_ids`) offer the choice while the template is made. Members with the "create templates" permission who are not
 owners or admins (managers, leads) create templates through an approval
 request: `POST /templates` answers 202 with the request, an owner or admin
+(editing a submitted one, `PATCH /templates/{id}`, too)
 approves or rejects it with a reason (`/settings/approvals`), and only an
 approved request is submitted to Meta. Policies can always allow chosen
 people or roles.

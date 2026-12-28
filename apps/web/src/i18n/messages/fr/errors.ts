@@ -451,6 +451,15 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE: 'PayTR n’a pas répondu. Réessayez plus tard.',
     PLAN_EXISTS: 'Un forfait avec cette clé existe déjà.',
     TEMPLATE_EXISTS: 'Un modèle avec ce nom existe déjà.',
+    TEMPLATE_NOT_EDITABLE:
+        'Seuls les modèles approuvés, refusés ou en pause peuvent être modifiés.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Une campagne planifiée, en cours ou en pause utilise ce modèle.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta permet de modifier un modèle approuvé une fois en 24 heures et 10 fois en 30 jours.',
+    TEMPLATE_TAG_EXISTS: 'Une autre étiquette de modèle porte ce nom.',
+    TOO_MANY_TAGS:
+        'Supprimez d’abord quelques étiquettes de modèles (200 au maximum).',
     PRICE_CHECK_CHANGED:
         'Ce prix a changé depuis l’ouverture de la page. Vérifiez-le à nouveau.',
     PRICE_HELD: 'Ce prix est inhabituel et demande sa propre confirmation.',

@@ -62,6 +62,14 @@ const errors: Messages['errors'] = {
         'Este contacto se ha dado de baja de los mensajes. Debe escribirle primero.',
     CONTACT_NOT_REACHABLE:
         'Esta persona oculta su número de teléfono y todavía no se le puede escribir desde este número de WhatsApp. Espere a que escriba a este número o envíe desde el número al que escribió.',
+    TEMPLATE_NOT_EDITABLE:
+        'Solo se pueden editar plantillas aprobadas, rechazadas o en pausa.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Una campaña programada, en curso o en pausa usa esta plantilla.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta permite editar una plantilla aprobada una vez cada 24 horas y 10 veces en 30 días. Inténtelo más tarde.',
+    TEMPLATE_TAG_EXISTS: 'Ya existe una etiqueta con este nombre.',
+    TOO_MANY_TAGS: 'Hay demasiadas etiquetas. Elimine una que ya no necesite.',
     TEMPLATE_NEEDS_PHONE:
         'Las plantillas con códigos de un solo uso solo se pueden enviar a un número de teléfono, y esta persona oculta el suyo. Use otro tipo de plantilla.',
     INVALID_TRANSITION:

@@ -21,6 +21,12 @@ const campaigns = {
         cancelled: 'Cancelled',
         failed: 'Failed',
     },
+    resends: {
+        status: 'Sent, resends waiting',
+        count: '{count} person is tried again later|{count} people are tried again later',
+        next: 'next try {at}',
+        why: 'Meta limits how many marketing messages a person gets. These people are sent the message again by itself.',
+    },
     rowProgress: '{done} of {total} handled',
     recipients: '{count} recipient|{count} recipients',
     scheduledFor: 'Starts {when}',

@@ -37,14 +37,39 @@ webhooks, send outcomes, pauses, cancels, resends). On top of that:
 - `opted_out_at`: the contact stopped marketing within the attribution
   window.
 
-`campaign_counters` holds one row per campaign, maintained by triggers on
-`campaign_recipients` and `messages` (the delta of each row change). Reading
-a campaign's numbers is one row; nothing is counted per webhook.
-`campaign_counters_recompute(campaign)` recomputes the row from the rows
-themselves (it locks the counters row first, so concurrent changes are
-either counted or applied afterwards); the job `campaign:analytics_reconcile`
-(every 5 minutes) runs it for active campaigns and campaigns finished within
-the attribution window + 1 day, and logs any drift it repairs.
+`campaign_counter_totals` holds a campaign's numbers; nothing is counted per
+webhook. It is the campaign's row in `campaign_counters` plus the changes in
+`campaign_counter_deltas` that are not in the row yet: the triggers on
+`campaign_recipients` and `messages` append the difference each row change
+makes and never touch the row, so the dispatcher, the sends and the status
+webhooks of a campaign do not wait for each other. The sum is exact at any
+moment. Read the view, never `campaign_counters` alone.
+
+- `campaign_counters_fold(campaign)` moves the changes into the row, only so
+  that the sum stays short: after every dispatcher tick, and every minute by
+  the campaign reaper.
+- `campaign_counters_recompute(campaign)` counts the recipients and messages
+  themselves and drops the changes in the same statement (what is committed
+  later stays and is added). The job `campaign:analytics_reconcile` (every 5
+  minutes) runs it for active campaigns and campaigns finished within the
+  attribution window + 1 day, and logs any drift it repairs.
+
+Lock order for whoever writes in these transactions:
+
+1. the people (advisory locks on their identities): a webhook takes those of
+   everybody its messages and statuses are about first, sorted;
+2. messages and recipients (a webhook sorts its statuses by message id);
+3. the campaign's row last. In a webhook, what may lock it (progress, spam
+   protection after an answer or an opt-out) goes through
+   `messaging.TellCampaign`, which runs it at the end of the transaction.
+
+Campaigns and contacts are locked `FOR NO KEY UPDATE`, so writing a message
+that refers to them does not wait. The dispatcher's tick, claiming a message,
+recording its outcome and a webhook are repeated in place, up to five times
+with a short random wait, should PostgreSQL still end one as a deadlock
+(`database.RetryDeadlock`): only the transaction, never a request to Meta.
+`campaign_counter_deltas` has no foreign key to the campaign, since that would
+lock the campaign's row with every change.
 
 The API's `counts` keep their former keys (recipients by state, messages by
 status) and add the analytics counters (`a_*`), so the realtime events
@@ -54,6 +79,30 @@ without polling.
 `a_auto_replied` is the number of recipients whose automatic greeting or away
 message was not counted as a reply (docs/AUTO_REPLIES.md). It is read from the
 decisions, not kept in `campaign_counters`.
+
+### Progress and people tried again later
+
+A person Meta puts off because of its limit on marketing messages per person
+(131049) is written to again about a day later. Until then the campaign stays
+`running` (or paused), but its sending is over. `Campaign.progress`, the same
+object on the operations center's campaigns, the analysis and the realtime
+events, says how far the **current round** is:
+
+- `done`, `pending` and `retry_waiting` add up to `total`; nobody is in two of
+  them. `retry_waiting` is `recipients_retry` plus the `deferred` messages,
+  `pending` the rest of `a_pending`.
+- `percent` leaves `retry_waiting` out and is 100 only when nobody is pending.
+- `resends_only`: only those later tries are left. The panel and the app then
+  say that sending is over and how many people are tried again, and
+  `eta_seconds` is null.
+- `next_retry_at`: when the first of them is due.
+
+`status` and `counts` keep their meaning: such a person is still in `a_pending`,
+and the withheld message in `failed` and `a_rejected`. The panel and the app
+subtract them there and work the state out from `counts`
+(`campaign-counts.ts`, the app's `round.ts`), so the app also shows it with a
+server that has no `progress`. `progress.go`, `campaign-counts.ts` and
+`round.ts` are tested with the same cases: change them together.
 
 ### Definitions
 

@@ -508,6 +508,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
 	})
 	wireLibrary(lib, camp, auto, offs)
+	ch.SetSampleFiles(lib)
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
 	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
@@ -945,6 +946,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// company's approval; an approved one is submitted as its requester.
 	svc.approvals.Register(approvals.TemplateCreate{Submit: ch.SubmitTemplate})
 	ch.SetTemplateApproval(svc.approvals.TemplateApproval)
+	svc.approvals.Register(approvals.TemplateUpdate{Submit: ch.ResubmitTemplate})
+	ch.SetTemplateEditApproval(svc.approvals.TemplateEditApproval)
 	// Departments mode: template lists show their departments and narrow to
 	// a conversation's department.
 	ch.SetTemplateView(svc.departments.TemplateList)

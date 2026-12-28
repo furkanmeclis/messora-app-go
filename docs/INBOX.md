@@ -3,7 +3,7 @@
 Who is responsible for a conversation, who waits too long, and what happens
 to deleted contacts. Code: `apps/backend/internal/modules/conversations`
 (`handover.go`, `waiting.go`), `apps/backend/internal/modules/contacts/trash.go`,
-migrations `00265` to `00267`. Departments and their response targets:
+migrations `00265` to `00267` and `00299`. Departments and their response targets:
 [DEPARTMENTS.md](DEPARTMENTS.md).
 
 ## Whoever replies takes the conversation
@@ -18,6 +18,19 @@ approving an answer of the AI does not.
 
 The assignment is in the history, the timeline and the audit log and sends
 the webhook `conversation.assigned`, like one by hand.
+
+## Unread conversations in the menu
+
+The panel's menu and the browser tab's title show how many open
+conversations have unread messages (a dot when the menu shows icons only),
+as the app's inbox tab does. `GET /conversations/unread-count` counts by the
+list's own visibility rules and stops at 100, shown as "99+"; the partial
+index `conversations_unread_idx` (migration `00299`) holds exactly those
+rows. The panel reads it again after `conversation.updated` on the
+channels it already follows, in Departments mode also on the member's
+departments' channels (`department_ids`), and after a reconnect. A burst of
+events is one read, at most every 3 seconds and every 10 in a hidden tab
+(`apps/web/src/hooks/use-unread-conversations.ts`).
 
 ## A message the connection lost
 

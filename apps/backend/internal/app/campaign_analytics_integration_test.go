@@ -76,7 +76,7 @@ func (h *harness) countersMatchRecompute(id string) map[string]int64 {
 	ctx := h.ctx()
 	read := func() map[string]any {
 		var raw []byte
-		if err := h.pool.QueryRow(ctx, `SELECT to_jsonb(k) - 'updated_at' - 'reconciled_at' FROM campaign_counters k WHERE campaign_id = $1`, id).Scan(&raw); err != nil {
+		if err := h.pool.QueryRow(ctx, `SELECT to_jsonb(k) - 'updated_at' - 'reconciled_at' FROM campaign_counter_totals k WHERE campaign_id = $1`, id).Scan(&raw); err != nil {
 			h.t.Fatal(err)
 		}
 		m := map[string]any{}
@@ -225,7 +225,7 @@ func TestCampaignAnalyticsCountersMatchRecompute(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("reconcile %d %v", n, err)
 	}
-	if got := h.count("SELECT delivered FROM campaign_counters WHERE campaign_id = $1", id); got != 6 {
+	if got := h.count("SELECT delivered FROM campaign_counter_totals WHERE campaign_id = $1", id); got != 6 {
 		t.Fatalf("repaired delivered = %d", got)
 	}
 }

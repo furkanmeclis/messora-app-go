@@ -536,6 +536,100 @@ type CampaignCounter struct {
 	TenantID     uuid.UUID
 }
 
+type CampaignCounterDelta struct {
+	TenantID   uuid.UUID
+	CampaignID uuid.UUID
+	ID         int64
+	CreatedAt  time.Time
+	Recipients *int64
+	RPending   *int64
+	RQueued    *int64
+	RSkipped   *int64
+	RCancelled *int64
+	RRetry     *int64
+	OPending   *int64
+	OSent      *int64
+	ODelivered *int64
+	ORead      *int64
+	OFailed    *int64
+	OUnknown   *int64
+	OBlocked   *int64
+	OCancelled *int64
+	Sent       *int64
+	Delivered  *int64
+	Read       *int64
+	Rejected   *int64
+	Replied    *int64
+	Positive   *int64
+	Negative   *int64
+	Neutral    *int64
+	OptedOut   *int64
+	MPending   *int64
+	MSending   *int64
+	MUnknown   *int64
+	MSent      *int64
+	MDelivered *int64
+	MRead      *int64
+	MFailed    *int64
+	MHeld      *int64
+	MCancelled *int64
+	MDeferred  *int64
+	MSkipped   *int64
+	Err131048  *int64
+	Err131049  *int64
+	Err131050  *int64
+	Priced     *int64
+	Unpriced   *int64
+	Cost       pgtype.Numeric
+}
+
+type CampaignCounterTotal struct {
+	TenantID     uuid.UUID
+	CampaignID   uuid.UUID
+	Recipients   int64
+	RPending     int64
+	RQueued      int64
+	RSkipped     int64
+	RCancelled   int64
+	RRetry       int64
+	OPending     int64
+	OSent        int64
+	ODelivered   int64
+	ORead        int64
+	OFailed      int64
+	OUnknown     int64
+	OBlocked     int64
+	OCancelled   int64
+	Sent         int64
+	Delivered    int64
+	Read         int64
+	Rejected     int64
+	Replied      int64
+	Positive     int64
+	Negative     int64
+	Neutral      int64
+	OptedOut     int64
+	MPending     int64
+	MSending     int64
+	MUnknown     int64
+	MSent        int64
+	MDelivered   int64
+	MRead        int64
+	MFailed      int64
+	MHeld        int64
+	MCancelled   int64
+	MDeferred    int64
+	MSkipped     int64
+	Err131048    int64
+	Err131049    int64
+	Err131050    int64
+	Priced       int64
+	Unpriced     int64
+	Cost         pgtype.Numeric
+	ReconciledAt *time.Time
+	UpdatedAt    time.Time
+}
+
 type CampaignEvent struct {
 	ID         uuid.UUID
 	CampaignID uuid.UUID
@@ -1881,21 +1975,38 @@ type Message struct {
 }
 
 type MessageTemplate struct {
-	ID              uuid.UUID
-	AccountID       uuid.UUID
-	MetaTemplateID  string
-	Name            string
-	Language        string
-	Category        string
-	Status          string
-	ParameterFormat string
-	Components      []byte
-	RejectedReason  string
-	QualityScore    string
-	SyncedAt        time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	TenantID        uuid.UUID
+	ID                      uuid.UUID
+	AccountID               uuid.UUID
+	MetaTemplateID          string
+	Name                    string
+	Language                string
+	Category                string
+	Status                  string
+	ParameterFormat         string
+	Components              []byte
+	RejectedReason          string
+	QualityScore            string
+	SyncedAt                time.Time
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	TenantID                uuid.UUID
+	SubmittedBy             *uuid.UUID
+	SubmittedAt             *time.Time
+	StatusAt                *time.Time
+	ChangeSeenAt            *time.Time
+	StatusTitle             string
+	StatusDetail            string
+	DisableAt               *time.Time
+	RejectionDetail         string
+	RejectionRecommendation string
+	SubCategory             string
+	PreviousCategory        string
+	AnnouncedCategory       string
+	AnnouncedCategoryAt     *time.Time
+	QualityReasons          []string
+	QualityAt               *time.Time
+	MetaUpdatedAt           *time.Time
+	LastUsedAt              *time.Time
 }
 
 type MessageWallet struct {
@@ -3386,6 +3497,60 @@ type TemplateDraft struct {
 	UpdatedAt  time.Time
 }
 
+type TemplateEdit struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	AccountID          uuid.UUID
+	TemplateID         uuid.UUID
+	MetaTemplateID     string
+	TemplateName       string
+	Language           string
+	State              string
+	StatusBefore       string
+	CategoryFrom       string
+	CategoryTo         string
+	Changed            []string
+	PreviousComponents []byte
+	SubmittedBy        *uuid.UUID
+	CreatedAt          time.Time
+}
+
+type TemplateFile struct {
+	TenantID     uuid.UUID
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+	Slot         int16
+	AssetID      *uuid.UUID
+	Source       string
+	MetaPath     string
+	CheckedAt    time.Time
+}
+
+type TemplateSampleFile struct {
+	TenantID   uuid.UUID
+	HandleHash string
+	AssetID    uuid.UUID
+	CreatedAt  time.Time
+}
+
+type TemplateTag struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Color     string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type TemplateTagLink struct {
+	TenantID     uuid.UUID
+	AccountID    uuid.UUID
+	TemplateName string
+	TagID        uuid.UUID
+	CreatedAt    time.Time
+}
+
 type Tenant struct {
 	ID                 uuid.UUID
 	Slug               string
@@ -3763,6 +3928,7 @@ type WhatsappAccount struct {
 	TokenProbeAt             *time.Time
 	LastErrorCode            *int64
 	PlatformManaged          bool
+	TemplateUseCountedAt     *time.Time
 }
 
 type WhatsappAccountEvent struct {

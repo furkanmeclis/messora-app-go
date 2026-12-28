@@ -181,7 +181,9 @@ func (s *Service) RecountCampaigns(ctx context.Context) (Recount, error) {
 				out.Changed++
 			}
 		}
-		if err := s.inTx(ctx, func(tx pgx.Tx, q *db.Queries) error { return s.camp.PublishProgress(ctx, tx, q, c.CampaignID) }); err != nil {
+		if err := s.inTx(ctx, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+			return s.publishProgress(ctx, tx, q, c.CampaignID)
+		}); err != nil {
 			return out, err
 		}
 	}
@@ -192,7 +194,8 @@ func (s *Service) RecountCampaigns(ctx context.Context) (Recount, error) {
 // stored either way, so that a second run goes on with the next ones.
 func (s *Service) recount(ctx context.Context, all Stored, campaign uuid.UUID, r db.AutoReplyRecountRepliesRow) (bool, error) {
 	changed := false
-	err := s.inTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err := s.inTx(ctx, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+		changed = false
 		l, err := s.lock(ctx, q, r.MessageID)
 		if err != nil {
 			return err

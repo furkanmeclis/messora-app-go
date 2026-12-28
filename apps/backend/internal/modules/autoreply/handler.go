@@ -103,7 +103,7 @@ func fromAPI(in api.AutoReplySettings, ai AI) Settings {
 // their audit entry.
 func (s *Service) change(ctx context.Context, phone *uuid.UUID, in *api.AutoReplySettings) error {
 	actor := principal.From(ctx)
-	err := s.inTx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err := s.inTx(ctx, func(ctx context.Context, _ pgx.Tx, q *db.Queries) error {
 		all, err := Load(ctx, q)
 		if err != nil {
 			return err

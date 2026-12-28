@@ -54,6 +54,14 @@ const errors: Messages['errors'] = {
         'Bu kişi mesajları almayı bıraktı. Önce sizin size yazması gerekiyor.',
     CONTACT_NOT_REACHABLE:
         'Bu kişi telefon numarasını gizliyor ve bu WhatsApp numarasından ona henüz ulaşılamıyor. Bu numaraya yazmasını bekleyin ya da yazdığı numaradan gönderin.',
+    TEMPLATE_NOT_EDITABLE:
+        'Yalnızca onaylanmış, reddedilmiş ve duraklatılmış şablonlar düzenlenebilir.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Planlanmış, süren veya duraklatılmış bir kampanya bu şablonu kullanıyor.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta, onaylı bir şablonun 24 saatte 1, 30 günde 10 kez düzenlenmesine izin verir. Daha sonra tekrar deneyin.',
+    TEMPLATE_TAG_EXISTS: 'Bu adda bir etiket zaten var.',
+    TOO_MANY_TAGS: 'Çok fazla etiket var. Artık gerekmeyen birini silin.',
     TEMPLATE_NEEDS_PHONE:
         'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Başka türde bir şablon kullanın.',
     INVALID_TRANSITION: 'Bu arada değişti. Yenileyip tekrar deneyin.',

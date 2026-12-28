@@ -3,10 +3,12 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -54,6 +56,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 		evs = append(evs, e)
 	}
 	rows.Close()
+	// RETURNING has no order; the queue gets them oldest first.
+	slices.SortFunc(evs, func(a, b ev) int { return cmp.Compare(a.id, b.id) })
 
 	retry := func(e ev, after time.Duration) {
 		if _, err := h.pool.Exec(ctx, "UPDATE outbox_events SET published_at = NULL, available_at = now() + make_interval(secs => $2) WHERE id = $1",

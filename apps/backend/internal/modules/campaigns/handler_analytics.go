@@ -123,7 +123,7 @@ func (h *Handler) GetCampaignAnalytics(w http.ResponseWriter, r *http.Request, i
 	for i, p := range a.Hourly {
 		hourly[i] = map[string]any{"hour": p.Hour, "sent": p.Sent, "delivered": p.Delivered, "read": p.Read, "replied": p.Replied, "failed": p.Failed}
 	}
-	body := map[string]any{"counts": a.Counts, "metrics": metrics, "rates": ratesJSON(a.Rates), "currency": a.Currency,
+	body := map[string]any{"counts": a.Counts, "progress": ProgressToAPI(a.Progress), "metrics": metrics, "rates": ratesJSON(a.Rates), "currency": a.Currency,
 		"cost_estimate": a.CostEstimate, "priced": a.Priced, "unpriced": a.Unpriced, "cost_breakdown": costs, "reconciled": days,
 		"number_quality": a.NumberQuality, "template_status": a.TemplateStatus, "template_quality": a.TemplateQuality,
 		"timeline": timeline, "classes": a.Classes, "hourly": hourly, "quick_replies": a.QuickReplies,

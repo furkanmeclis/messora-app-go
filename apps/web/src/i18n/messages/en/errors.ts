@@ -404,6 +404,14 @@ const errors = {
     PAYTR_UNAVAILABLE: 'PayTR did not answer. Try again later.',
     PLAN_EXISTS: 'A plan with this key already exists.',
     TEMPLATE_EXISTS: 'A template with this name already exists.',
+    TEMPLATE_NOT_EDITABLE:
+        'Only approved, rejected and paused templates can be edited.',
+    TEMPLATE_IN_CAMPAIGN:
+        'A scheduled, running or paused campaign uses this template.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta allows one edit of an approved template in 24 hours and 10 in 30 days.',
+    TEMPLATE_TAG_EXISTS: 'Another template tag has this name.',
+    TOO_MANY_TAGS: 'Delete some template tags first (at most 200).',
     PRICE_CHECK_CHANGED:
         'This price changed since you opened the page. Look at it again.',
     PRICE_HELD: 'This price is unusual and needs its own confirmation.',

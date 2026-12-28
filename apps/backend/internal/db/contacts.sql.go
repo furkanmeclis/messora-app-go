@@ -1294,9 +1294,11 @@ func (q *Queries) ListTrashedContacts(ctx context.Context, arg ListTrashedContac
 }
 
 const lockContact = `-- name: LockContact :one
-SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE id = $1 FOR UPDATE
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE id = $1 FOR NO KEY UPDATE
 `
 
+// NO KEY: whoever writes a row that refers to the contact (the dispatcher a
+// campaign's message) does not wait for it.
 func (q *Queries) LockContact(ctx context.Context, id uuid.UUID) (Contact, error) {
 	row := q.db.QueryRow(ctx, lockContact, id)
 	var i Contact

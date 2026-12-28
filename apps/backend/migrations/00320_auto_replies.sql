@@ -98,14 +98,12 @@ ALTER TABLE auto_reply_ai_months ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auto_reply_ai_months FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON auto_reply_ai_months USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
--- The AI's reading of a message is AI usage of its own purpose.
+-- The AI's reading of a message is AI usage of its own purpose. The
+-- stored rows are checked in 00321, without this transaction's table lock.
 -- squawk-ignore ban-drop-constraint
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_purpose_check;
 ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_purpose_check
     CHECK (purpose IN ('reply', 'suggest', 'classify', 'extract', 'summarize', 'automation', 'test', 'assistant', 'route', 'auto_reply')) NOT VALID;
--- Every stored row has one of the old purposes.
--- squawk-ignore constraint-missing-not-valid
-ALTER TABLE ai_usage VALIDATE CONSTRAINT ai_usage_purpose_check;
 
 -- +goose Down
 SET LOCAL lock_timeout = '5s';

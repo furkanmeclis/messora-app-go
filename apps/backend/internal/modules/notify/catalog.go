@@ -75,6 +75,14 @@ const (
 	// sub-customer is low on credits; many sends failed.
 	PartnerCreditLow   Kind = "partner.credit_low"
 	PartnerSendsFailed Kind = "partner.sends_failed"
+	// What Meta decided about a message template (docs/NOTIFICATIONS.md):
+	// to the member who submitted it, owners and admins.
+	TemplateApproved        Kind = "template.approved"
+	TemplateRejected        Kind = "template.rejected"
+	TemplatePaused          Kind = "template.paused"
+	TemplateDisabled        Kind = "template.disabled"
+	TemplateQualityDropped  Kind = "template.quality_dropped"
+	TemplateCategoryChanged Kind = "template.category_changed"
 )
 
 // Languages are the languages of the panel and the app. Every kind has its
@@ -169,7 +177,7 @@ type Def struct {
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -375,6 +383,51 @@ var defs = []Def{
 		ES: Words{Title: "Solicitud de aprobación: {decision}", Body: "{summary} · {reason}"},
 		FR: Words{Title: "Demande d’approbation : {decision}", Body: "{summary} · {reason}"},
 		IT: Words{Title: "Richiesta di approvazione: {decision}", Body: "{summary} · {reason}"}},
+	// Meta's decisions on message templates; {template} is the template (or
+	// how many of them), {detail} says what it means.
+	{Kind: TemplateApproved, Category: "templates", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Meta onayladı: {template}", Body: "{detail}"},
+		EN: Words{Title: "Approved by Meta: {template}", Body: "{detail}"},
+		DE: Words{Title: "Von Meta genehmigt: {template}", Body: "{detail}"},
+		ES: Words{Title: "Aprobada por Meta: {template}", Body: "{detail}"},
+		FR: Words{Title: "Approuvé par Meta : {template}", Body: "{detail}"},
+		IT: Words{Title: "Approvato da Meta: {template}", Body: "{detail}"}},
+	{Kind: TemplateRejected, Category: "templates", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Meta reddetti: {template}", Body: "{detail}"},
+		EN: Words{Title: "Rejected by Meta: {template}", Body: "{detail}"},
+		DE: Words{Title: "Von Meta abgelehnt: {template}", Body: "{detail}"},
+		ES: Words{Title: "Rechazada por Meta: {template}", Body: "{detail}"},
+		FR: Words{Title: "Refusé par Meta : {template}", Body: "{detail}"},
+		IT: Words{Title: "Rifiutato da Meta: {template}", Body: "{detail}"}},
+	{Kind: TemplatePaused, Category: "templates", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Meta duraklattı: {template}", Body: "{detail}"},
+		EN: Words{Title: "Paused by Meta: {template}", Body: "{detail}"},
+		DE: Words{Title: "Von Meta pausiert: {template}", Body: "{detail}"},
+		ES: Words{Title: "Pausada por Meta: {template}", Body: "{detail}"},
+		FR: Words{Title: "Suspendu par Meta : {template}", Body: "{detail}"},
+		IT: Words{Title: "Sospeso da Meta: {template}", Body: "{detail}"}},
+	{Kind: TemplateDisabled, Category: "templates", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Meta devre dışı bıraktı: {template}", Body: "{detail}"},
+		EN: Words{Title: "Disabled by Meta: {template}", Body: "{detail}"},
+		DE: Words{Title: "Von Meta deaktiviert: {template}", Body: "{detail}"},
+		ES: Words{Title: "Desactivada por Meta: {template}", Body: "{detail}"},
+		FR: Words{Title: "Désactivé par Meta : {template}", Body: "{detail}"},
+		IT: Words{Title: "Disattivato da Meta: {template}", Body: "{detail}"}},
+	{Kind: TemplateQualityDropped, Category: "templates", Defaults: Channels{true, false, true, true}, Urgency: "normal",
+		TR: Words{Title: "Şablon kalitesi düştü: {template}", Body: "{detail}"},
+		EN: Words{Title: "Template quality dropped: {template}", Body: "{detail}"},
+		DE: Words{Title: "Vorlagenqualität gesunken: {template}", Body: "{detail}"},
+		ES: Words{Title: "Bajó la calidad de la plantilla: {template}", Body: "{detail}"},
+		FR: Words{Title: "Qualité du modèle en baisse : {template}", Body: "{detail}"},
+		IT: Words{Title: "Qualità del modello in calo: {template}", Body: "{detail}"}},
+	// {headline}: changed, or about to change.
+	{Kind: TemplateCategoryChanged, Category: "templates", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Şablon kategorisi: {template}", Body: "{headline}. {detail}"},
+		EN: Words{Title: "Template category: {template}", Body: "{headline}. {detail}"},
+		DE: Words{Title: "Vorlagenkategorie: {template}", Body: "{headline}. {detail}"},
+		ES: Words{Title: "Categoría de la plantilla: {template}", Body: "{headline}. {detail}"},
+		FR: Words{Title: "Catégorie du modèle : {template}", Body: "{headline}. {detail}"},
+		IT: Words{Title: "Categoria del modello: {template}", Body: "{headline}. {detail}"}},
 	// AI routing and department AI profiles stop until AI works again.
 	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},

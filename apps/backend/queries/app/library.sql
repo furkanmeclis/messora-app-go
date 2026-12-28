@@ -171,7 +171,7 @@ LIMIT 100;
 -- name: TemplatesForMedia :many
 -- The synced templates with a header (or cards), those without a saved
 -- image first.
-SELECT t.id, t.name, t.language, t.components,
+SELECT t.id, t.name, t.language, t.components, t.meta_updated_at,
        EXISTS (SELECT 1 FROM media_asset_uses u WHERE u.ref_kind = 'template' AND u.ref_id = t.id) AS linked
 FROM message_templates t
 WHERE (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_id)) AND t.components::text LIKE '%header_handle%'

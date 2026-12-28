@@ -1405,6 +1405,11 @@ const apiTexts: ApiTexts = {
         'template_draft.update': 'Borrador de plantilla modificado',
         'template.create': 'Plantilla creada',
         'template.delete': 'Plantilla eliminada',
+        'template.update': 'Plantilla editada',
+        'template.tags': 'Etiquetas de una plantilla cambiadas',
+        'template_tag.create': 'Etiqueta de plantilla creada',
+        'template_tag.update': 'Etiqueta de plantilla cambiada',
+        'template_tag.delete': 'Etiqueta de plantilla eliminada',
         'tenant.ai_credits_grant': 'Créditos de IA concedidos a una empresa',
         'tenant.billing_adjust_account_credit':
             'Crédito de la cuenta de una empresa modificado',

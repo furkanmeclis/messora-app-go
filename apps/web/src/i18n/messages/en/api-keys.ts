@@ -98,7 +98,7 @@ const apiKeys = {
         'settings.update': 'Change workspace settings',
         'support.manage':
             'Reply to, close and rate every support ticket of the workspace',
-        'templates.manage': 'Create, delete and sync templates',
+        'templates.manage': 'Create, edit, tag, delete and sync templates',
         'templates.read': 'View message templates',
         'users.manage': 'Invite users, change roles and disable accounts',
         'webhooks.manage': 'Manage outgoing webhooks',

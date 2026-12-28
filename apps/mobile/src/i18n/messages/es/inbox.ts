@@ -429,7 +429,6 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Plantillas',
-        search: 'Buscar por nombre, texto o idioma',
         all: 'Todas',
         language: 'Idioma',
         category: {
@@ -452,11 +451,9 @@ const inbox: Messages['inbox'] = {
                 'Indique grados decimales, por ejemplo 41.0082 y 28.9784',
             past: 'Elija un momento futuro',
         },
-        cards: '{count} tarjeta|{count} tarjetas',
 
         noMatch: 'Ninguna plantilla coincide.',
         values: '{count} valor|{count} valores',
-        buttons: '{count} botón|{count} botones',
         step: 'Valor {at} de {count}',
         next: 'Valor siguiente',
         fromContact: 'Datos de este cliente',

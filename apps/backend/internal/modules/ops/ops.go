@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
@@ -141,7 +142,8 @@ type Campaigns struct {
 // ActiveCampaign is a campaign with its counters.
 type ActiveCampaign struct {
 	db.OpsActiveCampaignsRow
-	Counts map[string]int64
+	Counts   map[string]int64
+	Progress realtime.CampaignProgress
 }
 
 // CampaignSection reads counts by state, the active campaigns and the send
@@ -162,7 +164,11 @@ func (s *Service) CampaignSection(ctx context.Context, dayStart time.Time) (Camp
 		if err != nil {
 			return out, err
 		}
-		out.Active[i] = ActiveCampaign{OpsActiveCampaignsRow: r, Counts: counts}
+		p, err := s.deps.Campaigns.Progress(ctx, r.ID, r.Status, r.TotalRecipients, counts)
+		if err != nil {
+			return out, err
+		}
+		out.Active[i] = ActiveCampaign{OpsActiveCampaignsRow: r, Counts: counts, Progress: p}
 	}
 	out.Queue, err = s.deps.Campaigns.Queue(ctx)
 	return out, err

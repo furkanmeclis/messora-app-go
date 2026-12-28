@@ -358,15 +358,19 @@ of the account can send them. `reason` is Meta's rejection reason
 Meta's title (`FIRST_PAUSE`, …); `detail` is Meta's explanation when it sends
 one; both are `null` otherwise. `source` is `meta` for Meta's webhook and
 `sync` when a template sync (connecting or syncing the account) found the
-new status. Only actual changes are sent; the status a new template gets
+new status, `edit` when a member or an API key edited the template in
+Messora (`PATCH /templates/{templateId}`; it usually goes back to
+`PENDING`). Meta's `REINSTATED` and `UNARCHIVED` are sent as `APPROVED`, the
+status Meta's API reports for them. Only actual changes are sent; the status a new template gets
 when it is submitted is in the `POST /templates` response, not an event.
 
 ### `approval.requested`, `approval.decided`
 
 A member asked the company's approval for an action, and an owner or admin
-decided it (docs: "Approvals"). `action_type` is `template.create` today: a
-member with the "create templates" permission (managers, department leads)
-submitted a template that waits for approval. `status` is `pending` in
+decided it (docs: "Approvals"). `action_type` is `template.create` or
+`template.update`: a member with the "create templates" permission (managers,
+department leads) submitted a template, or an edit of one, that waits for
+approval. `status` is `pending` in
 `approval.requested`; in `approval.decided` it is `approved`, `rejected`, or
 `failed` when the approved action itself failed (the template was refused).
 

@@ -11,6 +11,7 @@ import {
     readSlot,
     sentenceOf,
     templateSlots,
+    withOwnFiles,
     writeSlot,
 } from '@/features/templates/slots';
 
@@ -127,13 +128,13 @@ function fieldFor(
     return '';
 }
 
-/** The values the customer's data answers on its own. */
+/** The values that answer themselves: the customer's data, the template's own files. */
 export function prefill(
     t: Schemas['Template'],
     fields: readonly ContactField[],
 ): ParamValues {
     const { named } = shapeOf(t);
-    let out = emptyValues();
+    let out = withOwnFiles(t, emptyValues());
     for (const s of templateSlots(t)) {
         if (s.place !== 'header' && s.place !== 'body') continue;
         const value = fieldFor(s.variable, s.text, named, fields);

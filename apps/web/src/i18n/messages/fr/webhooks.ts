@@ -142,7 +142,7 @@ const webhooks: Messages['webhooks'] = {
         reply_received:
             'Un destinataire a répondu ; la réponse indique le sous-client auquel elle appartient.',
         approval_requested:
-            'Un membre a demandé l’approbation de l’entreprise (créer un modèle).',
+            'Un membre a demandé l’approbation de l’entreprise (créer ou modifier un modèle).',
         approval_decided:
             'Une demande d’approbation a été approuvée, refusée, ou approuvée mais son action a échoué.',
         department_created: 'Un département a été créé.',

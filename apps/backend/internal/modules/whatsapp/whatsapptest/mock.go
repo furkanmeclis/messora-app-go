@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -71,25 +72,29 @@ type SMBSyncCall struct {
 // Server is the mock.
 type Server struct {
 	*httptest.Server
-	mu         sync.Mutex
-	script     []Behavior
-	sent       []Sent
-	numbers    map[string][]whatsapp.PhoneNumber // waba → numbers
-	templates  map[string][]whatsapp.TemplateInfo
-	media      map[string][]byte
-	uploads    int // media uploads received
-	mediaType  map[string]string
-	tokens     map[string]bool // accepted access tokens; empty = accept all
-	tokenInfo  map[string]TokenInfo
-	exchanged  map[string]string // short-lived token → long-lived token
-	currency   map[string]string // waba → currency
-	owners     map[string]string // waba → owner business (portfolio) id
-	pricing    map[string][]whatsapp.PricingDataPoint
-	pricingQ   []string                                 // pricing_analytics field expansions requested
-	created    []json.RawMessage                        // template creation bodies, as received
-	subscribed map[string][]string                      // waba → subscribed app IDs
-	overrides  map[string]string                        // waba + " " + app ID → override_callback_uri
-	webhookCfg map[string]whatsapp.WebhookConfiguration // phone number ID → webhook_configuration
+	mu        sync.Mutex
+	script    []Behavior
+	sent      []Sent
+	numbers   map[string][]whatsapp.PhoneNumber // waba → numbers
+	templates map[string][]whatsapp.TemplateInfo
+	media     map[string][]byte
+	uploads   int // media uploads received
+	mediaType map[string]string
+	tokens    map[string]bool // accepted access tokens; empty = accept all
+	tokenInfo map[string]TokenInfo
+	exchanged map[string]string // short-lived token → long-lived token
+	currency  map[string]string // waba → currency
+	owners    map[string]string // waba → owner business (portfolio) id
+	pricing   map[string][]whatsapp.PricingDataPoint
+	pricingQ  []string          // pricing_analytics field expansions requested
+	created   []json.RawMessage // template creation bodies, as received
+	edits     []json.RawMessage // template edit bodies, as received
+	// editRefusal is the error code Meta answers a template edit with.
+	editRefusal     int
+	editRefusalText string
+	subscribed      map[string][]string                      // waba → subscribed app IDs
+	overrides       map[string]string                        // waba + " " + app ID → override_callback_uri
+	webhookCfg      map[string]whatsapp.WebhookConfiguration // phone number ID → webhook_configuration
 	// Embedded Signup (Tech Provider).
 	codes      map[string]signupCode // single-use code → what it grants
 	apps       map[string]string     // app ID → app secret (scripted apps only)
@@ -889,6 +894,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && edge == "" && strings.HasPrefix(id, "media"):
 		s.getMedia(w, r, id)
 	case r.Method == http.MethodGet && edge == "" && s.wabaFields(w, r, id):
+	case edge == "" && s.templateNode(w, r, id):
 	case r.Method == http.MethodGet && edge == "":
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -1126,6 +1132,68 @@ func (s *Server) SetTemplateStatus(waba, name, language, status, reason string) 
 			s.templates[waba][i].Status, s.templates[waba][i].RejectedReason = status, reason
 		}
 	}
+}
+
+// ChangeTemplate changes a template as Meta would, without a webhook.
+func (s *Server) ChangeTemplate(waba, name, language string, change func(*whatsapp.TemplateInfo)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, t := range s.templates[waba] {
+		if t.Name == name && t.Language == language {
+			change(&s.templates[waba][i])
+		}
+	}
+}
+
+// RefuseTemplateEdits makes Meta refuse the edits that follow with code and
+// message; code 0 takes them again.
+func (s *Server) RefuseTemplateEdits(code int, message string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.editRefusal, s.editRefusalText = code, message
+}
+
+// TemplateEdits are the bodies of the edits Meta took, oldest first.
+func (s *Server) TemplateEdits() []json.RawMessage {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.edits)
+}
+
+// templateNode reads (GET) or edits (POST) one template; an edited one goes
+// back to review. It reports whether id is a template.
+func (s *Server) templateNode(w http.ResponseWriter, r *http.Request, id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for waba, list := range s.templates {
+		for i, t := range list {
+			if t.ID != id {
+				continue
+			}
+			if r.Method == http.MethodGet {
+				writeJSON(w, http.StatusOK, t)
+				return true
+			}
+			if r.Method != http.MethodPost {
+				return false
+			}
+			if s.editRefusal != 0 {
+				graphError(w, http.StatusBadRequest, s.editRefusal, s.editRefusalText)
+				return true
+			}
+			body, _ := io.ReadAll(r.Body)
+			if err := json.Unmarshal(body, &t); err != nil {
+				graphError(w, http.StatusBadRequest, 100, "Invalid template")
+				return true
+			}
+			t.ID, t.Status, t.RejectedReason = id, "PENDING", "NONE"
+			s.templates[waba][i] = t
+			s.edits = append(s.edits, body)
+			writeJSON(w, http.StatusOK, map[string]any{"success": true})
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) templatesHandler(w http.ResponseWriter, r *http.Request, waba string) {
