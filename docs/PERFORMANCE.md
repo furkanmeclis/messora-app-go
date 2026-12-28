@@ -67,7 +67,7 @@ Belirtiye göre, ucuzdan pahalıya sırayla:
 ### API yavaş, `messora-api` CPU yüksek ya da Postgres bekliyor
 
 1. `docker stats` ve `/metrics` (`messora_db_pool_*`): havuz doluysa (`acquire`
-   bekliyor) `DB_MAX_CONNS` artır (Postgres `max_connections` sınırına dikkat). Worker havuzu her durumda en az `WORKER_CONCURRENCY` + 2 bağlantıdır; yoksa işler birbirinin bağlantısını bekleyip kalabilir.
+   bekliyor) `DB_MAX_CONNS` artır (Postgres `max_connections` sınırına dikkat). Worker havuzu her durumda en az çalıştırdığı yuva sayısı + 2 bağlantıdır (`WORKER_CONCURRENCY` + `WORKER_INTERACTIVE_CONCURRENCY` + 2, varsayılan 42); yoksa işler birbirinin bağlantısını bekleyip kalabilir.
 2. Yavaş sorgu: `pg_stat_statements` ilk 10; eksik dizin ekle.
 3. Postgres belleği: `MEM_POSTGRES`, `PG_SHARED_BUFFERS` (RAM'in ~%25'i).
 
@@ -78,11 +78,46 @@ kuyruk birikse de olay kaybolmaz, yalnız gecikir.
 
 1. Kuyruk boyları: `/metrics` (`messora_queue_tasks`, `messora_queue_latency_seconds`), yönetim panelinde
    başarısız işler.
-2. `WORKER_CONCURRENCY` artır (varsayılan 20) ve öncelikleri
+2. `WORKER_CONCURRENCY` artır (varsayılan 20; `critical` dışındaki kuyruklar) ve öncelikleri
    `WORKER_QUEUES` ile ayarla (`critical=6,campaigns=3,default=3,ai=2,bulk=1`).
 3. İkinci bir `messora-worker` (aynı imaj); asynq işleri paylaştırır.
 4. Gönderim Meta'nın 80 mesaj/sn sınırına dayandıysa çözüm Meta tarafında
    (numara için throughput yükseltmesi).
+
+### Yanıtlar geç gidiyor
+
+Temsilci yanıtı, API ve otomasyon cevabı ile müşteri mesajı `critical`
+kuyruğundadır ve kendi yuvalarında çalışır; kampanya onları bekletmemelidir
+(docs/ARCHITECTURE.md §10).
+
+1. `messora_send_wait_seconds` (kayıt → Meta'ya ilk istek, `source` etiketli):
+   hedef, `campaign` dışındaki kaynaklarda p95 < 2 sn.
+2. `messora_queue_latency_seconds{queue="critical"}` yüksekse yuvalar dolu:
+   `WORKER_INTERACTIVE_CONCURRENCY` artır.
+3. `messora_tasks_tenant_deferred_total{slots="interactive"}` artıyorsa tek bir
+   kiracı kendi payını dolduruyordur (ör. API'den toplu gönderim).
+4. `messora_db_pool_*` beklemesi varsa `DB_MAX_CONNS` artır; iki yuva
+   takımı aynı havuzu kullanır.
+
+Ölçüm: `TestRepliesDoNotWaitForACampaign` (`apps/backend/internal/app`)
+gerçek worker'da kampanya, durum bildirimleri, yanıtlar ve müşteri
+mesajlarını birlikte çalıştırır ve bekleyişi aşamalara böler. Büyütmek için
+`MESSORA_REPLY_RECIPIENTS` ve `MESSORA_REPLY_SECONDS`.
+
+3.000 alıcı, 60 sn boyunca saniyede 4 yanıt ve 4 müşteri mesajı, Meta
+yanıtı 250–550 ms, tek worker (`WORKER_CONCURRENCY=20`, `DB_MAX_CONNS=20`),
+2026-12-28:
+
+| | Önce p50 / p95 / en çok | Sonra p50 / p95 / en çok |
+|---|---|---|
+| Yanıt: kayıt → Meta isteği | 35,6 sn / 81,8 sn / 102,5 sn | 73 ms / 151 ms / 177 ms |
+| – outbox | 9 / 30 / 75 ms | 11 / 24 / 46 ms |
+| – kuyruk | 0,5 / 1,2 / 1,4 sn | 52 / 123 / 143 ms |
+| – kiracı payı ertelemesi | 34,9 / 81,1 / 102,5 sn | 0 |
+| – numara hız sınırı | 0 | 0 |
+| – denetimler ve veritabanı | 12 / 24 / 39 ms | 7 / 18 / 31 ms |
+| Müşteri mesajı: webhook → gelen kutusu | 28,6 / 86,6 / 99,5 sn | 82 / 154 / 212 ms |
+| Kampanyanın bitişi | 6 dk 13 sn | 4 dk 24 sn |
 
 ### Redis kesildi
 

@@ -60,7 +60,7 @@ func RunWorker(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
-	cfg.Database.MaxConns = workerConns(cfg.Database.MaxConns, cfg.Worker.Concurrency)
+	cfg.Database.MaxConns = workerConns(cfg.Database.MaxConns, workersOptions(cfg.Worker).Slots())
 	pool, err := openAppPool(ctx, cfg, config.RoleWorker, log)
 	if err != nil {
 		return reportFatal(log, err)
@@ -106,8 +106,9 @@ func RunWorker(ctx context.Context) error {
 	// Every handler runs as its task's tenant (queue.TenantMiddleware;
 	// tasks without one are refused unless they are platform tasks), and no
 	// tenant holds more than its share of this process's handler slots
-	// (queue.TenantLimiter, fairness setting).
-	limiter := queue.NewTenantLimiter(cfg.Worker.Concurrency, svc.fairness.TenantShare)
+	// (queue.Limiters, fairness setting).
+	slots := workersOptions(cfg.Worker)
+	limiter := queue.NewLimiters(slots, svc.fairness.TenantShare)
 	limiter.Register(reg)
 	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, svc.errors.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
 	alerts.SetDefault(svc.alerts)
@@ -135,6 +136,7 @@ func RunWorker(ctx context.Context) error {
 
 	// Each number's ceiling is the throughput Meta reports for it (80 when unknown).
 	svc.messaging.SetThrottle(svc.throttle)
+	svc.messaging.SetSendMetrics(messaging.NewSendMetrics(reg))
 	registerMessaging(mux, svc.messaging, svc.contacts)
 	registerSignals(mux, svc.channels, svc.messaging, svc.campaigns, log)
 	registerTemplateFiles(mux, svc.library, log)
@@ -332,11 +334,8 @@ func RunWorker(ctx context.Context) error {
 	// above applies to indexing too.
 	searchRelay := search.NewRelay(sysPool, client, svc.indexer.Engine(), search.RelayOptions{Logger: log.With("component", "search"), Registerer: reg})
 
-	srv := queue.NewServer(rdb, queue.ServerOptions{
-		Concurrency: cfg.Worker.Concurrency, Queues: cfg.Worker.Queues,
-		ShutdownTimeout: cfg.ShutdownTimeout, Logger: log.With("component", "asynq"),
-		OnArchived: opsFailedJobHint(pool, log),
-	})
+	slots.ShutdownTimeout, slots.Logger, slots.OnArchived = cfg.ShutdownTimeout, log.With("component", "asynq"), opsFailedJobHint(pool, log)
+	srv := queue.NewWorkers(rdb, slots)
 
 	ready := health.NewChecker(2*time.Second).
 		Add("postgres", health.Postgres(pool)).
@@ -350,7 +349,8 @@ func RunWorker(ctx context.Context) error {
 		if err := srv.Start(mux); err != nil {
 			return err
 		}
-		log.Info("worker processing", "queues", cfg.Worker.Queues, "concurrency", cfg.Worker.Concurrency)
+		log.Info("worker processing", "queues", cfg.Worker.Queues, "concurrency", cfg.Worker.Concurrency,
+			"interactive_concurrency", cfg.Worker.InteractiveConcurrency)
 		<-gctx.Done()
 		// Shutdown stops pulling new tasks and waits up to ShutdownTimeout
 		// for running handlers; unfinished tasks are returned to the queue.
@@ -368,6 +368,11 @@ func RunWorker(ctx context.Context) error {
 	flushTracing()
 	log.Info("stopped")
 	return nil
+}
+
+// workersOptions are the handler slots of the configuration.
+func workersOptions(c config.WorkerConfig) queue.WorkersOptions {
+	return queue.WorkersOptions{ServerOptions: queue.ServerOptions{Concurrency: c.Concurrency, Queues: c.Queues}, Interactive: c.InteractiveConcurrency}
 }
 
 // registerMessaging wires the WhatsApp task handlers.
