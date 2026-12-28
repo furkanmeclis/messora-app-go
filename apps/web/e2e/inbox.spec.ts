@@ -609,6 +609,22 @@ test('live updates, fast switching and marking read in bulk without reloads', as
         sql(`SELECT count(*) FROM conversations v JOIN contacts c ON c.id = v.contact_id
              WHERE c.phone_e164 LIKE '+90555999004%' AND v.unread_count > 0`);
 
+    // The menu and the tab's title count every conversation Ari may see.
+    const menuFollows = async () => {
+        const n =
+            sql(`SELECT count(*) FROM conversations v JOIN phone_numbers p ON p.id = v.phone_number_id
+                       WHERE v.status = 'open' AND v.unread_count > 0 AND NOT p.notification_only
+                         AND (v.assignee_id IS NULL OR v.assignee_id = (SELECT id FROM users WHERE email = '${AGENT.email}'))`);
+        const badge = page.getByTestId('nav-unread');
+        if (n === '0') {
+            await expect(badge).toHaveCount(0);
+            await expect(page).toHaveTitle(/^(?!\(\d)/);
+        } else {
+            await expect(badge).toContainText(n);
+            await expect(page).toHaveTitle(new RegExp(`^\\(${n}\\) `));
+        }
+    };
+
     await page.goto('/login');
     await page.getByLabel('E-mail').fill(AGENT.email);
     await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
@@ -682,6 +698,7 @@ test('live updates, fast switching and marking read in bulk without reloads', as
     ).toBeVisible();
     await expect(item(1).getByTestId('unread-count')).toHaveCount(0);
     expect(unread()).toBe('2');
+    await menuFollows();
 
     await page.getByTestId('bulk-button').click();
     await page.getByTestId('bulk-read-all').click();
@@ -691,6 +708,7 @@ test('live updates, fast switching and marking read in bulk without reloads', as
     await dialog.getByRole('button', { name: 'Mark 2 as read' }).click();
     await expect(page.getByTestId('unread-count')).toHaveCount(0);
     expect(unread()).toBe('0');
+    await menuFollows();
 
     // Too many requests: the list stays, the panel waits and goes on itself.
     let refusals = 0;

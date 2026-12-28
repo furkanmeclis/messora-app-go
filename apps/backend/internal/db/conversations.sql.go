@@ -1955,24 +1955,22 @@ func (q *Queries) LockOpenConversationsOf(ctx context.Context, arg LockOpenConve
 	return items, nil
 }
 
-const lockUnreadConversations = `-- name: LockUnreadConversations :many
+const lockUnreadConversation = `-- name: LockUnreadConversation :many
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for FROM conversations c
 LEFT JOIN messages m ON m.id = c.last_message_id
-WHERE c.id = ANY ($1::uuid[]) AND c.unread_count > 0
+WHERE c.id = $1 AND c.unread_count > 0
   AND (c.last_message_id IS NULL OR m.created_at <= $2::timestamptz)
-ORDER BY c.id
 FOR UPDATE OF c
 `
 
-type LockUnreadConversationsParams struct {
-	Ids  []uuid.UUID
+type LockUnreadConversationParams struct {
+	ID   uuid.UUID
 	AsOf time.Time
 }
 
-// Of these conversations, the ones still unread without a message newer than
-// as_of, in a fixed order so that two bulk reads do not block each other.
-func (q *Queries) LockUnreadConversations(ctx context.Context, arg LockUnreadConversationsParams) ([]Conversation, error) {
-	rows, err := q.db.Query(ctx, lockUnreadConversations, arg.Ids, arg.AsOf)
+// TryLockUnreadConversations for one conversation, waiting for it.
+func (q *Queries) LockUnreadConversation(ctx context.Context, arg LockUnreadConversationParams) ([]Conversation, error) {
+	rows, err := q.db.Query(ctx, lockUnreadConversation, arg.ID, arg.AsOf)
 	if err != nil {
 		return nil, err
 	}
@@ -2556,4 +2554,78 @@ func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationPa
 		&i.PoolAlertedFor,
 	)
 	return i, err
+}
+
+const tryLockUnreadConversations = `-- name: TryLockUnreadConversations :many
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for FROM conversations c
+LEFT JOIN messages m ON m.id = c.last_message_id
+WHERE c.id = ANY ($1::uuid[]) AND c.unread_count > 0
+  AND (c.last_message_id IS NULL OR m.created_at <= $2::timestamptz)
+FOR UPDATE OF c SKIP LOCKED
+`
+
+type TryLockUnreadConversationsParams struct {
+	Ids  []uuid.UUID
+	AsOf time.Time
+}
+
+// Of these conversations, the ones still unread without a message newer than
+// as_of. One that somebody else holds, for example because a message is just
+// arriving, is left out: waiting for it with others locked is how deadlocks
+// come about.
+func (q *Queries) TryLockUnreadConversations(ctx context.Context, arg TryLockUnreadConversationsParams) ([]Conversation, error) {
+	rows, err := q.db.Query(ctx, tryLockUnreadConversations, arg.Ids, arg.AsOf)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Conversation{}
+	for rows.Next() {
+		var i Conversation
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContactID,
+			&i.PhoneNumberID,
+			&i.Status,
+			&i.AssigneeID,
+			&i.LastMessageID,
+			&i.LastMessageAt,
+			&i.LastInboundAt,
+			&i.UnreadCount,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.OwnerType,
+			&i.AiMode,
+			&i.AiProfileID,
+			&i.AiPausedReason,
+			&i.AiStatus,
+			&i.AiStatusDetail,
+			&i.AiModeSetAt,
+			&i.AiHandledMessageID,
+			&i.AiDisclosedAt,
+			&i.PendingHandoffID,
+			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+			&i.WindowWarnedAt,
+			&i.WaitingSince,
+			&i.TrashedAt,
+			&i.NoReplyAt,
+			&i.NoReplyFrom,
+			&i.WaitAlertedFor,
+			&i.PoolAlertedFor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

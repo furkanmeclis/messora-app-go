@@ -3,8 +3,12 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"math/rand/v2"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,7 +32,7 @@ func (h *harness) readCount(token string, body map[string]any) int {
 	return int(r.data()["count"].(float64))
 }
 
-// unread are the unread conversations as the owner sees them.
+// unreadIDs are the unread conversations as the owner sees them.
 func (h *harness) unreadIDs(owner string) []string {
 	h.t.Helper()
 	out := ids(h.conversations(owner, "?unread=true&limit=100"))
@@ -247,4 +251,88 @@ func TestListConversationsByID(t *testing.T) {
 		t.Fatalf("open %v", got)
 	}
 	h.expect(h.do(call{method: "GET", path: "/api/v1/conversations?ids=x", token: owner}), 422, "")
+}
+
+// Bulk reads while webhooks bring messages of the same customers, several at
+// once and in any order: nobody runs into a deadlock, every read answers and
+// every message is there.
+func TestBulkReadWhileMessagesArrive(t *testing.T) {
+	const people, rounds = 40, 60
+	h := newHarness(t)
+	owner, _ := h.connect()
+	ali, aliID := h.invite(owner, "ali@example.com", "agent")
+	customers := make([]sentMsg, people)
+	for i := range customers {
+		phone := fmt.Sprintf("9055500%05d", i*10)
+		h.inbound(phone, "wamid.first."+phone, "Merhaba", time.Now())
+		customers[i] = sentMsg{phone: "+" + phone}
+	}
+	// Of one member: their notifications are written and read, too.
+	h.ownerExec("UPDATE conversations SET assignee_id = $1", aliID)
+
+	// Tried again in place, so the server's own count is what tells.
+	deadlocks := func() (n int64) {
+		t.Helper()
+		if err := h.owner.QueryRow(h.ctx(), "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()").Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := deadlocks()
+	ctx, cancel := context.WithTimeout(h.ctx(), 2*time.Minute)
+	defer cancel()
+	var arriving, reading sync.WaitGroup
+	for w := range 4 {
+		arriving.Go(func() {
+			for r := range rounds {
+				some := make([]sentMsg, 8)
+				for i, c := range rand.Perm(people)[:len(some)] {
+					some[i] = sentMsg{id: fmt.Sprintf("%d.%d.%d", w, r, i), phone: customers[c].phone}
+				}
+				var event uuid.UUID
+				if err := h.pool.QueryRow(ctx, `INSERT INTO webhook_events (payload_sha256, body) VALUES (sha256(convert_to(gen_random_uuid()::text, 'UTF8')), $1)
+					RETURNING id`, eventsOf("", 0, nil, some)).Scan(&event); err != nil {
+					t.Error(err)
+					return
+				}
+				if err := h.svc.messaging.ProcessWebhook(ctx, event, 0, 100); err != nil {
+					t.Errorf("webhook: %v", err)
+				}
+			}
+		})
+	}
+	stop := make(chan struct{})
+	var read atomic.Int64
+	for range 3 {
+		reading.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				case <-time.After(150 * time.Millisecond): // under the request limit
+				}
+				r := h.readMany(ali, map[string]any{"filter": map[string]any{}})
+				if r.status != 200 {
+					t.Errorf("bulk read: %d %s", r.status, r.raw)
+					return
+				}
+				read.Add(int64(r.data()["count"].(float64)))
+			}
+		})
+	}
+	arriving.Wait()
+	close(stop)
+	reading.Wait()
+	if read.Load() < people {
+		t.Errorf("only %d read", read.Load())
+	}
+	// A connection reports its count at most ten seconds after its last use.
+	time.Sleep(11 * time.Second)
+	if n := deadlocks() - before; n != 0 {
+		t.Errorf("%d deadlocks", n)
+	}
+	h.want(people+4*rounds*8, "SELECT count(*) FROM messages WHERE direction = 'inbound'")
+	h.want(0, "SELECT count(*) FROM conversations WHERE unread_count < 0")
+	h.readCount(ali, map[string]any{"filter": map[string]any{}})
+	h.want(0, "SELECT count(*) FROM conversations WHERE unread_count <> 0")
 }

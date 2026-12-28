@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -60,22 +61,40 @@ func (s *Service) MarkManyRead(ctx context.Context, p *principal.Principal, in B
 	each := len(ids) <= bulkReadEvents
 	var read int64
 	channels := map[string]bool{}
-	var failed error
-	for batch := range slices.Chunk(ids, bulkReadBatch) {
+	run := func(batch []uuid.UUID) (missed []uuid.UUID, err error) {
 		var rows []db.Conversation
 		var seen []string
-		failed = s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-			var err error
-			rows, seen, err = s.readBatch(ctx, tx, q, p, batch, asOf, each)
-			return err
+		err = database.RetryDeadlock(ctx, s.log, "bulk read", func() error {
+			return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+				var err error
+				rows, seen, missed, err = s.readBatch(ctx, tx, q, p, batch, asOf, each)
+				return err
+			})
 		})
-		if failed != nil {
-			break
+		if err != nil {
+			return nil, err
 		}
 		read += int64(len(rows))
 		for _, ch := range seen {
 			channels[ch] = true
 		}
+		return missed, nil
+	}
+	var busy []uuid.UUID
+	var failed error
+	for batch := range slices.Chunk(ids, bulkReadBatch) {
+		var missed []uuid.UUID
+		if missed, failed = run(batch); failed != nil {
+			break
+		}
+		busy = append(busy, missed...)
+	}
+	// Those somebody else held, one at a time.
+	for _, id := range busy {
+		if failed != nil {
+			break
+		}
+		_, failed = run([]uuid.UUID{id})
 	}
 	if read > 0 {
 		failed = errors.Join(failed, s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
@@ -126,15 +145,31 @@ func (s *Service) unreadIDs(ctx context.Context, p *principal.Principal, in Bulk
 
 // readBatch reads some conversations, those still unread and still p's to
 // act on. With each it announces every one; otherwise it returns the
-// channels that must hear about them.
-func (s *Service) readBatch(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.Principal, ids []uuid.UUID, asOf time.Time, each bool) ([]db.Conversation, []string, error) {
-	locked, err := q.LockUnreadConversations(ctx, db.LockUnreadConversationsParams{Ids: ids, AsOf: asOf})
+// channels that must hear about them. It waits for a single conversation;
+// of several it returns as missed the ones it could not lock at once (or
+// that are not unread any more).
+func (s *Service) readBatch(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.Principal, ids []uuid.UUID, asOf time.Time, each bool) (rows []db.Conversation, channels []string, missed []uuid.UUID, err error) {
+	var locked []db.Conversation
+	if len(ids) == 1 {
+		locked, err = q.LockUnreadConversation(ctx, db.LockUnreadConversationParams{ID: ids[0], AsOf: asOf})
+	} else {
+		locked, err = q.TryLockUnreadConversations(ctx, db.TryLockUnreadConversationsParams{Ids: ids, AsOf: asOf})
+		got := make(map[uuid.UUID]bool, len(locked))
+		for _, c := range locked {
+			got[c.ID] = true
+		}
+		for _, id := range ids {
+			if !got[id] {
+				missed = append(missed, id)
+			}
+		}
+	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	v, err := s.ViewerFor(ctx, q, p)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	mine := make([]uuid.UUID, 0, len(locked))
 	for _, c := range locked {
@@ -143,23 +178,21 @@ func (s *Service) readBatch(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pr
 		}
 	}
 	if len(mine) == 0 {
-		return nil, nil, nil
+		return nil, nil, missed, nil
 	}
-	rows, err := q.MarkConversationsRead(ctx, mine)
-	if err != nil {
-		return nil, nil, err
+	if rows, err = q.MarkConversationsRead(ctx, mine); err != nil {
+		return nil, nil, nil, err
 	}
-	var channels []string
 	for _, c := range rows {
 		if each {
 			if err := realtime.PublishConversation(ctx, tx, c); err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			continue
 		}
 		of, err := realtime.AudienceChannels(ctx, tx, c)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		for _, ch := range of {
 			// Who has the thread open also hears its inbox channel.
@@ -170,8 +203,8 @@ func (s *Service) readBatch(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pr
 	}
 	if p.Kind == principal.KindUser {
 		if _, err := notify.ReadConversations(ctx, tx, p.ID, mine); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
-	return rows, channels, nil
+	return rows, channels, missed, nil
 }

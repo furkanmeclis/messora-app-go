@@ -2254,9 +2254,8 @@ type Querier interface {
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
 	LockTrashedContacts(ctx context.Context, ids []uuid.UUID) ([]Contact, error)
-	// Of these conversations, the ones still unread without a message newer than
-	// as_of, in a fixed order so that two bulk reads do not block each other.
-	LockUnreadConversations(ctx context.Context, arg LockUnreadConversationsParams) ([]Conversation, error)
+	// TryLockUnreadConversations for one conversation, waiting for it.
+	LockUnreadConversation(ctx context.Context, arg LockUnreadConversationParams) ([]Conversation, error)
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	// A customer's stored order, for reading it again.
@@ -3285,6 +3284,11 @@ type Querier interface {
 	// Whether the context company ever had a trial of the extension (one per
 	// company and extension, even after it ended).
 	TrialUsed(ctx context.Context, extensionKey string) (bool, error)
+	// Of these conversations, the ones still unread without a message newer than
+	// as_of. One that somebody else holds, for example because a message is just
+	// arriving, is left out: waiting for it with others locked is how deadlocks
+	// come about.
+	TryLockUnreadConversations(ctx context.Context, arg TryLockUnreadConversationsParams) ([]Conversation, error)
 	// Those of ids that do not count towards the plan's contacts yet.
 	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
 	// Campaigns whose counters have changes that are not in their row yet.

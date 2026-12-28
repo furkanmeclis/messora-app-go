@@ -349,14 +349,23 @@ UPDATE conversations SET unread_count = 0, updated_at = now()
 WHERE id = @id
 RETURNING *;
 
--- name: LockUnreadConversations :many
+-- name: TryLockUnreadConversations :many
 -- Of these conversations, the ones still unread without a message newer than
--- as_of, in a fixed order so that two bulk reads do not block each other.
+-- as_of. One that somebody else holds, for example because a message is just
+-- arriving, is left out: waiting for it with others locked is how deadlocks
+-- come about.
 SELECT c.* FROM conversations c
 LEFT JOIN messages m ON m.id = c.last_message_id
 WHERE c.id = ANY (@ids::uuid[]) AND c.unread_count > 0
   AND (c.last_message_id IS NULL OR m.created_at <= @as_of::timestamptz)
-ORDER BY c.id
+FOR UPDATE OF c SKIP LOCKED;
+
+-- name: LockUnreadConversation :many
+-- TryLockUnreadConversations for one conversation, waiting for it.
+SELECT c.* FROM conversations c
+LEFT JOIN messages m ON m.id = c.last_message_id
+WHERE c.id = @id AND c.unread_count > 0
+  AND (c.last_message_id IS NULL OR m.created_at <= @as_of::timestamptz)
 FOR UPDATE OF c;
 
 -- name: MarkConversationsRead :many
