@@ -1197,6 +1197,8 @@ const apiTexts: ApiTexts = {
         'contact.erase': 'Contacto borrado definitivamente',
         'contact.trash_purge': 'Contactos eliminados caducados borrados',
         'conversation.bulk_handover': 'Conversaciones traspasadas en bloque',
+        'conversation.bulk_read':
+            'Conversaciones marcadas como leídas en bloque',
         'contact.export': 'Contactos exportados',
         'contact.import_upload': 'Archivo de contactos subido',
         'contact.opt_in': 'Consentimiento del contacto registrado',

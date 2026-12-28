@@ -266,6 +266,11 @@ type ConversationEvent struct {
 	RoutingState string     `json:"routing_state"`
 }
 
+// ConversationsEvent is a conversation.updated without a conversation_id:
+// many conversations of the channel changed at once (marked read in bulk),
+// so clients read their list again. It names none and carries no count.
+type ConversationsEvent struct{ Envelope }
+
 // NewConversationEvent describes c.
 func NewConversationEvent(c db.Conversation) ConversationEvent {
 	return ConversationEvent{Envelope: NewEnvelope(TypeConversationUpdated), ConversationID: c.ID, ContactID: c.ContactID,

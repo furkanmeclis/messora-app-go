@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
+    memo,
     useEffect,
     useLayoutEffect,
     useRef,
@@ -42,6 +43,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { deliveryError } from '@/i18n/meta-terms';
+import { BusyNotice } from '@/components/busy-notice';
 import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
@@ -50,6 +52,7 @@ import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Empty,
     EmptyDescription,
@@ -128,11 +131,10 @@ import type {
     Schemas,
     Template,
 } from '@/lib/types';
-import type { Assignee, ThreadData } from './page';
-import { useRealtimeEvents } from '@/components/realtime';
+import type { ThreadData } from '@/lib/inbox-live';
+import type { Assignee } from './page';
 import { FileThumb } from '@/components/file-thumb';
 import { useBackCloses } from '@/hooks/use-back-closes';
-import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
 import { useInboxDepartments } from './departments-context';
 import { canTake, RoutingBadge, TakeButton } from './routing-badge';
 import { ListNoReplyButton, waitsForUs } from './no-reply-button';
@@ -140,6 +142,7 @@ import { ConsentBadge } from '../contacts/consent-badges';
 import { ContactTags } from './contact-tags';
 import { ContactAvatar } from './contact-avatar';
 import { openedFromList, threadShown } from './enter-thread';
+import { plainClick, useInbox, useInboxState } from './inbox-live';
 import { ConversationHeader } from './conversation-header';
 import { OrdersPanel } from './orders-panel';
 import { TicketPanel } from './ticket-panel';
@@ -165,8 +168,6 @@ import {
 import { isNotice, unsupportedText } from '@/lib/unsupported';
 import {
     addNoteAction,
-    markReadAction,
-    moreConversationsAction,
     olderMessagesAction,
     reactAction,
     replyAction,
@@ -238,22 +239,251 @@ function WaitingFor({
 
 // ── List ───────────────────────────────────────────────────────────────────
 
-export function ConversationList({
-    initial,
-    initialCursor,
+/** One conversation of the list; drawn again only when it changed. */
+const ConversationRow = memo(function ConversationRow({
+    c,
     query,
-    filtered,
-    search,
-    narrowed,
     selected,
-    waiting,
-    overdue,
+    chosen,
+    step,
+    draft,
     canReply,
     me,
     now,
 }: {
-    initial: Conversation[];
-    initialCursor?: string;
+    c: Conversation;
+    query: string;
+    selected: boolean;
+    /** While choosing conversations: whether this is one of them. */
+    chosen?: boolean;
+    /** J opens the next one, K the previous. */
+    step?: 'next' | 'previous';
+    /** A reply begun and not sent. */
+    draft?: string;
+    canReply: boolean;
+    me: string;
+    now: number;
+}) {
+    const t = useT();
+    const timeLabel = useFormatTimeLabel();
+    const departments = useInboxDepartments();
+    const { select, toggle } = useInbox();
+    const name = contactLabel(t, c.contact);
+    const last = c.last_message;
+    return (
+        <li className="relative">
+            <Link
+                href={inboxHref(query, { c: c.id })}
+                // A row that moves up would load its page
+                // ahead, for every message that arrives.
+                prefetch={false}
+                aria-current={selected ? 'true' : undefined}
+                data-testid="conversation-item"
+                onClick={(e) => {
+                    if (!plainClick(e)) return;
+                    e.preventDefault();
+                    if (chosen !== undefined) return toggle(c.id);
+                    openedFromList(e, c.id, selected);
+                    select(c.id);
+                }}
+                {...(step === 'next' && {
+                    'data-shortcut': 'j',
+                    'data-shortcut-label': t('inbox.list.next'),
+                })}
+                {...(step === 'previous' && {
+                    'data-shortcut': 'k',
+                    'data-shortcut-label': t('inbox.list.previous'),
+                })}
+                className={cn(
+                    'relative flex gap-3 border-b px-3 py-2.5 outline-none hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                    c.unread_count > 0 && 'bg-primary/[0.04]',
+                    (selected || chosen) && 'bg-muted',
+                )}
+            >
+                {c.unread_count > 0 && (
+                    <span
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 w-0.5 bg-primary"
+                    />
+                )}
+                {chosen === undefined ? (
+                    <ContactAvatar
+                        name={name}
+                        id={c.contact.id}
+                        className="mt-0.5"
+                    />
+                ) : (
+                    // The row is the button; this shows it.
+                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center">
+                        <Checkbox
+                            checked={chosen}
+                            tabIndex={-1}
+                            aria-hidden
+                            className="pointer-events-none"
+                        />
+                    </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-center justify-between gap-2">
+                        <span
+                            className={cn(
+                                'truncate text-sm',
+                                c.unread_count > 0 && 'font-semibold',
+                            )}
+                        >
+                            {name}
+                        </span>
+                        <time
+                            dateTime={c.last_message_at}
+                            className={cn(
+                                'shrink-0 text-xs tabular-nums',
+                                c.unread_count > 0
+                                    ? 'font-medium text-primary'
+                                    : 'text-muted-foreground',
+                            )}
+                        >
+                            {timeLabel(c.last_message_at)}
+                        </time>
+                    </span>
+                    <span className="flex items-center justify-between gap-2">
+                        <span
+                            className={cn(
+                                'flex min-w-0 items-center gap-1 text-xs',
+                                c.unread_count > 0
+                                    ? 'font-medium text-foreground'
+                                    : 'text-muted-foreground',
+                            )}
+                        >
+                            {draft !== undefined ? (
+                                <span
+                                    className="shrink-0 font-medium text-destructive"
+                                    data-testid="list-draft"
+                                >
+                                    {t('inbox.list.draft')}
+                                </span>
+                            ) : (
+                                last?.direction === 'outbound' &&
+                                last.status && (
+                                    <span className="shrink-0">
+                                        <Ticks
+                                            status={
+                                                last.status as InboxMessage['status']
+                                            }
+                                            testId={null}
+                                        />
+                                    </span>
+                                )
+                            )}
+                            <span className="truncate">
+                                {draft !== undefined
+                                    ? draft
+                                    : last
+                                      ? (last.direction === 'outbound'
+                                            ? `${senderName(t, senderOf(last, me))}: `
+                                            : '') + previewText(t, last)
+                                      : '—'}
+                            </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1">
+                            <RoutingBadge c={c} />
+                            {c.owner_type === 'ai' && (
+                                <Badge
+                                    className="h-4 gap-0.5 bg-violet-600 px-1.5 text-[10px] text-white"
+                                    data-testid="list-ai"
+                                >
+                                    <Sparkles className="size-2.5" />
+                                    {t('inbox.ai.aiLabel')}
+                                </Badge>
+                            )}
+                            {c.pending_handoff_id && (
+                                <Badge
+                                    variant="outline"
+                                    className="h-4 border-amber-500 px-1.5 text-[10px] text-amber-700 dark:text-amber-300"
+                                    data-testid="list-waiting"
+                                >
+                                    {t('inbox.ai.waiting')}
+                                </Badge>
+                            )}
+                            {c.status === 'closed' && (
+                                <Badge
+                                    variant="outline"
+                                    className="h-4 px-1.5 text-[10px]"
+                                >
+                                    {t('inbox.filters.closed')}
+                                </Badge>
+                            )}
+                            {c.unread_count > 0 && (
+                                <Badge
+                                    className="h-5 min-w-5 rounded-full px-1.5"
+                                    aria-label={t('inbox.list.unread', {
+                                        count: c.unread_count,
+                                    })}
+                                    data-testid="unread-count"
+                                >
+                                    {c.unread_count}
+                                </Badge>
+                            )}
+                        </span>
+                    </span>
+                    {(c.assignee ||
+                        c.waiting_since ||
+                        canTake(departments, c)) && (
+                        <span
+                            className={cn(
+                                'flex h-6 items-center gap-2 text-[11px] text-muted-foreground',
+                                // Room for the button beside.
+                                canReply &&
+                                    waitsForUs(c) &&
+                                    !canTake(departments, c) &&
+                                    'pr-7 pointer-coarse:h-9 pointer-coarse:pr-10',
+                            )}
+                        >
+                            <span className="truncate">
+                                {c.assignee
+                                    ? t('inbox.list.assignedTo', {
+                                          name:
+                                              c.assignee.id === me
+                                                  ? t('inbox.thread.me')
+                                                  : c.assignee.name,
+                                      })
+                                    : t('inbox.filters.unassigned')}
+                            </span>
+                            {c.waiting_since &&
+                                c.owner_type !== 'ai' &&
+                                !canTake(departments, c) && (
+                                    <WaitingFor
+                                        since={c.waiting_since}
+                                        now={now}
+                                        overdue={!!c.overdue}
+                                    />
+                                )}
+                        </span>
+                    )}
+                </span>
+            </Link>
+            <span
+                className="absolute right-3 bottom-2.5"
+                hidden={chosen !== undefined}
+            >
+                <TakeButton c={c} />
+                {canReply && waitsForUs(c) && !canTake(departments, c) && (
+                    <ListNoReplyButton c={c} name={name} />
+                )}
+            </span>
+        </li>
+    );
+});
+
+export function ConversationList({
+    query,
+    filtered,
+    search,
+    narrowed,
+    waiting,
+    overdue,
+    canReply,
+    me,
+}: {
     query: string;
     /** Whether a filter or a search narrows the list. */
     filtered: boolean;
@@ -261,71 +491,52 @@ export function ConversationList({
     search: string;
     /** Filters besides the search are on: they may hide the result. */
     narrowed: boolean;
-    selected?: string;
     /** The list shows who waits for an answer, longest first. */
     waiting: boolean;
     /** The list shows who has waited too long. */
     overdue: boolean;
     canReply: boolean;
     me: string;
-    /** When the page was rendered. */
-    now: number;
 }) {
     const t = useT();
+    const { store, chosen } = useInbox();
+    const {
+        rows: items,
+        more,
+        loadingMore: pending,
+        selected,
+        now,
+        listBusy,
+    } = useInboxState();
     const drafts = useSyncExternalStore(
         onDrafts,
         () => draftedConversations(me),
         () => '',
     ).split(',');
-    const timeLabel = useFormatTimeLabel();
-    const [more, setMore] = useState<Conversation[]>([]);
-    const [cursor, setCursor] = useState<string | undefined>(undefined);
-    const [loaded, setLoaded] = useState(false);
-    const [pending, startTransition] = useTransition();
-    // Departments mode: a row that left the member's scope goes at once,
-    // before the refresh lands (the server decides again then).
-    const departments = useInboxDepartments();
-    const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
-    useRealtimeEvents((_, e) => {
-        if (!departments || e.type !== 'conversation.updated') return;
-        const ev = e as unknown as DropEvent;
-        if (shouldDropRow({ id: ev.conversation_id }, ev, departments.me))
-            setDropped((d) => new Set(d).add(ev.conversation_id));
-    });
-    // Live refreshes replace the first page; extra pages stay below it.
-    const ids = new Set(initial.map((c) => c.id));
-    const items = [...initial, ...more.filter((c) => !ids.has(c.id))].filter(
-        (c) => !dropped.has(c.id),
-    );
-    const next = loaded ? cursor : initialCursor;
 
     const sentinel = useRef<HTMLDivElement>(null);
     const loadMore = () =>
-        startTransition(async () => {
-            if (!next) return;
-            const r = await moreConversationsAction(query, next);
-            if (notify(r)) {
-                setMore((m) => [...m, ...r.data.items]);
-                setCursor(r.data.next);
-                setLoaded(true);
-            }
-        });
+        void store
+            .loadMore()
+            .catch((err: Error) =>
+                toast.error(err.message || t('errors.API_UNREACHABLE')),
+            );
     // The next page loads when the end of the list scrolls into view.
     useEffect(() => {
         const el = sentinel.current;
-        if (!el || !next) return;
+        if (!el || !more || pending) return;
         const io = new IntersectionObserver(
             (entries) => {
-                if (entries.some((e) => e.isIntersecting) && !pending)
-                    loadMore();
+                if (entries.some((e) => e.isIntersecting)) loadMore();
             },
             { rootMargin: '200px' },
         );
         io.observe(el);
         return () => io.disconnect();
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- loadMore reads the latest cursor
-    }, [next, pending]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the store has the latest cursor
+    }, [more, pending]);
 
+    if (listBusy) return <BusyNotice className="flex-1 py-12" />;
     if (items.length === 0) {
         return (
             <Empty className="flex-1 py-12">
@@ -397,217 +608,32 @@ export function ConversationList({
                 {t('inbox.list.shown', { count: items.length })}
             </p>
             <ul data-testid="conversation-list">
-                {items.map((c, i) => {
-                    const name = contactLabel(t, c.contact);
-                    const last = c.last_message;
-                    return (
-                        <li key={c.id} className="relative">
-                            <Link
-                                href={inboxHref(query, { c: c.id })}
-                                aria-current={
-                                    c.id === selected ? 'true' : undefined
-                                }
-                                data-testid="conversation-item"
-                                onClick={(e) =>
-                                    openedFromList(e, c.id, c.id === selected)
-                                }
-                                {...(i === at + 1 && {
-                                    'data-shortcut': 'j',
-                                    'data-shortcut-label': t('inbox.list.next'),
-                                })}
-                                {...(i === at - 1 && {
-                                    'data-shortcut': 'k',
-                                    'data-shortcut-label': t(
-                                        'inbox.list.previous',
-                                    ),
-                                })}
-                                className={cn(
-                                    'relative flex gap-3 border-b px-3 py-2.5 outline-none hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                                    c.unread_count > 0 && 'bg-primary/[0.04]',
-                                    c.id === selected && 'bg-muted',
-                                )}
-                            >
-                                {c.unread_count > 0 && (
-                                    <span
-                                        aria-hidden
-                                        className="absolute inset-y-0 left-0 w-0.5 bg-primary"
-                                    />
-                                )}
-                                <ContactAvatar
-                                    name={name}
-                                    id={c.contact.id}
-                                    className="mt-0.5"
-                                />
-                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                    <span className="flex items-center justify-between gap-2">
-                                        <span
-                                            className={cn(
-                                                'truncate text-sm',
-                                                c.unread_count > 0 &&
-                                                    'font-semibold',
-                                            )}
-                                        >
-                                            {name}
-                                        </span>
-                                        <time
-                                            dateTime={c.last_message_at}
-                                            className={cn(
-                                                'shrink-0 text-xs tabular-nums',
-                                                c.unread_count > 0
-                                                    ? 'font-medium text-primary'
-                                                    : 'text-muted-foreground',
-                                            )}
-                                        >
-                                            {timeLabel(c.last_message_at)}
-                                        </time>
-                                    </span>
-                                    <span className="flex items-center justify-between gap-2">
-                                        <span
-                                            className={cn(
-                                                'flex min-w-0 items-center gap-1 text-xs',
-                                                c.unread_count > 0
-                                                    ? 'font-medium text-foreground'
-                                                    : 'text-muted-foreground',
-                                            )}
-                                        >
-                                            {drafts.includes(c.id) &&
-                                            c.id !== selected ? (
-                                                <span
-                                                    className="shrink-0 font-medium text-destructive"
-                                                    data-testid="list-draft"
-                                                >
-                                                    {t('inbox.list.draft')}
-                                                </span>
-                                            ) : (
-                                                last?.direction ===
-                                                    'outbound' &&
-                                                last.status && (
-                                                    <span className="shrink-0">
-                                                        <Ticks
-                                                            status={
-                                                                last.status as InboxMessage['status']
-                                                            }
-                                                            testId={null}
-                                                        />
-                                                    </span>
-                                                )
-                                            )}
-                                            <span className="truncate">
-                                                {drafts.includes(c.id) &&
-                                                c.id !== selected
-                                                    ? readDraft(me, c.id)
-                                                    : last
-                                                      ? (last.direction ===
-                                                        'outbound'
-                                                            ? `${senderName(t, senderOf(last, me))}: `
-                                                            : '') +
-                                                        previewText(t, last)
-                                                      : '—'}
-                                            </span>
-                                        </span>
-                                        <span className="flex shrink-0 items-center gap-1">
-                                            <RoutingBadge c={c} />
-                                            {c.owner_type === 'ai' && (
-                                                <Badge
-                                                    className="h-4 gap-0.5 bg-violet-600 px-1.5 text-[10px] text-white"
-                                                    data-testid="list-ai"
-                                                >
-                                                    <Sparkles className="size-2.5" />
-                                                    {t('inbox.ai.aiLabel')}
-                                                </Badge>
-                                            )}
-                                            {c.pending_handoff_id && (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="h-4 border-amber-500 px-1.5 text-[10px] text-amber-700 dark:text-amber-300"
-                                                    data-testid="list-waiting"
-                                                >
-                                                    {t('inbox.ai.waiting')}
-                                                </Badge>
-                                            )}
-                                            {c.status === 'closed' && (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="h-4 px-1.5 text-[10px]"
-                                                >
-                                                    {t('inbox.filters.closed')}
-                                                </Badge>
-                                            )}
-                                            {c.unread_count > 0 && (
-                                                <Badge
-                                                    className="h-5 min-w-5 rounded-full px-1.5"
-                                                    aria-label={t(
-                                                        'inbox.list.unread',
-                                                        {
-                                                            count: c.unread_count,
-                                                        },
-                                                    )}
-                                                    data-testid="unread-count"
-                                                >
-                                                    {c.unread_count}
-                                                </Badge>
-                                            )}
-                                        </span>
-                                    </span>
-                                    {(c.assignee ||
-                                        c.waiting_since ||
-                                        canTake(departments, c)) && (
-                                        <span
-                                            className={cn(
-                                                'flex h-6 items-center gap-2 text-[11px] text-muted-foreground',
-                                                // Room for the button beside.
-                                                canReply &&
-                                                    waitsForUs(c) &&
-                                                    !canTake(departments, c) &&
-                                                    'pr-7 pointer-coarse:h-9 pointer-coarse:pr-10',
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {c.assignee
-                                                    ? t(
-                                                          'inbox.list.assignedTo',
-                                                          {
-                                                              name:
-                                                                  c.assignee
-                                                                      .id === me
-                                                                      ? t(
-                                                                            'inbox.thread.me',
-                                                                        )
-                                                                      : c
-                                                                            .assignee
-                                                                            .name,
-                                                          },
-                                                      )
-                                                    : t(
-                                                          'inbox.filters.unassigned',
-                                                      )}
-                                            </span>
-                                            {c.waiting_since &&
-                                                c.owner_type !== 'ai' &&
-                                                !canTake(departments, c) && (
-                                                    <WaitingFor
-                                                        since={c.waiting_since}
-                                                        now={now}
-                                                        overdue={!!c.overdue}
-                                                    />
-                                                )}
-                                        </span>
-                                    )}
-                                </span>
-                            </Link>
-                            <span className="absolute right-3 bottom-2.5">
-                                <TakeButton c={c} />
-                                {canReply &&
-                                    waitsForUs(c) &&
-                                    !canTake(departments, c) && (
-                                        <ListNoReplyButton c={c} name={name} />
-                                    )}
-                            </span>
-                        </li>
-                    );
-                })}
+                {items.map((c, i) => (
+                    <ConversationRow
+                        key={c.id}
+                        c={c}
+                        query={query}
+                        selected={c.id === selected}
+                        chosen={chosen ? chosen.has(c.id) : undefined}
+                        step={
+                            i === at + 1
+                                ? 'next'
+                                : i === at - 1
+                                  ? 'previous'
+                                  : undefined
+                        }
+                        draft={
+                            drafts.includes(c.id) && c.id !== selected
+                                ? readDraft(me, c.id)
+                                : undefined
+                        }
+                        canReply={canReply}
+                        me={me}
+                        now={now}
+                    />
+                ))}
             </ul>
-            {next && (
+            {more && (
                 <div ref={sentinel} className="flex justify-center p-3">
                     {pending ? (
                         <Spinner />
@@ -1460,21 +1486,7 @@ function Bubble({
 // moving between conversations.
 let docked = true;
 
-export function Thread({
-    selected,
-    data,
-    me,
-    meName,
-    users,
-    readAll,
-    canReply,
-    canAssign,
-    canNote,
-    backHref,
-    focus,
-}: {
-    selected?: string;
-    data: ThreadData | null;
+type ThreadProps = {
     me: string;
     meName: string;
     users: Assignee[];
@@ -1484,11 +1496,35 @@ export function Thread({
     canAssign: boolean;
     canNote: boolean;
     backHref: string;
-    /** The message a search result leads to. */
-    focus?: string;
-}) {
+};
+
+export function Thread(props: ThreadProps) {
     const t = useT();
-    if (!selected || !data) {
+    const { store, select } = useInbox();
+    const { selected, thread, status, rows, threadBusy } = useInboxState();
+    // The message a search result leads to.
+    const focus = useSearchParams().get('m') ?? undefined;
+    if (selected && status === 'loading' && threadBusy)
+        return <BusyNotice className="h-full" />;
+    if (selected && status === 'loading') {
+        const row = rows.find((c) => c.id === selected);
+        return (
+            <div
+                className="flex h-full flex-col"
+                data-testid="thread-loading"
+                role="status"
+            >
+                <p className="flex h-14 items-center border-b px-4 font-semibold">
+                    {row && contactLabel(t, row.contact)}
+                </p>
+                <span className="flex flex-1 items-center justify-center bg-[#efeae2] dark:bg-[#0b141a]">
+                    <Spinner />
+                </span>
+            </div>
+        );
+    }
+    if (!selected || !thread) {
+        const failed = status === 'failed';
         return (
             <Empty className="h-full">
                 <EmptyHeader>
@@ -1496,40 +1532,41 @@ export function Thread({
                         <MessageSquare />
                     </EmptyMedia>
                     <EmptyTitle>
-                        {selected
-                            ? t('inbox.thread.notFound')
-                            : t('inbox.thread.select')}
+                        {failed
+                            ? t('errors.API_UNREACHABLE')
+                            : selected
+                              ? t('inbox.thread.notFound')
+                              : t('inbox.thread.select')}
                     </EmptyTitle>
-                    <EmptyDescription>
-                        {selected
-                            ? t('inbox.thread.notFoundHint')
-                            : t('inbox.thread.selectHint')}
-                    </EmptyDescription>
+                    {!failed && (
+                        <EmptyDescription>
+                            {selected
+                                ? t('inbox.thread.notFoundHint')
+                                : t('inbox.thread.selectHint')}
+                        </EmptyDescription>
+                    )}
                 </EmptyHeader>
+                {failed && (
+                    <Button
+                        size="sm"
+                        onClick={() => store.open(selected, true)}
+                    >
+                        {t('common.retry')}
+                    </Button>
+                )}
                 {selected && (
-                    <Button asChild size="sm" variant="outline">
-                        <Link href={backHref} replace>
-                            {t('inbox.thread.back')}
-                        </Link>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => select(undefined, true)}
+                    >
+                        {t('inbox.thread.back')}
                     </Button>
                 )}
             </Empty>
         );
     }
-    return (
-        <OpenThread
-            data={data}
-            me={me}
-            meName={meName}
-            users={users}
-            readAll={readAll}
-            canReply={canReply}
-            canAssign={canAssign}
-            canNote={canNote}
-            backHref={backHref}
-            focus={focus}
-        />
-    );
+    return <OpenThread key={selected} data={thread} focus={focus} {...props} />;
 }
 
 type PanelTab = 'customer' | 'orders' | 'activity' | 'tickets';
@@ -1547,17 +1584,8 @@ function OpenThread({
     canNote,
     backHref,
     focus,
-}: {
+}: ThreadProps & {
     data: ThreadData;
-    me: string;
-    meName: string;
-    users: Assignee[];
-    /** Sees every conversation, not only their own and nobody's. */
-    readAll: boolean;
-    canReply: boolean;
-    canAssign: boolean;
-    canNote: boolean;
-    backHref: string;
     /** The message a search result leads to. */
     focus?: string;
 }) {
@@ -1657,7 +1685,7 @@ function ThreadMain({
     header: React.ReactNode;
 }) {
     const t = useT();
-    const router = useRouter();
+    const { store } = useInbox();
     const formatDate = useFormatDate();
     const c = data.conversation;
     const [older, setOlder] = useState<InboxMessage[]>([]);
@@ -1753,6 +1781,7 @@ function ThreadMain({
             t('inbox.unsent.toast'),
         ).then((r) => {
             const ok = notify(r);
+            store.changed(c.id, ['messages']);
             setOwnPending((p) => {
                 const { [m.id]: mine, ...rest } = p;
                 if (!mine || mine.emoji !== emoji) return p; // a newer choice
@@ -1876,13 +1905,6 @@ function ThreadMain({
     // A closed window cannot carry a quoted reply.
     const activeQuote =
         canReply && quote && canQuote(quote, c.window_open) ? quote : null;
-
-    // Opening a conversation (or a new customer message while it is open)
-    // marks it read for the team; the list's badge follows.
-    useEffect(() => {
-        if (c.unread_count > 0)
-            void markReadAction(c.id).then(() => router.refresh());
-    }, [c.id, c.unread_count, router]);
 
     const toBottom = (smooth = false) => {
         const el = scroller.current;
@@ -2319,6 +2341,7 @@ function ReplyBox({
     onClearQuote: () => void;
 }) {
     const t = useT();
+    const { store } = useInbox();
     const [mode, setMode] = useState(c.window_open ? 'text' : 'template');
     // What was written and not sent stays with the conversation. The server
     // does not know it, so it is read after the first render.
@@ -2455,6 +2478,7 @@ function ReplyBox({
             const r = await deliver(out, (o, key) =>
                 replyAction(c.id, o.reply, key, o.replyTo),
             );
+            store.changed(c.id, ['messages', 'conversation', 'drafts']);
             if (!notify(r)) return;
             clearSent(reply);
             if (replyTo && replyTo === quoted?.wamid) onClearQuote();
@@ -2941,6 +2965,12 @@ function ContactPanel({
     onTab: (tab: PanelTab) => void;
 }) {
     const t = useT();
+    const { store } = useInbox();
+    // Read when somebody looks at it.
+    const wanted = tab === 'activity' && !data.activity;
+    useEffect(() => {
+        if (wanted) store.refresh(['activity', 'runs'], 0);
+    }, [wanted, store]);
     return (
         <Tabs
             value={
@@ -2987,13 +3017,19 @@ function ContactPanel({
                 </TabsContent>
             )}
             <TabsContent value="activity" className="space-y-5">
-                <ActivityTimeline
-                    key={data.conversation.id}
-                    c={data.conversation}
-                    items={data.activity}
-                    cursor={data.activityCursor}
-                />
-                <AutomationRuns runs={data.runs} />
+                {data.activity && data.runs ? (
+                    <>
+                        <ActivityTimeline
+                            key={data.conversation.id}
+                            c={data.conversation}
+                            items={data.activity}
+                            cursor={data.activityCursor}
+                        />
+                        <AutomationRuns runs={data.runs} />
+                    </>
+                ) : (
+                    <Spinner className="mx-auto" />
+                )}
             </TabsContent>
         </Tabs>
     );
@@ -3010,6 +3046,7 @@ function CustomerDetails({
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
+    const { store } = useInbox();
     const { contact, notes, events } = data;
     const [note, setNote] = useState('');
     const noteBox = useRef<HTMLTextAreaElement>(null);
@@ -3023,6 +3060,7 @@ function CustomerDetails({
             const r = await deliver({ body }, (n, key) =>
                 addNoteAction(contact.id, n.body, key),
             );
+            store.refresh(['notes'], 0);
             if (!notify(r)) return;
             setNote((now) => (now.trim() === body ? '' : now));
             noteBox.current?.focus();
@@ -3061,7 +3099,7 @@ function CustomerDetails({
                 )}
                 {contact && (
                     <Button asChild size="sm" variant="outline">
-                        <Link href={`/contacts/${contact.id}`}>
+                        <Link href={`/contacts/${contact.id}`} prefetch={false}>
                             <ExternalLink /> {t('inbox.panel.openContact')}
                         </Link>
                     </Button>

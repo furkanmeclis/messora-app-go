@@ -148,6 +148,7 @@ function OrderCard({ order: o, open }: { order: Order; open: boolean }) {
                         )}
                         <Link
                             href={`/stores/${o.store_id}`}
+                            prefetch={false}
                             className="underline underline-offset-2 hover:text-foreground"
                         >
                             {o.store_name}

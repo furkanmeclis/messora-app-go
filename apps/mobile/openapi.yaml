@@ -26713,6 +26713,20 @@ paths:
           name: routing
           schema:
             type: boolean
+        - description: 'Only these conversations (comma-separated). One that is missing
+            from the answer does not match the other filters or is not visible to
+            the caller: a client that follows the realtime events asks for the conversations
+            they name instead of reading the whole list again.'
+          explode: false
+          in: query
+          name: ids
+          schema:
+            items:
+              format: uuid
+              type: string
+            maxItems: 100
+            type: array
+          style: form
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:

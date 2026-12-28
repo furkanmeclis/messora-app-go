@@ -470,6 +470,11 @@ const ACTIONS: [string, string, string][] = [
         'Conversations handed over in bulk',
         'Konuşmalar toplu devredildi',
     ],
+    [
+        'conversation.bulk_read',
+        'Conversations marked as read in bulk',
+        'Konuşmalar toplu okundu sayıldı',
+    ],
     ['conversation.close', 'Conversation closed', 'Konuşma kapatıldı'],
     [
         'conversation.escalate',
