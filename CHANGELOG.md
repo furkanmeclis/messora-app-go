@@ -20,6 +20,10 @@ All notable changes to this project are documented here. The format follows
 - **Unread conversations in the panel's menu** (docs/INBOX.md): the number next
   to the inbox, a dot when the menu is collapsed, and the number in the browser
   tab's title, live and only for conversations the member may see.
+- **Live notifications in the panel's own design** (docs/NOTIFICATIONS.md
+  "Toasts"): icon and colour by kind, the customer's initials, several gathered
+  in one, and none for the conversation that is open. Success and error
+  messages look the same and no longer cover the page's heading.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

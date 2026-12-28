@@ -30,6 +30,10 @@ const notifications: Messages['notifications'] = {
     allRead: 'Tüm bildirimler okundu sayıldı',
     markRead: 'Okundu say',
     open: 'Aç',
+    live: {
+        messages: '{count} yeni mesaj|{count} yeni mesaj',
+        others: '{count} yeni bildirim|{count} yeni bildirim',
+    },
     seeAll: 'Tüm bildirimleri gör',
     settings: 'Bildirim ayarları',
     empty: 'Yeni bir şey yok.',

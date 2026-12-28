@@ -28,6 +28,10 @@ const notifications = {
     allRead: 'All notifications are marked as read',
     markRead: 'Mark as read',
     open: 'Open',
+    live: {
+        messages: '{count} new message|{count} new messages',
+        others: '{count} new notification|{count} new notifications',
+    },
     seeAll: 'See all notifications',
     settings: 'Notification settings',
     empty: 'You are all caught up.',

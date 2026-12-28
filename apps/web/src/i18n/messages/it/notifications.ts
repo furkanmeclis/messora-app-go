@@ -30,6 +30,10 @@ const notifications: Messages['notifications'] = {
     allRead: 'Tutte le notifiche sono segnate come lette',
     markRead: 'Segna come letta',
     open: 'Apri',
+    live: {
+        messages: '{count} nuovo messaggio|{count} nuovi messaggi',
+        others: '{count} nuova notifica|{count} nuove notifiche',
+    },
     seeAll: 'Vedi tutte le notifiche',
     settings: 'Impostazioni delle notifiche',
     empty: 'È tutto in pari.',

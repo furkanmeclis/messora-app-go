@@ -102,7 +102,7 @@ export function ConversationHeader({
         });
     const mine = c.assignee?.id === me;
     return (
-        <header className="border-b">
+        <header data-toasts-below="" className="border-b">
             <div className="flex items-center gap-3 px-3 pt-3 pb-2 sm:px-4">
                 <Button
                     asChild

@@ -249,6 +249,19 @@ also reads the person's unread notifications about it (`conversation.message`,
 `group_key`), with one `notification.read` per notification. The re-sync returns the person's notifications changed
 since, as `notification.created` (100 at most).
 
+### Toasts
+
+A notification that arrives while the panel is open pops up
+(`components/live-toasts.tsx`, rules in `lib/live-toasts.ts`): icon and colour
+by kind, title, two lines of text, time, the customer's initials for a new
+message, **Open** and close. At most two are on the screen, one for customer
+messages and one for the rest; further ones are counted in it ("5 new
+messages"). None appears for the conversation on the screen, for re-synced
+notifications or for one that only adds to an unread notification, and one
+read elsewhere goes. Results of actions (`components/ui/sonner.tsx`) look the
+same. Toasts start below the top bar and below the elements marked
+`data-toasts-below` (page headings, a conversation's header) in view.
+
 ## API
 
 | Operation | |
