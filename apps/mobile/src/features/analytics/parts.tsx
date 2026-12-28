@@ -13,7 +13,8 @@ import { count, percent, type Results } from '@/features/campaigns/model';
 import { useI18n } from '@/i18n/i18n';
 import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
-function Stat({
+/** One number as a card, with what it is a part of below. */
+export function Stat({
     icon: Icon,
     label,
     value,

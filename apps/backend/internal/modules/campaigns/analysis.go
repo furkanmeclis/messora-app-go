@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -62,9 +63,10 @@ type AccountEvent struct {
 
 // Analysis is the analysis center of one campaign.
 type Analysis struct {
-	Counts  map[string]int64
-	Metrics []Metric
-	Rates   Rates
+	Counts   map[string]int64
+	Progress realtime.CampaignProgress
+	Metrics  []Metric
+	Rates    Rates
 	// Cost: the per-message estimate (system: Meta's pricing category ×
 	// the rate card) and Meta's reconciled daily totals for the number.
 	Currency      string
@@ -103,6 +105,9 @@ func (s *Service) Analysis(ctx context.Context, id uuid.UUID) (Analysis, error) 
 		return Analysis{}, err
 	}
 	out := Analysis{Counts: countsOf(k), Rates: RatesOf(k), CostEstimate: k.Cost, Priced: k.Priced, Unpriced: k.Unpriced}
+	if out.Progress, err = progress(ctx, s.q, c, out.Counts); err != nil {
+		return Analysis{}, err
+	}
 	out.Metrics = []Metric{
 		{"audience", k.Recipients, SourceSystem},
 		{"eligible", k.Recipients - k.OBlocked, SourceSystem},

@@ -4,7 +4,7 @@ seoTitle: "Komut paleti, arama ve klavye kısayolları | Messora"
 description: "Messora komut paletiyle (⌘K / Ctrl+K) kişi, konuşma, mesaj, kampanya ve daha fazlasını arayın; hızlı işlemleri ve klavye kısayollarını kullanın."
 category: "workspace"
 order: 4
-updated: 2026-12-22
+updated: 2026-12-28
 howto:
   name: "Messora komut paletiyle nasıl arama yapılır"
   steps:
@@ -98,7 +98,7 @@ Bir işlemin adını yazarak doğrudan başlatabilirsiniz:
 | ← ya da Backspace | İşlemlerden sonuçlara döner |
 | Esc | Paleti kapatır |
 
-Sağ ok ile açılan işlemler sonuca göre değişir: **Konuşmayı aç**, **Kişiyi aç**, **Kampanyaya ekle**, **Telefon numarasını kopyala**, **Taslağı düzenle**, **Çalışmaları göster**, **Yeni kampanyada kullan**, **Yeni sekmede aç** gibi. Şablon, teklif, webhook ve ekip sonuçları ilgili liste sayfasını açar.
+Sağ ok ile açılan işlemler sonuca göre değişir: **Konuşmayı aç**, **Kişiyi aç**, **Kampanyaya ekle**, **Telefon numarasını kopyala**, **Taslağı düzenle**, **Çalışmaları göster**, **Yeni kampanyada kullan**, **Yeni sekmede aç** gibi. Şablon sonucu şablonu listenin yanında açar; teklif, webhook ve ekip sonuçları ilgili liste sayfasını açar.
 
 ## Sınırlı arama
 

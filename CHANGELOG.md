@@ -14,6 +14,30 @@ All notable changes to this project are documented here. The format follows
   page says what else differs and whether a difference may be chance. The
   comparison and a single campaign's analysis can be exported as PDF, Excel
   and CSV. In the panel, the app, the API, webhooks and MCP.
+- **Template management** (docs/WHATSAPP.md "Keeping templates current"): edit a
+  submitted template within Meta's limits, the company's own template tags, a
+  page and a side panel per template with its timeline, what uses it and its
+  figures, a search through the whole content, and any template as the start of a
+  new one, in the panel and the app. Templates are read from Meta every hour, and
+  the member who submitted one, owners and admins are told when Meta approves,
+  rejects, pauses or disables it, when its quality drops and when its category
+  changes. Webhook apps need two more fields: `template_category_update` and
+  `message_template_components_update`.
+- **Unread conversations in the panel's menu** (docs/INBOX.md): the number next
+  to the inbox, a dot when the menu is collapsed, and the number in the browser
+  tab's title, live and only for conversations the member may see.
+- **Live notifications in the panel's own design** (docs/NOTIFICATIONS.md
+  "Toasts"): icon and colour by kind, the customer's initials, several gathered
+  in one, and none for the conversation that is open. Success and error
+  messages look the same, right under the top bar.
+- **Choosing a template** (docs/LIBRARY.md "The file behind a template"): the
+  panel's campaigns, inbox, tickets and automations share one picker with
+  search, order, category, language and tag filters and a full preview, usable
+  from the keyboard. The template's own image, video or document is chosen
+  already, also on carousel cards. The API returns `files`, `newest_at` and
+  `last_used_at` for templates. The app has the same order, tags, search and
+  file in every template list. Files uploaded as template examples now always
+  go to the library.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and
@@ -288,6 +312,28 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A large campaign no longer delays replies and customers' messages**
+  (docs/ARCHITECTURE.md section 10): replies of agents, the API and automations
+  and incoming messages now have worker slots of their own
+  (`WORKER_INTERACTIVE_CONCURRENCY`), delivery reports wait with the campaign
+  that causes them, and a tenant's campaign no longer uses up the share of its
+  replies. System health counts worker processes and fails when none serves the
+  `critical` or `campaigns` queue; `messora_send_wait_seconds` shows how long
+  messages wait before Meta is called.
+- **A campaign's progress no longer stops at 99% when its sending is over**
+  (docs/CAMPAIGN_ANALYTICS.md "Progress and people tried again later"): people
+  Meta put off until the next day are shown on their own, with the time of the
+  next try and the reason, and the campaign reads "Sent, resends waiting"
+  instead of "Running". In the panel (list, detail, analysis, home), the app and,
+  as the new field `progress`, in the API, MCP and the realtime events.
+- **Large campaigns no longer run into database deadlocks** (docs/CAMPAIGN_ANALYTICS.md
+  "Recipient outcome and counters"): the dispatcher, the sends and Meta's status
+  webhooks waited for each other on the campaign's counters. Changes are now
+  appended (`campaign_counter_deltas`) and added up when read, so nobody waits and
+  the numbers stay exact. Answers and opt-outs from the people of a campaign no
+  longer wait in a circle with the reports about the same people either. Should a
+  deadlock happen all the same, only the database transaction is repeated, at once
+  instead of after the queue's growing wait; no message is sent twice.
 - **Setup**: the message with the addresses you invited stays on the home page instead of
   disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does

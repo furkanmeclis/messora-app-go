@@ -91,6 +91,41 @@ func (q *Queries) CampaignMessageStats(ctx context.Context, campaignID *uuid.UUI
 	return items, nil
 }
 
+const campaignNextResends = `-- name: CampaignNextResends :many
+SELECT t.campaign_id, t.next_at::timestamptz AS next_at FROM (
+    SELECT c.id AS campaign_id, least(
+        (SELECT min(r.next_attempt_at) FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry'),
+        (SELECT min(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS next_at
+    FROM campaigns c WHERE c.id = ANY ($1::uuid[])) t
+WHERE t.next_at IS NOT NULL
+`
+
+type CampaignNextResendsRow struct {
+	CampaignID uuid.UUID
+	NextAt     time.Time
+}
+
+// When the first person Meta put off is tried again, per campaign.
+func (q *Queries) CampaignNextResends(ctx context.Context, ids []uuid.UUID) ([]CampaignNextResendsRow, error) {
+	rows, err := q.db.Query(ctx, campaignNextResends, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignNextResendsRow{}
+	for rows.Next() {
+		var i CampaignNextResendsRow
+		if err := rows.Scan(&i.CampaignID, &i.NextAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const campaignQueue = `-- name: CampaignQueue :many
 SELECT c.id, c.name, c.status, c.phone_number_id, c.priority, c.max_mps, c.send_rate, c.paused_reason, c.resume_at,
     c.total_recipients, c.started_at,
@@ -1563,9 +1598,11 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 }
 
 const lockCampaign = `-- name: LockCampaign :one
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours FROM campaigns WHERE id = $1 FOR UPDATE
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours FROM campaigns WHERE id = $1 FOR NO KEY UPDATE
 `
 
+// NO KEY: whoever writes a row that refers to the campaign (a message) does
+// not wait for it.
 func (q *Queries) LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error) {
 	row := q.db.QueryRow(ctx, lockCampaign, id)
 	var i Campaign

@@ -26,6 +26,7 @@ import {
     CAMPAIGN_STATUSES,
     CampaignProgress,
     CampaignStatusBadge,
+    resendsWaiting,
     formatDuration,
     priorityLabel,
     ratio,
@@ -95,7 +96,7 @@ function resultOf(c: Campaign, key: 'delivered' | 'read' | 'replied') {
 /** Patches a campaign row from a `campaign.updated` event. */
 export function applyEvent<
     T extends Pick<Campaign, 'id' | 'status' | 'counts'> &
-        Partial<Pick<Campaign, 'eta_seconds'>>,
+        Partial<Pick<Campaign, 'eta_seconds' | 'progress'>>,
 >(c: T, e: Record<string, unknown>): T {
     if (e.campaign_id !== c.id) return c;
     const next = { ...c };
@@ -108,6 +109,9 @@ export function applyEvent<
     }
     if (e.counts && typeof e.counts === 'object') {
         next.counts = e.counts as Record<string, number>;
+    }
+    if (e.progress && typeof e.progress === 'object') {
+        next.progress = e.progress as Campaign['progress'];
     }
     return next;
 }
@@ -282,7 +286,12 @@ export function CampaignList({
                     id: 'status',
                     header: t('campaigns.list.status'),
                     sortValue: (c) => statusLabel(t, c.status),
-                    cell: (c) => <CampaignStatusBadge status={c.status} />,
+                    cell: (c) => (
+                        <CampaignStatusBadge
+                            status={c.status}
+                            resendsOnly={resendsWaiting(c)}
+                        />
+                    ),
                 },
                 {
                     id: 'progress',
@@ -290,7 +299,7 @@ export function CampaignList({
                     className: 'w-64',
                     sortValue: (c) => {
                         const s = summarize(c.counts, c.total_recipients);
-                        return s.recipients ? s.done / s.recipients : null;
+                        return s.recipients ? s.percent : null;
                     },
                     cell: (c) =>
                         c.status === 'draft' || c.status === 'scheduled' ? (
@@ -303,21 +312,23 @@ export function CampaignList({
                                     compact
                                     counts={c.counts}
                                     total={c.total_recipients}
+                                    nextRetryAt={c.progress?.next_retry_at}
                                     label={t('campaigns.list.progressOf', {
                                         name: c.name,
                                     })}
                                 />
-                                {c.eta_seconds != null && (
-                                    <p className="text-xs text-muted-foreground tabular-nums">
-                                        {t('campaigns.engine.eta')}:{' '}
-                                        {t('campaigns.engine.etaValue', {
-                                            value: formatDuration(
-                                                t,
-                                                c.eta_seconds,
-                                            ),
-                                        })}
-                                    </p>
-                                )}
+                                {c.eta_seconds != null &&
+                                    !resendsWaiting(c) && (
+                                        <p className="text-xs text-muted-foreground tabular-nums">
+                                            {t('campaigns.engine.eta')}:{' '}
+                                            {t('campaigns.engine.etaValue', {
+                                                value: formatDuration(
+                                                    t,
+                                                    c.eta_seconds,
+                                                ),
+                                            })}
+                                        </p>
+                                    )}
                             </>
                         ),
                 },

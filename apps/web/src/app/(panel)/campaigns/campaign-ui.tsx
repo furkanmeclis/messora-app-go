@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { useNumbers, useT } from '@/i18n/client';
 import { toneOf } from './[id]/analysis-parts';
 import type { Numbers } from '@/i18n/numbers';
@@ -8,6 +9,7 @@ import { CAMPAIGN_STATUS_ICON, FallbackStatusIcon } from '@/lib/status-icons';
 import { cn } from '@/lib/utils';
 import {
     costState,
+    nextRetry,
     rateParts,
     summarize,
     type Counts,
@@ -60,8 +62,28 @@ function StatusIcon({ status }: { status: string }) {
     );
 }
 
-export function CampaignStatusBadge({ status }: { status: string }) {
+export function CampaignStatusBadge({
+    status,
+    resendsOnly = false,
+}: {
+    status: string;
+    /** Sending is over, later tries are left (resendsWaiting). */
+    resendsOnly?: boolean;
+}) {
     const t = useT();
+    if (resendsOnly)
+        return (
+            <Badge
+                variant="secondary"
+                data-testid="campaign-status"
+                data-status={status}
+                data-resends-only
+                className="gap-1"
+            >
+                <StatusIcon status="paused_limit" />
+                {t('campaigns.resends.status')}
+            </Badge>
+        );
     return (
         <Badge
             variant={isStatus(status) ? STATUS_VARIANT[status] : 'outline'}
@@ -75,7 +97,12 @@ export function CampaignStatusBadge({ status }: { status: string }) {
     );
 }
 
-export { ratio, summarize, type Counts } from '@/lib/campaign-counts';
+export {
+    ratio,
+    resendsWaiting,
+    summarize,
+    type Counts,
+} from '@/lib/campaign-counts';
 
 const SEGMENTS = [
     'read',
@@ -92,11 +119,14 @@ export function CampaignProgress({
     total,
     compact,
     label,
+    nextRetryAt,
 }: {
     counts: Counts;
     total: number;
     compact?: boolean;
     label: string;
+    /** When the first person Meta put off is tried again, if known. */
+    nextRetryAt?: string | null;
 }) {
     const t = useT();
     const { number: fmt, percent } = useNumbers();
@@ -112,11 +142,11 @@ export function CampaignProgress({
                 aria-valuetext={t('campaigns.progressValue', {
                     percent: s.percent,
                     done: s.done,
-                    total: s.recipients,
+                    total: s.round,
                 })}
                 className={`flex w-full overflow-hidden rounded-full bg-muted ${compact ? 'h-1.5' : 'h-3'}`}
             >
-                {s.recipients > 0 &&
+                {s.round > 0 &&
                     SEGMENTS.map((key) => {
                         const v = s.bar[key];
                         if (!v) return null;
@@ -125,7 +155,7 @@ export function CampaignProgress({
                                 key={key}
                                 style={{
                                     background: toneOf(key).color,
-                                    width: `${(v / s.recipients) * 100}%`,
+                                    width: `${(v / s.round) * 100}%`,
                                 }}
                                 title={`${t(`campaigns.segments.${key}`)}: ${fmt(v)}`}
                             />
@@ -140,13 +170,18 @@ export function CampaignProgress({
                             : 'campaigns.processed',
                         {
                             done: fmt(s.done),
-                            total: fmt(s.recipients),
+                            total: fmt(s.round),
                             skipped: fmt(s.skipped),
                         },
                     )}
                 </span>
                 <span>{percent(s.percent / 100, 0)}</span>
             </div>
+            <ResendNote
+                count={s.deferred}
+                nextRetryAt={nextRetryAt}
+                compact={compact}
+            />
             {!compact && (
                 <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {SEGMENTS.map((key) => (
@@ -162,6 +197,38 @@ export function CampaignProgress({
                 </ul>
             )}
         </div>
+    );
+}
+
+/** The people Meta put off: how many, when they are tried again and why. */
+function ResendNote({
+    count,
+    nextRetryAt,
+    compact,
+}: {
+    count: number;
+    nextRetryAt?: string | null;
+    compact?: boolean;
+}) {
+    const t = useT();
+    const formatDateTime = useFormatDateTime();
+    if (count === 0) return null;
+    const at = nextRetry(nextRetryAt);
+    return (
+        <p
+            className="text-xs text-muted-foreground"
+            data-testid="campaign-retry"
+            title={compact ? t('campaigns.resends.why') : undefined}
+        >
+            <span className="font-medium text-foreground">
+                {t('campaigns.resends.count', { count })}
+            </span>
+            {at &&
+                ` · ${t('campaigns.resends.next', { at: formatDateTime(at) })}`}
+            {!compact && (
+                <span className="block">{t('campaigns.resends.why')}</span>
+            )}
+        </p>
     );
 }
 

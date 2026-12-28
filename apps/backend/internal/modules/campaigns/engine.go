@@ -243,7 +243,11 @@ func ETA(status string, rate *float64, counts map[string]int64) *int64 {
 	if status != "running" || rate == nil || *rate <= 0 {
 		return nil
 	}
-	v := int64(math.Ceil(float64(remaining(counts)) / *rate))
+	left := remaining(counts)
+	if left == 0 && counts["recipients_retry"]+counts["deferred"] > 0 {
+		return nil // only resends are left; they wait for their time, not for the rate
+	}
+	v := int64(math.Ceil(float64(left) / *rate))
 	return &v
 }
 

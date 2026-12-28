@@ -482,6 +482,14 @@ func TestCompareKeepsResultsWhileTrue(t *testing.T) {
 	if n, _ := read(); n != 4 {
 		t.Errorf("%v read after the earlier transaction was committed last, want 4", n)
 	}
+	// Moving the differences into the counters' row changes no number.
+	_, before := read()
+	if _, err := h.pool.Exec(ctx, "SELECT campaign_counters_fold($1)", id); err != nil {
+		t.Fatal(err)
+	}
+	if n, at := read(); n != 4 || !at.Equal(before) {
+		t.Errorf("after moving the differences: %v read, counted again at %v (before %v)", n, at, before)
+	}
 }
 
 // A comparison that takes too long is stopped and says so.

@@ -112,6 +112,7 @@ const campaignAccountEvents = `-- name: CampaignAccountEvents :many
 SELECT e.id, e.account_id, e.phone_number_id, e.kind, e.payload, e.occurred_at, e.received_at, e.tenant_id FROM whatsapp_account_events e
 WHERE e.account_id = $1 AND e.occurred_at >= $2 AND e.occurred_at <= $3
   AND (e.phone_number_id IS NULL OR e.phone_number_id = $4)
+  AND e.kind <> 'template_category' -- on the template's own timeline
 ORDER BY e.occurred_at, e.id LIMIT 500
 `
 
@@ -338,7 +339,7 @@ func (q *Queries) CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]C
 }
 
 const campaignTemplate = `-- name: CampaignTemplate :one
-SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, t.submitted_by, t.submitted_at, t.status_at, t.change_seen_at, t.status_title, t.status_detail, t.disable_at, t.rejection_detail, t.rejection_recommendation, t.sub_category, t.previous_category, t.announced_category, t.announced_category_at, t.quality_reasons, t.quality_at, t.meta_updated_at, t.last_used_at FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.id = $1
 `
@@ -364,6 +365,23 @@ func (q *Queries) CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (M
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
@@ -495,10 +513,19 @@ func (q *Queries) FinishCampaignExport(ctx context.Context, arg FinishCampaignEx
 	return err
 }
 
+const foldCampaignCounters = `-- name: FoldCampaignCounters :exec
+SELECT campaign_counters_fold($1::uuid)
+`
+
+func (q *Queries) FoldCampaignCounters(ctx context.Context, campaignID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, foldCampaignCounters, campaignID)
+	return err
+}
+
 const forecastHistory = `-- name: ForecastHistory :many
 SELECT c.id, c.finished_at, k.recipients, k.o_blocked, k.sent, k.delivered, k.read, k.replied, k.positive, k.negative, k.opted_out
 FROM campaigns c
-JOIN campaign_counters k ON k.campaign_id = c.id
+JOIN campaign_counter_totals k ON k.campaign_id = c.id
 JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.status = 'completed' AND upper(t.category) = upper($1::text)
@@ -566,7 +593,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = $1
+FROM campaign_counter_totals WHERE campaign_id = $1
 `
 
 type GetCampaignCountersRow struct {
@@ -832,7 +859,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = ANY($1::uuid[])
+FROM campaign_counter_totals WHERE campaign_id = ANY($1::uuid[])
 `
 
 type ListCampaignCountersRow struct {
@@ -1280,6 +1307,31 @@ func (q *Queries) StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unfoldedCampaigns = `-- name: UnfoldedCampaigns :many
+SELECT DISTINCT campaign_id FROM campaign_counter_deltas
+`
+
+// Campaigns whose counters have changes that are not in their row yet.
+func (q *Queries) UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unfoldedCampaigns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var campaign_id uuid.UUID
+		if err := rows.Scan(&campaign_id); err != nil {
+			return nil, err
+		}
+		items = append(items, campaign_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

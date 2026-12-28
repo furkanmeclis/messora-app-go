@@ -105,7 +105,8 @@ const apiKeys: Messages['apiKeys'] = {
         'settings.update': 'Modificare le impostazioni dello spazio di lavoro',
         'support.manage':
             'Rispondere, chiudere e valutare tutte le richieste di assistenza dello spazio di lavoro',
-        'templates.manage': 'Creare, eliminare e sincronizzare modelli',
+        'templates.manage':
+            'Creare, modificare, etichettare, eliminare e sincronizzare modelli',
         'templates.read': 'Visualizzare i modelli di messaggio',
         'users.manage': 'Invitare utenti, cambiare ruoli e disattivare account',
         'webhooks.manage': 'Gestire i webhook in uscita',

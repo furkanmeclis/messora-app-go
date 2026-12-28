@@ -8,7 +8,7 @@ import {
     Send,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useMe } from '@/api/use-api';
@@ -44,16 +44,22 @@ import {
     useTemplate,
     useTemplateDefaults,
     useTemplateDraft,
+    useTemplateUsage,
+    useUpdateTemplate,
     useWhatsAppAccounts,
+    type Template,
+    type TemplateUsage,
 } from './api';
 import {
     ButtonsStep,
+    EditPurposeStep,
     FrameStep,
     MessageStep,
     PurposeStep,
 } from './builder-steps';
 import {
     adviceOf,
+    buildComponents,
     BUILDER_STEPS,
     createRequest,
     draftFromSaved,
@@ -67,6 +73,18 @@ import {
     type BuilderStep,
     type Draft,
 } from './draft';
+import { useTemplateDates } from './dates';
+import {
+    blockedText,
+    editableHere,
+    editDraft,
+    editProblem,
+    editsLeft,
+    isChanged,
+    updateRequest,
+    usersOf,
+    variablesChanged,
+} from './edit';
 import { languageName } from './languages';
 import { TemplatePreviewBubble } from './preview';
 
@@ -84,18 +102,101 @@ const MEDIA_KIND = {
  * it, the buttons, and a last look before Meta reviews it. The message is
  * shown as the customer will see it on every step (beside the form on
  * tablets). Meta's rules stand where they matter. New templates start from
- * the workspace's defaults; a draft can be saved at any time.
+ * the workspace's defaults; a draft can be saved at any time. With `editId`
+ * it changes a submitted template: Meta keeps its name and language, and
+ * reviews it again.
  */
 export function TemplateBuilder({
     draftId,
     fromTemplateId,
+    editId,
     onDone,
 }: {
     /** Open a saved draft. */
     draftId?: string;
     /** Start from an existing template's content. */
     fromTemplateId?: string;
+    /** Change this submitted template. */
+    editId?: string;
     /** After submitting: the new template's id. */
+    onDone: (templateId?: string) => void;
+}) {
+    return editId ? (
+        <TemplateEditor id={editId} onDone={onDone} />
+    ) : (
+        <TemplateCreator
+            draftId={draftId}
+            fromTemplateId={fromTemplateId}
+            onDone={onDone}
+        />
+    );
+}
+
+/** What is being edited, as Meta has it now. */
+type Editing = { template: Template; usage: TemplateUsage };
+
+function TemplateEditor({
+    id,
+    onDone,
+}: {
+    id: string;
+    onDone: (templateId?: string) => void;
+}) {
+    const { t } = useI18n();
+    const template = useTemplate(id, true);
+    const usage = useTemplateUsage(id);
+    // What it was when the form opened: a refresh behind it (the phone
+    // comes back to the front) does not change what was typed.
+    const [opened, setOpened] = useState<Editing>();
+    if (
+        !opened &&
+        template.data &&
+        usage.data &&
+        template.isFetchedAfterMount &&
+        !template.isError
+    )
+        setOpened({ template: template.data, usage: usage.data });
+    if (opened)
+        return (
+            <BuilderForm
+                initial={editDraft(opened.template)}
+                editing={{ ...opened, usage: usage.data ?? opened.usage }}
+                accounts={[]}
+                unsupported={!editableHere(opened.template)}
+                onDone={onDone}
+            />
+        );
+    const failed = template.error ?? usage.error;
+    if (failed)
+        return (
+            <StateView
+                kind="error"
+                body={errorMessage(t, failed)}
+                onRetry={() => {
+                    void template.refetch();
+                    void usage.refetch();
+                }}
+            />
+        );
+    // A server that cannot edit templates yet.
+    if (usage.data === null)
+        return (
+            <StateView
+                kind="empty"
+                icon={CircleAlert}
+                title={t('templates.edit.unavailable')}
+            />
+        );
+    return <StateView kind="loading" />;
+}
+
+function TemplateCreator({
+    draftId,
+    fromTemplateId,
+    onDone,
+}: {
+    draftId?: string;
+    fromTemplateId?: string;
     onDone: (templateId?: string) => void;
 }) {
     const accounts = useWhatsAppAccounts();
@@ -133,12 +234,15 @@ export function TemplateBuilder({
 function BuilderForm({
     initial,
     draftId: initialDraftId,
+    editing,
     accounts,
     unsupported,
     onDone,
 }: {
     initial: Draft;
     draftId?: string;
+    /** A submitted template is changed; a new one is made without it. */
+    editing?: Editing;
     accounts: { id: string; name: string }[];
     unsupported: boolean;
     onDone: (templateId?: string) => void;
@@ -150,7 +254,9 @@ function BuilderForm({
     const me = useMe();
     const { split } = useLayout();
     const { spacing } = useTheme();
+    const { when } = useTemplateDates();
     const create = useCreateTemplate();
+    const update = useUpdateTemplate(editing?.template.id ?? '');
     const saveDraft = useSaveDraft();
     const deleteDraft = useDeleteDraft();
     const sample = useSampleFromLibrary();
@@ -200,10 +306,44 @@ function BuilderForm({
     const wrong = BUILDER_STEPS.filter((x) =>
         Object.keys(problems).some((k) => stepOf(k) === x),
     );
-    const canSubmit = !readOnly && !unsupported && accounts.length > 0;
+    const state = editing?.usage.edit;
+    const blocked = state ? blockedText(t, state, when) : null;
+    const changed = !editing || isChanged(initial, d);
+    const canSubmit =
+        !readOnly &&
+        !unsupported &&
+        !blocked &&
+        changed &&
+        (Boolean(editing) || accounts.length > 0);
+    const sending = create.isPending || update.isPending;
 
+    const saveEdit = () =>
+        update.mutate(updateRequest(d, state!), {
+            onSuccess: ({ template }) => {
+                toast.show(
+                    t(
+                        !template
+                            ? 'templates.edit.approval'
+                            : template.status.toUpperCase() === 'APPROVED'
+                              ? 'templates.edit.savedApproved'
+                              : 'templates.edit.saved',
+                    ),
+                    'success',
+                );
+                onDone(editing!.template.id);
+            },
+        });
     const submit = () => {
         if (wrong[0]) return fix(wrong[0]);
+        if (editing)
+            return Alert.alert(
+                t('templates.edit.confirmTitle'),
+                t('templates.edit.reviewBody'),
+                [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    { text: t('common.save'), onPress: saveEdit },
+                ],
+            );
         create.mutate(
             { body: createRequest(d), idempotencyKey: idem },
             {
@@ -280,10 +420,21 @@ function BuilderForm({
             {unsupported ? (
                 <Notice
                     tone="warning"
-                    title={t('templates.drafts.unsupported')}
+                    title={t(
+                        editing
+                            ? 'templates.edit.onWeb'
+                            : 'templates.drafts.unsupported',
+                    )}
                 />
             ) : null}
-            {accounts.length === 0 ? (
+            {blocked ? (
+                <Notice
+                    testID="builder-blocked"
+                    tone="warning"
+                    title={blocked}
+                />
+            ) : null}
+            {!editing && accounts.length === 0 ? (
                 <Notice
                     tone="warning"
                     title={t('templates.builder.noAccounts')}
@@ -291,7 +442,14 @@ function BuilderForm({
             ) : null}
             {split || step === 'purpose' ? null : preview}
 
-            {step === 'purpose' ? (
+            {step === 'purpose' && state ? (
+                <EditPurposeStep
+                    draft={d}
+                    set={set}
+                    locked={state.category_locked}
+                    left={editsLeft(t, state)}
+                />
+            ) : step === 'purpose' ? (
                 <PurposeStep {...props} accounts={accounts} />
             ) : null}
             {step === 'message' ? <MessageStep {...props} /> : null}
@@ -300,6 +458,11 @@ function BuilderForm({
                     {...props}
                     file={{
                         busy: sample.isPending,
+                        kept: Boolean(
+                            editing &&
+                            d.headerHandle &&
+                            d.headerHandle === initial.headerHandle,
+                        ),
                         onPick: () =>
                             d.account_id
                                 ? setPicking(true)
@@ -313,7 +476,21 @@ function BuilderForm({
             ) : null}
             {step === 'buttons' ? <ButtonsStep {...props} /> : null}
             {last ? (
-                <Review draft={d} wrong={wrong} onFix={fix} onOpen={goTo} />
+                <Review
+                    draft={d}
+                    wrong={wrong}
+                    onFix={fix}
+                    onOpen={goTo}
+                    editing={editing}
+                    changed={changed}
+                />
+            ) : null}
+            {last && update.isError ? (
+                <ErrorNotice
+                    testID="builder-failed"
+                    title={t('templates.edit.failed')}
+                    body={editProblem(t, update.error, when)}
+                />
             ) : null}
             {last && create.isError ? (
                 <ErrorNotice
@@ -328,8 +505,12 @@ function BuilderForm({
                     <SheetButton
                         testID="builder-send"
                         icon={Send}
-                        label={t('templates.builder.submit')}
-                        loading={create.isPending}
+                        label={t(
+                            editing
+                                ? 'templates.edit.submit'
+                                : 'templates.builder.submit',
+                        )}
+                        loading={sending}
                         disabled={!canSubmit}
                         onPress={submit}
                     />
@@ -346,7 +527,7 @@ function BuilderForm({
                     />
                 )}
             </View>
-            {step === 'purpose' ? (
+            {step === 'purpose' && !editing ? (
                 <Notice title={t('templates.builder.scope')} />
             ) : null}
         </ScrollBody>
@@ -356,7 +537,11 @@ function BuilderForm({
         <View testID="template-builder" style={{ flex: 1 }}>
             <Stack.Screen
                 options={{
-                    title: t('templates.builder.title'),
+                    title: t(
+                        editing
+                            ? 'templates.edit.action'
+                            : 'templates.builder.title',
+                    ),
                     headerBackVisible: !leave.blocked,
                     gestureEnabled: !leave.blocked,
                     headerLeft: leave.blocked
@@ -376,7 +561,8 @@ function BuilderForm({
                                 gap: 4,
                             }}
                         >
-                            {unsupported ? null : saveDraft.isPending ? (
+                            {unsupported ||
+                            editing ? null : saveDraft.isPending ? (
                                 <HeaderTextButton
                                     label={t('templates.drafts.save')}
                                     loading
@@ -393,9 +579,13 @@ function BuilderForm({
                             {last ? (
                                 <HeaderTextButton
                                     testID="builder-submit"
-                                    label={t('templates.builder.submitShort')}
+                                    label={t(
+                                        editing
+                                            ? 'common.save'
+                                            : 'templates.builder.submitShort',
+                                    )}
                                     prominent
-                                    loading={create.isPending}
+                                    loading={sending}
                                     disabled={!canSubmit}
                                     onPress={submit}
                                 />
@@ -458,14 +648,23 @@ function Review({
     wrong,
     onFix,
     onOpen,
+    editing,
+    changed,
 }: {
     draft: Draft;
     wrong: BuilderStep[];
     onFix: (step: BuilderStep) => void;
     onOpen: (step: BuilderStep) => void;
+    editing?: Editing;
+    /** Whether an edit changes anything. */
+    changed: boolean;
 }) {
     const { t } = useI18n();
     const { colors } = useTheme();
+    const users = editing ? usersOf(t, editing.usage) : '';
+    const otherVariables =
+        editing &&
+        variablesChanged(editing.template.components, buildComponents(d));
     const advice = adviceOf(d);
     const summary: Record<Exclude<BuilderStep, 'review'>, string> = {
         purpose: [
@@ -531,10 +730,42 @@ function Review({
                     title={t(`templates.builder.advice.${a}`)}
                 />
             ))}
-            <Notice
-                title={t('templates.builder.afterTitle')}
-                body={t('templates.builder.afterBody')}
-            />
+            {editing && !changed ? (
+                <Notice
+                    testID="builder-unchanged"
+                    title={t('templates.edit.unchanged')}
+                />
+            ) : null}
+            {editing && changed && users ? (
+                <Notice
+                    testID="builder-used-by"
+                    tone={otherVariables ? 'warning' : 'info'}
+                    title={t(
+                        otherVariables
+                            ? 'templates.edit.variablesTitle'
+                            : 'templates.usage.title',
+                    )}
+                    body={t(
+                        otherVariables
+                            ? 'templates.edit.variablesBody'
+                            : 'templates.edit.usedBy',
+                        { names: users },
+                    )}
+                />
+            ) : null}
+            {editing ? (
+                <Notice
+                    testID="builder-review-again"
+                    tone="warning"
+                    title={t('templates.edit.reviewTitle')}
+                    body={t('templates.edit.reviewBody')}
+                />
+            ) : (
+                <Notice
+                    title={t('templates.builder.afterTitle')}
+                    body={t('templates.builder.afterBody')}
+                />
+            )}
         </>
     );
 }

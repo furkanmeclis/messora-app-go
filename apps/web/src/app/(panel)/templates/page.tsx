@@ -7,7 +7,8 @@ import { MyRequests } from './my-requests';
 import { TEMPLATE_STATUSES } from '@/lib/templates';
 import { getT } from '@/i18n/server';
 import { PageHeading } from '../panel-header';
-import { templateDepartments } from './departments';
+import { templateDepartments, templateTags } from './page-data';
+import { ManageTemplateTags } from './template-tags';
 import {
     NewTemplateButton,
     SyncTemplatesButton,
@@ -46,12 +47,13 @@ export default async function TemplatesPage({
             .then((r) => r.data)
             .catch(() => [] as Schemas['TemplateDraft'][]),
     ]);
-    const [myRequests, departments] = await Promise.all([
+    const [myRequests, departments, tags] = await Promise.all([
         api<Schemas['ApprovalRequest'][]>('/approvals?mine=true')
             .then((r) => r.data.slice(0, 10))
             .catch(() => [] as Schemas['ApprovalRequest'][]),
         // Departments mode: managers open templates to departments.
         templateDepartments(me),
+        templateTags(),
     ]);
     // Without channels.read the accounts are known from the templates.
     const accountOptions =
@@ -65,6 +67,8 @@ export default async function TemplatesPage({
             ).values(),
         );
     const manage = can(me, 'templates.manage');
+    // Without templates.manage the company may have to approve it.
+    const create = manage || can(me, 'templates.create');
     const filtered = !!(account || status);
     const t = await getT();
 
@@ -81,7 +85,10 @@ export default async function TemplatesPage({
                                 canSaveMedia={can(me, 'library.upload')}
                             />
                         )}
-                        {manage && accounts && accounts.length > 0 && (
+                        {manage && templates.length > 0 && (
+                            <ManageTemplateTags tags={tags} />
+                        )}
+                        {create && accounts && accounts.length > 0 && (
                             <NewTemplateButton />
                         )}
                     </div>
@@ -91,7 +98,7 @@ export default async function TemplatesPage({
                 <MyRequests requests={myRequests} />
                 <TemplateDrafts
                     drafts={drafts}
-                    manage={manage}
+                    manage={create}
                     hasAccounts={!!accounts && accounts.length > 0}
                 />
                 {/* Drafts only: no filters and no "no templates" below them. */}
@@ -106,11 +113,14 @@ export default async function TemplatesPage({
                         )}
                         <TemplateList
                             templates={templates}
-                            manage={manage}
-                            canCopy={
-                                manage && !!accounts && accounts.length > 0
-                            }
-                            canCampaign={can(me, 'campaigns.create')}
+                            rights={{
+                                manage,
+                                create,
+                                canCopy:
+                                    create && !!accounts && accounts.length > 0,
+                                canCampaign: can(me, 'campaigns.create'),
+                            }}
+                            tags={tags}
                             filtered={filtered}
                             hasAccounts={accountOptions.length > 0 || !!account}
                             departments={departments}

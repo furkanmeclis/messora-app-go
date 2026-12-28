@@ -11,13 +11,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -952,18 +952,7 @@ func (s *Service) MergeContacts(ctx context.Context, keep, drop uuid.UUID) error
 // knows the others, so a deadlock stays possible: run again, as the
 // webhooks do.
 func (s *Service) retryDeadlock(ctx context.Context, merge func(pgx.Tx, *db.Queries) error) error {
-	var err error
-	for range 3 {
-		if err = s.txx(ctx, merge); !isDeadlock(err) {
-			break
-		}
-	}
-	return err
-}
-
-func isDeadlock(err error) bool {
-	var pg *pgconn.PgError
-	return errors.As(err, &pg) && pg.Code == "40P01"
+	return database.RetryDeadlock(ctx, s.log, "merge contacts", func() error { return s.txx(ctx, merge) })
 }
 
 // DismissIdentityConflict closes an open review item: the two contacts

@@ -206,7 +206,7 @@ shows the workspace's own values for the Meta App dashboard:
 |---|---|
 | Callback URL | `https://hooks.<TENANT_BASE_DOMAIN>/meta/<webhook key>` — unique to the workspace, unguessable (32 random bytes). Base: `HOOKS_PUBLIC_URL`, default `https://hooks.<TENANT_BASE_DOMAIN>`, or `<PUBLIC_APP_URL>/webhooks` without a base domain. The same key also answers under `/webhooks/meta/<key>`. |
 | Verify token | generated per workspace, rotatable |
-| Fields | `messages`, `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `business_capability_update`, `user_preferences` |
+| Fields | `messages`, `message_template_status_update`, `message_template_quality_update`, `message_template_components_update`, `template_category_update`, `phone_number_quality_update`, `phone_number_name_update`, `account_update`, `business_capability_update`, `user_preferences` |
 
 Subscribe the app to **every** field in the list (Meta App dashboard →
 WhatsApp → Configuration → Webhook fields → *Subscribe*). Fields that are not
@@ -216,8 +216,10 @@ is used for:
 | Field | Used for |
 |---|---|
 | `messages` | inbound messages and delivery statuses, including the `pricing` object (see [Cost and account signals](#cost-and-account-signals)) |
-| `message_template_status_update` | template review results, pausing and disabling |
+| `message_template_status_update` | template review results with Meta's explanation, pausing, disabling and the category |
 | `message_template_quality_update` | template quality score (`GREEN`/`YELLOW`/`RED`/`UNKNOWN`) on the template |
+| `message_template_components_update` | a template was changed in WhatsApp Manager: its account's templates are read again |
+| `template_category_update` | Meta changed a template's category, or announces that it will ([Templates](#keeping-templates-current)) |
 | `phone_number_quality_update` | portfolio messaging limit and throughput upgrades; triggers a re-read of the number's quality rating |
 | `phone_number_name_update` | Meta reviewed a display name: the status is read again and an approved name takes effect (see below) |
 | `business_capability_update` | portfolio messaging limit changes |
@@ -796,7 +798,75 @@ own examples use both (carousel: strings, LTO: numbers).
 
 Creating a media-header template needs an example file for Meta's review:
 the panel uploads it with `POST /api/v1/templates/samples` (Meta's Resumable
-Upload API, which needs the account's App ID).
+Upload API, which needs the account's App ID). The file is also kept in the
+library and chosen already when the template is sent.
+
+## Keeping templates current
+
+Templates are Meta's; `message_templates` mirrors them. Two ways lead in:
+
+- **Webhooks** (`channels/template_changes.go`): status, quality, category and
+  content changes. The status webhook also carries what the API does not say:
+  the rejection's explanation and recommendation (`rejection_info`) and the
+  details of a pause or a coming disable. `REINSTATED` and `UNARCHIVED` are
+  stored as `APPROVED`, as Meta's API reports them.
+- **Sync** (`channels:template_sync`): every hour for each active account
+  (`whatsapp_template_sync`), at the account's own minute within the first 50,
+  so accounts do not all ask at once; also after a quality or content webhook
+  and an edit, when connecting and on **Sync**.
+
+Both store the change under a lock and report the difference to what was
+stored: the `template.status` event, an entry in `whatsapp_account_events`
+(`template_change`, `template_category`: the template's timeline) and the
+`template.*` notifications ([NOTIFICATIONS.md](NOTIFICATIONS.md)). Whoever
+comes second finds no difference, so a change is told once. A webhook older
+than the stored status is dropped; a sync leaves a row alone that a webhook or
+an edit changed after the sync began. Templates seen for the first time are
+never announced, and more than three changes of one kind in one sync become one
+notification.
+
+A sync also queues `library:template_files`, which finds the library file behind
+each media header ([LIBRARY.md](LIBRARY.md#the-file-behind-a-template)), and
+counts when the account's templates were last used: `last_used_at` is stored
+for sends outside campaigns up to `template_use_counted_at`. Lists add the
+campaigns and the messages since then, at most 30 days back.
+
+`newest_at` orders templates by age. Meta does not say when a template was
+made: it is the date it was submitted here, else the earlier of Meta's last
+change and the time Messora first saw it. It is not a creation date and must not
+be shown as one.
+
+A category matters for the price. When Meta announces a change
+(`correct_category`, with a time in the webhook) it is kept in
+`announced_category` until it happens; then `previous_category` says what it was.
+
+**Tags** (`template_tags`, `template_tag_links`) are Messora's own and never go
+to Meta. A tag is on the template's *name* within its account, not on one
+language version: the versions are one template to the people who sort them, and
+a version that a sync removes and brings back keeps its tags.
+
+**Figures** (`GET /templates/{id}/stats`) come from Messora's own messages and
+campaign recipients. Meta's template analytics are not used: once enabled they
+cannot be switched off, and they are not available for accounts in the EU.
+
+### Editing a submitted template
+
+`PATCH /templates/{id}` replaces every component (`channels/template_edit.go`).
+Meta's rules, checked before Meta is asked:
+
+| Rule | Answer |
+|---|---|
+| Only approved, rejected and paused templates | `TEMPLATE_NOT_EDITABLE` |
+| Approved: once in 24 hours, 10 times in 30 days. Meta does not say how many are left, so Messora counts the edits it sent (`template_edits`); edits made in WhatsApp Manager are unknown to it, and Meta's own refusal is shown | `TEMPLATE_EDIT_LIMIT` with the time of the next one |
+| No scheduled, running or paused campaign uses it (Messora's own rule: the template may go back to review) | `TEMPLATE_IN_CAMPAIGN` naming them |
+| Name and language never change; the category only of rejected and paused ones | validation error |
+
+A media example that stays is sent as the address `GET /templates/{id}`
+returned: Messora reads it from Meta's CDN and uploads it again, because Meta
+takes only a fresh handle. The edit is recorded before Meta is asked, so two at
+once cannot pass the limit, and the record is removed when Meta refuses.
+Members who need approval for a new template need it for an edit
+(`template.update`).
 
 ## Template components
 

@@ -1378,6 +1378,11 @@ const apiTexts: ApiTexts = {
         'template_draft.update': 'Vorlagenentwurf geändert',
         'template.create': 'Vorlage erstellt',
         'template.delete': 'Vorlage gelöscht',
+        'template.update': 'Vorlage bearbeitet',
+        'template.tags': 'Tags einer Vorlage geändert',
+        'template_tag.create': 'Vorlagen-Tag erstellt',
+        'template_tag.update': 'Vorlagen-Tag geändert',
+        'template_tag.delete': 'Vorlagen-Tag gelöscht',
         'tenant.ai_credits_grant': 'KI-Credits an ein Unternehmen vergeben',
         'tenant.billing_adjust_account_credit':
             'Kontoguthaben eines Unternehmens geändert',

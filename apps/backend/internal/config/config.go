@@ -359,8 +359,13 @@ type SearchConfig struct {
 
 // WorkerConfig tunes the asynq server.
 type WorkerConfig struct {
-	Concurrency int
-	Queues      map[string]int
+	// Concurrency is the number of handler slots shared by every queue but
+	// critical (WORKER_CONCURRENCY); InteractiveConcurrency those that only
+	// run critical: replies and customers' messages
+	// (WORKER_INTERACTIVE_CONCURRENCY, as many as Concurrency by default).
+	Concurrency            int
+	InteractiveConcurrency int
+	Queues                 map[string]int
 	// CampaignReservedPercent is the share of each number's throughput
 	// campaigns leave for inbox, API and automation messages
 	// (CAMPAIGN_RESERVED_PERCENT, 5–90, default 20).
@@ -513,6 +518,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 		l.errs = append(l.errs, fmt.Errorf("WORKER_QUEUES: %w", err))
 	}
 	cfg.Worker.Queues = queues
+	cfg.Worker.InteractiveConcurrency = l.int("WORKER_INTERACTIVE_CONCURRENCY", cfg.Worker.Concurrency)
 
 	if raw := l.str("APP_ENCRYPTION_KEY", ""); raw != "" {
 		key, err := base64.StdEncoding.DecodeString(raw)
@@ -653,6 +659,9 @@ func (c *Config) Validate(role Role) error {
 		req(len(c.EncryptionKey) == 32, "APP_ENCRYPTION_KEY")
 		if c.Worker.Concurrency < 1 {
 			errs = append(errs, errors.New("WORKER_CONCURRENCY must be >= 1"))
+		}
+		if c.Worker.InteractiveConcurrency < 1 {
+			errs = append(errs, errors.New("WORKER_INTERACTIVE_CONCURRENCY must be >= 1"))
 		}
 		if p := c.Worker.CampaignReservedPercent; p < 5 || p > 90 {
 			errs = append(errs, fmt.Errorf("CAMPAIGN_RESERVED_PERCENT must be between 5 and 90 (got %d)", p))

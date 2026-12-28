@@ -33,17 +33,30 @@ import {
     useDeleteDraft,
     useTemplateDrafts,
     useTemplateList,
+    useTemplateTags,
     useWhatsAppAccounts,
     type Template,
     type TemplateDraft,
 } from './api';
 import { browseTemplates, facet } from './browse';
+import { useLastUsed } from './dates';
 import { STATUSES } from './draft';
 import { CATEGORIES, categoryLabel, statusLabel } from './labels';
 import { languageName } from './languages';
+import { searchWords } from './search';
+import { ManageTagsSheet } from './tag-sheets';
+import {
+    sortTemplates,
+    TEMPLATE_SORTS,
+    useTemplateSort,
+    type TemplateSort,
+} from './sort';
 import { TemplateCard } from './template-card';
 
 const INSET = 16 + 40 + 12;
+
+/** The tag menu's entry that opens the tags themselves. */
+const MANAGE = 'manage';
 
 /** The round mark before a draft. */
 function Mark() {
@@ -175,22 +188,39 @@ export function TemplateList({
     const [category, setCategory] = useState<string | undefined>();
     const [language, setLanguage] = useState<string | undefined>();
     const [account, setAccount] = useState<string | undefined>();
+    const [tagId, setTagId] = useState<string | undefined>();
+    const [sort, setSort] = useTemplateSort();
+    const lastUsed = useLastUsed(sort);
+    const [managing, setManaging] = useState(false);
     const list = useTemplateList(account);
     const manage = can('templates.manage');
+    const tags = useTemplateTags();
+    // A deleted tag filters nothing.
+    const tag = tags.data?.some((x) => x.id === tagId) ? tagId : undefined;
     const drafts = useTemplateDrafts(manage);
     const accounts = useWhatsAppAccounts(can('channels.read'));
     const deleteDraft = useDeleteDraft();
     const q = query.trim();
     const items = useMemo(
         () =>
-            browseTemplates(list.data ?? [], { q, status, category, language }),
-        [list.data, q, status, category, language],
+            sortTemplates(
+                browseTemplates(list.data ?? [], {
+                    q,
+                    status,
+                    category,
+                    language,
+                    tag,
+                }),
+                sort,
+            ),
+        [list.data, q, status, category, language, tag, sort],
     );
+    const words = useMemo(() => searchWords(q), [q]);
     const languages = useMemo(
         () => facet(list.data ?? [], (x) => x.language),
         [list.data],
     );
-    const filtered = Boolean(q || status || category || language);
+    const filtered = Boolean(q || status || category || language || tag);
 
     const confirmDeleteDraft = (d: TemplateDraft) =>
         Alert.alert(t('templates.drafts.delete'), d.name, [
@@ -232,6 +262,17 @@ export function TemplateList({
             </ChipBar>
             <ChipBar label={t('templates.filters')}>
                 <MenuChip
+                    testID="templates-sort"
+                    label={t('templates.sort.label')}
+                    value={sort}
+                    allId="newest"
+                    options={TEMPLATE_SORTS.map((s) => ({
+                        id: s,
+                        title: t(`templates.sort.${s}`),
+                    }))}
+                    onChange={(id) => setSort(id as TemplateSort)}
+                />
+                <MenuChip
                     testID="templates-category"
                     label={t('templates.allCategories')}
                     value={category ?? '-'}
@@ -258,6 +299,34 @@ export function TemplateList({
                         ]}
                         onChange={(id) =>
                             setLanguage(id === '-' ? undefined : id)
+                        }
+                    />
+                ) : null}
+                {tags.data && (tags.data.length || manage) ? (
+                    <MenuChip
+                        testID="templates-tag"
+                        label={t('templates.tags.title')}
+                        value={tag ?? '-'}
+                        options={[
+                            { id: '-', title: t('templates.tags.all') },
+                            ...tags.data.map((x) => ({
+                                id: x.id,
+                                title: x.name,
+                            })),
+                            ...(manage
+                                ? [
+                                      {
+                                          id: MANAGE,
+                                          title: t('templates.tags.manage'),
+                                          icon: 'pencil' as const,
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                        onChange={(id) =>
+                            id === MANAGE
+                                ? setManaging(true)
+                                : setTagId(id === '-' ? undefined : id)
                         }
                     />
                 ) : null}
@@ -303,40 +372,51 @@ export function TemplateList({
     );
 
     return (
-        <NativeList
-            testID="templates-list"
-            query={{
-                ...list,
-                refetch: () => {
-                    void list.refetch();
-                    if (manage) void drafts.refetch();
-                },
-            }}
-            data={items}
-            keyExtractor={(x) => x.id}
-            extraData={selectedId}
-            header={header}
-            separatorInset={null}
-            empty={
-                filtered
-                    ? { icon: SearchX, title: t('templates.emptyFiltered') }
-                    : {
-                          icon: LayoutTemplate,
-                          title: t('templates.emptyTitle'),
-                          body: t('templates.emptyBody'),
-                      }
-            }
-            renderItem={({ item }) => (
-                <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-                    <TemplateCard
-                        testID={`template-row-${item.id}`}
-                        template={item}
-                        selected={item.id === selectedId}
-                        showAccount={(accounts.data?.length ?? 0) > 1}
-                        onPress={onSelect}
-                    />
-                </View>
-            )}
-        />
+        <>
+            <NativeList
+                testID="templates-list"
+                query={{
+                    ...list,
+                    refetch: () => {
+                        void list.refetch();
+                        void tags.refetch();
+                        if (manage) void drafts.refetch();
+                    },
+                }}
+                data={items}
+                keyExtractor={(x) => x.id}
+                extraData={`${selectedId}|${sort}|${words.join(' ')}`}
+                header={header}
+                separatorInset={null}
+                empty={
+                    filtered
+                        ? { icon: SearchX, title: t('templates.emptyFiltered') }
+                        : {
+                              icon: LayoutTemplate,
+                              title: t('templates.emptyTitle'),
+                              body: t('templates.emptyBody'),
+                          }
+                }
+                renderItem={({ item }) => (
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+                        <TemplateCard
+                            testID={`template-row-${item.id}`}
+                            template={item}
+                            selected={item.id === selectedId}
+                            words={words}
+                            note={lastUsed(item)}
+                            showAccount={(accounts.data?.length ?? 0) > 1}
+                            onPress={onSelect}
+                        />
+                    </View>
+                )}
+            />
+            {manage ? (
+                <ManageTagsSheet
+                    visible={managing}
+                    onClose={() => setManaging(false)}
+                />
+            ) : null}
+        </>
     );
 }

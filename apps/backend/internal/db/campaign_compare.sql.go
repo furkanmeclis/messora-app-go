@@ -46,7 +46,7 @@ func (q *Queries) AudienceNames(ctx context.Context, ids []uuid.UUID) ([]Audienc
 
 const cachedCampaignResults = `-- name: CachedCampaignResults :many
 SELECT s.campaign_id, s.stats FROM campaign_result_stats s
-JOIN campaign_counters k ON k.campaign_id = s.campaign_id
+JOIN campaign_counter_totals k ON k.campaign_id = s.campaign_id
 JOIN campaigns c ON c.id = s.campaign_id
 WHERE s.campaign_id = ANY($1::uuid[]) AND s.window_hours = $2 AND s.source_key = md5((to_jsonb(k) - 'updated_at' - 'reconciled_at')::text)
   AND (s.computed_at > now() - interval '1 hour' OR s.computed_at > coalesce(c.finished_at, now()) + interval '31 days')
@@ -517,7 +517,7 @@ WITH c AS (
     SELECT c.id, c.started_at, md5((to_jsonb(k) - 'updated_at' - 'reconciled_at')::text) AS source_key,
         CASE WHEN $1::integer = 0 THEN 'infinity'::timestamptz
              ELSE c.started_at + make_interval(hours => $1::integer) END AS until
-    FROM campaigns c JOIN campaign_counters k ON k.campaign_id = c.id
+    FROM campaigns c JOIN campaign_counter_totals k ON k.campaign_id = c.id
     WHERE c.id = ANY($2::uuid[]) AND c.started_at IS NOT NULL
 ), r AS MATERIALIZED (
     SELECT r.campaign_id, campaign_recipient_outcome(r.state, r.msg_status) AS outcome,

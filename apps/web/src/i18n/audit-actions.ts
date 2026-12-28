@@ -1219,6 +1219,23 @@ const ACTIONS: [string, string, string][] = [
     ['tag.merged', 'Tags merged', 'Etiketler birleştirildi'],
     ['template.create', 'Template created', 'Şablon oluşturuldu'],
     ['template.delete', 'Template deleted', 'Şablon silindi'],
+    ['template.update', 'Template edited', 'Şablon düzenlendi'],
+    [
+        'template.tags',
+        'Tags of a template changed',
+        'Şablonun etiketleri değişti',
+    ],
+    [
+        'template_tag.create',
+        'Template tag created',
+        'Şablon etiketi oluşturuldu',
+    ],
+    [
+        'template_tag.update',
+        'Template tag changed',
+        'Şablon etiketi değiştirildi',
+    ],
+    ['template_tag.delete', 'Template tag deleted', 'Şablon etiketi silindi'],
     [
         'tenant.ai_credits_grant',
         'AI credits given to a company',

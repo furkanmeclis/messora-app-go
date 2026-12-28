@@ -29,7 +29,7 @@ import {
 } from '@/features/templates/params';
 import { TemplatePreviewBubble } from '@/features/templates/preview';
 import { useRecentTemplates } from '@/features/templates/recent';
-import { messageView } from '@/features/templates/slots';
+import { messageView, withOwnFiles } from '@/features/templates/slots';
 import {
     TemplateBrowser,
     TemplateFacts,
@@ -72,6 +72,7 @@ import {
     audienceOf,
     count,
     createBody,
+    offerFills,
     preflightBody,
     wizardProblems,
     wizardSteps,
@@ -85,10 +86,17 @@ import { ReviewStep } from './wizard-review';
 
 type Template = NonNullable<WizardState['template']>;
 
-/** A new template's values: named variables that say what they are. */
-function startValues(t: Template): ParamValues {
-    const v = emptyValues();
+/**
+ * A new template's values: its own files, unless the offer brings the
+ * image, and named variables that say what they are.
+ */
+function startValues(t: Template, offer?: WizardState['offer']): ParamValues {
     const shape = shapeOf(t);
+    const v = withOwnFiles(t, emptyValues());
+    if (offerFills(offer).media && shape.header === 'image') {
+        v.media = undefined;
+        v.mediaName = undefined;
+    }
     if (!shape.named) return v;
     for (const [vars, into] of [
         [shape.headerVars, v.header],
@@ -134,7 +142,9 @@ export function CampaignWizard({
     const [s, setS] = useState<WizardState>({
         name: '',
         classes: [],
-        values: emptyValues(),
+        values: initial?.template
+            ? startValues(initial.template, initial.offer)
+            : emptyValues(),
         ...initial,
     });
     const [later, setLater] = useState(false);
@@ -496,7 +506,10 @@ export function CampaignWizard({
                                         errors.clear();
                                         update({
                                             template,
-                                            values: startValues(template),
+                                            values: startValues(
+                                                template,
+                                                s.offer,
+                                            ),
                                         });
                                     }}
                                 />

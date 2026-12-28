@@ -186,7 +186,7 @@ func TestSync(t *testing.T) {
 			return out, nil
 		},
 		Campaigns: func(_ context.Context, id *uuid.UUID, _ time.Time, limit int) ([]CampaignEvent, error) {
-			return []CampaignEvent{NewCampaignEvent(db.Campaign{ID: uuid.New(), Status: "running"}, nil)}, nil
+			return []CampaignEvent{NewCampaignEvent(db.Campaign{ID: uuid.New(), Status: "running"}, nil, CampaignProgress{})}, nil
 		},
 	}
 	evs, more, err := s.Sync(ctx, agent, w(UnassignedChannel), since)

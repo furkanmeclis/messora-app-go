@@ -36,6 +36,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -57,7 +58,8 @@ const WindowClosingThreshold = 4 * time.Hour
 
 // SendPayload is the payload of a TypeSend task. A campaign message names its
 // campaign, which routes the task to the campaigns queue (queue.RouteTask);
-// inbox, API and automation sends stay in the critical queue.
+// inbox, API and automation sends stay in the critical queue, which has
+// handler slots of its own.
 func SendPayload(messageID uuid.UUID, campaignID *uuid.UUID) map[string]string {
 	p := map[string]string{"message_id": messageID.String()}
 	if campaignID != nil && *campaignID != uuid.Nil {
@@ -201,6 +203,7 @@ type Service struct {
 	hooks            CampaignHooks
 	partner          PartnerHooks
 	throttle         *Throttle
+	sendMetrics      *SendMetrics
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
 	inboundHook      InboundHook
@@ -807,6 +810,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		countsTowardLimit = !WindowOpen(last, time.Now())
 	}
 
+	s.sendMetrics.first(m)
 	started = time.Now()
 	res, err := s.ch.Client().SendMessage(ctx, sender.PhoneNumber.PhoneNumberID, sender.Token, wm, int(m.Attempts)-1)
 	if s.throttle != nil {
@@ -918,7 +922,7 @@ func (s *Service) claim(ctx context.Context, id uuid.UUID) (m db.Message, err er
 		return m, err
 	}
 	repeated := false
-	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err = s.retryTx(ctx, "claim message", func(tx pgx.Tx, q *db.Queries) error {
 		// The contact may be merged away while we wait for its lock: lock
 		// the one the message belongs to then.
 		for {
@@ -967,9 +971,12 @@ const maxEcosystemAttempts = 3
 func due(m db.Message) bool { return m.NextAttemptAt == nil || !m.NextAttemptAt.After(time.Now()) }
 
 // settle records the outcome of a send attempt and, in the same
-// transaction, announces the message's resulting state to the inbox.
+// transaction, announces the message's resulting state to the inbox. Only
+// this transaction is repeated after a deadlock, never the request: left to
+// the queue's retry, the message would be found in "sending" and marked
+// unknown, although its outcome is known.
 func (s *Service) settle(ctx context.Context, id uuid.UUID, mark func(q *db.Queries) error) error {
-	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	return s.retryTx(ctx, "settle message", func(tx pgx.Tx, q *db.Queries) error {
 		if err := mark(q); err != nil {
 			return err
 		}
@@ -1018,6 +1025,11 @@ func (s *Service) tx(ctx context.Context, fn func(pgx.Tx, *db.Queries) error) er
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// retryTx is tx, repeated when PostgreSQL ends it to resolve a deadlock.
+func (s *Service) retryTx(ctx context.Context, what string, fn func(pgx.Tx, *db.Queries) error) error {
+	return database.RetryDeadlock(ctx, s.log, what, func() error { return s.tx(ctx, fn) })
 }
 
 func ptr[T any](v T) *T { return &v }

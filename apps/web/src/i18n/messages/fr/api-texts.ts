@@ -1391,6 +1391,11 @@ const apiTexts: ApiTexts = {
         'template_draft.update': 'Brouillon de modèle modifié',
         'template.create': 'Modèle créé',
         'template.delete': 'Modèle supprimé',
+        'template.update': 'Modèle modifié',
+        'template.tags': 'Étiquettes d’un modèle changées',
+        'template_tag.create': 'Étiquette de modèle créée',
+        'template_tag.update': 'Étiquette de modèle modifiée',
+        'template_tag.delete': 'Étiquette de modèle supprimée',
         'tenant.ai_credits_grant': 'Crédits IA accordés à une entreprise',
         'tenant.billing_adjust_account_credit':
             'Solde créditeur d’une entreprise modifié',

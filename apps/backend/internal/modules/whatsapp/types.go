@@ -258,6 +258,48 @@ type TemplateInfo struct {
 	QualityScore    json.RawMessage `json:"quality_score,omitempty"`
 	RejectedReason  string          `json:"rejected_reason"`
 	Components      json.RawMessage `json:"components"`
+	// CorrectCategory is the category Meta will move the template to
+	// (empty: it stays); PreviousCategory the one it had before Meta moved
+	// it.
+	CorrectCategory  string `json:"correct_category"`
+	PreviousCategory string `json:"previous_category"`
+	SubCategory      string `json:"sub_category"`
+	LastUpdatedTime  string `json:"last_updated_time"`
+}
+
+// TemplateQuality is a template's quality_score.
+type TemplateQuality struct {
+	Score   string   `json:"score"`
+	Reasons []string `json:"reasons"`
+	Date    int64    `json:"date"` // unix seconds
+}
+
+// Quality reads QualityScore; a score Meta did not send is empty.
+func (t TemplateInfo) Quality() TemplateQuality {
+	var q TemplateQuality
+	if len(t.QualityScore) == 0 {
+		return q
+	}
+	if json.Unmarshal(t.QualityScore, &q) != nil {
+		// A field in a form we do not know must not cost the score.
+		var score struct {
+			Score string `json:"score"`
+		}
+		_ = json.Unmarshal(t.QualityScore, &score)
+		return TemplateQuality{Score: score.Score}
+	}
+	return q
+}
+
+// UpdatedAt reads LastUpdatedTime (nil when Meta did not send it).
+func (t TemplateInfo) UpdatedAt() *time.Time {
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05-0700"} {
+		if at, err := time.Parse(layout, t.LastUpdatedTime); err == nil {
+			at = at.UTC()
+			return &at
+		}
+	}
+	return nil
 }
 
 // MediaInfo as returned by GET /{media-id}.

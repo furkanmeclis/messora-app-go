@@ -52,6 +52,15 @@ const errors: Messages['errors'] = {
         'Ce contact s’est désinscrit des messages. Il doit vous écrire en premier.',
     CONTACT_NOT_REACHABLE:
         'Cette personne masque son numéro de téléphone et n’est pas encore joignable depuis ce numéro WhatsApp. Attendez qu’elle écrive à ce numéro, ou envoyez depuis le numéro auquel elle a écrit.',
+    TEMPLATE_NOT_EDITABLE:
+        'Seuls les modèles approuvés, refusés ou en pause peuvent être modifiés.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Une campagne planifiée, en cours ou en pause utilise ce modèle.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta autorise une modification d’un modèle approuvé par 24 heures et 10 en 30 jours. Réessayez plus tard.',
+    TEMPLATE_TAG_EXISTS: 'Une étiquette porte déjà ce nom.',
+    TOO_MANY_TAGS:
+        'Il y a trop d’étiquettes. Supprimez-en une devenue inutile.',
     TEMPLATE_NEEDS_PHONE:
         'Les modèles de code à usage unique ne peuvent être envoyés qu’à un numéro de téléphone, et cette personne masque le sien. Utilisez un autre type de modèle.',
     INVALID_TRANSITION: 'Cela a changé entre-temps. Actualisez et réessayez.',

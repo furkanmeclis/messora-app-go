@@ -37,7 +37,7 @@ func TestCatalogIsComplete(t *testing.T) {
 			t.Errorf("%s: kind must be <area>.<event>", d.Kind)
 		}
 	}
-	if len(seen) != 39 {
+	if len(seen) != 45 {
 		t.Fatalf("%d kinds", len(seen))
 	}
 }
@@ -63,7 +63,7 @@ func TestNotificationsAnAIHelperReads(t *testing.T) {
 		{[]string{"contacts", "campaigns", "automations", "messaging"}, []string{"campaigns", "contacts", "automations", "channels"}},
 		{[]string{"", "billing", "security"}, []string{}},
 		{[]string{"insights", "support"}, []string{"support"}},
-		{[]string{"templates"}, []string{"approvals"}},
+		{[]string{"templates"}, []string{"approvals", "templates"}},
 	} {
 		p := member
 		p.MCP = &principal.MCP{Scopes: c.packs}
@@ -73,7 +73,7 @@ func TestNotificationsAnAIHelperReads(t *testing.T) {
 	}
 	p := member
 	p.Assistant = &principal.Assistant{}
-	if got := readableCategories(&p); !slices.Equal(got, []string{"inbox", "campaigns", "contacts", "automations", "channels", "support", "approvals"}) {
+	if got := readableCategories(&p); !slices.Equal(got, []string{"inbox", "campaigns", "contacts", "automations", "channels", "support", "approvals", "templates"}) {
 		t.Errorf("the assistant reads %v", got)
 	}
 	// A category nobody placed yet is read by neither.

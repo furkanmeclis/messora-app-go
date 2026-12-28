@@ -18,7 +18,7 @@ ORDER BY c.started_at DESC, c.id DESC LIMIT @lim;
 -- counters renews the time without changing a number. A tapped button after a first reply does not touch the counters,
 -- so while replies can still come the results are at most an hour old.
 SELECT s.campaign_id, s.stats FROM campaign_result_stats s
-JOIN campaign_counters k ON k.campaign_id = s.campaign_id
+JOIN campaign_counter_totals k ON k.campaign_id = s.campaign_id
 JOIN campaigns c ON c.id = s.campaign_id
 WHERE s.campaign_id = ANY(@campaign_ids::uuid[]) AND s.window_hours = @window_hours AND s.source_key = md5((to_jsonb(k) - 'updated_at' - 'reconciled_at')::text)
   AND (s.computed_at > now() - interval '1 hour' OR s.computed_at > coalesce(c.finished_at, now()) + interval '31 days');
@@ -33,7 +33,7 @@ WITH c AS (
     SELECT c.id, c.started_at, md5((to_jsonb(k) - 'updated_at' - 'reconciled_at')::text) AS source_key,
         CASE WHEN @window_hours::integer = 0 THEN 'infinity'::timestamptz
              ELSE c.started_at + make_interval(hours => @window_hours::integer) END AS until
-    FROM campaigns c JOIN campaign_counters k ON k.campaign_id = c.id
+    FROM campaigns c JOIN campaign_counter_totals k ON k.campaign_id = c.id
     WHERE c.id = ANY(@campaign_ids::uuid[]) AND c.started_at IS NOT NULL
 ), r AS MATERIALIZED (
     SELECT r.campaign_id, campaign_recipient_outcome(r.state, r.msg_status) AS outcome,

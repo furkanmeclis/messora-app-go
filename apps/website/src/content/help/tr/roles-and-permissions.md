@@ -4,7 +4,7 @@ seoTitle: "Ekip, roller ve yetkiler | Messora"
 description: "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
 category: "workspace"
 order: 2
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "Messora çalışma alanına ekip üyesi davet etme"
   steps:
@@ -70,8 +70,8 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Gelen kutusu | Gördüğü konuşmaları atama, kapatma ve yeniden açma (`conversations.assign`) | Evet | Evet | Evet |
 | Gelen kutusu | Bütün konuşmaları görme, bir ekip arkadaşının açık konuşmalarını devretme (`conversations.read_all`) | Evet | Evet | – |
 | Şablonlar | Görüntüleme (`templates.read`) | Evet | Evet | Evet |
-| Şablonlar | Şablon hazırlayıp onaya sunma (`templates.create`) | Evet | Evet | – |
-| Şablonlar | Oluşturma, silme ve Meta ile eşitleme (`templates.manage`) | Evet | – | – |
+| Şablonlar | Şablon hazırlayıp ya da düzenleyip onaya sunma (`templates.create`) | Evet | Evet | – |
+| Şablonlar | Oluşturma, düzenleme, etiketleme, silme ve Meta ile eşitleme (`templates.manage`) | Evet | – | – |
 | Otomasyonlar | Görüntüleme ve yönetme (`automations.read`, `automations.manage`) | Evet | Evet | – |
 | Kanallar | WhatsApp hesaplarını ve numaraları görme (`channels.read`) | Evet | Evet | – |
 | Kanallar | WhatsApp bağlama ve kimlik bilgilerini değiştirme (`channels.manage`) | Evet | – | – |

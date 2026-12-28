@@ -10,6 +10,7 @@ const nav: Messages['nav'] = {
     stores: 'Tiendas',
     tickets: 'Tickets',
     inbox: 'Bandeja de entrada',
+    unread: '{count} conversaciones sin leer',
     contacts: 'Contactos',
     campaigns: 'Campañas',
     templates: 'Plantillas',
