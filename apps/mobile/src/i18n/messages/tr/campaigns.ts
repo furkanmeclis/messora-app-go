@@ -23,6 +23,12 @@ const campaigns: Messages['campaigns'] = {
         cancelled: 'İptal edildi',
         failed: 'Başarısız',
     },
+    resends: {
+        status: 'Gönderim bitti, yeniden denenecekler var',
+        count: '{count} kişi daha sonra yeniden denenecek',
+        next: 'sonraki deneme {at}',
+        why: 'Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar. Bu kişilere kendiliğinden yeniden gönderilir.',
+    },
     rowProgress: '{total} alıcının {done} tanesi işlendi',
     recipients: '{count} alıcı|{count} alıcı',
     scheduledFor: '{when} başlar',

@@ -253,6 +253,44 @@ func (q *Queries) ConversationsToAnnounce(ctx context.Context, arg Conversations
 	return items, nil
 }
 
+const countUnreadConversations = `-- name: CountUnreadConversations :one
+SELECT count(*) FROM (
+    SELECT 1 FROM conversations c
+    WHERE c.status = 'open' AND c.unread_count > 0
+      AND ($1::bool OR c.assignee_id = $2::uuid
+           OR (NOT $3::bool AND c.assignee_id IS NULL)
+           OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+               OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+    LIMIT $5
+) unread
+`
+
+type CountUnreadConversationsParams struct {
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Lim           int32
+}
+
+// Open conversations with unread messages the viewer may read, the same
+// rows as ListConversations with status open and only_unread. It stops at
+// lim: the badge says 99+ from there.
+func (q *Queries) CountUnreadConversations(ctx context.Context, arg CountUnreadConversationsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnreadConversations,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Lim,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const databaseNow = `-- name: DatabaseNow :one
 SELECT clock_timestamp()::timestamptz AS at
 `

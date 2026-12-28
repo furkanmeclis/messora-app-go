@@ -30,6 +30,10 @@ const notifications: Messages['notifications'] = {
     allRead: 'Todas las notificaciones están marcadas como leídas',
     markRead: 'Marcar como leída',
     open: 'Abrir',
+    live: {
+        messages: '{count} mensaje nuevo|{count} mensajes nuevos',
+        others: '{count} notificación nueva|{count} notificaciones nuevas',
+    },
     seeAll: 'Ver todas las notificaciones',
     settings: 'Configuración de notificaciones',
     empty: 'Está al día.',
@@ -53,6 +57,7 @@ const notifications: Messages['notifications'] = {
         support: 'Soporte',
         security: 'Seguridad',
         approvals: 'Aprobaciones',
+        templates: 'Plantillas',
         ai: 'IA',
         departments: 'Departamentos',
     },
@@ -89,6 +94,13 @@ const notifications: Messages['notifications'] = {
         'security.new_login': 'Hay un nuevo inicio de sesión en mi cuenta',
         'approval.requested': 'Alguien pide mi aprobación',
         'approval.decided': 'Se decide mi solicitud de aprobación',
+        'template.approved': 'Se aprobó una plantilla',
+        'template.rejected': 'Se rechazó una plantilla',
+        'template.paused': 'Meta pausó una plantilla',
+        'template.disabled': 'Meta desactivó una plantilla',
+        'template.quality_dropped': 'Bajó la calidad de una plantilla',
+        'template.category_changed':
+            'Meta cambia la categoría de una plantilla',
         'ai.access_lost': 'La empresa pierde el acceso a la IA',
         'classifier.unavailable':
             'Su propio sistema de enrutamiento deja de responder',

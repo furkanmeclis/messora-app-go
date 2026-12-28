@@ -58,7 +58,7 @@
 | Medya upload / download | 3 | Implemented (gelen medya indirilir; `POST /api/v1/media` ve inbox'taki ek butonu dosyayı Meta'ya akış halinde yükler, tür/boyut sınırları uygulanır) |
 | Webhook verify + imza doğrulama + önce kaydet | 3 | Implemented |
 | Durum takibi (monoton) + durum geçmişi | 3 | Implemented (zaman damgaları; ayrıntılı event log Phase 5) |
-| Template oluşturma / silme / senkronizasyon | 3 | Implemented (+ durum webhook'u) |
+| Template oluşturma / düzenleme / silme / senkronizasyon | 3 | Implemented (+ webhook'lar, saatlik senkronizasyon, etiketler, geçmiş) |
 | Meta mock sunucusu + dry-run koruması | 3 | Implemented |
 | `biz_opaque_callback_data` ile uzlaştırma | 3–5 | Implemented; gerçek Meta ile doğrulanmalı (gönderim tarafı dokümante değil) |
 | Embedded Signup (Messora'nın Meta uygulamasıyla bağlanma) | 17 | Implemented (platform anahtarıyla açılır, [TECH_PROVIDER.md](TECH_PROVIDER.md)) |

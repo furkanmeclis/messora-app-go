@@ -24,6 +24,7 @@ const analytics: Messages['analytics'] = {
         eligible: 'Berechtigt',
         blocked: 'Durch Einwilligung gesperrt',
         pending: 'Ausstehend',
+        retry_waiting: 'Späterer Versuch',
         sent: 'Gesendet',
         delivered: 'Zugestellt',
         read: 'Gelesen',

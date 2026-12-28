@@ -1,65 +1,33 @@
 import type { Schemas } from '@/api/client';
-import { parseComponents, templateKey } from '@/features/inbox/templates';
-import { fold } from '@/i18n/text';
+import { templateKey } from '@/features/inbox/templates';
 
-import { languageName } from './languages';
-import { shapeOf } from './params';
+import { matchTemplate, searchWords } from './search';
+
+export { exampleText } from './examples';
 
 type Template = Schemas['Template'];
-
-/**
- * Example values of a template's variables as Meta approved them, for
- * previews: "Hi Ayşe" reads better than "Hi {{1}}".
- */
-export function exampleText(t: Template): {
-    header: Record<string, string>;
-    body: Record<string, string>;
-} {
-    const header: Record<string, string> = {};
-    const body: Record<string, string> = {};
-    for (const [k, v] of Object.entries(shapeOf(t).examples)) {
-        if (k.startsWith('header:')) header[k.slice(7)] = v;
-        else if (k.startsWith('body:')) body[k.slice(5)] = v;
-    }
-    return { header, body };
-}
 
 export type TemplateFilter = {
     q: string;
     status?: string;
     category?: string;
     language?: string;
+    /** A tag's id. */
+    tag?: string;
 };
 
-/** Search in the name, the language and the texts; then the filters. */
+/** Search in everything a template says; then the filters. */
 export function browseTemplates(
     list: readonly Template[],
     f: TemplateFilter,
 ): Template[] {
-    const words = fold(f.q)
-        .split(/[\s_]+/)
-        .filter(Boolean);
+    const words = searchWords(f.q);
     return list.filter((t) => {
         if (f.status && t.status.toUpperCase() !== f.status) return false;
         if (f.category && t.category.toUpperCase() !== f.category) return false;
         if (f.language && t.language !== f.language) return false;
-        if (!words.length) return true;
-        const p = parseComponents(t.components);
-        const hay = fold(
-            [
-                t.name,
-                t.language,
-                languageName(t.language),
-                p.header,
-                p.body,
-                p.footer,
-                ...p.buttons.map((b) => b.text),
-                ...p.cards.map((c) => c.body),
-            ]
-                .filter(Boolean)
-                .join(' '),
-        );
-        return words.every((w) => hay.includes(w));
+        if (f.tag && !t.tags?.some((x) => x.id === f.tag)) return false;
+        return matchTemplate(t, words) !== null;
     });
 }
 

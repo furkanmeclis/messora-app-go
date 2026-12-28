@@ -5,13 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Maximize2, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import { useBeside, useDock } from '@/hooks/use-dock';
+import { SidePanel, useOnlySidePanel } from '@/components/side-panel';
+import { useBeside } from '@/hooks/use-dock';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useT } from '@/i18n/client';
 import { AssistantChat } from './assistant-chat';
@@ -47,12 +42,11 @@ export function AssistantSheet({
     // The field takes the focus when the person opens the panel, not when a
     // page loads with it open.
     const [asked, setAsked] = useState(false);
-    const [el, setEl] = useState<HTMLElement | null>(null);
-    useDock('assistant', el, true);
 
     // The full page has the assistant already.
     const open = !locked && !onPage && (beside ? pinned : covering);
     const setOpen = beside ? setPinned : setCovering;
+    useOnlySidePanel('assistant', open, () => setOpen(false), !asked);
 
     useEffect(() => {
         const show = ({ prompt: p, toggle }: OpenDetail) => {
@@ -123,35 +117,17 @@ export function AssistantSheet({
         />
     );
 
-    if (beside) {
-        if (!open) return null;
-        return (
-            <aside
-                ref={setEl}
-                aria-label={t('assistant.title')}
-                data-testid="assistant-sheet"
-                className="fixed inset-y-2 right-2 z-40 flex w-[26rem] flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-sm xl:w-[28rem]"
-            >
-                {chat}
-            </aside>
-        );
-    }
     return (
-        <Sheet open={open} onOpenChange={setCovering}>
-            <SheetContent
-                side="right"
-                showCloseButton={false}
-                className="w-full gap-0 bg-card p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[30rem]"
-                data-testid="assistant-sheet"
-            >
-                <SheetTitle className="sr-only">
-                    {t('assistant.title')}
-                </SheetTitle>
-                <SheetDescription className="sr-only">
-                    {t('assistant.subtitle')}
-                </SheetDescription>
-                {chat}
-            </SheetContent>
-        </Sheet>
+        <SidePanel
+            dock="assistant"
+            beside={beside}
+            open={open}
+            onClose={() => setOpen(false)}
+            title={t('assistant.title')}
+            description={t('assistant.subtitle')}
+            testId="assistant-sheet"
+        >
+            {chat}
+        </SidePanel>
     );
 }

@@ -29,7 +29,7 @@ func (h *harness) readCount(token string, body map[string]any) int {
 }
 
 // unread are the unread conversations as the owner sees them.
-func (h *harness) unread(owner string) []string {
+func (h *harness) unreadIDs(owner string) []string {
 	h.t.Helper()
 	out := ids(h.conversations(owner, "?unread=true&limit=100"))
 	slices.Sort(out)
@@ -68,7 +68,7 @@ func TestBulkReadChosen(t *testing.T) {
 	if n := h.readCount(ali, choice); n != 2 {
 		t.Fatalf("dry run: %d", n)
 	}
-	if got := h.unread(owner); !slices.Equal(got, all) {
+	if got := h.unreadIDs(owner); !slices.Equal(got, all) {
 		t.Fatalf("after the dry run %v", got)
 	}
 	h.exec("DELETE FROM outbox_events")
@@ -76,7 +76,7 @@ func TestBulkReadChosen(t *testing.T) {
 	if n := h.readCount(ali, choice); n != 2 {
 		t.Fatalf("read %d", n)
 	}
-	if got := h.unread(owner); !slices.Equal(got, sorted(foreign, other)) {
+	if got := h.unreadIDs(owner); !slices.Equal(got, sorted(foreign, other)) {
 		t.Fatalf("unread %v", got)
 	}
 	for _, id := range []string{pool, mine} {
@@ -157,7 +157,7 @@ func TestBulkReadMatchingFilter(t *testing.T) {
 	if n := h.readCount(ali, map[string]any{"filter": map[string]any{"status": "open"}, "as_of": r.data()["as_of"]}); n != 3 {
 		t.Fatalf("read %d, want 3", n)
 	}
-	if got := h.unread(owner); !slices.Equal(got, sorted(c(2), c(3))) {
+	if got := h.unreadIDs(owner); !slices.Equal(got, sorted(c(2), c(3))) {
 		t.Fatalf("unread %v", got)
 	}
 }
@@ -201,7 +201,7 @@ func TestBulkReadDepartments(t *testing.T) {
 	if n := h.readCount(seller, map[string]any{"filter": map[string]any{}}); n != 1 {
 		t.Fatalf("all: %d", n)
 	}
-	if got := h.unread(owner); !slices.Equal(got, sorted(foreign, granted)) {
+	if got := h.unreadIDs(owner); !slices.Equal(got, sorted(foreign, granted)) {
 		t.Fatalf("unread %v", got)
 	}
 }
@@ -220,7 +220,7 @@ func TestBulkReadAnnouncesManyOnce(t *testing.T) {
 	if n := h.readCount(owner, map[string]any{"filter": map[string]any{}}); n != 251 {
 		t.Fatalf("read %d", n)
 	}
-	if got := h.unread(owner); len(got) != 0 {
+	if got := h.unreadIDs(owner); len(got) != 0 {
 		t.Fatalf("unread %v", got)
 	}
 	h.want(1, `SELECT count(*) FROM outbox_events WHERE topic = 'rt:inbox:all'`)

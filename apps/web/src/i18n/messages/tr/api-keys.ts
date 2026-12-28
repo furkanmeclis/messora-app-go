@@ -104,7 +104,8 @@ const apiKeys: Messages['apiKeys'] = {
         'settings.update': 'Çalışma alanı ayarlarını değiştirme',
         'support.manage':
             'Çalışma alanının tüm destek taleplerini yanıtlama, kapatma ve değerlendirme',
-        'templates.manage': 'Şablon oluşturma, silme ve eşitleme',
+        'templates.manage':
+            'Şablon oluşturma, düzenleme, etiketleme, silme ve eşitleme',
         'templates.read': 'Mesaj şablonlarını görme',
         'users.manage':
             'Kullanıcı davet etme, rol değiştirme ve hesapları devre dışı bırakma',

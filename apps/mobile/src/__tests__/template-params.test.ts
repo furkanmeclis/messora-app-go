@@ -168,6 +168,15 @@ describe('choosing a template', () => {
         expect(facet(list, (x) => x.language)).toEqual(['tr', 'de']);
     });
 
+    it('filters by tag', () => {
+        const season = { id: 'g1', name: 'Season', color: 'amber' };
+        const tagged = [{ ...list[0]!, tags: [season] }, ...list.slice(1)];
+        const of = (tag: string) =>
+            browseTemplates(tagged, { q: '', tag }).map((x) => x.id);
+        expect(of('g1')).toEqual(['t1']);
+        expect(of('g2')).toEqual([]);
+    });
+
     it('puts the recently used ones in order and drops deleted ones', () => {
         const recent = mergeRecent(
             ['order_ready|tr', 'gone|tr'],

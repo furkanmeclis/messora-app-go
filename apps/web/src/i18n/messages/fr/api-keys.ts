@@ -107,7 +107,8 @@ const apiKeys: Messages['apiKeys'] = {
         'settings.update': 'Modifier les paramètres de l’espace de travail',
         'support.manage':
             'Répondre à toutes les demandes d’assistance de l’espace de travail, les clôturer et les évaluer',
-        'templates.manage': 'Créer, supprimer et synchroniser des modèles',
+        'templates.manage':
+            'Créer, modifier, étiqueter, supprimer et synchroniser des modèles',
         'templates.read': 'Voir les modèles de message',
         'users.manage':
             'Inviter des utilisateurs, modifier les rôles et désactiver des comptes',

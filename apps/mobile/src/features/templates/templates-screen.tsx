@@ -46,6 +46,8 @@ export function TemplatesScreen({ initialId }: { initialId?: string }) {
             pathname: '/templates/new',
             params: { from: id },
         } as never);
+    const edit = (id: string) =>
+        router.push({ pathname: '/templates/edit', params: { id } } as never);
     const list = (
         <TemplateList
             query={query}
@@ -107,6 +109,7 @@ export function TemplatesScreen({ initialId }: { initialId?: string }) {
                                     id={selected}
                                     onDeleted={() => setSelected(undefined)}
                                     onCopy={canCreate ? copy : undefined}
+                                    onEdit={edit}
                                 />
                             ) : (
                                 <NoTemplateSelected />

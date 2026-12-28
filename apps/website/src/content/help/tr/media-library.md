@@ -4,7 +4,7 @@ seoTitle: "Medya kütüphanesi ve WhatsApp dosya sınırları | Messora"
 description: "Messora medya kütüphanesine görsel, video, ses ve belgeleri bir kez yükleyin; kampanya, şablon, gelen kutusu, otomasyon ve tekliflerde yeniden kullanın."
 category: "messaging"
 order: 5
-updated: 2026-12-23
+updated: 2026-12-28
 howto:
   name: "Messora medya kütüphanesine dosya nasıl yüklenir ve kullanılır"
   steps:
@@ -63,7 +63,7 @@ Dosyanın menüsünde **Yeniden adlandır**, **Etiketleri düzenle**, **Klasöre
 
 - **Görünürlük:** **Yalnız ben** dosyayı yalnızca siz görürsünüz; **Ekip** dosyasını çalışma alanındaki herkes kullanabilir. Paylaşılmış bir dosyayı yeniden özel yapabilen tek kişi onu yükleyendir.
 - **Bağlantı:** kopyalanan indirme bağlantısı bir saat geçerlidir ve yalnızca çalışma alanınızın adresinde açılır.
-- **Silme:** dosyayı bitmemiş bir kampanya, etkin bir otomasyon ya da süresi geçmemiş bir teklif kullanıyorsa Messora bunları listeler. **Yine de sil** derseniz bu gönderimler dosyayı gönderemez. Şablon örnekleri silmeyi engellemez, çünkü Meta örneğin kopyasını tutar.
+- **Silme:** dosyayı bitmemiş bir kampanya, etkin bir otomasyon ya da süresi geçmemiş bir teklif kullanıyorsa Messora bunları listeler. **Yine de sil** derseniz bu gönderimler dosyayı gönderemez. Şablon örnekleri silmeyi engellemez, çünkü Meta örneğin kopyasını tutar. Silinen dosya, şablonu gönderirken artık seçili gelmez.
 
 Herkes kütüphaneyi görebilir, dosya yükleyebilir ve kendi dosyalarını düzenleyip silebilir. Ekip dosyalarını düzenleme ve silme ile kütüphane ayarı **Sahip**, **Yönetici** ve **Müdür** rollerine açıktır. Bkz. [Roller ve izinler](/help/roles-and-permissions).
 
@@ -72,7 +72,7 @@ Herkes kütüphaneyi görebilir, dosya yükleyebilir ve kendi dosyalarını düz
 Panelin dosya seçtiğiniz yerlerinde (kampanya, şablon, gelen kutusu, otomasyon, teklif) ortak bir medya seçici açılır. İki sekmesi vardır:
 
 - **Yükle**: bilgisayarınızdan yeni bir dosya. Altında iki seçenek bulunur:
-  - **Kütüphaneye kaydet**: dosya bir kez saklanır, sonraki kampanya ve mesajlarda yeniden kullanılır. Görsel ve videoda varsayılan olarak açık, belge ve seste kapalıdır.
+  - **Kütüphaneye kaydet**: dosya bir kez saklanır, sonraki kampanya ve mesajlarda yeniden kullanılır. Görsel ve videoda varsayılan olarak açık, belge ve seste kapalıdır. Şablon oluşturucuda dosya her zaman kaydedilir.
   - **Ekiple paylaş**: kaydedilen dosyayı çalışma alanındaki herkes seçebilir. Başlangıç değeri kütüphane ayarından gelir.
 - **Kütüphane**: kütüphanede arayın ya da bir klasör seçin, ardından dosyayı seçin ve **Bu dosyayı kullan**'a tıklayın.
 
@@ -84,6 +84,7 @@ Panelin dosya seçtiğiniz yerlerinde (kampanya, şablon, gelen kutusu, otomasyo
 |---|---|
 | **Kampanyalar** | Görsel, video ya da belge başlıklı şablonların başlık medyası ve kart görselleri. Bkz. [Kampanyalar](/help/campaigns) |
 | **Şablon oluşturucu** | Medya başlıklı bir şablonun Meta'ya gönderilen örnek dosyası. Bkz. [Mesaj şablonları](/help/message-templates) |
+| **Şablon gönderme** | Şablonun kendi dosyası seçili gelir. Meta'dan gelen şablonlarda Messora örneği, şablonun adıyla bir ekip dosyası olarak kütüphaneye kopyalayabilir |
 | **Gelen kutusu** | Bir yanıta eklenen görsel, video, belge ya da ses; şablon yanıtlarının başlık medyası. Bkz. [Ekip gelen kutusu](/help/team-inbox) |
 | **Otomasyonlar** | **Şablon gönder** adımındaki başlık medyası. Bkz. [Otomasyonlar](/help/automations) |
 | **Teklifler** | Teklifin görseli. Bkz. [Teklifler](/help/offers) |

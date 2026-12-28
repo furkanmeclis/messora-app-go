@@ -450,6 +450,15 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE: 'PayTR no ha respondido. Inténtelo de nuevo más tarde.',
     PLAN_EXISTS: 'Ya existe un plan con esta clave.',
     TEMPLATE_EXISTS: 'Ya existe una plantilla con este nombre.',
+    TEMPLATE_NOT_EDITABLE:
+        'Solo se pueden editar plantillas aprobadas, rechazadas y pausadas.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Una campaña programada, en curso o en pausa usa esta plantilla.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta permite editar una plantilla aprobada una vez en 24 horas y 10 veces en 30 días.',
+    TEMPLATE_TAG_EXISTS: 'Otra etiqueta de plantilla tiene este nombre.',
+    TOO_MANY_TAGS:
+        'Elimine antes algunas etiquetas de plantillas (como máximo 200).',
     PRICE_CHECK_CHANGED:
         'Este precio cambió desde que abrió la página. Revíselo de nuevo.',
     PRICE_HELD: 'Este precio es inusual y necesita su propia confirmación.',

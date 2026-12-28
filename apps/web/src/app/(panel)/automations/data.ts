@@ -34,6 +34,10 @@ export type EditorOptions = {
         category: string;
         parameter_format: string;
         components: Record<string, unknown>[];
+        tags?: Template['tags'];
+        files?: Template['files'];
+        newest_at?: string;
+        last_used_at?: string;
     }[];
     /** Custom attribute keys for {{attr:key}} mapping. */
     attributeKeys: string[];
@@ -140,6 +144,10 @@ export async function loadEditorOptions(me: Me): Promise<EditorOptions> {
                         category: t.category,
                         parameter_format: t.parameter_format,
                         components: t.components,
+                        tags: t.tags,
+                        files: t.files,
+                        newest_at: t.newest_at,
+                        last_used_at: t.last_used_at,
                     })),
                 [] as EditorOptions['templates'],
             ),

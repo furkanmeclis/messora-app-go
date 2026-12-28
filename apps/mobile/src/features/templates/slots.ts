@@ -165,6 +165,28 @@ export function withFile(
     return { ...v, cards };
 }
 
+/**
+ * With the library files that stand behind the template itself (its header,
+ * its cards): chosen already, like in the panel, and free to change. A
+ * server that does not know them, or a file deleted since, leaves the
+ * choice to the person.
+ */
+export function withOwnFiles(t: Template, v: ParamValues): ParamValues {
+    if (!t.files?.length) return v;
+    const shape = shapeOf(t);
+    return t.files.reduce((out, f) => {
+        const kind =
+            f.card === undefined ? shape.header : shape.cards[f.card]?.header;
+        return kind === f.kind
+            ? withFile(
+                  out,
+                  { kind: f.kind, card: f.card },
+                  { id: f.asset_id, name: f.name },
+              )
+            : out;
+    }, v);
+}
+
 /** The sentence's parts; `variable` is another variable or this one. */
 export type SentencePart = { text: string } | { variable: string };
 

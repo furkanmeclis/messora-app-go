@@ -421,7 +421,6 @@ const inbox = {
     },
     picker: {
         title: 'Templates',
-        search: 'Search by name, text or language',
         all: 'All',
         language: 'Language',
         category: {
@@ -443,11 +442,9 @@ const inbox = {
             coordinates: 'Use decimal degrees, such as 41.0082 and 28.9784',
             past: 'Choose a time in the future',
         },
-        cards: '{count} card|{count} cards',
 
         noMatch: 'No template matches.',
         values: '{count} value|{count} values',
-        buttons: '{count} button|{count} buttons',
         step: 'Value {at} of {count}',
         next: 'Next value',
         fromContact: 'From this customer',

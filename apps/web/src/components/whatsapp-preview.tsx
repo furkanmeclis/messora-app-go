@@ -29,27 +29,45 @@ import {
 } from '@/lib/templates';
 import { parseWhatsApp, safeHref, type WaNode } from '@/lib/wa-format';
 import { cn } from '@/lib/utils';
+import { findRanges, splitRanges } from '@/lib/template-search';
+import { Highlight, MARK } from '@/components/highlight';
 import { safeMediaSrc } from '@/lib/media-url';
 
 const VARIABLE = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 
-type Leaf = (text: string, key: string) => ReactNode[];
+/** at: where the run starts in the text a person reads. */
+type Leaf = (text: string, key: string, at: number) => ReactNode[];
+
+/** The text a person reads: what renderNodes gives to its leaves. */
+function plainText(nodes: WaNode[]): string {
+    return nodes
+        .map((n) => ('children' in n ? plainText(n.children) : n.text))
+        .join('');
+}
 
 /** Renders WhatsApp's formatting; plain text runs go through leaf. */
-function renderNodes(nodes: WaNode[], key: string, leaf: Leaf): ReactNode[] {
+function renderNodes(
+    nodes: WaNode[],
+    key: string,
+    leaf: Leaf,
+    from = 0,
+): ReactNode[] {
     return nodes.map((n, i) => {
+        const at = from + plainText(nodes.slice(0, i)).length;
         const k = `${key}-${i}`;
         switch (n.kind) {
             case 'text':
-                return <Fragment key={k}>{leaf(n.text, k)}</Fragment>;
+                return <Fragment key={k}>{leaf(n.text, k, at)}</Fragment>;
             case 'bold':
                 return (
-                    <strong key={k}>{renderNodes(n.children, k, leaf)}</strong>
+                    <strong key={k}>
+                        {renderNodes(n.children, k, leaf, at)}
+                    </strong>
                 );
             case 'italic':
-                return <em key={k}>{renderNodes(n.children, k, leaf)}</em>;
+                return <em key={k}>{renderNodes(n.children, k, leaf, at)}</em>;
             case 'strike':
-                return <s key={k}>{renderNodes(n.children, k, leaf)}</s>;
+                return <s key={k}>{renderNodes(n.children, k, leaf, at)}</s>;
             case 'mono':
             case 'code':
                 return (
@@ -61,7 +79,7 @@ function renderNodes(nodes: WaNode[], key: string, leaf: Leaf): ReactNode[] {
                                 'rounded bg-black/5 px-1 dark:bg-white/10',
                         )}
                     >
-                        {leaf(n.text, k)}
+                        {leaf(n.text, k, at)}
                     </code>
                 );
             case 'link': {
@@ -74,15 +92,17 @@ function renderNodes(nodes: WaNode[], key: string, leaf: Leaf): ReactNode[] {
                         rel="noopener noreferrer"
                         className="break-all text-[#027eb5] underline underline-offset-2 dark:text-[#53bdeb]"
                     >
-                        {n.text}
+                        {leaf(n.text, k, at)}
                     </a>
                 ) : (
-                    <Fragment key={k}>{n.text}</Fragment>
+                    <Fragment key={k}>{leaf(n.text, k, at)}</Fragment>
                 );
             }
         }
     });
 }
+
+const NO_WORDS: string[] = [];
 
 type Labels = (field: string) => string;
 
@@ -97,6 +117,7 @@ function Filled({
     fallback,
     label,
     prefix,
+    words = NO_WORDS,
 }: {
     text: string;
     values?: Record<string, string>;
@@ -104,13 +125,31 @@ function Filled({
     fallback?: Record<string, string>;
     label: Labels;
     prefix: string;
+    words?: string[];
 }) {
-    const leaf: Leaf = (run, key) => {
+    const parsed = parseWhatsApp(text);
+    const shown = plainText(parsed);
+    const ranges = findRanges(shown, words);
+    const leaf: Leaf = (run, key, at) => {
+        const plain = (from: number, to: number) =>
+            ranges.length === 0
+                ? run.slice(from, to)
+                : splitRanges(shown, ranges, at + from, at + to).map((p, i) =>
+                      p.hit ? (
+                          <mark key={`${key}m${from}-${i}`} className={MARK}>
+                              {p.text}
+                          </mark>
+                      ) : (
+                          p.text
+                      ),
+                  );
+        const hit = (from: number, to: number) =>
+            ranges.some((r) => r.start < at + to && r.end > at + from);
         const nodes: ReactNode[] = [];
         let last = 0;
         let n = 0;
         for (const m of run.matchAll(VARIABLE)) {
-            if (m.index! > last) nodes.push(run.slice(last, m.index));
+            if (m.index! > last) nodes.push(plain(last, m.index!));
             const name = m[1]!;
             const value = values?.[name];
             const k = `${key}v${n++}`;
@@ -118,7 +157,10 @@ function Filled({
                 nodes.push(
                     <span
                         key={k}
-                        className="rounded bg-black/10 px-1 font-mono text-[0.8em] dark:bg-white/15"
+                        className={cn(
+                            'rounded bg-black/10 px-1 font-mono text-[0.8em] dark:bg-white/15',
+                            hit(m.index!, m.index! + m[0].length) && MARK,
+                        )}
                         data-unfilled
                     >
                         {`{{${name}}}`}
@@ -155,10 +197,10 @@ function Filled({
             }
             last = m.index! + m[0].length;
         }
-        if (last < run.length) nodes.push(run.slice(last));
+        if (last < run.length) nodes.push(plain(last, run.length));
         return nodes;
     };
-    return <>{renderNodes(parseWhatsApp(text), prefix, leaf)}</>;
+    return <>{renderNodes(parsed, prefix, leaf)}</>;
 }
 
 /** What the shared renderer draws: a parsed template and its values. */
@@ -180,6 +222,8 @@ export type TemplateContent = {
     otp?: string;
     location?: { name?: string; address?: string };
     cardMedia?: (string | undefined)[];
+    /** Folded words of a search to highlight (searchWords). */
+    words?: string[];
 };
 
 /**
@@ -211,6 +255,7 @@ export function TemplateMessage({
         mediaName,
         category,
         cardMedia,
+        words,
     } = content;
     // Only URLs that load media reach src and href (no javascript: links).
     const mediaSrc = safeMediaSrc(content.mediaSrc);
@@ -300,6 +345,7 @@ export function TemplateMessage({
                 {p.lto && (
                     <OfferRow
                         text={p.lto.text}
+                        words={words}
                         hasExpiration={p.lto.hasExpiration}
                         ends={ends}
                         code={code}
@@ -318,6 +364,7 @@ export function TemplateMessage({
                                 fallback={params?.fallback}
                                 label={label}
                                 prefix="h"
+                                words={words}
                             />
                         </p>
                     )}
@@ -343,6 +390,7 @@ export function TemplateMessage({
                                 fallback={params?.fallback}
                                 label={label}
                                 prefix="b"
+                                words={words}
                             />
                         </p>
                     ) : p.cards.length === 0 ? (
@@ -356,11 +404,13 @@ export function TemplateMessage({
                             className="text-xs text-[#667781] dark:text-[#8696a0]"
                             data-testid="template-footer"
                         >
-                            {p.footer && !auth
-                                ? p.footer
-                                : t('templates.preview.otpExpiry', {
-                                      minutes: p.codeExpirationMinutes ?? 10,
-                                  })}
+                            {p.footer && !auth ? (
+                                <Highlight text={p.footer} words={words} />
+                            ) : (
+                                t('templates.preview.otpExpiry', {
+                                    minutes: p.codeExpirationMinutes ?? 10,
+                                })
+                            )}
                         </p>
                     )}
                     {chrome}
@@ -368,6 +418,7 @@ export function TemplateMessage({
                 {p.buttons.length > 0 && (
                     <PreviewButtons
                         buttons={p.buttons}
+                        words={words}
                         urlValues={params?.buttons}
                         interactive={interactive}
                         code={otp ?? code}
@@ -421,12 +472,14 @@ export function TemplateMessage({
                                         fallback={params?.fallback}
                                         label={label}
                                         prefix={`c${k}`}
+                                        words={words}
                                     />
                                 </p>
                             )}
                             {c.buttons.length > 0 && (
                                 <PreviewButtons
                                     buttons={c.buttons}
+                                    words={words}
                                     urlValues={params?.cards[k]?.buttons}
                                     interactive={interactive}
                                 />
@@ -457,6 +510,7 @@ export function WhatsAppPreview({
     expiresAt,
     coupon,
     cardMedia,
+    words,
     className,
 }: {
     components: unknown;
@@ -481,6 +535,8 @@ export function WhatsAppPreview({
     coupon?: string;
     /** What to show in each carousel card's header. */
     cardMedia?: (string | undefined)[];
+    /** Folded words of a search to highlight (searchWords). */
+    words?: string[];
     className?: string;
 }) {
     return (
@@ -505,6 +561,7 @@ export function WhatsAppPreview({
                     expiresAt,
                     coupon,
                     cardMedia,
+                    words,
                 }}
                 bubbleClassName="max-w-[20rem] rounded-lg rounded-tl-none bg-white text-[#111b21] shadow-sm dark:bg-[#202c33] dark:text-[#e9edef]"
                 chrome={
@@ -523,7 +580,9 @@ function OfferRow({
     hasExpiration,
     ends,
     code,
+    words,
 }: {
+    words?: string[];
     text: string;
     hasExpiration: boolean;
     ends?: number;
@@ -546,7 +605,11 @@ function OfferRow({
             <Gift className="mt-0.5 size-5 shrink-0 text-[#027eb5] dark:text-[#53bdeb]" />
             <div className="min-w-0 flex-1">
                 <p className="font-semibold">
-                    {text || t('templates.preview.offerHeading')}
+                    {text ? (
+                        <Highlight text={text} words={words} />
+                    ) : (
+                        t('templates.preview.offerHeading')
+                    )}
                 </p>
                 {hasExpiration && (
                     <p
@@ -598,7 +661,9 @@ function PreviewButtons({
     urlValues,
     interactive,
     code,
+    words,
 }: {
+    words?: string[];
     buttons: TemplateButton[];
     urlValues?: Record<number, string>;
     interactive?: boolean;
@@ -620,6 +685,7 @@ function PreviewButtons({
                         url={b.url ? fillUrl(b.url, urlValues?.[i]) : undefined}
                         interactive={interactive}
                         code={b.code ?? code}
+                        words={words}
                     />
                 </li>
             ))}
@@ -638,7 +704,9 @@ function ButtonRow({
     url,
     interactive,
     code,
+    words,
 }: {
+    words?: string[];
     b: TemplateButton;
     url?: string;
     interactive?: boolean;
@@ -658,7 +726,13 @@ function ButtonRow({
             ) : (
                 <ButtonIcon type={b.type} />
             )}
-            {copied ? t('inbox.template.copied') : buttonLabel(t, b)}
+            {copied ? (
+                t('inbox.template.copied')
+            ) : (
+                <span>
+                    <Highlight text={buttonLabel(t, b)} words={words} />
+                </span>
+            )}
         </>
     );
     const copyable =

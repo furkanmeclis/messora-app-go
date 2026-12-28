@@ -566,8 +566,13 @@ test('a deleted message is a line with an explanation, a poll a message', async 
         name: 'WhatsApp does not say which message was deleted.',
     });
     const button = line.getByRole('button');
-    await button.hover();
-    await expect(hint).toBeVisible();
+    // One movement before the page is interactive is lost; a real mouse goes
+    // on moving.
+    await expect(async () => {
+        await page.mouse.move(0, 0);
+        await button.hover();
+        await expect(hint).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await page.mouse.move(0, 0, { steps: 5 });
     await expect(hint).toBeHidden();
     await button.click();

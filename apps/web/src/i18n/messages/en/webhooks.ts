@@ -130,7 +130,7 @@ const webhooks = {
         reply_received:
             'A recipient answered; the reply names the sub-customer it belongs to.',
         approval_requested:
-            'A member asked for the company’s approval (creating a template).',
+            'A member asked for the company’s approval (creating or editing a template).',
         approval_decided:
             'An approval request was approved, rejected, or approved but its action failed.',
         department_created: 'A department was created.',

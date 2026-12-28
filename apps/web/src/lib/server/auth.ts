@@ -69,8 +69,9 @@ export function can(me: Me, permission: string): boolean {
 }
 
 /** Like requireMe, but also requires a permission (else a page says so). */
-export async function requirePermission(permission: string): Promise<Me> {
+/** The signed-in member, who holds one of the permissions. */
+export async function requirePermission(...anyOf: string[]): Promise<Me> {
     const me = await requireMe();
-    if (!can(me, permission)) redirect('/no-access');
+    if (!anyOf.some((p) => can(me, p))) redirect('/no-access');
     return me;
 }

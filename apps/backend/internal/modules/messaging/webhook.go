@@ -1,6 +1,7 @@
 package messaging
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"time"
@@ -21,7 +23,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -390,8 +391,13 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 		}
 	}
 	var media []uuid.UUID
-	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err = s.retryTx(ctx, "webhook", func(tx pgx.Tx, q *db.Queries) error {
 		unmatched, unwanted, media = 0, 0, nil
+		news := campaignNews{}
+		ctx := context.WithValue(ctx, campaignNewsKey{}, news)
+		if err := s.lockWebhookPeople(ctx, q, &n); err != nil {
+			return err
+		}
 		for _, e := range n.Entry {
 			for _, c := range e.Changes {
 				if fromBusinessApp(c.Field) {
@@ -407,13 +413,16 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 					}
 					continue
 				}
-				u, m, err := s.applyChange(ctx, tx, q, e, c)
+				u, m, err := s.applyChange(ctx, tx, q, e, c, news)
 				if err != nil {
 					return fmt.Errorf("%s: %w", c.Field, err)
 				}
 				unmatched += u
 				media = append(media, m...)
 			}
+		}
+		if err := s.tellCampaigns(ctx, tx, q, news); err != nil {
+			return err
 		}
 		for _, m := range media {
 			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": m.String()}, 0); err != nil {
@@ -447,7 +456,7 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	return nil
 }
 
-func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e whatsapp.Entry, c whatsapp.Change) (unmatched int, media []uuid.UUID, err error) {
+func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e whatsapp.Entry, c whatsapp.Change, news campaignNews) (unmatched int, media []uuid.UUID, err error) {
 	switch c.Field {
 	case "messages":
 		var v whatsapp.MessagesValue
@@ -475,11 +484,14 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 				media = append(media, mid)
 			}
 		}
+		// Every webhook takes the messages in the same order, so two of them
+		// about the same messages do not wait for each other.
+		slices.SortStableFunc(v.Statuses, func(a, b whatsapp.Status) int { return cmp.Compare(a.ID, b.ID) })
 		for i := range v.Statuses {
 			// Also of messages to somebody who is in the trash by now.
 			var ok bool
 			err := contacts.ShowTrash(ctx, q, func() (err error) {
-				ok, err = s.status(ctx, tx, q, portfolio, &v.Statuses[i])
+				ok, err = s.status(ctx, tx, q, portfolio, &v.Statuses[i], news)
 				return err
 			})
 			if err != nil {
@@ -494,21 +506,8 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		if err := json.Unmarshal(c.Value, &v); err != nil {
 			return 0, nil, err
 		}
-		rows, err := q.UpdateTemplateStatusByMetaID(ctx, db.UpdateTemplateStatusByMetaIDParams{
-			Status: v.Event, Reason: v.Reason, MetaTemplateID: v.MessageTemplateID.String()})
-		if err != nil {
+		if err := s.ch.TemplateStatusReported(ctx, tx, q, v, e.At()); err != nil {
 			return 0, nil, err
-		}
-		for _, t := range rows {
-			reason := v.Reason
-			if reason == "" || reason == "NONE" {
-				reason = v.OtherInfo.Title
-			}
-			if err := webhooks.TemplateStatus(ctx, tx, webhooks.TemplateChange{ID: t.ID, AccountID: t.AccountID,
-				MetaTemplateID: t.MetaTemplateID, Name: t.Name, Language: t.Language, Category: t.Category, Status: t.Status,
-				PreviousStatus: t.PreviousStatus, Reason: reason, Detail: v.OtherInfo.Description, Source: "meta"}); err != nil {
-				return 0, nil, err
-			}
 		}
 		if s.hooks.Account == nil {
 			return 0, nil, nil
@@ -523,7 +522,7 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		return 0, nil, s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, TemplateName: v.MessageTemplateName,
 			TemplateLanguage: v.MessageTemplateLanguage, TemplateStatus: v.Event})
 	case "phone_number_quality_update", "phone_number_name_update", "account_update", "message_template_quality_update",
-		"business_capability_update", "user_preferences":
+		"template_category_update", "message_template_components_update", "business_capability_update", "user_preferences":
 		return 0, nil, s.accountChange(ctx, tx, q, e, c)
 	}
 	return unmatched, media, nil
@@ -823,9 +822,128 @@ func messageFile(ctx context.Context, q *db.Queries, message uuid.UUID, fromHist
 	return q.InsertMediaFile(ctx, p)
 }
 
+// campaignNews collects, per campaign, what a webhook's events have to tell
+// it, for tellCampaigns.
+type campaignNews map[uuid.UUID][]CampaignNews
+
+// CampaignNews is told to a campaign inside a webhook's transaction.
+type CampaignNews func(ctx context.Context, tx pgx.Tx, q *db.Queries) error
+
+type campaignNewsKey struct{}
+
+// TellCampaign runs tell, which may lock the campaign's row: inside a
+// webhook's transaction at its end (tellCampaigns), otherwise at once.
+func TellCampaign(ctx context.Context, tx pgx.Tx, q *db.Queries, campaign uuid.UUID, tell CampaignNews) error {
+	if news, ok := ctx.Value(campaignNewsKey{}).(campaignNews); ok {
+		news[campaign] = append(news[campaign], tell)
+		return nil
+	}
+	return tell(ctx, tx, q)
+}
+
+// tellCampaigns passes a webhook's news on to the campaigns, last in its
+// transaction: they lock the campaign's row, and a transaction that holds it
+// must not wait for a message or a person another webhook has.
+func (s *Service) tellCampaigns(ctx context.Context, tx pgx.Tx, q *db.Queries, news campaignNews) error {
+	if len(news) == 0 {
+		return nil
+	}
+	// What is told now is not put off again.
+	ctx = context.WithValue(ctx, campaignNewsKey{}, nil)
+	return contacts.ShowTrash(ctx, q, func() error {
+		for _, id := range slices.SortedFunc(maps.Keys(news), func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) }) {
+			for _, tell := range news[id] {
+				if err := tell(ctx, tx, q); err != nil {
+					return err
+				}
+			}
+			if s.campaignProgress != nil {
+				if err := s.campaignProgress(ctx, tx, q, id); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+// lockWebhookPeople takes the locks of everybody a webhook's messages and
+// statuses are about, sorted and before any row: a status locks its
+// message and recipient first and an answer the person first, so without it
+// two webhooks about the same people wait for each other.
+func (s *Service) lockWebhookPeople(ctx context.Context, q *db.Queries, n *whatsapp.Notification) error {
+	keys := map[string]bool{}
+	for _, e := range n.Entry {
+		for _, c := range e.Changes {
+			if c.Field != "messages" {
+				continue
+			}
+			var v whatsapp.MessagesValue
+			if err := json.Unmarshal(c.Value, &v); err != nil {
+				return fmt.Errorf("%s: %w", c.Field, err)
+			}
+			pn, err := q.GetPhoneNumberByMetaID(ctx, v.Metadata.PhoneNumberID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			portfolio, err := s.portfolioOf(ctx, q, pn)
+			if err != nil {
+				return err
+			}
+			for _, k := range peopleKeys(portfolio, &v) {
+				keys[k] = true
+			}
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(keys)) {
+		if err := q.LockContactIdentity(ctx, k); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// peopleKeys are the lock keys of the people in v. A sender's phone is
+// locked beside their user id: a status may name only the phone.
+func peopleKeys(portfolio string, v *whatsapp.MessagesValue) (keys []string) {
+	add := func(phone, bsuid, parent, username string) {
+		e164, ok := NormalizePhone(phone)
+		if !ok {
+			e164 = ""
+		}
+		if portfolio == "" || !whatsapp.IsUserID(bsuid) {
+			bsuid = ""
+		}
+		if portfolio == "" || !whatsapp.IsUserID(parent) {
+			parent = ""
+		}
+		if k := lockKey(portfolio, e164, bsuid, parent, cleanUsername(username)); k != "" {
+			keys = append(keys, k)
+		}
+	}
+	for i := range v.Messages {
+		m := &v.Messages[i]
+		sender := senderOf(m, v.Contacts)
+		phone := cmp.Or(m.From, sender.WaID)
+		add(phone, cmp.Or(m.FromUserID, sender.UserID), sender.ParentUserID, sender.Profile.Username)
+		add(phone, "", "", "")
+		if sys := m.System; m.Type == "system" && sys != nil {
+			add(sys.WaID, "", "", "")
+			add("", sys.PreviousUserID, sys.PreviousParentUserID, "")
+		}
+	}
+	for _, st := range v.Statuses {
+		add(st.RecipientID, st.RecipientUserID, st.RecipientParentUserID, "")
+	}
+	return keys
+}
+
 // status applies a delivery update and announces an actual change; false
-// means the message is unknown.
-func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfolio string, st *whatsapp.Status) (bool, error) {
+// means the message is unknown. What its campaign is told goes to news.
+func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfolio string, st *whatsapp.Status, news campaignNews) (bool, error) {
 	rank, ok := statusRank[st.Status]
 	if !ok {
 		return true, nil // unknown status kinds are ignored
@@ -928,15 +1046,14 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 				return false, err
 			}
 		}
-		if m.CampaignID != nil && updated.ErrorCode != nil && updated.Status == "failed" && s.hooks.MessageError != nil {
-			if err := s.hooks.MessageError(ctx, tx, q, updated); err != nil {
-				return false, err
+		if m.CampaignID != nil {
+			tell := news[*m.CampaignID] // also without anything but its progress
+			if updated.ErrorCode != nil && updated.Status == "failed" && s.hooks.MessageError != nil {
+				tell = append(tell, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+					return s.hooks.MessageError(ctx, tx, q, updated)
+				})
 			}
-		}
-		if m.CampaignID != nil && s.campaignProgress != nil {
-			if err := s.campaignProgress(ctx, tx, q, *m.CampaignID); err != nil {
-				return false, err
-			}
+			news[*m.CampaignID] = tell
 		}
 		// Statuses of messages an automation sent, and of notifications,
 		// never trigger automations.
