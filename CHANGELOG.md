@@ -23,7 +23,15 @@ All notable changes to this project are documented here. The format follows
 - **Live notifications in the panel's own design** (docs/NOTIFICATIONS.md
   "Toasts"): icon and colour by kind, the customer's initials, several gathered
   in one, and none for the conversation that is open. Success and error
-  messages look the same and no longer cover the page's heading.
+  messages look the same, right under the top bar.
+- **Choosing a template** (docs/LIBRARY.md "The file behind a template"): the
+  panel's campaigns, inbox, tickets and automations share one picker with
+  search, order, category, language and tag filters and a full preview, usable
+  from the keyboard. The template's own image, video or document is chosen
+  already, also on carousel cards. The API returns `files`, `newest_at` and
+  `last_used_at` for templates. In the app the same order,
+  tags, search and file are in every template list. Files uploaded as template examples now always
+  go to the library.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

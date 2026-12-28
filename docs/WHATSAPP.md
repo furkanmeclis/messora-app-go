@@ -798,7 +798,8 @@ own examples use both (carousel: strings, LTO: numbers).
 
 Creating a media-header template needs an example file for Meta's review:
 the panel uploads it with `POST /api/v1/templates/samples` (Meta's Resumable
-Upload API, which needs the account's App ID).
+Upload API, which needs the account's App ID). The file is also kept in the
+library and chosen already when the template is sent.
 
 ## Keeping templates current
 
@@ -823,6 +824,17 @@ than the stored status is dropped; a sync leaves a row alone that a webhook or
 an edit changed after the sync began. Templates seen for the first time are
 never announced, and more than three changes of one kind in one sync become one
 notification.
+
+A sync also queues `library:template_files`, which finds the library file behind
+each media header ([LIBRARY.md](LIBRARY.md#the-file-behind-a-template)), and
+counts when the account's templates were last used: `last_used_at` is stored
+for sends outside campaigns up to `template_use_counted_at`. Lists add the
+campaigns and the messages since then, at most 30 days back.
+
+`newest_at` orders templates by age. Meta does not say when a template was
+made: it is the date it was submitted here, else the earlier of Meta's last
+change and the time Messora first saw it. It is not a creation date and must not
+be shown as one.
 
 A category matters for the price. When Meta announces a change
 (`correct_category`, with a time in the webhook) it is kept in
