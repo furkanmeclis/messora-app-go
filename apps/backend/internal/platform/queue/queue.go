@@ -4,6 +4,7 @@
 package queue
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -21,7 +22,12 @@ import (
 
 // Queue names. Priorities are configured with WORKER_QUEUES.
 const (
-	Critical  = "critical"
+	// Critical is the interactive work: replies of agents, the API and
+	// automations, customers' messages and what decides about them. It has
+	// handler slots of its own (Workers), so nothing here ever waits for a
+	// campaign: whatever comes with a campaign's size belongs in Campaigns.
+	Critical = "critical"
+	// Campaigns is campaign sends and the delivery reports they cause.
 	Campaigns = "campaigns"
 	AI        = "ai"
 	Default   = "default"
@@ -203,10 +209,40 @@ var policies = map[string]Policy{
 	"knowledge:delete_files": {Bulk, 10},
 }
 
-// campaignAware task types move to the Campaigns queue when their payload
-// names a campaign, so bulk sends never delay inbox, API and automation
-// replies waiting in Critical.
-var campaignAware = map[string]bool{"whatsapp:send": true}
+// Payload marks read by RouteTask. A task without them takes its type's
+// queue: a mark that is missing or unreadable never makes interactive work
+// wait behind a campaign.
+const (
+	// KindField = KindStatuses on a whatsapp:webhook: the event holds
+	// nothing but delivery reports.
+	KindField    = "kind"
+	KindStatuses = "statuses"
+	// ReplyField = ReplyYes on an automation:run: a customer waits for it.
+	ReplyField = "reply"
+	ReplyYes   = "yes"
+)
+
+// byPayload are the task types whose queue depends on their payload.
+var byPayload = map[string]func(p routeFields) (string, bool){
+	// Campaign sends never delay inbox, API and automation replies.
+	"whatsapp:send": func(p routeFields) (string, bool) { return Campaigns, p.CampaignID != "" },
+	// A campaign message comes back as two to four delivery reports; they
+	// never delay a customer's message.
+	"whatsapp:webhook": func(p routeFields) (string, bool) { return Campaigns, p.Kind == KindStatuses },
+	// Nor do the automations that follow a campaign's delivery.
+	"automation:evaluate": func(p routeFields) (string, bool) {
+		return Campaigns, p.Type == "message_status" && p.CampaignID != ""
+	},
+	// An automation answering a customer is a reply.
+	"automation:run": func(p routeFields) (string, bool) { return Critical, p.Reply == ReplyYes },
+}
+
+type routeFields struct {
+	CampaignID string `json:"campaign_id"`
+	Kind       string `json:"kind"`
+	Type       string `json:"type"`
+	Reply      string `json:"reply"`
+}
 
 // PolicyFor returns the policy of a task type.
 func PolicyFor(taskType string) Policy {
@@ -225,15 +261,15 @@ func Policies() map[string]Policy { return maps.Clone(policies) }
 // Route returns the queue a task type is routed to by default.
 func Route(taskType string) string { return PolicyFor(taskType).Queue }
 
-// RouteTask returns the queue for a concrete task: campaign-aware types
-// whose JSON payload carries a non-empty "campaign_id" go to Campaigns.
+// RouteTask returns the queue for a concrete task: its type's queue, unless
+// its payload says otherwise (byPayload).
 func RouteTask(taskType string, payload []byte) string {
-	if campaignAware[taskType] {
-		var p struct {
-			CampaignID string `json:"campaign_id"`
-		}
-		if json.Unmarshal(payload, &p) == nil && p.CampaignID != "" {
-			return Campaigns
+	if route, ok := byPayload[taskType]; ok {
+		var p routeFields
+		if json.Unmarshal(payload, &p) == nil {
+			if q, ok := route(p); ok {
+				return q
+			}
 		}
 	}
 	return Route(taskType)
@@ -361,6 +397,11 @@ type ServerOptions struct {
 	Queues          map[string]int
 	ShutdownTimeout time.Duration
 	Logger          *slog.Logger
+	// PollInterval is how long an idle server waits before it looks for new
+	// tasks again (0 = a second), DelayedInterval how often deferred tasks
+	// return to their queue (0 = a second).
+	PollInterval    time.Duration
+	DelayedInterval time.Duration
 	// OnArchived, when set, is called after a task failed for the last
 	// time, i.e. asynq moves it to the dead letter (failed jobs).
 	OnArchived func(ctx context.Context, taskType string)
@@ -370,12 +411,13 @@ type ServerOptions struct {
 func NewServer(rdb goredis.UniversalClient, o ServerOptions) *asynq.Server {
 	log := o.Logger
 	return asynq.NewServerFromRedisClient(rdb, asynq.Config{
-		Concurrency:    o.Concurrency,
-		Queues:         o.Queues,
-		RetryDelayFunc: RetryDelay,
+		Concurrency:       o.Concurrency,
+		Queues:            o.Queues,
+		RetryDelayFunc:    RetryDelay,
+		TaskCheckInterval: o.PollInterval,
 		// Paced sends come back after sub-second delays (send scheduler);
 		// asynq's default 5 s forwarding would leave capacity unused.
-		DelayedTaskCheckInterval: time.Second,
+		DelayedTaskCheckInterval: cmp.Or(o.DelayedInterval, time.Second),
 		IsFailure:                IsFailure,
 		ShutdownTimeout:          o.ShutdownTimeout,
 		Logger:                   slogAdapter{log},

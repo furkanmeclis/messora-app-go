@@ -96,8 +96,8 @@ changed (`apps/web/src/lib/inbox-live.ts`, routes under `/bff/inbox`).
   read as a whole. A hidden tab gathers events and reads once when it is seen
   again; the list's first page is read again every minute.
 
-Every read counts against the session's limit of 600 API requests a minute,
-which all its tabs share. When it is used up:
+Every read counts against the member's limit of 600 API requests a minute,
+which all their tabs and devices share. When it is used up:
 
 - A live read is refused: the list and the conversation stay on the screen,
   and only what was refused is asked for again after `Retry-After` (up to half

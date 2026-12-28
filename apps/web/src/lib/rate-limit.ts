@@ -1,6 +1,6 @@
 /**
- * The API allows a session a number of requests per minute, shared by all
- * its tabs. A refused read says when it may be tried again: whoever shows
+ * The API allows a member a number of requests per minute, shared by all
+ * their tabs and devices. A refused read says when it may be tried again: whoever shows
  * something keeps it on the screen and waits.
  */
 
