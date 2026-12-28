@@ -23,7 +23,6 @@ import {
 import {
     Calculator,
     ChartPie,
-    CheckCheck,
     CircleDollarSign,
     Download,
     Bot,
@@ -32,20 +31,16 @@ import {
     Gauge,
     Infinity as InfinityIcon,
     LayoutDashboard,
-    LogOut,
-    Phone,
     RefreshCw,
     ShieldCheck,
     Sparkles,
     Target,
-    TriangleAlert,
     Users,
     type LucideIcon,
 } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -104,6 +99,7 @@ import {
     type BreakdownBucket,
     type CampaignAnalytics,
     type CampaignExport,
+    type CampaignHealth,
     type ForecastVsActual,
 } from '../analytics-actions';
 import { Activity } from './activity';
@@ -115,6 +111,7 @@ import {
     toneOf,
     toneStyle,
 } from './analysis-parts';
+import { SendingHealth } from './health';
 
 /**
  * A source tag: Meta's figure or Messora's own calculation. compact shows
@@ -184,16 +181,20 @@ export function CampaignAnalysis({
     campaign,
     counts,
     perms,
+    onHealth,
 }: {
     campaign: Campaign;
     counts: Record<string, number>;
     perms: Perms;
+    /** Told the signals of campaign protection whenever they are read. */
+    onHealth?: (h: CampaignHealth) => void;
 }) {
     const t = useT();
     const [query, setQuery] = useState(() => defaultActivity(campaign));
     const [data, setData] = useState<{
         analytics: CampaignAnalytics;
         forecast: ForecastVsActual;
+        health: CampaignHealth | null;
         /** The part of the activity these figures show. */
         query: ActivityQuery;
     } | null>(null);
@@ -213,8 +214,9 @@ export function CampaignAnalysis({
         if (r.ok) {
             setData({ ...r.data, query });
             setFailed(false);
+            if (r.data.health) onHealth?.(r.data.health);
         } else setFailed(true);
-    }, [campaign.id, query]);
+    }, [campaign.id, query, onHealth]);
     // At once for another range or interval.
     const latest = useRef(load);
     useEffect(() => {
@@ -323,7 +325,10 @@ export function CampaignAnalysis({
                                 />
                             </TabsContent>
                             <TabsContent value="quality">
-                                <Quality a={data.analytics} counts={counts} />
+                                <Quality
+                                    a={data.analytics}
+                                    health={data.health}
+                                />
                             </TabsContent>
                             <TabsContent value="breakdowns">
                                 <Breakdowns campaignId={campaign.id} />
@@ -1103,136 +1108,24 @@ function eventText(t: Translate, kind: string, p: Record<string, unknown>) {
     });
 }
 
-/** Green, yellow and red as Meta rates a number, a template or its state. */
-function healthColor(v: string | null | undefined): string {
-    switch (v?.toUpperCase()) {
-        case 'GREEN':
-        case 'HIGH':
-        case 'APPROVED':
-            return 'var(--success)';
-        case 'YELLOW':
-        case 'MEDIUM':
-        case 'PENDING':
-        case 'PAUSED':
-            return 'var(--warning)';
-        case 'RED':
-        case 'LOW':
-        case 'REJECTED':
-        case 'DISABLED':
-            return 'var(--destructive)';
-        default:
-            return 'var(--muted-foreground)';
-    }
-}
-
-function Signal({
-    metric,
-    icon: Icon,
-    label,
-    source,
-    bad,
-    children,
-}: {
-    metric?: string;
-    icon: LucideIcon;
-    label: string;
-    source: 'meta' | 'system';
-    bad: boolean;
-    children: React.ReactNode;
-}) {
-    return (
-        <div
-            style={toneStyle(bad ? 'var(--destructive)' : 'var(--success)')}
-            className="space-y-1 bg-card p-3"
-            data-metric={metric}
-        >
-            <dt className="flex items-start justify-between gap-1 text-xs text-muted-foreground">
-                <span className="flex min-w-0 items-start gap-1.5">
-                    <Icon
-                        aria-hidden
-                        className="size-3.5 shrink-0 text-(--tone)"
-                    />
-                    {label}
-                </span>
-                <SourceBadge source={source} compact />
-            </dt>
-            <dd
-                className={cn(
-                    'text-lg font-semibold tabular-nums',
-                    bad && 'text-destructive',
-                )}
-            >
-                {children}
-            </dd>
-        </div>
-    );
-}
-
 function Quality({
     a,
-    counts,
+    health,
 }: {
     a: CampaignAnalytics;
-    counts: Record<string, number>;
+    health: CampaignHealth | null;
 }) {
     const t = useT();
-    const { number: n, percent: pct } = useNumbers();
     const formatDateTime = useFormatDateTime();
-    const delivered = counts.a_delivered ?? 0;
-    const optOut = delivered > 0 ? (counts.a_opted_out ?? 0) / delivered : null;
     return (
         <div className="space-y-4">
-            <Alert>
-                <AlertDescription>
-                    {t('analytics.quality.noSpamReports')}
-                </AlertDescription>
-            </Alert>
-            <dl className="grid gap-3 sm:grid-cols-3">
-                {(
-                    [
-                        ['numberQuality', a.number_quality, Phone],
-                        ['templateStatus', a.template_status, CheckCheck],
-                        ['templateQuality', a.template_quality, ShieldCheck],
-                    ] as const
-                ).map(([k, v, icon]) => (
-                    <ToneCard key={k} color={healthColor(v)}>
-                        <dt className="flex items-center gap-2 text-sm font-medium">
-                            <ToneIcon icon={icon} />
-                            <span className="min-w-0 flex-1">
-                                {t(`analytics.quality.${k}`)}
-                            </span>
-                            <SourceBadge source="meta" compact />
-                        </dt>
-                        <dd className="mt-2 text-xl font-bold">
-                            {metaValueLabel(t, v)}
-                        </dd>
-                    </ToneCard>
-                ))}
-            </dl>
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
-                {(['err_131048', 'err_131049', 'err_131050'] as const).map(
-                    (k) => (
-                        <Signal
-                            key={k}
-                            metric={k}
-                            icon={TriangleAlert}
-                            label={t(`analytics.metrics.${k}`)}
-                            source="meta"
-                            bad={(counts[`a_${k}`] ?? 0) > 0}
-                        >
-                            {n(counts[`a_${k}`] ?? 0)}
-                        </Signal>
-                    ),
-                )}
-                <Signal
-                    icon={LogOut}
-                    label={t('analytics.quality.optOutRate')}
-                    source="system"
-                    bad={(optOut ?? 0) >= 0.02}
-                >
-                    {pct(optOut)}
-                </Signal>
-            </dl>
+            {health ? (
+                <SendingHealth health={health} />
+            ) : (
+                <p role="alert" className="text-sm text-destructive">
+                    {t('analytics.health.failed')}
+                </p>
+            )}
             <Panel title={t('analytics.quality.timeline')}>
                 {a.timeline.length === 0 ? (
                     <p className="text-sm text-muted-foreground">

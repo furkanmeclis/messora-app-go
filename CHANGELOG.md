@@ -17,6 +17,15 @@ All notable changes to this project are documented here. The format follows
   tag the contact. The AI can be asked in unclear cases (off by default, with a
   monthly limit). Also in the API, webhooks (`message.auto_reply`), the MCP
   server and the mobile app.
+- **Campaign protection acts on real danger signs** (docs/CAMPAIGN_ANALYTICS.md
+  "Spam protection"): Meta's sending limit, account restrictions, a stopped
+  template, falling quality and opt-outs after the campaign stop it; messages
+  Meta puts off (131049) are a warning unless the company wants them to stop,
+  and people who had turned marketing off before (131050) are only counted.
+  Stops say the rule, the numbers, the threshold and what to do, compare with
+  earlier campaigns, and going on after a danger sign asks for a confirmation.
+  New: "Sending health" on the campaign (panel and app) and a preview of the
+  settings on the latest campaigns.
 - **A campaign's activity in intervals you choose** (docs/CAMPAIGN_ANALYTICS.md
   "Activity over time"): 1, 5, 10 or 30 minutes, hourly, daily or automatic, for
   the first hour, the first 24 hours, everything or a period of your own, per

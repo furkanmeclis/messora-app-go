@@ -826,7 +826,7 @@ func (q *Queries) HoldIfCampaignStopped(ctx context.Context, id uuid.UUID) (stri
 }
 
 const idleRunningCampaigns = `-- name: IdleRunningCampaigns :many
-SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => $1::double precision)
+SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => $1::double precision) ORDER BY id
 `
 
 // Running campaigns whose dispatcher has not moved for a while.
@@ -1106,6 +1106,8 @@ func (q *Queries) InsertRecipient(ctx context.Context, arg InsertRecipientParams
 const lastAccountEvent = `-- name: LastAccountEvent :one
 SELECT kind FROM whatsapp_account_events
 WHERE account_id = $1 AND kind = ANY($2::text[]) AND received_at >= $3
+  -- account_update.disabled_update also reports that a ban was lifted.
+  AND coalesce(payload -> 'ban_info' ->> 'waba_ban_state', '') <> 'REINSTATE'
 ORDER BY received_at DESC LIMIT 1
 `
 
@@ -1438,7 +1440,7 @@ func (q *Queries) ListCampaignsChangedSince(ctx context.Context, arg ListCampaig
 }
 
 const listRecipients = `-- name: ListRecipients :many
-SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, r.erased_auto_reply, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
+SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, r.deferred_at, r.marketing_off_at, r.spam_limited_at, r.erased_auto_reply, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
     coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class,
     coalesce(contact_wa_user_id(r.contact_id), '')::text AS wa_user_id, coalesce(contact_wa_username(r.contact_id), '')::text AS wa_username
 FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
@@ -1487,6 +1489,9 @@ type ListRecipientsRow struct {
 	ReactionAt      *time.Time
 	OptedOutAt      *time.Time
 	TenantID        uuid.UUID
+	DeferredAt      *time.Time
+	MarketingOffAt  *time.Time
+	SpamLimitedAt   *time.Time
 	ErasedAutoReply bool
 	MessageStatus   *string
 	ErrorCode_2     *string
@@ -1542,6 +1547,9 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 			&i.ReactionAt,
 			&i.OptedOutAt,
 			&i.TenantID,
+			&i.DeferredAt,
+			&i.MarketingOffAt,
+			&i.SpamLimitedAt,
 			&i.ErasedAutoReply,
 			&i.MessageStatus,
 			&i.ErrorCode_2,
@@ -2149,7 +2157,7 @@ func (q *Queries) StalePendingMessages(ctx context.Context, olderThanSeconds flo
 }
 
 const stalePreparingCampaigns = `-- name: StalePreparingCampaigns :many
-SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => $1::double precision)
+SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => $1::double precision) ORDER BY id
 `
 
 func (q *Queries) StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error) {
@@ -2200,10 +2208,11 @@ func (q *Queries) StuckSendingMessages(ctx context.Context, olderThanSeconds flo
 
 const takeDirtyCampaigns = `-- name: TakeDirtyCampaigns :many
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
-WHERE progress_dirty
+WHERE id IN (SELECT d.id FROM campaigns d WHERE d.progress_dirty ORDER BY d.id FOR NO KEY UPDATE SKIP LOCKED)
 RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours
 `
 
+// One that somebody is changing stays for the next time.
 func (q *Queries) TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error) {
 	rows, err := q.db.Query(ctx, takeDirtyCampaigns)
 	if err != nil {

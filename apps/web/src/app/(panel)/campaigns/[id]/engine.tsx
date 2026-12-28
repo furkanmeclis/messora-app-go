@@ -10,6 +10,7 @@ import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DateTimePicker } from '@/components/ui/date-picker';
 import {
     Dialog,
@@ -36,6 +37,11 @@ import { useNumbers, useT } from '@/i18n/client';
 import type { Numbers } from '@/i18n/numbers';
 import { assumedLimit } from '@/i18n/meta-terms';
 import { pauseHint } from '@/lib/campaign-counts';
+import {
+    protectionRule,
+    stopSeverity,
+    type ProtectionDetail,
+} from '@/lib/campaign-protection';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Campaign } from '@/lib/types';
 import {
@@ -46,69 +52,92 @@ import {
     type CampaignSettings,
     type ResumePreview,
 } from '../actions';
+import { loadHealthAction, type CampaignHealth } from '../analytics-actions';
+import {
+    historyText,
+    ProtectionAlert,
+    ruleAdvice,
+    ruleText,
+    totalsText,
+} from '../protection-text';
 import {
     formatDuration,
     formatRate,
     isPaused,
     pauseReasonLabel,
     PRIORITIES,
-    metaValueLabel,
     resendsWaiting,
     skipReasonLabel,
     priorityLabel,
     type Priority,
 } from '../campaign-ui';
 
-/** Why campaign protection stopped a campaign, from its pause detail. */
-export function spamRuleText(
-    t: ReturnType<typeof useT>,
-    detail: Record<string, unknown> | undefined,
-): string | null {
-    const rule = typeof detail?.rule === 'string' ? detail.rule : '';
-    const s = (v: unknown) => (v == null ? '' : String(v));
-    switch (rule) {
-        case 'error_131048':
-            return t('analytics.spam.rules.error_131048');
-        case 'account_restriction':
-            return t('analytics.spam.rules.account_restriction', {
-                event: s(detail?.event),
-            });
-        case 'ecosystem_rate':
-        case 'opt_out_rate':
-            return t(`analytics.spam.rules.${rule}`, {
-                rate: s(detail?.rate_pct),
-                attempts: s(detail?.attempts),
-                threshold: s(detail?.threshold_pct),
-            });
-        case 'number_quality':
-        case 'template_quality':
-            return t(`analytics.spam.rules.${rule}`, {
-                quality: metaValueLabel(t, detail?.quality),
-            });
-        case 'template_paused':
-            return t('analytics.spam.rules.template_paused', {
-                status: metaValueLabel(t, detail?.status),
-            });
-    }
-    return null;
-}
-
 /** Why the campaign is paused and when it resumes by itself. */
 export function PauseNotice({
     campaign: c,
     pauses,
+    health,
 }: {
     campaign: Campaign;
     pauses?: CampaignPause[];
+    /** Compares a stop by campaign protection with earlier campaigns. */
+    health?: CampaignHealth | null;
 }) {
     const t = useT();
+    const numbers = useNumbers();
     const formatDateTime = useFormatDateTime();
     if (!isPaused(c.status) || !c.paused_reason) return null;
     const limit = c.status === 'paused_limit';
     const spam = c.paused_reason === 'spam_protection';
     const open = pauses?.find((p) => !p.resumed_at);
     const hint = pauseHint(c);
-    const why = spam ? spamRuleText(t, open?.detail) : null;
+    if (spam) {
+        const severity = stopSeverity(open?.detail);
+        const rule = protectionRule(open?.detail);
+        const compare =
+            rule === 'deferred_rate'
+                ? 'deferred'
+                : rule === 'opt_out_rate'
+                  ? 'opted_out'
+                  : null;
+        const totals = totalsText(t, numbers, open?.detail);
+        const advice = ruleAdvice(t, open?.detail);
+        return (
+            <ProtectionAlert
+                severity={severity}
+                title={t(
+                    severity === 'danger'
+                        ? 'analytics.spam.title'
+                        : 'analytics.spam.titleWarning',
+                )}
+                data-testid="pause-notice"
+                data-reason={c.paused_reason}
+            >
+                <p data-testid="spam-reason">
+                    {ruleText(t, numbers, open?.detail) ??
+                        pauseReasonLabel(t, c.paused_reason)}
+                </p>
+                {compare && health && (
+                    <p data-testid="spam-history">
+                        {historyText(t, numbers, health, compare)}
+                    </p>
+                )}
+                {totals && <p>{totals}</p>}
+                {advice && (
+                    <p className="font-medium" data-testid="spam-advice">
+                        {advice}
+                    </p>
+                )}
+                {c.resume_at && (
+                    <p data-testid="resume-at">
+                        {t('campaigns.engine.resumesAt', {
+                            date: formatDateTime(c.resume_at),
+                        })}
+                    </p>
+                )}
+            </ProtectionAlert>
+        );
+    }
     return (
         <Alert data-testid="pause-notice" data-reason={c.paused_reason}>
             {limit ? <Hourglass /> : <PauseCircle />}
@@ -131,11 +160,6 @@ export function PauseNotice({
                                   count: Number(open.detail.limit),
                               })
                             : t('campaigns.engine.pausedLimitBody')}
-                    </p>
-                )}
-                {spam && (
-                    <p data-testid="spam-reason">
-                        {why ?? t('analytics.spam.title')}
                     </p>
                 )}
                 {hint && (
@@ -336,6 +360,22 @@ export function ResumeDialog({
         ActionResult<ResumePreview> | undefined
     >();
     const [pending, startTransition] = useTransition();
+    // After a stop by campaign protection: why, and that somebody looked at
+    // it. Until the reason is known it counts as a danger.
+    const spam = c.paused_reason === 'spam_protection';
+    const [stop, setStop] = useState<ProtectionDetail | undefined>();
+    const [confirmed, setConfirmed] = useState(false);
+    const danger = spam && stopSeverity(stop) === 'danger';
+    useEffect(() => {
+        if (!open || !spam) return;
+        let cancelled = false;
+        loadHealthAction(c.id).then((r) => {
+            if (!cancelled && r.ok) setStop(r.data.stops[0]?.detail);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [open, spam, c.id]);
 
     const settings: CampaignSettings = {
         ...(name.trim() && name.trim() !== c.name ? { name: name.trim() } : {}),
@@ -385,7 +425,11 @@ export function ResumeDialog({
             open={open}
             onOpenChange={(o) => {
                 setOpen(o);
-                if (o) setPreview(undefined);
+                if (o) {
+                    setPreview(undefined);
+                    setStop(undefined);
+                    setConfirmed(false);
+                }
             }}
         >
             <DialogTrigger asChild>
@@ -403,15 +447,33 @@ export function ResumeDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4" data-testid="resume-preview">
-                    {c.paused_reason === 'spam_protection' && (
-                        <Alert
-                            variant="destructive"
+                    {spam && (
+                        <ProtectionAlert
+                            severity={danger ? 'danger' : 'warning'}
                             data-testid="spam-resume-warning"
                         >
-                            <AlertDescription>
-                                {t('analytics.spam.resumeWarning')}
-                            </AlertDescription>
-                        </Alert>
+                            {stop && <p>{ruleText(t, numbers, stop)}</p>}
+                            <p>
+                                {t(
+                                    danger
+                                        ? 'analytics.spam.resumeWarning'
+                                        : 'analytics.spam.resumeNote',
+                                )}
+                            </p>
+                        </ProtectionAlert>
+                    )}
+                    {danger && (
+                        <label className="flex items-start gap-2 text-sm font-medium">
+                            <Checkbox
+                                className="mt-0.5"
+                                checked={confirmed}
+                                onCheckedChange={(v) =>
+                                    setConfirmed(v === true)
+                                }
+                                data-testid="spam-resume-confirm"
+                            />
+                            {t('analytics.spam.confirm')}
+                        </label>
                     )}
                     {!preview ? (
                         <p
@@ -605,7 +667,11 @@ export function ResumeDialog({
                         {t('campaigns.dashboard.keepAsIs')}
                     </Button>
                     <Button
-                        disabled={pending || (later && !resumeAt)}
+                        disabled={
+                            pending ||
+                            (later && !resumeAt) ||
+                            (danger && !confirmed)
+                        }
                         onClick={submit}
                         data-testid="resume-confirm"
                     >

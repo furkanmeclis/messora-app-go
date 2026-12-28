@@ -40,7 +40,7 @@ func (q *Queries) ActiveCampaignIDs(ctx context.Context) ([]uuid.UUID, error) {
 const activeCampaignsOfAccount = `-- name: ActiveCampaignsOfAccount :many
 SELECT c.id, c.phone_number_id, c.template_name, c.template_language, c.status FROM campaigns c
 JOIN phone_numbers p ON p.id = c.phone_number_id
-WHERE p.account_id = $1 AND c.status IN ('preparing', 'running', 'paused_limit')
+WHERE p.account_id = $1 AND c.status IN ('preparing', 'running', 'paused_limit') ORDER BY c.id
 `
 
 type ActiveCampaignsOfAccountRow struct {
@@ -51,7 +51,8 @@ type ActiveCampaignsOfAccountRow struct {
 	Status           string
 }
 
-// Campaigns that are sending (or about to) through the account's numbers.
+// Campaigns that are sending (or about to) through the account's numbers, in
+// the order their rows are locked.
 func (q *Queries) ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error) {
 	rows, err := q.db.Query(ctx, activeCampaignsOfAccount, accountID)
 	if err != nil {
@@ -178,6 +179,54 @@ func (q *Queries) CampaignActivity(ctx context.Context, campaignID uuid.UUID) (C
 	var i CampaignActivityRow
 	err := row.Scan(&i.Events, &i.FirstAt, &i.LastAt)
 	return i, err
+}
+
+const campaignAttempts = `-- name: CampaignAttempts :many
+SELECT (extract(epoch FROM r.attempted_at) * 1000)::bigint AS attempted,
+    coalesce(extract(epoch FROM r.deferred_at) * 1000, 0)::bigint AS deferred,
+    coalesce(extract(epoch FROM r.spam_limited_at) * 1000, 0)::bigint AS spam_limited,
+    coalesce(extract(epoch FROM r.opted_out_at) * 1000, 0)::bigint AS opted_out
+FROM campaign_recipients r WHERE r.campaign_id = $1 AND r.attempted_at IS NOT NULL
+ORDER BY r.attempted_at LIMIT $2
+`
+
+type CampaignAttemptsParams struct {
+	CampaignID uuid.UUID
+	N          int32
+}
+
+type CampaignAttemptsRow struct {
+	Attempted   int64
+	Deferred    int64
+	SpamLimited int64
+	OptedOut    int64
+}
+
+// Every attempt with the time of its signals (milliseconds, 0 = none), in
+// order: the protection preview replays them.
+func (q *Queries) CampaignAttempts(ctx context.Context, arg CampaignAttemptsParams) ([]CampaignAttemptsRow, error) {
+	rows, err := q.db.Query(ctx, campaignAttempts, arg.CampaignID, arg.N)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignAttemptsRow{}
+	for rows.Next() {
+		var i CampaignAttemptsRow
+		if err := rows.Scan(
+			&i.Attempted,
+			&i.Deferred,
+			&i.SpamLimited,
+			&i.OptedOut,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const campaignCostByCategory = `-- name: CampaignCostByCategory :many
@@ -418,6 +467,106 @@ func (q *Queries) CampaignSeries(ctx context.Context, arg CampaignSeriesParams) 
 	return items, nil
 }
 
+const campaignSignalTimeline = `-- name: CampaignSignalTimeline :many
+SELECT date_trunc($1::text, e.at)::timestamptz AS at,
+    count(*) FILTER (WHERE e.kind = 'attempt')::bigint AS attempts,
+    count(*) FILTER (WHERE e.kind = 'deferred')::bigint AS deferred,
+    count(*) FILTER (WHERE e.kind = 'marketing_off')::bigint AS marketing_off,
+    count(*) FILTER (WHERE e.kind = 'spam_limited')::bigint AS spam_limited,
+    count(*) FILTER (WHERE e.kind = 'opted_out')::bigint AS opted_out
+FROM campaign_recipients r CROSS JOIN LATERAL (VALUES ('attempt', r.attempted_at), ('deferred', r.deferred_at),
+    ('marketing_off', r.marketing_off_at), ('spam_limited', r.spam_limited_at), ('opted_out', r.opted_out_at)) e (kind, at)
+WHERE r.campaign_id = $2 AND r.attempted_at IS NOT NULL AND e.at IS NOT NULL
+GROUP BY 1 ORDER BY 1 LIMIT 1000
+`
+
+type CampaignSignalTimelineParams struct {
+	Unit       string
+	CampaignID uuid.UUID
+}
+
+type CampaignSignalTimelineRow struct {
+	At           time.Time
+	Attempts     int64
+	Deferred     int64
+	MarketingOff int64
+	SpamLimited  int64
+	OptedOut     int64
+}
+
+// Attempts and signals per hour or day, each at the time it happened.
+func (q *Queries) CampaignSignalTimeline(ctx context.Context, arg CampaignSignalTimelineParams) ([]CampaignSignalTimelineRow, error) {
+	rows, err := q.db.Query(ctx, campaignSignalTimeline, arg.Unit, arg.CampaignID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignSignalTimelineRow{}
+	for rows.Next() {
+		var i CampaignSignalTimelineRow
+		if err := rows.Scan(
+			&i.At,
+			&i.Attempts,
+			&i.Deferred,
+			&i.MarketingOff,
+			&i.SpamLimited,
+			&i.OptedOut,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const campaignSignalTotals = `-- name: CampaignSignalTotals :many
+SELECT r.campaign_id, count(*)::bigint AS attempts, count(r.deferred_at)::bigint AS deferred, count(r.marketing_off_at)::bigint AS marketing_off,
+    count(r.spam_limited_at)::bigint AS spam_limited, count(r.opted_out_at)::bigint AS opted_out
+FROM campaign_recipients r
+WHERE r.campaign_id = ANY($1::uuid[]) AND r.attempted_at IS NOT NULL
+GROUP BY r.campaign_id
+`
+
+type CampaignSignalTotalsRow struct {
+	CampaignID   uuid.UUID
+	Attempts     int64
+	Deferred     int64
+	MarketingOff int64
+	SpamLimited  int64
+	OptedOut     int64
+}
+
+// The signals of several campaigns, for comparisons.
+func (q *Queries) CampaignSignalTotals(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignSignalTotalsRow, error) {
+	rows, err := q.db.Query(ctx, campaignSignalTotals, campaignIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignSignalTotalsRow{}
+	for rows.Next() {
+		var i CampaignSignalTotalsRow
+		if err := rows.Scan(
+			&i.CampaignID,
+			&i.Attempts,
+			&i.Deferred,
+			&i.MarketingOff,
+			&i.SpamLimited,
+			&i.OptedOut,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const campaignTemplate = `-- name: CampaignTemplate :one
 SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, t.submitted_by, t.submitted_at, t.status_at, t.change_seen_at, t.status_title, t.status_detail, t.disable_at, t.rejection_detail, t.rejection_recommendation, t.sub_category, t.previous_category, t.announced_category, t.announced_category_at, t.quality_reasons, t.quality_at, t.meta_updated_at, t.last_used_at FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
@@ -488,6 +637,90 @@ func (q *Queries) CampaignsToReconcile(ctx context.Context, horizonDays int32) (
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const campaignsWithSignals = `-- name: CampaignsWithSignals :many
+SELECT c.id, c.name, c.status, c.started_at, c.finished_at, c.phone_number_id, c.template_name, c.template_language, p.account_id,
+    w.attempts, w.deferred, w.marketing_off, w.spam_limited, w.opted_out
+FROM (SELECT k.id, k.name, k.status, k.phone_number_id, k.template_name, k.template_language, k.template_params, k.audience, k.scheduled_at, k.started_at, k.finished_at, k.materialize_cursor, k.dispatch_gen, k.window_size, k.total_recipients, k.last_error, k.created_by, k.created_at, k.updated_at, k.progress_published_at, k.progress_dirty, k.offer_id, k.priority, k.max_mps, k.paused_reason, k.paused_at, k.paused_by, k.resume_at, k.send_rate, k.rate_window_start, k.rate_window_queued, k.reaction_map, k.tenant_id, k.end_reason, k.reply_department_id, k.reply_window_hours FROM campaigns k
+      JOIN phone_numbers kp ON kp.id = k.phone_number_id
+      LEFT JOIN message_templates t ON t.account_id = kp.account_id AND t.name = k.template_name AND t.language = k.template_language
+      WHERE k.started_at IS NOT NULL AND k.status = ANY($1::text[])
+        AND ($2::timestamptz IS NULL OR k.started_at < $2::timestamptz)
+        AND (t.category IS NULL OR $3::text = '' OR upper(t.category) = upper($3::text))
+      ORDER BY k.started_at DESC, k.id DESC LIMIT $4) c
+JOIN phone_numbers p ON p.id = c.phone_number_id
+CROSS JOIN LATERAL (
+    SELECT count(*)::bigint AS attempts, count(r.deferred_at)::bigint AS deferred, count(r.marketing_off_at)::bigint AS marketing_off,
+        count(r.spam_limited_at)::bigint AS spam_limited, count(r.opted_out_at)::bigint AS opted_out
+    FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.attempted_at IS NOT NULL) w
+ORDER BY c.started_at DESC, c.id DESC
+`
+
+type CampaignsWithSignalsParams struct {
+	Statuses []string
+	Before   *time.Time
+	Category string
+	N        int32
+}
+
+type CampaignsWithSignalsRow struct {
+	ID               uuid.UUID
+	Name             string
+	Status           string
+	StartedAt        *time.Time
+	FinishedAt       *time.Time
+	PhoneNumberID    uuid.UUID
+	TemplateName     string
+	TemplateLanguage string
+	AccountID        uuid.UUID
+	Attempts         int64
+	Deferred         int64
+	MarketingOff     int64
+	SpamLimited      int64
+	OptedOut         int64
+}
+
+// The newest started campaigns of a template category with their signals. A
+// campaign whose template is gone counts for every category.
+func (q *Queries) CampaignsWithSignals(ctx context.Context, arg CampaignsWithSignalsParams) ([]CampaignsWithSignalsRow, error) {
+	rows, err := q.db.Query(ctx, campaignsWithSignals,
+		arg.Statuses,
+		arg.Before,
+		arg.Category,
+		arg.N,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignsWithSignalsRow{}
+	for rows.Next() {
+		var i CampaignsWithSignalsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Status,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.PhoneNumberID,
+			&i.TemplateName,
+			&i.TemplateLanguage,
+			&i.AccountID,
+			&i.Attempts,
+			&i.Deferred,
+			&i.MarketingOff,
+			&i.SpamLimited,
+			&i.OptedOut,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1124,6 +1357,87 @@ func (q *Queries) ListContactTypes(ctx context.Context) ([]ListContactTypesRow, 
 	return items, nil
 }
 
+const protectionStops = `-- name: ProtectionStops :many
+SELECT campaign_id, count(*)::bigint AS n FROM campaign_pauses
+WHERE campaign_id = ANY($1::uuid[]) AND reason = 'spam_protection' GROUP BY campaign_id
+`
+
+type ProtectionStopsRow struct {
+	CampaignID uuid.UUID
+	N          int64
+}
+
+// How often campaign protection really stopped these campaigns.
+func (q *Queries) ProtectionStops(ctx context.Context, campaignIds []uuid.UUID) ([]ProtectionStopsRow, error) {
+	rows, err := q.db.Query(ctx, protectionStops, campaignIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProtectionStopsRow{}
+	for rows.Next() {
+		var i ProtectionStopsRow
+		if err := rows.Scan(&i.CampaignID, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const qualityChanges = `-- name: QualityChanges :many
+SELECT e.kind, e.payload, e.occurred_at FROM whatsapp_account_events e
+WHERE e.account_id = $1 AND e.occurred_at > $2
+  AND ((e.kind = 'quality_rating_change' AND e.phone_number_id = $3::uuid)
+    OR (e.kind = 'template_change' AND e.payload ->> 'template' = $4::text AND e.payload ->> 'language' = $5::text))
+ORDER BY e.occurred_at, e.id LIMIT 500
+`
+
+type QualityChangesParams struct {
+	AccountID        uuid.UUID
+	Since            time.Time
+	PhoneNumberID    uuid.UUID
+	TemplateName     string
+	TemplateLanguage string
+}
+
+type QualityChangesRow struct {
+	Kind       string
+	Payload    []byte
+	OccurredAt time.Time
+}
+
+// How the quality of a number and the status and quality of a template
+// changed since a moment, oldest first.
+func (q *Queries) QualityChanges(ctx context.Context, arg QualityChangesParams) ([]QualityChangesRow, error) {
+	rows, err := q.db.Query(ctx, qualityChanges,
+		arg.AccountID,
+		arg.Since,
+		arg.PhoneNumberID,
+		arg.TemplateName,
+		arg.TemplateLanguage,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []QualityChangesRow{}
+	for rows.Next() {
+		var i QualityChangesRow
+		if err := rows.Scan(&i.Kind, &i.Payload, &i.OccurredAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recipientAutomationTarget = `-- name: RecipientAutomationTarget :one
 SELECT r.contact_id, c.phone_number_id, cv.id AS conversation_id, r.reply_message_id
 FROM campaign_recipients r JOIN campaigns c ON c.id = r.campaign_id
@@ -1338,11 +1652,45 @@ func (q *Queries) SetRecipientReplyPayload(ctx context.Context, arg SetRecipient
 	return err
 }
 
+const spamTotals = `-- name: SpamTotals :one
+SELECT count(*)::bigint AS attempts, count(r.deferred_at)::bigint AS deferred, count(r.marketing_off_at)::bigint AS marketing_off,
+    count(r.spam_limited_at)::bigint AS spam_limited, count(r.opted_out_at)::bigint AS opted_out
+FROM campaign_recipients r
+WHERE r.campaign_id = $1 AND r.attempted_at IS NOT NULL
+  AND ($2::timestamptz IS NULL OR r.attempted_at > $2::timestamptz)
+`
+
+type SpamTotalsParams struct {
+	CampaignID uuid.UUID
+	Since      *time.Time
+}
+
+type SpamTotalsRow struct {
+	Attempts     int64
+	Deferred     int64
+	MarketingOff int64
+	SpamLimited  int64
+	OptedOut     int64
+}
+
+// SpamWindow over every attempt since the campaign last restarted.
+func (q *Queries) SpamTotals(ctx context.Context, arg SpamTotalsParams) (SpamTotalsRow, error) {
+	row := q.db.QueryRow(ctx, spamTotals, arg.CampaignID, arg.Since)
+	var i SpamTotalsRow
+	err := row.Scan(
+		&i.Attempts,
+		&i.Deferred,
+		&i.MarketingOff,
+		&i.SpamLimited,
+		&i.OptedOut,
+	)
+	return i, err
+}
+
 const spamWindow = `-- name: SpamWindow :one
-SELECT count(*)::bigint AS attempts,
-    count(*) FILTER (WHERE w.error_code IN ('131049', '131050'))::bigint AS ecosystem,
-    count(*) FILTER (WHERE w.opted_out_at IS NOT NULL)::bigint AS opted_out
-FROM (SELECT r.error_code, r.opted_out_at FROM campaign_recipients r
+SELECT count(*)::bigint AS attempts, count(w.deferred_at)::bigint AS deferred, count(w.marketing_off_at)::bigint AS marketing_off,
+    count(w.spam_limited_at)::bigint AS spam_limited, count(w.opted_out_at)::bigint AS opted_out
+FROM (SELECT r.deferred_at, r.marketing_off_at, r.spam_limited_at, r.opted_out_at FROM campaign_recipients r
       WHERE r.campaign_id = $1 AND r.attempted_at IS NOT NULL
         AND ($2::timestamptz IS NULL OR r.attempted_at > $2::timestamptz)
       ORDER BY r.attempted_at DESC LIMIT $3) w
@@ -1355,17 +1703,27 @@ type SpamWindowParams struct {
 }
 
 type SpamWindowRow struct {
-	Attempts  int64
-	Ecosystem int64
-	OptedOut  int64
+	Attempts     int64
+	Deferred     int64
+	MarketingOff int64
+	SpamLimited  int64
+	OptedOut     int64
 }
 
-// The campaign's last n attempts (recipients whose message reached Meta)
-// and how many of them hit 131049/131050 or opted out.
+// The campaign's last n attempts (people whose message reached Meta) since
+// it last restarted, and each signal among them: put off by Meta (131049),
+// marketing turned off before (131050), the number limited (131048), and who
+// opted out after the campaign.
 func (q *Queries) SpamWindow(ctx context.Context, arg SpamWindowParams) (SpamWindowRow, error) {
 	row := q.db.QueryRow(ctx, spamWindow, arg.CampaignID, arg.Since, arg.N)
 	var i SpamWindowRow
-	err := row.Scan(&i.Attempts, &i.Ecosystem, &i.OptedOut)
+	err := row.Scan(
+		&i.Attempts,
+		&i.Deferred,
+		&i.MarketingOff,
+		&i.SpamLimited,
+		&i.OptedOut,
+	)
 	return i, err
 }
 

@@ -32,7 +32,7 @@ const overview: Messages['overview'] = {
         campaigns: {
             empty: 'Aucune campagne en cours d’envoi, en pause ou programmée.',
             all: 'Toutes les campagnes',
-            spam: '{count} erreur de spam/qualité|{count} erreurs de spam/qualité',
+            spam: '{count} message bloqué par la limite d’envoi de Meta (131048)|{count} messages bloqués par la limite d’envoi de Meta (131048)',
             pause: 'Suspendre',
             scheduledFor: 'Début {at}',
         },

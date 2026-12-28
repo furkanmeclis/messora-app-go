@@ -66,7 +66,7 @@ const dashboard: Messages['dashboard'] = {
         progress: '%{percent} · {total} kişiden {done}',
         rate: '{rate}/sn',
         eta: '{time} kaldı',
-        spam: '{count} spam/kalite hatası|{count} spam/kalite hatası',
+        spam: '{count} mesajda gönderim sınırı (131048)|{count} mesajda gönderim sınırı (131048)',
         pause: 'Duraklat',
         pausing: 'Duraklatılıyor…',
         paused: 'Kampanya duraklatıldı',

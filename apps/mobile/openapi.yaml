@@ -4621,6 +4621,187 @@ components:
         - data
         - meta
       type: object
+    CampaignHealth:
+      properties:
+        enabled:
+          description: Campaign protection is on.
+          type: boolean
+        history:
+          $ref: '#/components/schemas/CampaignSignalHistory'
+        min_attempts:
+          type: integer
+        signals:
+          items:
+            $ref: '#/components/schemas/CampaignHealthSignal'
+          type: array
+        since:
+          description: 'Counting for the rules began here: the start, or the last
+            resume after a stop.'
+          format: date-time
+          type:
+            - string
+            - "null"
+        stops:
+          description: Stops by campaign protection, newest first.
+          items:
+            $ref: '#/components/schemas/CampaignHealthStop'
+          type: array
+        timeline:
+          items:
+            $ref: '#/components/schemas/CampaignHealthPoint'
+          type: array
+        timeline_unit:
+          enum:
+            - hour
+            - day
+          type: string
+        totals:
+          $ref: '#/components/schemas/CampaignSignalSums'
+        window:
+          type: integer
+      required:
+        - enabled
+        - window
+        - min_attempts
+        - since
+        - totals
+        - signals
+        - history
+        - timeline_unit
+        - timeline
+        - stops
+      type: object
+    CampaignHealthPoint:
+      properties:
+        at:
+          format: date-time
+          type: string
+        attempts:
+          format: int64
+          type: integer
+        deferred:
+          format: int64
+          type: integer
+        marketing_off:
+          format: int64
+          type: integer
+        opted_out:
+          format: int64
+          type: integer
+        spam_limited:
+          format: int64
+          type: integer
+      required:
+        - at
+        - attempts
+        - deferred
+        - marketing_off
+        - spam_limited
+        - opted_out
+      type: object
+    CampaignHealthResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignHealth'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    CampaignHealthSignal:
+      properties:
+        judged:
+          description: The numbers the level comes from (the latest attempts, or all
+            since the campaign started or was resumed).
+          oneOf:
+            - $ref: '#/components/schemas/CampaignSignalRate'
+            - type: "null"
+        key:
+          enum:
+            - spam_limit
+            - account_restriction
+            - template_status
+            - number_quality
+            - template_quality
+            - opt_out
+            - deferred
+            - marketing_off
+          type: string
+        level:
+          enum:
+            - ok
+            - warning
+            - danger
+            - unknown
+          type: string
+        rate:
+          description: Over the whole campaign.
+          oneOf:
+            - $ref: '#/components/schemas/CampaignSignalRate'
+            - type: "null"
+        start_value:
+          description: The state when the campaign started.
+          type:
+            - string
+            - "null"
+        stops:
+          description: The settings pause a campaign for this signal.
+          type: boolean
+        threshold_pct:
+          format: double
+          type:
+            - number
+            - "null"
+        value:
+          description: The state now, or when the campaign ended (Meta's word).
+          type:
+            - string
+            - "null"
+      required:
+        - key
+        - level
+        - stops
+        - rate
+        - judged
+        - threshold_pct
+        - value
+        - start_value
+      type: object
+    CampaignHealthStop:
+      properties:
+        detail:
+          additionalProperties: true
+          description: 'What tripped the rule: rate_pct, threshold_pct, count, attempts
+            and scope (window or campaign); quality and from; status; event; totals
+            of every signal.'
+          type: object
+        paused_at:
+          format: date-time
+          type: string
+        resumed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        rule:
+          description: error_131048, account_restriction, template_paused, number_quality,
+            template_quality, opt_out_rate or deferred_rate; ecosystem_rate on older
+            pauses (131049 and 131050 together).
+          type: string
+        severity:
+          description: Resuming after a danger should ask for a confirmation.
+          enum:
+            - danger
+            - warning
+          type: string
+      required:
+        - rule
+        - severity
+        - detail
+        - paused_at
+        - resumed_at
+      type: object
     CampaignLimit:
       description: The messaging limit the number's campaigns keep to. A number Meta
         has not reported one for uses the limit another number of its account has.
@@ -4851,8 +5032,9 @@ components:
           type: string
         reason:
           description: manual, system, messaging_limit, contact_limit, offer_expired,
-            iys_unavailable, or a later automatic reason (license_restricted on pauses
-            made by the former licence check).
+            iys_unavailable, spam_protection (detail as in CampaignHealthStop), or
+            a later automatic reason (license_restricted on pauses made by the former
+            licence check).
           type: string
         resume_at:
           format: date-time
@@ -5172,6 +5354,116 @@ components:
         - resends_only
         - next_retry_at
       type: object
+    CampaignProtectionPreview:
+      properties:
+        campaigns:
+          items:
+            properties:
+              after_attempts:
+                format: int64
+                type:
+                  - integer
+                  - "null"
+              attempts:
+                format: int64
+                type: integer
+              campaign_id:
+                format: uuid
+                type: string
+              detail:
+                additionalProperties: true
+                type:
+                  - object
+                  - "null"
+              name:
+                type: string
+              partial:
+                description: Only the first 200000 attempts were read.
+                type: boolean
+              peak_deferred_pct:
+                format: double
+                type: number
+              peak_opt_out_pct:
+                format: double
+                type: number
+              real_stops:
+                description: How often campaign protection really stopped it.
+                format: int64
+                type: integer
+              rule:
+                type:
+                  - string
+                  - "null"
+              severity:
+                type:
+                  - string
+                  - "null"
+              started_at:
+                format: date-time
+                type:
+                  - string
+                  - "null"
+              status:
+                $ref: '#/components/schemas/CampaignStatus'
+              stop_at:
+                format: date-time
+                type:
+                  - string
+                  - "null"
+              would_stop:
+                type: boolean
+              would_warn:
+                description: The 131049 share passed its threshold at some moment.
+                type: boolean
+            required:
+              - campaign_id
+              - name
+              - status
+              - started_at
+              - attempts
+              - would_stop
+              - would_warn
+              - rule
+              - severity
+              - detail
+              - stop_at
+              - after_attempts
+              - peak_deferred_pct
+              - peak_opt_out_pct
+              - real_stops
+              - partial
+            type: object
+          type: array
+        history:
+          $ref: '#/components/schemas/CampaignSignalHistory'
+        suggested_deferred_pct:
+          description: A suggestion only; null with too few campaigns.
+          format: double
+          type:
+            - number
+            - "null"
+        suggested_opt_out_pct:
+          description: A suggestion only; null with too few campaigns.
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - campaigns
+        - history
+        - suggested_deferred_pct
+        - suggested_opt_out_pct
+      type: object
+    CampaignProtectionPreviewResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignProtectionPreview'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     CampaignProtectionSettings:
       additionalProperties: false
       properties:
@@ -5180,7 +5472,8 @@ components:
           minimum: 1
           type: integer
         ecosystem_rate_pct:
-          description: Pause when 131049+131050 exceed this share.
+          description: Share of messages Meta may put off (131049) before a warning,
+            or a pause with stop_on_deferred. 131050 does not count.
           exclusiveMinimum: 0
           format: double
           maximum: 100
@@ -5205,6 +5498,15 @@ components:
         stop_on_131048:
           type: boolean
         stop_on_account_restriction:
+          type: boolean
+        stop_on_deferred:
+          description: Pause (instead of only warning) when ecosystem_rate_pct is
+            exceeded. Left as it is when omitted.
+          type: boolean
+        stop_on_quality_drop:
+          description: Also pause when the number's or the template's quality fell
+            since the campaign started (never with quality_stop off). Left as it is
+            when omitted.
           type: boolean
         stop_on_template_paused:
           type: boolean
@@ -6196,6 +6498,107 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/CampaignPriority'
+      type: object
+    CampaignSignalHistory:
+      description: The company's earlier campaigns added up (rates from the added
+        counts).
+      properties:
+        campaigns:
+          type: integer
+        enough:
+          description: False when there are too few campaigns to compare with; totals
+            is null then.
+          type: boolean
+        needed:
+          description: Campaigns with at least 50 attempts a comparison needs.
+          type: integer
+        totals:
+          oneOf:
+            - $ref: '#/components/schemas/CampaignSignalSums'
+            - type: "null"
+      required:
+        - enough
+        - campaigns
+        - needed
+        - totals
+      type: object
+    CampaignSignalRate:
+      properties:
+        attempts:
+          description: People whose message reached Meta.
+          format: int64
+          type: integer
+        count:
+          description: How many of them the signal is about.
+          format: int64
+          type: integer
+        rate_pct:
+          description: Share in percent; null without attempts.
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - attempts
+        - count
+        - rate_pct
+      type: object
+    CampaignSignalSums:
+      properties:
+        attempts:
+          format: int64
+          type: integer
+        deferred:
+          $ref: '#/components/schemas/CampaignSignalRate'
+        marketing_off:
+          $ref: '#/components/schemas/CampaignSignalRate'
+        opted_out:
+          $ref: '#/components/schemas/CampaignSignalRate'
+        spam_limited:
+          $ref: '#/components/schemas/CampaignSignalRate'
+      required:
+        - attempts
+        - deferred
+        - marketing_off
+        - spam_limited
+        - opted_out
+      type: object
+    CampaignSignalTotals:
+      properties:
+        attempts:
+          description: People whose message reached Meta.
+          format: int64
+          type: integer
+        campaign_id:
+          format: uuid
+          type: string
+        deferred:
+          $ref: '#/components/schemas/CampaignSignalRate'
+        marketing_off:
+          $ref: '#/components/schemas/CampaignSignalRate'
+        opted_out:
+          $ref: '#/components/schemas/CampaignSignalRate'
+        spam_limited:
+          $ref: '#/components/schemas/CampaignSignalRate'
+      required:
+        - campaign_id
+        - attempts
+        - deferred
+        - marketing_off
+        - spam_limited
+        - opted_out
+      type: object
+    CampaignSignalTotalsListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/CampaignSignalTotals'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
       type: object
     CampaignStatus:
       description: paused_limit waits for the portfolio messaging limit and resumes
@@ -14735,8 +15138,8 @@ components:
             - number
             - "null"
         spam_errors:
-          description: Messages that failed with 131048, 131049 or 131050 (spam and
-            quality signals).
+          description: Messages that failed with 131048 (Meta limited the number's
+            sending).
           format: int64
           type: integer
         started_at:
@@ -22782,6 +23185,187 @@ paths:
       tags:
         - campaigns
       x-mobile: true
+  /campaigns/{campaignId}/health:
+    get:
+      description: 'What campaign protection watches, each signal on its own (there
+        is no combined score): 131048, account restrictions, the template''s status,
+        the number''s and the template''s quality now and at the start, people who
+        opted out after the campaign, messages Meta put off (131049) and people who
+        had turned marketing off before (131050). With the company''s earlier campaigns
+        of the same category to compare with, a timeline (hours, or days for campaigns
+        longer than a week) and the stops by campaign protection. Meta reports no
+        individual blocks or spam complaints.'
+      operationId: getCampaignHealth
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  enabled: true
+                  history:
+                    campaigns: 4
+                    enough: true
+                    needed: 2
+                    totals:
+                      attempts: 5200
+                      deferred:
+                        attempts: 5200
+                        count: 104
+                        rate_pct: 2
+                      marketing_off:
+                        attempts: 5200
+                        count: 40
+                        rate_pct: 0.77
+                      opted_out:
+                        attempts: 5200
+                        count: 21
+                        rate_pct: 0.4
+                      spam_limited:
+                        attempts: 5200
+                        count: 0
+                        rate_pct: 0
+                  min_attempts: 50
+                  signals:
+                    - judged: null
+                      key: spam_limit
+                      level: ok
+                      rate:
+                        attempts: 1200
+                        count: 0
+                        rate_pct: 0
+                      start_value: null
+                      stops: true
+                      threshold_pct: null
+                      value: null
+                    - judged: null
+                      key: account_restriction
+                      level: ok
+                      rate: null
+                      start_value: null
+                      stops: true
+                      threshold_pct: null
+                      value: null
+                    - judged: null
+                      key: template_status
+                      level: ok
+                      rate: null
+                      start_value: APPROVED
+                      stops: true
+                      threshold_pct: null
+                      value: APPROVED
+                    - judged: null
+                      key: number_quality
+                      level: ok
+                      rate: null
+                      start_value: GREEN
+                      stops: true
+                      threshold_pct: null
+                      value: GREEN
+                    - judged: null
+                      key: template_quality
+                      level: ok
+                      rate: null
+                      start_value: GREEN
+                      stops: true
+                      threshold_pct: null
+                      value: GREEN
+                    - judged:
+                        attempts: 200
+                        count: 1
+                        rate_pct: 0.5
+                      key: opt_out
+                      level: ok
+                      rate:
+                        attempts: 1200
+                        count: 6
+                        rate_pct: 0.5
+                      start_value: null
+                      stops: true
+                      threshold_pct: 2
+                      value: null
+                    - judged:
+                        attempts: 200
+                        count: 29
+                        rate_pct: 14.5
+                      key: deferred
+                      level: warning
+                      rate:
+                        attempts: 1200
+                        count: 168
+                        rate_pct: 14
+                      start_value: null
+                      stops: false
+                      threshold_pct: 10
+                      value: null
+                    - judged: null
+                      key: marketing_off
+                      level: ok
+                      rate:
+                        attempts: 1200
+                        count: 12
+                        rate_pct: 1
+                      start_value: null
+                      stops: false
+                      threshold_pct: null
+                      value: null
+                  since: "2026-12-20T09:00:00Z"
+                  stops: []
+                  timeline:
+                    - at: "2026-12-20T09:00:00Z"
+                      attempts: 1200
+                      deferred: 168
+                      marketing_off: 12
+                      opted_out: 6
+                      spam_limited: 0
+                  timeline_unit: hour
+                  totals:
+                    attempts: 1200
+                    deferred:
+                      attempts: 1200
+                      count: 168
+                      rate_pct: 14
+                    marketing_off:
+                      attempts: 1200
+                      count: 12
+                      rate_pct: 1
+                    opted_out:
+                      attempts: 1200
+                      count: 6
+                      rate_pct: 0.5
+                    spam_limited:
+                      attempts: 1200
+                      count: 0
+                      rate_pct: 0
+                  window: 200
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/CampaignHealthResponse'
+          description: Sending health
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: 'Sending health: the protection signals of a campaign, one by one'
+      tags:
+        - campaigns
+      x-mobile: true
   /campaigns/{campaignId}/pause:
     post:
       description: 'Pauses a running campaign. Messages not handed to WhatsApp yet
@@ -23484,6 +24068,76 @@ paths:
         - apiKey:
             - campaigns.read
       summary: The send queue per phone number
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaigns/signal-totals:
+    get:
+      description: 'For each campaign in `ids` (at most 20, in the order given): how
+        many people were attempted and how many of them Meta put off (131049), had
+        turned marketing off before (131050), hit the number''s spam limit (131048)
+        or opted out after the campaign, each with its share in percent (null when
+        nothing was sent). To combine campaigns add the counts; do not average the
+        shares.'
+      operationId: listCampaignSignalTotals
+      parameters:
+        - description: Campaign IDs, separated by commas.
+          explode: false
+          in: query
+          name: ids
+          required: true
+          schema:
+            items:
+              format: uuid
+              type: string
+            maxItems: 20
+            minItems: 1
+            type: array
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - attempts: 1200
+                    campaign_id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000b01
+                    deferred:
+                      attempts: 1200
+                      count: 168
+                      rate_pct: 14
+                    marketing_off:
+                      attempts: 1200
+                      count: 12
+                      rate_pct: 1
+                    opted_out:
+                      attempts: 1200
+                      count: 6
+                      rate_pct: 0.5
+                    spam_limited:
+                      attempts: 1200
+                      count: 0
+                      rate_pct: 0
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/CampaignSignalTotalsListResponse'
+          description: Totals per campaign
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: Protection signals of several campaigns, for comparisons
       tags:
         - campaigns
       x-mobile: true
@@ -30290,6 +30944,37 @@ paths:
       summary: Change the campaign protection settings
       tags:
         - settings
+      x-mobile: true
+  /settings/campaign-protection/preview:
+    post:
+      description: Replays the company's latest marketing campaigns (at most 10) from
+        their stored records with the settings in the body and tells for each whether
+        a rule would have stopped it, where and why. Also returns the earlier campaigns'
+        rates and suggested thresholds. Nothing is stored or changed.
+      operationId: previewCampaignProtection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignProtectionSettings'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignProtectionPreviewResponse'
+          description: Preview
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+            - campaigns.read
+      summary: What protection settings would have done to the latest campaigns
+      tags:
+        - settings
+      x-messora-read-only: allow
       x-mobile: true
   /settings/consent:
     get:

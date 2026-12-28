@@ -712,6 +712,9 @@ type CampaignRecipient struct {
 	ReactionAt      *time.Time
 	OptedOutAt      *time.Time
 	TenantID        uuid.UUID
+	DeferredAt      *time.Time
+	MarketingOffAt  *time.Time
+	SpamLimitedAt   *time.Time
 	ErasedAutoReply bool
 }
 
