@@ -88,6 +88,7 @@ const templates = {
             RED: 'red',
         },
         copy: 'Correct and resubmit',
+        startFrom: 'Use as a starting point',
     },
     delete: {
         label: 'Delete {name} ({language})',
@@ -397,6 +398,146 @@ const templates = {
             no_rate:
                 'There is no price for this country and message category yet. Meta may still charge for it.',
         },
+    },
+    search: {
+        foundIn: 'Also found in: {parts}',
+        parts: {
+            moreButtons: 'its other buttons',
+            link: 'a button’s link',
+            phone: 'a button’s phone number',
+            cards: 'its cards',
+        },
+    },
+    tags: {
+        label: 'Tags',
+        filter: 'Tag',
+        all: 'All tags',
+        none: 'No tags yet.',
+        manage: 'Manage tags',
+        edit: 'Edit tags',
+        hint: 'Your own labels for templates. They stay in Messora and never go to Meta. A tag counts for every language of a template.',
+        new: 'New tag',
+        editNamed: 'Edit {name}',
+        deleteNamed: 'Delete {name}',
+        deleteTitle: 'Delete the tag {name}?',
+        deleteText: 'It is taken off every template. The templates stay.',
+        used: '1 template|{count} templates',
+        saved: 'Tag saved.',
+        deleted: 'Tag deleted.',
+        templateSaved: 'Tags of the template saved.',
+    },
+    detail: {
+        fullPage: 'Open as a full page',
+        back: 'All templates',
+        account: 'WhatsApp account',
+        submittedBy: 'Submitted by',
+        submittedAt: 'Submitted on',
+        metaUpdated: 'Last changed on Meta',
+        since: 'since {time}',
+        statusHints: {
+            APPROVED: 'It can be sent.',
+            PENDING:
+                'Meta is reviewing it, which can take up to 24 hours. It cannot be sent meanwhile.',
+            REJECTED: 'Meta refused it, so it cannot be sent.',
+            PAUSED: 'Meta paused it because too many people reported, blocked or ignored it. It cannot be sent until the pause ends.',
+            DISABLED: 'Meta switched it off. It can no longer be sent.',
+        },
+        pauses: {
+            FIRST_PAUSE: 'First pause: it ends by itself after 3 hours.',
+            SECOND_PAUSE:
+                'Second pause: it ends by itself after 6 hours. The next time Meta disables the template.',
+            RATE_LIMITING_PAUSE:
+                'For now Meta limits how often it may be sent.',
+        },
+        disableAt: 'Meta disables it on {time}.',
+        metaSays: 'Meta says: {text}',
+        recommends: 'Meta recommends: {text}',
+        qualityHints: {
+            GREEN: 'Few people report or block it.',
+            YELLOW: 'Some people report or block it. Send it less often, and only to people who expect it.',
+            RED: 'Many people report or block it. Meta may pause it: change the text or send it to fewer people.',
+        },
+        qualityReasons: 'Reasons given by Meta: {reasons}',
+        categoryChanged:
+            'Meta changed the category from {from} to {to}. The price of each message changes with it.',
+        categoryAnnounced:
+            'Meta will change the category from {from} to {to} on {time}. The price of each message changes with it.',
+        categoryAnnouncedSoon:
+            'Meta will change the category from {from} to {to}. The price of each message changes with it.',
+        marketingPrice:
+            'Marketing messages usually cost more than utility messages, and Meta limits how many of them a person gets.',
+        figures: 'Figures',
+        figuresHint:
+            'Messages sent from Messora with this template in the chosen period.',
+        period: 'Period',
+        days: 'Last day|Last {count} days',
+        custom: 'Choose dates',
+        sent: 'Sent',
+        delivered: 'Delivered',
+        read: 'Read',
+        replied: 'Replied',
+        failed: 'Failed',
+        usage: 'Where it is used',
+        campaigns: 'Campaigns',
+        automations: 'Automations',
+        offers: 'Offers',
+        active: 'on',
+        inactive: 'off',
+        unused: 'No campaign, automation or offer uses it.',
+        more: 'and {count} more',
+        customerMessages:
+            'It is also set up for messages to your customers’ customers.',
+        history: 'History',
+        noHistory: 'Nothing recorded yet.',
+        by: 'by {name}',
+        events: {
+            submitted: 'Submitted for review',
+            status: 'Status: {from} → {to}',
+            statusTo: 'Status: {to}',
+            quality: 'Quality: {from} → {to}',
+            qualityTo: 'Quality: {to}',
+            category: 'Category: {from} → {to}',
+            announced: 'Category change announced: {from} → {to}',
+            announcedAt: 'Category change announced: {from} → {to} on {time}',
+            edited: 'Edited',
+            editedParts: 'Edited: {parts}',
+            other: 'Changed',
+        },
+        parts: {
+            header: 'header',
+            body: 'body',
+            footer: 'footer',
+            buttons: 'buttons',
+            category: 'category',
+            other: 'other parts',
+        },
+    },
+    edit: {
+        action: 'Edit',
+        title: 'Edit template',
+        description:
+            'Your version replaces the whole template on Meta. Name and language cannot be changed.',
+        left: 'Edits left: {day} in 24 hours, {month} in 30 days.',
+        next: 'The next edit is possible on {time}.',
+        blocked: {
+            status: 'Only approved, rejected and paused templates can be edited.',
+            campaign:
+                'A scheduled, running or paused campaign uses this template: {names}. Edit it once the campaign has ended or was cancelled.',
+            limit: 'Meta allows an approved template to be edited once in 24 hours and 10 times in 30 days.',
+        },
+        unsupported:
+            'This template has parts that Messora cannot edit. Edit it in Meta’s WhatsApp Manager, or it would lose them.',
+        review: 'Meta may review the template again. Until it is approved it cannot be sent.',
+        usedBy: 'It is used here: {names}.',
+        variablesChanged:
+            'You changed the variables. Check everything that uses the template afterwards, or its messages will fail.',
+        categoryLocked:
+            'Meta does not let you change the category of an approved template.',
+        currentFile: 'current file',
+        save: 'Save and send for review',
+        confirm: 'Send this change to Meta?',
+        done: 'The change was sent to Meta.',
+        unchanged: 'You have not changed anything yet.',
     },
 };
 export default templates;

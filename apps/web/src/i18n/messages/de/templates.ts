@@ -92,6 +92,7 @@ const templates: Messages['templates'] = {
             RED: 'rot',
         },
         copy: 'Korrigieren und neu einreichen',
+        startFrom: 'Als Ausgangspunkt verwenden',
     },
     delete: {
         label: '{name} ({language}) löschen',
@@ -409,6 +410,150 @@ const templates: Messages['templates'] = {
             no_rate:
                 'Für dieses Land und diese Nachrichtenkategorie liegt noch kein Preis vor. Meta kann trotzdem eine Gebühr berechnen.',
         },
+    },
+    search: {
+        foundIn: 'Auch gefunden in: {parts}',
+        parts: {
+            moreButtons: 'weiteren Schaltflächen',
+            link: 'dem Link einer Schaltfläche',
+            phone: 'der Telefonnummer einer Schaltfläche',
+            cards: 'den Karten',
+        },
+    },
+    tags: {
+        label: 'Tags',
+        filter: 'Tag',
+        all: 'Alle Tags',
+        none: 'Noch keine Tags.',
+        manage: 'Tags verwalten',
+        edit: 'Tags bearbeiten',
+        hint: 'Ihre eigenen Kennzeichen für Vorlagen. Sie bleiben in Messora und gehen nie an Meta. Ein Tag gilt für alle Sprachen einer Vorlage.',
+        new: 'Neuer Tag',
+        editNamed: '{name} bearbeiten',
+        deleteNamed: '{name} löschen',
+        deleteTitle: 'Tag {name} löschen?',
+        deleteText:
+            'Er wird von allen Vorlagen entfernt. Die Vorlagen bleiben.',
+        used: '1 Vorlage|{count} Vorlagen',
+        saved: 'Tag gespeichert.',
+        deleted: 'Tag gelöscht.',
+        templateSaved: 'Tags der Vorlage gespeichert.',
+    },
+    detail: {
+        fullPage: 'Als ganze Seite öffnen',
+        back: 'Alle Vorlagen',
+        account: 'WhatsApp-Konto',
+        submittedBy: 'Eingereicht von',
+        submittedAt: 'Eingereicht am',
+        metaUpdated: 'Zuletzt bei Meta geändert',
+        since: 'seit {time}',
+        statusHints: {
+            APPROVED: 'Sie kann gesendet werden.',
+            PENDING:
+                'Meta prüft sie, das kann bis zu 24 Stunden dauern. Solange kann sie nicht gesendet werden.',
+            REJECTED:
+                'Meta hat sie abgelehnt, daher kann sie nicht gesendet werden.',
+            PAUSED: 'Meta hat sie pausiert, weil zu viele Personen sie gemeldet, blockiert oder ignoriert haben. Bis zum Ende der Pause kann sie nicht gesendet werden.',
+            DISABLED:
+                'Meta hat sie abgeschaltet. Sie kann nicht mehr gesendet werden.',
+        },
+        pauses: {
+            FIRST_PAUSE: 'Erste Pause: Sie endet von selbst nach 3 Stunden.',
+            SECOND_PAUSE:
+                'Zweite Pause: Sie endet von selbst nach 6 Stunden. Beim nächsten Mal deaktiviert Meta die Vorlage.',
+            RATE_LIMITING_PAUSE:
+                'Meta begrenzt vorerst, wie oft sie gesendet werden darf.',
+        },
+        disableAt: 'Meta deaktiviert sie am {time}.',
+        metaSays: 'Meta schreibt: {text}',
+        recommends: 'Meta empfiehlt: {text}',
+        qualityHints: {
+            GREEN: 'Wenige Personen melden oder blockieren sie.',
+            YELLOW: 'Einige Personen melden oder blockieren sie. Senden Sie sie seltener und nur an Personen, die sie erwarten.',
+            RED: 'Viele Personen melden oder blockieren sie. Meta könnte sie pausieren: Ändern Sie den Text oder senden Sie sie an weniger Personen.',
+        },
+        qualityReasons: 'Gründe laut Meta: {reasons}',
+        categoryChanged:
+            'Meta hat die Kategorie von {from} auf {to} geändert. Damit ändert sich der Preis jeder Nachricht.',
+        categoryAnnounced:
+            'Meta ändert die Kategorie am {time} von {from} auf {to}. Damit ändert sich der Preis jeder Nachricht.',
+        categoryAnnouncedSoon:
+            'Meta ändert die Kategorie von {from} auf {to}. Damit ändert sich der Preis jeder Nachricht.',
+        marketingPrice:
+            'Marketing-Nachrichten kosten meist mehr als Service-Nachrichten, und Meta begrenzt, wie viele davon eine Person erhält.',
+        figures: 'Zahlen',
+        figuresHint:
+            'Nachrichten, die im gewählten Zeitraum aus Messora mit dieser Vorlage gesendet wurden.',
+        period: 'Zeitraum',
+        days: 'Letzter Tag|Letzte {count} Tage',
+        custom: 'Zeitraum wählen',
+        sent: 'Gesendet',
+        delivered: 'Zugestellt',
+        read: 'Gelesen',
+        replied: 'Beantwortet',
+        failed: 'Fehlgeschlagen',
+        usage: 'Wo sie verwendet wird',
+        campaigns: 'Kampagnen',
+        automations: 'Automationen',
+        offers: 'Angebote',
+        active: 'an',
+        inactive: 'aus',
+        unused: 'Keine Kampagne, keine Automation und kein Angebot verwendet sie.',
+        more: 'und {count} weitere',
+        customerMessages:
+            'Sie ist auch für Nachrichten an die Kunden Ihrer Kunden eingerichtet.',
+        history: 'Verlauf',
+        noHistory: 'Noch nichts aufgezeichnet.',
+        by: 'von {name}',
+        events: {
+            submitted: 'Zur Prüfung eingereicht',
+            status: 'Status: {from} → {to}',
+            statusTo: 'Status: {to}',
+            quality: 'Qualität: {from} → {to}',
+            qualityTo: 'Qualität: {to}',
+            category: 'Kategorie: {from} → {to}',
+            announced: 'Kategorieänderung angekündigt: {from} → {to}',
+            announcedAt:
+                'Kategorieänderung angekündigt: {from} → {to} am {time}',
+            edited: 'Bearbeitet',
+            editedParts: 'Bearbeitet: {parts}',
+            other: 'Geändert',
+        },
+        parts: {
+            header: 'Kopfzeile',
+            body: 'Text',
+            footer: 'Fußzeile',
+            buttons: 'Schaltflächen',
+            category: 'Kategorie',
+            other: 'andere Teile',
+        },
+    },
+    edit: {
+        action: 'Bearbeiten',
+        title: 'Vorlage bearbeiten',
+        description:
+            'Ihre Fassung ersetzt die gesamte Vorlage bei Meta. Name und Sprache lassen sich nicht ändern.',
+        left: 'Verbleibende Bearbeitungen: {day} in 24 Stunden, {month} in 30 Tagen.',
+        next: 'Die nächste Bearbeitung ist am {time} möglich.',
+        blocked: {
+            status: 'Nur genehmigte, abgelehnte und pausierte Vorlagen können bearbeitet werden.',
+            campaign:
+                'Eine geplante, laufende oder pausierte Kampagne verwendet diese Vorlage: {names}. Bearbeiten Sie sie, wenn die Kampagne beendet oder abgebrochen ist.',
+            limit: 'Meta erlaubt bei einer genehmigten Vorlage eine Bearbeitung in 24 Stunden und 10 in 30 Tagen.',
+        },
+        unsupported:
+            'Diese Vorlage hat Teile, die Messora nicht bearbeiten kann. Bearbeiten Sie sie im WhatsApp Manager von Meta, sonst gingen sie verloren.',
+        review: 'Meta prüft die Vorlage möglicherweise erneut. Bis zur Genehmigung kann sie nicht gesendet werden.',
+        usedBy: 'Sie wird hier verwendet: {names}.',
+        variablesChanged:
+            'Sie haben die Variablen geändert. Prüfen Sie danach alles, was die Vorlage verwendet, sonst schlagen die Nachrichten fehl.',
+        categoryLocked:
+            'Meta lässt die Kategorie einer genehmigten Vorlage nicht ändern.',
+        currentFile: 'aktuelle Datei',
+        save: 'Speichern und zur Prüfung senden',
+        confirm: 'Diese Änderung an Meta senden?',
+        done: 'Die Änderung wurde an Meta gesendet.',
+        unchanged: 'Sie haben noch nichts geändert.',
     },
 };
 export default templates;

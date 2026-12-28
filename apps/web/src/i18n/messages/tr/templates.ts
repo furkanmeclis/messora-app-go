@@ -89,6 +89,7 @@ const templates: Messages['templates'] = {
             RED: 'kırmızı',
         },
         copy: 'Düzeltip yeniden gönder',
+        startFrom: 'Başlangıç olarak kullan',
     },
     delete: {
         label: '{name} ({language}) şablonunu sil',
@@ -399,6 +400,147 @@ const templates: Messages['templates'] = {
             no_rate:
                 'Bu ülke ve mesaj kategorisi için henüz fiyat bilgisi yok. Meta yine de ücret alabilir.',
         },
+    },
+    search: {
+        foundIn: 'Eşleşme burada: {parts}',
+        parts: {
+            moreButtons: 'diğer düğmeler',
+            link: 'bir düğmenin bağlantısı',
+            phone: 'bir düğmenin telefon numarası',
+            cards: 'kartlar',
+        },
+    },
+    tags: {
+        label: 'Etiketler',
+        filter: 'Etiket',
+        all: 'Tüm etiketler',
+        none: 'Henüz etiket yok.',
+        manage: 'Etiketleri yönet',
+        edit: 'Etiketleri düzenle',
+        hint: 'Şablonlar için kendi etiketleriniz. Messora’da kalır, Meta’ya hiç gitmez. Bir etiket şablonun bütün dilleri için geçerlidir.',
+        new: 'Yeni etiket',
+        editNamed: '{name} etiketini düzenle',
+        deleteNamed: '{name} etiketini sil',
+        deleteTitle: '{name} etiketi silinsin mi?',
+        deleteText: 'Bütün şablonlardan kaldırılır. Şablonlar kalır.',
+        used: '{count} şablon',
+        saved: 'Etiket kaydedildi.',
+        deleted: 'Etiket silindi.',
+        templateSaved: 'Şablonun etiketleri kaydedildi.',
+    },
+    detail: {
+        fullPage: 'Tam sayfa aç',
+        back: 'Tüm şablonlar',
+        account: 'WhatsApp hesabı',
+        submittedBy: 'Gönderen',
+        submittedAt: 'Gönderilme',
+        metaUpdated: 'Meta’da son değişiklik',
+        since: '{time} tarihinden beri',
+        statusHints: {
+            APPROVED: 'Gönderilebilir.',
+            PENDING:
+                'Meta inceliyor; bu 24 saate kadar sürebilir. Bu sırada gönderilemez.',
+            REJECTED: 'Meta kabul etmedi, bu yüzden gönderilemez.',
+            PAUSED: 'Çok fazla kişi şikâyet ettiği, engellediği ya da okumadığı için Meta duraklattı. Duraklatma bitene kadar gönderilemez.',
+            DISABLED: 'Meta kapattı. Artık gönderilemez.',
+        },
+        pauses: {
+            FIRST_PAUSE: 'İlk duraklatma: 3 saat sonra kendiliğinden biter.',
+            SECOND_PAUSE:
+                'İkinci duraklatma: 6 saat sonra kendiliğinden biter. Bir dahakine Meta şablonu devre dışı bırakır.',
+            RATE_LIMITING_PAUSE:
+                'Meta şimdilik ne sıklıkta gönderilebileceğini sınırlıyor.',
+        },
+        disableAt: 'Meta {time} tarihinde devre dışı bırakacak.',
+        metaSays: 'Meta’nın açıklaması: {text}',
+        recommends: 'Meta’nın önerisi: {text}',
+        qualityHints: {
+            GREEN: 'Şikâyet eden ya da engelleyen az.',
+            YELLOW: 'Bazı kişiler şikâyet ediyor ya da engelliyor. Daha seyrek ve yalnızca bekleyen kişilere gönderin.',
+            RED: 'Çok kişi şikâyet ediyor ya da engelliyor. Meta duraklatabilir: metni değiştirin ya da daha az kişiye gönderin.',
+        },
+        qualityReasons: 'Meta’nın bildirdiği nedenler: {reasons}',
+        categoryChanged:
+            'Meta kategoriyi {from} iken {to} yaptı. Her mesajın ücreti de buna göre değişir.',
+        categoryAnnounced:
+            'Meta kategoriyi {time} tarihinde değiştirecek: {from} → {to}. Her mesajın ücreti de buna göre değişir.',
+        categoryAnnouncedSoon:
+            'Meta kategoriyi değiştirecek: {from} → {to}. Her mesajın ücreti de buna göre değişir.',
+        marketingPrice:
+            'Pazarlama mesajları çoğunlukla hizmet mesajlarından pahalıdır ve Meta bir kişinin alacağı sayıyı sınırlar.',
+        figures: 'Rakamlar',
+        figuresHint:
+            'Seçilen dönemde Messora’dan bu şablonla gönderilen mesajlar.',
+        period: 'Dönem',
+        days: 'Son {count} gün',
+        custom: 'Tarih seç',
+        sent: 'Gönderilen',
+        delivered: 'Ulaşan',
+        read: 'Okunan',
+        replied: 'Yanıtlanan',
+        failed: 'Başarısız',
+        usage: 'Kullanıldığı yerler',
+        campaigns: 'Kampanyalar',
+        automations: 'Otomasyonlar',
+        offers: 'Teklifler',
+        active: 'açık',
+        inactive: 'kapalı',
+        unused: 'Hiçbir kampanya, otomasyon ya da teklif kullanmıyor.',
+        more: 've {count} tane daha',
+        customerMessages:
+            'Müşterilerinizin müşterilerine giden mesajlar için de ayarlanmış.',
+        history: 'Geçmiş',
+        noHistory: 'Henüz kayıt yok.',
+        by: '{name}',
+        events: {
+            submitted: 'İncelemeye gönderildi',
+            status: 'Durum: {from} → {to}',
+            statusTo: 'Durum: {to}',
+            quality: 'Kalite: {from} → {to}',
+            qualityTo: 'Kalite: {to}',
+            category: 'Kategori: {from} → {to}',
+            announced: 'Kategori değişikliği duyuruldu: {from} → {to}',
+            announcedAt:
+                'Kategori değişikliği duyuruldu: {from} → {to}, {time}',
+            edited: 'Düzenlendi',
+            editedParts: 'Düzenlendi: {parts}',
+            other: 'Değişti',
+        },
+        parts: {
+            header: 'başlık',
+            body: 'metin',
+            footer: 'alt bilgi',
+            buttons: 'düğmeler',
+            category: 'kategori',
+            other: 'diğer bölümler',
+        },
+    },
+    edit: {
+        action: 'Düzenle',
+        title: 'Şablonu düzenle',
+        description:
+            'Sizin sürümünüz Meta’daki şablonun tamamının yerine geçer. Ad ve dil değiştirilemez.',
+        left: 'Kalan düzenleme: 24 saatte {day}, 30 günde {month}.',
+        next: 'Sıradaki düzenleme {time} tarihinde yapılabilir.',
+        blocked: {
+            status: 'Yalnızca onaylı, reddedilmiş ve duraklatılmış şablonlar düzenlenebilir.',
+            campaign:
+                'Bu şablonu planlanmış, süren ya da duraklatılmış bir kampanya kullanıyor: {names}. Kampanya bitince ya da iptal edilince düzenleyin.',
+            limit: 'Meta, onaylı bir şablonun 24 saatte bir, 30 günde 10 kez düzenlenmesine izin verir.',
+        },
+        unsupported:
+            'Bu şablonda Messora’nın düzenleyemediği bölümler var. Kaybolmamaları için Meta’nın WhatsApp Yöneticisi’nde düzenleyin.',
+        review: 'Meta şablonu yeniden inceleyebilir. Onaylanana kadar gönderilemez.',
+        usedBy: 'Şurada kullanılıyor: {names}.',
+        variablesChanged:
+            'Değişkenleri değiştirdiniz. Sonrasında şablonu kullanan her şeyi kontrol edin, yoksa mesajlar gönderilemez.',
+        categoryLocked:
+            'Meta, onaylı bir şablonun kategorisini değiştirmenize izin vermez.',
+        currentFile: 'şimdiki dosya',
+        save: 'Kaydet ve incelemeye gönder',
+        confirm: 'Bu değişiklik Meta’ya gönderilsin mi?',
+        done: 'Değişiklik Meta’ya gönderildi.',
+        unchanged: 'Henüz bir şey değiştirmediniz.',
     },
 };
 export default templates;

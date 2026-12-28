@@ -7,6 +7,7 @@ import {
     sameTemplate,
     variableAdvice,
     variableProblem,
+    draftForEdit,
     draftFromSaved,
     emptyCard,
     emptyDraft,
@@ -429,4 +430,47 @@ test('sample files of an existing template are chosen again', () => {
     assert.equal(saved.headerKind, 'IMAGE');
     assert.equal(saved.headerHandle, '');
     assert.ok(validateDraft(t, saved).header);
+});
+
+test('an edit starts from the template as it is, media examples included', () => {
+    const media = 'https://cdn.example.com/a.jpg';
+    const header = (url: string) => ({
+        type: 'HEADER',
+        format: 'IMAGE',
+        example: { header_handle: [url] },
+    });
+    const base = {
+        account_id: 'a',
+        name: 'spring',
+        language: 'tr',
+        category: 'MARKETING',
+        parameter_format: 'POSITIONAL',
+    };
+    const components = [
+        header(media),
+        {
+            type: 'BODY',
+            text: 'Merhaba {{1}}, hoş geldiniz.',
+            example: { body_text: [['Ali']] },
+        },
+        { type: 'FOOTER', text: 'Örnek' },
+    ];
+    const d = draftForEdit({ ...base, components }, 'current');
+    assert.equal(d.name, 'spring');
+    assert.equal(d.headerFile, 'current');
+    assert.deepEqual(buildComponents(d), components);
+
+    const carousel = [
+        { type: 'BODY', text: 'New' },
+        {
+            type: 'CAROUSEL',
+            cards: ['1', '2'].map((n) => ({
+                components: [header(media + n), { type: 'BODY', text: n }],
+            })),
+        },
+    ];
+    assert.deepEqual(
+        buildComponents(draftForEdit({ ...base, components: carousel }, 'x')),
+        carousel,
+    );
 });

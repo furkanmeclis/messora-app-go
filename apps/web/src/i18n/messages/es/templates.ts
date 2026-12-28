@@ -90,6 +90,7 @@ const templates: Messages['templates'] = {
             RED: 'roja',
         },
         copy: 'Corregir y volver a enviar',
+        startFrom: 'Usar como punto de partida',
     },
     delete: {
         label: 'Eliminar {name} ({language})',
@@ -406,6 +407,148 @@ const templates: Messages['templates'] = {
             no_rate:
                 'Aún no hay precio para este país y esta categoría de mensaje. Aun así, Meta puede cobrarlo.',
         },
+    },
+    search: {
+        foundIn: 'También aparece en: {parts}',
+        parts: {
+            moreButtons: 'sus otros botones',
+            link: 'el enlace de un botón',
+            phone: 'el teléfono de un botón',
+            cards: 'sus tarjetas',
+        },
+    },
+    tags: {
+        label: 'Etiquetas',
+        filter: 'Etiqueta',
+        all: 'Todas las etiquetas',
+        none: 'Aún no hay etiquetas.',
+        manage: 'Gestionar etiquetas',
+        edit: 'Editar etiquetas',
+        hint: 'Sus propias etiquetas para las plantillas. Se quedan en Messora y nunca van a Meta. Una etiqueta vale para todos los idiomas de una plantilla.',
+        new: 'Nueva etiqueta',
+        editNamed: 'Editar {name}',
+        deleteNamed: 'Eliminar {name}',
+        deleteTitle: '¿Eliminar la etiqueta {name}?',
+        deleteText:
+            'Se quita de todas las plantillas. Las plantillas se quedan.',
+        used: '1 plantilla|{count} plantillas',
+        saved: 'Etiqueta guardada.',
+        deleted: 'Etiqueta eliminada.',
+        templateSaved: 'Etiquetas de la plantilla guardadas.',
+    },
+    detail: {
+        fullPage: 'Abrir en página completa',
+        back: 'Todas las plantillas',
+        account: 'Cuenta de WhatsApp',
+        submittedBy: 'Enviada por',
+        submittedAt: 'Enviada el',
+        metaUpdated: 'Último cambio en Meta',
+        since: 'desde {time}',
+        statusHints: {
+            APPROVED: 'Se puede enviar.',
+            PENDING:
+                'Meta la está revisando, lo que puede tardar hasta 24 horas. Mientras tanto no se puede enviar.',
+            REJECTED: 'Meta la rechazó, por lo que no se puede enviar.',
+            PAUSED: 'Meta la pausó porque demasiadas personas la denunciaron, bloquearon o ignoraron. No se puede enviar hasta que termine la pausa.',
+            DISABLED: 'Meta la desactivó. Ya no se puede enviar.',
+        },
+        pauses: {
+            FIRST_PAUSE: 'Primera pausa: termina sola a las 3 horas.',
+            SECOND_PAUSE:
+                'Segunda pausa: termina sola a las 6 horas. La próxima vez Meta desactiva la plantilla.',
+            RATE_LIMITING_PAUSE:
+                'Por ahora Meta limita con qué frecuencia se puede enviar.',
+        },
+        disableAt: 'Meta la desactiva el {time}.',
+        metaSays: 'Meta dice: {text}',
+        recommends: 'Meta recomienda: {text}',
+        qualityHints: {
+            GREEN: 'Pocas personas la denuncian o bloquean.',
+            YELLOW: 'Algunas personas la denuncian o bloquean. Envíela con menos frecuencia y solo a quien la espera.',
+            RED: 'Muchas personas la denuncian o bloquean. Meta puede pausarla: cambie el texto o envíela a menos personas.',
+        },
+        qualityReasons: 'Motivos según Meta: {reasons}',
+        categoryChanged:
+            'Meta cambió la categoría de {from} a {to}. Con ella cambia el precio de cada mensaje.',
+        categoryAnnounced:
+            'Meta cambiará la categoría de {from} a {to} el {time}. Con ella cambia el precio de cada mensaje.',
+        categoryAnnouncedSoon:
+            'Meta cambiará la categoría de {from} a {to}. Con ella cambia el precio de cada mensaje.',
+        marketingPrice:
+            'Los mensajes de marketing suelen costar más que los de utilidad, y Meta limita cuántos recibe cada persona.',
+        figures: 'Cifras',
+        figuresHint:
+            'Mensajes enviados desde Messora con esta plantilla en el periodo elegido.',
+        period: 'Periodo',
+        days: 'Último día|Últimos {count} días',
+        custom: 'Elegir fechas',
+        sent: 'Enviados',
+        delivered: 'Entregados',
+        read: 'Leídos',
+        replied: 'Respondidos',
+        failed: 'Fallidos',
+        usage: 'Dónde se usa',
+        campaigns: 'Campañas',
+        automations: 'Automatizaciones',
+        offers: 'Ofertas',
+        active: 'activa',
+        inactive: 'inactiva',
+        unused: 'Ninguna campaña, automatización ni oferta la usa.',
+        more: 'y {count} más',
+        customerMessages:
+            'También está configurada para los mensajes a los clientes de sus clientes.',
+        history: 'Historial',
+        noHistory: 'Aún no hay nada registrado.',
+        by: 'por {name}',
+        events: {
+            submitted: 'Enviada a revisión',
+            status: 'Estado: {from} → {to}',
+            statusTo: 'Estado: {to}',
+            quality: 'Calidad: {from} → {to}',
+            qualityTo: 'Calidad: {to}',
+            category: 'Categoría: {from} → {to}',
+            announced: 'Cambio de categoría anunciado: {from} → {to}',
+            announcedAt:
+                'Cambio de categoría anunciado: {from} → {to} el {time}',
+            edited: 'Editada',
+            editedParts: 'Editada: {parts}',
+            other: 'Cambiada',
+        },
+        parts: {
+            header: 'encabezado',
+            body: 'texto',
+            footer: 'pie',
+            buttons: 'botones',
+            category: 'categoría',
+            other: 'otras partes',
+        },
+    },
+    edit: {
+        action: 'Editar',
+        title: 'Editar plantilla',
+        description:
+            'Su versión sustituye toda la plantilla en Meta. El nombre y el idioma no se pueden cambiar.',
+        left: 'Ediciones restantes: {day} en 24 horas, {month} en 30 días.',
+        next: 'La próxima edición será posible el {time}.',
+        blocked: {
+            status: 'Solo se pueden editar plantillas aprobadas, rechazadas y pausadas.',
+            campaign:
+                'Una campaña programada, en curso o en pausa usa esta plantilla: {names}. Edítela cuando la campaña haya terminado o se haya cancelado.',
+            limit: 'Meta permite editar una plantilla aprobada una vez en 24 horas y 10 veces en 30 días.',
+        },
+        unsupported:
+            'Esta plantilla tiene partes que Messora no puede editar. Edítela en el Administrador de WhatsApp de Meta para no perderlas.',
+        review: 'Meta puede revisar la plantilla de nuevo. Hasta que la apruebe no se puede enviar.',
+        usedBy: 'Se usa aquí: {names}.',
+        variablesChanged:
+            'Ha cambiado las variables. Revise después todo lo que usa la plantilla o sus mensajes fallarán.',
+        categoryLocked:
+            'Meta no permite cambiar la categoría de una plantilla aprobada.',
+        currentFile: 'archivo actual',
+        save: 'Guardar y enviar a revisión',
+        confirm: '¿Enviar este cambio a Meta?',
+        done: 'El cambio se envió a Meta.',
+        unchanged: 'Aún no ha cambiado nada.',
     },
 };
 export default templates;

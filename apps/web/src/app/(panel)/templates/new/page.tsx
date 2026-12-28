@@ -5,7 +5,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas, Template, WhatsAppAccount } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
-import { templateDepartments } from '../departments';
+import { templateDepartments } from '../page-data';
 import { TemplateBuilder } from './builder';
 import { copyName, draftFromSaved, type TemplateDefaults } from './draft';
 
