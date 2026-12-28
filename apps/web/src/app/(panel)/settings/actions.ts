@@ -242,6 +242,24 @@ export async function saveCampaignProtectionAction(
     return res;
 }
 
+/**
+ * What these settings would have done to the latest campaigns, from stored
+ * records. Nothing is saved.
+ */
+export async function previewCampaignProtectionAction(
+    input: Schemas['CampaignProtectionSettings'],
+): Promise<ActionResult<Schemas['CampaignProtectionPreview']>> {
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['CampaignProtectionPreview']>(
+                    '/settings/campaign-protection/preview',
+                    { method: 'POST', body: input },
+                )
+            ).data,
+    );
+}
+
 /** Changes the company's region (refused once billing documents exist). */
 export async function updateWorkspaceRegionAction(
     country: string,

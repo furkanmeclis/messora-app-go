@@ -100,7 +100,7 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 		if e.Value == "resume" {
 			note = "The customer chose Resume for marketing messages in WhatsApp."
 		}
-		_, err = consent.SetMetaMarketingStopped(ctx, q, c.ID, e.Value == "stop", e.OccurredAt, consent.SourceMetaUserPreferences, note)
+		_, err = consent.SetMetaMarketingStopped(ctx, tx, q, c.ID, e.Value == "stop", e.OccurredAt, consent.SourceMetaUserPreferences, note)
 		return err
 	})
 }
@@ -295,7 +295,7 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 				return err
 			}
 		}
-		if s.hooks.Account != nil {
+		if s.hooks.Account != nil && v.LimitsMessages() {
 			return s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, PhoneNumberID: pn, AccountEvent: v.Event})
 		}
 		return nil

@@ -6726,6 +6726,38 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/signal-totals:
+    get:
+      operationId: listCampaignSignalTotals
+      x-mobile: true
+      tags: [campaigns]
+      summary: Protection signals of several campaigns, for comparisons
+      description: >-
+        For each campaign in `ids` (at most 20, in the order given): how many people were attempted and
+        how many of them Meta put off (131049), had turned marketing off before (131050), hit the
+        number's spam limit (131048) or opted out after the campaign, each with its share in percent
+        (null when nothing was sent). To combine campaigns add the counts; do not average the shares.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          explode: false
+          description: Campaign IDs, separated by commas.
+          schema: { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Totals per campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignSignalTotalsListResponse" }
+              example: {"data": [{"campaign_id": "019a8c2e-4f1b-7a21-9c3d-5e7a10000b01", "attempts": 1200, "deferred": {"attempts": 1200, "count": 168, "rate_pct": 14.0}, "marketing_off": {"attempts": 1200, "count": 12, "rate_pct": 1.0}, "spam_limited": {"attempts": 1200, "count": 0, "rate_pct": 0.0}, "opted_out": {"attempts": 1200, "count": 6, "rate_pct": 0.5}}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/preflight:
     post:
       operationId: preflightCampaign
@@ -7470,6 +7502,36 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/{campaignId}/health:
+    get:
+      operationId: getCampaignHealth
+      x-mobile: true
+      tags: [campaigns]
+      summary: "Sending health: the protection signals of a campaign, one by one"
+      description: >-
+        What campaign protection watches, each signal on its own (there is no combined score): 131048,
+        account restrictions, the template's status, the number's and the template's quality now and at
+        the start, people who opted out after the campaign, messages Meta put off (131049) and people
+        who had turned marketing off before (131050). With the company's earlier campaigns of the same
+        category to compare with, a timeline (hours, or days for campaigns longer than a week) and the
+        stops by campaign protection. Meta reports no individual blocks or spam complaints.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      responses:
+        "200":
+          description: Sending health
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignHealthResponse" }
+              example: {"data": {"enabled": true, "window": 200, "min_attempts": 50, "since": "2026-12-20T09:00:00Z", "totals": {"attempts": 1200, "deferred": {"attempts": 1200, "count": 168, "rate_pct": 14.0}, "marketing_off": {"attempts": 1200, "count": 12, "rate_pct": 1.0}, "spam_limited": {"attempts": 1200, "count": 0, "rate_pct": 0.0}, "opted_out": {"attempts": 1200, "count": 6, "rate_pct": 0.5}}, "signals": [{"key": "spam_limit", "level": "ok", "stops": true, "rate": {"attempts": 1200, "count": 0, "rate_pct": 0.0}, "judged": null, "threshold_pct": null, "value": null, "start_value": null}, {"key": "account_restriction", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": null, "start_value": null}, {"key": "template_status", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": "APPROVED", "start_value": "APPROVED"}, {"key": "number_quality", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": "GREEN", "start_value": "GREEN"}, {"key": "template_quality", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": "GREEN", "start_value": "GREEN"}, {"key": "opt_out", "level": "ok", "stops": true, "rate": {"attempts": 1200, "count": 6, "rate_pct": 0.5}, "judged": {"attempts": 200, "count": 1, "rate_pct": 0.5}, "threshold_pct": 2, "value": null, "start_value": null}, {"key": "deferred", "level": "warning", "stops": false, "rate": {"attempts": 1200, "count": 168, "rate_pct": 14.0}, "judged": {"attempts": 200, "count": 29, "rate_pct": 14.5}, "threshold_pct": 10, "value": null, "start_value": null}, {"key": "marketing_off", "level": "ok", "stops": false, "rate": {"attempts": 1200, "count": 12, "rate_pct": 1.0}, "judged": null, "threshold_pct": null, "value": null, "start_value": null}], "history": {"enough": true, "campaigns": 4, "needed": 2, "totals": {"attempts": 5200, "deferred": {"attempts": 5200, "count": 104, "rate_pct": 2.0}, "marketing_off": {"attempts": 5200, "count": 40, "rate_pct": 0.77}, "spam_limited": {"attempts": 5200, "count": 0, "rate_pct": 0.0}, "opted_out": {"attempts": 5200, "count": 21, "rate_pct": 0.4}}}, "timeline_unit": "hour", "timeline": [{"at": "2026-12-20T09:00:00Z", "attempts": 1200, "deferred": 168, "marketing_off": 12, "spam_limited": 0, "opted_out": 6}], "stops": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/{campaignId}/breakdown:
     get:
       operationId: getCampaignBreakdown
@@ -7626,6 +7688,31 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CampaignProtectionSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /settings/campaign-protection/preview:
+    post:
+      operationId: previewCampaignProtection
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [settings]
+      summary: What protection settings would have done to the latest campaigns
+      description: >-
+        Replays the company's latest marketing campaigns (at most 10) from their stored records with the
+        settings in the body and tells for each whether a rule would have stopped it, where and why. Also
+        returns the earlier campaigns' rates and suggested thresholds. Nothing is stored or changed.
+      security: [{ session: [settings.read, campaigns.read] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignProtectionSettings" }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignProtectionPreviewResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   # ── Inbox ───────────────────────────────────────────────────────────────────
@@ -22619,7 +22706,7 @@ components:
         last_error: { type: [string, "null"] }
         cost_micros: { type: integer, format: int64, description: "Meta cost of the messages so far, in millionths of the currency." }
         currency: { type: string, description: The sending account's currency; empty when unknown. }
-        spam_errors: { type: integer, format: int64, description: "Messages that failed with 131048, 131049 or 131050 (spam and quality signals)." }
+        spam_errors: { type: integer, format: int64, description: "Messages that failed with 131048 (Meta limited the number's sending)." }
 
     OpsConversations:
       type: object
@@ -28918,7 +29005,7 @@ components:
         status: { $ref: "#/components/schemas/CampaignStatus" }
         reason:
           type: string
-          description: manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check).
+          description: manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check).
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
@@ -29793,9 +29880,11 @@ components:
         stop_on_account_restriction: { type: boolean }
         window: { type: integer, minimum: 20, maximum: 10000, description: Latest attempts the rates are computed over. }
         min_attempts: { type: integer, minimum: 1, maximum: 10000 }
-        ecosystem_rate_pct: { type: number, format: double, exclusiveMinimum: 0, maximum: 100, description: Pause when 131049+131050 exceed this share. }
+        ecosystem_rate_pct: { type: number, format: double, exclusiveMinimum: 0, maximum: 100, description: "Share of messages Meta may put off (131049) before a warning, or a pause with stop_on_deferred. 131050 does not count." }
+        stop_on_deferred: { type: boolean, description: "Pause (instead of only warning) when ecosystem_rate_pct is exceeded. Left as it is when omitted." }
         opt_out_rate_pct: { type: number, format: double, exclusiveMinimum: 0, maximum: 100 }
         quality_stop: { type: string, enum: [red, yellow, off] }
+        stop_on_quality_drop: { type: boolean, description: "Also pause when the number's or the template's quality fell since the campaign started (never with quality_stop off). Left as it is when omitted." }
         stop_on_template_paused: { type: boolean }
         attribution_days: { type: integer, minimum: 1, maximum: 30 }
 
@@ -29803,6 +29892,149 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/CampaignProtectionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    CampaignSignalRate:
+      type: object
+      required: [attempts, count, rate_pct]
+      properties:
+        attempts: { type: integer, format: int64, description: People whose message reached Meta. }
+        count: { type: integer, format: int64, description: How many of them the signal is about. }
+        rate_pct: { type: [number, "null"], format: double, description: Share in percent; null without attempts. }
+
+    CampaignSignalSums:
+      type: object
+      required: [attempts, deferred, marketing_off, spam_limited, opted_out]
+      properties:
+        attempts: { type: integer, format: int64 }
+        deferred: { $ref: "#/components/schemas/CampaignSignalRate" }
+        marketing_off: { $ref: "#/components/schemas/CampaignSignalRate" }
+        spam_limited: { $ref: "#/components/schemas/CampaignSignalRate" }
+        opted_out: { $ref: "#/components/schemas/CampaignSignalRate" }
+
+    CampaignSignalTotals:
+      type: object
+      required: [campaign_id, attempts, deferred, marketing_off, spam_limited, opted_out]
+      properties:
+        campaign_id: { type: string, format: uuid }
+        attempts: { type: integer, format: int64, description: People whose message reached Meta. }
+        deferred: { $ref: "#/components/schemas/CampaignSignalRate" }
+        marketing_off: { $ref: "#/components/schemas/CampaignSignalRate" }
+        spam_limited: { $ref: "#/components/schemas/CampaignSignalRate" }
+        opted_out: { $ref: "#/components/schemas/CampaignSignalRate" }
+
+    CampaignSignalTotalsListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CampaignSignalTotals" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignSignalHistory:
+      type: object
+      description: The company's earlier campaigns added up (rates from the added counts).
+      required: [enough, campaigns, needed, totals]
+      properties:
+        enough: { type: boolean, description: False when there are too few campaigns to compare with; totals is null then. }
+        campaigns: { type: integer }
+        needed: { type: integer, description: Campaigns with at least 50 attempts a comparison needs. }
+        totals:
+          oneOf: [{ $ref: "#/components/schemas/CampaignSignalSums" }, { type: "null" }]
+
+    CampaignHealthSignal:
+      type: object
+      required: [key, level, stops, rate, judged, threshold_pct, value, start_value]
+      properties:
+        key: { type: string, enum: [spam_limit, account_restriction, template_status, number_quality, template_quality, opt_out, deferred, marketing_off] }
+        level: { type: string, enum: [ok, warning, danger, unknown] }
+        stops: { type: boolean, description: The settings pause a campaign for this signal. }
+        rate:
+          description: Over the whole campaign.
+          oneOf: [{ $ref: "#/components/schemas/CampaignSignalRate" }, { type: "null" }]
+        judged:
+          description: The numbers the level comes from (the latest attempts, or all since the campaign started or was resumed).
+          oneOf: [{ $ref: "#/components/schemas/CampaignSignalRate" }, { type: "null" }]
+        threshold_pct: { type: [number, "null"], format: double }
+        value: { type: [string, "null"], description: "The state now, or when the campaign ended (Meta's word)." }
+        start_value: { type: [string, "null"], description: The state when the campaign started. }
+
+    CampaignHealthPoint:
+      type: object
+      required: [at, attempts, deferred, marketing_off, spam_limited, opted_out]
+      properties:
+        at: { type: string, format: date-time }
+        attempts: { type: integer, format: int64 }
+        deferred: { type: integer, format: int64 }
+        marketing_off: { type: integer, format: int64 }
+        spam_limited: { type: integer, format: int64 }
+        opted_out: { type: integer, format: int64 }
+
+    CampaignHealthStop:
+      type: object
+      required: [rule, severity, detail, paused_at, resumed_at]
+      properties:
+        rule:
+          type: string
+          description: "error_131048, account_restriction, template_paused, number_quality, template_quality, opt_out_rate or deferred_rate; ecosystem_rate on older pauses (131049 and 131050 together)."
+        severity: { type: string, enum: [danger, warning], description: Resuming after a danger should ask for a confirmation. }
+        detail: { type: object, additionalProperties: true, description: "What tripped the rule: rate_pct, threshold_pct, count, attempts and scope (window or campaign); quality and from; status; event; totals of every signal." }
+        paused_at: { type: string, format: date-time }
+        resumed_at: { type: [string, "null"], format: date-time }
+
+    CampaignHealth:
+      type: object
+      required: [enabled, window, min_attempts, since, totals, signals, history, timeline_unit, timeline, stops]
+      properties:
+        enabled: { type: boolean, description: Campaign protection is on. }
+        window: { type: integer }
+        min_attempts: { type: integer }
+        since: { type: [string, "null"], format: date-time, description: "Counting for the rules began here: the start, or the last resume after a stop." }
+        totals: { $ref: "#/components/schemas/CampaignSignalSums" }
+        signals: { type: array, items: { $ref: "#/components/schemas/CampaignHealthSignal" } }
+        history: { $ref: "#/components/schemas/CampaignSignalHistory" }
+        timeline_unit: { type: string, enum: [hour, day] }
+        timeline: { type: array, items: { $ref: "#/components/schemas/CampaignHealthPoint" } }
+        stops: { type: array, items: { $ref: "#/components/schemas/CampaignHealthStop" }, description: "Stops by campaign protection, newest first." }
+
+    CampaignHealthResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CampaignHealth" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    CampaignProtectionPreview:
+      type: object
+      required: [campaigns, history, suggested_deferred_pct, suggested_opt_out_pct]
+      properties:
+        campaigns:
+          type: array
+          items:
+            type: object
+            required: [campaign_id, name, status, started_at, attempts, would_stop, would_warn, rule, severity, detail, stop_at, after_attempts,
+                       peak_deferred_pct, peak_opt_out_pct, real_stops, partial]
+            properties:
+              campaign_id: { type: string, format: uuid }
+              name: { type: string }
+              status: { $ref: "#/components/schemas/CampaignStatus" }
+              started_at: { type: [string, "null"], format: date-time }
+              attempts: { type: integer, format: int64 }
+              would_stop: { type: boolean }
+              would_warn: { type: boolean, description: The 131049 share passed its threshold at some moment. }
+              rule: { type: [string, "null"] }
+              severity: { type: [string, "null"] }
+              detail: { type: [object, "null"], additionalProperties: true }
+              stop_at: { type: [string, "null"], format: date-time }
+              after_attempts: { type: [integer, "null"], format: int64 }
+              peak_deferred_pct: { type: number, format: double }
+              peak_opt_out_pct: { type: number, format: double }
+              real_stops: { type: integer, format: int64, description: How often campaign protection really stopped it. }
+              partial: { type: boolean, description: Only the first 200000 attempts were read. }
+        history: { $ref: "#/components/schemas/CampaignSignalHistory" }
+        suggested_deferred_pct: { type: [number, "null"], format: double, description: A suggestion only; null with too few campaigns. }
+        suggested_opt_out_pct: { type: [number, "null"], format: double, description: A suggestion only; null with too few campaigns. }
+
+    CampaignProtectionPreviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CampaignProtectionPreview" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     # ── Automations ────────────────────────────────────────────────────────
     AutomationTriggerType:

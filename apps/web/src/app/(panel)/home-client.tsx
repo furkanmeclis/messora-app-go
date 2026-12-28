@@ -101,10 +101,7 @@ function applyCampaign(
     };
     const counts = next.counts;
     next.cost_micros = counts.a_cost_micros ?? prev.cost_micros;
-    next.spam_errors =
-        (counts.a_err_131048 ?? 0) +
-        (counts.a_err_131049 ?? 0) +
-        (counts.a_err_131050 ?? 0);
+    next.spam_errors = counts.a_err_131048 ?? 0;
     const out = list.slice();
     out[i] = next;
     return { list: out, refetch: status !== prev.status };

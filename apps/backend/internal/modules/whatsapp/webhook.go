@@ -568,6 +568,24 @@ type AccountUpdateValue struct {
 	} `json:"waba_info"`
 }
 
+// LimitsMessages reports whether the event is about sending messages. A
+// lifted ban is a DISABLED_UPDATE too, and ACCOUNT_RESTRICTION also reports
+// limits on calls and on adding numbers.
+func (v AccountUpdateValue) LimitsMessages() bool {
+	switch v.Event {
+	case "DISABLED_UPDATE":
+		return v.BanInfo == nil || v.BanInfo.WABABanState != "REINSTATE"
+	case "ACCOUNT_RESTRICTION":
+		for _, r := range v.RestrictionInfo {
+			if !strings.Contains(r.RestrictionType, "CALL") && r.RestrictionType != "RESTRICTED_ADD_PHONE_NUMBER_ACTION" {
+				return true
+			}
+		}
+		return len(v.RestrictionInfo) == 0
+	}
+	return true
+}
+
 // WABA is the WhatsApp Business Account the entry is about: its id, or the
 // one an account_update names itself.
 func (e Entry) WABA() string {
