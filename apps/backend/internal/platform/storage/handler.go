@@ -17,6 +17,10 @@ type ServeOptions struct {
 	ContentDisposition string
 	// CacheControl of a directly served object (default "private, max-age=300").
 	CacheControl string
+	// ETag of a directly served object that never changes (see KeyETag). A
+	// request that names it in If-None-Match is answered with 304 before
+	// the store is asked. "" sends the store's own, if it has one.
+	ETag string
 	// ContentSecurityPolicy of a directly served object
 	// (default "default-src 'none'; sandbox").
 	ContentSecurityPolicy string
@@ -40,6 +44,9 @@ func Serve(w http.ResponseWriter, r *http.Request, st Store, key string, o Serve
 		o.PresignTTL = 5 * time.Minute
 	}
 	h := w.Header()
+	if NotModified(w, r, o) {
+		return nil
+	}
 	if fo, ok := st.(fileOpener); ok {
 		f, info, err := fo.openSeeker(key)
 		if err != nil {
@@ -133,7 +140,9 @@ func setObjectHeaders(h http.Header, o ServeOptions, info Info) {
 		h.Set("Content-Disposition", o.ContentDisposition)
 	}
 	h.Set("Accept-Ranges", "bytes")
-	if info.ETag != "" {
+	if o.ETag != "" {
+		h.Set("ETag", o.ETag)
+	} else if info.ETag != "" {
 		h.Set("ETag", info.ETag)
 	}
 	if !info.ModTime.IsZero() {

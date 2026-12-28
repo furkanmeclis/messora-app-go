@@ -16,7 +16,7 @@ shared picker `apps/web/src/components/media-library/`.
 | `mime_type`, `size_bytes` | the stored type (images are sniffed from their bytes) and size, at most 100 MB |
 | `width`, `height`, `duration_ms` | measured for images; for video and audio as the browser measured them |
 | `checksum` | SHA-256 of the content (hex) |
-| `storage_key`, `thumb_key` | private objects `t/<tenant>/library/<yyyy>/<mm>/<uuid>.<ext>`; images get a JPEG preview (longest edge 480 px) |
+| `storage_key`, `thumb_key` | private objects `t/<tenant>/library/<yyyy>/<mm>/<uuid>.<ext>`; images get a JPEG thumbnail for lists (longest edge 480 px); larger previews are made on demand (docs/STORAGE.md "Image previews") |
 | `name`, `folder`, `tags` | rename, one level of folders, up to 20 lower-case tags |
 | `owner_id`, `visibility` | **private** (only the uploader) or **team** (the whole workspace) |
 | `use_count`, `last_used_at` | counted when a file is chosen (campaign, automation, offer, template example) or sent from the inbox |
@@ -202,9 +202,11 @@ campaign of 100 000 recipients uploads its header image once per number.
 A template sent with a library header (inbox, campaigns, automation
 steps) records the file in its snapshot (`header.media.asset_id`, or a
 card's, with `mime_type` and `filename`; docs/WHATSAPP.md). The bubble
-loads an image header from
-`GET /library/assets/{id}/content?conversation_id=<conversation>`: the
-file opens there when the viewer reads that conversation and one of its
+loads the small copy of an image header from
+`GET /library/assets/{id}/content?preview=true`, one address for every
+conversation, so the browser loads a campaign's image once. When the viewer
+does not see the file in the library, the bubble asks again with
+`conversation_id=<conversation>`: the file opens there when the viewer reads that conversation and one of its
 template messages showed it, even if it is another member's private file
 (the message was sent). Without `conversation_id`, or for a conversation
 that never showed it or the viewer cannot read, visibility applies as
@@ -275,7 +277,7 @@ filter (the hit is checked again after the engine). Results open
 | `GET /library/assets/{id}` (with `uses`) | `library.read` |
 | `PATCH /library/assets/{id}` (`name`, `folder`, `tags`, `visibility`) | `library.upload` (own) / `library.manage` (team) |
 | `DELETE /library/assets/{id}?force=` | `library.upload` (own) / `library.manage` (team) |
-| `GET /library/assets/{id}/content?thumbnail=&download=&conversation_id=` | `library.read` |
+| `GET /library/assets/{id}/content?thumbnail=&preview=&download=&conversation_id=` | `library.read` |
 | `POST /library/assets/{id}/link` | `library.read` |
 
 Session only for now (not part of the public API); API keys send library

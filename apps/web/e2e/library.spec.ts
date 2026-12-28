@@ -287,6 +287,29 @@ test('another member sees the shared file in the library, not the private one', 
     await expect(
         drawer.getByTestId('library-preview').locator('img'),
     ).toBeVisible();
+    // The small copy is shown (the original is a link), kept by the browser
+    // and confined; a download is kept by nobody.
+    const small = await drawer
+        .getByTestId('library-preview')
+        .locator('img')
+        .getAttribute('src');
+    expect(small).toMatch(/^\/bff\/library\/[0-9a-f-]+\?preview=1$/);
+    const shown = await page.request.get(small!);
+    expect(shown.status()).toBe(200);
+    expect(shown.headers()['cache-control']).toBe(
+        'private, max-age=86400, immutable',
+    );
+    expect(shown.headers()['content-security-policy']).toBe(
+        "default-src 'none'; sandbox",
+    );
+    const again = await page.request.get(small!, {
+        headers: { 'If-None-Match': shown.headers()['etag']! },
+    });
+    expect(again.status()).toBe(304);
+    const saved = await page.request.get(
+        small!.replace('preview=1', 'download=1'),
+    );
+    expect(saved.headers()['cache-control']).toBe('no-store');
     await expect(drawer).toContainText('640 × 360 px');
     await expect(drawer).toContainText('Lale Pazarlama');
     await expect(drawer.getByTestId('library-uses')).toContainText(

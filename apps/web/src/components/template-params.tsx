@@ -29,6 +29,7 @@ import {
     MediaLibraryPicker,
     type PickerOutcome,
 } from '@/components/media-library/picker';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import { sendFile, type SendOptions } from '@/lib/send-file';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
@@ -742,8 +743,8 @@ function MediaPicker({
         const src =
             kind === 'document'
                 ? undefined
-                : a.has_thumbnail
-                  ? `/bff/library/${a.id}?thumbnail=1`
+                : kind === 'image'
+                  ? libraryPreviewSrc(a.id)
                   : `/bff/library/${a.id}`;
         onMedia(
             {

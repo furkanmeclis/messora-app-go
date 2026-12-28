@@ -219,12 +219,12 @@ func deleteFileLater(ctx context.Context, tx pgx.Tx, key string) error {
 	return err
 }
 
-// DeleteMedia deletes a stored file whose message is gone.
+// DeleteMedia deletes a stored file whose message is gone, and its preview.
 func (s *Service) DeleteMedia(ctx context.Context, key string) error {
 	if err := s.media.Check(ctx, key); err != nil {
 		return err
 	}
-	return s.media.st.Delete(ctx, key)
+	return storage.DeleteWithPreview(ctx, s.media.st, key)
 }
 
 // Outbound media limits (Meta's Cloud API media reference).

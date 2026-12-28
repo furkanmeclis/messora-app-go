@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assetOrigin, panelCsp, type CspInput } from './csp.ts';
+import { assetOrigin, fileCsp, panelCsp, type CspInput } from './csp.ts';
 
 const base: CspInput = {
     nonce: 'abc',
@@ -143,4 +143,13 @@ test('every page loads Meta images, and no other remote ones', () => {
         directives(panelCsp(base)).get('img-src'),
         "'self' data: blob: https://*.whatsapp.net https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.messora.tech",
     );
+});
+
+test('stored files are confined, pages are not', () => {
+    for (const p of ['/bff/library/a1', '/bff/media/c1/m1']) {
+        assert.equal(fileCsp(p), "default-src 'none'; sandbox", p);
+    }
+    for (const p of ['/library', '/bff/library-upload', '/inbox']) {
+        assert.equal(fileCsp(p), undefined, p);
+    }
 });

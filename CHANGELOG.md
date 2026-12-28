@@ -17,6 +17,15 @@ All notable changes to this project are documented here. The format follows
   tag the contact. The AI can be asked in unclear cases (off by default, with a
   monthly limit). Also in the API, webhooks (`message.auto_reply`), the MCP
   server and the mobile app.
+- **Pictures in the panel load fast** (docs/STORAGE.md "Image previews",
+  "Browser caching"): conversations, template previews and forms show a small
+  copy (640 px) instead of the original, made the first time it is needed, also
+  for older files. The original opens with a click on a customer's photo or in
+  the library. The browser keeps a picture for a day, whichever conversation
+  shows it, and drops it at sign-out; downloads and exports are never kept.
+  Video and audio load when they are scrolled into view and played, library
+  videos can be sought, and what a conversation still loads stops when it is
+  left. The API's file routes take `preview`.
 - **Campaign protection acts on real danger signs** (docs/CAMPAIGN_ANALYTICS.md
   "Spam protection"): Meta's sending limit, account restrictions, a stopped
   template, falling quality and opt-outs after the campaign stop it; messages
@@ -330,6 +339,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A page that is still starting no longer misses a live change**
+  (docs/ARCHITECTURE.md §12): on a slow device a support reply that came
+  while the ticket list opened showed in the menu but not in the list until the
+  next change or a reload.
 - **The analysis center follows a campaign while it sends**: with a new counter
   every two seconds it was never read again until the campaign paused.
 - **A large campaign no longer delays replies and customers' messages**

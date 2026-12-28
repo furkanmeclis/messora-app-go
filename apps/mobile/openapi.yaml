@@ -11222,6 +11222,11 @@ components:
         id:
           format: uuid
           type: string
+        library_asset:
+          description: Present and true when `id` is a media library file the message
+            was sent with (also served by GET /library/assets/{assetId}/content to
+            who sees it in the library).
+          type: boolean
         mime_type:
           type: string
         size_bytes:
@@ -26120,6 +26125,13 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ConversationId'
         - $ref: '#/components/parameters/MediaId'
+        - description: An image scaled to fit 640 × 960 pixels (JPEG, or PNG when
+            it has transparent parts), made the first time it is asked for. A file
+            without one is served as it is.
+          in: query
+          name: preview
+          schema:
+            type: boolean
       responses:
         "200":
           content:
@@ -28239,6 +28251,14 @@ paths:
         - description: The image preview (JPEG) instead of the file.
           in: query
           name: thumbnail
+          schema:
+            type: boolean
+        - description: An image scaled to fit 640 × 960 pixels (JPEG, or PNG when
+            it has transparent parts), made the first time it is asked for. A file
+            without one (animated, small already, unreadable, not an image) is served
+            as it is. Ignored with `thumbnail` or `download`.
+          in: query
+          name: preview
           schema:
             type: boolean
         - description: As an attachment.

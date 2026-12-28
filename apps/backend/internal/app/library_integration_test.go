@@ -455,8 +455,10 @@ func TestMediaLibrary(t *testing.T) {
 		if _, err := h.pool.Exec(h.ctx(), "UPDATE conversations SET assignee_id = (SELECT id FROM users WHERE email = 'agent@example.com') WHERE id = $1", conv); err != nil {
 			t.Fatal(err)
 		}
-		if code, _, _ := h.libGet(h.host, agent2, content+"?conversation_id="+conv); code != 404 {
-			t.Fatalf("conversation of another agent: %d", code)
+		for _, q := range []string{"", "&preview=true", "&thumbnail=true", "&download=true"} {
+			if code, _, _ := h.libGet(h.host, agent2, content+"?conversation_id="+conv+q); code != 404 {
+				t.Fatalf("conversation of another agent%s: %d", q, code)
+			}
 		}
 		if _, err := h.pool.Exec(h.ctx(), "UPDATE conversations SET assignee_id = NULL WHERE id = $1", conv); err != nil {
 			t.Fatal(err)
@@ -556,6 +558,10 @@ func TestMediaLibrary(t *testing.T) {
 		if code, _, _ := hb.libGet(hb.host, ownerB, "/api/v1/library/assets/"+headerID+"/content?conversation_id="+headerConv); code != 404 {
 			t.Fatalf("B opens A's template header: %d", code)
 		}
+		if code, _, _ := hb.libGet(hb.host, ownerB, "/api/v1/library/assets/"+headerID+"/content?preview=true"); code != 404 {
+			t.Fatalf("another company's preview: %d", code)
+		}
+
 		// Same content in B: stored again for B (no cross-tenant dedupe).
 		r := hb.libUpload(ownerB, "b.png", "image/png", banner, "")
 		hb.expect(r, 201, "")

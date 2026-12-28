@@ -140,6 +140,10 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 		f := files[len(files)-1]
 		out.Media = &api.InboxMedia{Id: f.ID, MimeType: f.MimeType, Filename: f.Filename, SizeBytes: f.SizeBytes,
 			Status: api.InboxMediaStatus(f.Status)}
+		if f.MessageID == nil { // assetFile
+			yes := true
+			out.Media.LibraryAsset = &yes
+		}
 	}
 	return out
 }
@@ -564,7 +568,7 @@ func (h *Handler) ListConversationEvents(w http.ResponseWriter, r *http.Request,
 }
 
 // DownloadConversationMedia implements api.ServerInterface.
-func (h *Handler) DownloadConversationMedia(w http.ResponseWriter, r *http.Request, id api.ConversationId, mediaID api.MediaId) {
+func (h *Handler) DownloadConversationMedia(w http.ResponseWriter, r *http.Request, id api.ConversationId, mediaID api.MediaId, p api.DownloadConversationMediaParams) {
 	f, key, err := h.svc.OpenMedia(r.Context(), principal.From(r.Context()), id, mediaID)
 	if err != nil {
 		h.fail(w, r, err)
@@ -574,8 +578,17 @@ func (h *Handler) DownloadConversationMedia(w http.ResponseWriter, r *http.Reque
 	// Local files are served here with Content-Length and range support
 	// (audio and video seeking); S3 objects redirect to a short-lived
 	// presigned URL carrying the same type and disposition.
-	err = storage.Serve(w, r, h.svc.MediaStore().Store(), key, storage.ServeOptions{ContentType: ctype, ContentDisposition: disp,
-		CacheControl: "private, max-age=300"})
+	o := storage.ServeOptions{ContentType: ctype, ContentDisposition: disp}
+	switch {
+	case !strings.HasPrefix(disp, "inline"):
+		o.CacheControl = storage.CacheNone
+		err = storage.Serve(w, r, h.svc.MediaStore().Store(), key, o)
+	case p.Preview != nil && *p.Preview:
+		err = h.svc.previews.Serve(w, r, key, f.MimeType, o)
+	default:
+		o.CacheControl, o.ETag = storage.CacheImmutable, storage.KeyETag(key, "")
+		err = storage.Serve(w, r, h.svc.MediaStore().Store(), key, o)
+	}
 	if errors.Is(err, storage.ErrNotFound) {
 		h.svc.MediaMissing(r.Context(), mediaID)
 		h.fail(w, r, apperr.NotFound("Media not found."))
