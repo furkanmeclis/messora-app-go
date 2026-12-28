@@ -657,7 +657,7 @@ func (p *comparePDF) messages() {
 func (p *comparePDF) campaigns() {
 	d, l := p.d, p.d.l
 	rows := make([][]pdfCell, 0, len(d.Campaigns))
-	rate := func(r Rate) pdfCell { return pdfCell{l.pct(r.Value), l.num(r.Count) + " / " + l.num(r.Of)} }
+	rate := func(r CompareRate) pdfCell { return pdfCell{l.pct(r.Value), l.num(r.Count) + " / " + l.num(r.Of)} }
 	for _, c := range d.Campaigns {
 		sub := labelNames(c.Labels)
 		if sub == "" {

@@ -47,8 +47,8 @@ type CompareSelection struct {
 	WindowHours int         `json:"window_hours"`
 }
 
-// Rate is a share with what it was taken from.
-type Rate struct {
+// CompareRate is a share with what it was taken from.
+type CompareRate struct {
 	Key   string   `json:"key"`
 	Count int64    `json:"count"`
 	Of    int64    `json:"of"`
@@ -104,7 +104,7 @@ type Figures struct {
 	OptedOut  int64          `json:"opted_out"`
 	Tapped    int64          `json:"tapped"`
 	Failed    int64          `json:"failed"`
-	Rates     []Rate         `json:"rates"`
+	Rates     []CompareRate  `json:"rates"`
 	Failures  []FailureCount `json:"failures"`
 	Buttons   []NamedCount   `json:"buttons"`
 	Costs     []Money        `json:"costs"`
@@ -278,8 +278,8 @@ func median(counts map[string]int64) *float64 {
 	return nil
 }
 
-func rateOf(key string, n, of int64) Rate {
-	r := Rate{Key: key, Count: n, Of: of}
+func rateOf(key string, n, of int64) CompareRate {
+	r := CompareRate{Key: key, Count: n, Of: of}
 	if of > 0 {
 		v := float64(n) / float64(of)
 		r.Value = &v
@@ -289,7 +289,7 @@ func rateOf(key string, n, of int64) Rate {
 
 func (t *tally) figures() Figures {
 	f := t.f
-	f.Rates = []Rate{rateOf("delivery", f.Delivered, f.Sent), rateOf("read", f.Read, f.Delivered), rateOf("reply", f.Replied, f.Delivered),
+	f.Rates = []CompareRate{rateOf("delivery", f.Delivered, f.Sent), rateOf("read", f.Read, f.Delivered), rateOf("reply", f.Replied, f.Delivered),
 		rateOf("positive", f.Positive, f.Delivered), rateOf("negative", f.Negative, f.Delivered), rateOf("neutral", f.Neutral, f.Delivered),
 		rateOf("tap", f.Tapped, f.Delivered), rateOf("opt_out", f.OptedOut, f.Delivered), rateOf("failed", f.Failed, f.Audience-f.Blocked)}
 	f.Failures, f.Buttons, f.Costs, f.ReplyHours = []FailureCount{}, []NamedCount{}, []Money{}, []HourCount{}

@@ -104,13 +104,13 @@ func (f Figures) money(currency string) (Money, bool) {
 	return Money{}, false
 }
 
-func (f Figures) rate(key string) Rate {
+func (f Figures) rate(key string) CompareRate {
 	for _, r := range f.Rates {
 		if r.Key == key {
 			return r
 		}
 	}
-	return Rate{Key: key}
+	return CompareRate{Key: key}
 }
 
 func amountOf(m Money) *float64 {
