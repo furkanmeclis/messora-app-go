@@ -35,10 +35,10 @@ func (q *Queries) AddAutoReplyTag(ctx context.Context, arg AddAutoReplyTagParams
 }
 
 const autoRepliesDue = `-- name: AutoRepliesDue :many
-SELECT message_id FROM auto_reply_checks WHERE held AND due_at < $1::timestamptz ORDER BY due_at LIMIT 200
+SELECT message_id FROM auto_reply_checks WHERE due_at IS NOT NULL AND due_at < $1::timestamptz ORDER BY due_at LIMIT 200
 `
 
-// Held messages whose time is up (their task was lost).
+// Undecided messages whose time is up (their task was lost).
 func (q *Queries) AutoRepliesDue(ctx context.Context, before time.Time) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, autoRepliesDue, before)
 	if err != nil {

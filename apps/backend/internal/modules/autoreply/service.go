@@ -243,10 +243,9 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.
 		// The message itself is in the inbox at once; only what cannot be
 		// taken back waits.
 		k.Skipped = slices.DeleteFunc(st.skips(), func(w string) bool { return w == messaging.SkipUnread })
-		if k.Held = len(k.Skipped) > 0; k.Held {
-			due := s.now().Add(recheck)
-			k.DueAt = &due
-		}
+		k.Held = len(k.Skipped) > 0
+		due := s.now().Add(recheck)
+		k.DueAt = &due
 	}
 	saved, err := q.InsertAutoReplyCheck(ctx, db.InsertAutoReplyCheckParams{MessageID: k.MessageID, ContactID: k.ContactID, PhoneNumberID: k.PhoneNumberID,
 		Verdict: k.Verdict, DecidedBy: k.DecidedBy, Signals: k.Signals, Phrase: k.Phrase, DelaySeconds: k.DelaySeconds, ReferenceMessageID: k.ReferenceMessageID,
@@ -474,10 +473,8 @@ func (s *Service) Recheck(ctx context.Context, message uuid.UUID) error {
 
 func (s *Service) queueAI(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locked) error {
 	l.k.AiState = aiQueued
-	if l.k.Held {
-		due := s.now().Add(waitAI)
-		l.k.DueAt = &due
-	}
+	due := s.now().Add(waitAI)
+	l.k.DueAt = &due
 	if _, err := save(ctx, q, l.k); err != nil {
 		return err
 	}

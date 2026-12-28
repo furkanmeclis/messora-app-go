@@ -79,7 +79,8 @@ could apply, notifications, the campaign reply, automations and the AI wait
 
 Then the message goes on as a real one. Tasks on the queue do this
 (`autoreply:settle`, `autoreply:recheck`, `autoreply:ai`); should one be lost, the scheduler's
-minute task (`autoreply:sweep`) lets the message go on. A report or an answer
+minute task (`autoreply:sweep`) decides the message, also one that only waits
+for its label. A report or an answer
 that comes later still corrects the label and the counts, but takes back no
 notification or automation that has gone out.
 

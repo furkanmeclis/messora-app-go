@@ -113,7 +113,7 @@ type Querier interface {
 	// Tickets waiting for the customer (or resolved) without activity since
 	// @before are closed.
 	AutoCloseSupportTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
-	// Held messages whose time is up (their task was lost).
+	// Undecided messages whose time is up (their task was lost).
 	AutoRepliesDue(ctx context.Context, before time.Time) ([]uuid.UUID, error)
 	// Recent replies whose decision used (or still waits for) the delivery
 	// state of this message of ours.

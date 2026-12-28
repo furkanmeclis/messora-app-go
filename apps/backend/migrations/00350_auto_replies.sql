@@ -21,7 +21,8 @@ CREATE TABLE auto_reply_checks (
     -- that comes later looks at the reply again.
     reference_message_id uuid,
     awaiting             boolean NOT NULL DEFAULT false,
-    -- held: what is in skipped waits for the decision, at most until due_at.
+    -- held: what is in skipped waits for the decision. An undecided message
+    -- is decided at due_at at the latest.
     held                 boolean NOT NULL DEFAULT false,
     due_at               timestamptz,
     skipped              text[] NOT NULL DEFAULT '{}'
@@ -48,7 +49,7 @@ CREATE INDEX auto_reply_checks_contact_idx ON auto_reply_checks (tenant_id, cont
 -- squawk-ignore require-concurrent-index-creation
 CREATE INDEX auto_reply_checks_reference_idx ON auto_reply_checks (tenant_id, reference_message_id) WHERE reference_message_id IS NOT NULL;
 -- squawk-ignore require-concurrent-index-creation
-CREATE INDEX auto_reply_checks_held_idx ON auto_reply_checks (tenant_id, due_at) WHERE held;
+CREATE INDEX auto_reply_checks_due_idx ON auto_reply_checks (tenant_id, due_at) WHERE due_at IS NOT NULL;
 -- squawk-ignore require-concurrent-index-creation
 CREATE INDEX auto_reply_checks_campaign_idx ON auto_reply_checks (tenant_id, campaign_id) WHERE campaign_id IS NOT NULL;
 ALTER TABLE auto_reply_checks ENABLE ROW LEVEL SECURITY;

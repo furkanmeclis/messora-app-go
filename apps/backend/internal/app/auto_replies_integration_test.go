@@ -389,6 +389,45 @@ func TestAutoReplyLateDeliveryReport(t *testing.T) {
 		w.h.drain()
 		w.want("swept", did{unread: 1, waiting: 1, notified: 1, runs: 1})
 	})
+	// The ordinary queue is full: the look after the report does not run.
+	stuck := func(w *watched, ours string) {
+		w.h.reported(ours, "delivered", now.Add(-8*time.Second))
+		w.h.ownerExec("DELETE FROM outbox_events WHERE topic = 'task:autoreply:settle'")
+	}
+	t.Run("the look after it does not run", func(t *testing.T) {
+		w := w.again(t, autoSettings("apply", all...))
+		_, ours := w.h.ours(w.phoneID, now.Add(-10*time.Second))
+		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
+		w.h.inbound(testCustomer, "wamid.real", "Do you have it in green?", now.Add(-2*time.Second))
+		stuck(w, ours)
+		w.h.timePasses(6 * time.Second)
+		if !w.h.labelled(w.owner, "wamid.auto") || w.h.labelled(w.owner, "wamid.real") {
+			t.Fatalf("not decided when its time was over: %v %v", w.h.autoReplyOf(w.owner, "wamid.auto"), w.h.autoReplyOf(w.owner, "wamid.real"))
+		}
+		if n := w.h.count("SELECT count(*) FROM auto_reply_checks WHERE held"); n != 0 {
+			t.Fatalf("%d messages are still kept back", n)
+		}
+	})
+	t.Run("only the label, and its tasks do not run", func(t *testing.T) {
+		w := w.again(t, autoSettings("label"))
+		_, ours := w.h.ours(w.phoneID, now.Add(-10*time.Second))
+		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
+		stuck(w, ours)
+		w.h.timePasses(6 * time.Second)
+		w.want("a message like any other", did{unread: 1, waiting: 1, notified: 1, runs: 1})
+		if w.h.labelled(w.owner, "wamid.auto") {
+			t.Fatal("labelled without a look")
+		}
+		w.h.svc.autoReplies.SetClock(func() time.Time { return time.Now().Add(time.Minute) })
+		if err := w.h.svc.autoReplies.Sweep(w.h.ctx()); err != nil {
+			t.Fatal(err)
+		}
+		w.h.drain()
+		w.want("swept", did{unread: 1, waiting: 1, notified: 1, runs: 1})
+		if !w.h.labelled(w.owner, "wamid.auto") {
+			t.Fatal("the label was lost")
+		}
+	})
 	t.Run("comes after it went on", func(t *testing.T) {
 		w := w.again(t, autoSettings("apply", all...))
 		_, ours := w.h.ours(w.phoneID, now.Add(-10*time.Second))

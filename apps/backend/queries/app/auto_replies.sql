@@ -57,8 +57,8 @@ WHERE reference_message_id = @reference_message_id AND corrected_at IS NULL AND 
   AND created_at > now() - interval '1 hour';
 
 -- name: AutoRepliesDue :many
--- Held messages whose time is up (their task was lost).
-SELECT message_id FROM auto_reply_checks WHERE held AND due_at < @before::timestamptz ORDER BY due_at LIMIT 200;
+-- Undecided messages whose time is up (their task was lost).
+SELECT message_id FROM auto_reply_checks WHERE due_at IS NOT NULL AND due_at < @before::timestamptz ORDER BY due_at LIMIT 200;
 
 -- name: GetAutoReplyCorrection :one
 SELECT automatic FROM auto_reply_corrections WHERE contact_id = @contact_id AND text_hash = @text_hash;
