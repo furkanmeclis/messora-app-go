@@ -210,8 +210,9 @@ func Apply(ctx context.Context, tx pgx.Tx, q *db.Queries, ch Change) (Result, er
 // SetMetaMarketingStopped records the customer's "Stop" (true) or "Resume"
 // (false) for marketing in WhatsApp. It never touches the contact's own
 // marketing consent: a customer who opted out with the business stays opted
-// out after resuming in WhatsApp. It reports whether anything changed.
-func SetMetaMarketingStopped(ctx context.Context, q *db.Queries, contactID uuid.UUID, stopped bool, at time.Time, source, note string) (bool, error) {
+// out after resuming in WhatsApp. It reports whether anything changed. tx is
+// the caller's transaction (nil for a refusal, which nobody observes).
+func SetMetaMarketingStopped(ctx context.Context, tx pgx.Tx, q *db.Queries, contactID uuid.UUID, stopped bool, at time.Time, source, note string) (bool, error) {
 	n, err := q.SetMetaMarketingStopped(ctx, db.SetMetaMarketingStoppedParams{ID: contactID, Stopped: stopped, At: at})
 	if err != nil || n == 0 {
 		return false, err
@@ -227,7 +228,7 @@ func SetMetaMarketingStopped(ctx context.Context, q *db.Queries, contactID uuid.
 	}
 	// A 131050 only reveals an earlier Stop; the customer's own Stop counts.
 	if stopped && source != SourceMetaError {
-		if err := notifyOptOut(ctx, nil, q, contactID, at); err != nil {
+		if err := notifyOptOut(ctx, tx, q, contactID, at); err != nil {
 			return false, err
 		}
 	}

@@ -170,6 +170,68 @@ const forecast = {
     expected: {},
 };
 
+const rate = (count: number, attempts: number) => ({
+    attempts,
+    count,
+    rate_pct: attempts ? (100 * count) / attempts : null,
+});
+const sums = (attempts: number, deferred: number) => ({
+    attempts,
+    deferred: rate(deferred, attempts),
+    marketing_off: rate(3, attempts),
+    spam_limited: rate(0, attempts),
+    opted_out: rate(1, attempts),
+});
+/** The signals of campaign protection, with what stopped the campaign. */
+const healthOf = (over: Record<string, unknown> = {}) => ({
+    enabled: true,
+    window: 200,
+    min_attempts: 50,
+    since: '2030-01-01T10:00:00Z',
+    totals: sums(100, 2),
+    signals: [
+        {
+            key: 'number_quality',
+            level: 'ok',
+            stops: true,
+            rate: null,
+            judged: null,
+            threshold_pct: null,
+            value: 'GREEN',
+            start_value: 'GREEN',
+        },
+        {
+            key: 'deferred',
+            level: 'ok',
+            stops: false,
+            rate: rate(2, 100),
+            judged: rate(2, 100),
+            threshold_pct: 10,
+            value: null,
+            start_value: null,
+        },
+    ],
+    history: { enough: false, campaigns: 1, needed: 2, totals: null },
+    timeline_unit: 'hour',
+    timeline: [],
+    stops: [],
+    ...over,
+});
+let health = healthOf();
+/** What campaign c4 looks like: stopped by campaign protection. */
+const stoppedBy = (severity: string, detail: Record<string, unknown>) =>
+    healthOf({
+        stops: [
+            {
+                rule: detail.rule,
+                severity,
+                detail,
+                paused_at: '2030-01-01T11:00:00Z',
+                resumed_at: null,
+            },
+        ],
+    });
+
 const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
         status,
@@ -208,6 +270,16 @@ function mockApi() {
                 meta,
             });
         }
+        if (/^\/campaigns\/c\d\/health$/.test(p))
+            return json({ data: health, meta });
+        if (p === '/campaigns/c4')
+            return json({
+                data: {
+                    ...campaign('c4', 'Stopped one', 'paused'),
+                    paused_reason: 'spam_protection',
+                },
+                meta,
+            });
         if (/^\/campaigns\/c\d\/recipients\/search$/.test(p))
             return json({
                 data: [
@@ -425,6 +497,7 @@ function wrap(children: ReactNode) {
 
 beforeEach(async () => {
     mockPush.mockClear();
+    health = healthOf();
     permissions = [
         'campaigns.read',
         'campaigns.create',
@@ -519,6 +592,94 @@ test('a running campaign shows live stats, failed recipients and pauses', async 
         ).toBe(true),
     );
     expect(await screen.findByTestId('campaign-resume')).toBeTruthy();
+});
+
+const resumed = () =>
+    calls.some((c) => c.url.pathname === '/api/v1/campaigns/c4/resume');
+
+test('a danger stop says why with its numbers and asks before going on', async () => {
+    mockWidth = 390;
+    health = stoppedBy('danger', {
+        rule: 'opt_out_rate',
+        scope: 'window',
+        count: 6,
+        attempts: 200,
+        rate_pct: 3,
+        threshold_pct: 2,
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(wrap(<CampaignDetail id="c4" />));
+    expect(await screen.findByTestId('protection-danger')).toBeTruthy();
+    expect(
+        await screen.findByText(
+            /6 of the last 200 people opted out after this campaign: 3%, threshold 2%/,
+        ),
+    ).toBeTruthy();
+    // No comparison is made up without enough earlier campaigns.
+    expect(screen.getByText(/Not enough earlier campaigns/)).toBeTruthy();
+    await fireEvent.press(await screen.findByTestId('campaign-resume'));
+    expect(alert).toHaveBeenCalledWith(
+        'Resume despite the danger sign?',
+        expect.stringContaining('6 of the last 200'),
+        expect.anything(),
+    );
+    expect(resumed()).toBe(false);
+    alert.mock.calls[0]![2]![1]!.onPress!();
+    await waitFor(() => expect(resumed()).toBe(true));
+});
+
+test('a stop because Meta put messages off is a warning and goes on at once', async () => {
+    mockWidth = 390;
+    health = stoppedBy('warning', {
+        rule: 'deferred_rate',
+        scope: 'campaign',
+        count: 30,
+        attempts: 200,
+        rate_pct: 15,
+        threshold_pct: 10,
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(wrap(<CampaignDetail id="c4" />));
+    expect(await screen.findByTestId('protection-warning')).toBeTruthy();
+    expect(screen.queryByTestId('protection-danger')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('campaign-resume'));
+    await waitFor(() => expect(resumed()).toBe(true));
+    expect(alert).not.toHaveBeenCalled();
+});
+
+test('a running campaign warns when Meta puts off many messages', async () => {
+    mockWidth = 390;
+    health = healthOf({
+        totals: sums(200, 28),
+        signals: [
+            {
+                key: 'deferred',
+                level: 'warning',
+                stops: false,
+                rate: rate(28, 200),
+                judged: rate(28, 200),
+                threshold_pct: 10,
+                value: null,
+                start_value: null,
+            },
+        ],
+        history: {
+            enough: true,
+            campaigns: 4,
+            needed: 2,
+            totals: sums(1000, 20),
+        },
+    });
+    await render(wrap(<CampaignDetail id="c1" />));
+    expect(await screen.findByTestId('protection-warning')).toBeTruthy();
+    expect(
+        screen.getByText(
+            /This campaign 14%, your 4 earlier campaigns together 2%/,
+        ),
+    ).toBeTruthy();
+    expect(screen.getByTestId('health-deferred').props.accessibilityLabel).toBe(
+        'Put off by Meta (131049), 14% · 28 of 200 people, Warning',
+    );
 });
 
 test('a draft starts after confirmation', async () => {

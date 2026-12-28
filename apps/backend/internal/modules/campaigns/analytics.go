@@ -244,9 +244,8 @@ func (s *Service) SetReplyClassifier(c ReplyClassifier) { s.classifier = c }
 // inbound message. The first message from the contact on the campaign's
 // number after the campaign reached them, and before another campaign did
 // or the attribution window ended, makes the recipient "replied"; a quick
-// reply button sets its reaction from the campaign's mapping. The
-// campaign's spam protection is evaluated afterwards (the message may have
-// been an opt-out).
+// reply button sets its reaction from the campaign's mapping. A
+// message that opts out is told to spam protection by RecordOptOut.
 func (s *Service) RecordInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error {
 	at := m.OccurredAt
 	a, row, err := latestReached(ctx, q, m.ContactID, at)
@@ -297,7 +296,9 @@ func (s *Service) RecordInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 			return err
 		}
 	}
-	return s.tell(ctx, tx, q, a.CampaignID, ProtectEvent{Inbound: true})
+	return messaging.TellCampaign(ctx, tx, q, a.CampaignID, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+		return s.PublishProgress(ctx, tx, q, a.CampaignID)
+	})
 }
 
 // quickReply returns the payload and text of a tapped template quick reply

@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-175 operations.
+177 operations.
 
 ## Messaging
 
@@ -131,6 +131,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/campaigns/forecast` | Pre-launch analysis of a campaign | `campaigns.create` | 300/min per key |
 | POST | `/campaigns/preflight` | How many recipients of an audience may receive a template | `campaigns.create` | 300/min per key |
 | GET | `/campaigns/queue` | The send queue per phone number | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/signal-totals` | Protection signals of several campaigns, for comparisons | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/test-messages` | Test messages of a campaign, and the number tests went to last | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/test-messages` | Send a campaign's message to one number as a test | `campaigns.start` | 300/min per key |
 | GET | `/campaigns/{campaignId}` | A campaign with live counts | `campaigns.read` | 300/min per key |
@@ -141,6 +142,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/campaigns/{campaignId}/events` | Lifecycle events (started, paused, resumed, completed …) | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/failures` | Why recipients did not get the message, by reason | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/forecast` | The forecast fixed at start, compared with the actual figures | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/{campaignId}/health` | Sending health: the protection signals of a campaign, one by one | `campaigns.read` | 300/min per key |
 | PUT | `/campaigns/{campaignId}/labels` | Set the labels of a campaign | `campaigns.create` | 300/min per key |
 | POST | `/campaigns/{campaignId}/pause` | Pause sending; unsent messages are held | `campaigns.pause` | 300/min per key |
 | GET | `/campaigns/{campaignId}/pauses` | Pause history with the counts at each pause | `campaigns.read` | 300/min per key |

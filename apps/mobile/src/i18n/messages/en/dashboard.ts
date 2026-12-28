@@ -65,7 +65,7 @@ const dashboard = {
         progress: '{percent}% · {done} of {total}',
         rate: '{rate}/s',
         eta: '{time} left',
-        spam: '{count} spam/quality error|{count} spam/quality errors',
+        spam: '{count} message hit Meta’s sending limit (131048)|{count} messages hit Meta’s sending limit (131048)',
         pause: 'Pause',
         pausing: 'Pausing…',
         paused: 'Campaign paused',
