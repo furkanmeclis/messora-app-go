@@ -6,7 +6,8 @@
 //      GTAG_ID, GTM_ID, ADS_ID, ADS_LEAD_LABEL, ADS_SIGNUP_LABEL, GTAG_CONSENT_MODE (basic|advanced),
 //      PLANS_API_URL (default https://app.messora.tech/api/v1/plans; "off" disables live plans),
 //      COMPANY_API_URL (default https://app.messora.tech/api/v1/company; "off" keeps the build's details),
-//      PARTNER_API_URL (default https://app.messora.tech/api/v1/partner-applications; "off" disables)
+//      PARTNER_API_URL (default https://app.messora.tech/api/v1/partner-applications; "off" disables),
+//      MOBILE_APPLE_APP_IDS, MOBILE_ANDROID_PACKAGE, MOBILE_ANDROID_CERT_SHA256 (associations.mjs)
 import { createServer } from 'node:http';
 import { stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
@@ -16,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
 import { createLivePages } from './live-pages.mjs';
+import { associations } from './associations.mjs';
 import { redirectFor } from './redirects.mjs';
 import { tagConfig, csp } from './tags.mjs';
 import { payload as providerPayload, forward as forwardProvider } from './provider.mjs';
@@ -47,7 +49,8 @@ const SEC = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  // No passkey prompts here: this is the RP ID's own address (docs/SIGN_IN.md).
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), publickey-credentials-get=(), publickey-credentials-create=()',
   'Content-Security-Policy': CSP,
 };
 
@@ -107,6 +110,9 @@ function serveBuffer(req, res, d, status, pathname) {
 
 // ── Runtime config (Google tag, GTM) ──────────────────────
 const CONFIG_JS = `window.__MSR_CFG=${JSON.stringify(TAGS)};\n`;
+
+// ── The mobile app's passkey files ────────────────────────
+const ASSOCIATIONS = associations(process.env);
 
 // ── Forms ─────────────────────────────────────────────────
 const hits = new Map(); // ip -> timestamps
@@ -250,6 +256,12 @@ const server = createServer(async (req, res) => {
       return await handleForm(req, res, fm[1]);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+    if (Object.hasOwn(ASSOCIATIONS, url.pathname)) {
+      const body = ASSOCIATIONS[url.pathname];
+      if (!body) { res.writeHead(404, { ...SEC, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end('Not found'); }
+      res.writeHead(200, { ...SEC, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(req.method === 'HEAD' ? undefined : body);
+    }
     const moved = redirectFor(url.pathname);
     if (moved) {
       res.writeHead(301, { Location: moved + url.search, 'Cache-Control': 'public, max-age=86400' });

@@ -80,7 +80,7 @@ const account: Messages['account'] = {
         othersEnded: 'Se han cerrado todas las demás sesiones.',
         signOutOthersTitle: '¿Cerrar todas las demás sesiones?',
         signOutOthersText:
-            'Aquí sigue con la sesión iniciada. En los demás dispositivos habrá que volver a entrar.',
+            'Aquí sigue con la sesión iniciada. En los demás dispositivos habrá que volver a entrar. Se olvidan todos los dispositivos reconocidos.',
     },
     devices: {
         title: 'Aplicación móvil',
@@ -97,6 +97,17 @@ const account: Messages['account'] = {
         confirmBody:
             'La sesión de la aplicación en este dispositivo se cierra de inmediato y deja de recibir notificaciones. Para volver a iniciar sesión se necesitará su contraseña.',
         ended: 'Se ha cerrado la sesión del dispositivo.',
+    },
+    recognized: {
+        title: 'Dispositivos reconocidos',
+        description:
+            'Mientras la autenticación en dos pasos esté desactivada, en estos dispositivos basta con su contraseña. En los demás le enviamos un código por correo.',
+        thisDevice: 'Este dispositivo',
+        app: 'Aplicación móvil',
+        lastUsed: 'Último inicio de sesión {time}, reconocido hasta el {until}',
+        forget: 'Olvidar',
+        forgotten:
+            'Dispositivo olvidado. El próximo inicio de sesión allí pedirá un código.',
     },
     twoFactor: {
         title: 'Autenticación en dos pasos',

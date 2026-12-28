@@ -197,6 +197,54 @@ paths:
               schema: { $ref: "#/components/schemas/SessionCreatedResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /auth/login/email-code:
+    post:
+      operationId: loginEmailCode
+      x-messora-read-only: allow
+      tags: [auth]
+      summary: Complete sign-in with the code sent by e-mail
+      description: >-
+        For an account without two-factor sign-in, on a device it has not used
+        (docs/SIGN_IN.md). Errors: 401 EMAIL_CODE_INVALID, 401 EMAIL_CODE_EXPIRED
+        (send again), 401 EMAIL_SIGN_IN_EXPIRED (start again).
+      security: [{ panel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginEmailCodeRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionCreatedResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /auth/login/email-code/resend:
+    post:
+      operationId: resendLoginEmailCode
+      x-messora-read-only: allow
+      tags: [auth]
+      summary: Send the sign-in code again
+      description: >-
+        The new code replaces the previous one. Errors: 429 EMAIL_CODE_COOLDOWN,
+        429 EMAIL_CODE_LIMIT, 401 EMAIL_SIGN_IN_EXPIRED. `sent` is false when the
+        e-mail could not be handed over.
+      security: [{ panel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResendEmailCodeRequest" }
+      responses:
+        "200":
+          description: The attempt with its new times
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailCodeChallengeResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /auth/logout:
     post:
       operationId: logout
@@ -364,8 +412,18 @@ paths:
         `login_alert` e-mail for a device the account never used in this
         workspace. At the shared app host the workspace is `workspace` when
         the person belongs to it, else the one they used last; at a
-        workspace's own address, that workspace only.
+        workspace's own address, that workspace only. On a new device of an
+        account without two-factor sign-in a code is e-mailed when the
+        platform asks for it (`email_code_required`), to app versions that
+        declare the step (X-App-Supports); others get 409 UPDATE_REQUIRED
+        once older versions are no longer allowed (docs/SIGN_IN.md).
       security: [{ mobile: [] }]
+      parameters:
+        - name: X-App-Supports
+          in: header
+          required: false
+          description: "Sign-in steps this app version knows, comma separated: `email_code`."
+          schema: { type: string, maxLength: 200 }
       requestBody:
         required: true
         content:
@@ -392,6 +450,106 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/MobileLoginMfaRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSessionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/login/email-code:
+    post:
+      operationId: mobileLoginEmailCode
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Complete a mobile sign-in with the code sent by e-mail
+      description: >-
+        For an account without two-factor sign-in, on a device it has not used
+        (docs/SIGN_IN.md). Errors: 401 EMAIL_CODE_INVALID, 401 EMAIL_CODE_EXPIRED
+        (send again), 401 EMAIL_SIGN_IN_EXPIRED (start again).
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileLoginEmailCodeRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSessionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/login/email-code/resend:
+    post:
+      operationId: resendMobileLoginEmailCode
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Send the sign-in code again
+      description: >-
+        The new code replaces the previous one. Errors: 429 EMAIL_CODE_COOLDOWN,
+        429 EMAIL_CODE_LIMIT, 401 EMAIL_SIGN_IN_EXPIRED. `sent` is false when the
+        e-mail could not be handed over.
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResendEmailCodeRequest" }
+      responses:
+        "200":
+          description: The attempt with its new times
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailCodeChallengeResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/passkey/options:
+    post:
+      operationId: startMobilePasskeyLogin
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Begin a passkey sign-in in the app
+      description: >-
+        WebAuthn request options for a discoverable credential and a one-time
+        ceremony token (5 minutes), bound to the platform. 404 PASSKEYS_UNAVAILABLE
+        while the capability `passkeys` is false.
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobilePasskeyOptionsRequest" }
+      responses:
+        "200":
+          description: Options for the system passkey sheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyOptionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/passkey/login:
+    post:
+      operationId: mobilePasskeyLogin
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Complete a passkey sign-in in the app
+      description: >-
+        User verification is required, so a passkey counts as both factors: no
+        code is asked. Accepted origins: the RP ID's https origin (iOS), the
+        configured signing certificates (Android).
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobilePasskeyLoginRequest" }
       responses:
         "200":
           description: Signed in
@@ -760,6 +918,7 @@ paths:
       x-mobile: true
       tags: [me]
       summary: End every session except the current one
+      description: Also forgets every recognised device of the account, this one too (docs/SIGN_IN.md).
       security: [{ session: [] }]
       responses:
         "204": { description: "Revoked" }
@@ -776,6 +935,36 @@ paths:
         - { $ref: "#/components/parameters/SessionId" }
       responses:
         "204": { description: "Revoked" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/recognized-devices:
+    get:
+      operationId: listMyRecognizedDevices
+      x-mobile: true
+      tags: [me]
+      summary: Devices that need no e-mailed code to sign in
+      description: Browsers and app installations this account signed in from with more than its password (docs/SIGN_IN.md).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Devices
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecognizedDeviceListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/recognized-devices/{recognizedDeviceId}:
+    delete:
+      operationId: forgetMyRecognizedDevice
+      x-mobile: true
+      tags: [me]
+      summary: Forget a recognised device
+      description: Its next password sign-in asks for a code again. Open sessions stay.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/RecognizedDeviceId" }
+      responses:
+        "204": { description: "Forgotten" }
         default: { $ref: "#/components/responses/Error" }
 
   /me/mfa/totp:
@@ -9383,6 +9572,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: registerPasskey
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Save a new passkey from the authenticator's answer
@@ -9403,6 +9593,7 @@ paths:
   /me/passkeys/options:
     post:
       operationId: startPasskeyRegistration
+      x-mobile: true
       x-messora-read-only: allow
       tags: [me]
       summary: Begin adding a passkey
@@ -18133,6 +18324,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    RecognizedDeviceId:
+      name: recognizedDeviceId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     PasskeyId:
       name: passkeyId
       in: path
@@ -20779,11 +20975,61 @@ components:
       type: object
       required: [status]
       properties:
-        status: { type: string, enum: [authenticated, mfa_required] }
+        status: { type: string, enum: [authenticated, mfa_required, email_code_required] }
         session: { $ref: "#/components/schemas/SessionCreated" }
+        email_code: { $ref: "#/components/schemas/EmailCodeChallenge" }
         mfa_token:
           type: string
           description: Present when status is mfa_required; valid for 5 minutes.
+
+    EmailCodeChallenge:
+      type: object
+      description: A sign-in waiting for the code sent by e-mail (present when status is email_code_required).
+      required: [token, sent, expires_at, resend_at]
+      properties:
+        token: { type: string, description: Identifies the attempt; valid for 30 minutes. }
+        sent: { type: boolean, description: "False when the e-mail could not be handed over: offer to send again." }
+        expires_at: { type: string, format: date-time, description: When the code ends. }
+        resend_at: { type: string, format: date-time, description: When it may be sent again. }
+
+    EmailCodeChallengeResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/EmailCodeChallenge" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    LoginEmailCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [token, code]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 200 }
+        code: { type: string, pattern: '^\d{6}$' }
+
+    ResendEmailCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 200 }
+
+    RecognizedDevice:
+      type: object
+      required: [id, kind, label, created_at, last_used_at, expires_at, current]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [web, mobile] }
+        label: { type: string, description: "Browser and system, or the phone's name." }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        current: { type: boolean }
+
+    RecognizedDeviceListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/RecognizedDevice" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     LoginMfaRequest:
       type: object
@@ -30088,7 +30334,7 @@ components:
 
     PlatformSignInSettings:
       type: object
-      required: [allow_signup, providers]
+      required: [allow_signup, providers, email_code, app_passkeys]
       properties:
         allow_signup:
           type: boolean
@@ -30096,6 +30342,27 @@ components:
         providers:
           type: array
           items: { $ref: "#/components/schemas/PlatformSignInProvider" }
+        email_code:
+          type: object
+          description: The code sent by e-mail on a new device (docs/SIGN_IN.md).
+          required: [enabled, mail_ready, allow_older_apps, older_apps_open, app_version]
+          properties:
+            enabled: { type: boolean }
+            mail_ready: { type: boolean, description: The platform can send e-mail (needed to turn it on). }
+            allow_older_apps: { type: boolean, description: App versions without the code step sign in as before. }
+            older_apps_open:
+              type: array
+              description: The platforms where that still applies (their minimum app version is below app_version).
+              items: { $ref: "#/components/schemas/MobilePlatform" }
+            app_version: { type: string, description: The first app version with the code step. }
+        app_passkeys:
+          type: object
+          description: Passkeys in the mobile app.
+          required: [enabled, ios_configured, android_configured]
+          properties:
+            enabled: { type: boolean }
+            ios_configured: { type: boolean, description: MOBILE_APPLE_APP_IDS is set. }
+            android_configured: { type: boolean, description: MOBILE_ANDROID_CERT_SHA256 is set. }
 
     PlatformSignInProviderPatch:
       type: object
@@ -30128,6 +30395,9 @@ components:
       additionalProperties: false
       properties:
         allow_signup: { type: boolean }
+        email_code: { type: boolean, description: Ask for a code by e-mail on a new device. }
+        email_code_older_apps: { type: boolean, description: Let app versions without the code step sign in as before. }
+        app_passkeys: { type: boolean, description: "Passkeys in the mobile app; turning it on checks the two association files of the base domain." }
         github: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
         google: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
         apple: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
@@ -33874,6 +34144,38 @@ components:
           type: string
           format: uuid
           description: At the shared app host, the workspace to open when the person belongs to it.
+    MobileLoginEmailCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [token, code, device]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 200 }
+        code: { type: string, pattern: '^\d{6}$' }
+        device: { $ref: "#/components/schemas/MobileDeviceInput" }
+
+    MobilePasskeyOptionsRequest:
+      type: object
+      additionalProperties: false
+      required: [platform]
+      properties:
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+
+    MobilePasskeyLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [ceremony_token, credential, device]
+      properties:
+        ceremony_token: { type: string, minLength: 20, maxLength: 200 }
+        credential:
+          type: object
+          additionalProperties: true
+          description: The PublicKeyCredential as JSON.
+        device: { $ref: "#/components/schemas/MobileDeviceInput" }
+        workspace:
+          type: string
+          format: uuid
+          description: At the shared app host, the workspace to open when the person belongs to it.
+
     MobileLoginMfaRequest:
       type: object
       additionalProperties: false
@@ -33979,8 +34281,9 @@ components:
       type: object
       required: [status]
       properties:
-        status: { type: string, enum: [authenticated, mfa_required] }
+        status: { type: string, enum: [authenticated, mfa_required, email_code_required] }
         session: { $ref: "#/components/schemas/MobileSession" }
+        email_code: { $ref: "#/components/schemas/EmailCodeChallenge" }
         mfa_token:
           type: string
           description: Present when status is mfa_required; valid for 5 minutes.
@@ -34009,7 +34312,7 @@ components:
           required: [enabled]
           properties:
             enabled: { type: boolean }
-        passkeys: { type: boolean, description: Always false for now (docs/MOBILE.md). }
+        passkeys: { type: boolean, description: "Passkeys work in the app at this address: switched on and configured (docs/SIGN_IN.md)." }
         workspace:
           description: The workspace of a Kurumsal address or custom domain; null at the shared app host.
           oneOf:

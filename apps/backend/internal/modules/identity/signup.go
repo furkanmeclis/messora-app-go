@@ -513,6 +513,8 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) (api.VerifyEmai
 	if err != nil {
 		return api.VerifyEmailResult{}, err
 	}
+	// The link proves the mailbox: the first sign-in here asks no code.
+	s.recognizeBrowser(ctx, row.UserID)
 	w, err := s.workspaceOf(ctx, row.TenantID)
 	if err != nil {
 		return api.VerifyEmailResult{}, err

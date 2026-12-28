@@ -14,6 +14,21 @@ import (
 // widget's own field name), used on sign-up and password-reset requests.
 const turnstileHeader = "Cf-Turnstile-Response"
 
+// deviceHeader carries the panel's device cookie (docs/SIGN_IN.md): the BFF
+// sends the browser's value and stores the one the answer has.
+const deviceHeader = "X-Messora-Device"
+
+// withDevice returns r with the browser's device cookie in its context and
+// a function that hands a new value back; call it before writing the answer.
+func withDevice(w http.ResponseWriter, r *http.Request) (*http.Request, func()) {
+	ctx, b := withBrowser(r.Context(), r.Header.Get(deviceHeader))
+	return r.WithContext(ctx), func() {
+		if b.issued != "" {
+			w.Header().Set(deviceHeader, b.issued)
+		}
+	}
+}
+
 // Handler implements the identity operations of api.ServerInterface.
 type Handler struct {
 	svc     *Service
@@ -61,6 +76,7 @@ func (h *Handler) GetAuthCapabilities(w http.ResponseWriter, r *http.Request) {
 
 // Login implements api.ServerInterface.
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.LoginRequest](h, w, r)
 	if !ok {
 		return
@@ -70,11 +86,13 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // LoginMfa implements api.ServerInterface.
 func (h *Handler) LoginMfa(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.LoginMfaRequest](h, w, r)
 	if !ok {
 		return
@@ -84,7 +102,62 @@ func (h *Handler) LoginMfa(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// LoginEmailCode implements api.ServerInterface.
+func (h *Handler) LoginEmailCode(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
+	req, ok := decode[api.LoginEmailCodeRequest](h, w, r)
+	if !ok {
+		return
+	}
+	out, err := h.svc.LoginEmailCode(r.Context(), req)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	issue()
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ResendLoginEmailCode implements api.ServerInterface.
+func (h *Handler) ResendLoginEmailCode(w http.ResponseWriter, r *http.Request) {
+	h.resendEmailCode(w, r, deviceWeb)
+}
+
+func (h *Handler) resendEmailCode(w http.ResponseWriter, r *http.Request, kind string) {
+	req, ok := decode[api.ResendEmailCodeRequest](h, w, r)
+	if !ok {
+		return
+	}
+	out, err := h.svc.ResendEmailCode(r.Context(), req.Token, kind)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ListMyRecognizedDevices implements api.ServerInterface.
+func (h *Handler) ListMyRecognizedDevices(w http.ResponseWriter, r *http.Request) {
+	r, _ = withDevice(w, r)
+	out, err := h.svc.ListRecognizedDevices(r.Context(), principal.From(r.Context()))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ForgetMyRecognizedDevice implements api.ServerInterface.
+func (h *Handler) ForgetMyRecognizedDevice(w http.ResponseWriter, r *http.Request, id api.RecognizedDeviceId) {
+	if err := h.svc.ForgetRecognizedDevice(r.Context(), principal.From(r.Context()), id); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
 }
 
 // Logout implements api.ServerInterface.
@@ -129,6 +202,7 @@ func (h *Handler) RequestPasswordReset(w http.ResponseWriter, r *http.Request) {
 
 // ResetPassword implements api.ServerInterface.
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.ResetPasswordRequest](h, w, r)
 	if !ok {
 		return
@@ -137,6 +211,7 @@ func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.NoContent(w)
 }
 
@@ -325,6 +400,7 @@ func (h *Handler) LookupInvitation(w http.ResponseWriter, r *http.Request) {
 
 // AcceptInvitation implements api.ServerInterface.
 func (h *Handler) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.AcceptInvitationRequest](h, w, r)
 	if !ok {
 		return
@@ -334,6 +410,7 @@ func (h *Handler) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusCreated, out)
 }
 
@@ -424,6 +501,7 @@ func (h *Handler) GetSlugAvailability(w http.ResponseWriter, r *http.Request, pa
 
 // VerifyEmail implements api.ServerInterface.
 func (h *Handler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.VerifyEmailRequest](h, w, r)
 	if !ok {
 		return
@@ -433,6 +511,7 @@ func (h *Handler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
@@ -462,6 +541,7 @@ func (h *Handler) ListMyMemberships(w http.ResponseWriter, r *http.Request) {
 
 // SwitchWorkspace implements api.ServerInterface.
 func (h *Handler) SwitchWorkspace(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.SwitchWorkspaceRequest](h, w, r)
 	if !ok {
 		return
@@ -471,11 +551,13 @@ func (h *Handler) SwitchWorkspace(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, api.SwitchWorkspace{RedirectUrl: url, Session: sess})
 }
 
 // CompleteHandoff implements api.ServerInterface.
 func (h *Handler) CompleteHandoff(w http.ResponseWriter, r *http.Request) {
+	r, issue := withDevice(w, r)
 	req, ok := decode[api.WorkspaceHandoffRequest](h, w, r)
 	if !ok {
 		return
@@ -485,6 +567,7 @@ func (h *Handler) CompleteHandoff(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	issue()
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 

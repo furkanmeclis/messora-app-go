@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -56,14 +57,23 @@ type capturingMailer struct {
 	to   mailer.Sender // also sends for real, when set
 	// company: the workspace has an SMTP server of its own.
 	company bool
+	// off: no platform sender; fail: the sender takes nothing.
+	off, fail bool
 }
 
 func (m *capturingMailer) CompanyServer(context.Context) bool { return m.company }
 
-func (m *capturingMailer) Enabled(context.Context) bool { return true }
+func (m *capturingMailer) Enabled(context.Context) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return !m.off
+}
 func (m *capturingMailer) Send(ctx context.Context, msg mailer.Message) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.fail {
+		return errors.New("the mail server does not answer")
+	}
 	m.sent = append(m.sent, msg)
 	if m.to != nil {
 		return m.to.Send(ctx, msg)
@@ -123,6 +133,12 @@ var contractRouter = sync.OnceValues(func() (routers.Router, error) {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+	return newHarnessWith(t, func(*config.Config) {})
+}
+
+// newHarnessWith is newHarness with other configuration values.
+func newHarnessWith(t *testing.T, change func(cfg *config.Config)) *harness {
+	t.Helper()
 	// Every test has the same tenant id: the last one's settings are not its.
 	consent.Invalidate()
 	tdb := testutil.TenantDB(t)
@@ -133,6 +149,7 @@ func newHarness(t *testing.T) *harness {
 	cfg := &config.Config{PublicAppURL: "https://messora.test", TenantBaseDomain: testBaseDomain, EncryptionKey: bytes.Repeat([]byte{7}, 32),
 		Storage: config.StorageConfig{Driver: config.StorageLocal, LocalDir: t.TempDir(), SigningKey: bytes.Repeat([]byte{9}, 32)},
 		Meta:    config.MetaConfig{GraphBaseURL: meta.URL, GraphVersion: "v26.0", WebhookBaseURL: "https://hooks.messora.test"}}
+	change(cfg)
 	cfg.Centrifugo.HMACSecret = testHMACSecret // see realtime_integration_test.go
 	// Tenant A is tenant #1, reached at the PUBLIC_APP_URL host.
 	if _, err := tenant.BootstrapDomains(context.Background(), tdb.Owner, cfg.PublicAppURL, ""); err != nil {

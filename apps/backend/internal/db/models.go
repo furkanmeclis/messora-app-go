@@ -2795,6 +2795,17 @@ type QuickReply struct {
 	UpdatedAt    time.Time
 }
 
+type RecognizedDevice struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Kind       string
+	TokenHash  []byte
+	Label      string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+	ExpiresAt  time.Time
+}
+
 type Referral struct {
 	ID               uuid.UUID
 	TenantID         uuid.UUID
@@ -3583,21 +3594,22 @@ type UserRecoveryCode struct {
 }
 
 type UserSession struct {
-	ID              uuid.UUID
-	UserID          uuid.UUID
-	TokenHash       []byte
-	Ip              *netip.Addr
-	UserAgent       *string
-	ReauthAt        *time.Time
-	CreatedAt       time.Time
-	LastSeenAt      time.Time
-	ExpiresAt       time.Time
-	RevokedAt       *time.Time
-	TenantID        uuid.UUID
-	SupportGrantID  *uuid.UUID
-	ReadOnly        bool
-	DeviceID        *uuid.UUID
-	AccessExpiresAt *time.Time
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	TokenHash          []byte
+	Ip                 *netip.Addr
+	UserAgent          *string
+	ReauthAt           *time.Time
+	CreatedAt          time.Time
+	LastSeenAt         time.Time
+	ExpiresAt          time.Time
+	RevokedAt          *time.Time
+	TenantID           uuid.UUID
+	SupportGrantID     *uuid.UUID
+	ReadOnly           bool
+	DeviceID           *uuid.UUID
+	AccessExpiresAt    *time.Time
+	RecognizedDeviceID *uuid.UUID
 }
 
 type WebauthnCredential struct {

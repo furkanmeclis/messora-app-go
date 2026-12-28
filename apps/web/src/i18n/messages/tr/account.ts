@@ -72,7 +72,7 @@ const account: Messages['account'] = {
         othersEnded: 'Diğer tüm oturumlar kapatıldı.',
         signOutOthersTitle: 'Diğer tüm oturumlar kapatılsın mı?',
         signOutOthersText:
-            'Bu cihazda oturumunuz açık kalır. Diğer tüm cihazlarda yeniden giriş yapmak gerekir.',
+            'Bu cihazda oturumunuz açık kalır. Diğer tüm cihazlarda yeniden giriş yapmak gerekir. Tanınan cihazların hepsi unutulur.',
     },
     devices: {
         title: 'Mobil uygulama',
@@ -89,6 +89,16 @@ const account: Messages['account'] = {
         confirmBody:
             'Bu cihazdaki uygulamanın oturumu hemen kapanır ve artık bildirim almaz. Yeniden giriş için şifreniz gerekir.',
         ended: 'Cihazın oturumu kapatıldı.',
+    },
+    recognized: {
+        title: 'Tanınan cihazlar',
+        description:
+            'İki adımlı doğrulama kapalıyken bu cihazlarda giriş için şifreniz yeterlidir. Diğerlerinde e-postanıza bir kod gönderilir.',
+        thisDevice: 'Bu cihaz',
+        app: 'Mobil uygulama',
+        lastUsed: 'Son giriş {time}, {until} tarihine kadar tanınır',
+        forget: 'Unut',
+        forgotten: 'Cihaz unutuldu. Bir sonraki girişte kod istenecek.',
     },
     twoFactor: {
         title: 'İki adımlı doğrulama',

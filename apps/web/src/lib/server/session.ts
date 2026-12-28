@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cookies } from 'next/headers';
 import { serverConfig } from './config';
+import { PASSKEY_OFFER_COOKIE } from '@/lib/auth/passkey-offer';
 
 /**
  * The session token lives only in an HttpOnly cookie; browser JavaScript can
@@ -18,6 +19,10 @@ function names() {
         platformMfa: secure
             ? '__Host-messora_platform_mfa'
             : 'messora_platform_mfa',
+        // Which browser this is, for sign-ins without a code on devices the
+        // account used before (docs/SIGN_IN.md). Outlives the session.
+        device: secure ? '__Host-messora_device' : 'messora_device',
+        emailCode: secure ? '__Host-messora_email_code' : 'messora_email_code',
     };
 }
 
@@ -53,11 +58,11 @@ export async function setSessionToken(
 /** Remembers whether the pending sign-in asked to stay signed in. */
 const REMEMBER_COOKIE = 'messora_remember';
 
-export async function setRememberChoice(remember: boolean) {
+export async function setRememberChoice(remember: boolean, maxAge = 300) {
     const n = names();
     (await cookies()).set(REMEMBER_COOKIE, remember ? '1' : '0', {
         ...base(n.secure),
-        maxAge: 300,
+        maxAge,
     });
 }
 
@@ -73,6 +78,7 @@ export async function clearSession() {
     const jar = await cookies();
     jar.delete({ name: n.session, path: '/' });
     jar.delete({ name: n.mfa, path: '/' });
+    jar.delete({ name: n.emailCode, path: '/' });
     jar.delete({ name: n.platform, path: '/' });
     jar.delete({ name: n.platformMfa, path: '/' });
 }
@@ -122,6 +128,73 @@ export async function getMfaToken(): Promise<string | undefined> {
 
 export async function clearMfaToken() {
     (await cookies()).delete({ name: names().mfa, path: '/' });
+}
+
+// ── The code sent by e-mail (docs/SIGN_IN.md) ───────────────────────────
+
+const DEVICE_MAX_AGE = 180 * 24 * 60 * 60;
+
+export async function getDeviceToken(): Promise<string | undefined> {
+    return (await cookies()).get(names().device)?.value;
+}
+
+export async function setDeviceToken(token: string) {
+    const n = names();
+    (await cookies()).set(n.device, token, {
+        ...base(n.secure),
+        maxAge: DEVICE_MAX_AGE,
+    });
+}
+
+/** A sign-in waiting for its e-mailed code, between the two pages. */
+export type PendingEmailCode = {
+    token: string;
+    /** Shown on the page ("we sent a code to …"). */
+    email: string;
+    sent: boolean;
+    /** When a new code may be sent (ms). */
+    resendAt: number;
+};
+
+export async function setPendingEmailCode(p: PendingEmailCode) {
+    const n = names();
+    (await cookies()).set(n.emailCode, JSON.stringify(p), {
+        ...base(n.secure),
+        maxAge: 30 * 60,
+    });
+}
+
+export async function getPendingEmailCode(): Promise<PendingEmailCode | null> {
+    const raw = (await cookies()).get(names().emailCode)?.value;
+    try {
+        const p = JSON.parse(raw ?? '') as Partial<PendingEmailCode>;
+        if (typeof p.token !== 'string' || typeof p.email !== 'string')
+            return null;
+        return {
+            token: p.token,
+            email: p.email,
+            sent: p.sent === true,
+            resendAt: typeof p.resendAt === 'number' ? p.resendAt : 0,
+        };
+    } catch {
+        return null;
+    }
+}
+
+export async function clearPendingEmailCode() {
+    (await cookies()).delete({ name: names().emailCode, path: '/' });
+}
+
+/**
+ * Marks a sign-in with a password: the panel offers a passkey once
+ * (components/passkey-offer.tsx, which removes it). No secret in it.
+ */
+export async function offerPasskey() {
+    (await cookies()).set(PASSKEY_OFFER_COOKIE, '1', {
+        ...base(names().secure),
+        httpOnly: false,
+        maxAge: 10 * 60,
+    });
 }
 
 /** Cookie name, for the edge proxy's signed-in check. */

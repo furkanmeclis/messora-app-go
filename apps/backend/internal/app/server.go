@@ -355,7 +355,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return entitlements.OwnHosts(ctx, planOf, id)
 	})
 	idsvc := identity.New(pool, rdb, sealer, st, mail, identity.Options{PublicAppURL: cfg.PublicAppURL, Hosts: hosts, Logger: log, Argon2: argon,
-		InvalidateHosts: resolver.Invalidate, HooksURL: cfg.Meta.WebhookBaseURL})
+		InvalidateHosts: resolver.Invalidate, HooksURL: cfg.Meta.WebhookBaseURL,
+		App: identity.ParseAppIdentity(cfg.MobileAppleAppIDs, cfg.MobileAndroidPackage, cfg.MobileAndroidCerts)})
 	idsvc.SetPlans(planOf)
 	// Runtime settings (trial, brand, links, media limits, flags): the
 	// platform admin panel edits them, every process re-reads them.
@@ -678,6 +679,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	})
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
 		Logger: log, Viewer: inbox.Viewer})
+	// App versions without the e-mail code step may sign in as before until
+	// the minimum version has it (docs/SIGN_IN.md).
+	idsvc.SetOlderAppsOpen(func(ctx context.Context, platform string) (bool, error) {
+		v, err := out.mobile.Versions(ctx)
+		if err != nil {
+			return false, err
+		}
+		minimum := v.Of(platform).Minimum
+		return minimum == "" || mobileapp.Below(minimum, identity.EmailCodeAppVersion), nil
+	})
 	// Support tickets: attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	// Inbound e-mail: Resend's webhook on the webhook host, the

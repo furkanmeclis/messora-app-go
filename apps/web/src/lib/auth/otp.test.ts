@@ -6,6 +6,7 @@ import {
     applyOtpPaste,
     emptyOtp,
     otpComplete,
+    secondsUntil,
 } from './otp.ts';
 
 test('a typed digit fills the box and moves to the next', () => {
@@ -67,4 +68,11 @@ test('backspace clears the box, then steps back', () => {
 test('incomplete codes are not complete', () => {
     assert.equal(otpComplete(['1', '2', '3', '4', '5', '']), false);
     assert.equal(otpComplete(emptyOtp()), false);
+});
+
+test('seconds until a new code may be sent', () => {
+    assert.equal(secondsUntil(61_000, 1_000), 60);
+    assert.equal(secondsUntil(1_500, 1_000), 1);
+    assert.equal(secondsUntil(500, 1_000), 0);
+    assert.equal(secondsUntil(NaN, 1_000), 0);
 });

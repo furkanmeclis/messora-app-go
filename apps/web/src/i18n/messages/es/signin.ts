@@ -46,6 +46,12 @@ const signin: Messages['signin'] = {
         relayNotice:
             'Apple oculta su propia dirección: los mensajes enviados a esta se le reenvían. Si ya tiene una cuenta o una invitación en otra dirección, inicie sesión con ella y vincule Apple en Cuenta → Seguridad.',
     },
+    offer: {
+        title: 'La próxima vez, sin contraseña',
+        body: 'Añada una llave de acceso en este dispositivo: basta con su huella, su cara o el PIN del dispositivo, sin contraseña ni código.',
+        add: 'Añadir una llave de acceso',
+        later: 'Ahora no',
+    },
     passkeys: {
         title: 'Llaves de acceso',
         description:
@@ -105,6 +111,22 @@ const signin: Messages['signin'] = {
         allowSignup: 'Permitir el registro con GitHub, Google o Apple',
         allowSignupHint:
             'Una persona sin cuenta puede registrarse a través de un proveedor (se usa su dirección verificada).',
+        emailCode: 'Código por correo en dispositivos nuevos',
+        emailCodeHint:
+            'Quien no tenga la autenticación en dos pasos introduce, después de la contraseña, un código recibido por correo en un dispositivo que no reconocemos. Envíe un correo de prueba desde los ajustes de la plataforma antes de activarlo.',
+        mailMissing:
+            'El remitente de correo de la plataforma no está configurado, por lo que no se puede activar.',
+        olderApps: 'Permitir versiones antiguas de la aplicación',
+        olderAppsHint:
+            'Las versiones anteriores a la {version} no conocen el paso del código y por ahora entran sin él. Desactívelo cuando la {version} esté en las tiendas o fije la versión mínima de la aplicación en {version}.',
+        olderOpen:
+            'Versiones antiguas que ahora pueden entrar sin código: {platforms}',
+        olderClosed: 'Ahora ninguna versión antigua puede entrar sin código.',
+        appPasskeys: 'Llaves de acceso en la aplicación móvil',
+        appPasskeysHint:
+            'Al activarlo, el servidor comprueba los dos archivos de asociación del dominio principal.',
+        appPasskeysMissing:
+            'Configure antes los identificadores de la aplicación en el servidor. Falta: {missing}',
         enabled: 'Activado',
         clientId: 'ID de cliente',
         clientSecret: 'Secreto de cliente',

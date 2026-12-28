@@ -53,6 +53,15 @@ const errors: Messages['errors'] = {
     META_UNREACHABLE: "Meta'ya ulaşılamadı. Tekrar deneyin.",
     METHOD_NOT_ALLOWED: 'Bu işlem desteklenmiyor.',
     MFA_ALREADY_ENABLED: 'İki adımlı doğrulama zaten açık.',
+    EMAIL_CODE_INVALID: 'Kod hatalı. E-postadaki son kodu girin.',
+    EMAIL_CODE_EXPIRED: 'Kodun süresi doldu. Yeni bir kod isteyin.',
+    EMAIL_SIGN_IN_EXPIRED: 'Giriş denemesi sona erdi. Yeniden giriş yapın.',
+    EMAIL_CODE_COOLDOWN:
+        'Az önce bir kod gönderdik. Yenisini istemeden önce biraz bekleyin.',
+    EMAIL_CODE_LIMIT:
+        'Çok fazla kod istendi. Daha sonra yeniden deneyin ya da başka bir yöntemle giriş yapın.',
+    SIGN_IN_TO_CONTINUE: 'Firmaya katıldınız. Devam etmek için giriş yapın.',
+    UPDATE_REQUIRED: 'Bu cihazda giriş yapmak için uygulamayı güncelleyin.',
     MFA_EXPIRED: 'Giriş adımının süresi doldu. Yeniden giriş yapın.',
     MFA_INVALID: 'Kod hatalı veya süresi dolmuş.',
     MFA_NOT_ENABLED: 'İki adımlı doğrulama açık değil.',

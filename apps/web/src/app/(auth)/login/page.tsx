@@ -53,11 +53,13 @@ export default async function LoginPage({
         ? { icon: CheckCircle2, text: t('auth.login.passwordChanged') }
         : sp.verified
           ? { icon: CheckCircle2, text: t('auth.login.verified') }
-          : sp.expired
-            ? { icon: Clock, text: t('auth.login.expired') }
-            : sp.account_deleted
-              ? { icon: CheckCircle2, text: t('auth.login.accountDeleted') }
-              : null;
+          : sp.joined
+            ? { icon: CheckCircle2, text: t('auth.login.joined') }
+            : sp.expired
+              ? { icon: Clock, text: t('auth.login.expired') }
+              : sp.account_deleted
+                ? { icon: CheckCircle2, text: t('auth.login.accountDeleted') }
+                : null;
     const oauthError = oauthErrorCode(sp.oauth_error);
     const providers = (caps.oauth_providers ?? []).filter(isProvider);
     const workspace = workspaceId(sp.workspace);
@@ -111,18 +113,21 @@ export default async function LoginPage({
                         <span>{t(`signin.oauth.errors.${oauthError}`)}</span>
                     </FormAlert>
                 )}
+                {caps.passkeys && (
+                    <>
+                        <PasskeySignIn next={next} workspace={workspace} />
+                        <OrDivider />
+                    </>
+                )}
                 <LoginForm
                     next={next}
                     canReset={caps.password_reset}
                     email={email ?? undefined}
                     workspace={workspace}
                 />
-                {(caps.passkeys || providers.length > 0) && (
+                {providers.length > 0 && (
                     <>
                         <OrDivider />
-                        {caps.passkeys && (
-                            <PasskeySignIn next={next} workspace={workspace} />
-                        )}
                         <OAuthButtons
                             providers={providers}
                             intent="login"

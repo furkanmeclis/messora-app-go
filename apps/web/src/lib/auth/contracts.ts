@@ -55,6 +55,9 @@ export const AUTH_ERROR_CODES = {
     emailNotVerified: 'EMAIL_NOT_VERIFIED',
     passwordResetRequired: 'PASSWORD_RESET_REQUIRED',
     handoffInvalid: 'HANDOFF_INVALID',
+    emailSignInExpired: 'EMAIL_SIGN_IN_EXPIRED',
+    emailCodeExpired: 'EMAIL_CODE_EXPIRED',
+    signInToContinue: 'SIGN_IN_TO_CONTINUE',
 } as const;
 
 /** The marketing site; its paths are English in every language: Turkish

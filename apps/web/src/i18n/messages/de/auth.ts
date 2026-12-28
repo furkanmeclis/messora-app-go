@@ -87,6 +87,7 @@ const auth: Messages['auth'] = {
             'Ihr Konto ist zur Löschung vorgemerkt und Sie wurden überall abgemeldet. Melden Sie sich vor dem Datum in der E-Mail erneut an, um die Löschung aufzuheben.',
         expired:
             'Der Anmeldeversuch ist abgelaufen. Bitte melden Sie sich erneut an.',
+        joined: 'Sie sind dem Arbeitsbereich beigetreten. Melden Sie sich an, um fortzufahren.',
         verified:
             'Ihre E-Mail-Adresse ist bestätigt. Sie können sich jetzt anmelden.',
         noAccount: 'Neu bei Messora?',
@@ -112,6 +113,20 @@ const auth: Messages['auth'] = {
         useApp: 'Stattdessen die Authenticator-App verwenden',
         useRecovery: 'Stattdessen einen Wiederherstellungscode verwenden',
         backToSignIn: 'Mit einem anderen Konto anmelden',
+    },
+    emailCode: {
+        title: 'Prüfen Sie Ihre E-Mails',
+        sentTo: 'Dieses Gerät ist neu für Ihr Konto. Wir haben einen 6-stelligen Code an {email} gesendet; er ist 10 Minuten gültig.',
+        spam: 'Kein Code angekommen? Sehen Sie im Spam-Ordner nach.',
+        notSentTitle: 'Der Code konnte nicht gesendet werden',
+        notSent:
+            'Derzeit können wir keine E-Mail senden. Senden Sie den Code erneut oder gehen Sie zurück und melden Sie sich anders an.',
+        label: 'Code aus der E-Mail',
+        submit: 'Anmelden',
+        resend: 'Code erneut senden',
+        resendIn: 'Erneut senden in {seconds} s',
+        resent: 'Wir haben einen neuen Code gesendet. Der vorherige gilt nicht mehr.',
+        back: 'Anders anmelden',
     },
     signup: {
         metaTitle: 'Konto erstellen',

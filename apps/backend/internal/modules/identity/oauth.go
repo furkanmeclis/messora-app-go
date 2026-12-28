@@ -314,7 +314,12 @@ func (s *Service) SignInSettings(ctx context.Context) (api.PlatformSignInSetting
 	if err != nil {
 		return api.PlatformSignInSettings{}, err
 	}
-	return s.signInSettingsView(o), nil
+	p, err := s.signInPolicy(ctx)
+	if err != nil {
+		return api.PlatformSignInSettings{}, err
+	}
+	out := s.signInSettingsView(o)
+	return out, s.policyView(ctx, p, &out)
 }
 
 // UpdateSignInSettings changes the providers' settings (the admin panel).
@@ -322,6 +327,10 @@ func (s *Service) SignInSettings(ctx context.Context) (api.PlatformSignInSetting
 // secret.
 func (s *Service) UpdateSignInSettings(ctx context.Context, req api.UpdatePlatformSignInSettingsRequest) (api.PlatformSignInSettings, error) {
 	var out api.PlatformSignInSettings
+	if err := s.checkPolicyPatch(ctx, req); err != nil {
+		return out, err
+	}
+	var pol signInPolicy
 	err := s.platformTx(ctx, func(q *db.Queries) error {
 		pctx := tenant.Platform(ctx)
 		st, err := s.readOAuth(pctx, q)
@@ -441,6 +450,12 @@ func (s *Service) UpdateSignInSettings(ctx context.Context, req api.UpdatePlatfo
 		if err := q.UpsertPlatformSetting(pctx, db.UpsertPlatformSettingParams{Key: SettingOAuth, Value: raw}); err != nil {
 			return err
 		}
+		p, fields, err := patchPolicy(pctx, q, req)
+		if err != nil {
+			return err
+		}
+		pol = p
+		changed = append(changed, fields...)
 		slices.Sort(changed)
 		enabled := []string{}
 		for _, p := range OAuthProviders {
@@ -450,9 +465,13 @@ func (s *Service) UpdateSignInSettings(ctx context.Context, req api.UpdatePlatfo
 		}
 		out = s.signInSettingsView(o)
 		return audit.Record(pctx, q, audit.Entry{Action: "platform.sign_in_settings_update", EntityType: "platform_settings",
-			Changes: map[string]any{"fields": changed, "enabled": enabled, "allow_signup": st.AllowSignup}})
+			Changes: map[string]any{"fields": changed, "enabled": enabled, "allow_signup": st.AllowSignup,
+				"new_device_check": pol.EmailCode, "older_apps": pol.olderApps(), "app_passkeys": pol.AppPasskeys}})
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	return out, s.policyView(ctx, pol, &out)
 }
 
 // ── Flows ──────────────────────────────────────────────────────────────────
@@ -930,7 +949,7 @@ func (s *Service) finishOAuthLogin(ctx context.Context, st oauthState, ident ext
 		}
 		return api.OAuthResult{Status: api.OAuthResultStatusMfaRequired, MfaToken: &token, Next: &next}, nil
 	}
-	sess, err := s.memberSession(tctx, u)
+	sess, err := s.memberSession(tctx, u, provenProof(ctx))
 	if err != nil {
 		return api.OAuthResult{}, err
 	}

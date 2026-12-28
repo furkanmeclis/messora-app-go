@@ -63,7 +63,7 @@ Passkey ile parmak iziniz, yüzünüz ya da cihazınızın PIN'iyle, şifre ve k
 2. Tarayıcınızın ya da cihazınızın penceresinde onaylayın.
 3. **Cihaz adı** alanına tanıyacağınız bir ad yazın (örneğin MacBook, iPhone) ve **Kaydet**'e basın.
 
-Listede her passkey'in eklenme ve son kullanım tarihini görürsünüz; **Yeniden adlandır** ve **Kaldır** ile yönetebilirsiniz. Giriş ekranında **Passkey ile giriş** düğmesini kullanın. Bir passkey eklendiğinde ya da kaldırıldığında hesabınızın e-posta adresine bir güvenlik bildirimi gönderilir.
+Listede her passkey'in eklenme ve son kullanım tarihini görürsünüz; **Yeniden adlandır** ve **Kaldır** ile yönetebilirsiniz. Giriş ekranında en üstteki **Passkey ile giriş** düğmesini kullanın. Şifrenizle girdiyseniz ve henüz passkey'iniz yoksa panel o cihaz için bir kez passkey eklemeyi önerir; istemezseniz kapatabilirsiniz. Bir passkey eklendiğinde ya da kaldırıldığında hesabınızın e-posta adresine bir güvenlik bildirimi gönderilir.
 
 > **Not:** Passkey'ler Messora adreslerinde (`app.messora.tech` ve firmanızın Messora alt alan adı) çalışır, özel alan adlarında çalışmaz. Orada şifre ve doğrulayıcı uygulamayla giriş yaparsınız.
 

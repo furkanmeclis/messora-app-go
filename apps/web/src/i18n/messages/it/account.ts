@@ -79,7 +79,7 @@ const account: Messages['account'] = {
         othersEnded: 'Tutte le altre sessioni sono state disconnesse.',
         signOutOthersTitle: 'Disconnettere tutte le altre sessioni?',
         signOutOthersText:
-            'Qui resta connesso. Su tutti gli altri dispositivi dovrà accedere di nuovo.',
+            'Qui resta connesso. Su tutti gli altri dispositivi dovrà accedere di nuovo. Tutti i dispositivi riconosciuti vengono dimenticati.',
     },
     devices: {
         title: 'App mobile',
@@ -96,6 +96,17 @@ const account: Messages['account'] = {
         confirmBody:
             'L’app su questo dispositivo viene disconnessa subito e non riceve più notifiche. Per accedere di nuovo servirà la Sua password.',
         ended: 'Il dispositivo è stato disconnesso.',
+    },
+    recognized: {
+        title: 'Dispositivi riconosciuti',
+        description:
+            'Finché l’autenticazione a due fattori è disattivata, su questi dispositivi basta la password. Sugli altri Le inviamo un codice per e-mail.',
+        thisDevice: 'Questo dispositivo',
+        app: 'App mobile',
+        lastUsed: 'Ultimo accesso {time}, riconosciuto fino al {until}',
+        forget: 'Dimentica',
+        forgotten:
+            'Dispositivo dimenticato. Il prossimo accesso richiederà un codice.',
     },
     twoFactor: {
         title: 'Autenticazione a due fattori',

@@ -302,6 +302,7 @@ func anonymizeAccounts(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) error {
 		 WHERE id = ANY($1)`,
 		`DELETE FROM user_identities WHERE user_id = ANY($1)`,
 		`DELETE FROM webauthn_credentials WHERE user_id = ANY($1)`,
+		`DELETE FROM recognized_devices WHERE user_id = ANY($1)`,
 		`DELETE FROM user_recovery_codes WHERE user_id = ANY($1)`,
 		`DELETE FROM user_sessions WHERE user_id = ANY($1)`,
 	} {

@@ -63,6 +63,19 @@ const errors: Messages['errors'] = {
     METHOD_NOT_ALLOWED: 'Diese Aktion wird nicht unterstützt.',
     MFA_ALREADY_ENABLED:
         'Die Zwei-Faktor-Authentifizierung ist bereits aktiviert.',
+    EMAIL_CODE_INVALID:
+        'Der Code ist falsch. Geben Sie den neuesten Code aus der E-Mail ein.',
+    EMAIL_CODE_EXPIRED: 'Der Code ist abgelaufen. Fordern Sie einen neuen an.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'Der Anmeldeversuch ist beendet. Melden Sie sich erneut an.',
+    EMAIL_CODE_COOLDOWN:
+        'Wir haben gerade einen Code gesendet. Warten Sie kurz, bevor Sie einen neuen anfordern.',
+    EMAIL_CODE_LIMIT:
+        'Es wurden zu viele Codes angefordert. Versuchen Sie es später erneut oder melden Sie sich anders an.',
+    SIGN_IN_TO_CONTINUE:
+        'Sie sind dem Arbeitsbereich beigetreten. Melden Sie sich an, um fortzufahren.',
+    UPDATE_REQUIRED:
+        'Aktualisieren Sie die App, um sich auf diesem Gerät anzumelden.',
     MFA_EXPIRED:
         'Der Anmeldeschritt ist abgelaufen. Melden Sie sich erneut an.',
     MFA_INVALID: 'Der Code ist falsch oder abgelaufen.',

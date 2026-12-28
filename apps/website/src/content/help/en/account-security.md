@@ -63,7 +63,7 @@ A passkey lets you sign in with your fingerprint, face or device PIN, with no pa
 2. Confirm in your browser's or device's prompt.
 3. Type a name you will recognise in **Device name** (for example MacBook, iPhone) and click **Save**.
 
-The list shows when each passkey was added and last used; manage them with **Rename** and **Remove**. On the sign-in screen, use the **Use a passkey** button. When a passkey is added or removed, a security notice is sent to your account's e-mail address.
+The list shows when each passkey was added and last used; manage them with **Rename** and **Remove**. On the sign-in screen, use the **Use a passkey** button at the top. If you sign in with your password and have no passkey yet, the panel offers once to add one on that device; you can decline. When a passkey is added or removed, a security notice is sent to your account's e-mail address.
 
 > **Note:** Passkeys work at the Messora addresses (`app.messora.tech` and your company's Messora sub-domain), not on custom domains. There you sign in with your password and authenticator app.
 

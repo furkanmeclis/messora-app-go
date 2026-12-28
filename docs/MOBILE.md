@@ -979,15 +979,22 @@ made-up code whether it accepts it for the Services ID and the bundle ID.
 - **Older app versions** do not call the new operations, do not read linked
   accounts and ignore the new capability fields.
 
-### Passkeys: later
+### E-mail code, recognised devices and passkeys
 
-P7's RP ID is the base domain (`messora.tech`). Native passkeys need the
-app's associated domains: `/.well-known/assetlinks.json` (the Android
-signing certificate fingerprints) and `/.well-known/apple-app-site-association`
-(the Apple team and bundle ID) served by the web app, plus a native passkey
-module in the Expo build. The signing identities come from the delivery
-pipeline (TEC-1347), so passkeys follow once those exist; custom domains
-cannot use the RP ID anyway (as on the web).
+The flow, its rules and the rollout are in `docs/SIGN_IN.md`. For the app:
+
+- **Support is declared.** The app sends `X-App-Supports: email_code` with
+  `POST /mobile/auth/login`. An app that does not signs in as before while the
+  platform allows older versions, and gets `UPDATE_REQUIRED` (409) after that.
+- **E-mail code.** `status: email_code_required` carries `email_code`; the code
+  goes to `/mobile/auth/login/email-code`, a new one comes from
+  `/mobile/auth/login/email-code/resend`. The device record
+  (`installation_id`) is what makes the phone recognised.
+- **Passkeys.** `/mobile/auth/passkey/options` and `/mobile/auth/passkey/login`
+  sign in; `/me/passkeys…` add, list, rename and remove. The RP ID is
+  the base domain, so a passkey works in the app and in the panel. The
+  capability `passkeys` is true only when the admin switch and the app's
+  identifiers are set. Custom domains have no passkeys.
 
 ### Push (`mobile_push`)
 
@@ -1021,7 +1028,7 @@ column.
 | Push provider | Expo's push service (one integration for FCM and APNs, receipts); the access token sealed in platform settings. |
 | Push content | IDs and the deep link; the words only with previews on. |
 | Apple sign-in | Offered on iOS (native) and on the web; not on Android. |
-| Passkeys | Later (see above). |
+| Passkeys | The panel's RP ID and rules, own ceremonies for the app (docs/SIGN_IN.md). |
 
 ### The mobile OpenAPI subset
 
@@ -1029,8 +1036,8 @@ Operations the app uses carry `x-mobile: true` in `packages/openapi/openapi.yaml
 member operation except billing (and the plan pages), platform
 administration, API keys and outgoing webhooks (for developers, in the panel),
 operations only API keys or the panel may call, and the
-browser-only flows (the panel's workspace switch, provider linking, passkey
-registration, web push subscriptions, the MCP consent page).
+browser-only flows (the panel's workspace switch, provider linking, web push
+subscriptions, the MCP consent page).
 `make mobile-api` writes `apps/mobile/openapi.yaml` (`apps/backend/cmd/mobileapi`,
 `apps/backend/internal/platform/mobileapi`): only those operations and what they
 reference, sorted, so a change elsewhere produces no diff. CI runs

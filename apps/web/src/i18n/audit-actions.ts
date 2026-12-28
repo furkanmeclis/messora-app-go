@@ -1491,6 +1491,11 @@ const ACTIONS: [string, string, string][] = [
         'Recovery codes renewed',
         'Kurtarma kodları yenilendi',
     ],
+    [
+        'user.recognized_device_forget',
+        'Recognised device forgotten',
+        'Tanınan cihaz unutuldu',
+    ],
     ['user.session_revoke', 'Session closed', 'Oturum kapatıldı'],
     [
         'user.session_revoke_others',

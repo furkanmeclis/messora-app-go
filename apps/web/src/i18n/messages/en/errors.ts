@@ -52,6 +52,16 @@ const errors = {
     META_UNREACHABLE: 'Meta could not be reached. Try again.',
     METHOD_NOT_ALLOWED: 'This action is not supported.',
     MFA_ALREADY_ENABLED: 'Two-factor authentication is already on.',
+    EMAIL_CODE_INVALID:
+        'The code is incorrect. Enter the latest code from the e-mail.',
+    EMAIL_CODE_EXPIRED: 'The code expired. Ask for a new one.',
+    EMAIL_SIGN_IN_EXPIRED: 'The sign-in attempt ended. Sign in again.',
+    EMAIL_CODE_COOLDOWN:
+        'We just sent a code. Wait a moment before asking for another.',
+    EMAIL_CODE_LIMIT:
+        'Too many codes were requested. Try again later or sign in another way.',
+    SIGN_IN_TO_CONTINUE: 'You joined the workspace. Sign in to continue.',
+    UPDATE_REQUIRED: 'Update the app to sign in on this device.',
     MFA_EXPIRED: 'The sign-in step expired. Sign in again.',
     MFA_INVALID: 'The code is wrong or has expired.',
     MFA_NOT_ENABLED: 'Two-factor authentication is not on.',

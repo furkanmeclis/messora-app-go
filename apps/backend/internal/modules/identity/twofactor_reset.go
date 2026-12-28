@@ -140,6 +140,9 @@ func (s *Service) ResetTwoFactor(ctx context.Context, admin *principal.Principal
 		if err != nil {
 			return err
 		}
+		if _, err := q.DeleteRecognizedDevicesOfUser(ctx, id); err != nil {
+			return err
+		}
 		sessions, err := q.RevokeUserSessionsEverywhere(ctx, db.RevokeUserSessionsEverywhereParams{UserID: id})
 		if err != nil {
 			return err

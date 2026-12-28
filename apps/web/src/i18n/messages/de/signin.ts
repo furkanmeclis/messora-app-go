@@ -47,6 +47,12 @@ const signin: Messages['signin'] = {
         relayNotice:
             'Apple verbirgt Ihre eigene Adresse: Nachrichten an diese Adresse werden an Sie weitergeleitet. Wenn Sie bereits ein Konto oder eine Einladung unter einer anderen Adresse haben, melden Sie sich damit an und verknüpfen Sie Apple unter Konto → Sicherheit.',
     },
+    offer: {
+        title: 'Nächstes Mal ohne Passwort',
+        body: 'Fügen Sie auf diesem Gerät einen Passkey hinzu: Fingerabdruck, Gesicht oder Geräte-PIN genügen, ohne Passwort und ohne Code.',
+        add: 'Passkey hinzufügen',
+        later: 'Nicht jetzt',
+    },
     passkeys: {
         title: 'Passkeys',
         description:
@@ -106,6 +112,23 @@ const signin: Messages['signin'] = {
         allowSignup: 'Registrierung mit GitHub, Google oder Apple erlauben',
         allowSignupHint:
             'Eine Person ohne Konto kann die Registrierung über einen Anbieter starten (dessen bestätigte Adresse wird verwendet).',
+        emailCode: 'E-Mail-Code auf neuen Geräten',
+        emailCodeHint:
+            'Personen ohne Zwei-Faktor-Authentifizierung geben auf einem unbekannten Gerät nach dem Passwort einen Code aus einer E-Mail ein. Senden Sie vor dem Einschalten eine Test-E-Mail aus den Plattformeinstellungen.',
+        mailMissing:
+            'Der E-Mail-Versand der Plattform ist nicht eingerichtet, daher lässt sich dies nicht einschalten.',
+        olderApps: 'Ältere App-Versionen zulassen',
+        olderAppsHint:
+            'Versionen vor {version} kennen den Code-Schritt nicht und melden sich vorerst ohne ihn an. Schalten Sie dies aus, sobald {version} in den Stores ist, oder setzen Sie die Mindestversion der App auf {version}.',
+        olderOpen:
+            'Ältere Versionen, die sich derzeit ohne Code anmelden können: {platforms}',
+        olderClosed:
+            'Derzeit kann sich keine ältere Version ohne Code anmelden.',
+        appPasskeys: 'Passkeys in der mobilen App',
+        appPasskeysHint:
+            'Beim Einschalten prüft der Server die beiden Zuordnungsdateien auf der Hauptdomain.',
+        appPasskeysMissing:
+            'Legen Sie zuerst die Kennungen der App auf dem Server fest. Es fehlt: {missing}',
         enabled: 'Aktiviert',
         clientId: 'Client-ID',
         clientSecret: 'Client-Secret',

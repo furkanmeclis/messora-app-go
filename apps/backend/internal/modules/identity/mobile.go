@@ -135,6 +135,7 @@ func (s *Service) MobileCapabilities(ctx context.Context) (api.MobileAuthCapabil
 		android, ios := len(g.AndroidClientIDs) > 0, len(g.IOSClientIDs) > 0
 		out.Google.Android, out.Google.Ios = &android, &ios
 	}
+	out.Passkeys = s.AppPasskeys(ctx)
 	_, apple := s.mobileApple(ctx)
 	out.Apple = &struct {
 		Enabled bool `json:"enabled"`
@@ -162,19 +163,35 @@ func (s *Service) mobileWorkspace(ctx context.Context, id uuid.UUID) (api.Mobile
 	return out, nil
 }
 
-// MobileLogin signs the app in with e-mail and password.
-func (s *Service) MobileLogin(ctx context.Context, req api.MobileLoginRequest) (api.MobileLoginResult, error) {
+// mobileMethod is how the first factor of an app sign-in was shown.
+type mobileMethod struct {
+	password bool
+	// passkey: both factors at once.
+	passkey bool
+	// knowsCode: the app version has the e-mail code step.
+	knowsCode bool
+}
+
+var (
+	mobileExternal = mobileMethod{} // Google or Apple
+	mobilePasskey  = mobileMethod{passkey: true}
+)
+
+// MobileLogin signs the app in with e-mail and password. supports lists the
+// sign-in steps the app version knows (its X-App-Supports header).
+func (s *Service) MobileLogin(ctx context.Context, req api.MobileLoginRequest, supports string) (api.MobileLoginResult, error) {
 	u, err := s.checkPassword(ctx, string(req.Email), req.Password)
 	if err != nil {
 		return api.MobileLoginResult{}, err
 	}
-	return s.mobileSignIn(ctx, u, req.Workspace, deviceFrom(req.Device))
+	knows := slices.ContainsFunc(strings.Split(supports, ","), func(v string) bool { return strings.TrimSpace(v) == emailCodeStep })
+	return s.mobileSignIn(ctx, u, req.Workspace, deviceFrom(req.Device), mobileMethod{password: true, knowsCode: knows})
 }
 
 // mobileSignIn continues a sign-in whose first factor passed: the
 // workspace (the shared host's choice, or the address's own), the account
-// checks, then the second factor or a session.
-func (s *Service) mobileSignIn(ctx context.Context, u db.User, workspace *uuid.UUID, dev mobileDevice) (api.MobileLoginResult, error) {
+// checks, then the second factor, the code sent by e-mail or a session.
+func (s *Service) mobileSignIn(ctx context.Context, u db.User, workspace *uuid.UUID, dev mobileDevice, how mobileMethod) (api.MobileLoginResult, error) {
 	if onSharedHost(ctx) {
 		prefer := uuid.Nil
 		if workspace != nil {
@@ -204,7 +221,7 @@ func (s *Service) mobileSignIn(ctx context.Context, u db.User, workspace *uuid.U
 	case u.PasswordResetRequired:
 		return api.MobileLoginResult{}, errResetRequired
 	}
-	if u.TotpConfirmedAt != nil {
+	if u.TotpConfirmedAt != nil && !how.passkey {
 		scope := scopeOf(ctx)
 		if onSharedHost(ctx) {
 			scope = sharedMFAScope
@@ -215,7 +232,34 @@ func (s *Service) mobileSignIn(ctx context.Context, u db.User, workspace *uuid.U
 		}
 		return api.MobileLoginResult{Status: api.MobileLoginResultStatusMfaRequired, MfaToken: &token}, nil
 	}
-	sess, err := s.mobileSession(ctx, u, dev)
+	proof := signInProof{device: dev.recognition(), proven: !how.password}
+	if how.password {
+		proof = passwordProof(u, proof.device)
+		need, err := s.needsEmailCode(ctx, u, proof.device)
+		if err != nil {
+			return api.MobileLoginResult{}, err
+		}
+		if need && how.knowsCode {
+			ch, err := s.startEmailCode(ctx, u, proof.device)
+			if err != nil {
+				return api.MobileLoginResult{}, err
+			}
+			return api.MobileLoginResult{Status: api.MobileLoginResultStatusEmailCodeRequired, EmailCode: &ch}, nil
+		}
+		if need {
+			pol, err := s.signInPolicy(ctx)
+			if err != nil {
+				return api.MobileLoginResult{}, err
+			}
+			if ok, err := s.olderAppAllowed(ctx, pol, dev.Platform); err != nil {
+				return api.MobileLoginResult{}, err
+			} else if !ok {
+				return api.MobileLoginResult{}, updateRequired(dev.Locale)
+			}
+			proof.note = "older_app"
+		}
+	}
+	sess, err := s.mobileSession(ctx, u, dev, proof)
 	if err != nil {
 		return api.MobileLoginResult{}, err
 	}
@@ -238,18 +282,18 @@ func (s *Service) MobileLoginMFA(ctx context.Context, req api.MobileLoginMfaRequ
 		if role, err := s.q.GetUserRole(ctx, u.ID); err != nil || role.MembershipStatus != "active" {
 			return api.MobileSession{}, errMFAExpired
 		}
-		return s.mobileSession(ctx, u, dev)
+		return s.mobileSession(ctx, u, dev, signInProof{device: dev.recognition(), proven: true})
 	}
 	u, err := s.passMFA(ctx, scopeOf(ctx), mreq)
 	if err != nil {
 		return api.MobileSession{}, err
 	}
-	return s.mobileSession(ctx, u, dev)
+	return s.mobileSession(ctx, u, dev, signInProof{device: dev.recognition(), proven: true})
 }
 
 // mobileSession opens a device session of u in ctx's workspace and sends
 // the new-device notice afterwards.
-func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice) (api.MobileSession, error) {
+func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice, proof signInProof) (api.MobileSession, error) {
 	var (
 		access, refresh string
 		sess            db.UserSession
@@ -260,10 +304,16 @@ func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice
 	if err != nil {
 		return api.MobileSession{}, err
 	}
+	proof = s.loadProof(ctx, proof)
 	err = s.tx(ctx, func(q *db.Queries) error {
 		u, err := signInAccount(ctx, q, u.ID)
 		if err != nil {
 			return err
+		}
+		if proof.check != nil {
+			if err := proof.check(u); err != nil {
+				return err
+			}
 		}
 		seen, err := q.CountSessionsFrom(ctx, db.CountSessionsFromParams{UserID: u.ID})
 		if err != nil {
@@ -300,9 +350,16 @@ func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice
 		if err := q.RecordLoginSuccess(ctx, u.ID); err != nil {
 			return err
 		}
+		if err := s.recordDevice(ctx, q, u.ID, proof, sess.ID); err != nil {
+			return err
+		}
+		changes := map[string]any{"session_id": sess.ID, "device_id": d.ID, "client": "mobile", "platform": dev.Platform}
+		if proof.note != "" {
+			changes["new_device"] = proof.note
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.login", EntityType: "user", EntityID: uuidPtr(u.ID),
 			Actor:   &principal.Principal{Kind: principal.KindUser, ID: u.ID, Name: u.Name},
-			Changes: map[string]any{"session_id": sess.ID, "device_id": d.ID, "client": "mobile", "platform": dev.Platform}})
+			Changes: changes})
 	})
 	if err != nil {
 		return api.MobileSession{}, err
@@ -586,8 +643,9 @@ func (s *Service) SwitchMobileWorkspace(ctx context.Context, p *principal.Princi
 	}); err != nil {
 		return api.MobileSession{}, err
 	}
-	return s.mobileSession(tctx, u, mobileDevice{InstallationID: cur.InstallationID, Platform: cur.Platform, Name: cur.Name,
-		OSVersion: cur.OsVersion, AppVersion: cur.AppVersion, Locale: cur.Locale})
+	dev := mobileDevice{InstallationID: cur.InstallationID, Platform: cur.Platform, Name: cur.Name,
+		OSVersion: cur.OsVersion, AppVersion: cur.AppVersion, Locale: cur.Locale}
+	return s.mobileSession(tctx, u, dev, signInProof{device: dev.recognition()})
 }
 
 // ── Devices ────────────────────────────────────────────────────────────────
@@ -671,12 +729,19 @@ func (s *Service) RevokeMobileDevice(ctx context.Context, p *principal.Principal
 		return errSupportForbidden
 	}
 	return s.tx(ctx, func(q *db.Queries) error {
+		d, err := q.GetMobileDevice(ctx, id)
+		if err != nil && !isNoRows(err) {
+			return err
+		}
 		n, err := q.DeleteMobileDevice(ctx, db.DeleteMobileDeviceParams{ID: id, UserID: p.ID})
 		if err != nil {
 			return err
 		}
 		if n == 0 {
 			return errDeviceNotFound
+		}
+		if err := s.forgetInstallation(ctx, q, p.ID, d.InstallationID); err != nil {
+			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.device_revoke", EntityType: "user", EntityID: uuidPtr(p.ID),
 			Changes: map[string]any{"device_id": id}})
@@ -769,7 +834,7 @@ func (s *Service) MobileGoogleLogin(ctx context.Context, req api.MobileGoogleLog
 	if err != nil {
 		return api.MobileLoginResult{}, err
 	}
-	return s.mobileSignIn(ctx, u, req.Workspace, deviceFrom(req.Device))
+	return s.mobileSignIn(ctx, u, req.Workspace, deviceFrom(req.Device), mobileExternal)
 }
 
 // verifyMobileGoogle checks the ID token's signature and issuer (Google's

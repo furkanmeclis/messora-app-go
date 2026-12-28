@@ -79,7 +79,7 @@ const account: Messages['account'] = {
         othersEnded: 'Alle anderen Sitzungen wurden abgemeldet.',
         signOutOthersTitle: 'Alle anderen Sitzungen abmelden?',
         signOutOthersText:
-            'Hier bleiben Sie angemeldet. Auf allen anderen Geräten müssen Sie sich neu anmelden.',
+            'Hier bleiben Sie angemeldet. Auf allen anderen Geräten müssen Sie sich neu anmelden. Alle bekannten Geräte werden vergessen.',
     },
     devices: {
         title: 'Mobile App',
@@ -96,6 +96,17 @@ const account: Messages['account'] = {
         confirmBody:
             'Die App auf diesem Gerät wird sofort abgemeldet und erhält keine Benachrichtigungen mehr. Für eine erneute Anmeldung ist Ihr Passwort nötig.',
         ended: 'Das Gerät wurde abgemeldet.',
+    },
+    recognized: {
+        title: 'Bekannte Geräte',
+        description:
+            'Solange die Zwei-Faktor-Authentifizierung aus ist, genügt auf diesen Geräten Ihr Passwort. Auf allen anderen senden wir Ihnen einen Code per E-Mail.',
+        thisDevice: 'Dieses Gerät',
+        app: 'Mobile App',
+        lastUsed: 'Letzte Anmeldung {time}, bekannt bis {until}',
+        forget: 'Vergessen',
+        forgotten:
+            'Gerät vergessen. Die nächste Anmeldung dort verlangt einen Code.',
     },
     twoFactor: {
         title: 'Zwei-Faktor-Authentifizierung',

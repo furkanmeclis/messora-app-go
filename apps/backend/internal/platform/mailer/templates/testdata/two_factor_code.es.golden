@@ -8,15 +8,22 @@ Su código de inicio de sesión
 
 Hola Ayşe,
 
-Introduzca este código de un solo uso para terminar de iniciar sesión:
+Introduzca este código para terminar de iniciar sesión en un dispositivo nuevo:
 
     730154
 
-El código es válido durante 10 minutos y solo se puede usar una vez.
+El código es válido durante 10 minutos y solo se puede usar una vez. Escríbalo únicamente en la pantalla de inicio de sesión; el equipo de Messora nunca se lo pedirá.
 
-No comparta este código con nadie; el equipo de Messora nunca se lo pedirá. Si no está intentando iniciar sesión, le recomendamos cambiar la contraseña.
+Dispositivo que lo ha pedido:
+
+  Fecha y hora: 27 de noviembre de 2026, 14:05 (UTC+03:00)
+  Dirección IP: 88.230.14.7
+  Dispositivo: Chrome, Windows
+
+¿No ha sido usted? No comparta el código. Puede que alguien que conoce su contraseña esté intentando iniciar sesión; no podrá entrar sin el código, pero cambie la contraseña ahora.
+https://acme.messora.tech/forgot-password
 
 ----------------------------------------
-Recibe este correo porque al iniciar sesión en su cuenta se solicitó un código de verificación en dos pasos.
+Recibe este correo porque se pidió un código para iniciar sesión en su cuenta en un dispositivo nuevo.
 ¿Tiene alguna pregunta? Consulte nuestro centro de ayuda: https://messora.tech/en/help
 Este correo se ha enviado automáticamente. © Messora · https://messora.tech/es

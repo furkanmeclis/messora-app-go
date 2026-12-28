@@ -57,6 +57,18 @@ const errors: Messages['errors'] = {
     META_UNREACHABLE: 'Impossibile raggiungere Meta. Riprovi.',
     METHOD_NOT_ALLOWED: 'Questa azione non è supportata.',
     MFA_ALREADY_ENABLED: 'L’autenticazione a due fattori è già attiva.',
+    EMAIL_CODE_INVALID:
+        'Il codice non è corretto. Inserisca l’ultimo codice ricevuto per e-mail.',
+    EMAIL_CODE_EXPIRED: 'Il codice è scaduto. Ne richieda uno nuovo.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'Il tentativo di accesso è terminato. Acceda di nuovo.',
+    EMAIL_CODE_COOLDOWN:
+        'Abbiamo appena inviato un codice. Attenda un momento prima di richiederne un altro.',
+    EMAIL_CODE_LIMIT:
+        'Sono stati richiesti troppi codici. Riprovi più tardi o acceda in un altro modo.',
+    SIGN_IN_TO_CONTINUE:
+        'È entrato nello spazio di lavoro. Acceda per continuare.',
+    UPDATE_REQUIRED: 'Aggiorni l’app per accedere su questo dispositivo.',
     MFA_EXPIRED: 'Il passaggio di accesso è scaduto. Acceda di nuovo.',
     MFA_INVALID: 'Il codice è errato o è scaduto.',
     MFA_NOT_ENABLED: 'L’autenticazione a due fattori non è attiva.',

@@ -270,6 +270,13 @@ components:
       schema:
         format: uuid
         type: string
+    RecognizedDeviceId:
+      in: path
+      name: recognizedDeviceId
+      required: true
+      schema:
+        format: uuid
+        type: string
     RunId:
       in: path
       name: runId
@@ -8793,6 +8800,41 @@ components:
       required:
         - email
       type: object
+    EmailCodeChallenge:
+      description: A sign-in waiting for the code sent by e-mail (present when status
+        is email_code_required).
+      properties:
+        expires_at:
+          description: When the code ends.
+          format: date-time
+          type: string
+        resend_at:
+          description: When it may be sent again.
+          format: date-time
+          type: string
+        sent:
+          description: 'False when the e-mail could not be handed over: offer to send
+            again.'
+          type: boolean
+        token:
+          description: Identifies the attempt; valid for 30 minutes.
+          type: string
+      required:
+        - token
+        - sent
+        - expires_at
+        - resend_at
+      type: object
+    EmailCodeChallengeResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/EmailCodeChallenge'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     EmailSettings:
       properties:
         custom_configured:
@@ -12446,7 +12488,8 @@ components:
             - web_client_id
           type: object
         passkeys:
-          description: Always false for now (docs/MOBILE.md).
+          description: 'Passkeys work in the app at this address: switched on and
+            configured (docs/SIGN_IN.md).'
           type: boolean
         password_reset:
           description: Password reset e-mails can be sent (the web page handles the
@@ -12752,6 +12795,23 @@ components:
         - data
         - meta
       type: object
+    MobileLoginEmailCodeRequest:
+      additionalProperties: false
+      properties:
+        code:
+          pattern: ^\d{6}$
+          type: string
+        device:
+          $ref: '#/components/schemas/MobileDeviceInput'
+        token:
+          maxLength: 200
+          minLength: 20
+          type: string
+      required:
+        - token
+        - code
+        - device
+      type: object
     MobileLoginMfaRequest:
       additionalProperties: false
       properties:
@@ -12804,6 +12864,8 @@ components:
       type: object
     MobileLoginResult:
       properties:
+        email_code:
+          $ref: '#/components/schemas/EmailCodeChallenge'
         mfa_token:
           description: Present when status is mfa_required; valid for 5 minutes.
           type: string
@@ -12813,9 +12875,41 @@ components:
           enum:
             - authenticated
             - mfa_required
+            - email_code_required
           type: string
       required:
         - status
+      type: object
+    MobilePasskeyLoginRequest:
+      additionalProperties: false
+      properties:
+        ceremony_token:
+          maxLength: 200
+          minLength: 20
+          type: string
+        credential:
+          additionalProperties: true
+          description: The PublicKeyCredential as JSON.
+          type: object
+        device:
+          $ref: '#/components/schemas/MobileDeviceInput'
+        workspace:
+          description: At the shared app host, the workspace to open when the person
+            belongs to it.
+          format: uuid
+          type: string
+      required:
+        - ceremony_token
+        - credential
+        - device
+      type: object
+    MobilePasskeyOptionsRequest:
+      additionalProperties: false
+      properties:
+        platform:
+          $ref: '#/components/schemas/MobilePlatform'
+      required:
+        - platform
       type: object
     MobilePlatform:
       enum:
@@ -14855,6 +14949,52 @@ components:
         - data
         - meta
       type: object
+    PasskeyOptions:
+      properties:
+        ceremony_token:
+          description: One-time token of this ceremony (5 minutes); send it back with
+            the authenticator's answer.
+          type: string
+        options:
+          additionalProperties: true
+          description: PublicKeyCredentialCreationOptionsJSON or PublicKeyCredentialRequestOptionsJSON
+            (WebAuthn Level 3), for PublicKeyCredential.parseCreationOptionsFromJSON
+            / parseRequestOptionsFromJSON.
+          type: object
+      required:
+        - ceremony_token
+        - options
+      type: object
+    PasskeyOptionsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/PasskeyOptions'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    PasskeyRegistrationRequest:
+      additionalProperties: false
+      properties:
+        ceremony_token:
+          maxLength: 200
+          minLength: 20
+          type: string
+        credential:
+          additionalProperties: true
+          description: The PublicKeyCredential as JSON (PublicKeyCredential.toJSON()).
+          type: object
+        name:
+          maxLength: 64
+          minLength: 1
+          type: string
+      required:
+        - ceremony_token
+        - name
+        - credential
+      type: object
     PasskeyRenameRequest:
       additionalProperties: false
       properties:
@@ -15765,6 +15905,51 @@ components:
       required:
         - valid_until
       type: object
+    RecognizedDevice:
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        current:
+          type: boolean
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - web
+            - mobile
+          type: string
+        label:
+          description: Browser and system, or the phone's name.
+          type: string
+        last_used_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - kind
+        - label
+        - created_at
+        - last_used_at
+        - expires_at
+        - current
+      type: object
+    RecognizedDeviceListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/RecognizedDevice'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     RecoveryCodes:
       properties:
         codes:
@@ -16171,6 +16356,16 @@ components:
           type: string
       required:
         - type
+      type: object
+    ResendEmailCodeRequest:
+      additionalProperties: false
+      properties:
+        token:
+          maxLength: 200
+          minLength: 20
+          type: string
+      required:
+        - token
       type: object
     RestoreExtensionItemsRequest:
       additionalProperties: false
@@ -26718,6 +26913,30 @@ paths:
       tags:
         - me
       x-mobile: true
+    post:
+      operationId: registerPasskey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasskeyRegistrationRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyResponse'
+          description: Saved
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Save a new passkey from the authenticator's answer
+      tags:
+        - me
+      x-messora-read-only: allow
+      x-mobile: true
   /me/passkeys/{passkeyId}:
     delete:
       description: Requires recent re-authentication.
@@ -26761,6 +26980,27 @@ paths:
         - me
       x-messora-read-only: allow
       x-mobile: true
+  /me/passkeys/options:
+    post:
+      description: Requires recent re-authentication. Returns WebAuthn creation options
+        and a one-time ceremony token (5 minutes).
+      operationId: startPasskeyRegistration
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyOptionsResponse'
+          description: Options for navigator.credentials.create
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Begin adding a passkey
+      tags:
+        - me
+      x-messora-read-only: allow
+      x-mobile: true
   /me/password:
     post:
       operationId: changePassword
@@ -26782,8 +27022,48 @@ paths:
         - me
       x-messora-read-only: allow
       x-mobile: true
+  /me/recognized-devices:
+    get:
+      description: Browsers and app installations this account signed in from with
+        more than its password (docs/SIGN_IN.md).
+      operationId: listMyRecognizedDevices
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognizedDeviceListResponse'
+          description: Devices
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Devices that need no e-mailed code to sign in
+      tags:
+        - me
+      x-mobile: true
+  /me/recognized-devices/{recognizedDeviceId}:
+    delete:
+      description: Its next password sign-in asks for a code again. Open sessions
+        stay.
+      operationId: forgetMyRecognizedDevice
+      parameters:
+        - $ref: '#/components/parameters/RecognizedDeviceId'
+      responses:
+        "204":
+          description: Forgotten
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Forget a recognised device
+      tags:
+        - me
+      x-mobile: true
   /me/sessions:
     delete:
+      description: Also forgets every recognised device of the account, this one too
+        (docs/SIGN_IN.md).
       operationId: revokeOtherSessions
       responses:
         "204":
@@ -27257,8 +27537,20 @@ paths:
         after failed attempts, a second factor when TOTP is on, and a `login_alert`
         e-mail for a device the account never used in this workspace. At the shared
         app host the workspace is `workspace` when the person belongs to it, else
-        the one they used last; at a workspace''s own address, that workspace only.'
+        the one they used last; at a workspace''s own address, that workspace only.
+        On a new device of an account without two-factor sign-in a code is e-mailed
+        when the platform asks for it (`email_code_required`), to app versions that
+        declare the step (X-App-Supports); others get 409 UPDATE_REQUIRED once older
+        versions are no longer allowed (docs/SIGN_IN.md).'
       operationId: mobileLogin
+      parameters:
+        - description: 'Sign-in steps this app version knows, comma separated: `email_code`.'
+          in: header
+          name: X-App-Supports
+          required: false
+          schema:
+            maxLength: 200
+            type: string
       requestBody:
         content:
           application/json:
@@ -27277,6 +27569,62 @@ paths:
       security:
         - mobile: []
       summary: Sign the mobile app in with e-mail and password
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
+  /mobile/auth/login/email-code:
+    post:
+      description: 'For an account without two-factor sign-in, on a device it has
+        not used (docs/SIGN_IN.md). Errors: 401 EMAIL_CODE_INVALID, 401 EMAIL_CODE_EXPIRED
+        (send again), 401 EMAIL_SIGN_IN_EXPIRED (start again).'
+      operationId: mobileLoginEmailCode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileLoginEmailCodeRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileSessionResponse'
+          description: Signed in
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: Complete a mobile sign-in with the code sent by e-mail
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
+  /mobile/auth/login/email-code/resend:
+    post:
+      description: 'The new code replaces the previous one. Errors: 429 EMAIL_CODE_COOLDOWN,
+        429 EMAIL_CODE_LIMIT, 401 EMAIL_SIGN_IN_EXPIRED. `sent` is false when the
+        e-mail could not be handed over.'
+      operationId: resendMobileLoginEmailCode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendEmailCodeRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCodeChallengeResponse'
+          description: The attempt with its new times
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: Send the sign-in code again
       tags:
         - mobile
       x-messora-read-only: allow
@@ -27302,6 +27650,62 @@ paths:
       security:
         - mobile: []
       summary: Complete a mobile sign-in with a TOTP or recovery code
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
+  /mobile/auth/passkey/login:
+    post:
+      description: 'User verification is required, so a passkey counts as both factors:
+        no code is asked. Accepted origins: the RP ID''s https origin (iOS), the configured
+        signing certificates (Android).'
+      operationId: mobilePasskeyLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobilePasskeyLoginRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileSessionResponse'
+          description: Signed in
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: Complete a passkey sign-in in the app
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
+  /mobile/auth/passkey/options:
+    post:
+      description: WebAuthn request options for a discoverable credential and a one-time
+        ceremony token (5 minutes), bound to the platform. 404 PASSKEYS_UNAVAILABLE
+        while the capability `passkeys` is false.
+      operationId: startMobilePasskeyLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobilePasskeyOptionsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyOptionsResponse'
+          description: Options for the system passkey sheet
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: Begin a passkey sign-in in the app
       tags:
         - mobile
       x-messora-read-only: allow

@@ -51,7 +51,8 @@ func Sample(kind Kind, locale string) Data {
 				"Istanbul, Türkei", "Istanbul, Turquie", "Istanbul, Turchia", "Estambul, Turquía"), Device: "Chrome, Windows",
 			SecureURL: app + "/forgot-password"}
 	case TwoFactorCode:
-		return TwoFactorCodeData{Common: Common{Name: "Ayşe"}, Code: "730154", ExpiresIn: 10 * time.Minute}
+		return TwoFactorCodeData{Common: Common{Name: "Ayşe"}, Code: "730154", ExpiresIn: 10 * time.Minute,
+			At: at, IP: "88.230.14.7", Device: "Chrome, Windows", SecureURL: app + "/forgot-password"}
 	case EmailChangeConfirm:
 		return EmailChangeConfirmData{Common: Common{Name: "Ayşe"}, NewEmail: "ayse.yilmaz@acmegida.com.tr",
 			ConfirmURL: app + "/account/email/confirm?token=5d1f0e", ExpiresIn: 24 * time.Hour}

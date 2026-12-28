@@ -1,6 +1,9 @@
 {{define "content"}}
-<p {{ui "p"}}>Enter this one-time code to finish signing in:</p>
+<p {{ui "p"}}>Enter this code to finish signing in on a new device:</p>
 {{template "code" .D.Code}}
-<p {{ui "small"}}>The code is valid for <strong>{{dur .D.ExpiresIn}}</strong> and can be used once.</p>
-{{template "notice" (notice "warning" "Never share this code." "The Messora team will never ask you for it. If you aren't trying to sign in, change your password.")}}
+<p {{ui "small"}}>The code is valid for <strong>{{dur .D.ExpiresIn}}</strong> and can be used once. Type it only on the sign-in screen; the Messora team will never ask you for it.</p>
+<p {{ui "p"}}>The device that asked for it:</p>
+{{template "rows" (rows "Time" (datetime .D.At) "IP address" .D.IP "Device" .D.Device)}}
+{{template "notice" (notice "warning" "Wasn't you?" "Don't share the code. Someone who knows your password may be trying to sign in; they can't get in without the code, but change your password now.")}}
+{{template "button" (dict "URL" .D.SecureURL "Label" "Change my password")}}
 {{end}}

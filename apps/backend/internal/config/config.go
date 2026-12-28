@@ -90,6 +90,10 @@ type Config struct {
 	// tenants' addresses (TENANT_BASE_DOMAIN, e.g. messora.tech); empty
 	// registers no sub-domain for tenant #1.
 	TenantBaseDomain string
+	// The mobile app's identity, for its passkeys (MOBILE_APPLE_APP_IDS,
+	// MOBILE_ANDROID_PACKAGE, MOBILE_ANDROID_CERT_SHA256; the panel and the
+	// website read the same values).
+	MobileAppleAppIDs, MobileAndroidPackage, MobileAndroidCerts string
 
 	Database DatabaseConfig
 	Redis    RedisConfig
@@ -391,6 +395,8 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 		ExtensionsPublicURL: strings.TrimRight(l.str("EXTENSIONS_PUBLIC_URL", "https://extensions.messora.tech"), "/"),
 		ExtensionsAddr:      l.str("EXTENSIONS_ADDR", ":8090"),
 		TenantBaseDomain:    strings.Trim(strings.ToLower(l.str("TENANT_BASE_DOMAIN", "")), "."),
+		MobileAppleAppIDs:   l.str("MOBILE_APPLE_APP_IDS", ""), MobileAndroidPackage: l.str("MOBILE_ANDROID_PACKAGE", ""),
+		MobileAndroidCerts: l.str("MOBILE_ANDROID_CERT_SHA256", ""),
 		Database: DatabaseConfig{
 			URL: Secret(l.str("DATABASE_URL", "")),
 			App: RoleLogin{User: l.str("POSTGRES_APP_USER", "messora_app"), Password: Secret(l.str("POSTGRES_APP_PASSWORD", "")),

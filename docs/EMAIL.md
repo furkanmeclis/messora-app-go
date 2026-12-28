@@ -61,7 +61,9 @@ sender name, reply-to address or SMTP server (`accountMail` in
 server send them, still under Messora's name. E-mails about the company
 (invitations, notifications) keep the company's sender.
 
-`two_factor_code` is not used: the second factor is TOTP. E-mail is best
+`two_factor_code` is the code of a sign-in on a new device (docs/SIGN_IN.md); it is
+never a second factor, that is TOTP. The person waits for it, so a failed hand-over is
+shown on the sign-in page. Every other account e-mail is best
 effort: a failed send is logged and the action still succeeds (an
 invitation link is also returned once in the API response; it has a token of
 its own and does not confirm the address, docs/SECURITY.md).
@@ -167,7 +169,7 @@ and `Attachments` (multipart/mixed, at most 15 MB together).
 | `invitation` | Invited to a workspace by X with role Y and what a built-in role may do (`RoleKey`); accept button, expiry | no |
 | `welcome` | After verification; next steps: WhatsApp number (customers' messages then arrive in the inbox), contacts with their consent, first campaign | no |
 | `login_alert` | New sign-in: time, IP, approximate location, device; "wasn't you?" | no |
-| `two_factor_code` | One-time sign-in code (kept out of subject and preheader) | no |
+| `two_factor_code` | One-time code for a password sign-in on a new device ([SIGN_IN.md](SIGN_IN.md); kept out of subject and preheader) | no |
 | `email_change_confirm` | Confirm a new address (sent to the new address) | no |
 | `invoice_issued` | New invoice: number, amount, due date, bank transfer block, view button | no |
 | `payment_reminder` | Upcoming or overdue (`Overdue` + `GraceEndsAt`) invoice | no |

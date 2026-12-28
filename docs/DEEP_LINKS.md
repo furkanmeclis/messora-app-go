@@ -375,5 +375,5 @@ This is a follow-up and not part of the first implementation (see
   Custom domains can never be associated, because they are not in the binary.
 - **Native token screens.** Reset, verify and invitation would need public `/mobile/auth/…` operations, because today's operations are panel-only (`security: panel`) and outside the mobile subset. The in-app tab gives the same result without new API surface.
 - **The Smart App Banner** (needs the App Store ID), and `workspace` on copied panel links.
-- **Passkeys** (`webcredentials:app.messora.tech` in the same entitlement and the same AASA file, `docs/MOBILE.md` → Passkeys).
+- **Passkeys** use their own files on the base domain, served by the website (`docs/SIGN_IN.md`); the files here stay for links only.
 - **Deferred deep links.** A person without the app who installs it from the store does not land on the link's screen after the first sign-in. Neither platform supports this without a third-party SDK, and the link still works in the browser.

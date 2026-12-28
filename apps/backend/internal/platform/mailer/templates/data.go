@@ -120,10 +120,15 @@ type LoginAlertData struct {
 }
 
 // TwoFactorCodeData is the payload for one-time sign-in code.
+// It says which device and address asked, so the reader can tell a sign-in
+// that is not theirs.
 type TwoFactorCodeData struct {
 	Common
-	Code      string
-	ExpiresIn time.Duration
+	Code       string
+	ExpiresIn  time.Duration
+	At         time.Time
+	IP, Device string
+	SecureURL  string
 }
 
 // EmailChangeConfirmData is the payload for confirm a new e-mail address (sent to the new one).
@@ -432,6 +437,8 @@ func (d LoginAlertData) validate(v *validator) {
 func (d TwoFactorCodeData) validate(v *validator) {
 	v.str("Code", d.Code)
 	v.dur("ExpiresIn", d.ExpiresIn)
+	v.time("At", d.At)
+	v.url("SecureURL", d.SecureURL, true)
 }
 
 func (d EmailChangeConfirmData) validate(v *validator) {

@@ -83,7 +83,9 @@ func (s *Service) checkPassword(ctx context.Context, rawEmail, password string) 
 	}
 	if needsRehash {
 		if h, err := crypto.HashPassword(password, s.o.Argon2); err == nil {
-			_ = s.q.RehashPassword(ctx, db.RehashPasswordParams{ID: u.ID, PasswordHash: h})
+			if s.q.RehashPassword(ctx, db.RehashPasswordParams{ID: u.ID, PasswordHash: h}) == nil {
+				u.PasswordHash = h
+			}
 		}
 	}
 	_ = s.rdb.Del(ctx, rateKey("login:email:"+email)).Err()
@@ -92,7 +94,8 @@ func (s *Service) checkPassword(ctx context.Context, rawEmail, password string) 
 
 // Login verifies credentials for the request's workspace. With two-factor
 // authentication enabled it returns an MFA challenge token (valid only at
-// this workspace) instead of a session. At the shared app host the
+// this workspace) instead of a session; without it, on a device the account
+// has not used, a code sent by e-mail (emailcode.go). At the shared app host the
 // workspace is the person's: the one a workspace link names when they
 // belong to it, else the one they used last (sharedLogin).
 func (s *Service) Login(ctx context.Context, req api.LoginRequest) (api.LoginResult, error) {
@@ -136,7 +139,17 @@ func (s *Service) Login(ctx context.Context, req api.LoginRequest) (api.LoginRes
 		}
 		return api.LoginResult{Status: api.LoginResultStatusMfaRequired, MfaToken: &token}, nil
 	}
-	sess, err := s.memberSession(ctx, u)
+	dev := webDevice(ctx)
+	if need, err := s.needsEmailCode(ctx, u, dev); err != nil {
+		return api.LoginResult{}, err
+	} else if need {
+		ch, err := s.startEmailCode(ctx, u, dev)
+		if err != nil {
+			return api.LoginResult{}, err
+		}
+		return api.LoginResult{Status: api.LoginResultStatusEmailCodeRequired, EmailCode: &ch}, nil
+	}
+	sess, err := s.memberSession(ctx, u, passwordProof(u, dev))
 	if err != nil {
 		return api.LoginResult{}, err
 	}
@@ -328,13 +341,13 @@ func (s *Service) LoginMFA(ctx context.Context, req api.LoginMfaRequest) (api.Se
 		if role, err := s.q.GetUserRole(ctx, u.ID); err != nil || role.MembershipStatus != "active" || ch.TenantID == uuid.Nil {
 			return api.SessionCreated{}, errMFAExpired
 		}
-		return s.memberSession(ctx, u)
+		return s.memberSession(ctx, u, provenProof(ctx))
 	}
 	u, err := s.passMFA(ctx, scopeOf(ctx), req)
 	if err != nil {
 		return api.SessionCreated{}, err
 	}
-	return s.memberSession(ctx, u)
+	return s.memberSession(ctx, u, provenProof(ctx))
 }
 
 // checkSecondFactor validates a TOTP code (rejecting reuse) or consumes a
@@ -751,6 +764,8 @@ func (s *Service) ResetPassword(ctx context.Context, req api.ResetPasswordReques
 		return err
 	}
 	s.notifyPasswordChanged(ctx, u, apps)
+	// Every device was forgotten; the link proves the mailbox to this one.
+	s.recognizeBrowser(ctx, u.ID)
 	return nil
 }
 

@@ -1471,6 +1471,7 @@ const apiTexts: ApiTexts = {
         'user.reauth': 'Identität erneut bestätigt',
         'user.recovery_code_used': 'Wiederherstellungscode verwendet',
         'user.recovery_codes_regenerate': 'Wiederherstellungscodes erneuert',
+        'user.recognized_device_forget': 'Bekanntes Gerät vergessen',
         'user.session_revoke': 'Sitzung beendet',
         'user.session_revoke_others': 'Andere Sitzungen beendet',
         'user.update': 'Benutzer geändert',

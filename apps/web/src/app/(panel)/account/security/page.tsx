@@ -23,6 +23,7 @@ import { PageHeading } from '../../panel-header';
 import { PasswordCard } from './password-form';
 import { SessionList } from './session-list';
 import { DeviceList } from './device-list';
+import { RecognizedList } from './recognized-list';
 import { TwoFactorCard } from './two-factor';
 import { LinkedAccountsCard, WorkspacePasskeys } from './sign-in-methods';
 import { baseDomain, getCapabilities } from '@/lib/server/auth-context';
@@ -46,12 +47,20 @@ export default async function SecurityPage({
     ]);
     // Sessions are hidden while a mandatory second factor is pending (the API
     // restricts the session to enrolment).
-    const [sessions, devices] = me.mfa_required
-        ? [[] as SessionInfo[], [] as Schemas['MobileDevice'][]]
+    const [sessions, devices, recognized] = me.mfa_required
+        ? [
+              [] as SessionInfo[],
+              [] as Schemas['MobileDevice'][],
+              [] as Schemas['RecognizedDevice'][],
+          ]
         : await Promise.all([
               api<SessionInfo[]>('/me/sessions').then((r) => r.data),
               // The mobile app's devices (docs/MOBILE.md).
               api<Schemas['MobileDevice'][]>('/me/devices').then((r) => r.data),
+              // Where the password alone signs in (docs/SIGN_IN.md).
+              api<Schemas['RecognizedDevice'][]>('/me/recognized-devices').then(
+                  (r) => r.data,
+              ),
           ]);
     const browsers = sessions.filter((s) => !s.device);
     // Passkeys and linked GitHub/Google accounts.
@@ -164,6 +173,21 @@ export default async function SecurityPage({
                                 )}
                                 <SessionList sessions={browsers} />
                             </section>
+                            {recognized.length > 0 && !me.user.mfa_enabled && (
+                                <section id="recognized" className="grid gap-3">
+                                    <div className="space-y-1">
+                                        <h3 className="text-sm font-medium text-muted-foreground">
+                                            {t('account.recognized.title')}
+                                        </h3>
+                                        <p className="text-sm text-muted-foreground">
+                                            {t(
+                                                'account.recognized.description',
+                                            )}
+                                        </p>
+                                    </div>
+                                    <RecognizedList devices={recognized} />
+                                </section>
+                            )}
                         </CardContent>
                     </Card>
                 )}

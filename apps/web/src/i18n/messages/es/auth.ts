@@ -83,6 +83,7 @@ const auth: Messages['auth'] = {
             'La eliminación de su cuenta está programada y se cerró su sesión en todas partes. Vuelva a iniciar sesión antes de la fecha del correo para cancelarla.',
         expired:
             'El intento de inicio de sesión ha caducado. Vuelva a iniciar sesión.',
+        joined: 'Se ha unido al espacio de trabajo. Inicie sesión para continuar.',
         verified:
             'Su dirección de correo electrónico está verificada. Ya puede iniciar sesión.',
         noAccount: '¿Es nuevo en Messora?',
@@ -108,6 +109,20 @@ const auth: Messages['auth'] = {
         useApp: 'Usar la app de autenticación',
         useRecovery: 'Usar un código de recuperación',
         backToSignIn: 'Iniciar sesión con otra cuenta',
+    },
+    emailCode: {
+        title: 'Revise su correo',
+        sentTo: 'Este dispositivo es nuevo para su cuenta. Hemos enviado un código de 6 dígitos a {email}; es válido durante 10 minutos.',
+        spam: '¿No ha llegado? Mire en la carpeta de correo no deseado.',
+        notSentTitle: 'No se ha podido enviar el código',
+        notSent:
+            'Ahora mismo no podemos enviar correos. Vuelva a enviarlo o regrese e inicie sesión de otra forma.',
+        label: 'Código del correo',
+        submit: 'Iniciar sesión',
+        resend: 'Enviar el código de nuevo',
+        resendIn: 'Enviar de nuevo en {seconds} s',
+        resent: 'Hemos enviado un código nuevo. El anterior ya no sirve.',
+        back: 'Iniciar sesión de otra forma',
     },
     signup: {
         metaTitle: 'Crear una cuenta',

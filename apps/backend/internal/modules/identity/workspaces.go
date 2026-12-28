@@ -151,7 +151,7 @@ func (s *Service) switchHere(ctx context.Context, p *principal.Principal, target
 	if role, err := s.q.GetUserRole(tctx, u.ID); err != nil || role.MembershipStatus != "active" {
 		return api.SessionCreated{}, apperr.Forbidden("FORBIDDEN", "You are not a member of this workspace")
 	}
-	sess, err := s.memberSession(tctx, u)
+	sess, err := s.memberSession(tctx, u, signInProof{device: webDevice(ctx)})
 	if err != nil {
 		return api.SessionCreated{}, err
 	}
@@ -197,7 +197,7 @@ func (s *Service) CompleteHandoff(ctx context.Context, token string) (api.Sessio
 	if role, err := s.q.GetUserRole(ctx, u.ID); err != nil || role.MembershipStatus != "active" {
 		return api.SessionCreated{}, errHandoffInvalid
 	}
-	return s.memberSession(ctx, u)
+	return s.memberSession(ctx, u, signInProof{device: webDevice(ctx)})
 }
 
 // openSupportSession creates the session of a support grant in the
@@ -328,6 +328,10 @@ func (s *Service) ConfirmEmailChange(ctx context.Context, token string) error {
 			if strings.Contains(err.Error(), "users_email_key") {
 				return errEmailTaken
 			}
+			return err
+		}
+		// A reset link sent to the former address ends with it.
+		if err := q.InvalidatePasswordResets(ctx, c.UserID); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.email_change", EntityType: "user", EntityID: &c.UserID,

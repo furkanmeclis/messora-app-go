@@ -6,9 +6,13 @@ import { api, ApiError } from '@/lib/server/api';
 import { errorMessage, field, runAction, safeNext } from '@/lib/server/actions';
 import {
     clearMfaToken,
+    clearPendingEmailCode,
     clearSession,
     getMfaToken,
+    getPendingEmailCode,
+    offerPasskey,
     setMfaToken,
+    setPendingEmailCode,
     setRememberChoice,
     setSessionToken,
     takeRememberChoice,
@@ -38,6 +42,7 @@ import { clearInviteCookie, clearPlanCookie } from '@/lib/server/invite';
 import { cleanPlan } from '@/lib/signup-plan';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
 import { workspaceId, workspaceOfPath } from '@/lib/workspace-link';
+import { secondsUntil } from '@/lib/auth/otp';
 
 type SessionCreated = Schemas['SessionCreated'];
 type LoginResult = Schemas['LoginResult'];
@@ -45,6 +50,7 @@ type LoginResult = Schemas['LoginResult'];
 async function startSession(s: SessionCreated, persistent = true) {
     await setSessionToken(s.session_token, s.expires_at, persistent);
     await clearMfaToken();
+    await clearPendingEmailCode();
 }
 
 export async function loginAction(
@@ -75,13 +81,106 @@ export async function loginAction(
         await setRememberChoice(remember);
         redirect(`/login/verify?next=${encodeURIComponent(next)}`);
     }
+    if (res.data.status === 'email_code_required' && res.data.email_code) {
+        await keepEmailCode(res.data.email_code, field(form, 'email'));
+        await setRememberChoice(remember, 30 * 60);
+        redirect(`/login/code?next=${encodeURIComponent(next)}`);
+    }
     if (res.data.session) {
         await startSession(res.data.session, remember);
+        await offerPasskey();
         const to = await landingPath(res.data.session.session_token, next);
         await clearSignupCookies();
         redirect(to);
     }
     redirect(next);
+}
+
+async function keepEmailCode(
+    c: Schemas['EmailCodeChallenge'],
+    email: string,
+): Promise<void> {
+    await setPendingEmailCode({
+        token: c.token,
+        email,
+        sent: c.sent,
+        resendAt: Date.parse(c.resend_at),
+    });
+}
+
+/** Completes a sign-in on a new device with the code from the e-mail. */
+export async function emailCodeAction(
+    _prev: ActionResult | null,
+    form: FormData,
+): Promise<ActionResult> {
+    const pending = await getPendingEmailCode();
+    if (!pending) redirect('/login?expired=1');
+    const res = await runAction(
+        async () =>
+            (
+                await api<SessionCreated>('/auth/login/email-code', {
+                    method: 'POST',
+                    auth: 'none',
+                    body: { token: pending.token, code: field(form, 'code') },
+                })
+            ).data,
+    );
+    if (!res.ok) {
+        if (res.code === AUTH_ERROR_CODES.emailSignInExpired) {
+            await clearPendingEmailCode();
+            redirect('/login?expired=1');
+        }
+        return res;
+    }
+    await startSession(res.data, await takeRememberChoice());
+    await offerPasskey();
+    const to = await landingPath(
+        res.data.session_token,
+        safeNext(field(form, 'next')),
+    );
+    await clearSignupCookies();
+    redirect(to);
+}
+
+/** Sends a new code for the pending sign-in. */
+export async function resendEmailCodeAction(): Promise<ResendState> {
+    const pending = await getPendingEmailCode();
+    if (!pending) redirect('/login?expired=1');
+    const at = Date.now();
+    try {
+        const c = (
+            await api<Schemas['EmailCodeChallenge']>(
+                '/auth/login/email-code/resend',
+                {
+                    method: 'POST',
+                    auth: 'none',
+                    body: { token: pending.token },
+                },
+            )
+        ).data;
+        await keepEmailCode(c, pending.email);
+        return {
+            status: c.sent ? 'sent' : 'error',
+            message: c.sent
+                ? undefined
+                : (await getT())('auth.emailCode.notSent'),
+            cooldown: secondsUntil(Date.parse(c.resend_at), at),
+            at,
+        };
+    } catch (err) {
+        if (!(err instanceof ApiError)) throw err;
+        if (err.code === AUTH_ERROR_CODES.emailSignInExpired) {
+            await clearPendingEmailCode();
+            redirect('/login?expired=1');
+        }
+        return {
+            status: 'error',
+            message: await errorMessage(err),
+            cooldown:
+                err.status === 429 ? (err.retryAfter ?? RESEND_COOLDOWN) : 0,
+            at,
+        };
+    }
 }
 
 export async function verifyMfaAction(
@@ -153,6 +252,12 @@ export async function acceptInvitationAction(
             country: '',
         });
         redirect('/verify-email/sent');
+    }
+    // Joined with a link that was handed over: on a device the account does
+    // not know, the usual sign-in with its code follows.
+    if (!res.ok && res.code === AUTH_ERROR_CODES.signInToContinue) {
+        const ws = workspaceId(field(form, 'workspace'));
+        redirect(`/login?joined=1${ws ? `&workspace=${ws}` : ''}`);
     }
     if (!res.ok) return res;
     await startSession(res.data);
