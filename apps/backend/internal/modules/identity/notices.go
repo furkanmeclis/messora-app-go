@@ -194,6 +194,31 @@ func (s *Service) NotifyBilling(ctx context.Context, n BillingNotice) int {
 	return sent
 }
 
+// BuyerNotice is an e-mail with files to the person who ordered something
+// for the context's workspace.
+type BuyerNotice struct {
+	Kind                templates.Kind
+	Email, Name, Locale string
+	Attachments         []mailer.Attachment
+	Build               func(c templates.Common, link func(path string) string, loc *time.Location) templates.Data
+}
+
+// NotifyBuyer sends n and reports whether it went out (failures are
+// logged).
+func (s *Service) NotifyBuyer(ctx context.Context, n BuyerNotice) bool {
+	id, ok := tenant.FromCtx(ctx)
+	if !ok {
+		return false
+	}
+	w, err := s.workspaceOf(ctx, id)
+	if err != nil {
+		s.o.Logger.ErrorContext(ctx, "load workspace for e-mail", "tenant_id", id, "err", err)
+		return false
+	}
+	link := func(path string) string { return w.link(path) }
+	return s.sendTo(ctx, w, n.Email, n.Locale, n.Kind, n.Build(w.common(n.Name), link, userLocation("")), n.Attachments...)
+}
+
 // ChannelAttentionNotice is a WhatsApp account that needs attention.
 type ChannelAttentionNotice struct {
 	AccountName, WabaID string

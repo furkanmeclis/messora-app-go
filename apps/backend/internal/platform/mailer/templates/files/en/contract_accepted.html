@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>The pre-contract information form and the distance sales agreement you accepted with your order are attached to this e-mail as PDFs. Please keep them for your records.</p>
+{{template "rows" (rows "Order" .D.Order "Proforma no." .D.OrderNo "Total (tax included)" (money .D.Amount) "Accepted at" (datetime .D.AcceptedAt))}}
+{{template "button" (dict "URL" .D.BillingURL "Label" "Open the billing page")}}
+{{end}}

@@ -169,6 +169,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Les crédits IA de ce mois sont épuisés.',
     SUBSCRIPTION_ENDING:
         'L’abonnement est résilié. Annulez la résiliation avant de changer de forfait.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Lisez et acceptez d’abord le formulaire d’information précontractuelle et le contrat de vente à distance.',
+    CONTRACT_TEXT_CHANGED:
+        'Les contrats ont changé depuis leur affichage. Veuillez les relire et les accepter à nouveau.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Seul un membre de l’entreprise connecté au panneau peut accepter les contrats et commander.',
     SUBSCRIPTION_OWNER_ONLY:
         'Seul un propriétaire de l’espace de travail peut résilier l’abonnement ou annuler la résiliation.',
     SUBSCRIPTION_NOT_RUNNING: 'Aucun abonnement en cours à résilier.',
@@ -371,6 +377,8 @@ const errors: Messages['errors'] = {
         'L’adresse principale de la première entreprise ne peut pas être supprimée.',
     COMPANY_ACTIVE: 'L’entreprise est active. Suspendez-la d’abord.',
     PURGE_REFUSED: 'Ceci ne peut pas être supprimé définitivement.',
+    DELETION_NOT_DUE:
+        'L’espace de travail est de nouveau actif ou sa date de suppression n’est pas arrivée.',
     PURGE_RUNNING: 'Une suppression définitive est déjà en cours.',
     DOMAIN_TAKEN: 'Ce domaine est déjà utilisé.',
     EMAIL_CHANGE_INVALID:

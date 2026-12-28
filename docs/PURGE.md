@@ -31,6 +31,40 @@ check first and asks for the company's address (or the account's e-mail).
 The API only records the request (`purge_runs`); the worker runs it
 (`privacy:purge`).
 
+## Ended workspaces
+
+The terms promise that the data of a trial (4.2) or a subscription (15.4)
+that ended can be exported for 30 days and is then deleted. Nothing is
+deleted by itself:
+
+1. **The day it counts from**: the end of the trial, or the day the workspace
+   turned read-only (the grace days still belong to the subscription). The
+   number of days is the setting **Days until deletion** in the admin panel's
+   billing settings (`pricing.deletion_days`, 30 by default, never less).
+2. **Warnings**: the billing job (every 15 minutes) writes the date to
+   `workspace_deletions` and e-mails the owners and the billing address 14 and
+   3 days before (`workspace_deletion`). There are always at least 7 days
+   between the first e-mail and the date; a job that ran late moves the date,
+   and so does a longer setting. A shorter setting does not change a date that
+   was announced. The billing page shows the date too.
+3. **A plan is bought** (or an admin sets the status back): the row goes in
+   the same transaction, with an audit entry on both sides.
+4. **Approval**: admin panel → **Data requests** → **Ended workspaces**, also
+   on the admin's "Today" list. Once the date passed, an admin with the right
+   to purge opens one workspace, sees what goes and types its address.
+5. **Checked again** by the worker, holding the company's row: the date passed,
+   nothing was bought since and no payment is on its way (a card payment
+   without an answer, a transfer with the company's reference, a partly paid
+   proforma). Otherwise the run is refused (`not_due`, `payment_pending`). The
+   company is closed in that transaction, so nothing can be bought any more.
+
+A workspace that never paid is purged with the accounts that belong only to
+it. One with invoices, payments or accepted contracts is erased like a
+company's own deletion request, which keeps those records (without the
+person's e-mail address and phone number); the entry in the platform audit log
+says which (`kept_records`). A deletion that failed stays in the list and can
+be approved again. Suspended companies are not on the list: purge them by hand.
+
 ## What is refused
 
 | Reason | Code |
@@ -41,6 +75,8 @@ The API only records the request (`purge_runs`); the worker runs it
 | Received payments: booked payments, paid card payments (refunded ones too), matched or waiting bank transfers | `received_payments` |
 | Platform admins: remove the admin access first | `platform_admin` |
 | The only owner of a company that is not deleted | `sole_owner` |
+| An ended workspace that runs again or whose date has not come | `not_due` |
+| An ended workspace with a payment on its way | `payment_pending` |
 
 ## What goes
 

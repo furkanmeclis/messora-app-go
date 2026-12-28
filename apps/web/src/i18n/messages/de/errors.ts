@@ -171,6 +171,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_ENDING:
         'Das Abonnement ist gekündigt. Nehmen Sie die Kündigung zurück, bevor Sie den Tarif wechseln.',
+    CONTRACT_CONSENT_REQUIRED:
+        'Lesen Sie zuerst das vorvertragliche Informationsformular und den Fernabsatzvertrag und stimmen Sie zu.',
+    CONTRACT_TEXT_CHANGED:
+        'Die Verträge wurden geändert, seit sie angezeigt wurden. Bitte lesen Sie sie erneut und stimmen Sie zu.',
+    CONTRACT_CONSENT_PERSON_ONLY:
+        'Nur ein im Panel angemeldetes Mitglied des Unternehmens kann den Verträgen zustimmen und bestellen.',
     SUBSCRIPTION_OWNER_ONLY:
         'Nur ein Inhaber des Workspace kann das Abonnement kündigen oder die Kündigung zurücknehmen.',
     SUBSCRIPTION_NOT_RUNNING:
@@ -381,6 +387,8 @@ const errors: Messages['errors'] = {
         'Die Hauptadresse der ersten Firma kann nicht entfernt werden.',
     COMPANY_ACTIVE: 'Die Firma ist aktiv. Sperren Sie sie zuerst.',
     PURGE_REFUSED: 'Dies kann nicht endgültig gelöscht werden.',
+    DELETION_NOT_DUE:
+        'Der Workspace läuft wieder oder sein Löschdatum ist noch nicht erreicht.',
     PURGE_RUNNING: 'Eine endgültige Löschung läuft bereits.',
     DOMAIN_TAKEN: 'Diese Domain wird bereits verwendet.',
     EMAIL_CHANGE_INVALID:

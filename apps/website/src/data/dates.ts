@@ -11,17 +11,17 @@ import type { Feature, Solution } from './types';
 
 type Listed = 'guide' | 'legal' | 'help'; // front matter
 export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
-  home: '2026-12-24',
-  features: '2026-12-24',
-  solutions: '2026-12-03',
+  home: '2026-12-27',
+  features: '2026-12-27',
+  solutions: '2026-12-27',
   pricing: '2026-12-24',
   market: '2026-12-24',
-  security: '2026-12-24',
+  security: '2026-12-27',
   resources: '2026-12-03',
   about: '2026-12-24',
   contact: '2026-12-04',
   demo: '2026-12-04',
-  faq: '2026-12-24',
+  faq: '2026-12-27',
   partners: '2026-12-24',
   providers: '2026-12-04',
   dataRequest: '2026-12-04',
@@ -31,7 +31,7 @@ export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
 
 export const featureDates: Record<Feature['key'], string> = {
   inbox: '2026-12-24',
-  campaigns: '2026-12-24',
+  campaigns: '2026-12-27',
   ai: '2026-12-24',
   automations: '2026-12-04',
   templates: '2026-12-04',
@@ -40,7 +40,7 @@ export const featureDates: Record<Feature['key'], string> = {
 };
 
 export const solutionDates: Record<Solution['key'], string> = {
-  ecommerce: '2026-12-04',
+  ecommerce: '2026-12-27',
   retail: '2026-12-24',
   health: '2026-12-04',
   education: '2026-12-24',

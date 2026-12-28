@@ -377,6 +377,33 @@ func TestCentrifugoAcceptsIssuedTokensAndRefusesOthers(t *testing.T) {
 		t.Fatalf("personal publication %v", p)
 	}
 
+	// The admin panel: its token subscribes the platform's support channel,
+	// a company's member cannot join it by name.
+	adminConn, err := iss.PlatformConnection(&principal.Principal{Kind: principal.KindUser, ID: uuid.Must(uuid.NewV7()), Platform: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	support := realtime.PlatformChannelPrefix + realtime.SupportChannel
+	ca := dial(t, addr)
+	reply, err = ca.call("connect", map[string]any{"token": adminConn.Token})
+	if err != nil || reply["connect"] == nil {
+		t.Fatalf("connect admin: %v %v", reply, err)
+	}
+	if subs, _ := reply["connect"].(map[string]any)["subs"].(map[string]any); len(subs) != 1 || subs[support] == nil {
+		t.Fatalf("admin subscriptions %v", subs)
+	}
+	reply, err = c.call("subscribe", map[string]any{"channel": support})
+	if err != nil || errorCode(reply) != 103 {
+		t.Fatalf("a member joined the platform's channel: %v %v", reply, err)
+	}
+	if err := realtime.PlatformPublisher(cf).Publish(ctx, outbox.Event{ID: 4, TenantID: tA, Topic: realtime.PlatformTopicPrefix + realtime.SupportChannel,
+		Payload: []byte(`{"type":"support.ticket.updated","v":1}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if p := ca.awaitPush(support); p["data"].(map[string]any)["type"] != realtime.TypeSupportTicketUpdated {
+		t.Fatalf("admin publication %v", p)
+	}
+
 	// A token issued for another channel or another user does not open a
 	// forbidden channel.
 	ownerCampaigns, _ := iss.Subscription(owner, wa(realtime.CampaignsChannel))
@@ -434,7 +461,7 @@ func TestCentrifugoAcceptsIssuedTokensAndRefusesOthers(t *testing.T) {
 	}
 	// A fresh subscriber of tenant A's inbox (the earlier connections were
 	// dropped for presenting foreign tokens).
-	ca := dial(t, addr)
+	ca = dial(t, addr)
 	if _, err := ca.call("connect", map[string]any{"token": conn.Token}); err != nil {
 		t.Fatal(err)
 	}

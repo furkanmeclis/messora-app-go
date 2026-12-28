@@ -3,7 +3,7 @@ title: "WhatsApp Business API nedir, nasıl başvurulur? Adım adım rehber"
 seoTitle: "WhatsApp Business API başvurusu: adım adım"
 description: "WhatsApp Business API başvurusu için gerekenler: Meta işletme portföyü, işletme doğrulaması, numara, görünen ad, mesaj limitleri ve sık ret nedenleri."
 date: 2026-11-12
-updated: 2026-12-24
+updated: 2026-12-27
 translationKey: "api-apply"
 tags: ["WhatsApp Business API", "Başvuru", "Meta"]
 faq:
@@ -102,13 +102,13 @@ Herhangi bir aracıya gerek kalmadan, doğrudan Meta üzerinden kurulum yapabili
 9. **İlk şablonunuzu onaya gönderin.** Müşteriye ilk mesajı başlatmak için onaylı bir şablon gerekir. Meta'ya göre onay kararı 24 saate kadar sürebilir; çoğu şablon daha kısa sürede sonuçlanır.
 10. **Test edin.** Kendi numaranıza şablon gönderin, cevap yazın, 24 saatlik pencerede serbest mesajla yanıt verin ve webhook'un bu olayları aldığını kontrol edin.
 
-Bu adımların teknik olanları (token, webhook, imza doğrulaması) bir platform kullandığınızda büyük ölçüde sizin yerinize yapılır. Örneğin bir platform; WABA kimliğini, token'ı ve uygulama gizli anahtarını aldığında token'ı Meta'ya sorarak kontrol eder, numaralarınızı ve şablonlarınızı içeri aktarır ve webhook için girmeniz gereken değerleri gösterir.
+Bu adımların teknik olanları (uygulama, token, webhook) bir sağlayıcı üzerinden bağlandığınızda gerekmez; sonraki bölüm bu yolu anlatıyor.
 
 ## Alternatif yol: sağlayıcı üzerinden Embedded Signup
 
 Meta'nın **Embedded Signup** akışı, kurulumu bir sağlayıcının sitesindeki tek bir pencereye indirir. Facebook hesabınızla giriş yaparsınız, portföyünüzü seçer veya oluşturursunuz, numaranızı doğrularsınız ve sağlayıcı gerekli izinleri otomatik alır. Uygulama oluşturmak, sistem kullanıcısı açmak ve token kopyalamak gerekmez.
 
-Bu akışı yalnızca Meta'nın Tech Provider veya Solution Partner olarak onayladığı sağlayıcılar sunabilir. Messora'da tek tıkla Embedded Signup **yakında** geliyor; şu an Messora'ya kendi Meta uygulamanızla (App ID ve System User token) bağlanıyorsunuz ve panel bu adımları sırayla gösteriyor.
+Bu akışı yalnızca Meta'nın Tech Provider veya Solution Partner olarak onayladığı sağlayıcılar sunabilir. Messora'da da böyle bağlanırsınız: panelde **Meta ile bağlan** düğmesine tıklar, adımları Meta'nın penceresinde tamamlarsınız. Kendi Meta uygulamanız, System User token'ınız ya da webhook ayarınız olması gerekmez.
 
 Hangi yolu seçmeli?
 
@@ -201,13 +201,12 @@ Kurulum bittiğinde işin asıl kısmı başlar. İlk günlerde şu sırayı ön
 - Görünen ad, marka adıyla uyumlu ve Meta kurallarına uygun
 - İki adımlı doğrulama PIN'i güvenli bir yerde saklanıyor
 - WhatsApp hesabına ödeme yöntemi eklendi, para birimi bilinçli seçildi
-- Süresiz System User token'ı üretildi, geçici token kullanılmıyor
-- Webhook adresi ve abonelikler ayarlandı
+- Kendi Meta uygulamanızla doğrudan bağlanıyorsanız: süresiz System User token'ı üretildi, webhook adresi ve abonelikler ayarlandı
 - İlk şablonlar onaya gönderildi
 - Onay toplama yöntemi ve abonelikten çıkma yolu hazır
 
 ## Messora ile kurulum
 
-Messora, WhatsApp Business Cloud API üzerinde çalışır. Kendi Meta uygulamanızı App ID ve System User token ile bağlarsınız; panel token'ı Meta'ya sorarak kontrol eder, süresi yaklaşan token için sizi önceden uyarır, numaralarınızı ve şablonlarınızı içeri aktarır. Tek tıkla Embedded Signup yakında geliyor.
+Messora, WhatsApp Business Cloud API üzerinde çalışır. **Meta ile bağlan** düğmesine tıklar, Facebook ile giriş yapar, Meta'nın penceresinde işletmenizi ve numaranızı seçip gelen kodu girersiniz. Messora ardından numaralarınızı ve şablonlarınızı içeri aktarır. Kendi Meta uygulamanız ya da token gerekmez. Adımlar: [WhatsApp Business hesabını bağlama](/help/connect-whatsapp).
 
 Kurulum bittikten sonra [ekip gelen kutusu](/features/team-inbox), [şablon oluşturucu](/features/template-builder) ve [kampanyalar](/features/campaigns) aynı panelde hazır olur. Kurulumu birlikte yapmak isterseniz [demo talep edebilirsiniz](/demo).

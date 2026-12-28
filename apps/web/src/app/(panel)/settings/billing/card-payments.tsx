@@ -9,6 +9,7 @@ import { BILLING_PAGE } from '@/lib/billing';
 import { isBillingPage } from '@/lib/paytr';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
+import { useOrderConsent } from '@/components/order-consent';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -43,6 +44,7 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
     const money = useMoney();
     const locale = useLocale();
     const [open, setOpen] = useState(false);
+    const order = useOrderConsent();
     // Back from the full page load below: the window opens again.
     useOpenFromQuery(setOpen, `pay-${f.id}`);
     const [store, setStore] = useState(true);
@@ -50,7 +52,10 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
     const [pending, start] = useTransition();
     const go = () =>
         start(async () => {
+            const consent = await order([{ proforma_id: f.id }]);
+            if (!consent) return;
             const r = await cardCheckoutAction(f.id, {
+                ...consent,
                 store_card: store,
                 lang: locale === 'tr' ? 'tr' : 'en',
             });

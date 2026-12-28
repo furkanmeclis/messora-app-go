@@ -140,7 +140,7 @@ func (s *Service) AutoClose(ctx context.Context) (closed int, err error) {
 	}
 	before := s.now().AddDate(0, 0, -st.AutoCloseDays)
 	var rows []db.SupportTicket
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q txq) error {
 		var err error
 		if rows, err = q.AutoCloseSupportTickets(ctx, before); err != nil {
 			return err
@@ -148,6 +148,9 @@ func (s *Service) AutoClose(ctx context.Context) (closed int, err error) {
 		for _, t := range rows {
 			if _, err := q.InsertSupportMessage(ctx, db.InsertSupportMessageParams{TicketID: t.ID, AuthorKind: "system",
 				Event: ptr("auto_closed"), EventData: []byte(`{"days":` + strconv.Itoa(st.AutoCloseDays) + `}`)}); err != nil {
+				return err
+			}
+			if err := announce(ctx, q, t.TenantID, t.ID, true); err != nil {
 				return err
 			}
 		}

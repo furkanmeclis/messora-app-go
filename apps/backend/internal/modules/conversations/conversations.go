@@ -361,6 +361,9 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if x.Authors, err = s.authors(ctx, rows); err != nil {
 		return nil, ThreadExtras{}, err
 	}
+	if x.CampaignTests, err = s.q.ListCampaignTestsAmong(ctx, ids); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
 }
@@ -448,6 +451,8 @@ type ThreadExtras struct {
 	Templates map[uuid.UUID]messaging.TemplateSnapshot
 	Links     map[uuid.UUID]db.LinkPreview
 	Authors   map[uuid.UUID]api.UserRef
+	// CampaignTests are the messages sent to try a campaign out.
+	CampaignTests []uuid.UUID
 }
 
 // rebuildTemplates renders template messages stored without a snapshot

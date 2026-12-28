@@ -127,6 +127,8 @@ test('a company pays its proforma by card and keeps the card', async ({
         .locator('[data-testid="billing-plan-option"][data-plan="growth"]')
         .getByTestId('choose-plan')
         .click();
+    await page.getByTestId('accept-contracts').click();
+    await page.getByTestId('place-order').click();
     await expect(page.getByTestId('plan-change-result')).toBeVisible();
     const card = page.getByTestId('proforma-card').first();
     await card.getByTestId('pay-by-card').click();

@@ -9,7 +9,8 @@ import { homeHeading } from './regexp';
  * Support tickets and feedback. A member opens a ticket with
  * a screenshot (uploaded; the context is shown before sending), the
  * platform admin answers it in the support inbox and adds an internal
- * note, the member sees the reply (never the note) and gets the e-mail,
+ * note, the member sees the reply (never the note) without reloading and
+ * gets the e-mail, each side's half-typed text stays while the other writes,
  * and the feedback widget sends an item to the admin's feedback board.
  * Needs identity.spec.ts first (the password hash, the admin's second
  * factor). With E2E_SHOTS=<dir> it saves light and dark screenshots.
@@ -155,6 +156,9 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
         await waitForMail(USER.email, new RegExp(`received.*${number}`)),
     ).toContain(SUBJECT);
 
+    // The member starts a reply and leaves the page open.
+    await page.getByTestId('support-reply-body').fill('It works');
+
     // The platform admin answers in the support inbox.
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
@@ -200,25 +204,45 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     expect(
         await waitForMail(USER.email, new RegExp(`Support replied.*${number}`)),
     ).toContain('The filter is fixed');
-    await page.goto(ticketUrl);
+    // The page was never reloaded, and what they were typing is still there.
+    expect(page.url()).toBe(ticketUrl);
     const thread = page.getByTestId('support-thread');
     await expect(thread).toContainText('The filter is fixed');
     await expect(thread).not.toContainText('Internal: reproduced');
+    await expect(page.getByTestId('support-reply-body')).toContainText(
+        'It works',
+    );
+    await expect(page.getByTestId('help-unread')).toHaveCount(0);
     await expect(page.getByTestId('support-status')).toContainText(
         'Waiting for you',
     );
     await page
         .getByTestId('support-reply-body')
         .fill('It works now, thank you!');
+    await admin.getByTestId('admin-reply-body').fill('Glad to');
     await page.getByTestId('support-reply-send').click();
     await expect(thread).toContainText('It works now');
+    // The open admin page shows it too and keeps the text being typed.
+    await expect(admin.getByTestId('support-thread')).toContainText(
+        'It works now',
+    );
+    await expect(admin.getByTestId('admin-reply-body')).toContainText(
+        'Glad to',
+    );
     await shoot(page, 'tenant-ticket');
 
     // The list shows it.
     await page.goto('/support');
-    await expect(
-        page.getByTestId('support-ticket-row').filter({ hasText: SUBJECT }),
-    ).toBeVisible();
+    const mine = page
+        .getByTestId('support-ticket-row')
+        .filter({ hasText: SUBJECT });
+    await expect(mine).toBeVisible();
+    await expect(mine).not.toContainText('New reply');
+    // A reply arriving now marks the row and the help menu, live.
+    await admin.getByTestId('admin-reply-body').fill('Glad to hear that!');
+    await admin.getByTestId('admin-reply-send').click();
+    await expect(mine).toContainText('New reply');
+    await expect(page.getByTestId('help-unread')).toBeVisible();
     await shoot(page, 'tenant-tickets');
     expect(errors, 'browser errors').toEqual([]);
     await adminCtx.close();

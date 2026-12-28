@@ -1394,6 +1394,8 @@ const apiTexts: ApiTexts = {
             'Périodicité de facturation d’une entreprise modifiée',
         'tenant.billing_set_status':
             'Statut d’abonnement d’une entreprise modifié',
+        'tenant.deletion_warned': 'Suppression des données annoncée',
+        'tenant.deletion_cancelled': 'Suppression des données annulée',
         'tenant.card_payment': 'Une entreprise a payé par carte',
         'tenant.card_refund': 'Paiement par carte d’une entreprise remboursé',
         'tenant.code_period':
@@ -1520,6 +1522,7 @@ const apiTexts: ApiTexts = {
         'account_deletion.cancelled': 'Suppression du compte annulée',
         'account_deletion.completed': 'Compte supprimé',
         'account_deletion.requested': 'Suppression du compte demandée',
+        'billing.contract_accept': 'Contrats acceptés',
         'billing.extension_cancel': 'Extension résiliée',
         'billing.extension_pending_dropped': 'Extension achetée abandonnée',
         'billing.extension_pause_notice':

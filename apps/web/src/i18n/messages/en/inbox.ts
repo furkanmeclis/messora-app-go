@@ -141,6 +141,22 @@ const inbox = {
         edited: 'edited',
         importEnd: 'Chat transferred from the phone ends here',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'The customer deleted a message',
+        revokeHint: 'WhatsApp does not say which message was deleted.',
+        edit: 'The customer edited a message. WhatsApp does not pass on the new text.',
+        pin: 'The customer pinned or unpinned a message.',
+        keep_in_chat: 'The customer kept a disappearing message in the chat.',
+        poll_update:
+            'The customer voted in a poll. WhatsApp does not pass on the vote.',
+        poll_creation:
+            'The customer sent a poll. WhatsApp does not pass on its content.',
+        gif: 'The customer sent a GIF. WhatsApp does not pass it on.',
+        group_invite:
+            'The customer sent a group invitation. WhatsApp does not pass on its content.',
+        other: 'The customer sent a kind of message that WhatsApp does not pass on.',
+    },
     media: {
         failed: 'The file could not be downloaded from WhatsApp.',
         downloading: 'Downloading the file…',
@@ -158,6 +174,8 @@ const inbox = {
         listLabel: 'Template: {name}',
     },
     thread: {
+        /** Marks a message that was sent to try a campaign out. */
+        campaignTest: 'Campaign test',
         /** Who wrote an outbound message, when it was not a named person. */
         senders: {
             phone: 'Phone',
@@ -223,6 +241,13 @@ const inbox = {
             interactive: 'Message',
             contacts: 'Contact',
         },
+    },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Message not sent',
+        note: 'Note not saved',
+        hint: 'The connection dropped. You can try again: even if it did get through, it goes out only once.',
+        toast: 'The connection dropped. What you wrote is kept.',
     },
     reply: {
         templateSent: 'Template sent',

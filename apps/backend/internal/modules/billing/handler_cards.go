@@ -62,7 +62,7 @@ func (h *Handler) CreateBillingCardCheckout(w http.ResponseWriter, r *http.Reque
 	if req.Lang != nil {
 		lang = string(*req.Lang)
 	}
-	v, err := h.svc.Checkout(r.Context(), principal.From(r.Context()), id, req.StoreCard != nil && *req.StoreCard, lang)
+	v, err := h.svc.Checkout(r.Context(), principal.From(r.Context()), id, req.StoreCard != nil && *req.StoreCard, lang, req.Consent)
 	respond(h, w, r, http.StatusCreated, v, err)
 }
 

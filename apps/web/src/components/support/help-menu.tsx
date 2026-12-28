@@ -22,13 +22,15 @@ import {
 import { SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { useT } from '@/i18n/client';
 import { supportSummaryAction } from '@/app/(panel)/support/actions';
+import { ticketChanged } from '@/lib/realtime-sync';
 import { openFeedback } from './feedback';
+import { useOnTicketSeen } from './live';
 
 /**
  * "Help & support" in the sidebar footer: the help center (when the
  * platform has one), the tickets, a new ticket about the current page and
  * quick feedback, with a badge for unread replies
- * (refreshed when the support team answers: realtime notice).
+ * (read again when a ticket of the workspace changes or was opened).
  */
 export function HelpMenu() {
     const t = useT();
@@ -44,12 +46,11 @@ export function HelpMenu() {
         load();
     }, [load, pathname]);
     // The notification centre shows the notice itself; the badge
-    // follows support replies.
-    useRealtimeEvents((_c, e) => {
-        if (e.type === 'notification.created' && e.kind === 'support.reply') {
-            load();
-        }
+    // follows the tickets.
+    useRealtimeEvents((channel, e) => {
+        if (ticketChanged(channel, e)) load();
     });
+    useOnTicketSeen(load);
 
     return (
         <DropdownMenu>

@@ -35,7 +35,7 @@ const billing: Messages['billing'] = {
         accountCreditUsd: 'Avoir issu de paiements en dollars américains',
         priceUntaxed: '{price} / {per}',
         stopTrial:
-            'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai et vos données sont conservées.',
+            'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai ; vous pouvez exporter vos données pendant au moins 30 jours encore, puis elles peuvent être supprimées.',
     },
     end: {
         button: 'Résilier l’abonnement',
@@ -57,7 +57,10 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
         readOnly:
-            'Vous pouvez tout consulter et exporter, mais l’envoi, les campagnes, les automatisations, les réponses IA et la création sont suspendus jusqu’au paiement de la facture proforma en cours. Rien n’est supprimé.',
+            'Vous pouvez tout consulter et exporter, mais l’envoi, les campagnes, les automatisations, les réponses IA et la création sont suspendus jusqu’au paiement de la facture proforma en cours.',
+        readOnlyKept: 'Rien n’est supprimé.',
+        readOnlyDeletion:
+            'Vos données peuvent être supprimées après le {date} ; choisir et payer un forfait l’évite.',
         pastDueTitle: 'Le renouvellement n’est pas encore payé',
         pastDue:
             'Tout continue de fonctionner jusqu’au {date} ; ensuite, l’espace de travail passe en lecture seule.',
@@ -101,6 +104,24 @@ const billing: Messages['billing'] = {
         trying: 'En cours d’essai',
         planned: 'Prévu',
         compare: 'Comparer le contenu des forfaits',
+    },
+    order: {
+        title: 'Confirmez votre commande',
+        description:
+            'Vérifiez la commande et lisez les deux textes avant de les accepter.',
+        version: 'Version {version}',
+        back: 'Retour à la commande',
+        website: 'Ouvrir sur le site',
+        accept: 'J’ai lu et j’accepte le formulaire d’information précontractuelle et le contrat de vente à distance',
+        immediate:
+            'Facultatif : je demande que le service commence avant la fin du délai de rétractation et je sais que je perds alors mon droit de rétractation dans les cas prévus au contrat.',
+        place: 'Commander',
+        pay: 'Accepter et payer',
+        scheduled:
+            'Le changement s’applique au prochain renouvellement. Le montant est le prix actuel d’une période ; rien n’est facturé maintenant.',
+        pending:
+            'L’extension s’ajoute à la première pro forma de votre forfait. Le montant est le prix actuel d’une période ; rien n’est facturé maintenant.',
+        buyer: 'Acheteur',
     },
     buy: {
         packs: 'Packs de crédits IA',
@@ -356,6 +377,7 @@ const billing: Messages['billing'] = {
             leadDays: 'Proforma de renouvellement (jours avant la fin)',
             dueDays: 'Délai de paiement (jours)',
             graceDays: 'Délai de grâce (jours)',
+            deletionDays: 'Jours avant suppression (30 au minimum)',
             validity: 'Validité des crédits IA achetés (mois)',
             saved: 'Paramètres de facturation enregistrés.',
             bankCurrency: 'Devise',
@@ -379,6 +401,15 @@ const billing: Messages['billing'] = {
             cancelled: 'Résilié le {date}',
             noProfile: 'Aucune information de facturation pour le moment.',
             payments: 'Paiements',
+            contracts: 'Contrats acceptés',
+            contractsHint:
+                'Qui a accepté le formulaire d’information précontractuelle et le contrat de vente à distance, et pour quelle commande. Les PDF montrent le texte tel qu’il a été accepté.',
+            immediateYes: 'début immédiat demandé',
+            mailed: 'Copie envoyée par e-mail',
+            notMailed: 'Copie pas encore envoyée',
+            preInformation: 'Formulaire d’information v{version}',
+            distanceSales: 'Contrat de vente à distance v{version}',
+            noProforma: 'sans pro forma',
             entries: 'Avoir du compte',
             action: 'Action',
             reason: 'Motif (obligatoire)',

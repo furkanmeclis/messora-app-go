@@ -88,6 +88,9 @@ type Options struct {
 	Credits *credits.Service
 	// Notify sends a billing e-mail of the context's workspace (identity).
 	Notify func(ctx context.Context, n identity.BillingNotice) int
+	// NotifyBuyer sends the member who ordered an e-mail with attachments;
+	// it reports whether it went out (nil: no copies of the contracts).
+	NotifyBuyer func(ctx context.Context, n identity.BuyerNotice) bool
 	// Issuer issues the official invoice (invoicing.Manual by default).
 	Issuer invoicing.Issuer
 	// Store keeps uploaded invoice PDFs (the private store).
@@ -240,6 +243,9 @@ func (s *Service) platformTx(ctx context.Context, fn func(ctx context.Context, q
 	fx := &effects{tx: tx}
 	if err := fn(pctx, s.q.WithTx(tx), fx); err != nil {
 		return err
+	}
+	if previewing(ctx) {
+		return errPreview // rolled back: the order was only looked at
 	}
 	if err := tx.Commit(pctx); err != nil {
 		return err

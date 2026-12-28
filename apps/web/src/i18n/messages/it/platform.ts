@@ -318,6 +318,10 @@ const platform: Messages['platform'] = {
         title: 'Eliminare definitivamente {name}?',
         companyBody:
             'Vengono eliminati tutti i record, i file e i dati di ricerca dell’azienda. Nessuno riceve e-mail o notifiche. Non si può annullare.',
+        endedBody:
+            'Elimina i contatti, le conversazioni e i file dello spazio di lavoro e gli account che appartengono solo a esso. La data e i pagamenti vengono controllati di nuovo subito prima dell’eliminazione. L’operazione è irreversibile.',
+        keepsRecords:
+            'Fatture, pagamenti e contratti accettati che la legge impone di conservare restano.',
         accountBody:
             'Vengono eliminati l’account e tutto ciò che vi è collegato. Quanto scritto dalla persona nelle aziende resta senza nome. Non si può annullare.',
         checking: 'Conteggio di ciò che verrebbe eliminato…',
@@ -348,6 +352,10 @@ const platform: Messages['platform'] = {
                 'L’account è un amministratore della piattaforma. Rimuovi prima l’accesso.',
             sole_owner:
                 'Unico proprietario di {count} azienda. Nomina un altro proprietario o elimina prima quell’azienda.|Unico proprietario di {count} aziende. Nomina altri proprietari o elimina prima quelle aziende.',
+            not_due:
+                'Lo spazio di lavoro è di nuovo attivo o la sua data non è arrivata.',
+            payment_pending:
+                'Un pagamento di questa azienda è in elaborazione. Lo concluda prima.',
         },
     },
     user: {

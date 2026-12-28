@@ -176,7 +176,7 @@ func (s *Service) SaveInboundSecrets(ctx context.Context, in api.SupportInboundS
 	}
 	raw, _ := json.Marshal(sec) //nolint:gosec // G117: both values are sealed above
 	c := pctx(ctx)
-	if err := s.tx(c, func(q *db.Queries) error {
+	if err := s.tx(c, func(q txq) error {
 		if err := q.UpsertPlatformSetting(c, db.UpsertPlatformSettingParams{Key: secretsKey, Value: raw}); err != nil {
 			return err
 		}
@@ -603,7 +603,7 @@ func emailMeta(in inbound) []byte {
 }
 
 // insertFiles records the stored files of message m.
-func insertFiles(ctx context.Context, q *db.Queries, t db.SupportTicket, m db.SupportMessage, author *uuid.UUID, files []fetched) error {
+func insertFiles(ctx context.Context, q txq, t db.SupportTicket, m db.SupportMessage, author *uuid.UUID, files []fetched) error {
 	for _, f := range files {
 		if _, err := q.InsertSupportAttachmentFor(ctx, db.InsertSupportAttachmentForParams{TenantID: t.TenantID, TicketID: &t.ID,
 			MessageID: &m.ID, StorageKey: f.key, Filename: f.name, ContentType: f.contentType, SizeBytes: f.size,
@@ -655,7 +655,7 @@ func (s *Service) createFromEmail(ctx context.Context, st api.SupportSettings, i
 		"message_id": clip(normID(in.email.MessageID), 300), "language": in.locale})
 	first, resolution := dueDates(st, cat, priority, s.now())
 	var t db.SupportTicket
-	err := s.tenantTx(ctx, nil, func(ctx context.Context, q *db.Queries) error {
+	err := s.tenantTx(ctx, nil, func(ctx context.Context, q txq) error {
 		var err error
 		t, err = q.InsertEmailSupportTicket(ctx, db.InsertEmailSupportTicketParams{Category: cat, Priority: priority,
 			Subject: subject, Description: desc, Context: cctx, RequesterEmail: &in.from, RequesterName: ptr(clip(in.fromName, 200)),
@@ -673,6 +673,9 @@ func (s *Service) createFromEmail(ctx context.Context, st api.SupportSettings, i
 			return err
 		}
 		if err := insertFiles(ctx, q, t, m, nil, in.files); err != nil {
+			return err
+		}
+		if err := announce(ctx, q, nil, t.ID, true); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "platform.support_email_ticket", EntityType: "support_ticket", EntityID: &t.ID,
@@ -699,7 +702,7 @@ func (s *Service) appendEmail(ctx context.Context, t db.SupportTicket, in inboun
 	if body == "" {
 		body = "—"
 	}
-	err := s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q *db.Queries) error {
+	err := s.tenantTx(ctx, t.TenantID, func(ctx context.Context, q txq) error {
 		cur, err := q.GetSupportTicketForUpdate(ctx, t.ID)
 		if err != nil {
 			return err
@@ -718,6 +721,9 @@ func (s *Service) appendEmail(ctx context.Context, t db.SupportTicket, in inboun
 				return err
 			}
 		} else if err := q.TouchSupportTicket(ctx, cur.ID); err != nil {
+			return err
+		}
+		if err := announce(ctx, q, cur.TenantID, cur.ID, true); err != nil {
 			return err
 		}
 		return both(ctx, q, cur.TenantID, true, "support.ticket_email_reply", cur.ID, map[string]any{"from": in.from})

@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>The trial or subscription of {{with .C.TenantName}}the {{.}} workspace{{else}}your workspace{{end}} ended and no new plan was chosen.</p>
+{{template "rows" (rows "Ended" (datetime .D.EndedAt) "Deleted after" (datetime .D.DeleteAfter))}}
+<p {{ui "p"}}>After this date, contacts, conversations, templates, reports and files are deleted for good and cannot be restored. Invoices and contract records that the law requires us to keep stay.</p>
+<p {{ui "p"}}>If you need your data, export it before this date. To keep using the workspace, choose a plan: the deletion is cancelled once your payment is confirmed.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Open the billing page")}}
+{{end}}

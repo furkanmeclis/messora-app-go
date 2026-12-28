@@ -12,6 +12,7 @@ import {
     AttachmentPicker,
     type Pending,
 } from '@/components/support/attachments';
+import { useTicketSeen } from '@/components/support/live';
 import { Thread } from '@/components/support/thread';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ export function TicketView({
     const [files, setFiles] = useState<Pending[]>([]);
     const paste = useRef<((files: File[]) => void) | null>(null);
     const [pending, start] = useTransition();
+    useTicketSeen(ticket.last_activity_at);
     const label = (k: string) =>
         options.categories.find((c) => c.key === k)?.label ?? k;
     const done = ticket.status === 'resolved' || ticket.status === 'closed';

@@ -318,6 +318,10 @@ const platform: Messages['platform'] = {
         title: '¿Eliminar {name} para siempre?',
         companyBody:
             'Se eliminan todos los registros, archivos y datos de búsqueda de la empresa. Nadie recibe correos ni notificaciones. No se puede deshacer.',
+        endedBody:
+            'Elimina los contactos, conversaciones y archivos del espacio de trabajo y las cuentas que solo pertenecen a él. La fecha y los pagos se comprueban de nuevo justo antes de eliminar. No se puede deshacer.',
+        keepsRecords:
+            'Se conservan las facturas, los pagos y los contratos aceptados que exige la ley.',
         accountBody:
             'Se elimina la cuenta y todo lo vinculado a ella. Lo que la persona escribió en las empresas queda sin nombre. No se puede deshacer.',
         checking: 'Contando lo que se eliminaría…',
@@ -348,6 +352,10 @@ const platform: Messages['platform'] = {
                 'La cuenta es administradora de la plataforma. Quita antes ese acceso.',
             sole_owner:
                 'Única propietaria de {count} empresa. Nombra a otra persona o elimina antes esa empresa.|Única propietaria de {count} empresas. Nombra a otras personas o elimina antes esas empresas.',
+            not_due:
+                'El espacio de trabajo vuelve a estar activo o su fecha no ha llegado.',
+            payment_pending:
+                'Hay un pago de esta empresa en proceso. Resuélvalo primero.',
         },
     },
     user: {

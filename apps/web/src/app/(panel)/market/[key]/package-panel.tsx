@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { ExtensionIcon } from '@/components/extension-icon';
 import { notify } from '@/components/notify';
+import { useOrderConsent } from '@/components/order-consent';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -123,6 +124,7 @@ export function PackagePanel({
     const router = useRouter();
     const rightText = useRightText();
     const [pending, start] = useTransition();
+    const askConsent = useOrderConsent();
     const [asking, setAsking] = useState(false);
     const [accepted, setAccepted] = useState(false);
 
@@ -188,7 +190,14 @@ export function PackagePanel({
         });
     const buy = (keys: string[]) =>
         start(async () => {
-            const r = await purchaseExtensionsAction(keys);
+            const consent = await askConsent(
+                keys.map((extension, i) => ({
+                    extension,
+                    ...(i > 0 ? { with: keys.slice(0, i) } : {}),
+                })),
+            );
+            if (!consent) return;
+            const r = await purchaseExtensionsAction(keys, consent);
             if (r.ok && r.data.failed) partly(r.data.bought, r.data.failed);
             else notify(r);
             router.refresh();

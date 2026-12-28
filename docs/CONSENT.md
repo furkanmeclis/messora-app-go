@@ -66,6 +66,19 @@ also written to the audit log (`contact.opt_out`, `contact.opt_in`,
 /contacts/{id}/merge`, or for an identity conflict) the stricter status of
 each category stays.
 
+### Erased contacts
+
+Erasing a contact (or emptying the trash) also takes the number out of the
+recipient lists of the campaigns it was in: the recipient row stays without a
+number, so the totals do not change (the recount keeps the message counters of
+such a campaign, as the messages are gone). What the person had refused must survive,
+or the next import would write to them again: `erased_opt_outs` keeps a digest
+of the number per workspace with the refused categories and WhatsApp's own
+"Stop", nothing else. A contact that gets this number, whatever creates it (a
+form, an import, the API, a message, a number change), starts with the refusal
+and the entry is gone; the consent can then be changed like any other. A
+contact taken over from a phone refused nothing, so nothing is kept for it.
+
 ## The rules (`consent.Decide`)
 
 `Decide(contact consent, message category, company policy)` returns

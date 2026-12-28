@@ -186,7 +186,8 @@ department.
 In Departments mode a template is opened to departments (`PUT
 /templates/{id}/departments`); in a conversation of a department members
 see and send only the templates opened to it. Owners, admins and API keys
-see everything. Members with the "create templates" permission who are not
+see everything. The template builder and the offer screen (`POST /offers`,
+`template.department_ids`) offer the choice while the template is made. Members with the "create templates" permission who are not
 owners or admins (managers, leads) create templates through an approval
 request: `POST /templates` answers 202 with the request, an owner or admin
 approves or rejects it with a reason (`/settings/approvals`), and only an

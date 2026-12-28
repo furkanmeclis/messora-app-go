@@ -15,6 +15,7 @@ const adminHome: Messages['adminHome'] = {
             overdue_tickets: 'Tickets fuera de plazo',
             errors: 'Errores abiertos',
             failed_data_requests: 'Solicitudes de datos fallidas',
+            workspace_deletions: 'Espacios de trabajo por eliminar',
             read_only: 'Empresas en solo lectura (impago)',
             past_due: 'Empresas con pago atrasado',
             overdue_proformas: 'Proformas vencidas',
@@ -63,7 +64,7 @@ const adminHome: Messages['adminHome'] = {
         title: 'La configuración no está completa',
         ai_key: {
             title: 'Falta la clave de IA predeterminada',
-            hint: 'La IA no funciona en las empresas sin clave propia.',
+            hint: 'La IA no funciona en ninguna empresa hasta que se configure la clave.',
         },
         alert_recipients: {
             title: 'Nadie recibe las alertas',

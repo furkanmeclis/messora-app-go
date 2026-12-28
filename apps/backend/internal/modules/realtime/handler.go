@@ -60,6 +60,17 @@ func (h *Handler) CreateRealtimeConnectionToken(w http.ResponseWriter, r *http.R
 	httpx.JSON(w, r, http.StatusOK, api.RealtimeToken{Token: t.Token, ExpiresAt: t.ExpiresAt.UTC(), ChannelPrefix: &prefix})
 }
 
+// CreatePlatformRealtimeConnectionToken implements api.ServerInterface.
+func (h *Handler) CreatePlatformRealtimeConnectionToken(w http.ResponseWriter, r *http.Request) {
+	t, err := h.issuer.PlatformConnection(principal.From(r.Context()))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	prefix := t.ChannelPrefix
+	httpx.JSON(w, r, http.StatusOK, api.RealtimeToken{Token: t.Token, ExpiresAt: t.ExpiresAt.UTC(), ChannelPrefix: &prefix})
+}
+
 // CreateRealtimeSubscriptionToken implements api.ServerInterface.
 func (h *Handler) CreateRealtimeSubscriptionToken(w http.ResponseWriter, r *http.Request) {
 	var req api.RealtimeSubscriptionRequest

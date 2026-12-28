@@ -4,7 +4,7 @@ seoTitle: "Kişiler ve CSV/Excel içe aktarma"
 description: "Messora'da kişileri, etiket, grup ve segmentleri yönetin, izin ve abonelikten çıkmayı izleyin, CSV ya da Excel'den kişi aktarın ve kişi kotasını öğrenin."
 category: "inbox"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "CSV ya da Excel dosyasından kişiler nasıl içe aktarılır"
   steps:
@@ -116,7 +116,7 @@ Planınızın kişi aralığı, bir fatura dönemi içinde kaç **tekil kişiyle
 
 Kota dolduğunda panelden ya da API'den yeni kişi eklenemez; içe aktarmada yeni kişi oluşturacak satırlar hatalı sayılır (mevcut kişiler yine güncellenir). Size WhatsApp'tan yazan müşteriler ise her zaman kaydedilir; bu yüzden kota aşılabilir ve kota aşıldığında yeni kampanya başlatılamaz.
 
-Dönemin kullanımını **Ayarlar → Çalışma alanı → Plan ve kullanım** sayfasında görebilirsiniz. Daha fazla kişiye ihtiyacınız varsa daha büyük bir kişi aralığı seçin: [Faturalama ve planlar](/help/billing-and-plans), [Fiyatlandırma](/pricing).
+Dönemin kullanımını **Ayarlar → Plan ve ödeme → Plan ve kullanım** sayfasında görebilirsiniz. Daha fazla kişiye ihtiyacınız varsa daha büyük bir kişi aralığı seçin: [Faturalama ve planlar](/help/billing-and-plans), [Fiyatlandırma](/pricing).
 
 ## İlgili rehberler
 

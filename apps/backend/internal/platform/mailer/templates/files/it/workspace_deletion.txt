@@ -1,0 +1,13 @@
+{{define "subject"}}I Suoi dati saranno eliminati dopo: {{date .D.DeleteAfter}}{{end}}
+{{define "preheader"}}Se sceglie un piano, l’eliminazione viene annullata.{{end}}
+{{define "title"}}I Suoi dati saranno eliminati{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}La prova o l’abbonamento {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} è terminato e non è stato scelto un nuovo piano.
+{{template "rows" (rows "Terminato il" (datetime .D.EndedAt) "Eliminazione dopo" (datetime .D.DeleteAfter))}}
+Dopo questa data contatti, conversazioni, modelli, report e file vengono eliminati definitivamente e non possono essere ripristinati. Restano le fatture e i documenti contrattuali che la legge ci impone di conservare.
+
+Se ha bisogno dei Suoi dati, li esporti prima di questa data. Per continuare a usare lo spazio di lavoro scelga un piano: l’eliminazione viene annullata appena il pagamento è confermato.
+
+Apri la pagina di fatturazione:
+{{.D.BillingURL}}
+{{end}}

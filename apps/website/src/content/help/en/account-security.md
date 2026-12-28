@@ -83,7 +83,7 @@ The **Active sessions** card lists the devices currently signed in to your accou
 - To sign out a device, click **Sign out** on its row.
 - To sign out everywhere except the device you are using, click **Sign out all other sessions**.
 
-How long sessions stay open is set by your workspace's administrators (**Settings** → **Two-factor and sessions**).
+How long sessions stay open is set by your workspace's administrators (**Settings** → **Company settings** → **Sessions**).
 
 ## Security e-mails
 

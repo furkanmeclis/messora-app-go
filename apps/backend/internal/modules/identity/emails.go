@@ -11,6 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -140,7 +141,8 @@ func (s *Service) companyMail(ctx context.Context) bool {
 //
 // TODO: a company's own SMTP server is used only with the custom_smtp
 // entitlement; settings.Mail decides today.
-func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, kind templates.Kind, data templates.Data) bool {
+func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, kind templates.Kind, data templates.Data,
+	files ...mailer.Attachment) bool {
 	mctx := tenant.WithID(ctx, w.ID)
 	if !s.mail.Enabled(mctx) {
 		return false
@@ -151,6 +153,7 @@ func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, ki
 		return false
 	}
 	msg.ReplyTo = s.replyTo(ctx)
+	msg.Attachments = files
 	if accountMail[kind] {
 		// About the person's Messora account, not about the company: Messora
 		// is the sender, whatever name, reply-to address or SMTP server the

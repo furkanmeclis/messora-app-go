@@ -9,9 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -265,6 +267,36 @@ type call struct {
 	token        string // bearer token (session or API key)
 	noBFF        bool   // simulate a request from outside the internal network
 	headers      map[string]string
+	// noConsent sends an order as it is, without the contracts' consent.
+	noConsent bool
+}
+
+// orderPath matches the operations that order something: they need the
+// buyer's consent to the contracts (billing.CodeConsentRequired).
+var orderPath = regexp.MustCompile(`^/api/v1/(billing/plan-change|billing/proformas|billing/proformas/[^/]+/card-checkout|extensions/[^/]+/purchase)$`)
+
+// withConsent is an order's body with the member's consent to today's
+// texts, as the panel sends it.
+func (h *harness) withConsent(c call) any {
+	h.t.Helper()
+	body := map[string]any{}
+	switch b := c.body.(type) {
+	case nil:
+	case map[string]any:
+		maps.Copy(body, b)
+	default:
+		return c.body
+	}
+	if _, ok := body["consent"]; ok {
+		return c.body
+	}
+	texts := h.do(call{method: "GET", path: "/api/v1/billing/contracts", host: c.host, token: c.token})
+	if texts.status != http.StatusOK {
+		return c.body
+	}
+	sha := func(key string) any { return texts.data()[key].(map[string]any)["sha256"] }
+	body["consent"] = map[string]any{"accepted": true, "distance_sales": sha("distance_sales"), "pre_information": sha("pre_information")}
+	return body
 }
 
 type resp struct {
@@ -291,6 +323,9 @@ func (r resp) errCode() string {
 // do sends the request and validates the response against the OpenAPI spec.
 func (h *harness) do(c call) resp {
 	h.t.Helper()
+	if c.method == http.MethodPost && !c.noConsent && orderPath.MatchString(c.path) {
+		c.body = h.withConsent(c)
+	}
 	var body io.Reader
 	if c.body != nil {
 		b, _ := json.Marshal(c.body)

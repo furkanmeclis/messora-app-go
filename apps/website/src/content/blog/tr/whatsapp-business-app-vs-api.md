@@ -3,7 +3,7 @@ title: "WhatsApp Business uygulaması ile API arasındaki fark"
 seoTitle: "WhatsApp Business uygulaması mı, API mı?"
 description: "WhatsApp Business uygulaması ile API karşılaştırması: ekip kullanımı, otomasyon, toplu mesaj, entegrasyon, maliyet, numara taşıma ve resmi olmayan araçlar."
 date: 2026-11-16
-updated: 2026-12-24
+updated: 2026-12-27
 translationKey: "app-vs-api"
 tags: ["WhatsApp Business API", "WhatsApp Business uygulaması", "Karşılaştırma"]
 faq:
@@ -190,6 +190,6 @@ Bazı paneller hem resmi API hem de "QR ile bağlanan" resmi olmayan hat seçene
 
 ## Messora ile geçiş
 
-Messora WhatsApp Business Cloud API üzerinde çalışır; resmi olmayan bağlantı seçeneği yoktur. [Ekip gelen kutusunda](/features/team-inbox) konuşmaları temsilcilere atar, iç not alır ve 24 saat kuralını panelde görürsünüz. Müşteri listenizi CSV veya XLSX ile içe aktarabilir, [kampanyaları](/features/campaigns) onay kurallarına uygun şekilde gönderebilirsiniz. Meta bağlantısı şu an kendi Meta uygulamanızla yapılıyor; tek tıkla Embedded Signup yakında geliyor, bu nedenle coexistence de şu an Messora üzerinden sunulmuyor.
+Messora WhatsApp Business Cloud API üzerinde çalışır; resmi olmayan bağlantı seçeneği yoktur. [Ekip gelen kutusunda](/features/team-inbox) konuşmaları temsilcilere atar, iç not alır ve 24 saat kuralını panelde görürsünüz. Müşteri listenizi CSV veya XLSX ile içe aktarabilir, [kampanyaları](/features/campaigns) onay kurallarına uygun şekilde gönderebilirsiniz. Numaranızı **Meta ile bağlan** düğmesiyle Meta'nın kendi penceresinde bağlarsınız; kendi Meta uygulamanız gerekmez. Coexistence'ı Messora henüz sunmuyor; bağladığınız numara telefonunuzdaki uygulamada artık çalışmaz.
 
 Karar vermeden önce kendi durumunuzu konuşmak isterseniz [demo talep edebilirsiniz](/demo). Platformun ücreti [fiyatlar sayfasında](/pricing) yer alır.

@@ -318,6 +318,10 @@ const platform: Messages['platform'] = {
         title: '{name} endgültig löschen?',
         companyBody:
             'Alle Datensätze, Dateien und Sucheinträge des Unternehmens werden gelöscht. Niemand erhält eine E-Mail oder Benachrichtigung. Das lässt sich nicht rückgängig machen.',
+        endedBody:
+            'Löscht die Kontakte, Unterhaltungen und Dateien des Workspace und die Konten, die nur zu ihm gehören. Datum und Zahlungen werden unmittelbar vor der Löschung erneut geprüft. Das kann nicht rückgängig gemacht werden.',
+        keepsRecords:
+            'Rechnungen, Zahlungen und angenommene Verträge, die gesetzlich aufzubewahren sind, bleiben erhalten.',
         accountBody:
             'Das Konto und alles, was damit verknüpft ist, wird gelöscht. Beiträge der Person in Unternehmen bleiben ohne Namen. Das lässt sich nicht rückgängig machen.',
         checking: 'Zu Löschendes wird gezählt…',
@@ -347,6 +351,10 @@ const platform: Messages['platform'] = {
                 'Das Konto ist Plattform-Admin. Zuerst den Adminzugang entziehen.',
             sole_owner:
                 'Einziger Inhaber von {count} Unternehmen. Zuerst einen anderen Inhaber bestimmen oder das Unternehmen löschen.|Einziger Inhaber von {count} Unternehmen. Zuerst andere Inhaber bestimmen oder die Unternehmen löschen.',
+            not_due:
+                'Der Workspace läuft wieder oder sein Datum ist noch nicht erreicht.',
+            payment_pending:
+                'Eine Zahlung dieses Unternehmens wird noch bearbeitet. Schließen Sie sie zuerst ab.',
         },
     },
     user: {

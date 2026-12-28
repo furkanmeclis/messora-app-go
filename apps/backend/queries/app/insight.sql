@@ -58,6 +58,9 @@ SELECT
     (SELECT count(*) FROM data_requests WHERE status = 'pending_approval') AS data_requests,
     (SELECT coalesce(min(due_at), 'epoch') FROM data_requests WHERE status = 'pending_approval')::timestamptz AS data_request_due,
     (SELECT count(*) FROM data_requests WHERE status = 'failed') AS failed_data_requests,
+    (SELECT count(*) FROM workspace_deletions d JOIN tenants t ON t.id = d.tenant_id JOIN subscriptions s ON s.tenant_id = d.tenant_id
+        WHERE t.status IN ('active', 'deleted') AND t.subscription_status IN ('read_only', 'canceled')
+          AND s.read_only_since = d.read_only_since AND d.delete_after <= now()) AS workspace_deletions,
     (SELECT count(*) FROM partner_applications WHERE status = 'pending') AS provider_applications,
     (SELECT count(*) FROM feedback_items WHERE status = 'new') AS new_feedback,
     (SELECT count(*) FROM error_events WHERE status = 'open') AS open_errors,

@@ -29,7 +29,7 @@ func (s *Service) InboxTick(ctx context.Context) (closed, alerted int, err error
 	s.cleanEmailUploads(c)
 	if st.AutoCloseDays > 0 {
 		var rows []db.SupportTicket
-		err = s.tx(c, func(q *db.Queries) error {
+		err = s.tx(c, func(q txq) error {
 			var err error
 			if rows, err = q.PlatformAutoCloseEmailTickets(c, s.now().AddDate(0, 0, -st.AutoCloseDays)); err != nil {
 				return err
@@ -37,6 +37,9 @@ func (s *Service) InboxTick(ctx context.Context) (closed, alerted int, err error
 			for _, t := range rows {
 				if _, err := q.InsertSupportMessage(c, db.InsertSupportMessageParams{TicketID: t.ID, AuthorKind: "system",
 					Event: ptr("auto_closed"), EventData: []byte(`{"days":` + strconv.Itoa(st.AutoCloseDays) + `}`)}); err != nil {
+					return err
+				}
+				if err := announce(c, q, nil, t.ID, true); err != nil {
 					return err
 				}
 			}

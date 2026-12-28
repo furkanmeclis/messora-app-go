@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-25
+updated: 2026-12-27
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -21,7 +21,7 @@ faq:
   - q: "Can I stop a running campaign?"
     a: "Yes. Pause stops new messages going out; messages already handed to Meta still arrive. Resume continues with the remaining recipients. Cancel permanently cancels the recipients not sent to yet."
   - q: "Who pays for campaign messages?"
-    a: "Meta sets the message prices. If you are connected with your own Meta app, Meta bills you directly. The estimated Meta cost on the review step is calculated from the rate card."
+    a: "Meta sets the message prices. Meta bills your WhatsApp Business account directly. The estimated Meta cost on the review step is calculated from the rate card."
 ---
 
 A campaign sends a template approved by Meta to a segment, group or tag of your contacts, at the pace your number allows. Messora sends to each contact once, always leaves out people who refused, and lets you follow the send live.
@@ -140,7 +140,7 @@ Meta does not report which customer blocked or reported you, so the **Spam & qua
 
 ## Meta charges
 
-Meta prices campaign messages by the recipient's country and the template's category. The **Estimated Meta cost** on the review step is calculated from the rate card on **Settings → Channels → Meta prices**; countries missing from the rate card are not guessed: the panel says for how many recipients the price is unknown. The actual cost appears on the **Cost** tab.
+Meta prices campaign messages by the recipient's country and the template's category. The **Estimated Meta cost** on the review step is calculated from the rate card on **Settings → WhatsApp → Meta prices**; countries missing from the rate card are not guessed: the panel says for how many recipients the price is unknown. The actual cost appears on the **Cost** tab.
 
 Meta charges you directly for messages, whichever way you are connected: the fees go to your WhatsApp Business Account and its payment method at Meta. Messora never deducts them from a balance; the estimate is only there to help you plan. For current prices: [Pricing](/en/pricing), [WhatsApp pricing 2026](/en/blog/whatsapp-pricing-2026-guide).
 

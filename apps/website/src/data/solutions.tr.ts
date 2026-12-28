@@ -87,7 +87,7 @@ export const solutions: Solution[] = [
     faq: [
       {
         q: "Mağaza altyapımla hazır bir entegrasyon var mı?",
-        a: "Hazır bir mağaza eklentisi yok. Mağaza sisteminiz Messora'ya REST API ve webhook'larla bağlanır: sipariş ve kargo olaylarını API'ye gönderen küçük bir entegrasyonla bildirimler, etiketler ve otomasyonlar çalışır. API çağrıları Büyüme planından itibaren açıktır.",
+        a: "WooCommerce için var: Market'teki eklenti mağazanızı bağlar, sipariş olayları otomasyonları başlatır, AI ajanları sipariş ve ürün sorularını yanıtlayabilir. Diğer altyapılar REST API ve webhook'larla bağlanır: sipariş ve kargo olaylarını API'ye gönderen küçük bir entegrasyonla bildirimler, etiketler ve otomasyonlar çalışır. API çağrıları Büyüme planından itibaren açıktır.",
       },
       {
         q: "Ürün kataloğumu WhatsApp'ta gösterebilir miyim?",

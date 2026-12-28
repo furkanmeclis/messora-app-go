@@ -28,6 +28,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useCaret } from '@/hooks/use-caret';
 import { useT } from '@/i18n/client';
 import { cn } from '@/lib/utils';
 import {
@@ -80,7 +81,7 @@ export function PlaceholderMenu({
     const t = useT();
     const eventVars = use(EventVariablesContext);
     return (
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
                 <Button
                     type="button"
@@ -170,6 +171,7 @@ export function PlaceholderText({
     readOnly?: boolean;
 }) {
     const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+    const placeCaret = useCaret(ref);
     const insert = (ph: string) => {
         const el = ref.current;
         const start = el?.selectionStart ?? value.length;
@@ -180,10 +182,7 @@ export function PlaceholderText({
                 ? start + '{{attr:'.length
                 : start + token.length;
         onChange(value.slice(0, start) + token + value.slice(end));
-        requestAnimationFrame(() => {
-            el?.focus();
-            el?.setSelectionRange(caret, caret);
-        });
+        placeCaret(caret);
     };
     const common = {
         id,

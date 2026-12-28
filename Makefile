@@ -218,6 +218,12 @@ meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in s
 meta-texts-check: ## Fail if the backend's copy of packages/meta-texts/errors.json is stale
 	@cmp -s packages/meta-texts/errors.json $(BACKEND)/internal/modules/whatsapp/metaerrors.json || { echo "metaerrors.json is stale: run make meta-texts"; exit 1; }
 
+CONTRACT_TEXTS := $(BACKEND)/internal/modules/billing/contracts/texts
+.PHONY: contract-texts
+contract-texts: ## Copy the distance sales agreement and the pre-information form (six languages) from the website into the backend (TestTextsAreCurrent checks the copy)
+	@for l in tr en de fr it es; do mkdir -p $(CONTRACT_TEXTS)/$$l && \
+	  cp $(WEBSITE)/src/content/legal/$$l/distance-sales.md $(WEBSITE)/src/content/legal/$$l/pre-information.md $(CONTRACT_TEXTS)/$$l/ || exit 1; done
+
 .PHONY: help-articles
 help-articles: ## Regenerate the search's list of help articles from apps/website/src/content/help (CI: the search package's tests)
 	cd $(BACKEND) && go test ./internal/modules/search -run TestHelpArticlesAreCurrent -update

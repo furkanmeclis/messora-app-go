@@ -302,6 +302,7 @@ export type PurchaseOutcome = {
  */
 export async function purchaseExtensionsAction(
     keys: string[],
+    consent: { consent?: Schemas['ContractConsent'] },
 ): Promise<ActionResult<PurchaseOutcome>> {
     keys.forEach(check);
     const t = await getT();
@@ -313,7 +314,7 @@ export async function purchaseExtensionsAction(
                 r = (
                     await api<Schemas['ExtensionPurchaseResult']>(
                         `/extensions/${key}/purchase`,
-                        { method: 'POST', body: {} },
+                        { method: 'POST', body: consent },
                     )
                 ).data;
             } catch (err) {

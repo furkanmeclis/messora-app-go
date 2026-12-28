@@ -92,6 +92,7 @@ func RunWorker(ctx context.Context) error {
 		return reportFatal(log, err)
 	}
 	router.Handle(realtime.TopicPrefix, widgetRefreshTrigger(realtime.Publisher(cf), client, log))
+	router.Handle(realtime.PlatformTopicPrefix, realtime.PlatformPublisher(cf))
 	relay := outbox.NewRelay(sysPool, router, outbox.RelayOptions{Logger: log.With("component", "outbox"), Registerer: reg})
 
 	svc, err := newServices(cfg, pool, rdb, log)

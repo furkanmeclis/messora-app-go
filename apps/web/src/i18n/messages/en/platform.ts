@@ -312,6 +312,10 @@ const platform = {
         title: 'Delete {name} for good?',
         companyBody:
             'Every record, file and search entry of the company is deleted. Nobody gets an e-mail or a notification. This cannot be undone.',
+        endedBody:
+            'Deletes the contacts, conversations and files of the workspace and the accounts that belong only to it. The date and any payment are checked again right before the deletion. This cannot be undone.',
+        keepsRecords:
+            'Invoices, payments and accepted contracts that the law requires are kept.',
         accountBody:
             'The account and everything linked to it is deleted. What the person wrote in companies keeps no name. This cannot be undone.',
         checking: 'Counting what would be deleted…',
@@ -341,6 +345,9 @@ const platform = {
                 'The account is a platform admin. Remove the admin access first.',
             sole_owner:
                 'The only owner of {count} company. Name another owner or delete that company first.|The only owner of {count} companies. Name other owners or delete those companies first.',
+            not_due: 'The workspace runs again, or its date has not come.',
+            payment_pending:
+                'A payment of this company is being processed. Settle it first.',
         },
     },
     user: {

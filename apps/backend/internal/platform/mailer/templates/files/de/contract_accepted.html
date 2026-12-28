@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>Das vorvertragliche Informationsformular und den Fernabsatzvertrag, denen Sie mit Ihrer Bestellung zugestimmt haben, finden Sie als PDF im Anhang dieser E-Mail. Bitte bewahren Sie sie für Ihre Unterlagen auf.</p>
+{{template "rows" (rows "Bestellung" .D.Order "Proforma-Nr." .D.OrderNo "Gesamt (inkl. Steuer)" (money .D.Amount) "Zugestimmt am" (datetime .D.AcceptedAt))}}
+{{template "button" (dict "URL" .D.BillingURL "Label" "Abrechnungsseite öffnen")}}
+{{end}}

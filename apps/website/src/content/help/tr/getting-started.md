@@ -4,7 +4,7 @@ seoTitle: "Messora'ya başlarken: kayıt ve kurulum"
 description: "Messora hesabı açma, e-posta doğrulama, kurulum sihirbazının adımları, sektör önerileri ve Genel bakış panosu: ilk gününüz için adım adım rehber."
 category: "start"
 order: 1
-updated: 2026-12-24
+updated: 2026-12-27
 howto:
   name: "Messora çalışma alanı nasıl kurulur"
   steps:
@@ -67,7 +67,7 @@ WhatsApp henüz bağlı değilse seçiminiz kaydedilir; önerileri şablonlar sa
 
 Ekip arkadaşlarınızın e-posta adreslerini ve rollerini girip **Davet et ve bitir**'e tıklayın ya da kimseyi eklemeden bitirin. Rollerin neler yapabildiği için [Roller ve izinler](/help/roles-and-permissions) rehberine bakın.
 
-Planınız kendi SMTP sunucunuzu bağlamaya izin veriyorsa bir **E-posta** adımı da görünür. Dil, saat dilimi ve tarih biçimi kayıtta seçtiğiniz ülkeye göre gelir; **Ayarlar → Genel**'den değiştirebilirsiniz. Ekibiniz için iki adımlı doğrulama kuralı da aynı sayfadadır; ayrıntılar: [Hesap güvenliği](/help/account-security).
+Planınız kendi SMTP sunucunuzu bağlamaya izin veriyorsa bir **E-posta** adımı da görünür. Dil, saat dilimi ve tarih biçimi kayıtta seçtiğiniz ülkeye göre gelir; **Ayarlar → Firma ayarları**'ndan değiştirebilirsiniz. Ekibiniz için iki adımlı doğrulama kuralı da aynı sayfadadır; ayrıntılar: [Hesap güvenliği](/help/account-security).
 
 ## 4. Genel bakış panosunu tanıyın
 

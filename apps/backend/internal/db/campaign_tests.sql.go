@@ -133,6 +133,31 @@ func (q *Queries) ListCampaignTests(ctx context.Context, arg ListCampaignTestsPa
 	return items, nil
 }
 
+const listCampaignTestsAmong = `-- name: ListCampaignTestsAmong :many
+SELECT message_id FROM campaign_tests WHERE message_id = ANY($1::uuid[])
+`
+
+// Which of these messages are tests (the conversation's history marks them).
+func (q *Queries) ListCampaignTestsAmong(ctx context.Context, messageIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listCampaignTestsAmong, messageIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var message_id uuid.UUID
+		if err := rows.Scan(&message_id); err != nil {
+			return nil, err
+		}
+		items = append(items, message_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockCampaignTests = `-- name: LockCampaignTests :exec
 SELECT pg_advisory_xact_lock(hashtextextended('campaign_test:' || $1::uuid::text, 0))
 `

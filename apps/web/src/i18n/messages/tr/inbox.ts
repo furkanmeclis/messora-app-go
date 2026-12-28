@@ -143,6 +143,20 @@ const inbox: Messages['inbox'] = {
         edited: 'düzenlendi',
         importEnd: 'Telefondan aktarılan sohbet burada bitiyor',
     },
+    /** What WhatsApp tells about a message it does not pass on. */
+    unsupported: {
+        revoke: 'Müşteri bir mesajını sildi',
+        revokeHint: 'WhatsApp hangi mesajın silindiğini bildirmiyor.',
+        edit: 'Müşteri bir mesajını düzenledi. WhatsApp yeni hâlini iletmiyor.',
+        pin: 'Müşteri bir mesajı sabitledi ya da sabitlemeyi kaldırdı.',
+        keep_in_chat: 'Müşteri, süreli bir mesajı sohbette tuttu.',
+        poll_update: 'Müşteri bir ankette oy verdi. WhatsApp oyu iletmiyor.',
+        poll_creation: 'Müşteri anket gönderdi. WhatsApp içeriğini iletmiyor.',
+        gif: 'Müşteri GIF gönderdi. WhatsApp içeriğini iletmiyor.',
+        group_invite:
+            'Müşteri grup daveti gönderdi. WhatsApp içeriğini iletmiyor.',
+        other: 'Müşteri, WhatsApp’ın iletmediği türde bir mesaj gönderdi.',
+    },
     media: {
         failed: 'Dosya WhatsApp’tan indirilemedi.',
         downloading: 'Dosya indiriliyor…',
@@ -160,6 +174,8 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Şablon: {name}',
     },
     thread: {
+        /** Marks a message that was sent to try a campaign out. */
+        campaignTest: 'Kampanya testi',
         /** Who wrote an outbound message, when it was not a named person. */
         senders: {
             phone: 'Telefon',
@@ -225,6 +241,13 @@ const inbox: Messages['inbox'] = {
             interactive: 'Mesaj',
             contacts: 'Kişi',
         },
+    },
+    /** Sent, but no answer came: the connection dropped. */
+    unsent: {
+        message: 'Mesaj gönderilemedi',
+        note: 'Not kaydedilemedi',
+        hint: 'Bağlantı kesildi. Yeniden deneyebilirsiniz; ilk denemede ulaşmış olsa bile ikinci kez gönderilmez.',
+        toast: 'Bağlantı kesildi. Yazdıklarınız duruyor.',
     },
     reply: {
         templateSent: 'Şablon gönderildi',

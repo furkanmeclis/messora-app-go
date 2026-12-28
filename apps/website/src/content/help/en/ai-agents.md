@@ -4,11 +4,11 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2026-12-24
+updated: 2026-12-27
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
-    - "In Settings, open AI settings and switch on AI is on."
+    - "In Settings, open AI settings and switch on Use AI."
     - "Open AI profiles in the sidebar and click New profile."
     - "Name the profile and choose the WhatsApp number it answers on."
     - "Describe your business, products and tone in the Instructions field."
@@ -25,22 +25,21 @@ faq:
 
 AI agents answer the messages your WhatsApp numbers receive using your instructions, or suggest replies to your team. Each agent is an **AI profile**: it is bound to one number, you write what it knows and how it talks, and you decide when it hands over to a person.
 
-> **Note:** In the sidebar this section is called **AI profiles**, in Settings **AI agents**; both open the same page.
-
 ## Before you start: switch AI on
 
-First install the **AI agents** extension from the **Market**. Then check that **AI is on** is switched on in **Settings → AI settings**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
+First install the **AI agents** extension from the **Market**. Then check that **Use AI** is switched on in **Settings → AI settings**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
 
-- **Default model**: Messora AI answers without any set-up and is paid with AI credits.
 - **AI disclosure**: how the AI tells customers they are talking to an AI assistant (Turkish and English).
 - **Data sharing notice**: the text explaining that messages go to the AI provider and are not used for training.
 - **AI replies per conversation and hour**: a speed and cost guard; beyond it the conversation goes to an agent.
+- **Messages the AI reads**: how many recent messages the AI sees in one turn.
+- **Classify replies to campaigns**: the AI labels each contact's first written reply to a campaign as positive, negative or neutral.
 
-**Owners**, **Admins** and **Managers** can see the AI settings and profiles; changing them is open to **Owners** and **Admins**.
+**Owners**, **Admins** and **Managers** can see the AI settings and profiles. Profiles are changed by **Owners** and **Admins**; the AI settings by the owner and the people the owner chose under **Who can change these settings**.
 
 ## Creating an AI profile
 
-{{shot:ai-agents|The AI profiles list: each profile's number, model, auto reply setting and whether it is active or paused.}}
+{{shot:ai-agents|The AI profiles list: each profile's number, auto reply setting and whether it is active or paused.}}
 
 On the **AI profiles** page, click **New profile**. Each number has at most one profile.
 

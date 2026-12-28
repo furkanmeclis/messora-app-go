@@ -1,20 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAppearance } from '@/lib/server/appearance';
 
-/**
- * The browser tab icon: the organisation logo when one is uploaded,
- * otherwise Messora's mark.
- */
-export async function GET() {
-    const a = await getAppearance();
-    if (a.logo) {
-        return new NextResponse(null, {
-            status: 307,
-            headers: {
-                Location: `/bff/logo?v=${encodeURIComponent(a.logo.version)}`,
-            },
-        });
-    }
+/** The browser tab icon: always Messora's mark, whatever logo a company has. */
+export function GET() {
     // The mark of components/messora-logo.tsx and the website's favicon.
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="#3b4cca"/>

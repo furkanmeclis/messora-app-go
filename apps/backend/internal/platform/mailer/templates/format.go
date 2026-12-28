@@ -68,6 +68,8 @@ var categories = map[Kind]category{
 	ExtensionPauseNotice:     catBilling,
 	AccountSecurity:          catSecurity,
 	SubscriptionCancelled:    catBilling,
+	ContractAccepted:         catBilling,
+	WorkspaceDeletion:        catBilling,
 }
 
 var chromes = map[string]chrome{

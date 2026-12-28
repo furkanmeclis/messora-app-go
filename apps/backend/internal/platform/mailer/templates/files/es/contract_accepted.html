@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>El formulario de información precontractual y el contrato de venta a distancia que aceptó con su pedido se adjuntan a este correo en PDF. Consérvelos para sus registros.</p>
+{{template "rows" (rows "Pedido" .D.Order "N.º de proforma" .D.OrderNo "Total (impuestos incluidos)" (money .D.Amount) "Aceptado el" (datetime .D.AcceptedAt))}}
+{{template "button" (dict "URL" .D.BillingURL "Label" "Abrir la página de facturación")}}
+{{end}}

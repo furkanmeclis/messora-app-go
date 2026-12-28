@@ -4,11 +4,11 @@ seoTitle: "API keys and webhooks | Messora"
 description: "Creating Messora API keys, scopes and rate limits; adding signed webhook endpoints, events, test deliveries, retries, and where the API reference is."
 category: "developers"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-27
 howto:
   name: "How to create an API key and a webhook endpoint in Messora"
   steps:
-    - "In the settings menu, open API keys in the Developer group."
+    - "In the settings menu, open API keys in the Integrations group."
     - "Click Create key, enter a name and an expiry if needed, and choose only the scopes you need."
     - "Copy the key shown right away and keep it safe; it is not shown again."
     - "On the Webhooks page, click Add endpoint and enter the HTTPS address that will receive events."
@@ -28,7 +28,7 @@ You connect Messora to your store, CRM or own software in two ways: with **API k
 
 ## API keys
 
-API keys are managed on **Settings** → **Integrations** → **API keys**. Roles that can manage API keys (by default **Owner** and **Admin**) can open the page. API access is included on Growth and higher plans. Install the **Public API** extension from the **Market** first; until then the page is shown locked and links there.
+API keys are managed on **Settings** → **Integrations** → **API keys**. Roles that can manage API keys (by default **Owner** and **Admin**) can open the page. API access is included on Growth and higher plans. Install the **Public API** extension from the **Market** first; the page appears in Settings once it is installed.
 
 {{shot:api-keys|The API keys page: the workspace's API address and the list of keys.}}
 
@@ -59,11 +59,11 @@ Choose **Revoke** on a key's row; you can also select several keys and revoke th
 
 ### API reference
 
-The interactive API reference, with every endpoint, request and response examples and code samples, is at [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api). In the panel, the **API documentation** button on the API keys page and the **API reference** link in the settings menu open the same reference; its examples use your workspace's own address.
+The interactive API reference, with every endpoint, request and response examples and code samples, is at [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api). In the panel, the **API documentation** button on the API keys page and the **API documentation** link at the bottom of the sidebar open the same reference; its examples use your workspace's own address.
 
 ## Webhooks
 
-Webhooks are managed on **Settings** → **Integrations** → **Webhooks** (you need the permission to manage webhooks). For every event you choose, Messora sends a signed HTTPS `POST` to your address.
+Webhooks are managed on **Settings** → **Integrations** → **Webhooks** (you need the permission to manage webhooks). Install the **Webhooks** extension from the **Market** first; the page appears in Settings once it is installed. For every event you choose, Messora sends a signed HTTPS `POST` to your address.
 
 {{shot:webhooks|The Webhooks page: the list of endpoints with their events and status.}}
 
@@ -84,6 +84,15 @@ After saving, the **Signing secret** (`whsec_…`) is shown once. Copy it right 
 | Campaigns | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Contacts | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
 | Templates | `template.status` (Meta approved, rejected, paused or disabled a template) |
+| Other | `approval.requested`, `approval.decided` (a template request waiting for the company's approval) |
+
+Some events come with an extension; the list shows them while it is installed:
+
+| Extension | Events |
+|---|---|
+| Departments | `conversation.routed`, `conversation.transferred`, `conversation.routing_requested`, `department.created`, `department.updated`, `department.archived` |
+| Tickets | `ticket.created`, `ticket.updated`, `ticket.status_changed` |
+| SLA | `sla.warning`, `sla.breached` |
 
 Every request has the same envelope:
 
@@ -118,4 +127,4 @@ The **Delivery log** under **Deliveries** shows each delivery's status, attempts
 ## Related articles
 
 - [MCP and connected apps](/en/help/mcp-connected-apps): connecting AI tools such as Claude, ChatGPT and Cursor.
-- [Settings tour](/en/help/settings-tour): the other pages in the Developer group.
+- [Settings tour](/en/help/settings-tour): the other settings pages.

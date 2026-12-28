@@ -38,6 +38,8 @@ export type GuideForm = {
     image_asset_id: string;
     /** The reused template (mode reuse). */
     template_id: string;
+    /** The departments the new template is opened to (Departments mode). */
+    department_ids: string[];
     // Advanced.
     account_id: string;
     /** '' = made from the title. */
@@ -99,6 +101,7 @@ export function emptyGuide(
         header_text: '',
         image_asset_id: '',
         template_id: '',
+        department_ids: [],
         account_id: defaults.account_id,
         name: '',
         language: defaults.language,
@@ -324,6 +327,9 @@ export function guideBody(f: GuideForm): Schemas['OfferInput'] {
                 : {}),
             ...opt('name', f.name),
             ...opt('account_id', f.account_id),
+            ...(f.department_ids.length
+                ? { department_ids: f.department_ids }
+                : {}),
         },
     };
 }

@@ -91,6 +91,33 @@ WHERE c.deleted_at IS NOT NULL
 SELECT id FROM contacts WHERE deleted_at IS NOT NULL AND deleted_at < @before::timestamptz
 ORDER BY deleted_at, id LIMIT @lim FOR UPDATE SKIP LOCKED;
 
+-- name: KeepErasedOptOuts :exec
+-- What contacts about to be erased had refused stays, without the number
+-- (migration 00279). Contacts taken over from a phone refused nothing.
+INSERT INTO erased_opt_outs (phone_digest, marketing_at, marketing_source, service_at, service_source, meta_stopped_at)
+SELECT erased_phone_digest(tenant_id, phone_e164),
+    CASE WHEN m THEN coalesce(marketing_consent_at, opted_out_at, now()) END, CASE WHEN m THEN coalesce(marketing_consent_source, 'manual') END,
+    CASE WHEN s THEN coalesce(service_consent_at, opted_out_at, now()) END, CASE WHEN s THEN coalesce(service_consent_source, 'manual') END,
+    meta_marketing_stopped_at
+FROM (SELECT c.*,
+        (c.opted_out_at IS NOT NULL OR c.marketing_consent IN ('opted_out', 'opt_out_requested'))
+            AND c.marketing_consent_source IS DISTINCT FROM 'imported_from_phone' AS m,
+        (c.opted_out_at IS NOT NULL OR c.service_consent IN ('opted_out', 'opt_out_requested'))
+            AND c.service_consent_source IS DISTINCT FROM 'imported_from_phone' AS s
+    FROM contacts c WHERE c.id = ANY (@ids::uuid[]) AND c.phone_e164 IS NOT NULL) c
+WHERE m OR s OR meta_marketing_stopped_at IS NOT NULL
+ON CONFLICT (tenant_id, phone_digest) DO UPDATE SET marketing_at = excluded.marketing_at, marketing_source = excluded.marketing_source,
+    service_at = excluded.service_at, service_source = excluded.service_source, meta_stopped_at = excluded.meta_stopped_at;
+
+-- name: ForgetCampaignRecipients :exec
+-- Campaigns keep the recipient, for their totals, without the number.
+UPDATE campaign_recipients SET phone_e164 = NULL, updated_at = now() WHERE contact_id = ANY (@ids::uuid[]) AND phone_e164 IS NOT NULL;
+
+-- name: ForgetMetaUserPreferences :exec
+DELETE FROM meta_user_preferences p USING contact_identities i
+WHERE i.contact_id = ANY (@ids::uuid[])
+  AND ((i.kind = 'phone' AND (p.phone_e164 = i.value OR p.wa_id = ltrim(i.value, '+'))) OR (i.kind IN ('bsuid', 'parent_bsuid') AND p.user_id = i.value));
+
 -- name: DeleteContacts :execrows
 DELETE FROM contacts WHERE id = ANY (@ids::uuid[]);
 

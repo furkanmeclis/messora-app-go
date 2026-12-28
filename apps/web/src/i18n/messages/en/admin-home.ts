@@ -13,6 +13,7 @@ const adminHome = {
             overdue_tickets: 'Tickets past their deadline',
             errors: 'Open errors',
             failed_data_requests: 'Data requests that failed',
+            workspace_deletions: 'Workspaces due for deletion',
             read_only: 'Read-only companies (unpaid)',
             past_due: 'Companies with a late payment',
             overdue_proformas: 'Overdue proformas',
@@ -61,7 +62,7 @@ const adminHome = {
         title: 'The set-up is not complete',
         ai_key: {
             title: 'The default AI key is missing',
-            hint: 'AI does not work for companies without their own key.',
+            hint: 'AI does not work for any company until the key is set.',
         },
         alert_recipients: {
             title: 'Nobody receives alerts',

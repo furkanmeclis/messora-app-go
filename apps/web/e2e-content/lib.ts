@@ -381,6 +381,30 @@ export function topPlan(tenant: string) {
     );
 }
 
+/** Installs the extensions the demo shows, through the panel's API. */
+export function installExtensions(s: Session, lang: Lang) {
+    for (const key of [
+        'mcp', // the assistant needs it
+        'ai-agents',
+        'ai-assistant',
+        'ai-knowledge',
+        'departments',
+        'public-api',
+        'webhooks',
+    ]) {
+        const { privacy } = bff<{ privacy: { version: number } }>(
+            s,
+            'GET',
+            `/extensions/${key}`,
+        );
+        tryBff(s, 'POST', `/extensions/${key}/installation`, {
+            accept_privacy: true,
+            privacy_version: privacy.version,
+            content_language: lang,
+        });
+    }
+}
+
 /**
  * Goes through the setup wizard from its first step: the sector (retail),
  * the language, and every other step with its default.
@@ -400,39 +424,23 @@ export async function runWizard(
             (await b.isEnabled().catch(() => false))
         );
     };
-    await button(msg(lang, 'wizard.start')).click();
-    let sectorDone = false;
-    let languageDone = false;
-    for (let i = 0; i < 40; i++) {
-        await page.waitForTimeout(500);
-        if (await ready(msg(lang, 'wizard.done.open'))) break;
-        const sector = page.getByTestId('sector-retail');
-        if (!sectorDone && (await sector.isVisible().catch(() => false))) {
-            sectorDone = true;
-            await sector.click();
+    // WhatsApp is connected later, on its own page.
+    await button(msg(lang, 'wizard.skip')).click();
+    const sector = page.getByTestId('sector-retail');
+    await sector.click();
+    if (pause) await page.waitForTimeout(pause);
+    await onSector?.();
+    const finish = msg(lang, 'wizard.finish');
+    for (let i = 0; i < 40 && !(await ready(finish)); i++) {
+        const next = msg(lang, 'common.continue');
+        if (await ready(next)) {
             if (pause) await page.waitForTimeout(pause);
-            await onSector?.();
+            await button(next).click();
         }
-        const language = page.getByRole('radio', {
-            name: lang === 'tr' ? /Türkçe/ : /English/,
-        });
-        if (!languageDone && (await language.isVisible().catch(() => false))) {
-            languageDone = true;
-            await language.click();
-        }
-        for (const name of [
-            msg(lang, 'common.continue'),
-            msg(lang, 'wizard.saveAndContinue'),
-        ]) {
-            if (await ready(name)) {
-                if (pause) await page.waitForTimeout(pause);
-                await button(name).click();
-                break;
-            }
-        }
+        await page.waitForTimeout(500);
     }
     if (pause) await page.waitForTimeout(pause);
-    await button(msg(lang, 'wizard.done.open')).click();
+    await button(finish).click();
     await page.waitForURL((u) => !u.pathname.startsWith('/welcome'));
 }
 
