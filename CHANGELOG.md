@@ -306,6 +306,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Large campaigns no longer run into database deadlocks** (docs/CAMPAIGN_ANALYTICS.md
+  "Recipient outcome and counters"): the dispatcher, the sends and Meta's status
+  webhooks waited for each other on the campaign's counters. Changes are now
+  appended (`campaign_counter_deltas`) and added up when read, so nobody waits and
+  the numbers stay exact. A message Meta accepted is also recorded when the
+  database has to try twice; it is still never sent twice.
 - **Setup**: the message with the addresses you invited stays on the home page instead of
   disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does

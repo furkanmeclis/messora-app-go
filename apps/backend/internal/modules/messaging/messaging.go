@@ -26,6 +26,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	goredis "github.com/redis/go-redis/v9"
 
@@ -824,7 +825,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		if res.Status != "" && res.Status != "accepted" {
 			_ = s.q.SetMessageMetaStatus(bg, db.SetMessageMetaStatusParams{ID: id, MetaStatus: &res.Status})
 		}
-		return s.settle(bg, id, func(q *db.Queries) error {
+		return s.settleAccepted(bg, id, func(q *db.Queries) error {
 			if countsTowardLimit {
 				if err := q.RecordPortfolioReach(bg, db.RecordPortfolioReachParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID}); err != nil {
 					return err
@@ -982,6 +983,29 @@ func (s *Service) settle(ctx context.Context, id uuid.UUID, mark func(q *db.Quer
 		}
 		return s.settled(ctx, tx, q, m)
 	})
+}
+
+// acceptTries bounds how often recording an acceptance is tried.
+const acceptTries = 5
+
+// settleAccepted is settle for a message Meta has accepted. Only the
+// database transaction is repeated when PostgreSQL ends it to resolve a
+// deadlock, never the request: left to the queue's retry, the message would
+// be found in "sending" and marked unknown, although its outcome is known.
+func (s *Service) settleAccepted(ctx context.Context, id uuid.UUID, mark func(q *db.Queries) error) error {
+	var err error
+	for try := range acceptTries {
+		if err = s.settle(ctx, id, mark); !isDeadlock(err) {
+			return err
+		}
+		s.log.WarnContext(ctx, "deadlock while recording an accepted message; trying again", "message_id", id, "try", try+1)
+	}
+	return err
+}
+
+func isDeadlock(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "40P01"
 }
 
 // settled tells everyone who follows m about the state it has now.

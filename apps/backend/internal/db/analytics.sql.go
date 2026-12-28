@@ -513,10 +513,19 @@ func (q *Queries) FinishCampaignExport(ctx context.Context, arg FinishCampaignEx
 	return err
 }
 
+const foldCampaignCounters = `-- name: FoldCampaignCounters :exec
+SELECT campaign_counters_fold($1::uuid)
+`
+
+func (q *Queries) FoldCampaignCounters(ctx context.Context, campaignID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, foldCampaignCounters, campaignID)
+	return err
+}
+
 const forecastHistory = `-- name: ForecastHistory :many
 SELECT c.id, c.finished_at, k.recipients, k.o_blocked, k.sent, k.delivered, k.read, k.replied, k.positive, k.negative, k.opted_out
 FROM campaigns c
-JOIN campaign_counters k ON k.campaign_id = c.id
+JOIN campaign_counter_totals k ON k.campaign_id = c.id
 JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.status = 'completed' AND upper(t.category) = upper($1::text)
@@ -584,7 +593,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = $1
+FROM campaign_counter_totals WHERE campaign_id = $1
 `
 
 type GetCampaignCountersRow struct {
@@ -850,7 +859,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = ANY($1::uuid[])
+FROM campaign_counter_totals WHERE campaign_id = ANY($1::uuid[])
 `
 
 type ListCampaignCountersRow struct {
@@ -1298,6 +1307,31 @@ func (q *Queries) StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unfoldedCampaigns = `-- name: UnfoldedCampaigns :many
+SELECT DISTINCT campaign_id FROM campaign_counter_deltas
+`
+
+// Campaigns whose counters have changes that are not in their row yet.
+func (q *Queries) UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unfoldedCampaigns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var campaign_id uuid.UUID
+		if err := rows.Scan(&campaign_id); err != nil {
+			return nil, err
+		}
+		items = append(items, campaign_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -1,6 +1,7 @@
 package messaging
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"time"
@@ -391,6 +393,7 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	var media []uuid.UUID
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		unmatched, unwanted, media = 0, 0, nil
+		news := campaignNews{}
 		for _, e := range n.Entry {
 			for _, c := range e.Changes {
 				if fromBusinessApp(c.Field) {
@@ -406,13 +409,16 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 					}
 					continue
 				}
-				u, m, err := s.applyChange(ctx, tx, q, e, c)
+				u, m, err := s.applyChange(ctx, tx, q, e, c, news)
 				if err != nil {
 					return fmt.Errorf("%s: %w", c.Field, err)
 				}
 				unmatched += u
 				media = append(media, m...)
 			}
+		}
+		if err := s.tellCampaigns(ctx, tx, q, news); err != nil {
+			return err
 		}
 		for _, m := range media {
 			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": m.String()}, 0); err != nil {
@@ -446,7 +452,7 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	return nil
 }
 
-func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e whatsapp.Entry, c whatsapp.Change) (unmatched int, media []uuid.UUID, err error) {
+func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e whatsapp.Entry, c whatsapp.Change, news campaignNews) (unmatched int, media []uuid.UUID, err error) {
 	switch c.Field {
 	case "messages":
 		var v whatsapp.MessagesValue
@@ -474,11 +480,14 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 				media = append(media, mid)
 			}
 		}
+		// Every webhook takes the messages in the same order, so two of them
+		// about the same messages do not wait for each other.
+		slices.SortStableFunc(v.Statuses, func(a, b whatsapp.Status) int { return cmp.Compare(a.ID, b.ID) })
 		for i := range v.Statuses {
 			// Also of messages to somebody who is in the trash by now.
 			var ok bool
 			err := contacts.ShowTrash(ctx, q, func() (err error) {
-				ok, err = s.status(ctx, tx, q, portfolio, &v.Statuses[i])
+				ok, err = s.status(ctx, tx, q, portfolio, &v.Statuses[i], news)
 				return err
 			})
 			if err != nil {
@@ -809,9 +818,37 @@ func messageFile(ctx context.Context, q *db.Queries, message uuid.UUID, fromHist
 	return q.InsertMediaFile(ctx, p)
 }
 
+// campaignNews collects, per campaign, what a webhook's statuses changed
+// and which of its messages failed with an error, for tellCampaigns.
+type campaignNews map[uuid.UUID][]db.Message
+
+// tellCampaigns passes a webhook's news on to the campaigns, last in its
+// transaction: the hooks lock the campaign's row, and a transaction that
+// holds it must not wait for a message another webhook has.
+func (s *Service) tellCampaigns(ctx context.Context, tx pgx.Tx, q *db.Queries, news campaignNews) error {
+	if len(news) == 0 {
+		return nil
+	}
+	return contacts.ShowTrash(ctx, q, func() error {
+		for _, id := range slices.SortedFunc(maps.Keys(news), func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) }) {
+			for _, m := range news[id] {
+				if err := s.hooks.MessageError(ctx, tx, q, m); err != nil {
+					return err
+				}
+			}
+			if s.campaignProgress != nil {
+				if err := s.campaignProgress(ctx, tx, q, id); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
 // status applies a delivery update and announces an actual change; false
-// means the message is unknown.
-func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfolio string, st *whatsapp.Status) (bool, error) {
+// means the message is unknown. What its campaign is told goes to news.
+func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfolio string, st *whatsapp.Status, news campaignNews) (bool, error) {
 	rank, ok := statusRank[st.Status]
 	if !ok {
 		return true, nil // unknown status kinds are ignored
@@ -914,15 +951,12 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 				return false, err
 			}
 		}
-		if m.CampaignID != nil && updated.ErrorCode != nil && updated.Status == "failed" && s.hooks.MessageError != nil {
-			if err := s.hooks.MessageError(ctx, tx, q, updated); err != nil {
-				return false, err
+		if m.CampaignID != nil {
+			failed := news[*m.CampaignID]
+			if updated.ErrorCode != nil && updated.Status == "failed" && s.hooks.MessageError != nil {
+				failed = append(failed, updated)
 			}
-		}
-		if m.CampaignID != nil && s.campaignProgress != nil {
-			if err := s.campaignProgress(ctx, tx, q, *m.CampaignID); err != nil {
-				return false, err
-			}
+			news[*m.CampaignID] = failed
 		}
 		// Statuses of messages an automation sent, and of notifications,
 		// never trigger automations.

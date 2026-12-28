@@ -486,6 +486,100 @@ type CampaignCounter struct {
 	TenantID     uuid.UUID
 }
 
+type CampaignCounterDelta struct {
+	TenantID   uuid.UUID
+	CampaignID uuid.UUID
+	ID         int64
+	CreatedAt  time.Time
+	Recipients *int64
+	RPending   *int64
+	RQueued    *int64
+	RSkipped   *int64
+	RCancelled *int64
+	RRetry     *int64
+	OPending   *int64
+	OSent      *int64
+	ODelivered *int64
+	ORead      *int64
+	OFailed    *int64
+	OUnknown   *int64
+	OBlocked   *int64
+	OCancelled *int64
+	Sent       *int64
+	Delivered  *int64
+	Read       *int64
+	Rejected   *int64
+	Replied    *int64
+	Positive   *int64
+	Negative   *int64
+	Neutral    *int64
+	OptedOut   *int64
+	MPending   *int64
+	MSending   *int64
+	MUnknown   *int64
+	MSent      *int64
+	MDelivered *int64
+	MRead      *int64
+	MFailed    *int64
+	MHeld      *int64
+	MCancelled *int64
+	MDeferred  *int64
+	MSkipped   *int64
+	Err131048  *int64
+	Err131049  *int64
+	Err131050  *int64
+	Priced     *int64
+	Unpriced   *int64
+	Cost       pgtype.Numeric
+}
+
+type CampaignCounterTotal struct {
+	TenantID     uuid.UUID
+	CampaignID   uuid.UUID
+	Recipients   int64
+	RPending     int64
+	RQueued      int64
+	RSkipped     int64
+	RCancelled   int64
+	RRetry       int64
+	OPending     int64
+	OSent        int64
+	ODelivered   int64
+	ORead        int64
+	OFailed      int64
+	OUnknown     int64
+	OBlocked     int64
+	OCancelled   int64
+	Sent         int64
+	Delivered    int64
+	Read         int64
+	Rejected     int64
+	Replied      int64
+	Positive     int64
+	Negative     int64
+	Neutral      int64
+	OptedOut     int64
+	MPending     int64
+	MSending     int64
+	MUnknown     int64
+	MSent        int64
+	MDelivered   int64
+	MRead        int64
+	MFailed      int64
+	MHeld        int64
+	MCancelled   int64
+	MDeferred    int64
+	MSkipped     int64
+	Err131048    int64
+	Err131049    int64
+	Err131050    int64
+	Priced       int64
+	Unpriced     int64
+	Cost         pgtype.Numeric
+	ReconciledAt *time.Time
+	UpdatedAt    time.Time
+}
+
 type CampaignEvent struct {
 	ID         uuid.UUID
 	CampaignID uuid.UUID

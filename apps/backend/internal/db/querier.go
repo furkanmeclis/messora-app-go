@@ -897,6 +897,7 @@ type Querier interface {
 	FinishStoreLookup(ctx context.Context, arg FinishStoreLookupParams) error
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
+	FoldCampaignCounters(ctx context.Context, campaignID uuid.UUID) error
 	// Two conversations of one person on the same number become keep: open if
 	// either is, the assignee, owner and pending handoff of the one active
 	// last, the later last message.
@@ -3268,6 +3269,8 @@ type Querier interface {
 	TrialUsed(ctx context.Context, extensionKey string) (bool, error)
 	// Those of ids that do not count towards the plan's contacts yet.
 	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
+	// Campaigns whose counters have changes that are not in their row yet.
+	UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UnverifyDomain(ctx context.Context, id uuid.UUID) error

@@ -1152,7 +1152,7 @@ func (s *Service) fail(ctx context.Context, id uuid.UUID, msg string) error {
 // Dispatch is one dispatcher tick: it tops up the in-flight window and
 // schedules the next tick, or finishes the campaign.
 func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
-	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		c, err := q.LockCampaign(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -1331,6 +1331,15 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeDispatch), dispatchPayload(c), next)
 		return err
 	})
+	if err != nil {
+		return err
+	}
+	// A large campaign's counters stay quick to read while it sends. The tick
+	// is done: a failure here must not repeat it, and the reaper folds too.
+	if err := s.q.FoldCampaignCounters(ctx, id); err != nil {
+		s.log.WarnContext(ctx, "fold campaign counters", "campaign_id", id, "error", err)
+	}
+	return nil
 }
 
 // noRoom reports whether the plan has no room for a new contact and the
@@ -1567,7 +1576,13 @@ func (s *Service) StartDue(ctx context.Context) (int, error) {
 //     send path claims each message once, so a duplicate task is harmless);
 //   - running campaigns whose dispatcher stalled get a new chain;
 //   - preparing campaigns whose materialisation stalled are resumed.
+//
+// It also folds the campaigns' counters (FoldCounters).
 func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID) error) (fixed int, err error) {
+	if err := s.FoldCounters(ctx); err != nil {
+		// They are exact unfolded too, only slower to read.
+		s.log.WarnContext(ctx, "fold campaign counters", "error", err)
+	}
 	stuck, err := s.q.StuckSendingMessages(ctx, 600)
 	if err != nil {
 		return 0, err

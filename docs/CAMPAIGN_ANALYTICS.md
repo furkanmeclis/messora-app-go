@@ -37,14 +37,27 @@ webhooks, send outcomes, pauses, cancels, resends). On top of that:
 - `opted_out_at`: the contact stopped marketing within the attribution
   window.
 
-`campaign_counters` holds one row per campaign, maintained by triggers on
-`campaign_recipients` and `messages` (the delta of each row change). Reading
-a campaign's numbers is one row; nothing is counted per webhook.
-`campaign_counters_recompute(campaign)` recomputes the row from the rows
-themselves (it locks the counters row first, so concurrent changes are
-either counted or applied afterwards); the job `campaign:analytics_reconcile`
-(every 5 minutes) runs it for active campaigns and campaigns finished within
-the attribution window + 1 day, and logs any drift it repairs.
+`campaign_counter_totals` holds a campaign's numbers; nothing is counted per
+webhook. It is the campaign's row in `campaign_counters` plus the changes in
+`campaign_counter_deltas` that are not in the row yet: the triggers on
+`campaign_recipients` and `messages` append the difference each row change
+makes and never touch the row, so the dispatcher, the sends and the status
+webhooks of a campaign do not wait for each other. The sum is exact at any
+moment. Read the view, never `campaign_counters` alone.
+
+- `campaign_counters_fold(campaign)` moves the changes into the row, only so
+  that the sum stays short: after every dispatcher tick, and every minute by
+  the campaign reaper.
+- `campaign_counters_recompute(campaign)` counts the recipients and messages
+  themselves and drops the changes in the same statement (what is committed
+  later stays and is added). The job `campaign:analytics_reconcile` (every 5
+  minutes) runs it for active campaigns and campaigns finished within the
+  attribution window + 1 day, and logs any drift it repairs.
+
+Lock order for whoever writes in these transactions: messages and recipients
+first (a webhook sorts its statuses by message id), the campaign's row last.
+`campaign_counter_deltas` has no foreign key to the campaign, since that would
+lock the campaign's row with every change.
 
 The API's `counts` keep their former keys (recipients by state, messages by
 status) and add the analytics counters (`a_*`), so the realtime events
