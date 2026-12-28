@@ -14,6 +14,7 @@ export const HELP_ARTICLES = [
     'connect-whatsapp',
     'phone-numbers-and-display-name',
     'team-inbox',
+    'automatic-replies',
     'contacts-and-import',
     'message-templates',
     'campaigns',

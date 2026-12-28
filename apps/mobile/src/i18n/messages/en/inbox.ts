@@ -490,5 +490,25 @@ const inbox = {
         call: 'Call',
         copyPhone: 'Copy the number',
     },
+    autoReply: {
+        label: 'Automatic reply',
+        guess: 'This is a guess and can be wrong.',
+        settings: 'Automatic reply settings',
+        markReal: 'Real message',
+        markAutomatic: 'Mark as automatic reply',
+        markedReal: 'Corrected to a real message',
+        markedAutomatic: 'Marked as an automatic reply',
+        reasons: {
+            timing: 'It came {count} s after your message was delivered',
+            timingPlain: 'It came right after your message was delivered',
+            phrase: 'It contains “{phrase}”',
+            phrasePlain: 'It contains a typical phrase',
+            repeated: 'This person sent the same text before',
+            not_read: 'Your message had not been read by then',
+            ai: 'The AI took it for automatic',
+            agent: 'A team member said it is automatic',
+            same_text: 'The team marked the same text of this person before',
+        },
+    },
 };
 export default inbox;

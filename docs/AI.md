@@ -703,6 +703,12 @@ below the confidence threshold or "unsure", `invalid`: an unknown code);
 Losing AI access after having it tells `ai.manage` once a day
 (`ai.access_lost`).
 
+### Automatic replies
+
+With the setting on, the AI is asked whether a customer's message is an
+automatic one when the signals are unsure: purpose `auto_reply`, with a monthly
+limit of its own (docs/AUTO_REPLIES.md).
+
 ### Campaign reply classification
 
 With **Kampanya cevaplarını sınıflandır** (`classify_campaign_replies`,

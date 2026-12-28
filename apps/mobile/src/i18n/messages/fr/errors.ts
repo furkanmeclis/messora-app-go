@@ -45,6 +45,10 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Un contact avec ce numéro de téléphone existe déjà.',
     CONTACT_IN_TRASH:
         'Ce numéro appartient à un contact supprimé. Restaurez-le d’abord depuis la corbeille ou effacez-le définitivement.',
+    AUTO_REPLIES_OFF:
+        'La détection des réponses automatiques est désactivée pour ce numéro.',
+    NOT_AN_AUTO_REPLY:
+        'Ce message ne peut pas être une réponse automatique : les réponses aux boutons et aux listes, les réactions, les médias, les citations et les désinscriptions ne le sont jamais.',
     NOT_WAITING: 'Personne n’attend de réponse dans cette conversation.',
     channel_disconnected:
         'Le compte WhatsApp est déconnecté. Reconnectez-le d’abord.',

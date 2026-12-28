@@ -24,6 +24,7 @@ const settingsNav = {
         consent: 'Consent and opt-out',
         'campaign-protection': 'Campaign protection',
         'quiet-hours': 'Quiet hours',
+        'auto-replies': 'Automatic replies',
         'template-defaults': 'Template defaults',
         'quick-replies': 'Quick replies',
         'ai-settings': 'AI settings',
@@ -89,6 +90,11 @@ const settingsNav = {
             title: 'Quiet hours',
             description:
                 'Hours when campaigns and automations hold their messages until morning.',
+        },
+        'auto-replies': {
+            title: 'Automatic replies',
+            description:
+                'How customers’ automatic greeting and away messages are recognised and what happens with them.',
         },
         'template-defaults': {
             title: 'Template defaults',

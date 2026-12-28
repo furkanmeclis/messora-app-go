@@ -55,6 +55,17 @@
     }
   },
   {
+    "slug": "automatic-replies",
+    "tr": {
+      "title": "Otomatik yanıtlar: karşılama ve uzakta mesajlarını tanıma",
+      "description": "Müşterilerin otomatik karşılama ve uzakta mesajlarını işaretleyin, okunmamış ve kampanya cevabı saymayın, yanlışları tek tıkla düzeltin."
+    },
+    "en": {
+      "title": "Automatic replies: recognise customers' greeting and away messages",
+      "description": "Label customers' automatic WhatsApp greeting and away messages, keep them out of unread and campaign replies, and correct mistakes with one click."
+    }
+  },
+  {
     "slug": "automations",
     "tr": {
       "title": "Otomasyonlar: akış tuvaliyle otomatik yanıt ve takip",

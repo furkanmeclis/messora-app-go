@@ -174,6 +174,30 @@ export async function noReplyAction(
     return res;
 }
 
+/** Whether a customer message is an automatic greeting or away message. */
+export async function setAutoReplyAction(
+    conversationId: string,
+    messageId: string,
+    automatic: boolean,
+): Promise<ActionResult> {
+    check(conversationId);
+    check(messageId);
+    const res = await runAction(
+        () =>
+            api(
+                `/conversations/${conversationId}/messages/${messageId}/auto-reply`,
+                { method: 'PUT', body: { automatic } },
+            ).then(() => undefined),
+        (await getT())(
+            automatic
+                ? 'autoReplies.chat.markedAutomatic'
+                : 'autoReplies.chat.markedReal',
+        ),
+    );
+    revalidatePath('/inbox');
+    return res;
+}
+
 /** Who has how much open; also former members who still have something. */
 export async function teamWorkloadAction(): Promise<
     ActionResult<Schemas['ConversationAssignee'][]>

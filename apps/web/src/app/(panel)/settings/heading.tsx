@@ -13,6 +13,7 @@ export type SettingsPageKey =
     | 'iys'
     | 'campaign-protection'
     | 'quiet-hours'
+    | 'auto-replies'
     | 'template-defaults'
     | 'quick-replies'
     | 'mcp'

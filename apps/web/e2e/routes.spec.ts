@@ -190,6 +190,7 @@ const routes: [string, () => string][] = [
     ['/settings/notifications', () => '/settings/notifications'],
     ['/settings/meta', () => '/settings/meta'],
     ['/settings/meta-rates', () => '/settings/meta-rates'],
+    ['/settings/auto-replies', () => '/settings/auto-replies'],
     ['/settings/campaign-protection', () => '/settings/campaign-protection'],
     ['/settings/template-defaults', () => '/settings/template-defaults'],
     ['/settings/ai/usage', () => '/settings/ai/usage'],

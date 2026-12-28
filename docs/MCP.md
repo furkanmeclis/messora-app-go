@@ -171,14 +171,14 @@ read at every request, so a change applies immediately.
 | Pack (scope) | Feature | Tools |
 |---|---|---|
 | `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, create_group, update_group, list_segments, get_segment, preview_segment, create_segment, list_contact_identity_conflicts, list_contact_notes, add_contact_note |
-| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply |
+| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, set_message_auto_reply, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply |
 | `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
 | `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_approval_requests, get_approval_request, list_offers, get_offer, create_offer, update_offer |
 | `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats |
 | `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
-| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
+| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, get_auto_reply_settings, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
 | `market` | `mcp_market` (comes with `mcp`) | list_extensions, get_extension, list_installed_extensions, list_extension_connections, list_extension_states, suggest_extension, get_extension_settings, update_extension_settings; install_extension (ready free content packs only) in the in-panel assistant alone |
 | `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
@@ -379,7 +379,7 @@ a place in `categoryPack` (`internal/modules/notify/api.go`,
 anything (the workspace, contacts, campaigns …), ownership, members, roles
 and invitations, API keys and sessions, billing, payments and the plan,
 security and two-factor settings, workspace settings (except reading the quiet
-hours and Meta's prices, two exact paths), data exports and imports, rotating
+hours, Meta's prices and the automatic-reply settings, three exact paths), data exports and imports, rotating
 secrets, buying, granting or adjusting credits (partners', the platform's),
 installing a paid extension. `TestCatalogueExcludesCriticalOperations` keeps
 the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.

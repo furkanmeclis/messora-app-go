@@ -51,6 +51,10 @@ status) and add the analytics counters (`a_*`), so the realtime events
 `campaign.progress`/`campaign.updated` carry them: the detail page updates
 without polling.
 
+`a_auto_replied` is the number of recipients whose automatic greeting or away
+message was not counted as a reply (docs/AUTO_REPLIES.md). It is read from the
+decisions, not kept in `campaign_counters`.
+
 ### Definitions
 
 | Metric | Definition |

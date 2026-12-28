@@ -102,7 +102,11 @@ func (s *Service) Analysis(ctx context.Context, id uuid.UUID) (Analysis, error) 
 	if err != nil {
 		return Analysis{}, err
 	}
-	out := Analysis{Counts: countsOf(k), Rates: RatesOf(k), CostEstimate: k.Cost, Priced: k.Priced, Unpriced: k.Unpriced}
+	counts := countsOf(k)
+	if err := autoRepliedCounts(ctx, s.q, map[uuid.UUID]map[string]int64{id: counts}); err != nil {
+		return Analysis{}, err
+	}
+	out := Analysis{Counts: counts, Rates: RatesOf(k), CostEstimate: k.Cost, Priced: k.Priced, Unpriced: k.Unpriced}
 	out.Metrics = []Metric{
 		{"audience", k.Recipients, SourceSystem},
 		{"eligible", k.Recipients - k.OBlocked, SourceSystem},

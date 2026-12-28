@@ -2135,7 +2135,7 @@ func (q *Queries) ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTempl
 
 const touchConversation = `-- name: TouchConversation :one
 WITH c AS (
-    UPDATE contacts SET counted = true WHERE id = $1 AND NOT counted AND NOT $8::bool
+    UPDATE contacts SET counted = true WHERE id = $1 AND NOT counted AND NOT $9::bool
 )
 INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count, waiting_since)
 VALUES ($1, $2, $3, $4,
@@ -2152,17 +2152,17 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     -- The first unanswered customer message starts the wait, ours ends it.
     waiting_since   = CASE WHEN excluded.waiting_since IS NOT NULL
                                 THEN coalesce(conversations.waiting_since, excluded.waiting_since)
-                           WHEN NOT $6::bool AND excluded.last_message_at >= conversations.last_message_at THEN NULL
+                           WHEN NOT $8::bool AND excluded.last_message_at >= conversations.last_message_at THEN NULL
                            ELSE conversations.waiting_since END,
     -- "No reply needed" was about what they had written until then.
     no_reply_at     = CASE WHEN excluded.waiting_since IS NOT NULL
-                                OR (NOT $6::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
+                                OR (NOT $8::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
                            ELSE conversations.no_reply_at END,
     no_reply_from   = CASE WHEN excluded.waiting_since IS NOT NULL
-                                OR (NOT $6::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
+                                OR (NOT $8::bool AND excluded.last_message_at >= conversations.last_message_at) THEN NULL
                            ELSE conversations.no_reply_from END,
-    status          = CASE WHEN $6::bool THEN 'open' ELSE conversations.status END,
-    closed_at       = CASE WHEN $6::bool THEN NULL ELSE conversations.closed_at END,
+    status          = CASE WHEN $8::bool THEN 'open' ELSE conversations.status END,
+    closed_at       = CASE WHEN $8::bool THEN NULL ELSE conversations.closed_at END,
     updated_at      = now()
 RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
@@ -2173,13 +2173,14 @@ type TouchConversationParams struct {
 	MessageID     *uuid.UUID
 	At            time.Time
 	OpensWindow   bool
-	Inbound       bool
+	Unread        bool
 	Awaits        bool
+	Inbound       bool
 	Uncounted     bool
 }
 
 // Records a new message in its thread. A customer message (inbound) counts
-// as unread and reopens a closed conversation; opens_window extends the
+// as unread (unread) and reopens a closed conversation; opens_window extends the
 // 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 // the recency backwards. The contact counts towards the plan's contacts from
 // now on, unless uncounted (a message that did not go through Messora).
@@ -2190,8 +2191,9 @@ func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationPa
 		arg.MessageID,
 		arg.At,
 		arg.OpensWindow,
-		arg.Inbound,
+		arg.Unread,
 		arg.Awaits,
+		arg.Inbound,
 		arg.Uncounted,
 	)
 	var i Conversation

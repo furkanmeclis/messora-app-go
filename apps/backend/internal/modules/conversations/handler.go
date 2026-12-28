@@ -295,7 +295,16 @@ func (h *Handler) writeConversation(w http.ResponseWriter, r *http.Request, id u
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, a))
+	out := conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, a)
+	if h.svc.autoReplies != nil {
+		on, err := h.svc.autoReplies(ctx, c.PhoneNumberID)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		out.AutoReplyRecognition = &on
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // writeAssigned answers an assignment: who hands a conversation over may
@@ -363,6 +372,7 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 			test := true
 			out[i].CampaignTest = &test
 		}
+		out[i].AutoReply = extras.AutoReplies[m.ID]
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }

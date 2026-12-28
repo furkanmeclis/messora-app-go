@@ -1056,6 +1056,21 @@ const ACTIONS: [string, string, string][] = [
         'Web bildirimi ayarları değiştirildi',
     ],
     [
+        'message.auto_reply_correct',
+        'Automatic reply label corrected',
+        'Otomatik yanıt etiketi düzeltildi',
+    ],
+    [
+        'settings.auto_replies_update',
+        'Automatic reply settings changed',
+        'Otomatik yanıt ayarları değiştirildi',
+    ],
+    [
+        'settings.auto_replies_recount',
+        'Automatic replies in past campaigns recounted',
+        'Geçmiş kampanyalardaki otomatik yanıtlar yeniden sayıldı',
+    ],
+    [
         'settings.campaign_protection_update',
         'Campaign protection changed',
         'Kampanya koruması değiştirildi',

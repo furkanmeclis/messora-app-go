@@ -100,6 +100,7 @@ const ai = {
             test: 'Test',
             assistant: 'AI assistant',
             route: 'Routing',
+            auto_reply: 'Automatic reply check',
         },
         empty: 'No AI requests in this period.',
         perReply: 'Spent in this period, about {credits} per reply',

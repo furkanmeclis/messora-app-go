@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-157 operations.
+158 operations.
 
 ## Messaging
 
@@ -66,6 +66,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/conversations/{conversationId}/media/{mediaId}` | Download a stored media file of a message in the conversation | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/{conversationId}/messages` | Message history, newest first | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/messages` | Send a message in the conversation | `conversations.reply` | 300/min per key |
+| PUT | `/conversations/{conversationId}/messages/{messageId}/auto-reply` | Say whether a customer message is an automatic reply | `conversations.reply` | 300/min per key |
 | PUT | `/conversations/{conversationId}/no-reply-needed` | Mark that the customer needs no answer, or take it back | `conversations.reply` | 300/min per key |
 | GET | `/conversations/{conversationId}/notes` | Internal notes, newest first (last 100) | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/notes` | Add an internal note | `conversations.reply` | 300/min per key |

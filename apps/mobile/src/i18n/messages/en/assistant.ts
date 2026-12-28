@@ -164,6 +164,8 @@ const assistant = {
         assign_conversation: 'Assign a conversation',
         close_conversation: 'Close a conversation',
         reopen_conversation: 'Reopen a conversation',
+        set_message_auto_reply: 'Correct an automatic reply label',
+        get_auto_reply_settings: 'Automatic reply settings',
         list_conversation_notes: 'Read internal notes',
         add_conversation_note: 'Add an internal note',
         list_quick_replies: 'Look at the quick replies',

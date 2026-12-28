@@ -328,25 +328,31 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 		for _, t := range before {
 			had[t.ID] = true
 		}
-		if err := q.ClearContactTags(ctx, id); err != nil {
-			return err
-		}
+		tags := make([]db.Tag, 0, len(*f.Tags))
+		keep := make([]uuid.UUID, 0, len(*f.Tags))
 		for _, name := range *f.Tags {
 			t, err := namedTag(ctx, q, strings.TrimSpace(name))
 			if err != nil {
 				return err
 			}
+			tags, keep = append(tags, t), append(keep, t.ID)
+		}
+		if err := q.KeepContactTags(ctx, db.KeepContactTagsParams{ContactID: id, TagIds: keep}); err != nil {
+			return err
+		}
+		for _, t := range tags {
+			if had[t.ID] {
+				continue // it stays as it was given
+			}
 			if err := q.AddContactTag(ctx, db.AddContactTagParams{ContactID: id, TagID: t.ID}); err != nil {
 				return err
 			}
-			if !had[t.ID] {
-				had[t.ID] = true
-				// The key includes the time: removing and adding a tag again
-				// is a new event.
-				if err := trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.TagAdded, Key: fmt.Sprintf("tag:%s:%s:%d", id, t.ID, time.Now().UnixNano()),
-					ContactID: id, Tag: t.Name}); err != nil {
-					return err
-				}
+			had[t.ID] = true
+			// The key includes the time: removing and adding a tag again
+			// is a new event.
+			if err := trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.TagAdded, Key: fmt.Sprintf("tag:%s:%s:%d", id, t.ID, time.Now().UnixNano()),
+				ContactID: id, Tag: t.Name}); err != nil {
+				return err
 			}
 		}
 	}

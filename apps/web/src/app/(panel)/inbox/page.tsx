@@ -92,6 +92,8 @@ export type ThreadData = {
     /** What the AI's answers and drafts rest on (the knowledge base). */
     aiSources: Schemas['AIAnswerSource'][];
     canOpenSources: boolean;
+    /** Set for members who may open the settings of automatic replies. */
+    autoReplySettings?: string;
     activity: ConversationActivity[];
     activityCursor?: string;
     runs: ConversationAutomationRun[];
@@ -204,6 +206,9 @@ async function loadThread(
             drafts,
             aiSources,
             canOpenSources: perms.includes('knowledge.read'),
+            autoReplySettings: perms.includes('settings.read')
+                ? '/settings/auto-replies'
+                : undefined,
             activity: activity.data,
             activityCursor:
                 'nextCursor' in activity ? activity.nextCursor : undefined,

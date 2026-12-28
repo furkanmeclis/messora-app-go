@@ -61,6 +61,7 @@ import {
     useMessages,
     useNotes,
     useSendReaction,
+    useSetAutoReply,
 } from './api';
 import {
     DayPill,
@@ -181,6 +182,7 @@ export function ConversationView({
     const headers = useAuthHeaders(ws);
     const action = useConversationAction(id);
     const react = useSendReaction(id);
+    const { mutate: setAutoReply } = useSetAutoReply(id);
     const palette = useMemo(
         () => chatPalette(scheme, colors),
         [scheme, colors],
@@ -367,6 +369,28 @@ export function ConversationView({
         [ws, headers, t, toast],
     );
     // Stable while nothing it depends on changes: bubbles are memoised.
+    // Only while the recognition is on (older servers do not say).
+    const canAutoReply =
+        Boolean(c?.auto_reply_recognition) && can('conversations.reply');
+    const markAutoReply = useCallback(
+        (m: InboxMessage, automatic: boolean) =>
+            setAutoReply(
+                { messageId: m.id, automatic },
+                {
+                    onSuccess: () =>
+                        toast.show(
+                            t(
+                                automatic
+                                    ? 'inbox.autoReply.markedAutomatic'
+                                    : 'inbox.autoReply.markedReal',
+                            ),
+                            'success',
+                        ),
+                    onError: (err) => toast.show(errorMessage(t, err), 'error'),
+                },
+            ),
+        [setAutoReply, toast, t],
+    );
     const ctx = useMemo<BubbleContext | null>(
         () =>
             c
@@ -409,6 +433,7 @@ export function ConversationView({
                       onMoreReactions: setEmojiFor,
                       onReactions: setReactionsOf,
                       onInfo: setInfo,
+                      onAutoReply: canAutoReply ? markAutoReply : undefined,
                       onCopy: (text) =>
                           void Clipboard.setStringAsync(text).then(() =>
                               toast.show(t('common.copied'), 'success'),
@@ -444,6 +469,8 @@ export function ConversationView({
             meId,
             replyOpen,
             canReact,
+            canAutoReply,
+            markAutoReply,
             t,
             hold,
             sendReaction,
@@ -1011,6 +1038,17 @@ export function ConversationView({
                 message={info}
                 onClose={() => setInfo(null)}
                 palette={palette}
+                onReal={
+                    canAutoReply ? (m) => markAutoReply(m, false) : undefined
+                }
+                onSettings={
+                    can('settings.read')
+                        ? () => {
+                              setInfo(null);
+                              router.push('/settings/workspace' as never);
+                          }
+                        : undefined
+                }
             />
             <ReactionsSheet
                 // The loaded copy: realtime updates show while it is open.

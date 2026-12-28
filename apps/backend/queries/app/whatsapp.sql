@@ -443,6 +443,8 @@ WHERE id = @id AND status IN ('pending', 'sending', 'unknown');
 
 -- name: ApplyMessageStatus :one
 -- Monotonic status transition from a webhook; see the messages table comment.
+-- "read" implies a delivery; when the delivery's own report comes after it,
+-- its earlier time is the delivery's.
 UPDATE messages SET
     wamid        = coalesce(wamid, @wamid),
     status       = CASE WHEN @rank::smallint > status_rank AND NOT (@status::text = 'failed' AND status_rank >= 4)
@@ -450,7 +452,7 @@ UPDATE messages SET
     status_rank  = CASE WHEN @rank::smallint > status_rank AND NOT (@status::text = 'failed' AND status_rank >= 4)
                         THEN @rank::smallint ELSE status_rank END,
     sent_at      = CASE WHEN @status::text IN ('sent', 'delivered', 'read') THEN coalesce(sent_at, @at) ELSE sent_at END,
-    delivered_at = CASE WHEN @status::text IN ('delivered', 'read') THEN coalesce(delivered_at, @at) ELSE delivered_at END,
+    delivered_at = CASE @status::text WHEN 'delivered' THEN least(delivered_at, @at) WHEN 'read' THEN coalesce(delivered_at, @at) ELSE delivered_at END,
     read_at      = CASE WHEN @status::text = 'read' THEN coalesce(read_at, @at) ELSE read_at END,
     failed_at    = CASE WHEN @status::text = 'failed' AND status_rank < 4 THEN coalesce(failed_at, @at) ELSE failed_at END,
     error_code   = CASE WHEN @status::text = 'failed' AND status_rank < 4 THEN sqlc.narg(error_code) ELSE error_code END,
@@ -610,8 +612,11 @@ DELETE FROM message_templates WHERE id = @id;
 UPDATE messages SET meta_status = @meta_status, updated_at = now() WHERE id = @id;
 
 -- name: ContactHasMessages :one
--- Whether there are messages with the contact besides @wamid.
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND wamid IS DISTINCT FROM @wamid::text);
+-- Whether there are messages with the contact besides @wamid. A first
+-- message that was an automatic reply and started nothing does not count:
+-- the first real one is the new contact's.
+SELECT EXISTS (SELECT 1 FROM messages m WHERE m.contact_id = @contact_id AND m.wamid IS DISTINCT FROM @wamid::text
+  AND NOT EXISTS (SELECT 1 FROM auto_reply_checks k WHERE k.message_id = m.id AND k.new_contact AND 'automation' = ANY (k.skipped)));
 
 -- name: CountCampaignsForAccount :one
 SELECT count(*) FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id WHERE p.account_id = @account_id;

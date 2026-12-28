@@ -325,6 +325,9 @@ worker webhook:process (idempotent):
 | `contacts:import_retention` (eski içe aktarmaların dosyaları ve satırları, 30 gün) | `bulk` | 2 | Bir sonraki çalışmada kalanlara devam eder. |
 | `platform:tenant_fanout` (zamanlanmış işin bir dilimini aktif her kiracı için kuyruğa alır, §11) | `critical` | 5 | Kaybolursa bütün kiracılar o dilimi kaçırır; kiracı başına task ID'si tekrarda kimseyi iki kez kuyruğa almaz. |
 | `ai:reply` (sohbette bir AI turu, bkz. docs/AI.md "Sohbet devri") | `ai` | 3 | Gelen mesaj başına en fazla bir kez gönderir veya devreder (`ai_handled_message_id`); tekrar güvenlidir. |
+| `autoreply:recheck` (otomatik yanıt olabilecek müşteri mesajına yeniden bakış, bkz. docs/AUTO_REPLIES.md) | `critical` | 10 | İletildi bilgisi gelince ya da bekleme süresi dolunca; karar değişmediyse hiçbir şey yapmaz. |
+| `autoreply:ai` (kararsız mesaj için AI görüşü) | `ai` | 3 | Mesaj başına AI'a en fazla bir kez sorar (`ai_state`); hata gerçek mesaj sayılır. |
+| `autoreply:sweep` (dakikada bir, çalışma alanı başına) | `default` | 2 | Görevi kaybolan bekleyen mesajları serbest bırakır. |
 | `ai:classify` (kampanya cevabının AI sınıflandırması, bkz. docs/AI.md "Maliyet ve kullanım") | `ai` | 5 | Kampanya ve kişi başına bir kayıt (`campaign_reply_classifications`, `pending` iken çalışır); sağlayıcı 429'u `Retry-After` ile tekrar denenir, diğer hatalar `failed` olarak saklanır. |
 | `ai:attribution_reconcile` (AI kullanımının kampanyaya atanması, saatlik) | `ai` | 2 | Yalnızca kampanyası boş satırları doldurur; bir sonraki saatte tekrar çalışır. |
 | `knowledge:read` (AI bilgi bankasının bir kaynağını okuma, docs/KNOWLEDGE.md) | `bulk` | 3 | Üç dakikalık parçalarla ilerler, okunmamış sayfalardan devam eder; okunamayan sayfa hata sayılmaz, kaynağa yazılır. |

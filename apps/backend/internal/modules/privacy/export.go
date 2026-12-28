@@ -128,6 +128,8 @@ var entities = []entity{
 	childEntity("conversation_events", "conversation_id", "conversations"),
 	childEntity("conversation_handoffs", "conversation_id", "conversations"),
 	contactEntity("messages", "messages"),
+	contactEntity("auto_reply_checks", "auto_reply_checks"),
+	contactEntity("auto_reply_corrections", "auto_reply_corrections"),
 	{name: "media_files", query: "SELECT to_jsonb(t) FROM media_files t WHERE " + liveMedia + " ORDER BY 1"},
 	tableEntity("library_assets", "media_assets"),
 	tableEntity("campaigns", "campaigns"),

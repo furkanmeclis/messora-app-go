@@ -221,6 +221,8 @@ const (
 	ChangedMedia       = "media"
 	ChangedLinkPreview = "link_preview"
 	ChangedContent     = "content"
+	// ChangedAutoReply: marked as an automatic reply, or no longer.
+	ChangedAutoReply = "auto_reply"
 )
 
 // NewMessageEvent describes m for an event of type typ.

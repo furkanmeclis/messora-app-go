@@ -132,6 +132,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'settings.read',
     },
     {
+        id: 'auto-replies',
+        group: 'messaging',
+        href: '/settings/auto-replies',
+        permission: 'settings.read',
+    },
+    {
         id: 'campaign-protection',
         group: 'messaging',
         href: '/settings/campaign-protection',

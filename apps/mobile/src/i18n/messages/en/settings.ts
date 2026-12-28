@@ -223,5 +223,16 @@ const settings = {
         usePassword: 'Use the password instead',
         submit: 'Continue',
     },
+    autoReplies: 'Automatic replies',
+    autoRepliesFooter:
+        'Automatic messages from customers’ WhatsApp Business app. Recognition can be wrong; you can correct it in the chat.',
+    autoRepliesOff: 'Off',
+    autoRepliesLabel: 'Only label',
+    autoRepliesApply: 'Label and apply effects',
+    autoRepliesApplyHint: 'The effects are chosen in the web panel.',
+    autoRepliesNoEffects: 'Choose at least one effect in the web panel first.',
+    autoRepliesNumbers:
+        '{count} number has its own settings; this choice does not change it.|{count} numbers have their own settings; this choice does not change them.',
+    autoRepliesDetails: 'Detailed settings in the web panel',
 };
 export default settings;

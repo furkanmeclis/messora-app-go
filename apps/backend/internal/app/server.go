@@ -26,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
@@ -116,6 +117,7 @@ type (
 	mcpHandler          = mcp.Handler
 	assistantHandler    = assistant.Handler
 	quietHandler        = quiethours.Handler
+	autoReplyHandler    = autoreply.Handler
 	privacyHandler      = privacy.Handler
 	referralsHandler    = referrals.Handler
 	partnersHandler     = partners.Handler
@@ -165,6 +167,7 @@ type apiServer struct {
 	*mcpHandler
 	*assistantHandler
 	*quietHandler
+	*autoReplyHandler
 	*privacyHandler
 	*referralsHandler
 	*partnersHandler
@@ -189,24 +192,27 @@ var mfaEnrolmentOps = []string{"getMe", "logout", "reauthenticate", "startTotpSe
 
 // services holds what the API and CLI commands need.
 type services struct {
-	cfg        *config.Config
-	throttle   *messaging.Throttle
-	limits     *notify.Limits
-	quiet      *quiethours.Service
-	identity   *identity.Service
-	settings   *settings.Store
-	mail       *settings.Mail // nil when a test injects its own mailer
-	queries    *db.Queries
-	channels   *channels.Service
-	messaging  *messaging.Service
-	contacts   *contacts.Service
-	campaigns  *campaigns.Service
-	offers     *offers.Service
-	inbox      *conversations.Service
-	webhooks   *webhooks.Service
-	automation *automation.Service
-	ai         *ai.Service
-	stores     *storage.Stores
+	cfg      *config.Config
+	throttle *messaging.Throttle
+	limits   *notify.Limits
+	quiet    *quiethours.Service
+	// autoReplies recognises automatic greeting and away messages
+	// (docs/AUTO_REPLIES.md).
+	autoReplies *autoreply.Service
+	identity    *identity.Service
+	settings    *settings.Store
+	mail        *settings.Mail // nil when a test injects its own mailer
+	queries     *db.Queries
+	channels    *channels.Service
+	messaging   *messaging.Service
+	contacts    *contacts.Service
+	campaigns   *campaigns.Service
+	offers      *offers.Service
+	inbox       *conversations.Service
+	webhooks    *webhooks.Service
+	automation  *automation.Service
+	ai          *ai.Service
+	stores      *storage.Stores
 	// tenants maps request hosts to tenants (tenant_domains).
 	tenants *tenant.Resolver
 	// hosts are the platform's own addresses (base domain, admin host).
@@ -473,7 +479,6 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
 	storeModel := commerce.New(pool, log)
-	msg.SetInboundHook(inbox.OnInbound)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)
 	// Automations: AI steps use the AI module, handoff and note steps the
@@ -624,12 +629,19 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.departments.OnTransfer(out.sla.OnTransfer)
 	msg.SetOutboundHook(out.sla.OnOutbound)
 	msg.SetReopenHook(out.sla.OnReopened)
-	msg.SetInboundHook(func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message) error {
-		if err := inbox.OnInbound(ctx, tx, q, c, m); err != nil {
-			return err
+	msg.SetInboundHook(func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message, p messaging.InboundParts) error {
+		if p.AI {
+			if err := inbox.OnInbound(ctx, tx, q, c, m); err != nil {
+				return err
+			}
 		}
-		if err := out.tickets.OnInbound(ctx, tx, q, c, m); err != nil {
-			return err
+		if p.Notify {
+			if err := out.tickets.OnInbound(ctx, tx, q, c, m); err != nil {
+				return err
+			}
+		}
+		if !p.Clocks {
+			return nil
 		}
 		return out.sla.OnInbound(ctx, tx, q, c, m)
 	})
@@ -638,6 +650,15 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return v.WaitingAlerts, err
 	}, out.sla.Active)
 	inbox.SetNoReplyHook(out.sla.OnNoReply)
+	// Automatic greeting and away messages: decided before a customer
+	// message changes its conversation.
+	out.autoReplies = autoreply.New(pool, msg, camp, autoreply.Options{AI: aiSvc, Waiting: out.sla.OnNoReply,
+		CanAnswer: func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (bool, error) {
+			a, err := inbox.AccessOf(ctx, q, p, c)
+			return a == conversations.AccessFull, err
+		}}, log)
+	msg.SetAutoReplies(out.autoReplies.OnInbound, out.autoReplies.OnDelivery)
+	inbox.SetAutoReplies(out.autoReplies.On)
 	inbox.SetHandOver(out.departments.HandOver)
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
@@ -889,6 +910,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		errorsHandler:      errtrack.NewHandler(svc.errors, log),
 		searchHandler:      search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
 		quietHandler:       quiethours.NewHandler(svc.quiet, log),
+		autoReplyHandler:   autoreply.NewHandler(svc.autoReplies, log),
 		privacyHandler:     privacy.NewHandler(svc.privacy, log),
 		referralsHandler:   referrals.NewHandler(svc.referrals, log),
 		partnersHandler:    partners.NewHandler(svc.partners, log),

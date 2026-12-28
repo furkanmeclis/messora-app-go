@@ -100,6 +100,7 @@ const ai: Messages['ai'] = {
             test: 'Test',
             assistant: 'AI asistanı',
             route: 'Yönlendirme',
+            auto_reply: 'Otomatik yanıt tanıma',
         },
         empty: 'Bu dönemde AI isteği yok.',
         perReply: 'Bu dönemde harcanan, yanıt başına yaklaşık {credits}',

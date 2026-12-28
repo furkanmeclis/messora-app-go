@@ -226,5 +226,16 @@ const settings: Messages['settings'] = {
         usePassword: 'Kod yerine şifre kullan',
         submit: 'Devam et',
     },
+    autoReplies: 'Otomatik yanıtlar',
+    autoRepliesFooter:
+        'Müşterilerin WhatsApp Business uygulamasından gelen otomatik mesajlar. Tanıma yanılabilir; sohbette düzeltebilirsiniz.',
+    autoRepliesOff: 'Kapalı',
+    autoRepliesLabel: 'Yalnız işaretle',
+    autoRepliesApply: 'İşaretle ve etkileri uygula',
+    autoRepliesApplyHint: 'Etkiler web panelinde seçilir.',
+    autoRepliesNoEffects: 'Önce web panelinde en az bir etki seçin.',
+    autoRepliesNumbers:
+        '{count} numaranın kendi ayarı var; bu seçim onu değiştirmez.',
+    autoRepliesDetails: 'Ayrıntılı ayarlar web panelinde',
 };
 export default settings;

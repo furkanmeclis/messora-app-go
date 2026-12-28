@@ -493,5 +493,25 @@ const inbox: Messages['inbox'] = {
         call: 'Ara',
         copyPhone: 'Numarayı kopyala',
     },
+    autoReply: {
+        label: 'Otomatik yanıt',
+        guess: 'Bu bir tahmindir ve yanlış olabilir.',
+        settings: 'Otomatik yanıt ayarları',
+        markReal: 'Gerçek mesaj',
+        markAutomatic: 'Otomatik yanıt olarak işaretle',
+        markedReal: 'Gerçek mesaj olarak düzeltildi',
+        markedAutomatic: 'Otomatik yanıt olarak işaretlendi',
+        reasons: {
+            timing: 'Mesajınız iletildikten {count} sn sonra geldi',
+            timingPlain: 'Mesajınız iletilir iletilmez geldi',
+            phrase: '“{phrase}” ifadesi geçiyor',
+            phrasePlain: 'Tipik bir otomatik mesaj ifadesi geçiyor',
+            repeated: 'Bu kişi aynı metni daha önce de gönderdi',
+            not_read: 'Mesajınız o sırada okunmamıştı',
+            ai: 'Yapay zekâ otomatik olduğunu düşündü',
+            agent: 'Ekipten biri otomatik olduğunu söyledi',
+            same_text: 'Ekip, bu kişinin aynı metnini daha önce otomatik saydı',
+        },
+    },
 };
 export default inbox;

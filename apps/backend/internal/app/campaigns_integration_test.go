@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
@@ -92,6 +93,10 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.automation.Run(ctx, id("run_id"))
 		case "task:" + conversations.TypeAIReply:
 			err = h.svc.inbox.HandleAIReply(ctx, id("conversation_id"), id("message_id"))
+		case "task:" + autoreply.TypeRecheck:
+			err = h.svc.autoReplies.Recheck(ctx, id("message_id"))
+		case "task:" + autoreply.TypeAI:
+			err = h.svc.autoReplies.AskAI(ctx, id("message_id"))
 		case "task:" + ai.TypeClassifyReply:
 			err = h.svc.ai.RunClassification(ctx, id("classification_id"))
 		case "task:" + knowledge.TypeRead:

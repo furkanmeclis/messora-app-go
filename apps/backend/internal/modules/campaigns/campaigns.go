@@ -1669,7 +1669,8 @@ func stats(ctx context.Context, q *db.Queries, id uuid.UUID) (map[string]int64, 
 	if err != nil {
 		return nil, err
 	}
-	return countsOf(k), nil
+	out := countsOf(k)
+	return out, autoRepliedCounts(ctx, q, map[uuid.UUID]map[string]int64{id: out})
 }
 
 func (s *Service) tx(ctx context.Context, fn func(pgx.Tx, *db.Queries) error) error {

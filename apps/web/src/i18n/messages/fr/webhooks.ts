@@ -105,6 +105,8 @@ const webhooks: Messages['webhooks'] = {
     },
     events: {
         message_received: 'Un client a envoyé un message.',
+        message_auto_reply:
+            'Il a été décidé ou corrigé si le message d’un client est une réponse automatique.',
         message_status:
             'Un message que vous avez envoyé a changé d’état : envoyé, distribué, lu ou échoué.',
         conversation_assigned:

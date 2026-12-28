@@ -102,6 +102,7 @@ const ai: Messages['ai'] = {
             test: 'Test',
             assistant: 'Assistente IA',
             route: 'Instradamento',
+            auto_reply: 'Riconoscimento risposte automatiche',
         },
         empty: 'Nessuna richiesta IA in questo periodo.',
         perReply: 'Spesi in questo periodo, circa {credits} per risposta',

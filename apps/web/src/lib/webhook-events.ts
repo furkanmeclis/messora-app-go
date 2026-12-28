@@ -271,6 +271,18 @@ const DATA: Record<string, unknown> = {
         reply_to_wamid: null,
         occurred_at: '2026-11-23T09:30:04Z',
     },
+    'message.auto_reply': {
+        ...message,
+        text: 'Thank you for contacting us, we will get back to you.',
+        reply_to_wamid: null,
+        auto_reply: {
+            automatic: true,
+            decided_by: 'signals',
+            signals: ['timing', 'phrase'],
+            pending: false,
+        },
+        occurred_at: '2026-11-23T09:30:04Z',
+    },
     'message.status': {
         ...message,
         direction: 'outbound',

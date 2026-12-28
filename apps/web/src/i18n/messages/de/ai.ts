@@ -104,6 +104,7 @@ const ai: Messages['ai'] = {
             test: 'Test',
             assistant: 'KI-Assistent',
             route: 'Weiterleitung',
+            auto_reply: 'Prüfung automatischer Antworten',
         },
         empty: 'Keine KI-Anfragen in diesem Zeitraum.',
         perReply: 'In diesem Zeitraum verbraucht, etwa {credits} pro Antwort',

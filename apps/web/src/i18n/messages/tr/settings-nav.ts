@@ -26,6 +26,7 @@ const settingsNav: Messages['settingsNav'] = {
         consent: 'İzin ve abonelikten çıkma',
         'campaign-protection': 'Kampanya koruması',
         'quiet-hours': 'Sessiz saatler',
+        'auto-replies': 'Otomatik yanıtlar',
         'template-defaults': 'Şablon varsayılanları',
         'quick-replies': 'Hazır yanıtlar',
         'ai-settings': 'Yapay zekâ ayarları',
@@ -101,6 +102,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Sessiz saatler',
             description:
                 'Kampanyaların ve otomasyonların mesajlarını beklettiği saatler.',
+        },
+        'auto-replies': {
+            title: 'Otomatik yanıtlar',
+            description:
+                'Müşterilerin otomatik karşılama ve uzakta mesajlarının nasıl tanınacağı ve onlarla ne yapılacağı.',
         },
         ai: {
             title: 'Yapay zekâ',

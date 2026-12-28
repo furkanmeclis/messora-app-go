@@ -416,5 +416,6 @@ const PURPOSES = {
     test: 1,
     assistant: 1,
     route: 1,
+    auto_reply: 1,
 } as const;
 type Purpose = keyof typeof PURPOSES;

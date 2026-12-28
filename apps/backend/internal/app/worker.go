@@ -20,6 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -170,6 +171,19 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleAIReply(ctx, p.ConversationID, p.MessageID)
 	})
+	for typ, run := range map[string]func(context.Context, uuid.UUID) error{
+		autoreply.TypeRecheck: svc.autoReplies.Recheck,
+		autoreply.TypeAI:      svc.autoReplies.AskAI,
+	} {
+		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {
+			var p autoreply.TaskPayload
+			if err := json.Unmarshal(t.Payload(), &p); err != nil {
+				return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+			}
+			return run(ctx, p.MessageID)
+		})
+	}
+	mux.HandleFunc(autoreply.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.autoReplies.Sweep(ctx) })
 	mux.HandleFunc(ai.TypeClassifyReply, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ClassificationID uuid.UUID `json:"classification_id"`

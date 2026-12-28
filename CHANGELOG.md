@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Automatic replies of customers are recognised** (docs/AUTO_REPLIES.md):
+  greeting and away messages of the WhatsApp Business app get a label in the
+  chat that says why and can be corrected with one click. Settings › Automatic
+  replies sets the signals, phrases and sensitivity, per number if needed, with
+  a preview of the last 7 days; optionally such messages do not count as unread
+  or as campaign replies, notify nobody, start no automation or AI answer, and
+  tag the contact. The AI can be asked in unclear cases (off by default, with a
+  monthly limit). Also in the API, webhooks (`message.auto_reply`), the MCP
+  server and the mobile app.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

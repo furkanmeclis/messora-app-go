@@ -3,6 +3,20 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Spanish (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'A phrase needs at least 3 letters or digits.':
+            'Una frase necesita al menos 3 letras o cifras.',
+        'Use off, label or apply.': 'Use off, label o apply.',
+        'Use 0 to %d seconds.': 'Indique de 0 a {1} segundos.',
+        'Use at least the minimum and at most %d seconds.':
+            'Al menos el valor mínimo y como máximo {1} segundos.',
+        'At most %d phrases of your own.': 'Como máximo {1} frases propias.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Active al menos una señal o desactive la detección.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Al menos 1 y como máximo el número de señales activas.',
+        'Choose at least one effect, or only label the messages.':
+            'Elija al menos un efecto o solo marque los mensajes.',
+        'Use 1 to %d messages a month.': 'Indique de 1 a {1} mensajes al mes.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Este paso no puede realizarse aquí: el flujo no llega a él o no puede ejecutarse con este contacto y estos datos.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1344,6 +1358,11 @@ const apiTexts: ApiTexts = {
             'Configuración de Tech Provider modificada',
         'platform.web_push_update':
             'Configuración de notificaciones web modificada',
+        'message.auto_reply_correct': 'Marca «Respuesta automática» corregida',
+        'settings.auto_replies_update':
+            'Ajustes de respuestas automáticas modificados',
+        'settings.auto_replies_recount':
+            'Respuestas automáticas de campañas anteriores contadas de nuevo',
         'settings.campaign_protection_update':
             'Protección de campañas modificada',
         'settings.consent_update': 'Configuración de consentimiento modificada',

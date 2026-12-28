@@ -39,6 +39,7 @@ export const qk = {
     users: (ws: string) => wsKey(ws, 'users'),
     tags: (ws: string) => wsKey(ws, 'tags'),
     settings: (ws: string) => wsKey(ws, 'settings'),
+    autoReplies: (ws: string) => wsKey(ws, 'settings-auto-replies'),
     region: (ws: string) => wsKey(ws, 'settings-region'),
     conversations: (ws: string, f?: ConversationFilters) =>
         f
