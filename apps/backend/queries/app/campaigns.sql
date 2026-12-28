@@ -129,6 +129,15 @@ RETURNING r.id, r.campaign_id, r.next_attempt_at;
 SELECT count(*) FILTER (WHERE next_attempt_at <= now()) AS due, count(*) AS total
 FROM campaign_recipients WHERE campaign_id = @campaign_id AND state = 'retry';
 
+-- name: CampaignNextResends :many
+-- When the first person Meta put off is tried again, per campaign.
+SELECT t.campaign_id, t.next_at::timestamptz AS next_at FROM (
+    SELECT c.id AS campaign_id, least(
+        (SELECT min(r.next_attempt_at) FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry'),
+        (SELECT min(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS next_at
+    FROM campaigns c WHERE c.id = ANY (@ids::uuid[])) t
+WHERE t.next_at IS NOT NULL;
+
 -- name: MarkRecipientSkipped :exec
 UPDATE campaign_recipients SET state = 'skipped', skip_reason = @skip_reason, updated_at = now() WHERE id = @id;
 

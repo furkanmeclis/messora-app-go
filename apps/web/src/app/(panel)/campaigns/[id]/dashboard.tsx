@@ -67,6 +67,7 @@ import {
     audienceLabel,
     CampaignProgress,
     CampaignStatusBadge,
+    resendsWaiting,
     summarize,
     isPaused,
     pauseReasonLabel,
@@ -123,6 +124,7 @@ export function CampaignDashboard({
             Campaign,
             | 'status'
             | 'counts'
+            | 'progress'
             | 'send_rate'
             | 'eta_seconds'
             | 'paused_reason'
@@ -176,6 +178,10 @@ export function CampaignDashboard({
         setLive({
             status,
             counts,
+            progress:
+                e.progress && typeof e.progress === 'object'
+                    ? (e.progress as Campaign['progress'])
+                    : c.progress,
             send_rate: num(e.rate) ?? c.send_rate,
             eta_seconds: num(e.eta_seconds),
             paused_reason: str(e.paused_reason),
@@ -207,7 +213,10 @@ export function CampaignDashboard({
                         <h1 className="text-2xl font-semibold tracking-tight">
                             {c.name}
                         </h1>
-                        <CampaignStatusBadge status={c.status} />
+                        <CampaignStatusBadge
+                            status={c.status}
+                            resendsOnly={resendsWaiting(c)}
+                        />
                     </div>
                     <p className="text-sm text-muted-foreground">
                         <span className="font-mono">
@@ -304,6 +313,7 @@ export function CampaignDashboard({
                             <CampaignProgress
                                 counts={c.counts}
                                 total={c.total_recipients}
+                                nextRetryAt={c.progress?.next_retry_at}
                                 label={t(
                                     'campaigns.dashboard.campaignProgress',
                                 )}

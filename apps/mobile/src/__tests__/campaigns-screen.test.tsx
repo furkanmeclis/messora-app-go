@@ -228,7 +228,20 @@ function mockApi() {
                 data:
                     one[1] === 'c2'
                         ? campaign('c2', 'Draft one', 'draft')
-                        : campaign(one[1]!, 'Winter sale', 'running'),
+                        : one[1] === 'c3'
+                          ? campaign('c3', 'Spring sale', 'running', {
+                                send_rate: 5,
+                                eta_seconds: 0,
+                                counts: {
+                                    recipients: 100,
+                                    a_sent: 100,
+                                    a_pending: 11,
+                                    a_failed: 0,
+                                    failed: 11,
+                                    recipients_retry: 11,
+                                },
+                            })
+                          : campaign(one[1]!, 'Winter sale', 'running'),
                 meta,
             });
         switch (p) {
@@ -563,6 +576,23 @@ test('a step opens the next one only when it is complete', async () => {
     expect(await screen.findByTestId('wizard-audience-error')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('wizard-back'));
     expect(await screen.findByTestId('wizard-name')).toBeTruthy();
+});
+
+test('with only resends left the sending reads as done', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignDetail id="c3" />));
+    const bar = await screen.findByTestId('campaign-progress');
+    expect(bar.props.accessibilityValue).toMatchObject({
+        now: 100,
+        text: '89 of 89 handled',
+    });
+    expect(screen.getByText('Sent, resends waiting')).toBeTruthy();
+    expect(screen.queryByText('Sending')).toBeNull();
+    expect(screen.getByTestId('campaign-resends')).toBeTruthy();
+    expect(screen.getByText('11 people are tried again later')).toBeTruthy();
+    // No rate and no time left; pausing is still possible.
+    expect(screen.queryByText(/left$|messages\/s/)).toBeNull();
+    expect(screen.getByTestId('campaign-pause')).toBeTruthy();
 });
 
 test('viewers see no controls', async () => {

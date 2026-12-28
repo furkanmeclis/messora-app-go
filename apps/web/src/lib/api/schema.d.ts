@@ -16718,6 +16718,7 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            progress?: components['schemas']['CampaignProgress'];
             /** Format: double */
             max_mps?: number | null;
             /** Format: double */
@@ -23556,6 +23557,49 @@ export interface components {
             filename?: string;
         };
         /**
+         * @description How far the current sending round is. Every recipient is in one part only: done + pending + retry_waiting = total. The people Meta put off because of its limit on marketing messages per person are tried again about a day later; they are in retry_waiting and do not hold the percentage back.
+         * @example {
+         *       "total": 4200,
+         *       "done": 4189,
+         *       "pending": 0,
+         *       "retry_waiting": 11,
+         *       "percent": 100,
+         *       "resends_only": true,
+         *       "next_retry_at": "2026-11-26T09:04:00Z"
+         *     }
+         */
+        CampaignProgress: {
+            /**
+             * Format: int64
+             * @description Recipients of the campaign.
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description Sent, failed for good, without a known result, skipped or cancelled.
+             */
+            done: number;
+            /**
+             * Format: int64
+             * @description Still to be sent in this round or on the way to Meta.
+             */
+            pending: number;
+            /**
+             * Format: int64
+             * @description People waiting for a later resend.
+             */
+            retry_waiting: number;
+            /** @description Share of the current round that is done, without the people in retry_waiting; 100 only when nobody is pending. */
+            percent: number;
+            /** @description The sending is done and only later resends are left; the campaign's status stays running (or paused) until they are over. */
+            resends_only: boolean;
+            /**
+             * Format: date-time
+             * @description When the first person in retry_waiting is tried again; null when nobody waits. A paused campaign tries again after it is resumed.
+             */
+            next_retry_at: string | null;
+        };
+        /**
          * @example {
          *       "id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
          *       "name": "Winter sale",
@@ -23581,6 +23625,15 @@ export interface components {
          *         "delivered": 2290,
          *         "read": 1410,
          *         "failed": 12
+         *       },
+         *       "progress": {
+         *         "total": 4200,
+         *         "done": 2400,
+         *         "pending": 1789,
+         *         "retry_waiting": 11,
+         *         "percent": 57,
+         *         "resends_only": false,
+         *         "next_retry_at": "2026-11-26T09:04:00Z"
          *       },
          *       "scheduled_at": null,
          *       "started_at": "2026-11-25T09:00:00Z",
@@ -23619,6 +23672,7 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            progress?: components['schemas']['CampaignProgress'];
             /** Format: date-time */
             scheduled_at?: string | null;
             /** Format: date-time */
@@ -23657,7 +23711,7 @@ export interface components {
             send_rate?: number | null;
             /**
              * Format: int64
-             * @description Estimated time left at the measured rate.
+             * @description Estimated time left at the measured rate; null when it is not known or only later resends are left (see progress).
              */
             eta_seconds?: number | null;
             reaction_map?: components['schemas']['ReactionMap'];
@@ -25099,6 +25153,15 @@ export interface components {
          *         "a_unpriced": 65,
          *         "a_cost_micros": 44308500
          *       },
+         *       "progress": {
+         *         "total": 4200,
+         *         "done": 4200,
+         *         "pending": 0,
+         *         "retry_waiting": 0,
+         *         "percent": 100,
+         *         "resends_only": false,
+         *         "next_retry_at": null
+         *       },
          *       "metrics": [
          *         {
          *           "key": "audience",
@@ -25261,6 +25324,7 @@ export interface components {
          *     }
          */
         CampaignAnalytics: {
+            progress?: components['schemas']['CampaignProgress'];
             /** @description The template's quick reply button texts (keys for the reaction mapping). */
             quick_replies: string[];
             /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two); the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */

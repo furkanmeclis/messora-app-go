@@ -39,6 +39,8 @@ import {
     count,
     percent,
     progressOf,
+    resendText,
+    statusText,
     resultsOf,
     statusTone,
     type Campaign,
@@ -157,7 +159,7 @@ export const CampaignRow = memo(function CampaignRow({
     const audience = useAudienceName(c.audience);
     const p = progressOf(c);
     const r = resultsOf([c]);
-    const status = t(`campaigns.status.${c.status}`);
+    const status = statusText(t, c);
     const started = c.status !== 'draft' && c.status !== 'scheduled';
     const open =
         started && !['completed', 'cancelled', 'failed'].includes(c.status);
@@ -174,9 +176,14 @@ export const CampaignRow = memo(function CampaignRow({
         open && p.total > 0
             ? t('campaigns.rowProgress', {
                   done: count(p.done, intl),
-                  total: count(p.total, intl),
+                  total: count(p.round, intl),
               })
             : null;
+    const resends = open
+        ? resendText(t, p.waiting, c.progress?.next_retry_at, (at) =>
+              tz.format(at, SHORT),
+          )
+        : null;
     const result =
         started && r.sent > 0
             ? ([
@@ -196,6 +203,7 @@ export const CampaignRow = memo(function CampaignRow({
                 who,
                 when,
                 progress,
+                resends,
                 ...result.map(
                     ([k, v]) =>
                         `${t(`campaigns.stats.${k}`)} ${percent(v, intl)}`,
@@ -215,7 +223,7 @@ export const CampaignRow = memo(function CampaignRow({
                             <ProgressBar
                                 done={p.done}
                                 failed={p.failed}
-                                total={p.total}
+                                total={p.round}
                             />
                             <Text
                                 maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -226,6 +234,18 @@ export const CampaignRow = memo(function CampaignRow({
                             >
                                 {progress}
                             </Text>
+                            {resends ? (
+                                <Text
+                                    testID={`campaign-resends-${c.id}`}
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.footnote,
+                                        { color: colors.textMuted },
+                                    ]}
+                                >
+                                    {resends}
+                                </Text>
+                            ) : null}
                         </View>
                     ) : null}
                     {result.length ? (

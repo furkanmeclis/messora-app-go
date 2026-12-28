@@ -663,7 +663,11 @@ func (s *Service) ChangedSince(ctx context.Context, id *uuid.UUID, since time.Ti
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, realtime.NewCampaignEvent(c, counts))
+		p, err := progress(ctx, s.q, c, counts)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, realtime.NewCampaignEvent(c, counts, p))
 	}
 	return out, nil
 }
@@ -680,7 +684,11 @@ func (s *Service) publishAs(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.
 	if err != nil {
 		return err
 	}
-	ev := realtime.NewCampaignEvent(c, counts)
+	p, err := progress(ctx, q, c, counts)
+	if err != nil {
+		return err
+	}
+	ev := realtime.NewCampaignEvent(c, counts, p)
 	ev.Type = typ
 	ev.Rate, ev.ETASeconds = c.SendRate, eta(c, counts)
 	return realtime.PublishCampaign(ctx, tx, ev)

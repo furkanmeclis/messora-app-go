@@ -446,6 +446,17 @@ test('summaryPrefersRunningCampaign', () => {
         summaryClause(o, t, NOW)?.text,
         'overview.home.summary.campaign{"name":"New year","percent":64}',
     );
+    // Only later tries are left: it is not sending any more.
+    o.campaigns!.active[0]!.counts = {
+        recipients: 100,
+        sent: 60,
+        delivered: 38,
+        recipients_retry: 2,
+    };
+    assert.equal(
+        summaryClause(o, t, NOW)?.text,
+        'overview.home.summary.aiOnly{"count":212}',
+    );
     // Without the campaign: what the AI did in the last 7 days.
     const noCampaign = { ...o, campaigns: undefined };
     assert.equal(

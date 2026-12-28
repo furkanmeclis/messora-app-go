@@ -156,6 +156,8 @@ type Querier interface {
 	CampaignMessageRepeated(ctx context.Context, id uuid.UUID) (bool, error)
 	CampaignMessageStats(ctx context.Context, campaignID *uuid.UUID) ([]CampaignMessageStatsRow, error)
 	CampaignNames(ctx context.Context, ids []uuid.UUID) ([]CampaignNamesRow, error)
+	// When the first person Meta put off is tried again, per campaign.
+	CampaignNextResends(ctx context.Context, ids []uuid.UUID) ([]CampaignNextResendsRow, error)
 	// Campaigns that are sending or waiting for the portfolio limit, with what
 	// is left (the queue view per number).
 	CampaignQueue(ctx context.Context) ([]CampaignQueueRow, error)

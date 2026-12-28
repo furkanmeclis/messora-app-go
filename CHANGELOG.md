@@ -306,6 +306,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A campaign's progress no longer stops at 99% when its sending is over**
+  (docs/CAMPAIGN_ANALYTICS.md "Progress and people tried again later"): people
+  Meta put off until the next day are shown on their own, with the time of the
+  next try and the reason, and the campaign reads "Sent, resends waiting"
+  instead of "Running". In the panel (list, detail, analysis, home), the app and,
+  as the new field `progress`, in the API, MCP and the realtime events.
 - **Large campaigns no longer run into database deadlocks** (docs/CAMPAIGN_ANALYTICS.md
   "Recipient outcome and counters"): the dispatcher, the sends and Meta's status
   webhooks waited for each other on the campaign's counters. Changes are now

@@ -2896,6 +2896,14 @@ components:
         paused_reason: null
         phone_number_id: 019a8c2e-4f1b-7a04-9c3d-5e7a10000004
         priority: normal
+        progress:
+          done: 2400
+          next_retry_at: "2026-11-26T09:04:00Z"
+          pending: 1789
+          percent: 57
+          resends_only: false
+          retry_waiting: 11
+          total: 4200
         resume_at: null
         scheduled_at: null
         send_rate: 18.5
@@ -2937,7 +2945,8 @@ components:
             - string
             - "null"
         eta_seconds:
-          description: Estimated time left at the measured rate.
+          description: Estimated time left at the measured rate; null when it is not
+            known or only later resends are left (see progress).
           format: int64
           type:
             - integer
@@ -2994,6 +3003,8 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/CampaignPriority'
+        progress:
+          $ref: '#/components/schemas/CampaignProgress'
         reaction_map:
           $ref: '#/components/schemas/ReactionMap'
         reply_department_id:
@@ -3180,6 +3191,14 @@ components:
             value: 0
         number_quality: GREEN
         priced: 4065
+        progress:
+          done: 4200
+          next_retry_at: null
+          pending: 0
+          percent: 100
+          resends_only: false
+          retry_waiting: 0
+          total: 4200
         quick_replies:
           - Yes, interested
           - Not now
@@ -3341,6 +3360,8 @@ components:
         priced:
           format: int64
           type: integer
+        progress:
+          $ref: '#/components/schemas/CampaignProgress'
         quick_replies:
           description: The template's quick reply button texts (keys for the reaction
             mapping).
@@ -4873,6 +4894,62 @@ components:
         - normal
         - low
       type: string
+    CampaignProgress:
+      description: 'How far the current sending round is. Every recipient is in one
+        part only: done + pending + retry_waiting = total. The people Meta put off
+        because of its limit on marketing messages per person are tried again about
+        a day later; they are in retry_waiting and do not hold the percentage back.'
+      example:
+        done: 4189
+        next_retry_at: "2026-11-26T09:04:00Z"
+        pending: 0
+        percent: 100
+        resends_only: true
+        retry_waiting: 11
+        total: 4200
+      properties:
+        done:
+          description: Sent, failed for good, without a known result, skipped or cancelled.
+          format: int64
+          type: integer
+        next_retry_at:
+          description: When the first person in retry_waiting is tried again; null
+            when nobody waits. A paused campaign tries again after it is resumed.
+          format: date-time
+          type:
+            - string
+            - "null"
+        pending:
+          description: Still to be sent in this round or on the way to Meta.
+          format: int64
+          type: integer
+        percent:
+          description: Share of the current round that is done, without the people
+            in retry_waiting; 100 only when nobody is pending.
+          maximum: 100
+          minimum: 0
+          type: integer
+        resends_only:
+          description: The sending is done and only later resends are left; the campaign's
+            status stays running (or paused) until they are over.
+          type: boolean
+        retry_waiting:
+          description: People waiting for a later resend.
+          format: int64
+          type: integer
+        total:
+          description: Recipients of the campaign.
+          format: int64
+          type: integer
+      required:
+        - total
+        - done
+        - pending
+        - retry_waiting
+        - percent
+        - resends_only
+        - next_retry_at
+      type: object
     CampaignProtectionSettings:
       additionalProperties: false
       properties:
@@ -14122,6 +14199,8 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/CampaignPriority'
+        progress:
+          $ref: '#/components/schemas/CampaignProgress'
         resume_at:
           format: date-time
           type:

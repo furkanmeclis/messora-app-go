@@ -22574,6 +22574,7 @@ components:
           type: object
           additionalProperties: { type: integer, format: int64 }
           description: The campaign's counters, as in Campaign.counts.
+        progress: { $ref: "#/components/schemas/CampaignProgress" }
         max_mps: { type: [number, "null"], format: double }
         send_rate: { type: [number, "null"], format: double }
         eta_seconds: { type: [integer, "null"], format: int64 }
@@ -28408,6 +28409,24 @@ components:
         link: { type: string, format: uri, maxLength: 2000 }
         filename: { type: string, maxLength: 240 }
 
+    CampaignProgress:
+      example: {total: 4200, done: 4189, pending: 0, retry_waiting: 11, percent: 100, resends_only: true,
+        next_retry_at: "2026-11-26T09:04:00Z"}
+      type: object
+      description: >-
+        How far the current sending round is. Every recipient is in one part only: done + pending + retry_waiting = total.
+        The people Meta put off because of its limit on marketing messages per person are tried again about a day later;
+        they are in retry_waiting and do not hold the percentage back.
+      required: [total, done, pending, retry_waiting, percent, resends_only, next_retry_at]
+      properties:
+        total: { type: integer, format: int64, description: Recipients of the campaign. }
+        done: { type: integer, format: int64, description: "Sent, failed for good, without a known result, skipped or cancelled." }
+        pending: { type: integer, format: int64, description: Still to be sent in this round or on the way to Meta. }
+        retry_waiting: { type: integer, format: int64, description: People waiting for a later resend. }
+        percent: { type: integer, minimum: 0, maximum: 100, description: "Share of the current round that is done, without the people in retry_waiting; 100 only when nobody is pending." }
+        resends_only: { type: boolean, description: "The sending is done and only later resends are left; the campaign's status stays running (or paused) until they are over." }
+        next_retry_at: { type: [string, "null"], format: date-time, description: "When the first person in retry_waiting is tried again; null when nobody waits. A paused campaign tries again after it is resumed." }
+
     Campaign:
       example:
         id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
@@ -28422,6 +28441,8 @@ components:
         total_recipients: 4200
         counts: {recipients_pending: 1800, recipients_skipped: 35, sent: 2365, delivered: 2290,
           read: 1410, failed: 12}
+        progress: {total: 4200, done: 2400, pending: 1789, retry_waiting: 11, percent: 57, resends_only: false,
+          next_retry_at: "2026-11-26T09:04:00Z"}
         scheduled_at: null
         started_at: "2026-11-25T09:00:00Z"
         finished_at: null
@@ -28460,6 +28481,7 @@ components:
             a_blocked, a_rejected, a_replied, a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050,
             a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request.
           additionalProperties: { type: integer, format: int64 }
+        progress: { $ref: "#/components/schemas/CampaignProgress" }
         scheduled_at: { type: [string, "null"], format: date-time }
         started_at: { type: [string, "null"], format: date-time }
         finished_at: { type: [string, "null"], format: date-time }
@@ -28478,7 +28500,7 @@ components:
         paused_by: { type: [string, "null"], format: uuid }
         resume_at: { type: [string, "null"], format: date-time, description: "When it resumes by itself (limit frees up, or a scheduled resume)." }
         send_rate: { type: [number, "null"], format: double, description: Measured rate in messages per second. }
-        eta_seconds: { type: [integer, "null"], format: int64, description: Estimated time left at the measured rate. }
+        eta_seconds: { type: [integer, "null"], format: int64, description: "Estimated time left at the measured rate; null when it is not known or only later resends are left (see progress)." }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
         reply_department_id: { type: [string, "null"], format: uuid, description: "Departments mode: replies to the campaign go to this department while the reply window runs." }
         reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id." }
@@ -29322,6 +29344,7 @@ components:
           failed: 35, a_sent: 4130, a_delivered: 4010, a_read: 2602, a_failed: 35, a_blocked: 35, a_pending: 0, a_unknown: 0,
           a_cancelled: 0, a_rejected: 0, a_replied: 301, a_positive: 188, a_negative: 45, a_neutral: 68, a_opted_out: 14,
           a_err_131048: 0, a_err_131049: 5, a_err_131050: 0, a_priced: 4065, a_unpriced: 65, a_cost_micros: 44308500}
+        progress: {total: 4200, done: 4200, pending: 0, retry_waiting: 0, percent: 100, resends_only: false, next_retry_at: null}
         metrics:
           - {key: audience, value: 4200, source: system}
           - {key: eligible, value: 4165, source: system}
@@ -29363,6 +29386,7 @@ components:
       required: [counts, metrics, rates, currency, cost_estimate, priced, unpriced, cost_breakdown, reconciled, number_quality,
                  template_status, template_quality, timeline, classes, hourly, quick_replies, ai_cost]
       properties:
+        progress: { $ref: "#/components/schemas/CampaignProgress" }
         quick_replies: { type: array, items: { type: string }, description: "The template's quick reply button texts (keys for the reaction mapping)." }
         ai_cost:
           type: array

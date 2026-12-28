@@ -6412,6 +6412,15 @@ export interface components {
          *       "paused_reason": null,
          *       "phone_number_id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
          *       "priority": "normal",
+         *       "progress": {
+         *         "done": 2400,
+         *         "next_retry_at": "2026-11-26T09:04:00Z",
+         *         "pending": 1789,
+         *         "percent": 57,
+         *         "resends_only": false,
+         *         "retry_waiting": 11,
+         *         "total": 4200
+         *       },
          *       "resume_at": null,
          *       "scheduled_at": null,
          *       "send_rate": 18.5,
@@ -6442,7 +6451,7 @@ export interface components {
             end_reason?: string | null;
             /**
              * Format: int64
-             * @description Estimated time left at the measured rate.
+             * @description Estimated time left at the measured rate; null when it is not known or only later resends are left (see progress).
              */
             eta_seconds?: number | null;
             /** Format: date-time */
@@ -6470,6 +6479,7 @@ export interface components {
             /** Format: uuid */
             phone_number_id: string;
             priority: components["schemas"]["CampaignPriority"];
+            progress?: components["schemas"]["CampaignProgress"];
             reaction_map?: components["schemas"]["ReactionMap"];
             /**
              * Format: uuid
@@ -6666,6 +6676,15 @@ export interface components {
          *       ],
          *       "number_quality": "GREEN",
          *       "priced": 4065,
+         *       "progress": {
+         *         "done": 4200,
+         *         "next_retry_at": null,
+         *         "pending": 0,
+         *         "percent": 100,
+         *         "resends_only": false,
+         *         "retry_waiting": 0,
+         *         "total": 4200
+         *       },
          *       "quick_replies": [
          *         "Yes, interested",
          *         "Not now"
@@ -6759,6 +6778,7 @@ export interface components {
             number_quality: string;
             /** Format: int64 */
             priced: number;
+            progress?: components["schemas"]["CampaignProgress"];
             /** @description The template's quick reply button texts (keys for the reaction mapping). */
             quick_replies: string[];
             rates: components["schemas"]["CampaignRates"];
@@ -7727,6 +7747,49 @@ export interface components {
          * @enum {string}
          */
         CampaignPriority: "high" | "normal" | "low";
+        /**
+         * @description How far the current sending round is. Every recipient is in one part only: done + pending + retry_waiting = total. The people Meta put off because of its limit on marketing messages per person are tried again about a day later; they are in retry_waiting and do not hold the percentage back.
+         * @example {
+         *       "done": 4189,
+         *       "next_retry_at": "2026-11-26T09:04:00Z",
+         *       "pending": 0,
+         *       "percent": 100,
+         *       "resends_only": true,
+         *       "retry_waiting": 11,
+         *       "total": 4200
+         *     }
+         */
+        CampaignProgress: {
+            /**
+             * Format: int64
+             * @description Sent, failed for good, without a known result, skipped or cancelled.
+             */
+            done: number;
+            /**
+             * Format: date-time
+             * @description When the first person in retry_waiting is tried again; null when nobody waits. A paused campaign tries again after it is resumed.
+             */
+            next_retry_at: string | null;
+            /**
+             * Format: int64
+             * @description Still to be sent in this round or on the way to Meta.
+             */
+            pending: number;
+            /** @description Share of the current round that is done, without the people in retry_waiting; 100 only when nobody is pending. */
+            percent: number;
+            /** @description The sending is done and only later resends are left; the campaign's status stays running (or paused) until they are over. */
+            resends_only: boolean;
+            /**
+             * Format: int64
+             * @description People waiting for a later resend.
+             */
+            retry_waiting: number;
+            /**
+             * Format: int64
+             * @description Recipients of the campaign.
+             */
+            total: number;
+        };
         CampaignProtectionSettings: {
             attribution_days: number;
             /**
@@ -12072,6 +12135,7 @@ export interface components {
             /** Format: uuid */
             phone_number_id: string;
             priority: components["schemas"]["CampaignPriority"];
+            progress?: components["schemas"]["CampaignProgress"];
             /** Format: date-time */
             resume_at?: string | null;
             /** Format: date-time */

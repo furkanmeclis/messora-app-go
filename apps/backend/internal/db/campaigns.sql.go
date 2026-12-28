@@ -91,6 +91,41 @@ func (q *Queries) CampaignMessageStats(ctx context.Context, campaignID *uuid.UUI
 	return items, nil
 }
 
+const campaignNextResends = `-- name: CampaignNextResends :many
+SELECT t.campaign_id, t.next_at::timestamptz AS next_at FROM (
+    SELECT c.id AS campaign_id, least(
+        (SELECT min(r.next_attempt_at) FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry'),
+        (SELECT min(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS next_at
+    FROM campaigns c WHERE c.id = ANY ($1::uuid[])) t
+WHERE t.next_at IS NOT NULL
+`
+
+type CampaignNextResendsRow struct {
+	CampaignID uuid.UUID
+	NextAt     time.Time
+}
+
+// When the first person Meta put off is tried again, per campaign.
+func (q *Queries) CampaignNextResends(ctx context.Context, ids []uuid.UUID) ([]CampaignNextResendsRow, error) {
+	rows, err := q.db.Query(ctx, campaignNextResends, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignNextResendsRow{}
+	for rows.Next() {
+		var i CampaignNextResendsRow
+		if err := rows.Scan(&i.CampaignID, &i.NextAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const campaignQueue = `-- name: CampaignQueue :many
 SELECT c.id, c.name, c.status, c.phone_number_id, c.priority, c.max_mps, c.send_rate, c.paused_reason, c.resume_at,
     c.total_recipients, c.started_at,
