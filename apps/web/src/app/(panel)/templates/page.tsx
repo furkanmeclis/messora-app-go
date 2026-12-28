@@ -67,6 +67,8 @@ export default async function TemplatesPage({
             ).values(),
         );
     const manage = can(me, 'templates.manage');
+    // Without templates.manage the company may have to approve it.
+    const create = manage || can(me, 'templates.create');
     const filtered = !!(account || status);
     const t = await getT();
 
@@ -86,7 +88,7 @@ export default async function TemplatesPage({
                         {manage && templates.length > 0 && (
                             <ManageTemplateTags tags={tags} />
                         )}
-                        {manage && accounts && accounts.length > 0 && (
+                        {create && accounts && accounts.length > 0 && (
                             <NewTemplateButton />
                         )}
                     </div>
@@ -96,7 +98,7 @@ export default async function TemplatesPage({
                 <MyRequests requests={myRequests} />
                 <TemplateDrafts
                     drafts={drafts}
-                    manage={manage}
+                    manage={create}
                     hasAccounts={!!accounts && accounts.length > 0}
                 />
                 {/* Drafts only: no filters and no "no templates" below them. */}
@@ -113,8 +115,9 @@ export default async function TemplatesPage({
                             templates={templates}
                             rights={{
                                 manage,
+                                create,
                                 canCopy:
-                                    manage && !!accounts && accounts.length > 0,
+                                    create && !!accounts && accounts.length > 0,
                                 canCampaign: can(me, 'campaigns.create'),
                             }}
                             tags={tags}

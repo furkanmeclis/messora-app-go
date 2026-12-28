@@ -26,7 +26,11 @@ import { isRejected } from './template-labels';
 
 /** What the member may do with templates. */
 export type TemplateRights = {
+    /** Deletes and tags them. */
     manage: boolean;
+    /** Submits and edits them; without `manage` the company may have to
+     * approve it first. */
+    create: boolean;
     /** The builder can be opened (it needs the WhatsApp accounts). */
     canCopy: boolean;
     canCampaign: boolean;

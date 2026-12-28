@@ -21,7 +21,7 @@ export default async function NewTemplatePage({
 }: {
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const me = await requirePermission('templates.manage');
+    const me = await requirePermission('templates.manage', 'templates.create');
     // Templates belong to a WhatsApp account; listing them needs channels.read.
     if (!can(me, 'channels.read')) redirect('/templates');
     const sp = await searchParams;

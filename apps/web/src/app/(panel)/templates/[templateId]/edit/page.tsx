@@ -23,7 +23,7 @@ export default async function EditTemplatePage({
 }: {
     params: Promise<{ templateId: string }>;
 }) {
-    await requirePermission('templates.manage');
+    await requirePermission('templates.manage', 'templates.create');
     const template = await templateById((await params).templateId);
     if (!template) notFound();
     const usage = (

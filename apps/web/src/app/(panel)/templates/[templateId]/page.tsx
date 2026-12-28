@@ -28,6 +28,8 @@ export default async function TemplatePage({ params }: Props) {
     ]);
     const t = await getT();
     const manage = can(me, 'templates.manage');
+    // Without templates.manage the company may have to approve it.
+    const create = manage || can(me, 'templates.create');
     return (
         <>
             <PageHeading
@@ -44,8 +46,9 @@ export default async function TemplatePage({ params }: Props) {
                 template={template}
                 rights={{
                     manage,
+                    create,
                     // The builder lists the WhatsApp accounts.
-                    canCopy: manage && can(me, 'channels.read'),
+                    canCopy: create && can(me, 'channels.read'),
                     canCampaign: can(me, 'campaigns.create'),
                 }}
                 tags={tags}

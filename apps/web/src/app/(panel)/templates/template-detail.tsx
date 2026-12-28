@@ -99,7 +99,7 @@ export function TemplateDetail({
             <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap gap-2">
                     {rights.canCampaign && <CampaignButton template={tpl} />}
-                    {rights.manage && (
+                    {rights.create && (
                         <Button asChild size="sm" variant="outline">
                             <Link
                                 href={`/templates/${tpl.id}/edit`}
