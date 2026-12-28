@@ -138,6 +138,7 @@ var entities = []entity{
 	tableEntity("template_drafts", "template_drafts"),
 	tableEntity("template_tags", "template_tags"),
 	{name: "template_tag_links", query: "SELECT to_jsonb(t) FROM template_tag_links t ORDER BY t.account_id, t.template_name, t.tag_id"},
+	{name: "template_files", query: "SELECT to_jsonb(t) FROM template_files t ORDER BY t.account_id, t.template_name, t.language, t.slot"},
 	tableEntity("template_edits", "template_edits"),
 	tableEntity("quick_replies", "quick_replies"),
 	tableEntity("automations", "automations"),
