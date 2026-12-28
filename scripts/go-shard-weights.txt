@@ -496,6 +496,7 @@ TestReopenNeverBreachesAtOnce 14
 TestRepeatingErrorDoesNotBlockTheImport 15
 TestReplacedOnboardingEnds 15
 TestReplayNeverChangesIdentity 13
+TestRepliesDoNotWaitForACampaign 55
 TestRepliesWaitWhileDisconnected 13
 TestReplyCapResumesInbound 12
 TestReplyWithUnassignedTemplateRefused 12

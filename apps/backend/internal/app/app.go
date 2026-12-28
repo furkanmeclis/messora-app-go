@@ -96,8 +96,10 @@ func openSystemPool(ctx context.Context, cfg *config.Config, role config.Role, l
 	if err != nil {
 		return nil, err
 	}
+	// The worker holds most of them: two listeners (outbox, search) and up
+	// to three relay transactions.
 	return database.Open(ctx, database.PoolOptions{
-		DSN: dsn, MaxConns: 4, ApplicationName: "messora-" + string(role) + "-system", Traced: tracing.Enabled(),
+		DSN: dsn, MaxConns: 6, ApplicationName: "messora-" + string(role) + "-system", Traced: tracing.Enabled(),
 	}, dependencyTimeout, log)
 }
 

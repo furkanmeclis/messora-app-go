@@ -62,7 +62,7 @@ and Traefik take about 1.5 GB):
 | postgres | `2g` | `PG_SHARED_BUFFERS=512MB`, `PG_EFFECTIVE_CACHE_SIZE=1536MB` |
 | redis | `512m` | queues and caches; `noeviction` |
 | messora-api | `768m` | |
-| messora-worker | `1g` | `WORKER_CONCURRENCY=20` |
+| messora-worker | `1g` | `WORKER_CONCURRENCY=20`; as many slots again for replies (`WORKER_INTERACTIVE_CONCURRENCY`) |
 | messora-scheduler | `128m` | |
 | messora-web | `768m` | |
 | messora-docs | `384m` | the API reference (`/docs/api`) |
