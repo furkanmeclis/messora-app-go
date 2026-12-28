@@ -40,6 +40,7 @@ import {
     monthGrid,
     monthTitle,
     offsetMinutes,
+    safeTimeZone,
     timeLabel,
     toWall,
     weekdays,
@@ -61,6 +62,8 @@ export type DateTimeFieldProps = {
     presets?: DatePreset[];
     error?: string | null;
     hint?: string;
+    /** The zone whose clock is picked; the person's own when left out. */
+    zone?: string;
     onEdited?: () => void;
     ref?: Ref<FieldHandle>;
     testID?: string;
@@ -83,13 +86,15 @@ export function DateTimeField({
     presets,
     error,
     hint,
+    zone: given,
     onEdited,
     ref,
     testID,
 }: DateTimeFieldProps) {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
     const tz = useTimeZone();
+    const zone = given ? safeTimeZone(given) : tz.zone;
     const [open, setOpen] = useState(false);
     const box = useRef<ComponentRef<typeof View>>(null);
     const reveal = useReveal();
@@ -102,14 +107,17 @@ export function DateTimeField({
         }),
         [reveal],
     );
-    const shown = value ? tz.format(value) : '';
+    const shown = value ? formatIn(value, zone, intl) : '';
     return (
         <View ref={box} collapsable={false}>
             <FieldFrame
                 label={label}
                 optional={optional}
                 error={error}
-                hint={hint ?? (value ? tz.label(value) : undefined)}
+                hint={
+                    hint ??
+                    (value ? zoneLabel(new Date(value), zone, intl) : undefined)
+                }
                 errorTestID={testID ? `${testID}-error` : undefined}
             >
                 <Pressable
@@ -159,7 +167,7 @@ export function DateTimeField({
                 <DateTimeSheet
                     title={label}
                     value={value}
-                    zone={tz.zone}
+                    zone={zone}
                     device={tz.device}
                     min={min}
                     presets={presets}

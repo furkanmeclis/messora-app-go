@@ -543,7 +543,7 @@ export interface paths {
         };
         /**
          * The campaign's analysis center
-         * @description Metrics tagged by source (meta: what Meta reported — sent, delivered, read, failed, rejected and the 131048/131049/131050 errors; system: what Messora computed — audience, consent blocks, replies, reactions, opt-outs), rates as fractions 0–1 (null without a denominator), cost (the per-message estimate from Meta's pricing category × the imported rate card, with priced and unpriced counts, and Meta's reconciled daily totals for the number, which cover all its messages), AI cost attributed to the campaign, the spam and quality section (number quality, template status and quality, the account's quality timeline and why recipients were not reached) and hourly series.
+         * @description Metrics tagged by source (meta: what Meta reported — sent, delivered, read, failed, rejected and the 131048/131049/131050 errors; system: what Messora computed — audience, consent blocks, replies, reactions, opt-outs), rates as fractions 0–1 (null without a denominator), cost (the per-message estimate from Meta's pricing category × the imported rate card, with priced and unpriced counts, and Meta's reconciled daily totals for the number, which cover all its messages), AI cost attributed to the campaign, the spam and quality section (number quality, template status and quality, the account's quality timeline and why recipients were not reached) and hourly series. With `interval` (or `range`) the answer also has `series`: the activity in buckets of that width on the workspace's clock.
          */
         get: operations["getCampaignAnalytics"];
         put?: never;
@@ -6931,6 +6931,7 @@ export interface components {
                 /** Format: int64 */
                 volume: number;
             }[];
+            series?: components["schemas"]["CampaignSeries"];
             template_quality: string;
             template_status: string;
             timeline: {
@@ -8359,6 +8360,148 @@ export interface components {
              * @description Resume later instead of now; the campaign stays paused until then.
              */
             resume_at?: string;
+        };
+        /**
+         * @description The campaign's activity over time, only when `interval` or `range` was asked for. The buckets follow the clock of the workspace's time zone, clock changes included (a day can have 23 or 25 hours). Added up over range=all the points are the campaign's own figures. Without activity `points` is empty and the times are null.
+         * @example {
+         *       "before": {
+         *         "delivered": 0,
+         *         "failed": 0,
+         *         "read": 0,
+         *         "replied": 0,
+         *         "sent": 0
+         *       },
+         *       "first_at": "2026-12-01T09:01:12Z",
+         *       "from": "2026-12-01T09:00:00Z",
+         *       "interval": "5m",
+         *       "intervals": [
+         *         {
+         *           "interval": "1m",
+         *           "points": 14
+         *         },
+         *         {
+         *           "interval": "5m",
+         *           "points": 3
+         *         },
+         *         {
+         *           "interval": "10m",
+         *           "points": 2
+         *         }
+         *       ],
+         *       "last_at": "2026-12-01T09:14:40Z",
+         *       "points": [
+         *         {
+         *           "at": "2026-12-01T09:00:00Z",
+         *           "delivered": 2800,
+         *           "failed": 20,
+         *           "read": 610,
+         *           "replied": 12,
+         *           "sent": 3100
+         *         },
+         *         {
+         *           "at": "2026-12-01T09:05:00Z",
+         *           "delivered": 1190,
+         *           "failed": 15,
+         *           "read": 840,
+         *           "replied": 61,
+         *           "sent": 1030
+         *         },
+         *         {
+         *           "at": "2026-12-01T09:10:00Z",
+         *           "delivered": 20,
+         *           "failed": 0,
+         *           "read": 400,
+         *           "replied": 40,
+         *           "sent": 0
+         *         }
+         *       ],
+         *       "range": "first_day",
+         *       "ranges": [
+         *         "all",
+         *         "custom"
+         *       ],
+         *       "timezone": "Europe/Istanbul",
+         *       "to": "2026-12-01T09:15:00Z",
+         *       "total": {
+         *         "delivered": 4010,
+         *         "failed": 35,
+         *         "read": 1850,
+         *         "replied": 113,
+         *         "sent": 4130
+         *       }
+         *     }
+         */
+        CampaignSeries: {
+            before: components["schemas"]["CampaignSeriesCounts"];
+            /**
+             * Format: date-time
+             * @description The campaign's first event.
+             */
+            first_at: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the first bucket.
+             */
+            from: string | null;
+            /**
+             * @description The width used.
+             * @enum {string}
+             */
+            interval: "1m" | "5m" | "10m" | "30m" | "1h" | "1d";
+            /** @description The widths that suit the range, the finest first, with the number of buckets each makes. */
+            intervals: {
+                /** @enum {string} */
+                interval: "1m" | "5m" | "10m" | "30m" | "1h" | "1d";
+                points: number;
+            }[];
+            /**
+             * Format: date-time
+             * @description The campaign's last event.
+             */
+            last_at: string | null;
+            /** @description Every bucket in order, those without activity as zeros; each lasts until the next one's `at`, the last until `to`. At most 400. */
+            points: {
+                /** Format: date-time */
+                at: string;
+                /** Format: int64 */
+                delivered: number;
+                /** Format: int64 */
+                failed: number;
+                /** Format: int64 */
+                read: number;
+                /** Format: int64 */
+                replied: number;
+                /** Format: int64 */
+                sent: number;
+            }[];
+            /** @enum {string} */
+            range: "first_hour" | "first_day" | "all" | "custom";
+            /** @description The ranges that differ for this campaign. */
+            ranges: ("first_hour" | "first_day" | "all" | "custom")[];
+            /** @description The workspace's time zone (IANA name). */
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description End of the last bucket.
+             */
+            to: string | null;
+            total: components["schemas"]["CampaignSeriesCounts"];
+        };
+        /** @description People per step: `before` those before the first bucket, `total` those of the whole campaign. */
+        CampaignSeriesCounts: {
+            /** Format: int64 */
+            delivered: number;
+            /**
+             * Format: int64
+             * @description People whose message failed for good.
+             */
+            failed: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            replied: number;
+            /** Format: int64 */
+            sent: number;
         };
         /**
          * @example {
@@ -16885,7 +17028,16 @@ export interface operations {
     };
     getCampaignAnalytics: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Adds `series` with buckets of this width; auto picks one that makes a readable number of them. One that would make more than 400 is replaced by the next coarser one (`series.interval` says which was used). */
+                interval?: "auto" | "1m" | "5m" | "10m" | "30m" | "1h" | "1d";
+                /** @description The part of the campaign `series` covers, from its first event on; all by default. custom needs `from` and `to`, at most 366 days apart. */
+                range?: "first_hour" | "first_day" | "all" | "custom";
+                /** @description Start of range=custom. */
+                from?: string;
+                /** @description End of range=custom, exclusive. */
+                to?: string;
+            };
             header?: never;
             path: {
                 campaignId: components["parameters"]["CampaignId"];
