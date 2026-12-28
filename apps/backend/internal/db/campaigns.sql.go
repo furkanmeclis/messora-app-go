@@ -1438,7 +1438,7 @@ func (q *Queries) ListCampaignsChangedSince(ctx context.Context, arg ListCampaig
 }
 
 const listRecipients = `-- name: ListRecipients :many
-SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
+SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, r.erased_auto_reply, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
     coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class,
     coalesce(contact_wa_user_id(r.contact_id), '')::text AS wa_user_id, coalesce(contact_wa_username(r.contact_id), '')::text AS wa_username
 FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
@@ -1458,42 +1458,43 @@ type ListRecipientsParams struct {
 }
 
 type ListRecipientsRow struct {
-	ID             uuid.UUID
-	CampaignID     uuid.UUID
-	ContactID      *uuid.UUID
-	PhoneE164      *string
-	State          string
-	SkipReason     *string
-	MessageID      *uuid.UUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	NextAttemptAt  *time.Time
-	Resends        int32
-	MsgStatus      *string
-	AttemptedAt    *time.Time
-	SentAt         *time.Time
-	DeliveredAt    *time.Time
-	ReadAt         *time.Time
-	FailedAt       *time.Time
-	ErrorCode      *string
-	FailureClass   *string
-	CostAmount     pgtype.Numeric
-	CostCurrency   *string
-	RepliedAt      *time.Time
-	ReplyMessageID *uuid.UUID
-	ReplyPayload   *string
-	Reaction       *string
-	ReactionSource *string
-	ReactionAt     *time.Time
-	OptedOutAt     *time.Time
-	TenantID       uuid.UUID
-	MessageStatus  *string
-	ErrorCode_2    *string
-	ErrorTitle     *string
-	FailureClass_2 *string
-	UnreachedClass string
-	WaUserID       string
-	WaUsername     string
+	ID              uuid.UUID
+	CampaignID      uuid.UUID
+	ContactID       *uuid.UUID
+	PhoneE164       *string
+	State           string
+	SkipReason      *string
+	MessageID       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	NextAttemptAt   *time.Time
+	Resends         int32
+	MsgStatus       *string
+	AttemptedAt     *time.Time
+	SentAt          *time.Time
+	DeliveredAt     *time.Time
+	ReadAt          *time.Time
+	FailedAt        *time.Time
+	ErrorCode       *string
+	FailureClass    *string
+	CostAmount      pgtype.Numeric
+	CostCurrency    *string
+	RepliedAt       *time.Time
+	ReplyMessageID  *uuid.UUID
+	ReplyPayload    *string
+	Reaction        *string
+	ReactionSource  *string
+	ReactionAt      *time.Time
+	OptedOutAt      *time.Time
+	TenantID        uuid.UUID
+	ErasedAutoReply bool
+	MessageStatus   *string
+	ErrorCode_2     *string
+	ErrorTitle      *string
+	FailureClass_2  *string
+	UnreachedClass  string
+	WaUserID        string
+	WaUsername      string
 }
 
 func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error) {
@@ -1541,6 +1542,7 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 			&i.ReactionAt,
 			&i.OptedOutAt,
 			&i.TenantID,
+			&i.ErasedAutoReply,
 			&i.MessageStatus,
 			&i.ErrorCode_2,
 			&i.ErrorTitle,

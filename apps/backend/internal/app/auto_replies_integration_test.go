@@ -718,3 +718,28 @@ func TestAutoReplyRecount(t *testing.T) {
 		t.Fatalf("unreliable: %s", r.raw)
 	}
 }
+
+// An erased person leaves no decision, digest or phrase behind; the
+// campaign's numbers stay.
+func TestAutoReplyErasedContact(t *testing.T) {
+	now := time.Now().Truncate(time.Second)
+	w := newWatched(t, autoSettings("apply", "campaign"))
+	h := w.h
+	w.campaign(now.Add(-time.Minute))
+	h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-57*time.Second))
+	h.drain()
+	h.expect(h.correct(w.owner, "wamid.auto", true), 200, "")
+	if d := w.did(); d.replied != 0 || d.autoReplied != 1 {
+		t.Fatalf("before: %+v", d)
+	}
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + h.contactID("+"+testCustomer) + "?erase=true", token: w.owner}), 204, "")
+	h.want(0, "SELECT count(*) FROM auto_reply_checks")
+	h.want(0, "SELECT count(*) FROM auto_reply_corrections")
+	h.want(0, "SELECT count(*) FROM auto_reply_tags")
+	r := h.do(call{method: "GET", path: "/api/v1/campaigns/" + w.campID, token: w.owner})
+	h.expect(r, 200, "")
+	if c := r.data()["counts"].(map[string]any); c["a_replied"] != 0.0 || c["a_auto_replied"] != 1.0 {
+		t.Fatalf("after: %v", c)
+	}
+	h.countersMatchRecompute(w.campID)
+}

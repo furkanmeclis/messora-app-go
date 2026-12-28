@@ -683,35 +683,36 @@ type CampaignPause struct {
 }
 
 type CampaignRecipient struct {
-	ID             uuid.UUID
-	CampaignID     uuid.UUID
-	ContactID      *uuid.UUID
-	PhoneE164      *string
-	State          string
-	SkipReason     *string
-	MessageID      *uuid.UUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	NextAttemptAt  *time.Time
-	Resends        int32
-	MsgStatus      *string
-	AttemptedAt    *time.Time
-	SentAt         *time.Time
-	DeliveredAt    *time.Time
-	ReadAt         *time.Time
-	FailedAt       *time.Time
-	ErrorCode      *string
-	FailureClass   *string
-	CostAmount     pgtype.Numeric
-	CostCurrency   *string
-	RepliedAt      *time.Time
-	ReplyMessageID *uuid.UUID
-	ReplyPayload   *string
-	Reaction       *string
-	ReactionSource *string
-	ReactionAt     *time.Time
-	OptedOutAt     *time.Time
-	TenantID       uuid.UUID
+	ID              uuid.UUID
+	CampaignID      uuid.UUID
+	ContactID       *uuid.UUID
+	PhoneE164       *string
+	State           string
+	SkipReason      *string
+	MessageID       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	NextAttemptAt   *time.Time
+	Resends         int32
+	MsgStatus       *string
+	AttemptedAt     *time.Time
+	SentAt          *time.Time
+	DeliveredAt     *time.Time
+	ReadAt          *time.Time
+	FailedAt        *time.Time
+	ErrorCode       *string
+	FailureClass    *string
+	CostAmount      pgtype.Numeric
+	CostCurrency    *string
+	RepliedAt       *time.Time
+	ReplyMessageID  *uuid.UUID
+	ReplyPayload    *string
+	Reaction        *string
+	ReactionSource  *string
+	ReactionAt      *time.Time
+	OptedOutAt      *time.Time
+	TenantID        uuid.UUID
+	ErasedAutoReply bool
 }
 
 type CampaignReplyClassification struct {

@@ -533,6 +533,10 @@ func TestContactDataExport(t *testing.T) {
 	}
 	q(&id, "+905551230001")
 	q(&other, "+905551230002")
+	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO auto_reply_checks (message_id, contact_id, phone_number_id, verdict, decided_by, text_hash)
+		SELECT id, contact_id, phone_number_id, 'automatic', 'agent', 'gizli-iz' FROM messages WHERE wamid = 'wamid.EXP1'`); err != nil {
+		t.Fatal(err)
+	}
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + id.String() + "/notes", token: owner, body: map[string]any{"body": "Kapıda ödeme istiyor"}}), 201, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + other.String() + "/notes", token: owner, body: map[string]any{"body": "Gizli not"}}), 201, "")
 
@@ -589,6 +593,9 @@ func TestContactDataExport(t *testing.T) {
 			strings.Contains(body, "Başka birinin") || strings.Contains(body, "Ayşe Owner") {
 			t.Fatalf("%s: %.2000s", name, body)
 		}
+	}
+	if m := data["messages"].([]any)[0].(map[string]any); m["auto_reply"] != true || strings.Contains(files["data.json"], "gizli-iz") {
+		t.Fatalf("automatic reply: %v", m)
 	}
 	if strings.Contains(files["report.html"], "<script>alert") {
 		t.Fatal("the report runs what a person wrote")

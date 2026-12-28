@@ -159,10 +159,24 @@ ORDER BY m.id LIMIT 1;
 
 -- name: CampaignAutoReplies :many
 -- Recipients whose automatic reply was kept out of the replies, by campaign.
-SELECT k.campaign_id::uuid AS campaign_id, count(DISTINCT k.recipient_id)::bigint AS recipients
+-- Erased people have no decisions left, only the note on the recipient.
+SELECT x.campaign_id::uuid AS campaign_id, count(DISTINCT x.recipient_id)::bigint AS recipients
+FROM (
+    SELECT k.campaign_id, k.recipient_id FROM auto_reply_checks k
+    WHERE k.campaign_id = ANY (@campaign_ids::uuid[]) AND k.verdict = 'automatic' AND 'campaign' = ANY (k.skipped)
+    UNION ALL
+    SELECT r.campaign_id, r.id FROM campaign_recipients r
+    WHERE r.campaign_id = ANY (@campaign_ids::uuid[]) AND r.erased_auto_reply
+) x
+GROUP BY x.campaign_id;
+
+-- name: KeepErasedAutoReplies :exec
+-- Before contacts are erased, and their decisions with them: the campaigns'
+-- number of automatic replies stays.
+UPDATE campaign_recipients r SET erased_auto_reply = true, updated_at = now()
 FROM auto_reply_checks k
-WHERE k.campaign_id = ANY (@campaign_ids::uuid[]) AND k.verdict = 'automatic' AND 'campaign' = ANY (k.skipped)
-GROUP BY k.campaign_id;
+WHERE k.contact_id = ANY (@ids::uuid[]) AND k.recipient_id = r.id AND k.campaign_id = r.campaign_id
+  AND k.verdict = 'automatic' AND 'campaign' = ANY (k.skipped);
 
 -- name: AutoReplyPreviewMessages :many
 -- Customer texts of the last days, newest first.

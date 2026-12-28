@@ -361,10 +361,15 @@ func (q *Queries) AutoReplyThreads(ctx context.Context, arg AutoReplyThreadsPara
 }
 
 const campaignAutoReplies = `-- name: CampaignAutoReplies :many
-SELECT k.campaign_id::uuid AS campaign_id, count(DISTINCT k.recipient_id)::bigint AS recipients
-FROM auto_reply_checks k
-WHERE k.campaign_id = ANY ($1::uuid[]) AND k.verdict = 'automatic' AND 'campaign' = ANY (k.skipped)
-GROUP BY k.campaign_id
+SELECT x.campaign_id::uuid AS campaign_id, count(DISTINCT x.recipient_id)::bigint AS recipients
+FROM (
+    SELECT k.campaign_id, k.recipient_id FROM auto_reply_checks k
+    WHERE k.campaign_id = ANY ($1::uuid[]) AND k.verdict = 'automatic' AND 'campaign' = ANY (k.skipped)
+    UNION ALL
+    SELECT r.campaign_id, r.id FROM campaign_recipients r
+    WHERE r.campaign_id = ANY ($1::uuid[]) AND r.erased_auto_reply
+) x
+GROUP BY x.campaign_id
 `
 
 type CampaignAutoRepliesRow struct {
@@ -373,6 +378,7 @@ type CampaignAutoRepliesRow struct {
 }
 
 // Recipients whose automatic reply was kept out of the replies, by campaign.
+// Erased people have no decisions left, only the note on the recipient.
 func (q *Queries) CampaignAutoReplies(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignAutoRepliesRow, error) {
 	rows, err := q.db.Query(ctx, campaignAutoReplies, campaignIds)
 	if err != nil {
@@ -570,6 +576,20 @@ func (q *Queries) InsertAutoReplyCheck(ctx context.Context, arg InsertAutoReplyC
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const keepErasedAutoReplies = `-- name: KeepErasedAutoReplies :exec
+UPDATE campaign_recipients r SET erased_auto_reply = true, updated_at = now()
+FROM auto_reply_checks k
+WHERE k.contact_id = ANY ($1::uuid[]) AND k.recipient_id = r.id AND k.campaign_id = r.campaign_id
+  AND k.verdict = 'automatic' AND 'campaign' = ANY (k.skipped)
+`
+
+// Before contacts are erased, and their decisions with them: the campaigns'
+// number of automatic replies stays.
+func (q *Queries) KeepErasedAutoReplies(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, keepErasedAutoReplies, ids)
+	return err
 }
 
 const listAutoReplyChecks = `-- name: ListAutoReplyChecks :many

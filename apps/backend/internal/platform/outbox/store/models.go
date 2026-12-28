@@ -681,35 +681,36 @@ type CampaignPause struct {
 }
 
 type CampaignRecipient struct {
-	ID             pgtype.UUID
-	CampaignID     pgtype.UUID
-	ContactID      pgtype.UUID
-	PhoneE164      *string
-	State          string
-	SkipReason     *string
-	MessageID      pgtype.UUID
-	CreatedAt      pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
-	NextAttemptAt  pgtype.Timestamptz
-	Resends        int32
-	MsgStatus      *string
-	AttemptedAt    pgtype.Timestamptz
-	SentAt         pgtype.Timestamptz
-	DeliveredAt    pgtype.Timestamptz
-	ReadAt         pgtype.Timestamptz
-	FailedAt       pgtype.Timestamptz
-	ErrorCode      *string
-	FailureClass   *string
-	CostAmount     pgtype.Numeric
-	CostCurrency   *string
-	RepliedAt      pgtype.Timestamptz
-	ReplyMessageID pgtype.UUID
-	ReplyPayload   *string
-	Reaction       *string
-	ReactionSource *string
-	ReactionAt     pgtype.Timestamptz
-	OptedOutAt     pgtype.Timestamptz
-	TenantID       pgtype.UUID
+	ID              pgtype.UUID
+	CampaignID      pgtype.UUID
+	ContactID       pgtype.UUID
+	PhoneE164       *string
+	State           string
+	SkipReason      *string
+	MessageID       pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	NextAttemptAt   pgtype.Timestamptz
+	Resends         int32
+	MsgStatus       *string
+	AttemptedAt     pgtype.Timestamptz
+	SentAt          pgtype.Timestamptz
+	DeliveredAt     pgtype.Timestamptz
+	ReadAt          pgtype.Timestamptz
+	FailedAt        pgtype.Timestamptz
+	ErrorCode       *string
+	FailureClass    *string
+	CostAmount      pgtype.Numeric
+	CostCurrency    *string
+	RepliedAt       pgtype.Timestamptz
+	ReplyMessageID  pgtype.UUID
+	ReplyPayload    *string
+	Reaction        *string
+	ReactionSource  *string
+	ReactionAt      pgtype.Timestamptz
+	OptedOutAt      pgtype.Timestamptz
+	TenantID        pgtype.UUID
+	ErasedAutoReply bool
 }
 
 type CampaignReplyClassification struct {

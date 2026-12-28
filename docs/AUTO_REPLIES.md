@@ -113,6 +113,14 @@ campaign replies of the last 30 days, at most 1,000 per call, where the
 `campaign` effect is on. A campaign is left as it is, and named, when fewer than
 95% of its replies have a known delivery time. Nothing is notified or started.
 
+## Erased people
+
+A deleted contact's decisions, corrections and tags go with it;
+`campaign_recipients.erased_auto_reply` keeps the campaigns' `a_auto_replied`.
+An anonymized workspace keeps which messages were automatic, without the phrase
+and the text's digest. The export of one person's data says `auto_reply` on
+such messages.
+
 ## API and webhooks
 
 `auto_reply` on a message (`GET /messages/{id}`, conversation messages):

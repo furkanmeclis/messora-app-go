@@ -155,6 +155,7 @@ type Querier interface {
 	// template changes, restrictions (the spam and quality section).
 	CampaignAccountEvents(ctx context.Context, arg CampaignAccountEventsParams) ([]WhatsappAccountEvent, error)
 	// Recipients whose automatic reply was kept out of the replies, by campaign.
+	// Erased people have no decisions left, only the note on the recipient.
 	CampaignAutoReplies(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignAutoRepliesRow, error)
 	// Recipients of a campaign by why they were not reached (unique contacts;
 	// class NULL = reached).
@@ -1582,6 +1583,9 @@ type Querier interface {
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Takes away every tag but these.
 	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
+	// Before contacts are erased, and their decisions with them: the campaigns'
+	// number of automatic replies stays.
+	KeepErasedAutoReplies(ctx context.Context, ids []uuid.UUID) error
 	// What contacts about to be erased had refused stays, without the number
 	// (migration 00279). Contacts taken over from a phone refused nothing.
 	KeepErasedOptOuts(ctx context.Context, ids []uuid.UUID) error
