@@ -146,6 +146,7 @@ Meta charges you directly for messages, whichever way you are connected: the fee
 
 ## Related guides
 
+- [Labelling and comparing campaigns](/en/help/compare-campaigns)
 - [Message templates](/en/help/message-templates)
 - [Phone numbers and display name](/en/help/phone-numbers-and-display-name)
 - [Automations](/en/help/automations)

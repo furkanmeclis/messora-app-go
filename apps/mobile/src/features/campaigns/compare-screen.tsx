@@ -247,7 +247,7 @@ export function CompareScreen({ initial }: { initial: Selection }) {
                 <Chosen c={c} onChange={() => setChoosing(true)} />
                 <ChipBarFor
                     label={t('compare.x.window')}
-                    footer={t('compare.windowHint')}
+                    footer={t(s.window ? 'compare.windowHint' : 'compare.x.w0')}
                 >
                     {WINDOWS.map((w) => (
                         <FilterChip

@@ -380,7 +380,7 @@ export function CompareView({
                     </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                    {t('compare.windowHint')}
+                    {t(sel.window ? 'compare.windowHint' : 'compare.x.w0')}
                 </p>
             </section>
 

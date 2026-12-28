@@ -215,6 +215,101 @@ The report export, in the workspace's language: XLSX with the sheets
 Gerçek), or a one-page PDF summary
 (go-pdf/fpdf, MIT; Go fonts, BSD, embedded for Turkish characters).
 
+## Labels
+
+Workspace-wide labels on campaigns (`campaign_labels`, `campaign_label_links`,
+migration 00340, `labels.go`), apart from contact tags and template tags. They
+are for the team: they never touch what is sent, so they can change in every
+status. Every tenant table is under row-level security.
+
+- A label has a name (unique per workspace whatever the case and accents,
+  `fold_text`), one of the twelve tag colours and an optional **group**, which
+  is a short text on the label ("Price": with price, without price) and not an
+  entity: there is nothing to create first, and a group is gone with its last
+  label.
+- Limits: 20 labels per campaign, 500 per workspace.
+- Creating a label that exists returns it. Merging moves the campaigns and
+  deletes the source; deleting removes the label only. The list says how many
+  campaigns carry each label.
+- `PUT /campaigns/{id}/labels` replaces one campaign's labels,
+  `POST /campaign-labels/assign` adds and removes them on many. A follow-up
+  campaign takes over the labels of its source.
+- `GET /campaigns` filters with `label_ids` and `label_match` (`any`, `all`,
+  `none`); `q` also finds label names, as does the workspace search.
+- Seeing them needs `campaigns.read`, changing them `campaigns.create`. Every
+  change is in the audit log.
+
+## Comparison
+
+`GET /campaigns/compare` (`compare.go`) puts 2–8 campaigns (`campaign_ids`) or
+labels (`label_ids`) side by side; one campaign is allowed too, for the export
+of a single analysis. With labels, `within` keeps the campaigns that also have
+these labels, `from` and `to` the ones started then.
+
+- **The same time for all.** `window_hours` is 1, 24 or 72 hours after each
+  campaign's own start, or 0 for everything until now. A campaign that has not
+  been running for that long is in `waiting_ids`: it is shown, but not in its
+  label's total.
+- **Rates come from the summed counts**, never from averaged rates, and always
+  carry `count` and `of`. The definitions are the ones above: delivery of sent;
+  read, reply, reactions, taps and opt-outs of delivered; failed of audience
+  less blocked.
+- The numbers are counted from the recipients' timestamps in one query over the
+  campaigns and kept in `campaign_result_stats`. A campaign is counted again
+  only after its `campaign_counters` row changed, so nothing is computed while
+  messages are being sent. Messages without a stored time cannot be placed;
+  `untimed` says how many.
+- Messages to be retried are `retrying`, not failed. Recipients, pending and
+  retrying are always the current state.
+- `people` and `in_several`: how many people got a message, and how many from
+  more than one column. `shared_ids`: campaigns in more than one column.
+- `differences` lists what else is not the same: audience, number, category,
+  language, header, buttons, weekday, start time, period, sending time, and
+  the age when everything is counted.
+- Costs stay apart by currency.
+- Orders are not linked to campaigns and WhatsApp does not report taps on link
+  buttons. Neither is estimated; the notes say so.
+
+Campaigns are not restricted by department: whoever has `campaigns.read` sees
+all of them, in the list and in the comparison. The Agent role has no
+`campaigns.read` and therefore neither labels nor the comparison.
+
+### Real or chance
+
+`chance.go`, for the delivery, read, reply, positive and opt-out rates:
+
+- One campaign on each side: Pearson's chi-square test of the k × 2 table.
+- Several campaigns on a side: they also differ among themselves, so the test
+  is the F test of a quasi-binomial model. A difference has to stand out from
+  that spread, not only from the luck of single people.
+- The metrics tested together, and the search for the side that stands out,
+  are corrected with Holm's method.
+- Nothing is said below 100 people on a side or 10 expected yes or no answers,
+  nor when a campaign is on both sides.
+
+| Verdict | When |
+| --- | --- |
+| `likely` | corrected p below 0.01 |
+| `maybe` | below 0.05 |
+| `few_campaigns` | people alone would make it clear, but there are too few campaigns to know their spread |
+| `chance` | otherwise |
+| `too_few`, `shared` | not tested |
+
+Clients treat a verdict they do not know as `chance`.
+
+### Comparison files
+
+`POST /campaigns/compare/exports` takes the same selection with `format`
+(`pdf`, `xlsx`, `csv`), `locale` and `timezone`; the worker makes the file and
+`GET /campaigns/compare/exports` lists the member's own files until they
+expire. The files hold the screen's numbers and sentences (`compare_texts.json`)
+and totals only, no recipient's data.
+
+- XLSX: typed cells, frozen headers, filters; a user's text is always written
+  as text, never as a formula. CSV neutralises such texts.
+- PDF: A4, light, with the name and logo of the workspace's branding, page
+  numbers and rows that do not break.
+
 ## Spam protection
 
 Settings → **Campaign protection** (`/settings/campaign-protection`,

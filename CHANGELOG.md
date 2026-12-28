@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Campaign labels and comparison** (docs/CAMPAIGN_ANALYTICS.md "Labels",
+  "Comparison"): label campaigns in any status, filter by labels, and put
+  campaigns or labels side by side over the same time after their start. The
+  page says what else differs and whether a difference may be chance. The
+  comparison and a single campaign's analysis can be exported as PDF, Excel
+  and CSV. In the panel, the app, the API, webhooks and MCP.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and
