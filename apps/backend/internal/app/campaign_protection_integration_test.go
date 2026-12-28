@@ -16,8 +16,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
 
-const testDisplayNumber = "+1 555-010-0000"
-
 // promo starts a marketing campaign to n new contacts and sends the first
 // attempts messages, answered by script.
 func (h *harness) promo(token, prefix string, n, attempts int, script ...whatsapptest.Behavior) string {
