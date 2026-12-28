@@ -83,6 +83,10 @@ minute task (`autoreply:sweep`) lets the message go on. A report or an answer
 that comes later still corrects the label and the counts, but takes back no
 notification or automation that has gone out.
 
+Most of these second looks change nothing, and then nothing is announced: live
+events go out only when the label, the unread count, the waiting time, the tag
+or the campaign's counts change.
+
 ## The AI's opinion
 
 Off by default, one setting for the workspace. Only messages with some signals

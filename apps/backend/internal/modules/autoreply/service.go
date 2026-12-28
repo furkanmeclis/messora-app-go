@@ -476,7 +476,7 @@ func (s *Service) Sweep(ctx context.Context) error {
 // automations and the AI as at its arrival; without it (a team member
 // corrects an old message) only the counts follow.
 func (s *Service) decide(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locked, verdict, by string, live bool) error {
-	before, k := l.k, l.k
+	before, k, conv := l.k, l.k, l.conv
 	wasLabelled := before.Verdict == Automatic
 	want := []string{}
 	if verdict == Automatic {
@@ -519,17 +519,19 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locke
 	if err := s.carryOut(ctx, tx, q, l, k, start, undo, live); err != nil {
 		return err
 	}
-	return s.announce(ctx, tx, q, l, before, k)
+	return s.announce(ctx, tx, q, l, conv, before, k)
 }
 
 func without(a, b []string) []string {
 	return slices.DeleteFunc(slices.Clone(a), func(w string) bool { return slices.Contains(b, w) })
 }
 
+func containsAny(list []string, what ...string) bool {
+	return slices.ContainsFunc(what, func(w string) bool { return slices.Contains(list, w) })
+}
+
 func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locked, k db.AutoReplyCheck, start, undo []string, live bool) error {
-	has := func(list []string, what ...string) bool {
-		return slices.ContainsFunc(what, func(w string) bool { return slices.Contains(list, w) })
-	}
+	has := func(list []string, what ...string) bool { return containsAny(list, what...) }
 	if has(start, messaging.SkipUnread) {
 		if err := q.CountUnread(ctx, l.conv.ID); err != nil {
 			return err
@@ -573,9 +575,12 @@ func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, q *db.Queries, l *loc
 }
 
 // announce tells open panels, webhooks and the campaign about a changed
-// label.
-func (s *Service) announce(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locked, before, k db.AutoReplyCheck) error {
-	if (before.Verdict == Automatic) != (k.Verdict == Automatic) {
+// label. Most rechecks change nothing: they say nothing either, since every
+// event stands in one line with the news of other messages. conv is the
+// conversation before the decision.
+func (s *Service) announce(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locked, conv db.Conversation, before, k db.AutoReplyCheck) error {
+	relabelled := (before.Verdict == Automatic) != (k.Verdict == Automatic)
+	if relabelled {
 		ev := realtime.NewMessageEvent(realtime.TypeMessageUpdated, l.m)
 		ev.Changed = realtime.ChangedAutoReply
 		if err := realtime.PublishMessage(ctx, tx, ev, &l.conv); err != nil {
@@ -585,8 +590,17 @@ func (s *Service) announce(ctx context.Context, tx pgx.Tx, q *db.Queries, l *loc
 			return err
 		}
 	}
-	if err := realtime.PublishConversation(ctx, tx, l.conv); err != nil {
-		return err
+	rests := func(k db.AutoReplyCheck) bool {
+		return containsAny(k.Skipped, messaging.SkipUnread, messaging.SkipNotifications)
+	}
+	if (before.TagID == nil) != (k.TagID == nil) || conv.UnreadCount != l.conv.UnreadCount || (conv.WaitingSince == nil) != (l.conv.WaitingSince == nil) ||
+		(conv.WaitingSince != nil && !conv.WaitingSince.Equal(*l.conv.WaitingSince)) || rests(before) != rests(k) {
+		if err := realtime.PublishConversation(ctx, tx, l.conv); err != nil {
+			return err
+		}
+	}
+	if !relabelled && (before.CampaignID == nil) == (k.CampaignID == nil) && slices.Equal(before.Skipped, k.Skipped) {
+		return nil
 	}
 	return s.progress(ctx, tx, q, k)
 }

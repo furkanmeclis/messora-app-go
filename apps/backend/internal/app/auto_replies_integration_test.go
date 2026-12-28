@@ -128,7 +128,8 @@ type did struct {
 // conversation is assigned to, automations and a campaign.
 type watched struct {
 	h                          *harness
-	owner, phoneID, agent      string
+	owner, phoneID             string
+	agent, agentID             string
 	onMessage, onReply, campID string
 }
 
@@ -142,16 +143,37 @@ func newWatched(t *testing.T, settings map[string]any) *watched {
 	step := func(tag string) []any { return []any{map[string]any{"type": "add_tag", "tag": tag}} }
 	w.onMessage = h.automation(w.owner, map[string]any{"name": "Any", "active": true, "trigger_type": "message_received", "trigger": map[string]any{"match": "any"}, "steps": step("yazdi")})
 	w.onReply = h.automation(w.owner, map[string]any{"name": "Reply", "active": true, "trigger_type": "campaign_reply", "steps": step("cevapladi")})
-	// An old conversation of the customer, assigned and read.
+	w.agentID = agentID
+	w.settle()
+	return w
+}
+
+// again is a new customer for the next case: everything about the last one
+// is gone, the workspace and its automations stay. (A new harness takes
+// many times as long; harnesses share process-wide state, so the cases
+// cannot run at the same time.)
+func (w *watched) again(t *testing.T, settings map[string]any) *watched {
+	w.h.t = t
+	w.h.svc.autoReplies.SetClock(time.Now)
+	w.h.ownerExec("TRUNCATE contacts, campaigns, webhook_events, auto_reply_ai_months, ai_usage CASCADE")
+	w.h.ownerExec("DELETE FROM outbox_events")
+	w.campID = ""
+	w.h.autoReplies(w.owner, "", settings)
+	w.settle()
+	return w
+}
+
+// settle leaves an old conversation of the customer, assigned and read.
+func (w *watched) settle() {
+	h := w.h
 	h.inbound(testCustomer, "wamid.old", "Selam", time.Now().Add(-48*time.Hour))
 	conv := h.conversationOf(testCustomer)
-	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + conv + "/assignment", token: w.owner, body: map[string]any{"assignee_id": agentID}}), 200, "")
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + conv + "/assignment", token: w.owner, body: map[string]any{"assignee_id": w.agentID}}), 200, "")
 	h.drain()
 	h.reported(func() string { _, w := h.ours(w.phoneID, time.Now().Add(-47*time.Hour)); return w }(), "delivered", time.Now().Add(-47*time.Hour))
 	h.ownerExec("UPDATE conversations SET unread_count = 0, waiting_since = NULL")
 	h.ownerExec("DELETE FROM automation_runs")
 	h.ownerExec("DELETE FROM outbox_events WHERE topic = 'task:notify:deliver'")
-	return w
 }
 
 // campaign sends the customer a campaign message, delivered at.
@@ -247,6 +269,7 @@ func TestAutoReplySettings(t *testing.T) {
 }
 
 func TestAutoReplyModes(t *testing.T) {
+	w := newWatched(t, autoSettings("off"))
 	now := time.Now().Truncate(time.Second)
 	normal := did{unread: 1, waiting: 1, notified: 1, replied: 1, runs: 1, campaignRuns: 1}
 	for _, tc := range []struct {
@@ -264,8 +287,7 @@ func TestAutoReplyModes(t *testing.T) {
 		{"all", autoSettings("apply", "unread", "notifications", "campaign", "automation"), true, did{autoReplied: 1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			w := newWatched(t, tc.settings)
+			w := w.again(t, tc.settings)
 			w.campaign(now.Add(-60 * time.Second))
 			w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-57*time.Second))
 			w.h.drain()
@@ -326,11 +348,11 @@ func TestAutoReplyTiming(t *testing.T) {
 }
 
 func TestAutoReplyLateDeliveryReport(t *testing.T) {
+	w := newWatched(t, autoSettings("off"))
 	now := time.Now().Truncate(time.Second)
 	all := []string{"unread", "notifications", "campaign", "automation"}
 	t.Run("comes while the message waits", func(t *testing.T) {
-		t.Parallel()
-		w := newWatched(t, autoSettings("apply", all...))
+		w := w.again(t, autoSettings("apply", all...))
 		_, ours := w.h.ours(w.phoneID, now.Add(-10*time.Second))
 		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
 		w.h.drain()
@@ -347,8 +369,7 @@ func TestAutoReplyLateDeliveryReport(t *testing.T) {
 		}
 	})
 	t.Run("never comes", func(t *testing.T) {
-		t.Parallel()
-		w := newWatched(t, autoSettings("apply", all...))
+		w := w.again(t, autoSettings("apply", all...))
 		w.h.ours(w.phoneID, now.Add(-10*time.Second))
 		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
 		w.h.timePasses(6 * time.Second)
@@ -357,8 +378,7 @@ func TestAutoReplyLateDeliveryReport(t *testing.T) {
 		w.want("only once", did{unread: 1, waiting: 1, notified: 1, runs: 1})
 	})
 	t.Run("the task is lost", func(t *testing.T) {
-		t.Parallel()
-		w := newWatched(t, autoSettings("apply", all...))
+		w := w.again(t, autoSettings("apply", all...))
 		w.h.ours(w.phoneID, now.Add(-10*time.Second))
 		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
 		w.h.ownerExec("DELETE FROM outbox_events WHERE topic LIKE 'task:autoreply:%'")
@@ -370,8 +390,7 @@ func TestAutoReplyLateDeliveryReport(t *testing.T) {
 		w.want("swept", did{unread: 1, waiting: 1, notified: 1, runs: 1})
 	})
 	t.Run("comes after it went on", func(t *testing.T) {
-		t.Parallel()
-		w := newWatched(t, autoSettings("apply", all...))
+		w := w.again(t, autoSettings("apply", all...))
 		_, ours := w.h.ours(w.phoneID, now.Add(-10*time.Second))
 		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
 		w.h.timePasses(6 * time.Second)
@@ -387,8 +406,7 @@ func TestAutoReplyLateDeliveryReport(t *testing.T) {
 		}
 	})
 	t.Run("speaks for a person", func(t *testing.T) {
-		t.Parallel()
-		w := newWatched(t, autoSettings("apply", all...))
+		w := w.again(t, autoSettings("apply", all...))
 		_, ours := w.h.ours(w.phoneID, now.Add(-90*time.Second))
 		w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-10*time.Second))
 		w.h.reported(ours, "read", now.Add(-40*time.Second))
@@ -447,6 +465,8 @@ func TestAutoReplyPerNumber(t *testing.T) {
 }
 
 func TestAutoReplyAI(t *testing.T) {
+	w := newWatched(t, autoSettings("off"))
+	script := w.h.setupAIOnly(w.owner)
 	now := time.Now().Truncate(time.Second)
 	all := []string{"unread", "notifications", "campaign", "automation"}
 	// Only the phrase speaks: undecided.
@@ -473,9 +493,7 @@ func TestAutoReplyAI(t *testing.T) {
 		{"over the limit", verdict("automatic"), 1, undecided, 0, released, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			w := newWatched(t, autoSettings("off"))
-			script := w.h.setupAIOnly(w.owner)
+			w := w.again(t, autoSettings("off"))
 			w.h.autoReplies(w.owner, "", with(autoSettings("apply", all...), "ai", map[string]any{"enabled": true, "monthly_limit": tc.limit}))
 			var calls atomic.Int32
 			script.answer(func(req ai.Request) (ai.Response, error) {
@@ -519,9 +537,7 @@ func TestAutoReplyAI(t *testing.T) {
 		})
 	}
 	t.Run("no answer in time", func(t *testing.T) {
-		t.Parallel()
-		w := newWatched(t, autoSettings("off"))
-		script := w.h.setupAIOnly(w.owner)
+		w := w.again(t, autoSettings("off"))
 		script.answer(verdict("automatic"))
 		w.h.autoReplies(w.owner, "", with(autoSettings("apply", all...), "ai", map[string]any{"enabled": true, "monthly_limit": 5}))
 		_, ours := w.h.ours(w.phoneID, now.Add(-5*time.Minute))
@@ -794,5 +810,53 @@ func TestAutoReplyCorrectionAfterBulkRead(t *testing.T) {
 		wg.Go(func() { h.correct(w.owner, wamid, true) })
 		wg.Wait()
 		unread("at the same time", 0)
+	}
+}
+
+// Every event waits in one line with the news of other messages: a second
+// look that changes nothing announces nothing, one that does says so once.
+func TestAutoReplyAnnouncesOnlyChanges(t *testing.T) {
+	w := newWatched(t, autoSettings("off"))
+	now := time.Now().Truncate(time.Second)
+	for _, mode := range []string{"label", "apply"} {
+		t.Run(mode, func(t *testing.T) {
+			effects := []string{}
+			if mode == "apply" {
+				effects = []string{"unread", "notifications", "campaign", "automation"}
+			}
+			w := w.again(t, autoSettings(mode, effects...))
+			events := func(typ string) int {
+				return w.h.count("SELECT count(*) FROM outbox_events WHERE topic = 'rt:inbox:all' AND payload->>'type' = $1", typ)
+			}
+			_, ours := w.h.ours(w.phoneID, now.Add(-10*time.Second))
+			w.h.inbound(testCustomer, "wamid.auto", awayText, now.Add(-6*time.Second))
+			w.h.drain()
+			conv, msg := events("conversation.updated"), events("message.updated")
+			w.h.reported(ours, "delivered", now.Add(-8*time.Second))
+			w.h.drain()
+			if !w.h.labelled(w.owner, "wamid.auto") {
+				t.Fatal("not labelled")
+			}
+			if n := events("message.updated") - msg; n != 1 {
+				t.Errorf("the label was announced %d times", n)
+			}
+			want := 0 // the label alone changes nothing on the conversation
+			if mode == "apply" {
+				want = 1 // no longer unread
+			}
+			if n := events("conversation.updated") - conv; n != want {
+				t.Errorf("the conversation was announced %d times, want %d", n, want)
+			}
+			before := w.h.count("SELECT count(*) FROM outbox_events WHERE topic LIKE 'rt:%'")
+			id := uuid.MustParse(w.h.idOf("wamid.auto"))
+			for range 3 {
+				if err := w.h.svc.autoReplies.Recheck(w.h.ctx(), id); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if n := w.h.count("SELECT count(*) FROM outbox_events WHERE topic LIKE 'rt:%'") - before; n != 0 {
+				t.Errorf("rechecks that change nothing wrote %d events", n)
+			}
+		})
 	}
 }
