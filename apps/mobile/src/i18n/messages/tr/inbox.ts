@@ -350,6 +350,22 @@ const inbox: Messages['inbox'] = {
         openMap: 'Haritalarda aç',
         contactCard: 'Kişi kartı',
         unsupported: 'Bu mesaj türü yalnızca WhatsApp’ta gösterilir.',
+        // As in the panel (inbox.unsupported there).
+        customer: {
+            revoke: 'Müşteri bir mesajını sildi',
+            revokeHint: 'WhatsApp hangi mesajın silindiğini bildirmiyor.',
+            edit: 'Müşteri bir mesajını düzenledi. WhatsApp yeni hâlini iletmiyor.',
+            pin: 'Müşteri bir mesajı sabitledi ya da sabitlemeyi kaldırdı.',
+            keep_in_chat: 'Müşteri, süreli bir mesajı sohbette tuttu.',
+            poll_update:
+                'Müşteri bir ankette oy verdi. WhatsApp oyu iletmiyor.',
+            poll_creation:
+                'Müşteri anket gönderdi. WhatsApp içeriğini iletmiyor.',
+            gif: 'Müşteri GIF gönderdi. WhatsApp içeriğini iletmiyor.',
+            group_invite:
+                'Müşteri grup daveti gönderdi. WhatsApp içeriğini iletmiyor.',
+            other: 'Müşteri, WhatsApp’ın iletmediği türde bir mesaj gönderdi.',
+        },
         viewInApp: 'Bu mesajı telefondaki WhatsApp’ta açın',
         revoked: 'Bu mesaj silindi',
         fromPhone: 'Telefondan gönderildi',

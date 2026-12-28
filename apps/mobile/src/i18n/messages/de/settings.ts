@@ -194,5 +194,42 @@ const settings: Messages['settings'] = {
         done: 'Ihr Konto wird am {date} gelöscht. Eine erneute Anmeldung vorher hebt die Löschung auf.',
         chooseOwner: 'Mitglied wählen',
     },
+    passkeys: {
+        title: 'Passkeys',
+        hint: 'Melden Sie sich mit Gesicht, Fingerabdruck oder Geräte-PIN an, ohne Passwort und Code.',
+        add: 'Passkey hinzufügen',
+        name: 'Gerätename',
+        save: 'Speichern',
+        none: 'Noch keine Passkeys.',
+        created: 'Hinzugefügt am {date}',
+        lastUsed: 'Zuletzt verwendet am {date}',
+        rename: 'Umbenennen',
+        remove: 'Entfernen',
+        removeConfirm: '„{name}“ entfernen?',
+        removeBody: 'Sie können sich damit nicht mehr anmelden.',
+        added: 'Passkey hinzugefügt.',
+        renamed: 'Passkey umbenannt.',
+        removed: 'Passkey entfernt.',
+    },
+    recognized: {
+        title: 'Bekannte Geräte',
+        hint: 'Solange die Zwei-Faktor-Authentifizierung aus ist, genügt auf diesen Geräten Ihr Passwort. Auf allen anderen senden wir Ihnen einen Code per E-Mail.',
+        app: 'Mobile App',
+        lastUsed: 'Letzte Anmeldung {time}, bekannt bis {until}',
+        forget: 'Vergessen',
+        forgetConfirm:
+            '„{name}“ vergessen? Die nächste Anmeldung mit Passwort dort verlangt einen Code.',
+        forgotten:
+            'Gerät vergessen. Die nächste Anmeldung dort verlangt einen Code.',
+    },
+    reauth: {
+        title: 'Bestätigen Sie, dass Sie es sind',
+        body: 'Bestätigen Sie Ihre Identität, um einen Passkey hinzuzufügen oder zu entfernen.',
+        password: 'Passwort',
+        code: 'Code aus Ihrer Authenticator-App',
+        useCode: 'Stattdessen einen Code verwenden',
+        usePassword: 'Stattdessen das Passwort verwenden',
+        submit: 'Weiter',
+    },
 };
 export default settings;

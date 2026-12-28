@@ -60,5 +60,25 @@ const auth: Messages['auth'] = {
     signOutAllConfirm:
         'Uscire da {name} ovunque? Tutte le sessioni su telefoni, tablet e browser verranno chiuse.',
     signedOutToast: 'Uscito da {name}',
+    passkey: 'Accedi con una passkey',
+    emailCode: {
+        title: 'Controlli la Sua e-mail',
+        sentTo: 'Questo dispositivo è nuovo per il Suo account. Abbiamo inviato un codice di 6 cifre a {email}; è valido per 10 minuti.',
+        spam: 'Nessun codice? Guardi nella cartella dello spam.',
+        notSentTitle: 'Non è stato possibile inviare il codice',
+        notSent:
+            'Al momento non possiamo inviare e-mail. Invii di nuovo il codice oppure torni indietro e acceda in un altro modo.',
+        label: 'Codice dell’e-mail',
+        resend: 'Invia di nuovo il codice',
+        resendIn: 'Invia di nuovo tra {seconds} s',
+        resent: 'Abbiamo inviato un nuovo codice. Quello precedente non funziona più.',
+        back: 'Accedi in un altro modo',
+    },
+    passkeyOffer: {
+        title: 'La prossima volta senza password',
+        body: 'Aggiunga una passkey su questo dispositivo: bastano l’impronta, il volto o il PIN del dispositivo, senza password né codice.',
+        add: 'Aggiungi una passkey',
+        later: 'Non ora',
+    },
 };
 export default auth;

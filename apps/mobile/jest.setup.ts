@@ -246,3 +246,13 @@ jest.mock('expo-task-manager', () => ({
     isTaskRegisteredAsync: jest.fn(async () => false),
     unregisterTaskAsync: jest.fn(async () => undefined),
 }));
+
+// The passkey sheet is the system's: supported, and closed by the person
+// unless a test answers for it.
+jest.mock('react-native-passkey', () => ({
+    Passkey: {
+        isSupported: jest.fn(() => true),
+        create: jest.fn(() => Promise.reject({ error: 'UserCancelled' })),
+        get: jest.fn(() => Promise.reject({ error: 'UserCancelled' })),
+    },
+}));

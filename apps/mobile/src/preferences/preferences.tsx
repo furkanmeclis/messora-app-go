@@ -22,6 +22,8 @@ export type Preferences = {
     biometricLock: boolean;
     /** The biometric offer after the first sign-in was shown. */
     biometricOffered: boolean;
+    /** The passkey offer after a password sign-in was shown. */
+    passkeyOffered: boolean;
 };
 
 export const defaultPreferences: Preferences = {
@@ -30,6 +32,7 @@ export const defaultPreferences: Preferences = {
     haptics: true,
     biometricLock: false,
     biometricOffered: false,
+    passkeyOffered: false,
 };
 
 const STORAGE_KEY = 'messora.preferences.v1';
@@ -58,6 +61,7 @@ export function parsePreferences(raw: string | null): Preferences {
                     : defaultPreferences.haptics,
             biometricLock: v.biometricLock === true,
             biometricOffered: v.biometricOffered === true,
+            passkeyOffered: v.passkeyOffered === true,
         };
     } catch {
         return defaultPreferences;

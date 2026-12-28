@@ -62,5 +62,25 @@ const auth: Messages['auth'] = {
     signOutAllConfirm:
         '¿Cerrar sesión en {name} en todas partes? Se cerrarán todas las sesiones en teléfonos, tabletas y navegadores.',
     signedOutToast: 'Sesión cerrada en {name}',
+    passkey: 'Entrar con una llave de acceso',
+    emailCode: {
+        title: 'Revise su correo',
+        sentTo: 'Este dispositivo es nuevo para su cuenta. Hemos enviado un código de 6 dígitos a {email}; es válido durante 10 minutos.',
+        spam: '¿No ha llegado? Mire en la carpeta de correo no deseado.',
+        notSentTitle: 'No se ha podido enviar el código',
+        notSent:
+            'Ahora mismo no podemos enviar correos. Vuelva a enviarlo o regrese e inicie sesión de otra forma.',
+        label: 'Código del correo',
+        resend: 'Enviar el código de nuevo',
+        resendIn: 'Enviar de nuevo en {seconds} s',
+        resent: 'Hemos enviado un código nuevo. El anterior ya no sirve.',
+        back: 'Iniciar sesión de otra forma',
+    },
+    passkeyOffer: {
+        title: 'La próxima vez, sin contraseña',
+        body: 'Añada una llave de acceso en este dispositivo: basta con su huella, su cara o el PIN del dispositivo, sin contraseña ni código.',
+        add: 'Añadir una llave de acceso',
+        later: 'Ahora no',
+    },
 };
 export default auth;

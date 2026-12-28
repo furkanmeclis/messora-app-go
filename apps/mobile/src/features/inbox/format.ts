@@ -35,12 +35,63 @@ export function kindLabel(t: Translate, type: string): string {
     );
 }
 
+/** What an `unsupported` message was, as far as there is a text of its own. */
+const UNSUPPORTED = [
+    'revoke',
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+    'poll_creation',
+    'gif',
+    'group_invite',
+] as const;
+
+type UnsupportedKind = (typeof UNSUPPORTED)[number] | 'other';
+
+/** Only events: not unread, nobody has to answer them (docs/WHATSAPP.md). */
+const NOTICES: ReadonlySet<UnsupportedKind> = new Set([
+    'revoke',
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+]);
+
+type MaybeUnsupported = {
+    type: string;
+    placeholder?: string | null;
+    unsupported_kind?: string | null;
+};
+
+/**
+ * What a message was that WhatsApp passed on without its content; `other` for
+ * a kind that is new, or a server that does not say. Null for other types and
+ * messages that are to be opened on the phone, which have their own text.
+ */
+export function unsupportedKind(m: MaybeUnsupported): UnsupportedKind | null {
+    if (m.type !== 'unsupported' || m.placeholder) return null;
+    return UNSUPPORTED.find((k) => k === m.unsupported_kind) ?? 'other';
+}
+
+/** Whether m only says that something happened to another message. */
+export function isNotice(m: MaybeUnsupported): boolean {
+    const kind = unsupportedKind(m);
+    return kind !== null && NOTICES.has(kind);
+}
+
+export function unsupportedText(t: Translate, kind: UnsupportedKind): string {
+    return t(`inbox.chat.customer.${kind}`);
+}
+
 /** One line for the conversation list. */
 export function previewText(
     t: Translate,
     last: Conversation['last_message'],
 ): string {
     if (!last) return '';
+    const unsupported = unsupportedKind(last);
+    if (unsupported) return unsupportedText(t, unsupported);
     if (last.type === 'template') {
         const name = legacyTemplateName(last.body) ?? last.body;
         return name

@@ -166,5 +166,28 @@ const errors: Messages['errors'] = {
     DEPARTMENTS_MODE_OFF:
         'Schließen Sie zuerst die Einrichtung der Abteilungen ab.',
     CONVERSATION_TAKEN: 'Jemand hat dieses Gespräch bereits übernommen.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Melden Sie sich zuerst mit Ihrem Passwort an, um die Zwei-Faktor-Anmeldung neu einzurichten.',
+    EMAIL_CODE_INVALID:
+        'Der Code ist falsch. Geben Sie den neuesten Code aus der E-Mail ein.',
+    EMAIL_CODE_EXPIRED: 'Der Code ist abgelaufen. Fordern Sie einen neuen an.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'Der Anmeldeversuch ist beendet. Melden Sie sich erneut an.',
+    EMAIL_CODE_COOLDOWN:
+        'Wir haben gerade einen Code gesendet. Warten Sie kurz, bevor Sie einen neuen anfordern.',
+    EMAIL_CODE_LIMIT:
+        'Es wurden zu viele Codes angefordert. Versuchen Sie es später erneut oder melden Sie sich anders an.',
+    PASSKEYS_UNAVAILABLE:
+        'Passkeys sind unter dieser Adresse nicht verfügbar. Melden Sie sich mit Ihrem Passwort an.',
+    PASSKEY_INVALID:
+        'Dieser Passkey konnte nicht verifiziert werden. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an.',
+    REAUTH_REQUIRED: 'Bestätigen Sie Ihr Passwort, um fortzufahren.',
+    passkey: {
+        none: 'Auf diesem Telefon gibt es keinen Passkey für Messora. Melden Sie sich mit Ihrem Passwort an und fügen Sie unter Einstellungen › Sicherheit einen hinzu.',
+        exists: 'Dieser Passkey ist bereits registriert.',
+        unsupported:
+            'Dieses Telefon kann derzeit keine Passkeys speichern. Aktivieren Sie die Bildschirmsperre und einen Passwortmanager und versuchen Sie es erneut.',
+        failed: 'Der Passkey konnte nicht verwendet werden. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an.',
+    },
 };
 export default errors;

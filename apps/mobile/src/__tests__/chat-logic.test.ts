@@ -896,3 +896,65 @@ describe('swipe to reply', () => {
         expect(replyTriggered(at)).toBe(true);
     });
 });
+
+describe('messages WhatsApp passes on without their content', () => {
+    const unsupported = (
+        id: string,
+        at: string,
+        kind?: string | null,
+        over = {},
+    ) =>
+        msg(id, at, {
+            type: 'unsupported',
+            body: '',
+            ...(kind === undefined ? {} : { unsupported_kind: kind }),
+            ...over,
+        } as Partial<Msg>);
+    const preview = (m: Msg) => rowPreview(t, m as never).text;
+
+    it('names the kind, and says "unknown" for all it does not know', () => {
+        const at = '2026-11-29T11:00:00Z';
+        expect(preview(unsupported('a', at, 'revoke'))).toBe(
+            'The customer deleted a message',
+        );
+        expect(preview(unsupported('a', at, 'poll_creation'))).toMatch(
+            /sent a poll/,
+        );
+        expect(preview(unsupported('a', at, 'edit'))).toMatch(/edited/);
+        for (const kind of [undefined, null, 'something_new'])
+            expect(preview(unsupported('a', at, kind))).toBe(
+                dictionaries.en.inbox.chat.customer.other,
+            );
+        // To be opened on the phone: its own text stays.
+        expect(
+            preview(
+                unsupported('a', at, undefined, { placeholder: 'view_in_app' }),
+            ),
+        ).not.toBe(dictionaries.en.inbox.chat.customer.other);
+    });
+
+    it('a deletion or an edit is a line of its own, tied to no message', () => {
+        const rows = chat([
+            msg('m1', '2026-11-29T11:00:00Z', { body: 'One' }),
+            unsupported('gone', '2026-11-29T11:00:10Z', 'revoke'),
+            msg('m2', '2026-11-29T11:00:20Z', { body: 'Two' }),
+            unsupported('poll', '2026-11-29T11:00:30Z', 'poll_creation'),
+            unsupported('edit', '2026-11-29T11:00:40Z', 'edit'),
+        ]);
+        expect(
+            rows.flatMap((r) =>
+                'message' in r ? [[r.kind, r.message.id]] : [],
+            ),
+        ).toEqual([
+            ['message', 'm1'],
+            ['customer-notice', 'gone'],
+            ['message', 'm2'],
+            ['message', 'poll'],
+            ['customer-notice', 'edit'],
+        ]);
+        // Notices are not unread, as on the server.
+        expect(unreadIndex(rows, 3)).toBe(
+            rows.findIndex((r) => 'message' in r && r.message.id === 'm1'),
+        );
+    });
+});

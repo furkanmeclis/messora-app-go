@@ -4,7 +4,7 @@ import type { Schemas } from '@/api/client';
 import { qk, type ConversationFilters } from '@/api/keys';
 import type { Translate } from '@/i18n/translate';
 
-import { kindLabel, ticks } from './format';
+import { kindLabel, ticks, unsupportedKind, unsupportedText } from './format';
 import { legacyTemplateName } from './template-snapshot';
 import { plainWhatsApp } from './wa-format';
 
@@ -94,7 +94,9 @@ export function rowPreview(
     const icon = ICONS.has(type) ? type : null;
     const outbound = last.direction === 'outbound';
     let text: string;
-    if (last.type === 'template')
+    const unsupported = unsupportedKind(last);
+    if (unsupported) text = unsupportedText(t, unsupported);
+    else if (last.type === 'template')
         text = legacyTemplateName(last.body) ?? last.body ?? '';
     else
         text = plainWhatsApp(last.body ?? '')

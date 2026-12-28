@@ -162,5 +162,28 @@ const errors: Messages['errors'] = {
     DEPARTMENTS_MODE_OFF:
         'Primero termine la configuración de los departamentos.',
     CONVERSATION_TAKEN: 'Otra persona ya tiene esta conversación.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Inicie sesión primero con su contraseña para configurar de nuevo el inicio de sesión en dos pasos.',
+    EMAIL_CODE_INVALID:
+        'El código no es correcto. Introduzca el último código del correo.',
+    EMAIL_CODE_EXPIRED: 'El código ha caducado. Pida uno nuevo.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'El intento de inicio de sesión ha terminado. Inicie sesión de nuevo.',
+    EMAIL_CODE_COOLDOWN:
+        'Acabamos de enviar un código. Espere un momento antes de pedir otro.',
+    EMAIL_CODE_LIMIT:
+        'Se han pedido demasiados códigos. Inténtelo más tarde o inicie sesión de otra forma.',
+    PASSKEYS_UNAVAILABLE:
+        'Las llaves de acceso no están disponibles en esta dirección. Inicie sesión con su contraseña.',
+    PASSKEY_INVALID:
+        'No se ha podido verificar esta llave de acceso. Inténtelo de nuevo o inicie sesión con su contraseña.',
+    REAUTH_REQUIRED: 'Confirme su contraseña para continuar.',
+    passkey: {
+        none: 'En este teléfono no hay ninguna llave de acceso para Messora. Inicie sesión con su contraseña y añada una en Ajustes › Seguridad.',
+        exists: 'Esta llave de acceso ya está registrada.',
+        unsupported:
+            'Este teléfono no puede guardar llaves de acceso ahora mismo. Active el bloqueo de pantalla y un gestor de contraseñas e inténtelo de nuevo.',
+        failed: 'No se ha podido usar la llave de acceso. Inténtelo de nuevo o inicie sesión con su contraseña.',
+    },
 };
 export default errors;

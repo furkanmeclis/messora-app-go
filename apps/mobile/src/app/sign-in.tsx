@@ -1,20 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Eye, EyeOff, KeyRound, Lock, Mail, Server } from 'lucide-react-native';
-import { useMemo, useRef, useState } from 'react';
+import {
+    Eye,
+    EyeOff,
+    Fingerprint,
+    KeyRound,
+    Lock,
+    Mail,
+    Server,
+} from 'lucide-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
+import { ApiError } from '@/api/errors';
 import { parseWorkspaceHost } from '@/api/host';
 import { AppleSignInButton } from '@/auth/apple-button';
 import { offersApple, offersGoogle } from '@/auth/google';
 import { GoogleSignInButton } from '@/auth/google-button';
+import { resendWait } from '@/auth/email-code';
+import { offersPasskeys } from '@/auth/passkey';
 import {
     fetchCapabilities,
     useAuthActions,
+    type EmailCodeChallenge,
     type SignInOutcome,
     type SignInTarget,
 } from '@/auth/use-auth';
@@ -36,7 +48,8 @@ import type { Workspace } from '@/workspace/workspaces';
 
 type Step =
     | { kind: 'credentials' }
-    | { kind: 'mfa'; mfaToken: string; recovery: boolean };
+    | { kind: 'mfa'; mfaToken: string; recovery: boolean }
+    | { kind: 'email'; challenge: EmailCodeChallenge; wait: number };
 
 /**
  * Signing in. Without an `origin` the shared Messora address is used, so a
@@ -77,12 +90,15 @@ export default function SignIn() {
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [resending, setResending] = useState(false);
     const passwordRef = useRef<TextInputInstance>(null);
 
     if (!target) return null;
     const workspace = caps.data?.workspace ?? null;
     const showApple = offersApple(caps.data);
     const showGoogle = offersGoogle(caps.data);
+    const showPasskey = offersPasskeys(caps.data);
+    const opens = workspace?.id ?? linkedWorkspace(params.workspace);
 
     const done = (ws: Workspace) => {
         toast.show(
@@ -101,13 +117,24 @@ export default function SignIn() {
         );
     };
 
-    const handle = async (run: () => Promise<SignInOutcome | Workspace>) => {
+    // The step after a password; `wait`: seconds until "send again".
+    const askEmailCode = (challenge: EmailCodeChallenge) =>
+        setStep({ kind: 'email', challenge, wait: resendWait(challenge) });
+
+    /** Null: the person closed the system's sheet, which is no error. */
+    const handle = async (
+        run: () => Promise<SignInOutcome | Workspace | null>,
+    ) => {
         setBusy(true);
         setError(null);
         try {
             const out = await run();
+            if (!out) return;
             if ('kind' in out) {
-                if (out.kind === 'mfa')
+                if (out.kind === 'email-code') {
+                    setCode('');
+                    askEmailCode(out.challenge);
+                } else if (out.kind === 'mfa')
                     setStep({
                         kind: 'mfa',
                         mfaToken: out.mfaToken,
@@ -117,21 +144,24 @@ export default function SignIn() {
             } else done(out);
         } catch (err) {
             setError(errorMessage(t, err));
+            // The attempt is over: back to the password.
+            if (err instanceof ApiError && err.code === 'EMAIL_SIGN_IN_EXPIRED')
+                startOver(true);
         } finally {
             setBusy(false);
         }
+    };
+    const startOver = (keepError = false) => {
+        setCode('');
+        if (!keepError) setError(null);
+        setStep({ kind: 'credentials' });
     };
 
     const canSubmit = Boolean(email.trim()) && Boolean(password);
     const submitPassword = () => {
         if (!canSubmit || busy) return;
         void handle(() =>
-            auth.signInWithPassword(
-                target,
-                email,
-                password,
-                workspace?.id ?? linkedWorkspace(params.workspace),
-            ),
+            auth.signInWithPassword(target, email, password, opens),
         );
     };
 
@@ -148,21 +178,59 @@ export default function SignIn() {
         void handle(() => auth.completeMfa(target, step.mfaToken, answer));
     };
 
+    const emailCode = code.replace(/\D/g, '');
+    const submitEmailCode = () => {
+        if (step.kind !== 'email' || emailCode.length !== 6 || busy) return;
+        void handle(() =>
+            auth.completeEmailCode(target, step.challenge.token, emailCode),
+        );
+    };
+    const resend = async () => {
+        if (step.kind !== 'email' || resending || busy) return;
+        setResending(true);
+        setError(null);
+        try {
+            const next = await auth.resendEmailCode(
+                target,
+                step.challenge.token,
+            );
+            setCode('');
+            askEmailCode(next);
+            if (next.sent) toast.show(t('auth.emailCode.resent'), 'success');
+        } catch (err) {
+            setError(errorMessage(t, err));
+            if (err instanceof ApiError && err.code === 'EMAIL_SIGN_IN_EXPIRED')
+                startOver(true);
+        } finally {
+            setResending(false);
+        }
+    };
+
     const muted = colors.textMuted;
     const iconSize = 18;
 
     const title =
         step.kind === 'mfa'
             ? t('auth.mfaTitle')
-            : workspace && !shared
-              ? t('auth.signInTo', { host: workspace.name })
-              : t('auth.signInHeadline');
+            : step.kind === 'email'
+              ? t(
+                    step.challenge.sent
+                        ? 'auth.emailCode.title'
+                        : 'auth.emailCode.notSentTitle',
+                )
+              : workspace && !shared
+                ? t('auth.signInTo', { host: workspace.name })
+                : t('auth.signInHeadline');
     const body =
         step.kind === 'mfa'
             ? step.recovery
                 ? t('auth.mfaRecoveryBody')
                 : t('auth.mfaBody')
-            : t('auth.signInBody');
+            : step.kind === 'email'
+              ? step.challenge.sent
+                  ? t('auth.emailCode.sentTo', { email: email.trim() })
+                  : t('auth.emailCode.notSent')
+              : t('auth.signInBody');
 
     return (
         <View
@@ -269,6 +337,31 @@ export default function SignIn() {
 
                     {step.kind === 'credentials' ? (
                         <View style={{ gap: spacing.lg }}>
+                            {showPasskey ? (
+                                <>
+                                    <AuthButton
+                                        testID="sign-in-passkey"
+                                        label={t('auth.passkey')}
+                                        icon={
+                                            <Fingerprint
+                                                color={colors.text}
+                                                size={20}
+                                            />
+                                        }
+                                        variant="secondary"
+                                        disabled={busy}
+                                        onPress={() =>
+                                            void handle(() =>
+                                                auth.signInWithPasskey(
+                                                    target,
+                                                    opens,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                    <AuthDivider label={t('auth.or')} />
+                                </>
+                            ) : null}
                             <AuthField
                                 testID="sign-in-email"
                                 label={t('auth.email')}
@@ -405,6 +498,23 @@ export default function SignIn() {
                                 />
                             ) : null}
                         </View>
+                    ) : step.kind === 'email' ? (
+                        <EmailCodeStep
+                            key={`${step.challenge.token}:${step.challenge.resend_at}`}
+                            sent={step.challenge.sent}
+                            wait={step.wait}
+                            code={code}
+                            onCode={(v) => {
+                                setCode(v.replace(/\D/g, '').slice(0, 6));
+                                setError(null);
+                            }}
+                            error={error}
+                            busy={busy}
+                            resending={resending}
+                            onSubmit={submitEmailCode}
+                            onResend={() => void resend()}
+                            onBack={() => startOver()}
+                        />
                     ) : (
                         <View style={{ gap: spacing.lg }}>
                             <AuthField
@@ -477,11 +587,7 @@ export default function SignIn() {
                                 <AuthLink
                                     testID="sign-in-start-over"
                                     label={t('auth.startOver')}
-                                    onPress={() => {
-                                        setCode('');
-                                        setError(null);
-                                        setStep({ kind: 'credentials' });
-                                    }}
+                                    onPress={() => startOver()}
                                 />
                             </View>
                         </View>
@@ -516,6 +622,122 @@ export default function SignIn() {
                     ) : null}
                 </View>
             </KeyboardAwareScrollView>
+        </View>
+    );
+}
+
+/**
+ * The code sent by e-mail on a new device (docs/SIGN_IN.md). The system
+ * offers the code from the Mail app above the keyboard; pasting one with
+ * spaces works too.
+ */
+function EmailCodeStep({
+    sent,
+    wait,
+    code,
+    onCode,
+    error,
+    busy,
+    resending,
+    onSubmit,
+    onResend,
+    onBack,
+}: {
+    /** False when the e-mail could not be handed over. */
+    sent: boolean;
+    /** Seconds until it may be sent again. */
+    wait: number;
+    code: string;
+    onCode: (v: string) => void;
+    error: string | null;
+    busy: boolean;
+    resending: boolean;
+    onSubmit: () => void;
+    onResend: () => void;
+    onBack: () => void;
+}) {
+    const t = useT();
+    const { colors, spacing } = useTheme();
+    const [left, setLeft] = useState(wait);
+    useEffect(() => {
+        if (wait <= 0) return;
+        const until = Date.now() + wait * 1000;
+        const timer = setInterval(() => {
+            const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+            setLeft(s);
+            if (s === 0) clearInterval(timer);
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [wait]);
+    return (
+        <View style={{ gap: spacing.lg }}>
+            {sent ? (
+                <>
+                    <AuthField
+                        testID="sign-in-email-code"
+                        label={t('auth.emailCode.label')}
+                        icon={<Mail color={colors.textMuted} size={18} />}
+                        value={code}
+                        onChangeText={onCode}
+                        keyboardType="number-pad"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="one-time-code"
+                        textContentType="oneTimeCode"
+                        // Room for a pasted "123 456"; onCode keeps six digits.
+                        maxLength={12}
+                        style={{ letterSpacing: 6, fontSize: 20 }}
+                        error={error}
+                        autoFocus
+                        returnKeyType="go"
+                        onSubmitEditing={onSubmit}
+                    />
+                    <AuthButton
+                        testID="sign-in-email-code-submit"
+                        label={t('auth.signIn')}
+                        loading={busy}
+                        disabled={code.length !== 6}
+                        onPress={onSubmit}
+                    />
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.footnote,
+                            { color: colors.textMuted, textAlign: 'center' },
+                        ]}
+                    >
+                        {t('auth.emailCode.spam')}
+                    </Text>
+                </>
+            ) : error ? (
+                <Text
+                    accessibilityRole="alert"
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.footnote,
+                        { color: colors.danger, textAlign: 'center' },
+                    ]}
+                >
+                    {error}
+                </Text>
+            ) : null}
+            <AuthButton
+                testID="sign-in-email-code-resend"
+                variant="secondary"
+                label={
+                    left > 0
+                        ? t('auth.emailCode.resendIn', { seconds: left })
+                        : t('auth.emailCode.resend')
+                }
+                loading={resending}
+                disabled={left > 0 || busy}
+                onPress={onResend}
+            />
+            <AuthLink
+                testID="sign-in-start-over"
+                label={t('auth.emailCode.back')}
+                onPress={onBack}
+            />
         </View>
     );
 }

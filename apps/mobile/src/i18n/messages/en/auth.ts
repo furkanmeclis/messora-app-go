@@ -58,5 +58,25 @@ const auth = {
     signOutAllConfirm:
         'Sign out of {name} everywhere? Every phone, tablet and browser session ends.',
     signedOutToast: 'Signed out of {name}',
+    passkey: 'Sign in with a passkey',
+    emailCode: {
+        title: 'Check your e-mail',
+        sentTo: 'This is a new device for your account. We sent a 6-digit code to {email}; it is valid for 10 minutes.',
+        spam: 'No code? Look in your spam folder.',
+        notSentTitle: 'The code could not be sent',
+        notSent:
+            'We cannot send e-mail right now. Send it again, or go back and sign in another way.',
+        label: 'Code from the e-mail',
+        resend: 'Send the code again',
+        resendIn: 'Send again in {seconds} s',
+        resent: 'We sent a new code. The previous one no longer works.',
+        back: 'Sign in another way',
+    },
+    passkeyOffer: {
+        title: 'Skip the password next time',
+        body: 'Add a passkey on this device: your fingerprint, face or device PIN is enough, no password and no code.',
+        add: 'Add a passkey',
+        later: 'Not now',
+    },
 };
 export default auth;

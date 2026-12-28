@@ -37,7 +37,7 @@ and the main CI fails when it is stale. After a change, run `npm run api:generat
 |---|---|---|
 | `welcome` | Welcome | First start. |
 | `workspace/add` | Where is your workspace | One tap for the shared host (`EXPO_PUBLIC_MESSORA_HOST`, default `app.messora.tech`), or any address: a company host, a custom domain or a staging server (plain HTTP for local stacks in debug builds only). |
-| `sign-in?origin=` | Sign in | E-mail and password, Apple (iOS, when the host offers it), Google (when the host allows it; see [Google sign-in in the app](#google-sign-in-in-the-app)), then the TOTP or recovery code step. The host's workspace name and logo come from `getMobileAuthCapabilities`. |
+| `sign-in?origin=` | Sign in | A passkey (when the host and the phone offer it), e-mail and password, Apple (iOS, when the host offers it), Google (when the host allows it; see [Google sign-in in the app](#google-sign-in-in-the-app)). After the password the TOTP or recovery code step, or the code sent by e-mail on a new device ([App 1.0.3](#app-103)). The host's workspace name and logo come from `getMobileAuthCapabilities`. |
 | `(app)/inbox` | Inbox | A native large title with the search bar and the new conversation action; typing searches in place (`inbox-search.tsx`: the global search narrowed to conversations and messages, with chips for contacts and everything; when the engine is down, the list itself by name or number); chips (all and unread with `conversations.read_all`, mine, unassigned), a label menu and a status menu (open, closed, any); WhatsApp-style rows (avatar with the AI or assignee badge, last message with ticks and a kind icon, time, unread count, waiting-for-a-person and closed marks); swipe actions (right: mark as read, or assign to me when it is read; left: more, close or reopen; also accessibility actions) and a long-press menu (also assign, hand off, labels, contact info), each only with its permission; the live dot, pull to refresh, cursor pages; above the list, a strip with how many things wait (the home's danger and warning rows, from the same query; hidden at zero and without the overview), opening the home. Tablets: list and conversation side by side (`/inbox?c=<id>`). |
 | `(app)/inbox/[id]` | Conversation | Covers the tabs. The [chat screen](#chat-screen): header (avatar, name, window countdown, who replies; a tap opens the contact panel; a menu with the conversation's actions), the thread, the composer or, with the window closed, the template sender. |
 | `(app)/inbox/info?id=` | Contact panel | A native grouped list: call, copy the number; status, window, assignee (assign), who handles it, the business number; labels (edit); marketing and service consent, e-mail; the contact's notes and "Open the contact"; assign to me, take over from the AI, hand off, send an offer, close or reopen. |
@@ -51,7 +51,7 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 
 ### How it works
 
-- **Sign-in and sessions** (`src/auth/`). `use-auth.ts` signs in (`mobileLogin`, `mobileLoginMfa`, `mobileAppleLogin` and `mobileGoogleLogin` with the server's nonce), stores the pair, adds the workspace and sends the push token (`PUT /mobile/device`). `SessionManager` keeps one refresh in flight per workspace, refreshes 60 s before `access_expires_at`, does not rotate again when another caller already did, signs the workspace out on `REFRESH_INVALID` and keeps the session on network errors. The installation ID (`msi_…`) is random and kept in the keychain.
+- **Sign-in and sessions** (`src/auth/`). `use-auth.ts` signs in (`mobileLogin`, `mobileLoginMfa`, `mobileLoginEmailCode`, `mobilePasskeyLogin`, `mobileAppleLogin` and `mobileGoogleLogin` with the server's nonce), stores the pair, adds the workspace and sends the push token (`PUT /mobile/device`). `SessionManager` keeps one refresh in flight per workspace, refreshes 60 s before `access_expires_at`, does not rotate again when another caller already did, signs the workspace out on `REFRESH_INVALID` and keeps the session on network errors. The installation ID (`msi_…`) is random and kept in the keychain.
 - **Workspace switcher.** Lists this device's workspaces (logo; signed-out ones ask to sign in again) and the account's other memberships at the host; picking one opens its own session with `switchMobileWorkspace`.
 - **Biometric unlock** (`src/auth/biometric.tsx`). Offered once after sign-in when the device has Face ID or a fingerprint; covers the app on start and after a minute in the background.
 - **Realtime** (`src/realtime/`). One Centrifugo connection per active workspace at `wss://<host>/connection/websocket`, with the panel's channels (`inbox:all` or `inbox:unassigned`; personal and notification channels are server-side) and the open conversation's own channel. Duplicates are dropped, gaps are closed with `GET /realtime/sync`, and events invalidate the matching queries (`src/features/inbox/live.ts`). The socket sleeps in the background.
@@ -77,6 +77,8 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 `expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); `expo-audio` asks for the microphone since voice messages can be recorded ([Native UI](#native-modules-stage-a)).
 
 Sign-in adds `expo-apple-authentication` (with `ios.usesAppleSignIn`, which puts the Sign in with Apple entitlement into the build) and the local module `apps/mobile/modules/google-sign-in` (Android only, Kotlin, Credential Manager). Both change the fingerprint: the release that brings them needs new iOS and Android builds.
+
+Passkeys add `react-native-passkey` (MIT, no config plugin: `ASAuthorization` on iOS, Credential Manager on Android) and `webcredentials:messora.tech` in `ios.associatedDomains` (since 1.0.3; the fingerprint changes).
 
 ### Google sign-in in the app
 
@@ -664,6 +666,38 @@ windows. Layouts read the window size (`useLayout`, `useWindowDimensions`),
 never the screen, so closed, half-open and open postures get the compact,
 medium or expanded layout of their width, and the sidebar padding above
 covers the rail.
+
+## App 1.0.3
+
+Sign-in as in [SIGN_IN.md](SIGN_IN.md). 1.0.3 is a native release (a native
+module and an associated domain); it goes through App Review, not OTA. It works
+against servers without any of this: every part below stays away then.
+
+- **Passkey first** (`src/auth/passkey.ts`). "Sign in with a passkey" is on top
+  when the capability `passkeys` is true and the phone supports them (iOS 15,
+  Android 9). No password and no code follow. Closing the system's sheet is not
+  an error.
+- **E-mail code.** The app sends `X-App-Supports: email_code` with the password.
+  On a new device the code step follows: the system offers the code from Mail
+  above the keyboard, a pasted "123 456" works, and "send again" counts down
+  (at most a minute, whatever the phone's clock says). A mail that could not be
+  sent says so and offers the other ways.
+- **The offer** (`src/auth/passkey-offer.tsx`). Once per phone after a sign-in
+  with a password, when the account has no passkey; after the app lock's offer.
+- **Settings › Security** lists the passkeys: add, rename, remove. When the
+  sign-in is not recent, a sheet asks for the password or the authenticator code
+  first. **Settings › Devices** also lists the recognised devices.
+- **Messages without content** (`unsupportedKind` in
+  `src/features/inbox/format.ts`). A deleted, edited or pinned message and a poll vote
+  are a line with the time, not a bubble, and not unread; WhatsApp does not say
+  which message it was. Polls, GIFs, group invitations and unknown kinds are
+  messages with their own text, as in the panel. Servers that do not send
+  `unsupported_kind` give the text for unknown kinds.
+
+Test on real phones before the release: adding a passkey and signing in with it
+(iCloud Keychain; Google Password Manager), a passkey made in the panel used in
+the app, the code offered above the keyboard, and VoiceOver and TalkBack on the
+new steps.
 
 ## Run locally
 

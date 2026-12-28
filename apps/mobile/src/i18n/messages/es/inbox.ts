@@ -354,6 +354,22 @@ const inbox: Messages['inbox'] = {
         openMap: 'Abrir en Mapas',
         contactCard: 'Tarjeta de contacto',
         unsupported: 'Este tipo de mensaje solo se muestra en WhatsApp.',
+        // As in the panel (inbox.unsupported there).
+        customer: {
+            revoke: 'El cliente eliminó un mensaje',
+            revokeHint: 'WhatsApp no indica qué mensaje se eliminó.',
+            edit: 'El cliente editó un mensaje. WhatsApp no transmite el texto nuevo.',
+            pin: 'El cliente fijó o dejó de fijar un mensaje.',
+            keep_in_chat: 'El cliente conservó en el chat un mensaje temporal.',
+            poll_update:
+                'El cliente votó en una encuesta. WhatsApp no transmite el voto.',
+            poll_creation:
+                'El cliente envió una encuesta. WhatsApp no transmite su contenido.',
+            gif: 'El cliente envió un GIF. WhatsApp no lo transmite.',
+            group_invite:
+                'El cliente envió una invitación a un grupo. WhatsApp no transmite su contenido.',
+            other: 'El cliente envió un tipo de mensaje que WhatsApp no transmite.',
+        },
         viewInApp: 'Abra este mensaje en WhatsApp en el teléfono',
         revoked: 'Este mensaje se eliminó',
         fromPhone: 'Enviado desde el teléfono',

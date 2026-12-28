@@ -154,5 +154,28 @@ const errors: Messages['errors'] = {
         'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
     DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',
     CONVERSATION_TAKEN: 'Qualcun altro ha già preso questa conversazione.',
+    PASSWORD_SIGN_IN_REQUIRED:
+        'Acceda prima con la password per configurare di nuovo l’accesso a due fattori.',
+    EMAIL_CODE_INVALID:
+        'Il codice non è corretto. Inserisca l’ultimo codice ricevuto per e-mail.',
+    EMAIL_CODE_EXPIRED: 'Il codice è scaduto. Ne richieda uno nuovo.',
+    EMAIL_SIGN_IN_EXPIRED:
+        'Il tentativo di accesso è terminato. Acceda di nuovo.',
+    EMAIL_CODE_COOLDOWN:
+        'Abbiamo appena inviato un codice. Attenda un momento prima di richiederne un altro.',
+    EMAIL_CODE_LIMIT:
+        'Sono stati richiesti troppi codici. Riprovi più tardi o acceda in un altro modo.',
+    PASSKEYS_UNAVAILABLE:
+        'Le passkey non sono disponibili a questo indirizzo. Acceda con la password.',
+    PASSKEY_INVALID:
+        'Impossibile verificare questa passkey. Riprovi o acceda con la password.',
+    REAUTH_REQUIRED: 'Confermi la password per continuare.',
+    passkey: {
+        none: 'Su questo telefono non c’è una passkey per Messora. Acceda con la password, poi ne aggiunga una in Impostazioni › Sicurezza.',
+        exists: 'Questa passkey è già registrata.',
+        unsupported:
+            'Al momento questo telefono non può salvare passkey. Attivi il blocco schermo e un gestore di password, poi riprovi.',
+        failed: 'Non è stato possibile usare la passkey. Riprovi o acceda con la password.',
+    },
 };
 export default errors;

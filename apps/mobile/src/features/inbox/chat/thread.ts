@@ -2,7 +2,13 @@ import type { Schemas } from '@/api/client';
 import type { Translate } from '@/i18n/translate';
 import type { OutboxItem } from '@/outbox/outbox';
 
-import { kindLabel, type TimelineItem } from '../format';
+import {
+    kindLabel,
+    isNotice,
+    unsupportedKind,
+    unsupportedText,
+    type TimelineItem,
+} from '../format';
 import { legacyTemplateName } from '../template-snapshot';
 import { plainWhatsApp } from '../wa-format';
 import { isLooseReaction } from './reactions';
@@ -66,10 +72,23 @@ export type ChatRow =
           key: string;
           at: number;
           message: InboxMessage;
+      }
+    | {
+          /**
+           * Something the customer did to a message (deleted, edited, pinned
+           * it). WhatsApp does not say to which one, so it is a line of its
+           * own and never tied to a bubble.
+           */
+          kind: 'customer-notice';
+          key: string;
+          at: number;
+          message: InboxMessage;
       };
 
 /** One line describing a message (quotes, the reply bar, previews). */
 export function messageSnippet(t: Translate, m: InboxMessage): string {
+    const unsupported = unsupportedKind(m);
+    if (unsupported) return unsupportedText(t, unsupported);
     if (m.type === 'template') {
         const name =
             m.template?.name ?? legacyTemplateName(m.body) ?? undefined;
@@ -170,6 +189,7 @@ export function unreadIndex(rows: ChatRow[], unread: number): number {
     let seen = 0;
     for (let i = rows.length - 1; i >= 0; i--) {
         const r = rows[i]!;
+        // Notices (a deletion, an edit) are not unread, as on the server.
         if (r.kind === 'message' && r.message.direction === 'inbound') {
             seen++;
             if (seen === unread) return i;
@@ -213,7 +233,9 @@ export function buildChat(
                     // A reaction to a stored message is drawn on it.
                     if (isLooseReaction(it.message))
                         rows.push({ ...it, kind: 'reaction' });
-                } else rows.push({ ...it, first: true, last: true });
+                } else if (isNotice(it.message))
+                    rows.push({ ...it, kind: 'customer-notice' });
+                else rows.push({ ...it, first: true, last: true });
                 break;
             case 'outbox':
                 rows.push({ ...it, first: true, last: true });
@@ -241,7 +263,9 @@ export function buildChat(
 
     const imported = rows.findLastIndex(
         (r) =>
-            (r.kind === 'message' || r.kind === 'reaction') &&
+            (r.kind === 'message' ||
+                r.kind === 'reaction' ||
+                r.kind === 'customer-notice') &&
             r.message.source === 'history',
     );
     if (imported >= 0)

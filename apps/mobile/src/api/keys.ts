@@ -72,6 +72,8 @@ export const qk = {
             : wsKey(ws, 'search', q.trim()),
     devices: (ws: string) => wsKey(ws, 'devices'),
     sessions: (ws: string) => wsKey(ws, 'sessions'),
+    recognizedDevices: (ws: string) => wsKey(ws, 'recognized-devices'),
+    passkeys: (ws: string) => wsKey(ws, 'passkeys'),
     mobileDevice: (ws: string) => wsKey(ws, 'mobile-device'),
     appearance: (ws: string) => wsKey(ws, 'appearance'),
     departments: (ws: string) => wsKey(ws, 'departments'),

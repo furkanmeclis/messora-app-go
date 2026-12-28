@@ -353,6 +353,24 @@ const inbox: Messages['inbox'] = {
         openMap: 'In Karten öffnen',
         contactCard: 'Kontaktkarte',
         unsupported: 'Dieser Nachrichtentyp wird nur in WhatsApp angezeigt.',
+        // As in the panel (inbox.unsupported there).
+        customer: {
+            revoke: 'Der Kunde hat eine Nachricht gelöscht',
+            revokeHint:
+                'WhatsApp teilt nicht mit, welche Nachricht gelöscht wurde.',
+            edit: 'Der Kunde hat eine Nachricht bearbeitet. WhatsApp übermittelt den neuen Text nicht.',
+            pin: 'Der Kunde hat eine Nachricht angeheftet oder gelöst.',
+            keep_in_chat:
+                'Der Kunde hat eine selbstlöschende Nachricht im Chat behalten.',
+            poll_update:
+                'Der Kunde hat in einer Umfrage abgestimmt. WhatsApp übermittelt die Stimme nicht.',
+            poll_creation:
+                'Der Kunde hat eine Umfrage gesendet. WhatsApp übermittelt den Inhalt nicht.',
+            gif: 'Der Kunde hat ein GIF gesendet. WhatsApp übermittelt es nicht.',
+            group_invite:
+                'Der Kunde hat eine Gruppeneinladung gesendet. WhatsApp übermittelt den Inhalt nicht.',
+            other: 'Der Kunde hat eine Art von Nachricht gesendet, die WhatsApp nicht übermittelt.',
+        },
         viewInApp: 'Öffnen Sie diese Nachricht in WhatsApp auf dem Telefon',
         revoked: 'Diese Nachricht wurde gelöscht',
         fromPhone: 'Vom Telefon gesendet',

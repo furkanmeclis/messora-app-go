@@ -62,5 +62,25 @@ const auth: Messages['auth'] = {
     signOutAllConfirm:
         'Überall von {name} abmelden? Alle Sitzungen auf Telefonen, Tablets und Browsern werden beendet.',
     signedOutToast: 'Von {name} abgemeldet',
+    passkey: 'Mit Passkey anmelden',
+    emailCode: {
+        title: 'Prüfen Sie Ihre E-Mails',
+        sentTo: 'Dieses Gerät ist neu für Ihr Konto. Wir haben einen 6-stelligen Code an {email} gesendet; er ist 10 Minuten gültig.',
+        spam: 'Kein Code angekommen? Sehen Sie im Spam-Ordner nach.',
+        notSentTitle: 'Der Code konnte nicht gesendet werden',
+        notSent:
+            'Derzeit können wir keine E-Mail senden. Senden Sie den Code erneut oder gehen Sie zurück und melden Sie sich anders an.',
+        label: 'Code aus der E-Mail',
+        resend: 'Code erneut senden',
+        resendIn: 'Erneut senden in {seconds} s',
+        resent: 'Wir haben einen neuen Code gesendet. Der vorherige gilt nicht mehr.',
+        back: 'Anders anmelden',
+    },
+    passkeyOffer: {
+        title: 'Nächstes Mal ohne Passwort',
+        body: 'Fügen Sie auf diesem Gerät einen Passkey hinzu: Fingerabdruck, Gesicht oder Geräte-PIN genügen, ohne Passwort und ohne Code.',
+        add: 'Passkey hinzufügen',
+        later: 'Nicht jetzt',
+    },
 };
 export default auth;

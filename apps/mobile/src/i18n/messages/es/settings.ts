@@ -194,5 +194,42 @@ const settings: Messages['settings'] = {
         done: 'Su cuenta se eliminará el {date}. Volver a iniciar sesión antes lo cancela.',
         chooseOwner: 'Elija un miembro',
     },
+    passkeys: {
+        title: 'Llaves de acceso',
+        hint: 'Inicie sesión con su cara, su huella o el PIN del dispositivo, sin contraseña ni código.',
+        add: 'Añadir una llave de acceso',
+        name: 'Nombre del dispositivo',
+        save: 'Guardar',
+        none: 'Aún no hay llaves de acceso.',
+        created: 'Añadida el {date}',
+        lastUsed: 'Último uso: {date}',
+        rename: 'Cambiar nombre',
+        remove: 'Quitar',
+        removeConfirm: '¿Quitar «{name}»?',
+        removeBody: 'Ya no podrá iniciar sesión con ella.',
+        added: 'Llave de acceso añadida.',
+        renamed: 'Nombre de la llave de acceso cambiado.',
+        removed: 'Llave de acceso quitada.',
+    },
+    recognized: {
+        title: 'Dispositivos reconocidos',
+        hint: 'Mientras la autenticación en dos pasos esté desactivada, en estos dispositivos basta con su contraseña. En los demás le enviamos un código por correo.',
+        app: 'Aplicación móvil',
+        lastUsed: 'Último inicio de sesión {time}, reconocido hasta el {until}',
+        forget: 'Olvidar',
+        forgetConfirm:
+            '¿Olvidar «{name}»? El próximo inicio de sesión con contraseña allí pedirá un código.',
+        forgotten:
+            'Dispositivo olvidado. El próximo inicio de sesión allí pedirá un código.',
+    },
+    reauth: {
+        title: 'Confirme que es usted',
+        body: 'Confirme su identidad para añadir o quitar una llave de acceso.',
+        password: 'Contraseña',
+        code: 'Código de su aplicación de autenticación',
+        useCode: 'Usar un código en su lugar',
+        usePassword: 'Usar la contraseña en su lugar',
+        submit: 'Continuar',
+    },
 };
 export default settings;
