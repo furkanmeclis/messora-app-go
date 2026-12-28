@@ -439,6 +439,25 @@ type Campaign struct {
 	ReplyWindowHours    int32
 }
 
+type CampaignComparisonExport struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	Format      string
+	Selection   []byte
+	Content     []byte
+	Locale      string
+	Timezone    string
+	Status      string
+	FileKey     *string
+	Filename    *string
+	SizeBytes   *int64
+	Error       *string
+	RequestedBy *uuid.UUID
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+	ExpiresAt   *time.Time
+}
+
 type CampaignCounter struct {
 	CampaignID   uuid.UUID
 	Recipients   int64
@@ -616,6 +635,23 @@ type CampaignForecast struct {
 	TenantID   uuid.UUID
 }
 
+type CampaignLabel struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Color     string
+	GroupName string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type CampaignLabelLink struct {
+	TenantID   uuid.UUID
+	CampaignID uuid.UUID
+	LabelID    uuid.UUID
+	CreatedAt  time.Time
+}
+
 type CampaignPause struct {
 	ID         uuid.UUID
 	CampaignID uuid.UUID
@@ -683,6 +719,15 @@ type CampaignReplyClassification struct {
 	CreatedAt      time.Time
 	ClassifiedAt   *time.Time
 	TenantID       uuid.UUID
+}
+
+type CampaignResultStat struct {
+	TenantID    uuid.UUID
+	CampaignID  uuid.UUID
+	WindowHours int32
+	SourceKey   string
+	Stats       []byte
+	ComputedAt  time.Time
 }
 
 type CampaignTest struct {

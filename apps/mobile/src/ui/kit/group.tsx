@@ -77,7 +77,9 @@ export function GroupBox({
                                 },
                             ]}
                         >
-                            {verbatim ? title : beforeUppercase(title, locale)}
+                            {ios && !verbatim
+                                ? beforeUppercase(title, locale)
+                                : title}
                         </Text>
                     ) : (
                         <View style={{ flex: 1 }} />

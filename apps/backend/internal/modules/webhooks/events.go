@@ -388,6 +388,16 @@ type CampaignData struct {
 	EndReason  *string    `json:"end_reason"`
 	StartedAt  *time.Time `json:"started_at"`
 	FinishedAt *time.Time `json:"finished_at"`
+	// Labels are the workspace's own labels of the campaign.
+	Labels []CampaignLabel `json:"labels"`
+}
+
+// CampaignLabel is a label of a campaign; Group is empty without one.
+type CampaignLabel struct {
+	ID    uuid.UUID `json:"id"`
+	Name  string    `json:"name"`
+	Color string    `json:"color"`
+	Group string    `json:"group"`
 }
 
 // CampaignFinished emits campaign.completed, .failed or .cancelled when c is
@@ -413,8 +423,16 @@ func CampaignFinished(ctx context.Context, tx outbox.DBTX, c db.Campaign) error 
 		for _, r := range rs {
 			counts["recipients_"+r.State] = r.N
 		}
+		ls, err := q.LabelsOfCampaigns(ctx, []uuid.UUID{c.ID})
+		if err != nil {
+			return nil, err
+		}
+		labels := make([]CampaignLabel, len(ls))
+		for i, l := range ls {
+			labels[i] = CampaignLabel{ID: l.ID, Name: l.Name, Color: l.Color, Group: l.GroupName}
+		}
 		return CampaignData{CampaignID: c.ID, Name: c.Name, Status: c.Status, TotalRecipients: c.TotalRecipients, Counts: counts,
-			LastError: c.LastError, EndReason: c.EndReason, StartedAt: c.StartedAt, FinishedAt: c.FinishedAt}, nil
+			LastError: c.LastError, EndReason: c.EndReason, StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, Labels: labels}, nil
 	})
 }
 

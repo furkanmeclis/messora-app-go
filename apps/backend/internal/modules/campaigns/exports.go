@@ -57,11 +57,12 @@ const (
 type ExportStore struct {
 	st      storage.Store
 	scratch string
+	stores  *storage.Stores // the workspace's logo
 }
 
 // NewExportStore returns an export store on the private bucket.
 func NewExportStore(stores *storage.Stores) *ExportStore {
-	return &ExportStore{st: stores.Private, scratch: stores.Scratch}
+	return &ExportStore{st: stores.Private, scratch: stores.Scratch, stores: stores}
 }
 
 // SetExportStore enables exports.

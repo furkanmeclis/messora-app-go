@@ -29,10 +29,18 @@ import {
     type CampaignStatus,
 } from './model';
 
+/** What the server narrows the list by, besides the status. */
+export type ListNarrow = {
+    /** Part of the name, the template or a label. */
+    q?: string;
+    label_ids?: string[];
+    label_match?: 'any' | 'all' | 'none';
+};
+
 export const campaignKeys = {
     all: (ws: string) => wsKey(ws, 'campaigns'),
-    list: (ws: string, filter: CampaignFilter) =>
-        wsKey(ws, 'campaigns', 'list', filter),
+    list: (ws: string, filter: CampaignFilter, narrow?: ListNarrow) =>
+        wsKey(ws, 'campaigns', 'list', filter, ...(narrow ? [narrow] : [])),
     one: (ws: string, id: string) => wsKey(ws, 'campaigns', 'one', id),
     failed: (ws: string, id: string) => wsKey(ws, 'campaigns', 'failed', id),
     analytics: (ws: string, id: string) =>
@@ -58,17 +66,28 @@ type Page = Schemas['CampaignListResponse'];
  * status at a time: a filter of several asks for each of them, and its
  * cursor holds one per status that has more.
  */
-export function useCampaignList(filter: CampaignFilter = 'all') {
+export function useCampaignList(
+    filter: CampaignFilter = 'all',
+    narrow?: ListNarrow,
+) {
     const { api, ws } = useApi();
     return useInfiniteQuery({
-        queryKey: campaignKeys.list(ws.id, filter),
+        queryKey: campaignKeys.list(ws.id, filter, narrow),
         initialPageParam: undefined as string | undefined,
         queryFn: async ({ pageParam }): Promise<Page> => {
             const get = (status?: CampaignStatus, cursor?: string) =>
                 unwrap(
                     api.GET('/campaigns', {
                         params: {
-                            query: { status, cursor, limit: CAMPAIGN_PAGE },
+                            query: {
+                                status,
+                                cursor,
+                                limit: CAMPAIGN_PAGE,
+                                ...narrow,
+                            },
+                        },
+                        querySerializer: {
+                            array: { style: 'form', explode: false },
                         },
                     }),
                 );

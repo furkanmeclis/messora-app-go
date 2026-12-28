@@ -292,7 +292,8 @@ actor.
   "campaign_id": "01a2…", "name": "November launch", "status": "completed",
   "total_recipients": 1200,
   "counts": {"recipients_queued": 1180, "recipients_skipped": 20, "sent": 300, "delivered": 850, "read": 20, "failed": 10},
-  "last_error": null, "end_reason": null, "started_at": "…", "finished_at": "…"
+  "last_error": null, "end_reason": null, "started_at": "…", "finished_at": "…",
+  "labels": [{"id": "01a2…", "name": "With price", "color": "blue", "group": "Price"}]
 }
 ```
 
@@ -300,6 +301,9 @@ actor.
 `ended_while_disconnected` (its offer ended while the WhatsApp account was
 disconnected) or `offer_ended` (it ended after the reconnect, before the
 campaign could go on). More may be added.
+
+`labels` are the workspace's labels of the campaign when the event is built
+(an empty list without any; `group` is `""` for a label without one).
 
 `counts` are the counts at the moment the campaign finished; statuses keep
 arriving afterwards as `message.status`.

@@ -174,7 +174,7 @@ read at every request, so a change applies immediately.
 | `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply |
 | `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
 | `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_approval_requests, get_approval_request, list_offers, get_offer, create_offer, update_offer |
-| `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats |
+| `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats, list_campaign_labels, create_campaign_label, assign_campaign_labels, compare_campaigns |
 | `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |

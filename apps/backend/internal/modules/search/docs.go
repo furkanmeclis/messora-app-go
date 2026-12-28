@@ -214,16 +214,19 @@ var loaders = map[Kind]loader{
 		},
 	},
 	KindCampaigns: {
-		sql: `SELECT id, name, status, template_name, updated_at FROM campaigns WHERE true` + fmt.Sprintf(page, "id"),
+		sql: `SELECT id, name, status, template_name, updated_at,
+			array(SELECT trim(l.group_name || ' ' || l.name) FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+				WHERE k.campaign_id = campaigns.id ORDER BY 1) FROM campaigns WHERE true` + fmt.Sprintf(page, "id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
 			var id uuid.UUID
 			var name, status, tpl string
 			var at time.Time
-			if err := rows.Scan(&id, &name, &status, &tpl, &at); err != nil {
+			var labels []string
+			if err := rows.Scan(&id, &name, &status, &tpl, &at, &labels); err != nil {
 				return id, nil, err
 			}
-			d := base(o, id, name, tpl)
-			d["name"], d["status"], d["template_name"], d["updated_at"] = name, status, tpl, at.Unix()
+			d := base(o, id, append([]string{name, tpl}, labels...)...)
+			d["name"], d["status"], d["template_name"], d["updated_at"], d["labels"] = name, status, tpl, at.Unix(), labels
 			return id, d, nil
 		},
 	},

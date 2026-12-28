@@ -122,6 +122,13 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case 'campaigns':
             if (second === 'new')
                 return { href: '/campaigns/new', native: true };
+            if (second === 'compare') {
+                const chosen = query.toString();
+                return {
+                    href: `/campaigns/compare${chosen ? `?${chosen}` : ''}`,
+                    native: true,
+                };
+            }
             return withId(first, second);
         case 'automations':
         case 'library':

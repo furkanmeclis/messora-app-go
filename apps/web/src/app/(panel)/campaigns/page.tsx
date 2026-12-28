@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { GitCompareArrows, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
@@ -8,7 +8,10 @@ import type { Campaign } from '@/lib/types';
 import { getT } from '@/i18n/server';
 import { PageHeading } from '../panel-header';
 import { CAMPAIGN_STATUSES } from './campaign-ui';
-import { CampaignList, StatusFilter } from './campaigns-client';
+import { CampaignList, LabelFilterRow, StatusFilter } from './campaigns-client';
+import type { CampaignLabel } from './compare-actions';
+import { ManageLabels } from './labels';
+import { listParams, parseListFilter } from './list-filter';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -23,12 +26,17 @@ export default async function CampaignsPage({
     const me = await requirePermission('campaigns.read');
     const sp = await searchParams;
     const status = CAMPAIGN_STATUSES.find((s) => s === sp.status) ?? '';
-    const q = new URLSearchParams({ limit: '25', sort: 'activity' });
-    if (status) q.set('status', status);
+    const labels = (await api<CampaignLabel[]>('/campaign-labels')).data;
+    const filter = parseListFilter(
+        sp,
+        status,
+        labels.map((l) => l.id),
+    );
     const [list, t] = await Promise.all([
-        api<Campaign[]>(`/campaigns?${q}`),
+        api<Campaign[]>(`/campaigns?${listParams(filter)}`),
         getT(),
     ]);
+    const canCreate = can(me, 'campaigns.create');
 
     return (
         <>
@@ -36,23 +44,33 @@ export default async function CampaignsPage({
                 title={t('campaigns.title')}
                 description={t('campaigns.description')}
                 actions={
-                    can(me, 'campaigns.create') ? (
-                        <Button asChild shortcut="n">
-                            <Link href="/campaigns/new">
-                                <Plus /> {t('campaigns.newCampaign')}
+                    <>
+                        {canCreate && <ManageLabels labels={labels} />}
+                        <Button asChild variant="outline">
+                            <Link href="/campaigns/compare">
+                                <GitCompareArrows /> {t('compare.compare')}
                             </Link>
                         </Button>
-                    ) : undefined
+                        {canCreate && (
+                            <Button asChild shortcut="n">
+                                <Link href="/campaigns/new">
+                                    <Plus /> {t('campaigns.newCampaign')}
+                                </Link>
+                            </Button>
+                        )}
+                    </>
                 }
             />
             <div className="space-y-4">
-                <StatusFilter status={status} />
+                <StatusFilter filter={filter} />
+                <LabelFilterRow filter={filter} labels={labels} />
                 <CampaignList
-                    key={status}
+                    key={listParams(filter)}
                     initial={list.data}
                     initialCursor={list.nextCursor}
-                    status={status}
-                    canCreate={can(me, 'campaigns.create')}
+                    filter={filter}
+                    labels={labels}
+                    canCreate={canCreate}
                 />
             </div>
         </>

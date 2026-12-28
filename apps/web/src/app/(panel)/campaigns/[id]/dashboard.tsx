@@ -73,6 +73,8 @@ import {
     pauseReasonLabel,
 } from '../campaign-ui';
 import type { CampaignPause } from '../actions';
+import type { CampaignLabel } from '../compare-actions';
+import { CampaignLabels } from '../labels';
 import {
     EngineSummary,
     EndNotice,
@@ -98,9 +100,12 @@ export function CampaignDashboard({
     timezone,
     perms,
     pauses,
+    labels,
     names,
     offer,
 }: {
+    /** The workspace's campaign labels to choose from. */
+    labels: CampaignLabel[];
     /** Names of the audience's segment, group, tag or campaign by id. */
     names: Record<string, string>;
     /** The linked offer's title. */
@@ -233,6 +238,12 @@ export function CampaignDashboard({
                             ? ` · ${t('campaigns.dashboard.from', { sender })}`
                             : ''}
                     </p>
+                    <CampaignLabels
+                        campaignId={c.id}
+                        own={c.labels}
+                        labels={labels}
+                        canEdit={perms.edit}
+                    />
                 </div>
                 <Controls campaign={c} perms={perms} timezone={timezone} />
             </div>

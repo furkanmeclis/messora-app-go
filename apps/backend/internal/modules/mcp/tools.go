@@ -209,6 +209,12 @@ var toolDefs = []toolDef{
 	{Name: "pause_campaign", Category: "campaigns", Op: "pauseCampaign", Title: "Pause a campaign"},
 	{Name: "resume_campaign", Category: "campaigns", Op: "resumeCampaign", Title: "Resume a campaign"},
 	{Name: "get_campaign_stats", Category: "campaigns", Op: "getCampaignAnalytics", Title: "Get a campaign's results"},
+	{Name: "list_campaign_labels", Category: "campaigns", Op: "listCampaignLabels", Title: "List campaign labels"},
+	{Name: "create_campaign_label", Category: "campaigns", Op: "createCampaignLabel", Title: "Create a campaign label"},
+	{Name: "assign_campaign_labels", Category: "campaigns", Op: "assignCampaignLabels", Title: "Add or remove campaign labels",
+		Description: "Adds labels to campaigns and removes labels from them, whatever their status; finished campaigns too. What was sent does not change."},
+	{Name: "compare_campaigns", Category: "campaigns", Op: "compareCampaigns", Title: "Compare campaigns or labels",
+		Description: "Compares 2 to 8 campaigns (campaign_ids), or the campaigns behind labels (label_ids), over the same time after their start (window_hours). Report rates with their counts, and pass on what chances says about whether a difference may be chance and what differences says else differs."},
 
 	// Automations
 	{Name: "list_automations", Category: "automations", Op: "listAutomations", Title: "List automations"},

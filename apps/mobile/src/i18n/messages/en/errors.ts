@@ -174,5 +174,12 @@ const errors = {
             'This phone cannot save passkeys right now. Turn on the screen lock and a password manager, then try again.',
         failed: 'The passkey could not be used. Try again, or sign in with your password.',
     },
+    LABEL_LIMIT: 'A workspace has at most 500 campaign labels.',
+    LABEL_EXISTS: 'Another label already has this name.',
+    COMPARE_TOO_SLOW:
+        'This comparison takes too long. Try again in a moment, or choose fewer campaigns or a shorter period.',
+    COMPARE_TOO_LARGE:
+        'More than 500 campaigns carry these labels. Choose a shorter period.',
+    COMPARE_EMPTY: 'None of the chosen campaigns has started yet.',
 };
 export default errors;

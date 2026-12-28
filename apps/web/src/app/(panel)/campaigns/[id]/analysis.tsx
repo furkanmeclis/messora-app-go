@@ -39,7 +39,10 @@ import {
 } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useDisplayPrefs,
+    useFormatDateTime,
+} from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -110,6 +113,7 @@ import {
     toneOf,
     toneStyle,
 } from './analysis-parts';
+import { ExportMenu } from '../compare/export-menu';
 import { SendingHealth } from './health';
 
 /**
@@ -1509,6 +1513,7 @@ export function ForecastVsActualView({
 
 function Reports({ campaignId }: { campaignId: string }) {
     const t = useT();
+    const { timeZone } = useDisplayPrefs();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
     const [list, setList] = useState<CampaignExport[] | null>(null);
@@ -1600,7 +1605,12 @@ function Reports({ campaignId }: { campaignId: string }) {
                     </button>
                 ))}
             </div>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <ExportMenu
+                    label={t('compare.analysisExport')}
+                    timezone={timeZone}
+                    request={{ campaign_ids: [campaignId], window_hours: 0 }}
+                />
                 <Button
                     size="sm"
                     variant="ghost"

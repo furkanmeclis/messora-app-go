@@ -193,5 +193,13 @@ const errors: Messages['errors'] = {
             'Este teléfono no puede guardar llaves de acceso ahora mismo. Active el bloqueo de pantalla y un gestor de contraseñas e inténtelo de nuevo.',
         failed: 'No se ha podido usar la llave de acceso. Inténtelo de nuevo o inicie sesión con su contraseña.',
     },
+    LABEL_LIMIT:
+        'Un espacio de trabajo tiene como máximo 500 etiquetas de campaña.',
+    LABEL_EXISTS: 'Otra etiqueta ya tiene este nombre.',
+    COMPARE_TOO_SLOW:
+        'Esta comparación tarda demasiado. Vuelve a intentarlo en un momento o elige menos campañas o un periodo más corto.',
+    COMPARE_TOO_LARGE:
+        'Más de 500 campañas llevan estas etiquetas. Elija un periodo más corto.',
+    COMPARE_EMPTY: 'Ninguna de las campañas elegidas ha comenzado aún.',
 };
 export default errors;

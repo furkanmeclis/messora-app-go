@@ -144,6 +144,13 @@ const errors: Messages['errors'] = {
     SETUP_COMPLETE: 'Die Einrichtung ist bereits abgeschlossen.',
     SETUP_TOKEN_INVALID: 'Das Einrichtungstoken ist ungültig oder abgelaufen.',
     SMTP_MANAGED_BY_ENV: 'E-Mail wird über Umgebungsvariablen konfiguriert.',
+    LABEL_LIMIT: 'Ein Arbeitsbereich hat höchstens 500 Kampagnenlabels.',
+    LABEL_EXISTS: 'Ein anderes Label trägt bereits diesen Namen.',
+    COMPARE_TOO_SLOW:
+        'Dieser Vergleich dauert zu lange. Versuchen Sie es gleich noch einmal oder wählen Sie weniger Kampagnen oder einen kürzeren Zeitraum.',
+    COMPARE_TOO_LARGE:
+        'Mehr als 500 Kampagnen tragen diese Labels. Wählen Sie einen kürzeren Zeitraum.',
+    COMPARE_EMPTY: 'Keine der gewählten Kampagnen hat begonnen.',
     TAG_EXISTS: 'Ein Tag mit diesem Namen existiert bereits.',
     UNAUTHORIZED: 'Melden Sie sich an, um fortzufahren.',
     USER_EXISTS: 'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.',

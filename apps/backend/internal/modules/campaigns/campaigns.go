@@ -79,6 +79,9 @@ type Service struct {
 	exports *ExportStore
 	// TickInterval is the dispatcher period (tests shorten it).
 	TickInterval time.Duration
+	// CompareLimit is how long the queries of a comparison may take (tests
+	// shorten it).
+	CompareLimit time.Duration
 	// sendGate is billing's say on sending (nil: always allowed).
 	sendGate SendGate
 	// messages sends campaign tests (nil: refused).
@@ -169,7 +172,7 @@ func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (strin
 
 // New returns the service.
 func New(pool *pgxpool.Pool, c *contacts.Service, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval}
+	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval, CompareLimit: 20 * time.Second}
 }
 
 // SetScheduler makes the dispatcher size campaigns by the number's
@@ -322,6 +325,8 @@ type Input struct {
 	ReplyDepartmentID    *uuid.UUID
 	ClearReplyDepartment bool
 	ReplyWindowHours     *int32
+	// LabelIDs are the campaign's labels (labels.go); nil leaves them alone.
+	LabelIDs *[]uuid.UUID
 }
 
 // Create stores a draft.
@@ -382,6 +387,11 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 		}
 		if c, err = setReply(ctx, q, c, in); err != nil {
 			return err
+		}
+		if in.LabelIDs != nil {
+			if _, err := setLabels(ctx, q, c.ID, *in.LabelIDs); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "campaign.create", EntityType: "campaign", EntityID: &c.ID})
 	})
@@ -550,6 +560,11 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 		}
 		if c, err = setReply(ctx, q, c, in); err != nil {
 			return err
+		}
+		if in.LabelIDs != nil {
+			if _, err := setLabels(ctx, q, id, *in.LabelIDs); err != nil {
+				return err
+			}
 		}
 		if in.OfferID == nil && !in.ClearOffer {
 			return nil

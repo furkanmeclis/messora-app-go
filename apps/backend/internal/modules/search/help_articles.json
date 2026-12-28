@@ -99,6 +99,17 @@
     }
   },
   {
+    "slug": "compare-campaigns",
+    "tr": {
+      "title": "Kampanyaları etiketleme ve karşılaştırma",
+      "description": "Kampanyaları etiketleyin, fiyatlı ve fiyatsız mesajları aynı süre içinde karşılaştırın, farkın gerçek mi şans mı olduğunu görün ve PDF, Excel ya da CSV alın."
+    },
+    "en": {
+      "title": "Labelling and comparing campaigns",
+      "description": "Label your campaigns, compare messages with and without a price over the same time, see whether a difference is real or chance, and export a PDF, Excel or CSV."
+    }
+  },
+  {
     "slug": "connect-whatsapp",
     "tr": {
       "title": "WhatsApp Business hesabını Messora'ya bağlama",
