@@ -28,6 +28,6 @@ export async function GET(
     )
         return badRequest();
     return bffJson(req, () =>
-        loadParts(id, [...new Set(parts)], known, req.signal),
+        loadParts(id, [...new Set(parts)], known, { signal: req.signal }),
     );
 }

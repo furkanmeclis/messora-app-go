@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
     return bffJson(req, async () => {
         const r = await api<Conversation[]>(`/conversations?${q}`, {
             signal: req.signal,
+            patient: false,
         });
         return { items: r.data, more: !!r.nextCursor };
     });

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { DropMe } from '@/lib/inbox-departments';
 import type { Schemas } from '@/lib/types';
 
@@ -18,10 +18,13 @@ export function InboxDepartmentsProvider({
     value,
     children,
 }: {
-    value: InboxDepartments | null;
+    /** undefined: it could not be read now, what was known stays. */
+    value: InboxDepartments | null | undefined;
     children: React.ReactNode;
 }) {
-    return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+    const [known, setKnown] = useState(value ?? null);
+    if (value !== undefined && value !== known) setKnown(value);
+    return <Ctx.Provider value={known}>{children}</Ctx.Provider>;
 }
 
 /** Departments mode of the inbox, null outside it. */

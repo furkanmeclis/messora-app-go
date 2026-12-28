@@ -40,15 +40,18 @@ function sql(query: string): string {
 }
 
 /**
- * Announces a change of an unassigned conversation to the inbox, as the API
- * would: agents follow the unassigned pool (inbox:all needs read_all).
+ * Announces a change of a message in an unassigned conversation to the
+ * inbox, as the API would: agents follow the unassigned pool (inbox:all
+ * needs read_all), and the open conversation's own channel.
  */
 function announce(conversationId: string) {
     sql(`INSERT INTO outbox_events (topic, payload)
-         SELECT 'rt:inbox:unassigned', jsonb_build_object('type', 'conversation.updated', 'v', 1,
+         SELECT 'rt:' || ch, jsonb_build_object('type', type, 'v', 1,
                 'id', gen_random_uuid(), 'ts', now(),
                 'conversation_id', id, 'status', status, 'unread_count', unread_count)
-         FROM conversations WHERE id = '${conversationId}';
+         FROM conversations, unnest(ARRAY['conversation.updated', 'message.updated']) type,
+              unnest(ARRAY['inbox:unassigned', 'conversation:' || id]) ch
+         WHERE id = '${conversationId}';
          NOTIFY outbox;`);
 }
 
@@ -623,10 +626,9 @@ test('live updates, fast switching and marking read in bulk without reloads', as
     });
 
     // Clicking on without waiting: the last one is shown, not the slowest.
-    let slow = true;
+    let held = 0;
     await page.route(/\/bff\/inbox\/conversations\/[^?]+\?/, async (route) => {
-        if (slow) {
-            slow = false;
+        if (held++ < 2) {
             await new Promise((r) => setTimeout(r, 1500));
         }
         await route.continue().catch(() => {});
@@ -683,5 +685,24 @@ test('live updates, fast switching and marking read in bulk without reloads', as
     await dialog.getByRole('button', { name: 'Mark 2 as read' }).click();
     await expect(page.getByTestId('unread-count')).toHaveCount(0);
     expect(unread()).toBe('0');
+
+    // Too many requests: the list stays, the panel waits and goes on itself.
+    let refusals = 0;
+    await page.route(
+        /\/bff\/inbox\/conversations\/[^?]+\?parts=conversation/,
+        async (route) => {
+            if (refusals++ > 0) return route.fallback();
+            await route.fulfill({
+                status: 429,
+                headers: { 'Retry-After': '2' },
+                json: { ok: false, code: 'RATE_LIMITED', message: '' },
+            });
+        },
+    );
+    await item(3).click();
+    await expect(page.getByTestId('busy-notice')).toBeVisible();
+    await expect(items).toHaveCount(6);
+    await expect(title).toHaveText('Live Customer 3');
+    expect(refusals).toBeGreaterThan(1);
     expect(pages).toEqual([]);
 });

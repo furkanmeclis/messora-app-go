@@ -29,7 +29,15 @@ export async function bffJson(
         if (err instanceof ApiError) {
             return NextResponse.json(
                 { ok: false, code: err.code, message: await errorMessage(err) },
-                { status: err.status, headers },
+                {
+                    status: err.status,
+                    headers: {
+                        ...headers,
+                        ...(err.retryAfter && {
+                            'Retry-After': String(err.retryAfter),
+                        }),
+                    },
+                },
             );
         }
         return NextResponse.json(

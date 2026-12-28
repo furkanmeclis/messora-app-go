@@ -12,7 +12,8 @@
 // WARM (seconds the inbox is open before the first click), SEED=0 to keep
 // the data, MBIT (a slow line of that many Mbit/s with 80 ms delay), IMAGE=1
 // (every conversation has a template with the same 2 MB header picture; EMAIL
-// needs the right to upload files).
+// needs the right to upload files), TABS (further tabs of the same session
+// with the inbox open; they share its request limit).
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -56,7 +57,8 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || undefined,
     args: ['--no-sandbox', '--js-flags=--expose-gc'],
 });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await context.newPage();
 await page.addInitScript(() => {
     window.__long = [];
     new PerformanceObserver((l) => {
@@ -99,7 +101,7 @@ if (process.env.IMAGE === '1') {
 await page.goto(BASE + '/inbox');
 await page.getByTestId('conversation-item').first().waitFor();
 
-const cdp = await page.context().newCDPSession(page);
+const cdp = await context.newCDPSession(page);
 await cdp.send('Performance.enable');
 if (process.env.MBIT) {
     const bytes = (Number(process.env.MBIT) * 1e6) / 8;
@@ -113,6 +115,13 @@ async function memory() {
     return { heapMB: +(of('JSHeapUsedSize') / 1e6).toFixed(1), nodes: of('Nodes'), listeners: of('JSEventListeners') };
 }
 
+// All of them count as visible: the worst case.
+const tabs = [];
+for (let i = 1; i < Number(process.env.TABS ?? 1); i++) {
+    const tab = await context.newPage();
+    await tab.goto(BASE + '/inbox');
+    tabs.push(tab);
+}
 const traffic = spawn('docker', PSQL, { stdio: ['pipe', 'ignore', 'inherit'] });
 traffic.stdin.write(`${file('traffic.sql').trimEnd()} \\watch i=${1 / RATE}\n`);
 await sleep(WARM * 1000);
@@ -179,6 +188,9 @@ for (let i = 0; i < 10; i++) {
 const fast = last ? Math.round(await shown(last.name)) : null;
 
 traffic.kill();
+let errorPages = 0;
+for (const p of [page, ...tabs])
+    if ((await p.getByTestId('conversation-item').count()) === 0) errorPages++;
 await browser.close();
 // A stopped psql leaves its statement loop in the container.
 execFileSync('docker', PSQL, { input: "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE '%pg_temp.reply()%' AND pid <> pg_backend_pid()" });
@@ -191,6 +203,7 @@ console.log(JSON.stringify({
     fastSwitchLastShown: fast, seconds: +seconds.toFixed(1),
     apiRequests: log.length, apiPerMinute: Math.round((log.length / seconds) * 60), apiRefused429: log.filter((e) => e.status === 429).length,
     apiP50ms: pct(log.map((e) => e.duration_ms), 0.5), apiP95ms: pct(log.map((e) => e.duration_ms), 0.95),
+    tabs: tabs.length + 1, tabsWithoutList: errorPages,
     browserRequests, longTasks: long.length, longTaskMs: Math.round(long.reduce((a, b) => a + b, 0)), longestTaskMs: Math.round(Math.max(0, ...long)),
     memoryBefore: before, memoryAfter: after,
     routes: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.ROUTES ?? 12)),

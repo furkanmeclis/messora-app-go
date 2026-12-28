@@ -27,15 +27,19 @@ import {
     type RowsPage,
     type ThreadPatch,
 } from '@/lib/inbox-live';
+import { retryDelay } from '@/lib/rate-limit';
 import { isInboxChannel } from '@/lib/realtime-sync';
 import { useInboxDepartments } from './departments-context';
 
 /** A refusal of the panel's own routes, in the user's language. */
 class InboxError extends Error {
     readonly status: number;
-    constructor(status: number, message: string) {
+    /** Seconds to wait after a 429 (lib/rate-limit.ts). */
+    readonly retryAfter: number;
+    constructor(res: Response, message: string) {
         super(message);
-        this.status = status;
+        this.status = res.status;
+        this.retryAfter = Number(res.headers.get('retry-after'));
     }
 }
 
@@ -46,8 +50,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
         data?: T;
         message?: string;
     } | null;
-    if (!res.ok || !out?.ok)
-        throw new InboxError(res.status, out?.message ?? '');
+    if (!res.ok || !out?.ok) throw new InboxError(res, out?.message ?? '');
     return out.data as T;
 }
 const post = <T,>(path: string, body: unknown = {}) =>
@@ -143,11 +146,15 @@ const shownPages = new Set<number>();
  */
 export function InboxLive({
     page,
+    refused,
     can,
     skip,
     children,
 }: {
     page: InboxPage;
+    /** What stands around the list and the conversation is incomplete: the
+     * request limit refused a read while the server rendered. */
+    refused: boolean;
     can: { canOpenSources: boolean; canManageTickets: boolean };
     skip: Part[];
     children: React.ReactNode;
@@ -189,6 +196,17 @@ export function InboxLive({
         }
         shownPages.add(page.now);
     }, [page, store]);
+
+    // Rare, and the only part that needs the whole page again: later than
+    // the store's own reads, which come first.
+    useEffect(() => {
+        if (!refused) return;
+        const timer = setTimeout(
+            () => router.refresh(),
+            retryDelay({ status: 429, retryAfter: 10 }),
+        );
+        return () => clearTimeout(timer);
+    }, [page, refused, router]);
 
     // Back, forward and links to a conversation of the same list.
     useLayoutEffect(() => {

@@ -326,13 +326,13 @@ timed('templates are not read again for the next conversation', async () => {
     store.open('a');
     log.thread[0]!.resolve(core(row('a', 5)));
     await pass();
-    await pass(200);
+    await pass(400);
     log.thread[1]!.resolve({ templates: [], quickReplies: [] });
     await pass();
     store.open('b');
     log.thread[2]!.resolve(core(row('b', 4)));
     await pass();
-    await pass(200);
+    await pass(400);
     assert.ok(!log.thread[3]!.parts.includes('templates'));
 });
 
@@ -341,7 +341,7 @@ timed('an event changes only its part of the open conversation', async () => {
     store.open('a');
     log.thread[0]!.resolve(core(row('a', 5), 'm1'));
     await pass();
-    await pass(150);
+    await pass(400);
     log.thread[1]!.resolve({});
     await pass(2000);
     store.event({ type: 'message.created', conversation_id: 'b' });
@@ -507,4 +507,127 @@ timed('the next page goes under the last row', async () => {
     await pass();
     assert.equal(ids(store.getState().rows), 'abcd');
     assert.equal(store.getState().more, false);
+});
+
+const refused = { status: 429, retryAfter: 4 };
+
+timed(
+    'refused for too many requests: the list stays, asked again in time',
+    async () => {
+        const { store, log } = open({ rows: [row('a', 5), row('b', 4)] });
+        store.event({ type: 'message.created', conversation_id: 'b' });
+        await pass(250);
+        log.rows[0]!.reject(refused);
+        await pass();
+        assert.equal(ids(store.getState().rows), 'ab');
+        assert.equal(store.getState().listBusy, false);
+        await pass(3900);
+        assert.equal(log.rows.length, 1);
+        await pass(2200);
+        assert.deepEqual(log.rows[1]!.ids, ['b']);
+        log.rows[1]!.resolve({ items: [row('b', 9)], more: false });
+        await pass();
+        assert.equal(ids(store.getState().rows), 'ba');
+    },
+);
+
+timed('refused while opening: says so, waits and opens it', async () => {
+    const { store, log } = open({ rows: [row('a', 5), row('b', 4)] });
+    store.open('a');
+    log.thread[0]!.reject(refused);
+    await pass();
+    assert.equal(store.getState().status, 'loading');
+    assert.equal(store.getState().threadBusy, true);
+    await pass(6000);
+    log.thread[1]!.resolve(core(row('a', 5), 'm1'));
+    await pass();
+    assert.equal(store.getState().status, 'ready');
+    assert.equal(store.getState().threadBusy, false);
+    // Whoever went on meanwhile is not brought back.
+    store.open('b');
+    log.thread[2]!.reject(refused);
+    await pass();
+    store.open(undefined);
+    await pass(10_000);
+    assert.equal(log.thread.filter((c) => c.id === 'b').length, 1);
+    assert.equal(store.getState().status, 'none');
+});
+
+timed(
+    'refused parts of the open conversation are asked for again',
+    async () => {
+        const { store, log } = open({ rows: [row('a', 5)] });
+        store.open('a');
+        log.thread[0]!.resolve(core(row('a', 5), 'm1'));
+        await pass();
+        await pass(400);
+        log.thread[1]!.resolve({
+            events: [],
+            missed: { parts: ['notes'], retryAfter: 4 },
+        });
+        await pass();
+        assert.ok(!('missed' in store.getState().thread!));
+        await pass(3900);
+        assert.equal(log.thread.length, 2);
+        await pass(2200);
+        assert.deepEqual(log.thread[2]!.parts, ['notes']);
+    },
+);
+
+timed('a page the limit refused fills itself, and hides nothing', async () => {
+    const { store, log } = open({
+        selected: 'a',
+        busy: { list: true, thread: true },
+    });
+    assert.equal(store.getState().listBusy, true);
+    assert.equal(store.getState().status, 'loading');
+    await pass(250);
+    log.rows[0]!.resolve({ items: [row('a', 5)], more: false });
+    log.thread[0]!.resolve(core(row('a', 5), 'm1'));
+    await pass();
+    assert.equal(store.getState().listBusy, false);
+    assert.equal(store.getState().status, 'ready');
+    // The same page again, refused this time: what is there stays.
+    store.fromServer(
+        {
+            query: '',
+            rows: [],
+            more: false,
+            selected: 'a',
+            thread: null,
+            now: 1,
+            busy: { list: true, thread: true },
+        },
+        'a',
+    );
+    assert.equal(ids(store.getState().rows), 'a');
+    assert.equal(store.getState().listBusy, false);
+    assert.equal(store.getState().thread?.conversation.id, 'a');
+    await pass(1000);
+    assert.equal(log.rows.length, 2);
+});
+
+timed('marking read waits for the limit, the count stays gone', async () => {
+    const failed: unknown[] = [];
+    const { store, log } = open(
+        { rows: [unread('a', 5)] },
+        { onReadFailed: (e) => failed.push(e) },
+    );
+    store.open('a');
+    log.thread[0]!.resolve(core(unread('a', 5)));
+    await pass();
+    log.read[0]!.reject(refused);
+    await pass();
+    assert.equal(store.getState().rows[0]!.unread_count, 0);
+    await pass(6000);
+    log.read[1]!.resolve();
+    await pass();
+    assert.equal(failed.length, 0);
+    // The echo of it does not read the conversation again.
+    const asked = log.thread.length;
+    store.event(updated(row('a', 5)));
+    await pass(2000);
+    assert.ok(
+        log.thread.slice(asked).every((c) => !c.parts.includes('conversation')),
+    );
 });

@@ -47,17 +47,19 @@ export const inboxListQuery = (ui: string) =>
 
 /**
  * Reads parts of a conversation; null when it is not visible. A part that
- * cannot be read now is left out (the browser keeps what it has), one that
- * does not exist or is not allowed is empty.
+ * cannot be read now is left out (the browser keeps what it has; `missed`
+ * names those to ask for again), one that does not exist or is not allowed
+ * is empty.
  */
 export async function loadParts(
     id: string,
     parts: readonly Part[],
     known: { account?: string; contact?: string },
-    signal?: AbortSignal,
+    live?: { signal: AbortSignal },
 ): Promise<ThreadPatch | null> {
     const base = `/conversations/${id}`;
-    const get = <T>(path: string) => api<T>(path, { signal });
+    const get = <T>(path: string) =>
+        api<T>(path, live && { ...live, patient: false });
     const part = async <T>(
         path: string,
         empty: ThreadPatch,
@@ -67,12 +69,10 @@ export async function loadParts(
             const r = await get<T>(path);
             return patch(r.data, r.nextCursor);
         } catch (err) {
-            const gone =
-                err instanceof ApiError &&
-                err.status >= 400 &&
-                err.status < 500 &&
-                err.status !== 429;
-            return gone ? empty : {};
+            if (!(err instanceof ApiError)) return {};
+            // Asked for again (missed).
+            if (err.status === 429) throw err;
+            return err.status >= 400 && err.status < 500 ? empty : {};
         }
     };
     const read: Record<Part, () => Promise<ThreadPatch>> = {
@@ -183,8 +183,29 @@ export async function loadParts(
             ),
     };
     try {
-        const got = await Promise.all(parts.map((p) => read[p]()));
-        return Object.assign({}, ...got) as ThreadPatch;
+        const missed: Part[] = [];
+        let retryAfter = 0;
+        const got = await Promise.all(
+            parts.map(async (p) => {
+                try {
+                    return await read[p]();
+                } catch (err) {
+                    if (
+                        CORE.includes(p) ||
+                        !(err instanceof ApiError && err.status === 429)
+                    )
+                        throw err;
+                    missed.push(p);
+                    retryAfter = Math.max(retryAfter, err.retryAfter ?? 0);
+                    return {};
+                }
+            }),
+        );
+        return Object.assign(
+            {},
+            ...got,
+            missed.length > 0 && { missed: { parts: missed, retryAfter } },
+        ) as ThreadPatch;
     } catch (err) {
         if (err instanceof ApiError && err.status === 404) return null;
         throw err;

@@ -195,6 +195,9 @@ const overview = {
     error: {
         title: 'This page could not be loaded',
         body: 'Try again in a moment. If it keeps happening, contact support.',
+        busyTitle: 'One moment, please',
+        busyBody:
+            'The panel asked for a lot at once. It continues by itself in a few seconds.',
         reference: '(reference {digest})',
     },
 };

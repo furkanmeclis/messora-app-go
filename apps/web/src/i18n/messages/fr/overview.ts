@@ -199,6 +199,9 @@ const overview: Messages['overview'] = {
     error: {
         title: 'Cette page n’a pas pu être chargée',
         body: 'Réessayez dans un instant. Si le problème persiste, contactez le support.',
+        busyTitle: 'Un instant, s’il vous plaît',
+        busyBody:
+            'Le panneau a envoyé trop de demandes à la fois. Il reprend tout seul dans quelques secondes.',
         reference: '(référence {digest})',
     },
 };

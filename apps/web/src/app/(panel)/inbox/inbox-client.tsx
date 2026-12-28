@@ -43,6 +43,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { deliveryError } from '@/i18n/meta-terms';
+import { BusyNotice } from '@/components/busy-notice';
 import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
@@ -503,6 +504,7 @@ export function ConversationList({
         loadingMore: pending,
         selected,
         now,
+        listBusy,
     } = useInboxState();
     const drafts = useSyncExternalStore(
         onDrafts,
@@ -532,6 +534,7 @@ export function ConversationList({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the store has the latest cursor
     }, [more, pending]);
 
+    if (listBusy) return <BusyNotice className="flex-1 py-12" />;
     if (items.length === 0) {
         return (
             <Empty className="flex-1 py-12">
@@ -1488,9 +1491,11 @@ type ThreadProps = {
 export function Thread(props: ThreadProps) {
     const t = useT();
     const { store, select } = useInbox();
-    const { selected, thread, status, rows } = useInboxState();
+    const { selected, thread, status, rows, threadBusy } = useInboxState();
     // The message a search result leads to.
     const focus = useSearchParams().get('m') ?? undefined;
+    if (selected && status === 'loading' && threadBusy)
+        return <BusyNotice className="h-full" />;
     if (selected && status === 'loading') {
         const row = rows.find((c) => c.id === selected);
         return (
@@ -2954,7 +2959,7 @@ function ContactPanel({
     // Read when somebody looks at it.
     const wanted = tab === 'activity' && !data.activity;
     useEffect(() => {
-        if (wanted) store.refresh(['activity', 'runs'], true);
+        if (wanted) store.refresh(['activity', 'runs'], 0);
     }, [wanted, store]);
     return (
         <Tabs
@@ -3045,7 +3050,7 @@ function CustomerDetails({
             const r = await deliver({ body }, (n, key) =>
                 addNoteAction(contact.id, n.body, key),
             );
-            store.refresh(['notes'], true);
+            store.refresh(['notes'], 0);
             if (!notify(r)) return;
             setNote((now) => (now.trim() === body ? '' : now));
             noteBox.current?.focus();
@@ -3084,7 +3089,7 @@ function CustomerDetails({
                 )}
                 {contact && (
                     <Button asChild size="sm" variant="outline">
-                        <Link href={`/contacts/${contact.id}`}>
+                        <Link href={`/contacts/${contact.id}`} prefetch={false}>
                             <ExternalLink /> {t('inbox.panel.openContact')}
                         </Link>
                     </Button>

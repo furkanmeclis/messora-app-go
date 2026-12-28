@@ -198,6 +198,9 @@ const overview: Messages['overview'] = {
     error: {
         title: 'Diese Seite konnte nicht geladen werden',
         body: 'Versuchen Sie es gleich noch einmal. Falls es weiterhin passiert, wenden Sie sich an den Support.',
+        busyTitle: 'Einen Moment bitte',
+        busyBody:
+            'Das Panel hat zu viel auf einmal angefragt. Es geht in wenigen Sekunden von selbst weiter.',
         reference: '(Referenz {digest})',
     },
 };

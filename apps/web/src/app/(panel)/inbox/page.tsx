@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getT } from '@/i18n/server';
-import { api } from '@/lib/server/api';
+import { api, ApiError } from '@/lib/server/api';
 import { can, requireMe } from '@/lib/server/auth';
 import { loadThread, partsWithout } from '@/lib/server/inbox';
 import type { Conversation } from '@/lib/types';
@@ -25,10 +25,23 @@ import {
 import type { Schemas } from '@/lib/types';
 import { loadDepartments } from '../departments/data';
 
-/** Departments mode for the inbox, null outside it (or without access). */
+/** The session used up its requests for now (docs/INBOX.md). */
+const refusedNow = (err: unknown) =>
+    err instanceof ApiError && err.status === 429;
+
+/** What a read gives, undefined when the request limit refused it: the
+ * inbox stays on the screen and reads it again itself. */
+const unlessRefused = <T,>(read: Promise<T>): Promise<T | undefined> =>
+    read.catch((err: unknown) => {
+        if (refusedNow(err)) return undefined;
+        throw err;
+    });
+
+/** Departments mode for the inbox, null outside it (or without access);
+ * undefined when it could not be read now. */
 async function loadInboxDepartments(
     me: Awaited<ReturnType<typeof requireMe>>,
-): Promise<InboxDepartments | null> {
+): Promise<InboxDepartments | null | undefined> {
     if (!can(me, 'departments.read')) return null;
     try {
         const list = await loadDepartments();
@@ -48,8 +61,8 @@ async function loadInboxDepartments(
             me: { id: me.user.id, departments: mine, readAll },
             canTransfer: can(me, 'conversations.transfer'),
         };
-    } catch {
-        return null;
+    } catch (err) {
+        return refusedNow(err) ? undefined : null;
     }
 }
 
@@ -93,16 +106,21 @@ export default async function InboxPage({
 
     const now = new Date().getTime();
     const selected = sp.c && UUID.test(sp.c) ? sp.c : undefined;
-    const [list, thread, users, inboxDepartments] = await Promise.all([
-        api<Conversation[]>(`/conversations?${query}`),
-        selected ? loadThread(selected, me.permissions) : Promise.resolve(null),
+    const [list, thread, assignees, inboxDepartments] = await Promise.all([
+        unlessRefused(api<Conversation[]>(`/conversations?${query}`)),
+        selected
+            ? unlessRefused(loadThread(selected, me.permissions))
+            : Promise.resolve(null),
         can(me, 'conversations.reply')
             ? api<Assignee[]>('/conversations/assignees')
                   .then((r) => r.data)
-                  .catch(() => [] as Assignee[])
+                  .catch((err: unknown) =>
+                      refusedNow(err) ? undefined : ([] as Assignee[]),
+                  )
             : Promise.resolve([] as Assignee[]),
         loadInboxDepartments(me),
     ]);
+    const users = assignees ?? [];
     const narrowed =
         !!filters.assignee ||
         filters.unread ||
@@ -114,12 +132,14 @@ export default async function InboxPage({
             <InboxLive
                 page={{
                     query: ui.toString(),
-                    rows: list.data,
-                    more: !!list.nextCursor,
+                    rows: list?.data ?? [],
+                    more: !!list?.nextCursor,
                     selected,
-                    thread,
+                    thread: thread ?? null,
                     now,
+                    busy: { list: !list, thread: thread === undefined },
                 }}
+                refused={!assignees || inboxDepartments === undefined}
                 can={{
                     canOpenSources: can(me, 'knowledge.read'),
                     canManageTickets: can(me, 'tickets.manage'),

@@ -23,6 +23,7 @@ import type {
     Schemas,
     Template,
 } from './types';
+import { retryDelay } from './rate-limit.ts';
 import {
     shouldDropRow,
     type DropEvent,
@@ -102,8 +103,13 @@ const SLA: Part[] = ['sla'];
 /** The same for every conversation of a number: read now and then. */
 const SHARED: Part[] = ['templates', 'quickReplies'];
 const SHARED_MS = 5 * 60_000;
+/** How long a conversation is open before what stands around it is read. */
+const DETAILS_MS = 400;
 
-export type ThreadPatch = Partial<ThreadData>;
+export type ThreadPatch = Partial<ThreadData> & {
+    /** Parts the session's request limit refused, and the seconds to wait. */
+    missed?: { parts: Part[]; retryAfter: number };
+};
 export type RowsPage = { items: Conversation[]; more: boolean };
 export type ReadChoice =
     { ids: string[] } | { query: string; asOf: string; count: number };
@@ -134,8 +140,10 @@ export type InboxPage = {
     rows: Conversation[];
     more: boolean;
     selected?: string;
-    thread: ThreadData | null;
+    thread: ThreadPatch | null;
     now: number;
+    /** What the request limit refused; the browser reads it. */
+    busy?: { list: boolean; thread: boolean };
 };
 
 export type InboxState = {
@@ -146,6 +154,9 @@ export type InboxState = {
     selected?: string;
     thread: ThreadData | null;
     status: 'none' | 'loading' | 'ready' | 'missing' | 'failed';
+    /** Nothing to show yet: too many requests, tried again by itself. */
+    listBusy: boolean;
+    threadBusy: boolean;
     now: number;
 };
 
@@ -376,6 +387,11 @@ export class Batch<K> {
         );
     }
 
+    /** No batch for ms, unless somebody asks for no waiting. */
+    hold(ms: number): void {
+        this.earliest = Math.max(this.earliest, Date.now() + ms);
+    }
+
     /** Forgets what was gathered; the next batch is a first one. */
     clear(): void {
         this.keys.clear();
@@ -399,10 +415,10 @@ export class Batch<K> {
         this.earliest = Date.now() + this.every;
         try {
             await this.run(keys);
-        } catch {
+        } catch (err) {
             // Tried again, not at once: the server may be busy.
             for (const k of keys) this.keys.add(k);
-            this.earliest = Date.now() + 5000;
+            this.earliest = Date.now() + (retryDelay(err) ?? 5000);
         }
         this.running = false;
         this.wake();
@@ -455,26 +471,31 @@ export class InboxStore {
     /** When rows and the open conversation were last read live. */
     private rowsRead = 0;
     private threadRead = 0;
+    /** A page whose refused parts are still to be read. */
+    private unread: InboxPage | undefined;
     private readonly maskedRows = new WeakMap<Conversation, Conversation>();
 
     constructor(page: InboxPage, o: InboxOptions) {
         this.o = o;
         this.rows = page.rows;
-        this.thread = page.thread;
+        this.thread = this.rendered(page);
         this.state = {
             query: page.query,
             rows: page.rows,
             more: page.more,
             loadingMore: false,
             selected: page.selected,
-            thread: page.thread,
-            status: !page.selected ? 'none' : page.thread ? 'ready' : 'missing',
+            thread: this.thread,
+            status: this.statusOf(page),
             now: page.now,
+            listBusy: !!page.busy?.list,
+            threadBusy: !!page.busy?.thread,
         };
+        this.unread = page;
         const hidden = o.hidden ?? (() => false);
         this.dirty = new Batch((ids) => this.readRows(ids), 250, 1000, hidden);
         this.parts = new Batch((p) => this.readParts(p), 150, 1000, hidden);
-        this.keepShared();
+        if (!page.thread?.missed) this.keepShared();
     }
 
     subscribe = (fn: () => void) => {
@@ -487,8 +508,38 @@ export class InboxStore {
         this.host = host;
     }
 
+    private statusOf(page: InboxPage): InboxState['status'] {
+        if (!page.selected) return 'none';
+        if (page.busy?.thread) return 'loading';
+        return page.thread ? 'ready' : 'missing';
+    }
+
+    private rendered(page: InboxPage): ThreadData | null {
+        if (!page.thread) return null;
+        const thread = { ...page.thread };
+        delete thread.missed;
+        return thread as ThreadData;
+    }
+
+    /** Reads what the limit refused while the server rendered. */
+    private catchUp(): void {
+        const page = this.unread;
+        this.unread = undefined;
+        if (page?.busy?.list) this.reload();
+        if (page?.busy?.thread && this.state.selected && !this.thread)
+            void this.load(this.state.selected);
+        const missed = page?.thread?.missed;
+        if (missed) this.refreshLater(missed);
+    }
+
+    private refreshLater(missed: NonNullable<ThreadPatch['missed']>): void {
+        this.parts.hold(retryDelay({ status: 429, ...missed }) ?? 0);
+        this.refresh(missed.parts);
+    }
+
     /** The page is there (again, in React's strict mode). */
     start(): void {
+        this.catchUp();
         this.autoRead();
         this.wake();
     }
@@ -526,25 +577,46 @@ export class InboxStore {
             this.resetRows();
             this.pages = 1;
             this.rows = page.rows;
-            this.set({ query: page.query, more: page.more, now: page.now });
+            this.set({
+                query: page.query,
+                more: page.more,
+                now: page.now,
+                listBusy: !!page.busy?.list,
+            });
+            if (page.busy?.list) this.reload();
+        } else if (page.busy?.list) {
+            // What is on the screen stays.
+            this.reload();
         } else {
             this.firstPage({ items: page.rows, more: page.more });
             // It may have been rendered before what arrived meanwhile.
             if (Date.now() - this.rowsRead < 5000) this.reload();
         }
         if (page.selected !== selected) return this.open(selected);
-        if (selected !== this.state.selected || !this.thread || !page.thread) {
+        if (page.busy?.thread) {
+            if (selected !== this.state.selected || !this.thread)
+                return this.open(selected, true);
+            return this.refresh([...CORE, ...DETAILS]);
+        }
+        const thread = this.rendered(page);
+        if (selected !== this.state.selected || !this.thread || !thread) {
             this.leaveThread();
-            this.thread = page.thread;
+            this.thread = thread;
             this.set({
                 selected,
-                status: !selected ? 'none' : page.thread ? 'ready' : 'missing',
+                status: this.statusOf(page),
+                threadBusy: false,
             });
         } else {
             const { activity, runs } = this.thread;
+            const kept = page.thread?.missed?.parts.map((p) => [
+                p,
+                this.thread?.[p as keyof ThreadData],
+            ]);
             this.thread = {
-                ...page.thread,
-                ...mergeMessages(this.thread, page.thread),
+                ...thread,
+                ...Object.fromEntries(kept ?? []),
+                ...mergeMessages(this.thread, thread),
                 activity,
                 activityCursor: this.thread.activityCursor,
                 runs,
@@ -553,7 +625,8 @@ export class InboxStore {
             if (Date.now() - this.threadRead < 5000) this.refresh(CORE);
             this.set({});
         }
-        this.keepShared();
+        if (page.thread?.missed) this.refreshLater(page.thread.missed);
+        else this.keepShared();
         this.autoRead();
     }
 
@@ -563,7 +636,11 @@ export class InboxStore {
         if (id === this.state.selected && !again) return;
         this.leaveThread();
         this.thread = null;
-        this.set({ selected: id, status: id ? 'loading' : 'none' });
+        this.set({
+            selected: id,
+            status: id ? 'loading' : 'none',
+            threadBusy: false,
+        });
         if (!id) return;
         this.tried.delete(id);
         void this.load(id);
@@ -579,14 +656,19 @@ export class InboxStore {
         const { signal } = this.threadAbort;
         let patch: ThreadPatch | null;
         try {
-            patch = await this.o.api.thread(id, CORE, {}, signal);
+            patch = await this.patiently(
+                () => this.o.api.thread(id, CORE, {}, signal),
+                signal,
+                () => this.set({ threadBusy: true }),
+            );
         } catch {
-            if (!signal.aborted) this.set({ status: 'failed' });
+            if (!signal.aborted)
+                this.set({ status: 'failed', threadBusy: false });
             return;
         }
         if (signal.aborted) return;
         if (!patch?.conversation || !patch.messages) {
-            this.set({ status: 'missing' });
+            this.set({ status: 'missing', threadBusy: false });
             return;
         }
         const shared = this.sharedOf(patch.conversation);
@@ -599,15 +681,40 @@ export class InboxStore {
             nextCursor: patch.nextCursor,
             ...shared,
         };
-        this.set({ status: 'ready' });
+        this.set({ status: 'ready', threadBusy: false });
         this.autoRead();
         const c = patch.conversation;
-        this.refresh([
-            ...DETAILS,
-            ...(c.pending_handoff_id ? (['handoff'] as const) : []),
-            ...(shared ? [] : SHARED),
-            ...this.missingSources(),
-        ]);
+        // Whoever only looks in on the way to the next one does not wait for
+        // these, and they count against the session's limit.
+        this.refresh(
+            [
+                ...DETAILS,
+                ...(c.pending_handoff_id ? (['handoff'] as const) : []),
+                ...(shared ? [] : SHARED),
+                ...this.missingSources(),
+            ],
+            DETAILS_MS,
+        );
+    }
+
+    /** Runs a request until the session's limit lets it through. */
+    private async patiently<T>(
+        run: () => Promise<T>,
+        signal?: AbortSignal,
+        onWait?: () => void,
+    ): Promise<T> {
+        for (let tries = 1; ; tries++) {
+            try {
+                return await run();
+            } catch (err) {
+                const ms = retryDelay(err);
+                if (ms === undefined || signal?.aborted || tries >= 10)
+                    throw err;
+                onWait?.();
+                await new Promise((r) => setTimeout(r, ms));
+                if (signal?.aborted) throw err;
+            }
+        }
     }
 
     /** AI answers whose sources were not read yet. */
@@ -623,18 +730,18 @@ export class InboxStore {
 
     /** Reads parts of the open conversation again; at once after the
      * member's own change. */
-    refresh(parts: Part[], now = false): void {
+    refresh(parts: Part[], ms?: number): void {
         if (!this.state.selected || !this.thread) return;
         this.parts.add(
             parts.filter((p) => !this.o.skip?.includes(p)),
-            now ? 0 : undefined,
+            ms,
         );
     }
 
     /** The member changed a conversation: its row and these parts. */
     changed(id: string, parts: Part[] = ['conversation', 'events']): void {
         this.dirty.add([id], 0);
-        if (id === this.state.selected) this.refresh(parts, true);
+        if (id === this.state.selected) this.refresh(parts, 0);
     }
 
     private async readParts(parts: Part[]): Promise<void> {
@@ -663,10 +770,11 @@ export class InboxStore {
             return;
         }
         const old = this.thread;
+        const { missed, ...read } = patch;
         this.threadRead = Date.now();
         this.thread = {
             ...old,
-            ...patch,
+            ...read,
             ...(patch.messages &&
                 mergeMessages(old, {
                     messages: patch.messages,
@@ -677,7 +785,8 @@ export class InboxStore {
         // Settled escalations have no handoff to show.
         if (!this.thread.conversation.pending_handoff_id)
             this.thread.pendingHandoff = undefined;
-        this.keepShared(parts);
+        if (missed) this.refreshLater(missed);
+        else this.keepShared(parts);
         this.set({});
         this.autoRead();
         if (!parts.includes('aiSources')) this.refresh(this.missingSources());
@@ -745,7 +854,12 @@ export class InboxStore {
             d.conversation.last_message?.direction === 'outbound'
         )
             this.dirty.add([id]);
-        if (e.synced && saysNothingNew(d.conversation, e)) return;
+        // So does the echo of our own reading.
+        if (
+            (e.synced || this.marks.has(id)) &&
+            saysNothingNew(d.conversation, e)
+        )
+            return;
         this.refresh(partsFor(e, d));
     }
 
@@ -769,6 +883,7 @@ export class InboxStore {
         }
         if (signal.aborted) return;
         this.rowsRead = Date.now();
+        this.set({ listBusy: false });
         if (all) {
             this.firstPage(page);
             return this.readFurther(new Set(page.items.map((c) => c.id)));
@@ -862,7 +977,7 @@ export class InboxStore {
         const mark =
             c.access === 'read_only' ? undefined : this.mark([c]).get(c.id);
         this.set({});
-        this.o.api.read(c.id).then(
+        this.patiently(() => this.o.api.read(c.id)).then(
             () => {
                 if (mark) this.settle([mark]);
             },

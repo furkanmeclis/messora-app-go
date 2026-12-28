@@ -15,12 +15,14 @@ import {
     WORKSPACE_HEADER,
     workspaceId,
 } from './tenant-host';
+import { rateLimitDigest } from '@/lib/rate-limit';
 import type { ApiErrorBody } from '@/lib/types';
 
 /** The browser's device cookie, sent along and stored (docs/SIGN_IN.md). */
 const DEVICE_HEADER = 'X-Messora-Device';
 
 export class ApiError extends Error {
+    digest?: string;
     constructor(
         readonly status: number,
         readonly code: string,
@@ -33,6 +35,9 @@ export class ApiError extends Error {
     ) {
         super(message);
         this.name = 'ApiError';
+        // What the browser learns of a page that failed to render.
+        if (status === 429)
+            this.digest = rateLimitDigest(retryAfter, requestId);
     }
 
     /** Plain object safe to return from a Server Action. */
@@ -86,6 +91,8 @@ type Options = {
     timeoutMs?: number;
     /** The browser's own request: its end ends this one (and its retries). */
     signal?: AbortSignal;
+    /** false: a refusal (429) is not tried again here; the browser waits. */
+    patient?: boolean;
     /**
      * The workspace a link names (`?workspace=<id>`), for calls without a
      * session at the shared app host: reset, invitation, hand-over and
@@ -180,6 +187,7 @@ export async function api<T>(
             const wait = Number(res.headers.get('retry-after'));
             if (
                 res.status !== 429 ||
+                o.patient === false ||
                 (o.method ?? 'GET') !== 'GET' ||
                 !(wait > 0 && wait <= 2)
             )

@@ -383,7 +383,7 @@ export function NoteComposer({
             const r = await deliver(note, (n, key) =>
                 addConversationNoteAction(c.id, n.body, n.forAI, key),
             );
-            store.refresh(['convNotes'], true);
+            store.refresh(['convNotes'], 0);
             if (!notify(r)) return;
             setText((now) => (now.trim() === note.body ? '' : now));
             // The button is off now; the next note starts here.

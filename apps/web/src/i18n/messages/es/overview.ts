@@ -200,6 +200,9 @@ const overview: Messages['overview'] = {
     error: {
         title: 'No se ha podido cargar esta página',
         body: 'Inténtelo de nuevo en un momento. Si sigue ocurriendo, contacte con soporte.',
+        busyTitle: 'Un momento, por favor',
+        busyBody:
+            'El panel ha hecho demasiadas solicitudes a la vez. Continuará solo en unos segundos.',
         reference: '(referencia {digest})',
     },
 };

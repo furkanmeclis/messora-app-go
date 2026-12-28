@@ -196,6 +196,9 @@ const overview: Messages['overview'] = {
     error: {
         title: 'Bu sayfa yüklenemedi',
         body: 'Birazdan tekrar deneyin. Sorun sürerse destekle iletişime geçin.',
+        busyTitle: 'Lütfen biraz bekleyin',
+        busyBody:
+            'Panel kısa sürede çok fazla istek gönderdi. Birkaç saniye içinde kendiliğinden devam edecek.',
         reference: '(referans {digest})',
     },
 };
