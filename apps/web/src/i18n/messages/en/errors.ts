@@ -118,6 +118,11 @@ const errors = {
     SETUP_COMPLETE: 'Setup is already complete.',
     SETUP_TOKEN_INVALID: 'The setup token is invalid or has expired.',
     SMTP_MANAGED_BY_ENV: 'E-mail is configured by environment variables.',
+    LABEL_LIMIT: 'A workspace has at most 500 campaign labels.',
+    LABEL_EXISTS: 'Another label already has this name.',
+    COMPARE_TOO_LARGE:
+        'More than 500 campaigns carry these labels. Choose a shorter period.',
+    COMPARE_EMPTY: 'None of the chosen campaigns has started yet.',
     TAG_EXISTS: 'A tag with this name already exists.',
     UNAUTHORIZED: 'Sign in to continue.',
     USER_EXISTS: 'A user with this e-mail address already exists.',

@@ -45,7 +45,10 @@ import {
 } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useDisplayPrefs,
+    useFormatDateTime,
+} from '@/components/display-preferences';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -114,6 +117,7 @@ import {
     toneOf,
     toneStyle,
 } from './analysis-parts';
+import { ExportMenu } from '../compare/export-menu';
 
 /**
  * A source tag: Meta's figure or Messora's own calculation. compact shows
@@ -1708,6 +1712,7 @@ export function ForecastVsActualView({
 
 function Reports({ campaignId }: { campaignId: string }) {
     const t = useT();
+    const { timeZone } = useDisplayPrefs();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
     const [list, setList] = useState<CampaignExport[] | null>(null);
@@ -1799,7 +1804,12 @@ function Reports({ campaignId }: { campaignId: string }) {
                     </button>
                 ))}
             </div>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <ExportMenu
+                    label={t('compare.analysisExport')}
+                    timezone={timeZone}
+                    request={{ campaign_ids: [campaignId], window_hours: 0 }}
+                />
                 <Button
                     size="sm"
                     variant="ghost"

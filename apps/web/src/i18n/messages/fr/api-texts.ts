@@ -9,6 +9,10 @@ const apiTexts: ApiTexts = {
             'Ce numéro appartient à l’un de vos contacts : choisissez plutôt ce contact.',
         'Enter a phone number for the sample contact.':
             'Saisissez un numéro de téléphone pour le contact d’exemple.',
+        'A campaign has at most 20 labels.':
+            'Une campagne a au plus 20 libellés.',
+        'Unknown label.': 'Ce libellé n’existe plus.',
+        'Choose 1 to 500 campaigns.': 'Choisissez de 1 à 500 campagnes.',
         'Choose a contact or sample data, not both.':
             'Choisissez un contact ou des données d’exemple, pas les deux.',
         'Name a campaign, or a template and its language.':
@@ -1140,6 +1144,13 @@ const apiTexts: ApiTexts = {
         'campaign.cancelled': 'Campagne annulée',
         'campaign.create': 'Campagne créée',
         'campaign.export_download': 'Rapport de campagne téléchargé',
+        'campaign.comparison_export': 'Fichier de comparaison demandé',
+        'campaign.labels_assign': 'Libellés de campagnes modifiés',
+        'campaign.labels_set': 'Libellés de la campagne modifiés',
+        'campaign_label.create': 'Libellé de campagne créé',
+        'campaign_label.delete': 'Libellé de campagne supprimé',
+        'campaign_label.merge': 'Libellés de campagne fusionnés',
+        'campaign_label.update': 'Libellé de campagne modifié',
         'campaign.export_requested': 'Rapport de campagne demandé',
         'campaign.paused': 'Campagne mise en pause',
         'campaign.paused_limit': 'Campagne mise en pause à une limite',

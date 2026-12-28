@@ -378,6 +378,15 @@ func LogoKey(tenantID, version string) string {
 // legacyLogoKey is where logos were kept before the object store (MEDIA_DIR/branding/logo).
 const legacyLogoKey = "branding/logo"
 
+// OpenLogo opens the workspace's logo of a version.
+func OpenLogo(ctx context.Context, stores *storage.Stores, version string) (io.ReadCloser, error) {
+	rc, _, err := stores.Public.Get(ctx, LogoKey(storage.TenantKey(ctx), version))
+	if errors.Is(err, storage.ErrNotFound) && storage.TenantKey(ctx) == storage.LegacyTenant {
+		rc, _, err = stores.Private.Get(ctx, legacyLogoKey)
+	}
+	return rc, err
+}
+
 func (h *Handler) currentLogo(r *http.Request) *Logo {
 	if s, err := h.store.Get(r.Context()); err == nil {
 		return s.Logo
@@ -515,11 +524,7 @@ func (h *Handler) GetLogo(w http.ResponseWriter, r *http.Request) {
 	// route server-side, and an SVG must keep the sandboxing policy below.
 	// PUBLIC_ASSET_BASE_URL serves the same object to e-mails and Meta
 	// (LogoKey, storage.Store.PublicURL).
-	key := LogoKey(storage.TenantKey(r.Context()), s.Logo.Version)
-	rc, _, err := h.stores.Public.Get(r.Context(), key)
-	if errors.Is(err, storage.ErrNotFound) && storage.TenantKey(r.Context()) == storage.LegacyTenant {
-		rc, _, err = h.stores.Private.Get(r.Context(), legacyLogoKey)
-	}
+	rc, err := OpenLogo(r.Context(), h.stores, s.Logo.Version)
 	if errors.Is(err, storage.ErrNotFound) {
 		httpx.WriteError(w, r, apperr.NotFound("No logo has been uploaded."), h.log)
 		return

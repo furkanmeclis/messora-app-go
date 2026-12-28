@@ -1,9 +1,10 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
-import { Megaphone } from 'lucide-react';
+import { GitCompareArrows, Megaphone } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useRealtimeEvents } from '@/components/realtime';
 import { Button } from '@/components/ui/button';
@@ -32,18 +33,54 @@ import {
     summarize,
 } from './campaign-ui';
 import { HelpLink } from '@/components/help-link';
+import { COMPARE_MAX, comparePath, DEFAULT_WINDOW } from '@/lib/compare';
+import type { CampaignLabel } from './compare-actions';
+import { BulkLabels, LabelChips, LabelFilter } from './labels';
+import { hasLabelFilter, listPath, type ListFilter } from './list-filter';
 
-export function StatusFilter({ status }: { status: string }) {
+export function StatusFilter({ filter }: { filter: ListFilter }) {
     const t = useT();
     const items = ['', ...CAMPAIGN_STATUSES];
     return (
         <TabNav
             label={t('campaigns.list.filterByStatus')}
             items={items.map((s) => ({
-                href: s ? `/campaigns?status=${s}` : '/campaigns',
+                href: listPath({ ...filter, status: s }),
                 label: s ? statusLabel(t, s) : t('campaigns.list.all'),
-                active: s === status,
+                active: s === filter.status,
             }))}
+        />
+    );
+}
+
+/** The label filter above the list. It is outside the list, which starts anew
+ * with each filter, so it stays open while choosing. */
+export function LabelFilterRow({
+    filter,
+    labels,
+}: {
+    filter: ListFilter;
+    labels: CampaignLabel[];
+}) {
+    const router = useRouter();
+    const [pending, start] = useTransition();
+    const [value, setValue] = useState(filter);
+    const [from, setFrom] = useState(filter);
+    if (from !== filter) {
+        setFrom(filter);
+        // A later choice is still on its way to the address.
+        if (!pending) setValue(filter);
+    }
+    if (labels.length === 0) return null;
+    return (
+        <LabelFilter
+            labels={labels}
+            value={{ ids: value.labels, match: value.match }}
+            onChange={(v) => {
+                const next = { ...filter, labels: v.ids, match: v.match };
+                setValue(next);
+                start(() => router.replace(listPath(next), { scroll: false }));
+            }}
         />
     );
 }
@@ -78,14 +115,18 @@ export function applyEvent<
 export function CampaignList({
     initial,
     initialCursor,
-    status,
+    filter,
+    labels,
     canCreate,
 }: {
     initial: Campaign[];
     initialCursor?: string;
-    status: string;
+    filter: ListFilter;
+    labels: CampaignLabel[];
     canCreate: boolean;
 }) {
+    const { status } = filter;
+    const labelled = hasLabelFilter(filter);
     const t = useT();
     const { number, percent } = useNumbers();
     const formatDateTime = useFormatDateTime();
@@ -99,7 +140,7 @@ export function CampaignList({
         initialCursor,
         rowId: (c) => c.id,
         fetchPage: async (cursor) => {
-            const r = await loadCampaignsAction(status, cursor);
+            const r = await loadCampaignsAction(filter, cursor);
             return notify(r) ? r.data : null;
         },
     });
@@ -122,21 +163,25 @@ export function CampaignList({
                     <Megaphone />
                 </EmptyMedia>
                 <EmptyTitle>
-                    {status &&
-                    CAMPAIGN_STATUSES.includes(status as Campaign['status'])
-                        ? t(
-                              `campaigns.list.emptyByStatus.${status as Campaign['status']}`,
-                          )
-                        : t('campaigns.list.emptyTitle')}
+                    {labelled
+                        ? t('compare.labels.noMatch')
+                        : status &&
+                            CAMPAIGN_STATUSES.includes(
+                                status as Campaign['status'],
+                            )
+                          ? t(
+                                `campaigns.list.emptyByStatus.${status as Campaign['status']}`,
+                            )
+                          : t('campaigns.list.emptyTitle')}
                 </EmptyTitle>
                 <EmptyDescription>
-                    {status
+                    {status || labelled
                         ? t('campaigns.list.emptyFilteredHint')
                         : t('campaigns.list.emptyHint')}
                 </EmptyDescription>
             </EmptyHeader>
             <HelpLink article="campaigns" />
-            {canCreate && !status && (
+            {canCreate && !status && !labelled && (
                 <EmptyContent>
                     <Button asChild>
                         <Link href="/campaigns/new">
@@ -147,7 +192,7 @@ export function CampaignList({
             )}
         </Empty>
     );
-    if (items.length === 0 && !status)
+    if (items.length === 0 && !status && !labelled)
         return <div className="rounded-xl border border-dashed">{empty}</div>;
 
     const when = (c: Campaign) =>
@@ -163,24 +208,74 @@ export function CampaignList({
             storageKey="campaigns"
             rowTestId="campaign-row"
             searchText={(c) =>
-                `${c.name} ${c.template_name} ${statusLabel(t, c.status)}`
+                `${c.name} ${c.template_name} ${statusLabel(t, c.status)} ${(c.labels ?? []).map((l) => l.name).join(' ')}`
             }
             searchPlaceholder={t('table.search')}
             empty={empty}
+            selectable
+            rowLabel={(c) => c.name}
+            bulkActions={(ids, clear) => (
+                <>
+                    {canCreate && (
+                        <BulkLabels
+                            campaigns={ids}
+                            labels={labels}
+                            onDone={() => {
+                                clear();
+                                router.refresh();
+                            }}
+                        />
+                    )}
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={ids.length < 2 || ids.length > COMPARE_MAX}
+                        title={
+                            ids.length > COMPARE_MAX
+                                ? t('compare.tooMany')
+                                : ids.length < 2
+                                  ? t('compare.oneMore')
+                                  : undefined
+                        }
+                        data-testid="compare-selected"
+                        onClick={() =>
+                            router.push(
+                                comparePath({
+                                    kind: 'campaigns',
+                                    ids,
+                                    within: [],
+                                    from: '',
+                                    to: '',
+                                    window: DEFAULT_WINDOW,
+                                }),
+                            )
+                        }
+                    >
+                        <GitCompareArrows /> {t('compare.compare')}
+                    </Button>
+                </>
+            )}
+            filtered={labelled}
+            onClearFilters={() =>
+                router.replace(listPath({ status, labels: [], match: 'any' }))
+            }
             columns={[
                 {
                     id: 'name',
                     header: t('campaigns.list.name'),
                     hideable: false,
-                    className: 'min-w-44',
+                    className: 'min-w-60',
                     sortValue: (c) => c.name,
                     cell: (c) => (
-                        <Link
-                            href={`/campaigns/${c.id}`}
-                            className="font-medium hover:underline"
-                        >
-                            {c.name}
-                        </Link>
+                        <div className="space-y-1">
+                            <Link
+                                href={`/campaigns/${c.id}`}
+                                className="font-medium hover:underline"
+                            >
+                                {c.name}
+                            </Link>
+                            <LabelChips labels={c.labels} max={3} />
+                        </div>
                     ),
                 },
                 {

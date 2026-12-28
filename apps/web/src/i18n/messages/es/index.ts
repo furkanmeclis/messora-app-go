@@ -21,6 +21,7 @@ import apiDocs from './api-docs';
 import audit from './audit';
 import failedJobs from './failed-jobs';
 import campaigns from './campaigns';
+import compare from './compare';
 import channels from './channels';
 import templates from './templates';
 import users from './users';
@@ -87,6 +88,7 @@ export const es: Messages = {
     audit,
     failedJobs,
     campaigns,
+    compare,
     channels,
     templates,
     users,

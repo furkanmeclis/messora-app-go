@@ -142,6 +142,11 @@ const errors: Messages['errors'] = {
         'Le jeton de configuration n’est pas valide ou a expiré.',
     SMTP_MANAGED_BY_ENV:
         'L’e-mail est configuré par des variables d’environnement.',
+    LABEL_LIMIT: 'Un espace de travail a au plus 500 libellés de campagne.',
+    LABEL_EXISTS: 'Un autre libellé porte déjà ce nom.',
+    COMPARE_TOO_LARGE:
+        'Plus de 500 campagnes portent ces libellés. Choisissez une période plus courte.',
+    COMPARE_EMPTY: 'Aucune des campagnes choisies n’a encore commencé.',
     TAG_EXISTS: 'Une étiquette portant ce nom existe déjà.',
     UNAUTHORIZED: 'Connectez-vous pour continuer.',
     USER_EXISTS: 'Un utilisateur avec cette adresse e-mail existe déjà.',

@@ -116,6 +116,11 @@ const errors: Messages['errors'] = {
     SETUP_COMPLETE: 'Kurulum zaten tamamlandı.',
     SETUP_TOKEN_INVALID: 'Kurulum anahtarı geçersiz veya süresi dolmuş.',
     SMTP_MANAGED_BY_ENV: 'E-posta ortam değişkenleriyle yapılandırılmış.',
+    LABEL_LIMIT: 'Bir çalışma alanında en çok 500 kampanya etiketi olabilir.',
+    LABEL_EXISTS: 'Bu adda başka bir etiket var.',
+    COMPARE_TOO_LARGE:
+        'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
+    COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
     TAG_EXISTS: 'Bu adda bir etiket zaten var.',
     UNAUTHORIZED: 'Devam etmek için giriş yapın.',
     USER_EXISTS: 'Bu e-posta adresine sahip bir kullanıcı zaten var.',

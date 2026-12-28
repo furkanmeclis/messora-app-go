@@ -35,7 +35,13 @@ func (h *Handler) toAPI(r *http.Request, c db.Campaign) (api.Campaign, error) {
 	if err != nil {
 		return api.Campaign{}, err
 	}
-	return campaignAPI(c, counts), nil
+	labels, err := labelsOf(r.Context(), h.svc.q, []uuid.UUID{c.ID})
+	if err != nil {
+		return api.Campaign{}, err
+	}
+	out := campaignAPI(c, counts)
+	out.Labels = labelRefs(labels[c.ID])
+	return out, nil
 }
 
 func campaignAPI(c db.Campaign, counts map[string]int64) api.Campaign {
@@ -90,6 +96,7 @@ func input(body any) (Input, error) {
 		ReplyDepartment  *uuid.UUID         `json:"reply_department_id"`
 		ClearReply       bool               `json:"clear_reply_department"`
 		ReplyWindowHours *int32             `json:"reply_window_hours"`
+		LabelIDs         *[]uuid.UUID       `json:"label_ids"`
 	}
 	if err := json.Unmarshal(raw, &b); err != nil {
 		return Input{}, apperr.Validation("", "Invalid campaign.")
@@ -97,7 +104,7 @@ func input(body any) (Input, error) {
 	return Input{UnchangedSince: b.UnchangedSince, Name: b.Name, PhoneNumberID: b.PhoneNumberID, TemplateName: b.TemplateName, TemplateLanguage: b.TemplateLanguage,
 		Params: b.TemplateParams, Audience: b.Audience, WindowSize: b.WindowSize, OfferID: b.OfferID, ClearOffer: b.ClearOffer,
 		Priority: b.Priority, MaxMPS: b.MaxMPS, ClearMaxMPS: b.ClearMaxMPS, ReactionMap: b.ReactionMap,
-		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours}, nil
+		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours, LabelIDs: b.LabelIDs}, nil
 }
 
 func actor(r *http.Request) *uuid.UUID {
@@ -128,13 +135,16 @@ func (h *Handler) ListCampaigns(w http.ResponseWriter, r *http.Request, p api.Li
 		s := string(*p.Status)
 		status = &s
 	}
+	f := campaignFilterOf(p)
 	var rows []db.Campaign
 	var err error
 	lim := int32(limit + 1) //nolint:gosec // limit ≤ 200 (spec)
 	if p.Sort != nil && *p.Sort == api.ListCampaignsParamsSortActivity {
-		rows, err = h.svc.q.ListCampaignsByActivity(r.Context(), db.ListCampaignsByActivityParams{Status: status, BeforeID: before, Lim: lim})
+		rows, err = h.svc.q.ListCampaignsByActivity(r.Context(), db.ListCampaignsByActivityParams{Status: status, BeforeID: before, Lim: lim,
+			LabelIds: f.labels, AllLabels: f.all, Unlabelled: f.unlabelled, Query: f.query})
 	} else {
-		rows, err = h.svc.q.ListCampaigns(r.Context(), db.ListCampaignsParams{Status: status, BeforeID: before, Lim: lim})
+		rows, err = h.svc.q.ListCampaigns(r.Context(), db.ListCampaignsParams{Status: status, BeforeID: before, Lim: lim,
+			LabelIds: f.labels, AllLabels: f.all, Unlabelled: f.unlabelled, Query: f.query})
 	}
 	if err != nil {
 		h.fail(w, r, err)
@@ -150,9 +160,19 @@ func (h *Handler) ListCampaigns(w http.ResponseWriter, r *http.Request, p api.Li
 		h.fail(w, r, err)
 		return
 	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, c := range rows {
+		ids[i] = c.ID
+	}
+	labels, err := labelsOf(r.Context(), h.svc.q, ids)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	out := make([]api.Campaign, len(rows))
 	for i, c := range rows {
 		out[i] = campaignAPI(c, counts[c.ID])
+		out[i].Labels = labelRefs(labels[c.ID])
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }

@@ -9,12 +9,15 @@ import type {
     Me,
     Offer,
     PhoneNumber,
+    Schemas,
     Segment,
     Tag,
     Template,
 } from '@/lib/types';
 
 export type WizardData = {
+    /** The workspace's campaign labels. */
+    labels: Schemas['CampaignLabel'][];
     /** Null when the user may not list numbers (channels.read). */
     numbers: PhoneNumber[] | null;
     templates: Template[];
@@ -61,6 +64,7 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
         sample,
         offers,
         campaigns,
+        labels,
     ] = await Promise.all([
         maybe<PhoneNumber[]>('channels.read', '/channels/phone-numbers'),
         maybe<Template[]>('templates.read', '/templates?status=APPROVED'),
@@ -71,6 +75,7 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
         maybe<Contact[]>('contacts.read', '/contacts?limit=1&opted_out=false'),
         maybe<Offer[]>('templates.read', '/offers'),
         maybe<Campaign[]>('campaigns.read', '/campaigns?limit=200'),
+        maybe<Schemas['CampaignLabel'][]>('campaigns.read', '/campaign-labels'),
     ]);
     const settings = await maybe<{ mode: boolean }>(
         'departments.read',
@@ -85,6 +90,7 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
     return {
         numbers,
         templates: templates ?? [],
+        labels: labels ?? [],
         segments,
         groups,
         tags,

@@ -1185,17 +1185,36 @@ const listCampaigns = `-- name: ListCampaigns :many
 SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours FROM campaigns
 WHERE ($1::text IS NULL OR status = $1::text)
   AND ($2::uuid IS NULL OR id < $2::uuid)
-ORDER BY id DESC LIMIT $3
+  AND (coalesce(cardinality($3::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = campaigns.id AND k.label_id = ANY($3::uuid[]))
+       >= CASE WHEN $4::boolean THEN cardinality($3::uuid[]) ELSE 1 END)
+  AND (NOT $5::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = campaigns.id))
+  AND ($6::text IS NULL OR fold_text(campaigns.name) LIKE $6::text OR fold_text(campaigns.template_name) LIKE $6::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = campaigns.id AND fold_text(l.name || ' ' || l.group_name) LIKE $6::text))
+ORDER BY id DESC LIMIT $7
 `
 
 type ListCampaignsParams struct {
-	Status   *string
-	BeforeID *uuid.UUID
-	Lim      int32
+	Status     *string
+	BeforeID   *uuid.UUID
+	LabelIds   []uuid.UUID
+	AllLabels  bool
+	Unlabelled bool
+	Query      *string
+	Lim        int32
 }
 
 func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error) {
-	rows, err := q.db.Query(ctx, listCampaigns, arg.Status, arg.BeforeID, arg.Lim)
+	rows, err := q.db.Query(ctx, listCampaigns,
+		arg.Status,
+		arg.BeforeID,
+		arg.LabelIds,
+		arg.AllLabels,
+		arg.Unlabelled,
+		arg.Query,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1260,20 +1279,39 @@ WHERE ($1::text IS NULL OR c.status = $1::text)
           < (SELECT CASE WHEN b.status IN ('preparing', 'running') OR b.status LIKE 'paused%' THEN 1 ELSE 0 END,
                     coalesce(b.finished_at, b.started_at, b.created_at), b.id
              FROM campaigns b WHERE b.id = $2::uuid))
+  AND (coalesce(cardinality($3::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = c.id AND k.label_id = ANY($3::uuid[]))
+       >= CASE WHEN $4::boolean THEN cardinality($3::uuid[]) ELSE 1 END)
+  AND (NOT $5::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = c.id))
+  AND ($6::text IS NULL OR fold_text(c.name) LIKE $6::text OR fold_text(c.template_name) LIKE $6::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = c.id AND fold_text(l.name || ' ' || l.group_name) LIKE $6::text))
 ORDER BY CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END DESC,
-    coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT $3
+    coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT $7
 `
 
 type ListCampaignsByActivityParams struct {
-	Status   *string
-	BeforeID *uuid.UUID
-	Lim      int32
+	Status     *string
+	BeforeID   *uuid.UUID
+	LabelIds   []uuid.UUID
+	AllLabels  bool
+	Unlabelled bool
+	Query      *string
+	Lim        int32
 }
 
 // The panel's list: what is going on first (sending or paused), then by the
 // campaign's own date: when it finished, else started, else was created.
 func (q *Queries) ListCampaignsByActivity(ctx context.Context, arg ListCampaignsByActivityParams) ([]Campaign, error) {
-	rows, err := q.db.Query(ctx, listCampaignsByActivity, arg.Status, arg.BeforeID, arg.Lim)
+	rows, err := q.db.Query(ctx, listCampaignsByActivity,
+		arg.Status,
+		arg.BeforeID,
+		arg.LabelIds,
+		arg.AllLabels,
+		arg.Unlabelled,
+		arg.Query,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -11,6 +11,7 @@ import type {
     PhoneNumber,
     Schemas,
 } from '@/lib/types';
+import type { CampaignLabel } from '../compare-actions';
 import { CampaignDashboard } from './dashboard';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,13 +32,16 @@ export default async function CampaignPage({
     let campaign: Campaign;
     let events: CampaignEventItem[];
     let pauses: Schemas['CampaignPause'][];
+    let labels: CampaignLabel[];
     try {
-        const [c, e, p] = await Promise.all([
+        const [c, e, p, l] = await Promise.all([
             api<Campaign>(`/campaigns/${id}`),
             api<CampaignEventItem[]>(`/campaigns/${id}/events`),
             api<Schemas['CampaignPause'][]>(`/campaigns/${id}/pauses`),
+            api<CampaignLabel[]>('/campaign-labels'),
         ]);
         pauses = p.data;
+        labels = l.data;
         campaign = c.data;
         events = e.data;
     } catch (err) {
@@ -108,6 +112,7 @@ export default async function CampaignPage({
             offer={offer?.title}
             template={template}
             pauses={pauses}
+            labels={labels}
             events={events}
             sender={sender?.display_phone_number}
             timezone={me.user.timezone || 'UTC'}

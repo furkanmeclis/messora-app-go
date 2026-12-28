@@ -210,6 +210,41 @@ const ACTIONS: [string, string, string][] = [
         'Abonelik iptali geri alındı',
     ],
     ['billing.upgrade', 'Plan upgraded', 'Plan yükseltildi'],
+    [
+        'campaign.comparison_export',
+        'Comparison file requested',
+        'Karşılaştırma dosyası istendi',
+    ],
+    [
+        'campaign.labels_assign',
+        'Labels changed on campaigns',
+        'Kampanya etiketleri toplu değiştirildi',
+    ],
+    [
+        'campaign.labels_set',
+        'Campaign labels changed',
+        'Kampanyanın etiketleri değiştirildi',
+    ],
+    [
+        'campaign_label.create',
+        'Campaign label created',
+        'Kampanya etiketi oluşturuldu',
+    ],
+    [
+        'campaign_label.delete',
+        'Campaign label deleted',
+        'Kampanya etiketi silindi',
+    ],
+    [
+        'campaign_label.merge',
+        'Campaign labels merged',
+        'Kampanya etiketleri birleştirildi',
+    ],
+    [
+        'campaign_label.update',
+        'Campaign label changed',
+        'Kampanya etiketi değiştirildi',
+    ],
     ['campaign.cancelled', 'Campaign cancelled', 'Kampanya iptal edildi'],
     ['campaign.create', 'Campaign created', 'Kampanya oluşturuldu'],
     [

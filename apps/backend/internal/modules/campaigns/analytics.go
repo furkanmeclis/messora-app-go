@@ -144,7 +144,7 @@ func (s *Service) ReconcileCounters(ctx context.Context) (int, error) {
 	if err := s.ProtectActive(ctx); err != nil {
 		return drifted, err
 	}
-	return drifted, s.expireExports(ctx)
+	return drifted, errors.Join(s.expireExports(ctx), s.expireComparisonExports(ctx))
 }
 
 // ProtectActive evaluates spam protection for every sending campaign

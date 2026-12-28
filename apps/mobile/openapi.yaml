@@ -70,6 +70,13 @@ components:
       schema:
         format: uuid
         type: string
+    CampaignLabelId:
+      in: path
+      name: campaignLabelId
+      required: true
+      schema:
+        format: uuid
+        type: string
     ConnectionId:
       in: path
       name: connectionId
@@ -1603,6 +1610,55 @@ components:
         - moved_conversations
         - moved_tickets
       type: object
+    AssignCampaignLabelsRequest:
+      additionalProperties: false
+      example:
+        add:
+          - 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+        campaign_ids:
+          - 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+      properties:
+        add:
+          items:
+            format: uuid
+            type: string
+          maxItems: 20
+          type: array
+        campaign_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 500
+          minItems: 1
+          type: array
+        remove:
+          items:
+            format: uuid
+            type: string
+          maxItems: 500
+          type: array
+      required:
+        - campaign_ids
+      type: object
+    AssignCampaignLabelsResponse:
+      properties:
+        data:
+          example:
+            changed: 12
+          properties:
+            changed:
+              example: 12
+              format: int64
+              type: integer
+          required:
+            - changed
+          type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AssignConversationRequest:
       additionalProperties: false
       example:
@@ -2879,6 +2935,11 @@ components:
         eta_seconds: 97
         finished_at: null
         id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+        labels:
+          - color: teal
+            group: Price
+            id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+            name: With price
         last_error: null
         max_mps: null
         name: Winter sale
@@ -2942,6 +3003,11 @@ components:
         id:
           format: uuid
           type: string
+        labels:
+          description: The workspace's own labels of the campaign (PUT /campaigns/{campaignId}/labels).
+          items:
+            $ref: '#/components/schemas/CampaignLabelRef'
+          type: array
         last_error:
           type:
             - string
@@ -3571,6 +3637,371 @@ components:
         - data
         - meta
       type: object
+    CampaignComparison:
+      example:
+        campaigns: []
+        chances:
+          - metric: read
+            p: 0.62
+            several: false
+            verdict: chance
+          - leader: 019a8c2e-4f1b-7a22-9c3d-5e7a10000022
+            metric: reply
+            p: 0.0009
+            several: false
+            verdict: likely
+        columns:
+          - campaign_ids:
+              - 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+            color: teal
+            figures:
+              audience: 1000
+              blocked: 0
+              buttons: []
+              cancelled: 0
+              costs:
+                - amount: "10.50"
+                  currency: USD
+                  per_delivered: 0.0107
+                  per_read: 0.0164
+                  per_reply: 0.21
+              delivered: 980
+              failed: 20
+              failures:
+                - class: undeliverable
+                  code: "131026"
+                  count: 20
+              negative: 0
+              neutral: 50
+              opted_out: 3
+              pending: 0
+              positive: 0
+              rates:
+                - count: 980
+                  key: delivery
+                  of: 1000
+                  value: 0.98
+                - count: 640
+                  key: read
+                  of: 980
+                  value: 0.6531
+                - count: 50
+                  key: reply
+                  of: 980
+                  value: 0.051
+              read: 640
+              read_minutes: 14
+              replied: 50
+              reply_hours:
+                - count: 50
+                  hour: 0
+              reply_minutes: 32
+              retrying: 0
+              sent: 1000
+              tapped: 0
+              unknown: 0
+              unpriced: 0
+              untimed: 0
+            group: Price
+            id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+            name: With price
+            waiting_ids: []
+          - campaign_ids:
+              - 019a8c2e-4f1b-7a04-9c3d-5e7a10000013
+            color: amber
+            figures:
+              audience: 1000
+              blocked: 0
+              buttons: []
+              cancelled: 0
+              costs:
+                - amount: "10.50"
+                  currency: USD
+                  per_delivered: 0.0107
+                  per_read: 0.0164
+                  per_reply: 0.21
+              delivered: 975
+              failed: 25
+              failures:
+                - class: undeliverable
+                  code: "131026"
+                  count: 25
+              negative: 0
+              neutral: 91
+              opted_out: 3
+              pending: 0
+              positive: 0
+              rates:
+                - count: 975
+                  key: delivery
+                  of: 1000
+                  value: 0.975
+                - count: 652
+                  key: read
+                  of: 975
+                  value: 0.6687
+                - count: 91
+                  key: reply
+                  of: 975
+                  value: 0.0933
+              read: 652
+              read_minutes: 14
+              replied: 91
+              reply_hours:
+                - count: 91
+                  hour: 0
+              reply_minutes: 32
+              retrying: 0
+              sent: 1000
+              tapped: 0
+              unknown: 0
+              unpriced: 0
+              untimed: 0
+            group: Price
+            id: 019a8c2e-4f1b-7a22-9c3d-5e7a10000022
+            name: Without price
+            waiting_ids: []
+        differences:
+          - kind: weekday
+            values:
+              - - "1"
+              - - "4"
+        from: null
+        generated_at: "2026-11-25T09:00:00Z"
+        in_several: 190
+        kind: labels
+        left_out: 0
+        people: 1810
+        shared_ids: []
+        timezone: Europe/Istanbul
+        to: null
+        window_hours: 24
+        within: []
+      properties:
+        campaigns:
+          description: Every campaign behind the columns, once.
+          items:
+            $ref: '#/components/schemas/ComparedCampaign'
+          type: array
+        chances:
+          items:
+            $ref: '#/components/schemas/ComparisonChance'
+          type: array
+        columns:
+          items:
+            $ref: '#/components/schemas/ComparisonColumn'
+          type: array
+        differences:
+          items:
+            $ref: '#/components/schemas/ComparisonDifference'
+          type: array
+        from:
+          format: date-time
+          type:
+            - string
+            - "null"
+        generated_at:
+          format: date-time
+          type: string
+        in_several:
+          description: How many of them got one from more than one column.
+          format: int64
+          type: integer
+        kind:
+          enum:
+            - campaigns
+            - labels
+          type: string
+        left_out:
+          description: Chosen campaigns that have not started or no longer exist.
+          type: integer
+        people:
+          description: How many people the compared campaigns sent a message to.
+          format: int64
+          type: integer
+        shared_ids:
+          description: Campaigns that are in more than one column.
+          items:
+            format: uuid
+            type: string
+          type: array
+        timezone:
+          type: string
+        to:
+          format: date-time
+          type:
+            - string
+            - "null"
+        window_hours:
+          type: integer
+        within:
+          items:
+            $ref: '#/components/schemas/CampaignLabelRef'
+          type: array
+      required:
+        - kind
+        - window_hours
+        - timezone
+        - generated_at
+        - from
+        - to
+        - within
+        - columns
+        - campaigns
+        - chances
+        - differences
+        - people
+        - in_several
+        - shared_ids
+        - left_out
+      type: object
+    CampaignComparisonExport:
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        error:
+          type:
+            - string
+            - "null"
+        expires_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        filename:
+          type:
+            - string
+            - "null"
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        format:
+          enum:
+            - csv
+            - xlsx
+            - pdf
+          type: string
+        id:
+          format: uuid
+          type: string
+        size_bytes:
+          format: int64
+          type:
+            - integer
+            - "null"
+        status:
+          enum:
+            - queued
+            - running
+            - done
+            - failed
+            - expired
+          type: string
+      required:
+        - id
+        - format
+        - status
+        - created_at
+      type: object
+    CampaignComparisonExportListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/CampaignComparisonExport'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    CampaignComparisonExportRequest:
+      additionalProperties: false
+      example:
+        format: pdf
+        label_ids:
+          - 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+          - 019a8c2e-4f1b-7a22-9c3d-5e7a10000022
+        window_hours: 24
+      properties:
+        campaign_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 8
+          type: array
+        format:
+          enum:
+            - csv
+            - xlsx
+            - pdf
+          type: string
+        from:
+          format: date-time
+          type: string
+        label_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 8
+          type: array
+        locale:
+          description: Default the member's language.
+          enum:
+            - tr
+            - en
+            - de
+            - fr
+            - it
+            - es
+          type: string
+        timezone:
+          description: Default the member's time zone.
+          maxLength: 64
+          type: string
+        to:
+          format: date-time
+          type: string
+        window_hours:
+          default: 0
+          enum:
+            - 0
+            - 1
+            - 24
+            - 72
+          type: integer
+        within:
+          items:
+            format: uuid
+            type: string
+          maxItems: 8
+          type: array
+      required:
+        - format
+      type: object
+    CampaignComparisonExportResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignComparisonExport'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    CampaignComparisonResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignComparison'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     CampaignEventItem:
       example:
         actor_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
@@ -3724,6 +4155,165 @@ components:
       required:
         - data
         - meta
+      type: object
+    CampaignFigures:
+      description: Results within the compared time. audience, blocked, cancelled,
+        pending, retrying and unknown are as of now.
+      properties:
+        audience:
+          format: int64
+          type: integer
+        blocked:
+          description: Not written to because of consent or company rules.
+          format: int64
+          type: integer
+        buttons:
+          items:
+            properties:
+              count:
+                format: int64
+                type: integer
+              name:
+                type: string
+            required:
+              - name
+              - count
+            type: object
+          type: array
+        cancelled:
+          format: int64
+          type: integer
+        costs:
+          description: One entry per currency; currencies are never added together.
+          items:
+            $ref: '#/components/schemas/CampaignMoney'
+          type: array
+        delivered:
+          format: int64
+          type: integer
+        failed:
+          format: int64
+          type: integer
+        failures:
+          items:
+            properties:
+              class:
+                type: string
+              code:
+                description: Meta's error code.
+                type: string
+              count:
+                format: int64
+                type: integer
+            required:
+              - code
+              - class
+              - count
+            type: object
+          type: array
+        negative:
+          format: int64
+          type: integer
+        neutral:
+          format: int64
+          type: integer
+        opted_out:
+          format: int64
+          type: integer
+        pending:
+          description: Not sent yet.
+          format: int64
+          type: integer
+        positive:
+          format: int64
+          type: integer
+        rates:
+          items:
+            $ref: '#/components/schemas/CampaignRate'
+          type: array
+        read:
+          format: int64
+          type: integer
+        read_minutes:
+          description: Median minutes from sending to the first reading.
+          format: double
+          type:
+            - number
+            - "null"
+        replied:
+          format: int64
+          type: integer
+        reply_hours:
+          description: First replies by hour after the start (0 = the first hour);
+            hours without a reply are left out.
+          items:
+            properties:
+              count:
+                format: int64
+                type: integer
+              hour:
+                type: integer
+            required:
+              - hour
+              - count
+            type: object
+          type: array
+        reply_minutes:
+          description: Median minutes from sending to the first reply.
+          format: double
+          type:
+            - number
+            - "null"
+        retrying:
+          description: Will be tried again; not counted as failed.
+          format: int64
+          type: integer
+        sent:
+          format: int64
+          type: integer
+        tapped:
+          description: People whose first reply was a quick reply button. Taps on
+            link buttons are not known.
+          format: int64
+          type: integer
+        unknown:
+          format: int64
+          type: integer
+        unpriced:
+          description: 'Messages without a known price: the cost is at least the amount.'
+          format: int64
+          type: integer
+        untimed:
+          description: Messages that reached somebody but have no kept times; they
+            are missing from the counts.
+          format: int64
+          type: integer
+      required:
+        - audience
+        - blocked
+        - cancelled
+        - pending
+        - retrying
+        - unknown
+        - sent
+        - delivered
+        - read
+        - replied
+        - positive
+        - negative
+        - neutral
+        - opted_out
+        - tapped
+        - failed
+        - rates
+        - failures
+        - buttons
+        - costs
+        - unpriced
+        - read_minutes
+        - reply_minutes
+        - reply_hours
+        - untimed
       type: object
     CampaignForecast:
       example:
@@ -4370,6 +4960,75 @@ components:
         - data
         - meta
       type: object
+    CampaignLabel:
+      example:
+        campaigns: 12
+        color: teal
+        group: Price
+        id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+        name: With price
+      properties:
+        campaigns:
+          description: How many campaigns carry the label.
+          format: int64
+          type: integer
+        color:
+          type: string
+        group:
+          description: The label's group; empty without one.
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - color
+        - group
+        - campaigns
+      type: object
+    CampaignLabelListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/CampaignLabel'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    CampaignLabelRef:
+      properties:
+        color:
+          type: string
+        group:
+          description: The label's group; empty without one.
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - color
+        - group
+      type: object
+    CampaignLabelResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignLabel'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     CampaignLimit:
       description: The messaging limit the number's campaigns keep to. A number Meta
         has not reported one for uses the limit another number of its account has.
@@ -4424,6 +5083,35 @@ components:
         - key
         - value
         - source
+      type: object
+    CampaignMoney:
+      properties:
+        amount:
+          description: Decimal amount.
+          type: string
+        currency:
+          type: string
+        per_delivered:
+          format: double
+          type:
+            - number
+            - "null"
+        per_read:
+          format: double
+          type:
+            - number
+            - "null"
+        per_reply:
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - currency
+        - amount
+        - per_delivered
+        - per_read
+        - per_reply
       type: object
     CampaignParams:
       additionalProperties: false
@@ -5068,6 +5756,32 @@ components:
       required:
         - data
         - meta
+      type: object
+    CampaignRate:
+      properties:
+        count:
+          format: int64
+          type: integer
+        key:
+          description: delivery (of sent), read, reply, positive, negative, neutral,
+            tap, opt_out (of delivered), failed (of the audience without the blocked).
+            More may be added.
+          type: string
+        of:
+          description: What the count was taken from.
+          format: int64
+          type: integer
+        value:
+          description: count / of; null when of is 0.
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - key
+        - count
+        - of
+        - value
       type: object
     CampaignRates:
       properties:
@@ -5741,6 +6455,198 @@ components:
         - requested_elsewhere
         - failed
       type: string
+    ComparedCampaign:
+      properties:
+        audience:
+          properties:
+            kind:
+              description: segment, group, tag, all, contacts or previous_campaign
+              type: string
+            name:
+              description: Empty when it has none or no longer exists.
+              type: string
+          required:
+            - kind
+            - name
+          type: object
+        duration_seconds:
+          description: From the start to the end, or until now.
+          format: int64
+          type: integer
+        figures:
+          $ref: '#/components/schemas/CampaignFigures'
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        labels:
+          items:
+            $ref: '#/components/schemas/CampaignLabelRef'
+          type: array
+        name:
+          type: string
+        phone_number:
+          type: string
+        phone_number_id:
+          format: uuid
+          type: string
+        started_at:
+          format: date-time
+          type: string
+        status:
+          $ref: '#/components/schemas/CampaignStatus'
+        template:
+          properties:
+            body:
+              type: string
+            buttons:
+              items:
+                type: string
+              type: array
+            category:
+              type: string
+            components:
+              description: The template's components as they are now.
+              items:
+                additionalProperties: true
+                type: object
+              type: array
+            footer:
+              type: string
+            header:
+              description: none, text, image, video, document or location
+              type: string
+            language:
+              type: string
+            missing:
+              description: The template no longer exists.
+              type: boolean
+            name:
+              type: string
+            params:
+              $ref: '#/components/schemas/CampaignParams'
+          required:
+            - name
+            - language
+            - category
+            - header
+            - body
+            - footer
+            - buttons
+            - components
+            - params
+            - missing
+          type: object
+        window_reached:
+          description: False when it started less than window_hours ago.
+          type: boolean
+      required:
+        - id
+        - name
+        - status
+        - started_at
+        - finished_at
+        - duration_seconds
+        - window_reached
+        - template
+        - audience
+        - phone_number_id
+        - phone_number
+        - labels
+        - figures
+      type: object
+    ComparisonChance:
+      properties:
+        leader:
+          description: The column whose rate is above every other one's beyond chance.
+          format: uuid
+          type: string
+        metric:
+          description: delivery, read, reply, positive or opt_out
+          type: string
+        p:
+          description: The p value after correction for the metrics tested together.
+          format: double
+          type: number
+        several:
+          description: The campaigns of a side were weighed against each other too.
+          type: boolean
+        verdict:
+          description: 'too_few: not enough people to say anything. shared: a campaign
+            is on both sides. chance: the difference may well be chance. few_campaigns:
+            more than the luck of people, but too few campaigns to be sure. maybe:
+            hints at a real difference. likely: hardly chance.'
+          enum:
+            - too_few
+            - shared
+            - chance
+            - few_campaigns
+            - maybe
+            - likely
+          type: string
+      required:
+        - metric
+        - verdict
+        - several
+      type: object
+    ComparisonColumn:
+      properties:
+        campaign_ids:
+          description: The campaigns counted in figures.
+          items:
+            format: uuid
+            type: string
+          type: array
+        color:
+          type: string
+        figures:
+          $ref: '#/components/schemas/CampaignFigures'
+        group:
+          type: string
+        id:
+          description: The campaign's or the label's id.
+          format: uuid
+          type: string
+        name:
+          type: string
+        waiting_ids:
+          description: Campaigns that started less than window_hours ago; not counted
+            in a label's figures.
+          items:
+            format: uuid
+            type: string
+          type: array
+      required:
+        - id
+        - name
+        - color
+        - group
+        - campaign_ids
+        - waiting_ids
+        - figures
+      type: object
+    ComparisonDifference:
+      properties:
+        kind:
+          description: audience (kind:name), phone_number, category, language, header,
+            buttons, weekday (1 = Monday), hour, period (dates), duration (seconds)
+            or age (hours since the start). More may be added.
+          type: string
+        values:
+          description: One list per column (at most 6 values each).
+          items:
+            items:
+              type: string
+            type: array
+          type: array
+      required:
+        - kind
+        - values
+      type: object
     ConnectWhatsAppAccountRequest:
       additionalProperties: false
       description: The company's own Meta app (App ID and App secret, which signs
@@ -7697,6 +8603,28 @@ components:
         - trigger_type
         - steps
       type: object
+    CreateCampaignLabelRequest:
+      additionalProperties: false
+      example:
+        color: teal
+        group: Price
+        name: With price
+      properties:
+        color:
+          description: 'A colour name: gray, red, orange, amber, yellow, green, teal,
+            cyan, blue, indigo, violet or pink.'
+          pattern: ^[a-z]{3,12}$
+          type: string
+        group:
+          maxLength: 40
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          type: string
+      required:
+        - name
+      type: object
     CreateCampaignRequest:
       additionalProperties: false
       example:
@@ -7712,6 +8640,13 @@ components:
       properties:
         audience:
           $ref: '#/components/schemas/CampaignAudience'
+        label_ids:
+          description: Labels of the campaign (GET /campaign-labels).
+          items:
+            format: uuid
+            type: string
+          maxItems: 20
+          type: array
         max_mps:
           description: Rate cap in messages per second.
           exclusiveMinimum: 0
@@ -11805,6 +12740,18 @@ components:
       required:
         - data
         - meta
+      type: object
+    MergeCampaignLabelRequest:
+      additionalProperties: false
+      example:
+        into_label_id: 019a8c2e-4f1b-7a22-9c3d-5e7a10000022
+      properties:
+        into_label_id:
+          description: The label that is kept.
+          format: uuid
+          type: string
+      required:
+        - into_label_id
       type: object
     Message:
       example:
@@ -17198,6 +18145,21 @@ components:
         - data
         - meta
       type: object
+    SetCampaignLabelsRequest:
+      additionalProperties: false
+      example:
+        label_ids:
+          - 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+      properties:
+        label_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 20
+          type: array
+      required:
+        - label_ids
+      type: object
     SetConversationAIModeRequest:
       additionalProperties: false
       properties:
@@ -19574,6 +20536,26 @@ components:
           minimum: 1
           type: integer
       type: object
+    UpdateCampaignLabelRequest:
+      additionalProperties: false
+      example:
+        name: Price shown
+      minProperties: 1
+      properties:
+        color:
+          description: 'A colour name: gray, red, orange, amber, yellow, green, teal,
+            cyan, blue, indigo, violet or pink.'
+          pattern: ^[a-z]{3,12}$
+          type: string
+        group:
+          description: Empty takes the label out of its group.
+          maxLength: 40
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          type: string
+      type: object
     UpdateCampaignRequest:
       additionalProperties: false
       example:
@@ -19592,6 +20574,14 @@ components:
         clear_reply_department:
           description: Replies follow the normal routing again.
           type: boolean
+        label_ids:
+          description: Replaces the campaign's labels. PUT /campaigns/{campaignId}/labels
+            also works after the start.
+          items:
+            format: uuid
+            type: string
+          maxItems: 20
+          type: array
         max_mps:
           exclusiveMinimum: 0
           format: double
@@ -21175,10 +22165,234 @@ paths:
       tags:
         - automations
       x-mobile: true
+  /campaign-labels:
+    get:
+      description: The workspace's own labels for campaigns, by group and name. They
+        are not the tags of contacts (GET /tags) and never change what a campaign
+        sends.
+      operationId: listCampaignLabels
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignLabelListResponse'
+          description: Labels
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: Campaign labels with how many campaigns carry them
+      tags:
+        - campaigns
+      x-mobile: true
+    post:
+      description: 'A name that differs from an existing label''s only in upper and
+        lower case or accents returns that label. `group` is optional: labels with
+        the same group ("Price": with price, without price) are offered together for
+        a comparison. A workspace has at most 500 labels.'
+      operationId: createCampaignLabel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignLabelRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignLabelResponse'
+          description: Label
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.create
+        - apiKey:
+            - campaigns.create
+      summary: Create a campaign label (returns the existing one for a duplicate name)
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaign-labels/{campaignLabelId}:
+    delete:
+      description: Takes the label off every campaign; the campaigns stay. This cannot
+        be undone.
+      operationId: deleteCampaignLabel
+      parameters:
+        - $ref: '#/components/parameters/CampaignLabelId'
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.create
+        - apiKey:
+            - campaigns.create
+      summary: Delete a campaign label
+      tags:
+        - campaigns
+      x-mobile: true
+    patch:
+      description: A name another label has already is refused (`LABEL_EXISTS`).
+      operationId: updateCampaignLabel
+      parameters:
+        - $ref: '#/components/parameters/CampaignLabelId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCampaignLabelRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignLabelResponse'
+          description: Label
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.create
+        - apiKey:
+            - campaigns.create
+      summary: Rename, recolour or regroup a campaign label
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaign-labels/{campaignLabelId}/merge:
+    post:
+      description: Moves the label's campaigns to `into_label_id` and deletes the
+        label. This cannot be undone.
+      operationId: mergeCampaignLabel
+      parameters:
+        - $ref: '#/components/parameters/CampaignLabelId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeCampaignLabelRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignLabelResponse'
+          description: The label that is left
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.create
+        - apiKey:
+            - campaigns.create
+      summary: Merge a campaign label into another one
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaign-labels/assign:
+    post:
+      description: Works for campaigns in every status, finished, cancelled and failed
+        ones included, and changes nothing that was sent. A campaign has at most 20
+        labels; if one would have more, nothing changes.
+      operationId: assignCampaignLabels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignCampaignLabelsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignCampaignLabelsResponse'
+          description: How many labels were added or removed
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.create
+        - apiKey:
+            - campaigns.create
+      summary: Add and remove labels on many campaigns
+      tags:
+        - campaigns
+      x-mobile: true
   /campaigns:
     get:
-      description: Campaigns of every status, newest first; filter with `status`.
-        `counts` holds live recipient and message counts. Paged with `cursor`.
+      description: Campaigns of every status, newest first; filter with `status`,
+        `label_ids` and `q`. `counts` holds live recipient and message counts. Paged
+        with `cursor`; keep the filters the same while paging.
       operationId: listCampaigns
       parameters:
         - in: query
@@ -21195,6 +22409,35 @@ paths:
             enum:
               - created
               - activity
+            type: string
+        - description: Only campaigns with these labels (comma-separated; see label_match).
+          explode: false
+          in: query
+          name: label_ids
+          schema:
+            items:
+              format: uuid
+              type: string
+            maxItems: 20
+            type: array
+          style: form
+        - description: 'any (default): with at least one of label_ids. all: with every
+            one of them. none: only campaigns without any label (label_ids is ignored).'
+          in: query
+          name: label_match
+          schema:
+            default: any
+            enum:
+              - any
+              - all
+              - none
+            type: string
+        - description: Only campaigns whose name, template name or label contains
+            this text, whatever its case and accents.
+          in: query
+          name: q
+          schema:
+            maxLength: 100
             type: string
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -21648,6 +22891,47 @@ paths:
         - apiKey:
             - campaigns.read
       summary: The forecast fixed at start, compared with the actual figures
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaigns/{campaignId}/labels:
+    put:
+      description: Replaces the campaign's labels, whatever its status; what it sent
+        or will send stays the same. An empty list takes every label off.
+      operationId: setCampaignLabels
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCampaignLabelsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignResponse'
+          description: The campaign with its labels
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.create
+        - apiKey:
+            - campaigns.create
+      summary: Set the labels of a campaign
       tags:
         - campaigns
       x-mobile: true
@@ -22232,6 +23516,212 @@ paths:
         - apiKey:
             - campaigns.start
       summary: Start now, or schedule with `scheduled_at`
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaigns/compare:
+    get:
+      description: Up to 8 campaigns side by side, or up to 8 labels with the campaigns
+        behind each of them (at most 500 in all; `COMPARE_TOO_LARGE` asks for a shorter
+        period). Every rate comes with its count and what it was taken from; the rates
+        of a group come from its summed counts, not from an average of rates. Campaigns
+        that started too recently for `window_hours` are listed in `waiting_ids` and
+        left out of a group's figures. `chances` says whether a difference can be
+        chance and stays silent for small numbers; `differences` lists what else is
+        not the same (audience, number, category, weekday, hour …). Only totals are
+        returned, never a recipient. One campaign alone is allowed too.
+      operationId: compareCampaigns
+      parameters:
+        - description: The campaigns to compare side by side (comma-separated). Give
+            either these or label_ids.
+          explode: false
+          in: query
+          name: campaign_ids
+          schema:
+            items:
+              format: uuid
+              type: string
+            maxItems: 8
+            type: array
+          style: form
+        - description: The labels to compare; each one is the group of the campaigns
+            that carry it.
+          explode: false
+          in: query
+          name: label_ids
+          schema:
+            items:
+              format: uuid
+              type: string
+            maxItems: 8
+            type: array
+          style: form
+        - description: With label_ids - only campaigns that also carry every one of
+            these labels.
+          explode: false
+          in: query
+          name: within
+          schema:
+            items:
+              format: uuid
+              type: string
+            maxItems: 8
+            type: array
+          style: form
+        - description: With label_ids - campaigns started at or after this moment.
+          in: query
+          name: from
+          schema:
+            format: date-time
+            type: string
+        - description: With label_ids - campaigns started before this moment.
+          in: query
+          name: to
+          schema:
+            format: date-time
+            type: string
+        - description: 'Counts only what happened within this many hours of each campaign''s
+            start, so that an old and a new campaign had the same time: 1, 24, 72,
+            or 0 (default) for everything until now.'
+          in: query
+          name: window_hours
+          schema:
+            default: 0
+            enum:
+              - 0
+              - 1
+              - 24
+              - 72
+            type: integer
+        - description: IANA time zone for the weekday and hour of the starts (default
+            UTC).
+          in: query
+          name: tz
+          schema:
+            maxLength: 64
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignComparisonResponse'
+          description: The comparison
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: Compare campaigns or groups of labelled campaigns
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaigns/compare/exports:
+    get:
+      operationId: listCampaignComparisonExports
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignComparisonExportListResponse'
+          description: Files, newest first
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+      summary: The caller's recent comparison files
+      tags:
+        - campaigns
+      x-mobile: true
+    post:
+      description: The file says what GET /campaigns/compare answers at this moment,
+        in the caller's language, time zone and number format, and holds totals only.
+        It is made in the background (poll the list until its status is done) and
+        kept for 7 days. With one campaign it is that campaign's analysis.
+      operationId: createCampaignComparisonExport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignComparisonExportRequest'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignComparisonExportResponse'
+          description: Queued
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+      summary: Make a CSV, Excel or PDF file of a comparison
+      tags:
+        - campaigns
+      x-messora-read-only: allow
+      x-mobile: true
+  /campaigns/compare/exports/{exportId}/download:
+    get:
+      operationId: downloadCampaignComparisonExport
+      parameters:
+        - in: path
+          name: exportId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
+          description: The file
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+      summary: Download a finished comparison file
       tags:
         - campaigns
       x-mobile: true
