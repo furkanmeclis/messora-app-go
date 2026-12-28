@@ -55,6 +55,14 @@ const errors: Messages['errors'] = {
         'Questo contatto si è disiscritto dai messaggi. Deve scriverLe per primo.',
     CONTACT_NOT_REACHABLE:
         'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',
+    TEMPLATE_NOT_EDITABLE:
+        'Si possono modificare solo i modelli approvati, rifiutati o in pausa.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Una campagna programmata, in corso o in pausa usa questo modello.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta consente una modifica di un modello approvato in 24 ore e 10 in 30 giorni. Riprovi più tardi.',
+    TEMPLATE_TAG_EXISTS: 'Esiste già un tag con questo nome.',
+    TOO_MANY_TAGS: 'Ci sono troppi tag. Ne elimini uno che non serve più.',
     TEMPLATE_NEEDS_PHONE:
         'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questa persona nasconde il proprio. Usi un altro tipo di modello.',
     INVALID_TRANSITION:

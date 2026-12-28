@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -59,6 +60,7 @@ func RunWorker(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
+	cfg.Database.MaxConns = workerConns(cfg.Database.MaxConns, workersOptions(cfg.Worker).Slots())
 	pool, err := openAppPool(ctx, cfg, config.RoleWorker, log)
 	if err != nil {
 		return reportFatal(log, err)
@@ -137,6 +139,7 @@ func RunWorker(ctx context.Context) error {
 	svc.messaging.SetSendMetrics(messaging.NewSendMetrics(reg))
 	registerMessaging(mux, svc.messaging, svc.contacts)
 	registerSignals(mux, svc.channels, svc.messaging, svc.campaigns, log)
+	registerTemplateFiles(mux, svc.library, log)
 	registerCampaigns(mux, svc.campaigns, svc.messaging, log)
 	// İYS reports: an approval or an automatic opt-out wakes the sender;
 	// the 15-minute tick retries and escalates.
@@ -467,6 +470,23 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service, cts *contacts.
 
 // registerSignals wires Meta's account signals, cost reconciliation and the
 // user-preference event.
+// registerTemplateFiles finds the library files of templates after a sync.
+func registerTemplateFiles(mux *asynq.ServeMux, lib *library.Service, log *slog.Logger) {
+	mux.HandleFunc(channels.TypeTemplateFiles, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			AccountID uuid.UUID `json:"account_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return err
+		}
+		// The next hourly sync looks again.
+		if err := lib.FillTemplateFiles(ctx, p.AccountID); err != nil {
+			log.WarnContext(ctx, "library files of templates", "err", err)
+		}
+		return nil
+	})
+}
+
 func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Service, camp *campaigns.Service, log *slog.Logger) {
 	mux.HandleFunc(channels.TypeSignalSync, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
@@ -480,6 +500,26 @@ func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Ser
 		// A number's quality may have dropped: campaign spam protection.
 		if err := camp.ProtectActive(ctx); err != nil {
 			log.WarnContext(ctx, "campaign protection after signal sync", "err", err)
+		}
+		return nil
+	})
+	mux.HandleFunc(channels.TypeTemplateSync, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			AccountID *uuid.UUID `json:"account_id"`
+		}
+		_ = json.Unmarshal(t.Payload(), &p) // empty payload (scheduler) = every account
+		// Problems are logged; the next hourly run repeats the sync.
+		if err := ch.SyncAccountTemplates(ctx, p.AccountID); err != nil {
+			log.WarnContext(ctx, "whatsapp template sync", "err", err)
+			return nil
+		}
+		if p.AccountID == nil {
+			return nil
+		}
+		// A template may have been paused or lost quality: campaign spam
+		// protection.
+		if err := camp.ProtectActive(ctx); err != nil {
+			log.WarnContext(ctx, "campaign protection after template sync", "err", err)
 		}
 		return nil
 	})

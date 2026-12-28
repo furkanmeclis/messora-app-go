@@ -1,15 +1,10 @@
 import {
     ChevronLeft,
     ChevronRight,
-    FileText,
-    Film,
-    Image as ImageIcon,
     Images,
     LayoutTemplate,
-    MapPin,
     Search,
     Send,
-    type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
@@ -18,9 +13,14 @@ import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
-import { languageName } from '@/features/templates/languages';
+import { browseTemplates } from '@/features/templates/browse';
+import { useLastUsed } from '@/features/templates/dates';
+import { SortChips, TagChips, tagsOf } from '@/features/templates/filter-chips';
 import { shapeOf, type ParamValues } from '@/features/templates/params';
+import { searchWords } from '@/features/templates/search';
 import { messageView, withFile } from '@/features/templates/slots';
+import { sortTemplates, useTemplateSort } from '@/features/templates/sort';
+import { TemplateCard } from '@/features/templates/template-card';
 import {
     CouponField,
     ExpirationField,
@@ -34,7 +34,6 @@ import {
     FilterChip,
     MAX_FONT_SCALE,
     Notice,
-    Pill,
     SheetButton,
     SheetRow,
     SheetSection,
@@ -71,7 +70,6 @@ import {
 } from './template-params';
 import { TemplateMessage } from './template-view';
 import { parseComponents } from './templates';
-import { plainWhatsApp } from './wa-format';
 
 type Template = Schemas['Template'];
 
@@ -98,141 +96,11 @@ function buttonText(template: Template, s: TemplateStep): string {
     return buttons?.[Number(s.name)]?.text || String(Number(s.name) + 1);
 }
 
-/** Templates matching a search (name, language or text), by category. */
-export function filterTemplates(
-    list: readonly Template[],
-    q: string,
-    category: string | null,
-): Template[] {
-    const s = q.trim().toLowerCase();
-    return list.filter(
-        (x) =>
-            (!category || x.category?.toUpperCase() === category) &&
-            (!s ||
-                x.name.toLowerCase().includes(s) ||
-                x.name.replace(/_/g, ' ').toLowerCase().includes(s) ||
-                x.language.toLowerCase().startsWith(s) ||
-                parseComponents(x.components).body.toLowerCase().includes(s)),
-    );
-}
-
-const HEADER_ICON: Record<string, LucideIcon> = {
-    IMAGE: ImageIcon,
-    VIDEO: Film,
-    DOCUMENT: FileText,
-    LOCATION: MapPin,
-};
-
-function TemplateRow({
-    x,
-    onPress,
-}: {
-    x: Template;
-    onPress: (x: Template) => void;
-}) {
-    const { t } = useI18n();
-    const { colors, spacing } = useTheme();
-    const p = parseComponents(x.components);
-    const values = templateSteps(x).length;
-    const Icon = HEADER_ICON[p.headerFormat ?? ''] ?? LayoutTemplate;
-    const facts = [
-        languageName(x.language),
-        values ? t('inbox.picker.values', { count: values }) : '',
-        p.buttons.length
-            ? t('inbox.picker.buttons', { count: p.buttons.length })
-            : '',
-        p.cards.length
-            ? t('inbox.picker.cards', { count: p.cards.length })
-            : '',
-    ].filter(Boolean);
-    const body = plainWhatsApp(
-        [p.headerFormat === 'TEXT' || !p.headerFormat ? p.header : '', p.body]
-            .filter(Boolean)
-            .join('\n'),
-    );
-    return (
-        <Pressable
-            testID="template-option"
-            role="button"
-            accessibilityLabel={[
-                x.name.replace(/_/g, ' '),
-                categoryLabel(t, x.category),
-                ...facts,
-                body,
-            ].join(', ')}
-            onPress={() => onPress(x)}
-            android_ripple={{ color: colors.border }}
-            style={({ pressed }) => ({
-                flexDirection: 'row',
-                gap: spacing.md,
-                marginHorizontal: spacing.lg,
-                marginBottom: spacing.sm,
-                padding: spacing.md,
-                borderRadius: 14,
-                overflow: 'hidden',
-                backgroundColor: colors.sheetCard,
-                opacity: pressed ? 0.75 : 1,
-            })}
-        >
-            <View
-                style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 10,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: colors.primarySoft,
-                }}
-            >
-                <Icon color={colors.onPrimarySoft} size={20} />
-            </View>
-            <View style={{ flex: 1, gap: 4 }}>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                    }}
-                >
-                    <Text
-                        numberOfLines={1}
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.subhead,
-                            {
-                                color: colors.text,
-                                fontWeight: '600',
-                                flex: 1,
-                            },
-                        ]}
-                    >
-                        {x.name}
-                    </Text>
-                    <Pill label={categoryLabel(t, x.category)} />
-                </View>
-                <Text
-                    numberOfLines={3}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[systemType.footnote, { color: colors.text }]}
-                >
-                    {body}
-                </Text>
-                <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[systemType.caption, { color: colors.textMuted }]}
-                >
-                    {facts.join(' · ')}
-                </Text>
-            </View>
-        </Pressable>
-    );
-}
-
 /**
- * The approved templates of the conversation's account: what each says,
- * its category, language and how many values it needs. `search` shows the
- * search field (the panel hides it until it is tall).
+ * The approved templates of the conversation's account as cards: what each
+ * says, its category, language and how many values it needs. `search` shows
+ * the search field, the order and the tags (the panel hides them until it
+ * is tall).
  */
 export function TemplateChooser({
     accountId,
@@ -250,11 +118,30 @@ export function TemplateChooser({
     const templates = useTemplates(accountId);
     const [q, setQ] = useState('');
     const [category, setCategory] = useState<string | null>(null);
-    const list = filterTemplates(
-        templates.data ?? [],
-        search ? q : '',
-        category,
+    const [tagId, setTag] = useState<string | undefined>();
+    const [sort, setSort] = useTemplateSort();
+    const lastUsed = useLastUsed(sort);
+    const all = templates.data;
+    const tags = useMemo(() => tagsOf(all ?? []), [all]);
+    const tag = search && tags.some((x) => x.id === tagId) ? tagId : undefined;
+    const text = search ? q : '';
+    const words = useMemo(() => searchWords(text), [text]);
+    const list = useMemo(
+        () =>
+            sortTemplates(
+                browseTemplates(all ?? [], {
+                    q: text,
+                    category: category ?? undefined,
+                    tag,
+                }),
+                sort,
+            ),
+        [all, text, category, tag, sort],
     );
+    const needs = (x: Template) => {
+        const count = templateSteps(x).length;
+        return count ? t('inbox.picker.values', { count }) : undefined;
+    };
     return (
         <View style={{ flex: 1 }}>
             {search ? (
@@ -270,7 +157,7 @@ export function TemplateChooser({
                         icon={Search}
                         value={q}
                         onChangeText={setQ}
-                        placeholder={t('inbox.picker.search')}
+                        placeholder={t('templates.picker.searchPlaceholder')}
                         autoCapitalize="none"
                         autoCorrect={false}
                         returnKeyType="search"
@@ -291,6 +178,12 @@ export function TemplateChooser({
                         />
                     ))}
                 </ChipBar>
+                {search ? (
+                    <View style={{ marginTop: -spacing.sm }}>
+                        <SortChips value={sort} onChange={setSort} />
+                        <TagChips tags={tags} value={tag} onChange={setTag} />
+                    </View>
+                ) : null}
             </View>
             {templates.isError && !templates.data ? (
                 <StateView
@@ -318,7 +211,23 @@ export function TemplateChooser({
                     contentContainerStyle={{ paddingBottom: bottomSpace }}
                     initialNumToRender={8}
                     renderItem={({ item }) => (
-                        <TemplateRow x={item} onPress={onPick} />
+                        <View
+                            style={{
+                                paddingHorizontal: spacing.lg,
+                                paddingBottom: spacing.sm,
+                            }}
+                        >
+                            <TemplateCard
+                                testID="template-option"
+                                template={item}
+                                hideApproved
+                                words={words}
+                                note={[needs(item), lastUsed(item)]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                onPress={onPick}
+                            />
+                        </View>
                     )}
                 />
             )}

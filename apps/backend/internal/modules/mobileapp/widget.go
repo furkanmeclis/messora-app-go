@@ -125,7 +125,7 @@ func (s *Service) WidgetSummary(ctx context.Context, p *principal.Principal) (Wi
 	if camp {
 		b.Queue(`SELECT c.id, c.name, c.status, coalesce(cc.recipients, c.total_recipients), coalesce(cc.sent, 0),
 			  coalesce(cc.delivered, 0), coalesce(cc.read, 0), coalesce(cc.replied, 0), c.started_at, c.finished_at
-			FROM campaigns c LEFT JOIN campaign_counters cc ON cc.campaign_id = c.id
+			FROM campaigns c LEFT JOIN campaign_counter_totals cc ON cc.campaign_id = c.id
 			WHERE c.status IN ('preparing', 'running', 'paused', 'completed', 'cancelled', 'failed')
 			ORDER BY c.status IN ('preparing', 'running', 'paused') DESC, coalesce(c.finished_at, c.started_at, c.updated_at) DESC, c.id DESC
 			LIMIT 1`).

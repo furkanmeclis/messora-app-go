@@ -18,6 +18,7 @@ import { ResumeDialog } from './campaigns/[id]/engine';
 import {
     CampaignProgress,
     CampaignStatusBadge,
+    resendsWaiting,
     formatDuration,
     formatRate,
     isPaused,
@@ -130,9 +131,10 @@ function CampaignRow({
                     at: formatDateTime(c.scheduled_at),
                 })
               : null;
+    const resends = resendsWaiting(c);
     const pace = [
-        c.send_rate ? formatRate(t, numbers, c.send_rate) : null,
-        c.eta_seconds != null
+        c.send_rate && !resends ? formatRate(t, numbers, c.send_rate) : null,
+        c.eta_seconds != null && !resends
             ? t('overview.home.cards.left', {
                   time: formatDuration(t, c.eta_seconds),
               })
@@ -159,12 +161,13 @@ function CampaignRow({
                             .join(' · ')}
                     </p>
                 </div>
-                <CampaignStatusBadge status={c.status} />
+                <CampaignStatusBadge status={c.status} resendsOnly={resends} />
             </div>
             <CampaignProgress
                 counts={c.counts}
                 total={c.total_recipients}
                 compact
+                nextRetryAt={c.progress?.next_retry_at}
                 label={c.name}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">

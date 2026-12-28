@@ -54,6 +54,18 @@ func NewWorkers(rdb goredis.UniversalClient, o WorkersOptions) *Workers {
 	return w
 }
 
+// Slots is how many tasks the process runs at once, on all its servers.
+func (o WorkersOptions) Slots() int {
+	n := 0
+	interactive, shared := split(o)
+	for _, s := range []*ServerOptions{interactive, shared} {
+		if s != nil {
+			n += s.Concurrency
+		}
+	}
+	return n
+}
+
 func split(o WorkersOptions) (interactive, shared *ServerOptions) {
 	if weight, ok := o.Queues[Critical]; ok {
 		i := o.ServerOptions

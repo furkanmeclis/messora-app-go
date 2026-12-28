@@ -4,7 +4,7 @@ seoTitle: "API anahtarları ve webhook'lar | Messora"
 description: "Messora API anahtarı oluşturma, yetki kapsamları ve istek sınırları; imzalı webhook uç noktası ekleme, olaylar, test gönderimi ve yeniden denemeler."
 category: "developers"
 order: 1
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "Messora'da API anahtarı ve webhook uç noktası oluşturma"
   steps:
@@ -83,8 +83,8 @@ Kaydettiğinizde **İmzalama anahtarı** (`whsec_…`) bir kez gösterilir. Heme
 | Konuşmalar | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
 | Kampanyalar | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Kişiler | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
-| Şablonlar | `template.status` (Meta bir şablonu onayladı, reddetti, duraklattı ya da devre dışı bıraktı) |
-| Diğer | `approval.requested`, `approval.decided` (şirket onayı bekleyen şablon talebi) |
+| Şablonlar | `template.status` (Meta bir şablonu onayladı, reddetti, duraklattı ya da devre dışı bıraktı ya da şablon düzenlenip yeniden incelemeye girdi) |
+| Diğer | `approval.requested`, `approval.decided` (şirket onayı bekleyen yeni şablon ya da şablon değişikliği) |
 
 Bazı olaylar bir eklentiyle gelir; eklenti kuruluyken listede görünür:
 

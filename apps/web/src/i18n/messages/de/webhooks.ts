@@ -139,7 +139,7 @@ const webhooks: Messages['webhooks'] = {
         reply_received:
             'Ein Empfänger hat geantwortet; die Antwort nennt den zugehörigen Unterkunden.',
         approval_requested:
-            'Ein Mitglied hat um die Freigabe des Unternehmens gebeten (Vorlage erstellen).',
+            'Ein Mitglied hat um die Freigabe des Unternehmens gebeten (Vorlage erstellen oder bearbeiten).',
         approval_decided:
             'Eine Freigabeanfrage wurde genehmigt, abgelehnt oder genehmigt, aber ihre Aktion schlug fehl.',
         department_created: 'Eine Abteilung wurde erstellt.',

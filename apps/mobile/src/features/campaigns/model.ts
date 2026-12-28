@@ -9,6 +9,7 @@ import {
     type TemplateShape,
 } from '@/features/templates/params';
 import type { StatusTone } from './pills';
+import { nextRetry, roundOf } from './round';
 
 /**
  * Pure campaign helpers (status, progress, live events, the wizard's
@@ -74,9 +75,16 @@ export type Progress = {
     read: number;
     failed: number;
     skipped: number;
+    /** Still to be sent in this round, or on the way. */
     pending: number;
-    /** 0…1 */
+    /** Put off by Meta, tried again later. */
+    waiting: number;
+    /** done + pending: the current round. */
+    round: number;
+    /** 0…1 of the current round */
     ratio: number;
+    /** The sending is over, only later tries are left. */
+    resendsOnly: boolean;
 };
 
 const n = (c: Record<string, number> | undefined, k: string) =>
@@ -90,22 +98,54 @@ export function progressOf(
     const sent = n(counts, 'a_sent') || n(counts, 'sent');
     const delivered = n(counts, 'a_delivered') || n(counts, 'delivered');
     const read = n(counts, 'a_read') || n(counts, 'read');
-    const failed = n(counts, 'a_failed') || n(counts, 'failed');
+    // A withheld message counts as failed, its person waits: people first.
+    const failed = n(
+        counts,
+        counts.a_failed === undefined ? 'failed' : 'a_failed',
+    );
     const skipped = n(counts, 'recipients_skipped');
-    const total = Math.max(c.total_recipients ?? 0, 0);
-    const done = Math.min(total || Infinity, sent + failed + skipped);
-    const pending = total ? Math.max(0, total - done) : 0;
+    const r = roundOf(counts, c.total_recipients ?? 0, sent + failed + skipped);
     return {
-        total,
-        done: Number.isFinite(done) ? done : 0,
+        total: r.total,
+        done: r.done,
         sent,
         delivered,
         read,
         failed,
         skipped,
-        pending,
-        ratio: total > 0 ? Math.min(1, done / total) : 0,
+        pending: r.pending,
+        waiting: r.waiting,
+        round: r.size,
+        ratio: r.percent / 100,
+        resendsOnly: r.resendsOnly,
     };
+}
+
+/** Its state in words: "running" is over once only later tries are left. */
+export function statusText(
+    t: Translate,
+    c: Pick<Campaign, 'status' | 'counts' | 'total_recipients'>,
+): string {
+    return c.status === 'running' && progressOf(c).resendsOnly
+        ? t('campaigns.resends.status')
+        : t(`campaigns.status.${c.status}`);
+}
+
+/** "11 people are tried again later · next try 2 Dec 09:04"; null for none. */
+export function resendText(
+    t: Translate,
+    waiting: number,
+    at: string | null | undefined,
+    format: (at: string) => string,
+): string | null {
+    if (!waiting) return null;
+    const next = nextRetry(at);
+    return [
+        t('campaigns.resends.count', { count: waiting }),
+        next ? t('campaigns.resends.next', { at: format(next) }) : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }
 
 export type Results = {
@@ -215,13 +255,20 @@ export function allowedActions(
 /** Patches a campaign from a `campaign.updated` / `campaign.progress` event. */
 export function applyCampaignEvent<
     T extends Pick<Campaign, 'id' | 'status' | 'counts'> &
-        Partial<Pick<Campaign, 'eta_seconds' | 'send_rate' | 'paused_reason'>>,
+        Partial<
+            Pick<
+                Campaign,
+                'eta_seconds' | 'send_rate' | 'paused_reason' | 'progress'
+            >
+        >,
 >(c: T, e: Record<string, unknown>): T {
     if (e.campaign_id !== c.id) return c;
     const next = { ...c };
     if (typeof e.status === 'string') next.status = e.status as CampaignStatus;
     if (e.counts && typeof e.counts === 'object')
         next.counts = e.counts as Record<string, number>;
+    if (e.progress && typeof e.progress === 'object')
+        next.progress = e.progress as Campaign['progress'];
     if ('eta_seconds' in e)
         next.eta_seconds =
             typeof e.eta_seconds === 'number' ? e.eta_seconds : null;

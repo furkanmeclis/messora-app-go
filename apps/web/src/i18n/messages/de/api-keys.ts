@@ -108,7 +108,8 @@ const apiKeys: Messages['apiKeys'] = {
         'settings.update': 'Workspace-Einstellungen ändern',
         'support.manage':
             'Alle Support-Anfragen des Workspace beantworten, schließen und bewerten',
-        'templates.manage': 'Vorlagen erstellen, löschen und synchronisieren',
+        'templates.manage':
+            'Vorlagen erstellen, bearbeiten, mit Tags versehen, löschen und synchronisieren',
         'templates.read': 'Nachrichtenvorlagen ansehen',
         'users.manage':
             'Benutzer einladen, Rollen ändern und Konten deaktivieren',

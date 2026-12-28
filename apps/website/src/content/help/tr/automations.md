@@ -4,7 +4,7 @@ seoTitle: "WhatsApp otomasyonları nasıl kurulur | Messora"
 description: "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, AI adımları, hazır otomasyonlar ve çalışma geçmişi."
 category: "messaging"
 order: 3
-updated: 2026-12-25
+updated: 2026-12-28
 howto:
   name: "Messora'da bir otomasyon nasıl kurulur"
   steps:
@@ -69,7 +69,7 @@ Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre iç
 Sık kullanılan adımlar:
 
 - **Yanıtla**: serbest metin mesajı; yalnızca 24 saatlik pencere içinde gönderilir.
-- **Şablon gönder**: onaylı bir şablon mesajı ve değişkenleri. Görsel başlıklı şablonlarda görseli [medya kütüphanesinden](/help/media-library) seçebilirsiniz. Şablonlar için bkz. [Mesaj şablonları](/help/message-templates). Pazarlama şablonu yalnızca izin veren kişilere gider; diğerlerinde adım atlanır. **İzni bilinmeyenlere de gönder** seçeneği, şirket ayarlarınız izin veriyorsa izni bilinmeyen kişileri de dahil eder. Reddeden kişilere hiçbir zaman gönderilmez.
+- **Şablon gönder**: onaylı bir şablon mesajı ve değişkenleri. Görsel, video ya da belge içeren şablonlarda şablonun kendi dosyası seçili gelir; [medya kütüphanesinden](/help/media-library) başka bir dosya seçebilirsiniz. Şablonlar için bkz. [Mesaj şablonları](/help/message-templates). Pazarlama şablonu yalnızca izin veren kişilere gider; diğerlerinde adım atlanır. **İzni bilinmeyenlere de gönder** seçeneği, şirket ayarlarınız izin veriyorsa izni bilinmeyen kişileri de dahil eder. Reddeden kişilere hiçbir zaman gönderilmez.
 - **Etiket ekle**, **Etiketi kaldır**, **Gruba ekle**, **Alanı ayarla**: kişi bilgilerini günceller.
 - **Görüşmeyi ata**, **Görüşmeyi kapat**, **Bir kişiye devret**, **İç not**: gelen kutusunda iş akışı. İç not müşteriye asla gönderilmez.
 - **Bekle**: çalışmayı 1 saniye ile 30 gün arasında duraklatır. Beklemeler sunucu yeniden başlasa da kaldığı yerden devam eder.

@@ -4,7 +4,7 @@ seoTitle: "WhatsApp departments: routing and transfers | Messora"
 description: "Set up sales, support and billing departments in Messora: route conversations by number, tag or AI, assign them and transfer them between teams."
 category: "inbox"
 order: 3
-updated: 2026-12-24
+updated: 2026-12-28
 howto:
   name: "How to set up departments in Messora"
   steps:
@@ -227,7 +227,7 @@ Choose **Transfer** in the conversation, pick the department and, if you like, a
 
 ## Templates and departments
 
-With departments on, you choose which departments may use a template. Fill in **Departments** when you create a template, or open an existing one and change its departments. Only owners and admins see a template with no department. Templates by members who may create them but are not owners or admins go through an approval inside your company first, and are not sent to Meta before it. See [Message templates](/en/help/message-templates).
+With departments on, you choose which departments may use a template. Fill in **Departments** when you create a template, or open an existing one and change its departments. Only owners and admins see a template with no department. Templates and edits by members who may create templates but are not owners or admins go through an approval inside your company first, and are not sent to Meta before it. See [Message templates](/en/help/message-templates).
 
 ## Archiving a department
 

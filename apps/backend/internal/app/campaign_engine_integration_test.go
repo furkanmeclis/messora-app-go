@@ -369,6 +369,35 @@ func TestCampaignWithheldStatusResendsOnce(t *testing.T) {
 	if got := h.count("SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'retry' AND next_attempt_at > now() + interval '23 hours'", id); got != 2 {
 		t.Fatalf("recipients waiting for a resend: %d", got)
 	}
+	// Everybody is in one part of the progress only, on the page, in the
+	// list and in the analysis; who waits does not hold the figure back.
+	progress := func(want map[string]any, wait bool) {
+		t.Helper()
+		list := h.do(call{method: "GET", path: "/api/v1/campaigns", token: token}).list()
+		for where, c := range map[string]map[string]any{
+			"campaign":  h.do(call{method: "GET", path: "/api/v1/campaigns/" + id, token: token}).data(),
+			"list":      list[0].(map[string]any),
+			"analytics": h.do(call{method: "GET", path: "/api/v1/campaigns/" + id + "/analytics", token: token}).data(),
+		} {
+			p := c["progress"].(map[string]any)
+			for k, v := range want {
+				if p[k] != v {
+					t.Errorf("%s: %s = %v, want %v (%v)", where, k, p[k], v, p)
+				}
+			}
+			if p["done"].(float64)+p["pending"].(float64)+p["retry_waiting"].(float64) != p["total"].(float64) {
+				t.Errorf("%s: the parts do not add up: %v", where, p)
+			}
+			at, _ := p["next_retry_at"].(string)
+			if next, err := time.Parse(time.RFC3339, at); wait != (err == nil && time.Until(next) > 23*time.Hour) {
+				t.Errorf("%s: next_retry_at %q", where, at)
+			}
+			if p["resends_only"] == true && c["eta_seconds"] != nil {
+				t.Errorf("%s: time left with resends only: %v", where, c["eta_seconds"])
+			}
+		}
+	}
+	progress(map[string]any{"total": 4.0, "done": 1.0, "pending": 1.0, "retry_waiting": 2.0, "percent": 50.0, "resends_only": false}, true)
 	// The second one opts out meanwhile.
 	if _, err := h.pool.Exec(ctx, "UPDATE contacts SET opted_out_at = now() WHERE phone_e164 = $1", ms[1].phone); err != nil {
 		t.Fatal(err)
@@ -380,6 +409,11 @@ func TestCampaignWithheldStatusResendsOnce(t *testing.T) {
 	if st := h.status(id); st != "running" {
 		t.Fatalf("campaign must wait for the resend, is %s", st)
 	}
+	resends := map[string]any{"total": 4.0, "done": 2.0, "pending": 0.0, "retry_waiting": 2.0, "percent": 100.0, "resends_only": true}
+	progress(resends, true)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/pause", token: token}), 200, "")
+	progress(resends, true)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/resume", token: token}), 200, "")
 	if got := h.count("SELECT count(*) FROM messages WHERE campaign_id = $1", id); got != 4 {
 		t.Fatalf("resent before the day passed: %d messages", got)
 	}
@@ -393,6 +427,7 @@ func TestCampaignWithheldStatusResendsOnce(t *testing.T) {
 	if st := h.runCampaign(id, time.Minute); st != "completed" {
 		t.Fatalf("status %s", st)
 	}
+	progress(map[string]any{"total": 4.0, "done": 4.0, "pending": 0.0, "retry_waiting": 0.0, "percent": 100.0, "resends_only": false}, false)
 	// The same webhook again changes nothing.
 	h.webhook(withheld)
 	h.pump(ctx, 4)

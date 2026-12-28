@@ -4,7 +4,7 @@ seoTitle: "Notification centre and notification settings | Messora"
 description: "Use the Messora notification centre; set the panel, push and e-mail channels, e-mail summaries, quiet hours and the workspace's notification defaults."
 category: "workspace"
 order: 3
-updated: 2026-12-25
+updated: 2026-12-28
 howto:
   name: "How to set your notification preferences in Messora"
   steps:
@@ -67,6 +67,12 @@ Messora's defaults are below (In the panel / Push / E-mail). Your workspace's ad
 | **A campaign stops with an error** | on / on / on |
 | **A contact import finishes** | on / off / off |
 | **An automation fails** | on / off / on |
+| **A template was approved** | on / on / off |
+| **A template was rejected** | on / on / on |
+| **Meta paused a template** | on / on / on |
+| **Meta disabled a template** | on / on / on |
+| **The quality of a template dropped** | on / off (on in the app) / on |
+| **Meta changes the category of a template** | on / on / on |
 | **A plan limit is close** | on / off / on |
 | **A plan limit is reached** | on / on / on |
 | **A payment is due** | on / off / off |
@@ -84,6 +90,10 @@ Messora tells your team when a reply takes too long, once for each wait:
 - **Nobody has taken the conversation** (10 minutes to begin with) goes to the members of the department, or to everyone who can reply when there is none.
 
 Several at the same time merge into one notification. Conversations the AI is handling do not count, and where a department has response targets (SLA), its own warnings apply instead. Admins change the times or switch the alerts off under **Settings → Notification defaults → Waiting customers**; everyone can turn them off for themselves in the **Events** table.
+
+### Template changes
+
+When Meta decides on a template, the member who submitted it, owners and admins are told, once for each change. The notification gives Meta's reason and opens the template. When many templates change at the same time, they come as one notification. A change of category is announced because it changes the price of each message. See [Message templates](/en/help/message-templates).
 
 ### Mentions
 

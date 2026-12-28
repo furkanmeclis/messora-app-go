@@ -94,10 +94,11 @@ func (s *Service) Templates(ctx context.Context) ([]api.PartnerTemplate, error) 
 		mapped[st.TemplateName] = st.CompanyNameVariable
 	}
 	out := make([]api.PartnerTemplate, 0, len(tpls))
-	for _, t := range tpls {
+	for _, row := range tpls {
+		t := row.MessageTemplate
 		sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
 		credits, src := costOf(costs, t.Name, t.Language)
-		v := api.PartnerTemplate{Name: t.Name, Language: t.Language, Category: t.Category, AccountId: t.AccountID, AccountName: t.AccountName,
+		v := api.PartnerTemplate{Name: t.Name, Language: t.Language, Category: t.Category, AccountId: t.AccountID, AccountName: row.AccountName,
 			Credits: credits, CostSource: api.PartnerTemplateCostSource(src)}
 		v.Variables.Named = sh.Named
 		v.Variables.Header = nonNil(sh.Header)
@@ -177,8 +178,8 @@ func (s *Service) SetCompanyName(ctx context.Context, name string, variable *str
 			return err
 		}
 		var shape *campaigns.Shape
-		for _, t := range tpls {
-			if t.Name == name {
+		for _, row := range tpls {
+			if t := row.MessageTemplate; t.Name == name {
 				sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
 				shape = &sh
 				break

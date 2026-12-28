@@ -52,7 +52,10 @@ PostgreSQL's memory follows `PG_SHARED_BUFFERS` (default 128MB),
 `PG_EFFECTIVE_CACHE_SIZE` (512MB), `PG_WORK_MEM` (8MB) and
 `PG_MAX_CONNECTIONS` (100); keep `shared_buffers` at about a quarter of
 `MEM_POSTGRES`. Each API and worker process opens at most `DB_MAX_CONNS`
-(20) connections per pool.
+(20) connections per pool; a worker at least one per task slot + 2
+(`WORKER_CONCURRENCY` + `WORKER_INTERACTIVE_CONCURRENCY` + 2, 42 by default),
+so that its tasks never wait for each other's connections. Count them against
+`PG_MAX_CONNECTIONS` before adding a second worker or more slots.
 
 **8 GB / 2 vCPU host shared with Dokploy** (staging; Dokploy, its database
 and Traefik take about 1.5 GB):

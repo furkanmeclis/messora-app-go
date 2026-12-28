@@ -451,9 +451,14 @@ func (c *Client) GetWebhookConfiguration(ctx context.Context, phoneNumberID, tok
 
 // ── Templates ──────────────────────────────────────────────────────────────
 
+// templateFields are the fields read of a template. Meta's own template
+// analytics are not read: they cannot be switched off again.
+const templateFields = "id,name,language,category,status,parameter_format,quality_score,rejected_reason,components," +
+	"correct_category,previous_category,sub_category,last_updated_time"
+
 // ListTemplates returns every template of the WABA, following pagination.
 func (c *Client) ListTemplates(ctx context.Context, wabaID, token string) ([]TemplateInfo, error) {
-	q := url.Values{"fields": {"id,name,language,category,status,parameter_format,quality_score,rejected_reason,components"}, "limit": {"100"}}
+	q := url.Values{"fields": {templateFields}, "limit": {"100"}}
 	var all []TemplateInfo
 	for page := 0; page < 100; page++ {
 		var out struct {
@@ -485,6 +490,20 @@ func (c *Client) CreateTemplate(ctx context.Context, wabaID, token string, t jso
 	}
 	_, err = c.do(ctx, http.MethodPost, c.endpoint(url.PathEscape(wabaID)+"/message_templates", nil), token, bytes.NewReader(t), "application/json", &out)
 	return out.ID, out.Status, err
+}
+
+// GetTemplate reads one template by Meta's id.
+func (c *Client) GetTemplate(ctx context.Context, templateID, token string) (TemplateInfo, error) {
+	var out TemplateInfo
+	_, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(templateID), url.Values{"fields": {templateFields}}), token, nil, "", &out)
+	return out, err
+}
+
+// EditTemplate replaces what a submitted template says: t has every
+// component, and the category when it changes. Meta reviews it again.
+func (c *Client) EditTemplate(ctx context.Context, templateID, token string, t json.RawMessage) error {
+	_, err := c.do(ctx, http.MethodPost, c.endpoint(url.PathEscape(templateID), nil), token, bytes.NewReader(t), "application/json", nil)
+	return err
 }
 
 // DeleteTemplate deletes one language version (hsmID) or every language (name only).

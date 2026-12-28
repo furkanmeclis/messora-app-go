@@ -443,6 +443,8 @@ test('the wizard saves a draft with mapped variables, which can be deleted', asy
     ).toBeVisible();
     await page.getByRole('combobox', { name: 'Template' }).click();
     await page.getByRole('option', { name: /e2e_promo/ }).click();
+    // The chooser has a preview of its own, gone once a template is taken.
+    await expect(page.getByTestId('template-picker-dialog')).toBeHidden();
     await expect(page.getByTestId('template-preview')).toContainText(
         'our sale starts today',
     );

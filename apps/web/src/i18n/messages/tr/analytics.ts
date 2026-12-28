@@ -25,6 +25,7 @@ const analytics: Messages['analytics'] = {
         eligible: 'Uygun',
         blocked: 'İzin nedeniyle engelli',
         pending: 'Bekleyen',
+        retry_waiting: 'Yeniden denenecek',
         sent: 'Gönderildi',
         delivered: 'Teslim edildi',
         read: 'Okundu',

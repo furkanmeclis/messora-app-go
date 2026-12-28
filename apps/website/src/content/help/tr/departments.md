@@ -4,7 +4,7 @@ seoTitle: "WhatsApp departmanları: yönlendirme ve aktarım | Messora"
 description: "Messora'da satış, destek ve muhasebe departmanları kurun: görüşmeleri numaraya, etikete ya da yapay zekâya göre yönlendirin, ekipler arasında aktarın."
 category: "inbox"
 order: 3
-updated: 2026-12-24
+updated: 2026-12-28
 howto:
   name: "Messora'da departmanlar nasıl kurulur"
   steps:
@@ -227,7 +227,7 @@ Görüşmede **Aktar**'ı seçin, departmanı ve isterseniz kişiyi belirleyin, 
 
 ## Şablonlar ve departmanlar
 
-Departmanlar açıkken bir şablonu hangi departmanların kullanabileceğini siz seçersiniz. Yeni şablon oluştururken **Departmanlar** alanını doldurun ya da var olan bir şablonu açıp departmanlarını değiştirin. Departman seçilmemiş bir şablonu yalnızca sahip ve yöneticiler görür. Sahip ya da yönetici olmayan, şablon oluşturma yetkili üyelerin şablonları önce şirket içi onaya gider; onaylanmadan Meta'ya gönderilmez. Bkz. [Mesaj şablonları](/help/message-templates).
+Departmanlar açıkken bir şablonu hangi departmanların kullanabileceğini siz seçersiniz. Yeni şablon oluştururken **Departmanlar** alanını doldurun ya da var olan bir şablonu açıp departmanlarını değiştirin. Departman seçilmemiş bir şablonu yalnızca sahip ve yöneticiler görür. Sahip ya da yönetici olmayan, şablon oluşturma yetkili üyelerin şablonları ve düzenlemeleri önce şirket içi onaya gider; onaylanmadan Meta'ya gönderilmez. Bkz. [Mesaj şablonları](/help/message-templates).
 
 ## Departmanı arşivleme
 

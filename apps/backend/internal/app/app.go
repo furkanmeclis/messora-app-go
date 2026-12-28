@@ -89,6 +89,18 @@ func openAppPool(ctx context.Context, cfg *config.Config, role config.Role, log 
 	return openPool(ctx, cfg, dsn, role, true, log)
 }
 
+// workerConns is the size of the worker's pool: more than it runs tasks at
+// once, whatever DB_MAX_CONNS says. A task holds its transaction's connection
+// and may read something on a second one; with none left, all of them would
+// wait for each other, which PostgreSQL cannot see.
+func workerConns(maxConns int32, slots int) int32 {
+	const most = 10_000
+	if slots > most {
+		return max(maxConns, most)
+	}
+	return max(maxConns, int32(slots)+2) //nolint:gosec // bounded above
+}
+
 // openSystemPool connects as messora_system (BYPASSRLS), for the outbox
 // relay and maintenance only. It is small: nothing request-driven uses it.
 func openSystemPool(ctx context.Context, cfg *config.Config, role config.Role, log *slog.Logger) (*pgxpool.Pool, error) {

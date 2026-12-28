@@ -24,6 +24,12 @@ const campaigns: Messages['campaigns'] = {
         cancelled: 'Abgebrochen',
         failed: 'Fehlgeschlagen',
     },
+    resends: {
+        status: 'Gesendet, neue Versuche stehen aus',
+        count: '{count} Person wird später erneut versucht|{count} Personen werden später erneut versucht',
+        next: 'nächster Versuch {at}',
+        why: 'Meta begrenzt, wie viele Marketingnachrichten eine Person erhält. An diese Personen wird automatisch erneut gesendet.',
+    },
     rowProgress: '{done} von {total} bearbeitet',
     recipients: '{count} Empfänger|{count} Empfänger',
     scheduledFor: 'Beginnt {when}',

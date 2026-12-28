@@ -319,6 +319,13 @@ components:
       schema:
         format: uuid
         type: string
+    TemplateTagId:
+      in: path
+      name: templateTagId
+      required: true
+      schema:
+        format: uuid
+        type: string
     ThreadId:
       in: path
       name: threadId
@@ -1458,9 +1465,10 @@ components:
       type: object
     ApprovalActionType:
       description: What the request asks to do. `template.create` submits a template
-        to Meta.
+        to Meta, `template.update` sends an edit of a submitted one.
       enum:
         - template.create
+        - template.update
       type: string
     ApprovalRequest:
       properties:
@@ -2888,6 +2896,14 @@ components:
         paused_reason: null
         phone_number_id: 019a8c2e-4f1b-7a04-9c3d-5e7a10000004
         priority: normal
+        progress:
+          done: 2400
+          next_retry_at: "2026-11-26T09:04:00Z"
+          pending: 1789
+          percent: 57
+          resends_only: false
+          retry_waiting: 11
+          total: 4200
         resume_at: null
         scheduled_at: null
         send_rate: 18.5
@@ -2929,7 +2945,8 @@ components:
             - string
             - "null"
         eta_seconds:
-          description: Estimated time left at the measured rate.
+          description: Estimated time left at the measured rate; null when it is not
+            known or only later resends are left (see progress).
           format: int64
           type:
             - integer
@@ -2986,6 +3003,8 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/CampaignPriority'
+        progress:
+          $ref: '#/components/schemas/CampaignProgress'
         reaction_map:
           $ref: '#/components/schemas/ReactionMap'
         reply_department_id:
@@ -3172,6 +3191,14 @@ components:
             value: 0
         number_quality: GREEN
         priced: 4065
+        progress:
+          done: 4200
+          next_retry_at: null
+          pending: 0
+          percent: 100
+          resends_only: false
+          retry_waiting: 0
+          total: 4200
         quick_replies:
           - Yes, interested
           - Not now
@@ -3333,6 +3360,8 @@ components:
         priced:
           format: int64
           type: integer
+        progress:
+          $ref: '#/components/schemas/CampaignProgress'
         quick_replies:
           description: The template's quick reply button texts (keys for the reaction
             mapping).
@@ -4865,6 +4894,62 @@ components:
         - normal
         - low
       type: string
+    CampaignProgress:
+      description: 'How far the current sending round is. Every recipient is in one
+        part only: done + pending + retry_waiting = total. The people Meta put off
+        because of its limit on marketing messages per person are tried again about
+        a day later; they are in retry_waiting and do not hold the percentage back.'
+      example:
+        done: 4189
+        next_retry_at: "2026-11-26T09:04:00Z"
+        pending: 0
+        percent: 100
+        resends_only: true
+        retry_waiting: 11
+        total: 4200
+      properties:
+        done:
+          description: Sent, failed for good, without a known result, skipped or cancelled.
+          format: int64
+          type: integer
+        next_retry_at:
+          description: When the first person in retry_waiting is tried again; null
+            when nobody waits. A paused campaign tries again after it is resumed.
+          format: date-time
+          type:
+            - string
+            - "null"
+        pending:
+          description: Still to be sent in this round or on the way to Meta.
+          format: int64
+          type: integer
+        percent:
+          description: Share of the current round that is done, without the people
+            in retry_waiting; 100 only when nobody is pending.
+          maximum: 100
+          minimum: 0
+          type: integer
+        resends_only:
+          description: The sending is done and only later resends are left; the campaign's
+            status stays running (or paused) until they are over.
+          type: boolean
+        retry_waiting:
+          description: People waiting for a later resend.
+          format: int64
+          type: integer
+        total:
+          description: Recipients of the campaign.
+          format: int64
+          type: integer
+      required:
+        - total
+        - done
+        - pending
+        - retry_waiting
+        - percent
+        - resends_only
+        - next_retry_at
+      type: object
     CampaignProtectionSettings:
       additionalProperties: false
       properties:
@@ -8000,6 +8085,23 @@ components:
         - language
         - category
         - components
+      type: object
+    CreateTemplateTagRequest:
+      additionalProperties: false
+      example:
+        color: amber
+        name: Sezon
+      properties:
+        color:
+          default: gray
+          pattern: ^[a-z]{3,12}$
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          type: string
+      required:
+        - name
       type: object
     CreateTicketNoteRequest:
       additionalProperties: false
@@ -14097,6 +14199,8 @@ components:
           type: string
         priority:
           $ref: '#/components/schemas/CampaignPriority'
+        progress:
+          $ref: '#/components/schemas/CampaignProgress'
         resume_at:
           format: date-time
           type:
@@ -17228,6 +17332,21 @@ components:
       required:
         - policies
       type: object
+    SetTemplateTagsRequest:
+      additionalProperties: false
+      example:
+        tag_ids:
+          - 019a8c2e-4f1b-7a0c-9c3d-5e7a1000003c
+      properties:
+        tag_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 20
+          type: array
+      required:
+        - tag_ids
+      type: object
     Settings:
       properties:
         date_format:
@@ -18503,6 +18622,16 @@ components:
           type: string
         account_name:
           type: string
+        announced_category:
+          description: The category Meta will change the template to.
+          readOnly: true
+          type: string
+        announced_category_at:
+          description: When the announced change happens; missing when Meta did not
+            say.
+          format: date-time
+          readOnly: true
+          type: string
         category:
           type: string
         components:
@@ -18516,17 +18645,63 @@ components:
           items:
             $ref: '#/components/schemas/DepartmentRef'
           type: array
+        disable_at:
+          description: When Meta disables the template.
+          format: date-time
+          readOnly: true
+          type: string
+        files:
+          description: 'The library files behind the media header and the cards, those
+            the caller may see: the file to offer first when the template is sent.
+            Meta needs a file with every send and uses the template''s own only as
+            an example. Missing for a header without a known file.'
+          items:
+            $ref: '#/components/schemas/TemplateFile'
+          readOnly: true
+          type: array
         id:
           format: uuid
           type: string
         language:
           type: string
+        last_used_at:
+          description: When it was last sent, by a campaign or in a single message.
+            Missing when it never was.
+          format: date-time
+          readOnly: true
+          type: string
         meta_template_id:
+          type: string
+        meta_updated_at:
+          description: When the template last changed on Meta.
+          format: date-time
+          readOnly: true
           type: string
         name:
           type: string
+        newest_at:
+          description: 'Orders templates by age: when it was submitted in Messora,
+            else the best date known. Meta does not tell when a template was created.'
+          format: date-time
+          readOnly: true
+          type: string
         parameter_format:
           type: string
+        previous_category:
+          description: The category before Meta last changed it.
+          readOnly: true
+          type: string
+        quality_at:
+          description: Since when the quality is what it is.
+          format: date-time
+          readOnly: true
+          type: string
+        quality_reasons:
+          description: Meta's reasons for the quality, as codes.
+          items:
+            type: string
+          readOnly: true
+          type: array
         quality_score:
           description: Meta's template quality (GREEN, YELLOW, RED, UNKNOWN); updated
             by the message_template_quality_update webhook.
@@ -18534,11 +18709,53 @@ components:
           type: string
         rejected_reason:
           type: string
+        rejection_detail:
+          description: Meta's explanation of the rejection.
+          readOnly: true
+          type: string
+        rejection_recommendation:
+          description: What Meta recommends after the rejection.
+          readOnly: true
+          type: string
         status:
           type: string
+        status_at:
+          description: When the status last changed.
+          format: date-time
+          readOnly: true
+          type: string
+        status_detail:
+          description: Meta's words about the status.
+          readOnly: true
+          type: string
+        status_title:
+          description: Meta's code for a pause or limit, e.g. `FIRST_PAUSE`, `SECOND_PAUSE`,
+            `RATE_LIMITING_PAUSE`.
+          readOnly: true
+          type: string
+        sub_category:
+          description: Meta's sub-category, e.g. `ORDER_STATUS`.
+          readOnly: true
+          type: string
+        submitted_at:
+          format: date-time
+          readOnly: true
+          type: string
+        submitted_by:
+          allOf:
+            - $ref: '#/components/schemas/TemplateMember'
+          description: The member who submitted it, or its last edit, in Messora.
+            Missing for templates made elsewhere or with an API key.
+          readOnly: true
         synced_at:
           format: date-time
           type: string
+        tags:
+          description: The workspace's own tags (PUT /templates/{templateId}/tags).
+          items:
+            $ref: '#/components/schemas/TemplateTagRef'
+          readOnly: true
+          type: array
       required:
         - id
         - account_id
@@ -18657,6 +18874,65 @@ components:
         - data
         - meta
       type: object
+    TemplateEditState:
+      properties:
+        allowed:
+          type: boolean
+        campaigns:
+          description: The campaigns that stand in the way.
+          items:
+            $ref: '#/components/schemas/TemplateUse'
+          type: array
+        category_locked:
+          type: boolean
+        left_24h:
+          description: Edits left in the current 24 hours.
+          type: integer
+        left_30d:
+          description: Edits left in the current 30 days.
+          type: integer
+        limited:
+          description: 'Whether Meta''s limits apply: they do to approved templates
+            only.'
+          type: boolean
+        next_at:
+          description: When the next edit is possible.
+          format: date-time
+          type: string
+        reason:
+          description: 'Why it cannot be edited now: `status`, `campaign` or `limit`.'
+          type: string
+      required:
+        - allowed
+        - category_locked
+        - limited
+      type: object
+    TemplateFile:
+      example:
+        asset_id: 019a8c2e-4f1b-7a16-9c3d-5e7a10000016
+        kind: image
+        name: winter.jpg
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        card:
+          description: 'The carousel card, from 0. Missing: the message''s own header.'
+          minimum: 0
+          type: integer
+        kind:
+          enum:
+            - image
+            - video
+            - document
+          type: string
+        name:
+          type: string
+      required:
+        - asset_id
+        - kind
+        - name
+      type: object
     TemplateHeaderMedia:
       additionalProperties: false
       description: Media for an image, video or document header (exactly one of id,
@@ -18697,6 +18973,17 @@ components:
       required:
         - data
         - meta
+      type: object
+    TemplateMember:
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
       type: object
     TemplateResponse:
       properties:
@@ -18925,6 +19212,227 @@ components:
       required:
         - text
         - raw_text
+      type: object
+    TemplateStats:
+      example:
+        delivered: 1160
+        failed: 18
+        from: "2026-11-01T00:00:00Z"
+        read: 840
+        replied: 96
+        sent: 1200
+        to: "2026-12-01T00:00:00Z"
+      properties:
+        delivered:
+          format: int64
+          type: integer
+        failed:
+          format: int64
+          type: integer
+        from:
+          format: date-time
+          type: string
+        read:
+          format: int64
+          type: integer
+        replied:
+          format: int64
+          type: integer
+        sent:
+          format: int64
+          type: integer
+        to:
+          format: date-time
+          type: string
+      required:
+        - from
+        - to
+        - sent
+        - delivered
+        - read
+        - replied
+        - failed
+      type: object
+    TemplateStatsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/TemplateStats'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TemplateTag:
+      example:
+        color: amber
+        id: 019a8c2e-4f1b-7a0c-9c3d-5e7a1000003c
+        name: Sezon
+        template_count: 4
+      properties:
+        color:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        template_count:
+          description: Templates that carry it; the languages of one name count once.
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - color
+        - template_count
+      type: object
+    TemplateTagListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/TemplateTag'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TemplateTagRef:
+      properties:
+        color:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - color
+      type: object
+    TemplateTagResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/TemplateTag'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TemplateTimelineEntry:
+      example:
+        at: "2026-11-25T06:00:00Z"
+        from: PENDING
+        to: APPROVED
+        type: status
+      properties:
+        at:
+          format: date-time
+          type: string
+        by:
+          $ref: '#/components/schemas/TemplateMember'
+        changed:
+          description: 'The parts an edit changed: `header`, `body`, `footer`, `buttons`,
+            `category`, `other`.'
+          items:
+            type: string
+          type: array
+        effective_at:
+          description: When an announced category change happens.
+          format: date-time
+          type: string
+        from:
+          type: string
+        reason:
+          description: Meta's code for a rejection or pause.
+          type: string
+        to:
+          type: string
+        type:
+          description: '`submitted`, `status`, `quality`, `category`, `category_announced`
+            or `edited`; more may follow.'
+          type: string
+      required:
+        - type
+        - at
+      type: object
+    TemplateTimelineResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/TemplateTimelineEntry'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TemplateUsage:
+      properties:
+        automation_count:
+          type: integer
+        automations:
+          items:
+            $ref: '#/components/schemas/TemplateUse'
+          type: array
+        campaign_count:
+          format: int64
+          type: integer
+        campaigns:
+          description: At most 50, those that still send first.
+          items:
+            $ref: '#/components/schemas/TemplateUse'
+          type: array
+        customer_messages:
+          description: Whether the workspace, a provider, set it up for sending to
+            its customers' customers.
+          type: boolean
+        edit:
+          $ref: '#/components/schemas/TemplateEditState'
+        offers:
+          items:
+            $ref: '#/components/schemas/TemplateUse'
+          type: array
+      required:
+        - campaigns
+        - campaign_count
+        - automations
+        - automation_count
+        - offers
+        - customer_messages
+        - edit
+      type: object
+    TemplateUsageResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/TemplateUsage'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TemplateUse:
+      properties:
+        active:
+          description: Whether the automation is on.
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        status:
+          description: The campaign's status.
+          type: string
+      required:
+        - id
+        - name
       type: object
     TenantRef:
       properties:
@@ -19789,6 +20297,60 @@ components:
           type: string
         name:
           pattern: ^[a-z0-9_]{1,512}$
+          type: string
+      type: object
+    UpdateTemplateRequest:
+      additionalProperties: false
+      example:
+        components:
+          - example:
+              body_text:
+                - - Ali
+            text: Hi {{1}}, your order is on its way.
+            type: BODY
+          - text: Reply STOP to opt out
+            type: FOOTER
+      properties:
+        category:
+          description: Only for rejected and paused templates.
+          enum:
+            - MARKETING
+            - UTILITY
+            - AUTHENTICATION
+          type: string
+        components:
+          description: 'Every component of the template, as in POST /templates: what
+            is left out is removed. A media example that stays the same may be sent
+            as the link GET /templates/{templateId} returned; a new file needs a handle
+            (POST /templates/samples).'
+          items:
+            additionalProperties: true
+            type: object
+          maxItems: 10
+          minItems: 1
+          type: array
+        parameter_format:
+          description: Left out, it stays.
+          enum:
+            - POSITIONAL
+            - NAMED
+          type: string
+      required:
+        - components
+      type: object
+    UpdateTemplateTagRequest:
+      additionalProperties: false
+      example:
+        color: teal
+        name: Yaz
+      minProperties: 1
+      properties:
+        color:
+          pattern: ^[a-z]{3,12}$
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
           type: string
       type: object
     UpdateTicketRequest:
@@ -30197,6 +30759,170 @@ paths:
       tags:
         - templates
       x-mobile: true
+  /template-tags:
+    get:
+      description: The workspace's own tags for message templates; not the tags of
+        contacts (GET /tags).
+      operationId: listTemplateTags
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - color: amber
+                    id: 019a8c2e-4f1b-7a01-9c3d-5e7a1000003c
+                    name: Sezon
+                    template_count: 4
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateTagListResponse'
+          description: Template tags
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.read
+        - apiKey:
+            - templates.read
+      summary: Template tags with how many templates carry them
+      tags:
+        - templates
+      x-mobile: true
+    post:
+      description: A name that differs from an existing tag's only in upper and lower
+        case or accents returns that tag. A workspace has at most 200 template tags.
+      operationId: createTemplateTag
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTemplateTagRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              example:
+                data:
+                  color: amber
+                  id: 019a8c2e-4f1b-7a01-9c3d-5e7a1000003c
+                  name: Sezon
+                  template_count: 4
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateTagResponse'
+          description: Template tag
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+        - apiKey:
+            - templates.manage
+      summary: Create a template tag (returns the existing one for a duplicate name)
+      tags:
+        - templates
+      x-mobile: true
+  /template-tags/{templateTagId}:
+    delete:
+      description: Takes the tag off every template; the templates stay.
+      operationId: deleteTemplateTag
+      parameters:
+        - $ref: '#/components/parameters/TemplateTagId'
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+        - apiKey:
+            - templates.manage
+      summary: Delete a template tag
+      tags:
+        - templates
+      x-mobile: true
+    patch:
+      description: A name another tag has already is refused (`TEMPLATE_TAG_EXISTS`).
+      operationId: updateTemplateTag
+      parameters:
+        - $ref: '#/components/parameters/TemplateTagId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTemplateTagRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  color: amber
+                  id: 019a8c2e-4f1b-7a01-9c3d-5e7a1000003c
+                  name: Sezon
+                  template_count: 4
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateTagResponse'
+          description: Template tag
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+        - apiKey:
+            - templates.manage
+      summary: Rename or recolour a template tag
+      tags:
+        - templates
+      x-mobile: true
   /templates:
     get:
       description: Message templates mirrored from Meta, with their approval status,
@@ -30213,6 +30939,12 @@ paths:
           name: status
           schema:
             maxLength: 40
+            type: string
+        - description: Only templates that carry this template tag (GET /template-tags).
+          in: query
+          name: tag_id
+          schema:
+            format: uuid
             type: string
         - description: 'Departments mode: the templates the conversation''s department
             may send (owners and admins see every template). Each template then lists
@@ -30365,6 +31097,82 @@ paths:
       tags:
         - templates
       x-mobile: true
+    patch:
+      description: |-
+        Replaces every component of the template on Meta. Only templates that are `APPROVED`, `REJECTED` or `PAUSED` can be edited; the name and the language never change, and the category of an approved template is locked. Meta may review the template again: until it is approved it cannot be sent, so the response usually carries `PENDING`.
+
+        Meta allows one edit of an approved template in 24 hours and ten in 30 days (`TEMPLATE_EDIT_LIMIT`; GET /templates/{templateId}/usage says how many are left and when the next one is possible). While a scheduled, running or paused campaign uses the template the edit is refused (`TEMPLATE_IN_CAMPAIGN`; `error.details` names the campaigns). A template in any other status is refused with `TEMPLATE_NOT_EDITABLE`. API keys need the `templates.manage` scope.
+
+        Members with `templates.create` need the company's approval as for a new template: then the answer is `202` with the approval request and nothing was sent to Meta yet.
+      operationId: updateTemplate
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTemplateRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  account_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000012
+                  category: UTILITY
+                  components:
+                    - text: Your order is on its way.
+                      type: BODY
+                  id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000011
+                  language: en
+                  meta_template_id: "1234567890"
+                  name: order_shipped
+                  parameter_format: POSITIONAL
+                  rejected_reason: NONE
+                  status: PENDING
+                  synced_at: "2026-11-25T06:00:00Z"
+                  tags:
+                    - color: amber
+                      id: 019a8c2e-4f1b-7a01-9c3d-5e7a1000003c
+                      name: Sezon
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateResponse'
+          description: The template as Meta has it now
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequestResponse'
+          description: Waiting for the company's approval; nothing was sent to Meta
+            yet
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+        - session:
+            - templates.create
+        - apiKey:
+            - templates.manage
+      summary: Edit a submitted template and send it to Meta's review again
+      tags:
+        - templates
+      x-mobile: true
   /templates/{templateId}/departments:
     put:
       description: 'Departments mode: inside a department''s conversation members
@@ -30409,6 +31217,237 @@ paths:
       summary: Open a template to departments
       tags:
         - departments
+      x-mobile: true
+  /templates/{templateId}/stats:
+    get:
+      description: Messages sent with the template in the period, from Messora's own
+        records (campaigns, inbox, automations and API). `replied` counts a reply
+        within the campaign's attribution window, and within 72 hours outside campaigns.
+        Messages sent outside Messora are not included.
+      operationId: getTemplateStats
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+        - description: Start of the period (default 30 days before its end).
+          in: query
+          name: from
+          schema:
+            format: date-time
+            type: string
+        - description: End of the period, not included (default now). At most 366
+            days after the start.
+          in: query
+          name: to
+          schema:
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  delivered: 1160
+                  failed: 18
+                  from: "2026-11-01T00:00:00Z"
+                  read: 840
+                  replied: 96
+                  sent: 1200
+                  to: "2026-12-01T00:00:00Z"
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateStatsResponse'
+          description: The figures
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.read
+        - apiKey:
+            - templates.read
+      summary: A template's figures for a period
+      tags:
+        - templates
+      x-mobile: true
+  /templates/{templateId}/tags:
+    put:
+      description: 'Replaces the template''s tags. They belong to the template''s
+        name on its account: every language version carries them. They are Messora''s
+        own, never go to Meta and stay when templates are synced.'
+      operationId: setTemplateTags
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTemplateTagsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  account_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000012
+                  category: UTILITY
+                  components:
+                    - text: Your order is on its way.
+                      type: BODY
+                  id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000011
+                  language: en
+                  meta_template_id: "1234567890"
+                  name: order_shipped
+                  parameter_format: POSITIONAL
+                  rejected_reason: NONE
+                  status: APPROVED
+                  synced_at: "2026-11-25T06:00:00Z"
+                  tags:
+                    - color: amber
+                      id: 019a8c2e-4f1b-7a01-9c3d-5e7a1000003c
+                      name: Sezon
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateResponse'
+          description: The template with its tags
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+        - apiKey:
+            - templates.manage
+      summary: Set the tags of a template
+      tags:
+        - templates
+      x-mobile: true
+  /templates/{templateId}/timeline:
+    get:
+      description: Status, quality and category changes (announced ones too), edits
+        and the submission, at most 200 entries. Kept when the template is deleted
+        and created again with the same name.
+      operationId: getTemplateTimeline
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - at: "2026-11-25T06:00:00Z"
+                    from: PENDING
+                    to: APPROVED
+                    type: status
+                  - at: "2026-11-25T05:40:00Z"
+                    by:
+                      id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000021
+                      name: Ali Yılmaz
+                    changed:
+                      - body
+                    type: edited
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateTimelineResponse'
+          description: The timeline
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.read
+        - apiKey:
+            - templates.read
+      summary: What happened to a template, newest first
+      tags:
+        - templates
+      x-mobile: true
+  /templates/{templateId}/usage:
+    get:
+      description: The campaigns, automations and offers that use the template. A
+        caller without `campaigns.read` or `automations.read` gets the numbers without
+        the names. `edit` says whether the template can be edited now, why not, how
+        many edits of an approved template are left and when the next one is possible.
+      operationId: getTemplateUsage
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  automation_count: 0
+                  automations: []
+                  campaign_count: 1
+                  campaigns:
+                    - id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000031
+                      name: Kargo bilgisi
+                      status: completed
+                  customer_messages: false
+                  edit:
+                    allowed: true
+                    category_locked: true
+                    left_24h: 1
+                    left_30d: 9
+                    limited: true
+                  offers: []
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/TemplateUsageResponse'
+          description: What uses it
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.read
+        - apiKey:
+            - templates.read
+      summary: What uses a template, and whether it can be edited now
+      tags:
+        - templates
       x-mobile: true
   /templates/samples:
     post:

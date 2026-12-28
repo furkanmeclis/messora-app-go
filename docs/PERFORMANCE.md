@@ -67,7 +67,7 @@ Belirtiye göre, ucuzdan pahalıya sırayla:
 ### API yavaş, `messora-api` CPU yüksek ya da Postgres bekliyor
 
 1. `docker stats` ve `/metrics` (`messora_db_pool_*`): havuz doluysa (`acquire`
-   bekliyor) `DB_MAX_CONNS` artır (Postgres `max_connections` sınırına dikkat).
+   bekliyor) `DB_MAX_CONNS` artır (Postgres `max_connections` sınırına dikkat). Worker havuzu her durumda en az çalıştırdığı yuva sayısı + 2 bağlantıdır (`WORKER_CONCURRENCY` + `WORKER_INTERACTIVE_CONCURRENCY` + 2, varsayılan 42); yoksa işler birbirinin bağlantısını bekleyip kalabilir.
 2. Yavaş sorgu: `pg_stat_statements` ilk 10; eksik dizin ekle.
 3. Postgres belleği: `MEM_POSTGRES`, `PG_SHARED_BUFFERS` (RAM'in ~%25'i).
 

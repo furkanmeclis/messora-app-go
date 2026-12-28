@@ -41,6 +41,12 @@ const campaigns: Messages['campaigns'] = {
     },
     progressValue: '{percent} % traités ({done} sur {total})',
     processed: '{done} / {total} traités',
+    resends: {
+        status: 'Envoyée, nouveaux essais en attente',
+        count: '{count} personne sera réessayée plus tard|{count} personnes seront réessayées plus tard',
+        next: 'prochain essai {at}',
+        why: 'Meta limite le nombre de messages marketing qu’une personne reçoit. Le message leur est renvoyé automatiquement.',
+    },
     audience: {
         contacts: '{count} contacts sélectionnés',
         all: 'Tous les contacts',
@@ -211,8 +217,6 @@ const campaigns: Messages['campaigns'] = {
         ratePerSecond: '{rate}/s',
         eta: 'Temps restant',
         etaValue: '≈ {value}',
-        retryLater:
-            '(+{count} personnes reportées par Meta, nouvel essai dans un jour environ)',
         unknown: '—',
         priorityChanged: 'Priorité modifiée.',
         changePriority: 'Modifier la priorité',

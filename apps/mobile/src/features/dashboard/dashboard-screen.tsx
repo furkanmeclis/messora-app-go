@@ -1,4 +1,4 @@
-import { pausedReason, percent } from '@/features/campaigns/model';
+import { pausedReason, percent, resendText } from '@/features/campaigns/model';
 import { Stack, useRouter } from 'expo-router';
 import {
     Bot,
@@ -576,8 +576,16 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
         m: t('dashboard.units.m'),
         h: t('dashboard.units.h'),
     };
+    const running = c.status === 'running' && !s.resendsOnly;
+    const status =
+        c.status === 'running' && s.resendsOnly
+            ? t('campaigns.resends.status')
+            : t(`dashboard.campaigns.status.${c.status}`);
+    const resends = resendText(t, s.waiting, c.progress?.next_retry_at, (at) =>
+        tz.format(at),
+    );
     const meta: string[] = [c.display_phone_number];
-    if (c.status === 'running' && c.send_rate)
+    if (running && c.send_rate)
         meta.push(
             t('dashboard.campaigns.rate', {
                 rate: new Intl.NumberFormat(intl, {
@@ -585,7 +593,7 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
                 }).format(c.send_rate),
             }),
         );
-    if (c.status === 'running' && c.eta_seconds != null)
+    if (running && c.eta_seconds != null)
         meta.push(
             t('dashboard.campaigns.eta', {
                 time: formatDuration(c.eta_seconds, units),
@@ -603,7 +611,7 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
             <Pressable
                 testID={`ops-campaign-${c.id}`}
                 role="button"
-                accessibilityLabel={`${c.name}, ${t(`dashboard.campaigns.status.${c.status}`)}, ${percent(s.percent / 100, intl)}`}
+                accessibilityLabel={`${c.name}, ${status}, ${percent(s.percent / 100, intl)}${resends ? `, ${resends}` : ''}`}
                 onPress={() => router.push(`/campaigns/${c.id}` as never)}
                 style={({ pressed }) => ({
                     gap: spacing.xs,
@@ -634,18 +642,18 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
                     </Text>
                     <Pill
                         tone={
-                            sending
+                            sending && !s.resendsOnly
                                 ? 'primary'
                                 : c.status.startsWith('paused')
                                   ? 'warning'
                                   : 'neutral'
                         }
-                        label={t(`dashboard.campaigns.status.${c.status}`)}
+                        label={status}
                     />
                 </View>
                 <StackedBar
                     label={c.name}
-                    total={s.recipients}
+                    total={s.round}
                     segments={progressSegments(s, {
                         read: t('dashboard.campaigns.counts.read'),
                         delivered: t('dashboard.campaigns.counts.delivered'),
@@ -659,11 +667,12 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
                     {t('dashboard.campaigns.progress', {
                         percent: s.percent,
                         done: s.done,
-                        total: s.recipients,
+                        total: s.round,
                     })}
                     {' · '}
                     {meta.join(' · ')}
                 </Body>
+                {resends ? <Body muted>{resends}</Body> : null}
                 {c.spam_errors > 0 ? (
                     <Body danger>
                         {t('dashboard.campaigns.spam', {

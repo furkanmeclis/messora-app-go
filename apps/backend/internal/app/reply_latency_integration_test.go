@@ -275,8 +275,8 @@ func TestRepliesDoNotWaitForACampaign(t *testing.T) {
 	tag := h.seedTagged(recipients, "+90572", "audience")
 	h.drain()
 
-	// The worker's own pool, as large as in production (DB_MAX_CONNS).
-	pool, err := database.Open(ctx, database.PoolOptions{DSN: h.pool.Config().ConnString(), MaxConns: 20, TenantScoped: true}, 10*time.Second, testutil.DiscardLogger())
+	// The worker's own pool, as large as in production (RunWorker).
+	pool, err := database.Open(ctx, database.PoolOptions{DSN: h.pool.Config().ConnString(), MaxConns: workerConns(20, workersOptions(workerCfg.Worker).Slots()), TenantScoped: true}, 10*time.Second, testutil.DiscardLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

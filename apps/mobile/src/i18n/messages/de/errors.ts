@@ -58,6 +58,15 @@ const errors: Messages['errors'] = {
         'Dieser Kontakt hat sich von Nachrichten abgemeldet. Er muss Ihnen zuerst schreiben.',
     CONTACT_NOT_REACHABLE:
         'Diese Person verbirgt ihre Telefonnummer und ist von dieser WhatsApp-Nummer aus noch nicht erreichbar. Warten Sie, bis sie an diese Nummer schreibt, oder senden Sie von der Nummer, an die sie geschrieben hat.',
+    TEMPLATE_NOT_EDITABLE:
+        'Nur genehmigte, abgelehnte und pausierte Vorlagen können bearbeitet werden.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Eine geplante, laufende oder pausierte Kampagne verwendet diese Vorlage.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta erlaubt bei einer genehmigten Vorlage eine Bearbeitung in 24 Stunden und 10 in 30 Tagen. Versuchen Sie es später erneut.',
+    TEMPLATE_TAG_EXISTS: 'Es gibt bereits einen Tag mit diesem Namen.',
+    TOO_MANY_TAGS:
+        'Es gibt zu viele Tags. Löschen Sie einen, den Sie nicht mehr brauchen.',
     TEMPLATE_NEEDS_PHONE:
         'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und diese Person verbirgt ihre. Verwenden Sie eine andere Art von Vorlage.',
     INVALID_TRANSITION:

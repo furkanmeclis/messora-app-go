@@ -89,6 +89,7 @@ export function MediaLibraryPicker({
     kinds,
     accept,
     onAsset,
+    alwaysSave = false,
     onFile,
     disabled,
     uploadBlocked,
@@ -106,6 +107,8 @@ export function MediaLibraryPicker({
      * The caller's upload of a file not saved to the library; without it
      * new files always go to the library.
      */
+    /** Every upload goes to the library first (onFile: for people without it). */
+    alwaysSave?: boolean;
     onFile?: (
         f: File,
         opts: FileUploadOptions,
@@ -147,7 +150,7 @@ export function MediaLibraryPicker({
     }, []);
 
     const canSave = access === true;
-    const mustSave = !onFile;
+    const mustSave = !onFile || alwaysSave;
     // The choice before the user touched it.
     const preset: UploadChoice | null =
         saveByDefault || mustSave ? null : { save: false, share: false };

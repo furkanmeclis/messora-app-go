@@ -3,9 +3,9 @@
 
 import {
     CONTACT_FIELDS,
-    emptyValues,
     fieldOf,
     fieldToken,
+    initialValues,
     paramsFromValues,
     placeholdersIn,
     sampleValue,
@@ -48,7 +48,7 @@ export function prefilled(
     shape: TemplateShape,
     contact: SampleContact,
 ): ParamValues {
-    const out = emptyValues();
+    const out = initialValues(shape);
     if (!shape.named) return out;
     const link = (vars: string[]) => {
         const r: Record<string, string> = {};
@@ -60,7 +60,8 @@ export function prefilled(
     };
     out.header = link(shape.headerVars);
     out.body = link(shape.bodyVars);
-    out.cards = shape.cards.map((c) => ({
+    out.cards = shape.cards.map((c, k) => ({
+        ...out.cards[k],
         body: link(c.bodyVars),
         buttons: {},
     }));

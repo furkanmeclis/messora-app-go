@@ -9,7 +9,15 @@ import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
 import { Text } from '@/ui/text';
 
-import { parseWhatsApp, safeHref, type WaNode } from './wa-format';
+import { findRanges } from '@/features/templates/search';
+
+import { marked } from './highlight';
+import {
+    parseWhatsApp,
+    plainWhatsApp,
+    safeHref,
+    type WaNode,
+} from './wa-format';
 
 /**
  * WhatsApp-formatted text (*bold*, _italic_, ~strike~, ```mono```, links)
@@ -25,6 +33,7 @@ export function WaText({
     linkColor,
     codeBackground,
     trailing,
+    words,
 }: {
     text: string;
     color?: keyof Palette;
@@ -37,27 +46,45 @@ export function WaText({
     codeBackground?: string;
     /** Inline content after the text (the bubble's time spacer). */
     trailing?: React.ReactNode;
+    /** The words of a search (`searchWords`), marked where they occur. */
+    words?: readonly string[];
 }) {
     const { colors, fonts } = useFonts();
+    const { scheme } = useTheme();
+    // Positions in the text without its formatting marks: a match may run
+    // across a bold part. `render` walks the same text from its start.
+    const plain = words?.length ? plainWhatsApp(text) : '';
+    const ranges = plain ? findRanges(plain, words!) : [];
+    const leaf = (at: { i: number }, s: string, key: string) => {
+        const from = at.i;
+        at.i += s.length;
+        return ranges.length
+            ? marked(plain, ranges, scheme, key, from, at.i)
+            : s;
+    };
     const bold = system
         ? ({ fontWeight: '700' } as const)
         : { fontFamily: fonts.bold };
-    const render = (nodes: WaNode[], path: string): React.ReactNode[] =>
+    const render = (
+        nodes: WaNode[],
+        path: string,
+        at: { i: number },
+    ): React.ReactNode[] =>
         nodes.map((n, i) => {
             const key = `${path}.${i}`;
             switch (n.kind) {
                 case 'text':
-                    return n.text;
+                    return leaf(at, n.text, key);
                 case 'bold':
                     return (
                         <RNText key={key} style={bold}>
-                            {render(n.children, key)}
+                            {render(n.children, key, at)}
                         </RNText>
                     );
                 case 'italic':
                     return (
                         <RNText key={key} style={{ fontStyle: 'italic' }}>
-                            {render(n.children, key)}
+                            {render(n.children, key, at)}
                         </RNText>
                     );
                 case 'strike':
@@ -66,7 +93,7 @@ export function WaText({
                             key={key}
                             style={{ textDecorationLine: 'line-through' }}
                         >
-                            {render(n.children, key)}
+                            {render(n.children, key, at)}
                         </RNText>
                     );
                 case 'mono':
@@ -83,7 +110,7 @@ export function WaText({
                                     codeBackground ?? colors.surfaceSunken,
                             }}
                         >
-                            {n.text}
+                            {leaf(at, n.text, key)}
                         </RNText>
                     );
                 case 'link': {
@@ -102,7 +129,7 @@ export function WaText({
                                     : undefined
                             }
                         >
-                            {n.text}
+                            {leaf(at, n.text, key)}
                         </RNText>
                     );
                 }
@@ -115,7 +142,7 @@ export function WaText({
             numberOfLines={numberOfLines}
             style={style}
         >
-            {render(parseWhatsApp(text), 'n')}
+            {render(parseWhatsApp(text), 'n', { i: 0 })}
             {trailing}
         </Text>
     );
