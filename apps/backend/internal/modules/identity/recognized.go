@@ -102,9 +102,8 @@ func provenProof(ctx context.Context) signInProof {
 // passwordProof is a sign-in with the password alone. The account, locked
 // when the session opens, must still be the one that was checked.
 func passwordProof(u db.User, d signInDevice) signInProof {
-	was := accountFingerprint(u)
 	return signInProof{device: d, check: func(now db.User) error {
-		if now.TotpConfirmedAt != nil || !constantTimeEqual(was, accountFingerprint(now)) {
+		if now.TotpConfirmedAt != nil || now.PasswordHash != u.PasswordHash || !strings.EqualFold(now.Email, u.Email) {
 			return errInvalidCredentials
 		}
 		return nil

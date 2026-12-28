@@ -2,7 +2,6 @@ package identity
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -80,6 +79,8 @@ type emailSignIn struct {
 	CodeHash    []byte    `json:"code_hash"`
 	CodeExpires time.Time `json:"code_expires"`
 	ResendAt    time.Time `json:"resend_at"`
+	// token is the attempt's secret, known only while it is being used.
+	token string
 }
 
 func emailSignInKey(scope, token string) string {
@@ -88,10 +89,11 @@ func emailSignInKey(scope, token string) string {
 
 func emailCodeHash(token, code string) []byte { return crypto.HashToken(token + "|" + code) }
 
-// accountFingerprint changes with the account identity and address.
-func accountFingerprint(u db.User) []byte {
-	h := sha256.Sum256([]byte("account:" + u.ID.String() + "|" + strings.ToLower(u.Email)))
-	return h[:]
+// accountFingerprint changes with the account's password (its Argon2id hash,
+// never the password) and its address, so that a change of either ends a
+// pending sign-in. It is keyed with the attempt's token, which is not stored.
+func accountFingerprint(token string, u db.User) []byte {
+	return crypto.MAC([]byte(token), []byte("account:"+u.PasswordHash+"|"+strings.ToLower(u.Email)))
 }
 
 // signInScope is where a pending sign-in may be finished.
@@ -119,7 +121,7 @@ func (s *Service) startEmailCode(ctx context.Context, u db.User, d signInDevice)
 	if err != nil {
 		return api.EmailCodeChallenge{}, err
 	}
-	ch := emailSignIn{UserID: u.ID, Scope: signInScope(ctx), TenantID: tenant.ID(ctx), Kind: d.kind, Label: d.label, Account: accountFingerprint(u)}
+	ch := emailSignIn{UserID: u.ID, Scope: signInScope(ctx), TenantID: tenant.ID(ctx), Kind: d.kind, Label: d.label, Account: accountFingerprint(token, u), token: token}
 	if d.kind == deviceMobile {
 		ch.Installation = d.hash
 	}
@@ -265,6 +267,7 @@ func (s *Service) openEmailSignIn(ctx context.Context, token string, mine func(c
 	if err := json.Unmarshal(raw, &ch); err != nil || ch.Scope != scope || ch.TenantID == uuid.Nil || !mine(ch) {
 		return fail(errEmailSignInExpired)
 	}
+	ch.token = token
 	if onSharedHost(ctx) {
 		ctx = tenant.Enter(ctx, ch.TenantID)
 	}
@@ -289,7 +292,7 @@ func (s *Service) openEmailSignIn(ctx context.Context, token string, mine func(c
 // unchanged fails when the account's password or address changed or
 // two-factor sign-in was turned on since the attempt began.
 func (ch emailSignIn) unchanged(u db.User) error {
-	if u.TotpConfirmedAt != nil || !constantTimeEqual(ch.Account, accountFingerprint(u)) {
+	if u.TotpConfirmedAt != nil || !constantTimeEqual(ch.Account, accountFingerprint(ch.token, u)) {
 		return errEmailSignInExpired
 	}
 	return nil
