@@ -4,7 +4,7 @@ seoTitle: "How to set up WhatsApp automations | Messora"
 description: "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
 category: "messaging"
 order: 3
-updated: 2026-12-25
+updated: 2026-12-28
 howto:
   name: "How to set up an automation in Messora"
   steps:
@@ -69,7 +69,7 @@ Every trigger has a **Cooldown per contact**: within that time, at most one run 
 Common steps:
 
 - **Reply**: a free-text message; only sent inside the 24-hour window.
-- **Send template**: an approved template message with its variables. For templates with an image header you can pick the image from the [media library](/en/help/media-library). For templates see [Message templates](/en/help/message-templates). A marketing template goes only to contacts who gave consent; for the others the step is skipped. **Also send when consent is unknown** includes contacts whose consent is unknown, if your company's settings allow it. Contacts who refused never get it.
+- **Send template**: an approved template message with its variables. For templates with an image, video or document the template's own file is already chosen; you can pick another one from the [media library](/en/help/media-library). For templates see [Message templates](/en/help/message-templates). A marketing template goes only to contacts who gave consent; for the others the step is skipped. **Also send when consent is unknown** includes contacts whose consent is unknown, if your company's settings allow it. Contacts who refused never get it.
 - **Add tag**, **Remove tag**, **Add to group**, **Set field**: update the contact.
 - **Assign conversation**, **Close conversation**, **Hand to a person**, **Internal note**: inbox workflow. An internal note is never sent to the customer.
 - **Wait**: pauses the run for 1 second to 30 days. Waits resume where they left off, even after a server restart.

@@ -49,7 +49,8 @@ func (s *Service) SetPolicy(ctx context.Context, p *principal.Principal, actionT
 	if err := needManage(p); err != nil {
 		return db.ApprovalPolicy{}, err
 	}
-	if _, ok := s.action(actionType); !ok {
+	// Editing a template follows the rule of creating one.
+	if _, ok := s.action(actionType); !ok || actionType == TypeTemplateUpdate {
 		return db.ApprovalPolicy{}, apperr.Validation("action_type", "Unknown action type.")
 	}
 	params := db.InsertApprovalPolicyParams{ActionType: actionType, CreatedBy: &p.ID}

@@ -27,6 +27,12 @@ export default function TemplateRoute() {
                     id={id}
                     header
                     onDeleted={back}
+                    onEdit={(x) =>
+                        router.push({
+                            pathname: '/templates/edit',
+                            params: { id: x },
+                        } as never)
+                    }
                     onCopy={
                         canCreate
                             ? (from) =>

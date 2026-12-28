@@ -69,6 +69,8 @@ import {
     pausedReason,
     percent,
     progressOf,
+    resendText,
+    statusText,
     resultsOf,
     statusTone,
     type Campaign,
@@ -261,7 +263,8 @@ function StatusCard({
     if (c.end_reason === 'offer_ended') lines.push(t('campaigns.endedOffer'));
     if (over && c.finished_at)
         lines.push(t('campaigns.endedOn', { when: tz.format(c.finished_at) }));
-    if (isActive(c.status)) {
+    // With only later tries left there is no rate and no time left to tell.
+    if (isActive(c.status) && !p.resendsOnly) {
         if (eta) lines.push(t('campaigns.eta', { time: eta }));
         if (c.send_rate)
             lines.push(
@@ -272,6 +275,11 @@ function StatusCard({
                 }),
             );
     }
+    const resends = over
+        ? null
+        : resendText(t, p.waiting, c.progress?.next_retry_at, (at) =>
+              tz.format(at),
+          );
     const now = controls.actions.filter(
         (a): a is Exclude<CampaignAction, 'delete'> => a !== 'delete',
     );
@@ -297,7 +305,7 @@ function StatusCard({
                 >
                     <StatusPill
                         tone={statusTone(c.status)}
-                        label={t(`campaigns.status.${c.status}`)}
+                        label={statusText(t, c)}
                     />
                     {isActive(c.status) && rt === 'connected' ? (
                         <StatusPill tone="ai" label={t('campaigns.live')} />
@@ -320,7 +328,7 @@ function StatusCard({
                             now: Math.round(p.ratio * 100),
                             text: t('campaigns.rowProgress', {
                                 done: count(p.done, intl),
-                                total: count(p.total, intl),
+                                total: count(p.round, intl),
                             }),
                         }}
                         style={{ gap: 6 }}
@@ -346,16 +354,27 @@ function StatusCard({
                             <Muted>
                                 {t('campaigns.rowProgress', {
                                     done: count(p.done, intl),
-                                    total: count(p.total, intl),
+                                    total: count(p.round, intl),
                                 })}
                             </Muted>
                         </View>
                         <ProgressBar
                             done={p.done}
                             failed={p.failed}
-                            total={p.total}
+                            total={p.round}
                             height={10}
                         />
+                    </View>
+                ) : null}
+                {resends ? (
+                    <View testID="campaign-resends" style={{ gap: 2 }}>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[systemType.subhead, { color: colors.text }]}
+                        >
+                            {resends}
+                        </Text>
+                        <Muted>{t('campaigns.resends.why')}</Muted>
                     </View>
                 ) : null}
                 {c.last_error ? (

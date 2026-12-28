@@ -30,6 +30,10 @@ const notifications: Messages['notifications'] = {
     allRead: 'Tüm bildirimler okundu sayıldı',
     markRead: 'Okundu say',
     open: 'Aç',
+    live: {
+        messages: '{count} yeni mesaj|{count} yeni mesaj',
+        others: '{count} yeni bildirim|{count} yeni bildirim',
+    },
     seeAll: 'Tüm bildirimleri gör',
     settings: 'Bildirim ayarları',
     empty: 'Yeni bir şey yok.',
@@ -53,6 +57,7 @@ const notifications: Messages['notifications'] = {
         support: 'Destek',
         security: 'Güvenlik',
         approvals: 'Onaylar',
+        templates: 'Şablonlar',
         ai: 'Yapay zekâ',
         departments: 'Departmanlar',
     },
@@ -89,6 +94,13 @@ const notifications: Messages['notifications'] = {
         'security.new_login': 'Hesabıma yeni bir giriş yapıldığında',
         'approval.requested': 'Biri onayımı istiyor',
         'approval.decided': 'Onay isteğim sonuçlandı',
+        'template.approved': 'Bir şablon onaylandı',
+        'template.rejected': 'Bir şablon reddedildi',
+        'template.paused': 'Meta bir şablonu duraklattı',
+        'template.disabled': 'Meta bir şablonu devre dışı bıraktı',
+        'template.quality_dropped': 'Bir şablonun kalitesi düştü',
+        'template.category_changed':
+            'Meta bir şablonun kategorisini değiştiriyor',
         'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
         'classifier.unavailable': 'Kendi yönlendirme sisteminiz yanıt vermez',
         'conversation.transferred_in':

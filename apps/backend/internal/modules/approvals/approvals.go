@@ -28,6 +28,7 @@ import (
 // Action types.
 const (
 	TypeTemplateCreate = "template.create"
+	TypeTemplateUpdate = "template.update"
 )
 
 // Request statuses.

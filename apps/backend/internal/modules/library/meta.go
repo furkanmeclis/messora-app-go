@@ -233,6 +233,7 @@ func (s *Service) TemplateSample(ctx context.Context, up SampleUploader, account
 	if err != nil {
 		return "", "", 0, err
 	}
+	s.RememberSample(ctx, handle, a.ID)
 	s.MarkUsed(ctx, a.ID, "", nil, "")
 	return handle, mime, size, nil
 }

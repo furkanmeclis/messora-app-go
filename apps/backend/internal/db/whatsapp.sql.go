@@ -591,7 +591,7 @@ func (q *Queries) FailRefusedMessage(ctx context.Context, arg FailRefusedMessage
 }
 
 const findApprovedTemplate = `-- name: FindApprovedTemplate :one
-SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id FROM message_templates
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at FROM message_templates
 WHERE account_id = $1 AND name = $2 AND language = $3
 `
 
@@ -620,6 +620,23 @@ func (q *Queries) FindApprovedTemplate(ctx context.Context, arg FindApprovedTemp
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
@@ -934,7 +951,7 @@ func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID stri
 }
 
 const getTemplate = `-- name: GetTemplate :one
-SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id FROM message_templates WHERE id = $1
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at FROM message_templates WHERE id = $1
 `
 
 func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error) {
@@ -956,54 +973,78 @@ func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
 
 const getTemplateWithAccount = `-- name: GetTemplateWithAccount :one
-SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, t.submitted_by, t.submitted_at, t.status_at, t.change_seen_at, t.status_title, t.status_detail, t.disable_at, t.rejection_detail, t.rejection_recommendation, t.sub_category, t.previous_category, t.announced_category, t.announced_category_at, t.quality_reasons, t.quality_at, t.meta_updated_at, t.last_used_at, a.name AS account_name, coalesce(u.name, '')::text AS submitted_by_name
+FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+LEFT JOIN users u ON u.id = t.submitted_by
 WHERE t.id = $1
 `
 
 type GetTemplateWithAccountRow struct {
-	ID              uuid.UUID
-	AccountID       uuid.UUID
-	MetaTemplateID  string
-	Name            string
-	Language        string
-	Category        string
-	Status          string
-	ParameterFormat string
-	Components      []byte
-	RejectedReason  string
-	QualityScore    string
-	SyncedAt        time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	TenantID        uuid.UUID
+	MessageTemplate MessageTemplate
 	AccountName     string
+	SubmittedByName string
 }
 
 func (q *Queries) GetTemplateWithAccount(ctx context.Context, id uuid.UUID) (GetTemplateWithAccountRow, error) {
 	row := q.db.QueryRow(ctx, getTemplateWithAccount, id)
 	var i GetTemplateWithAccountRow
 	err := row.Scan(
-		&i.ID,
-		&i.AccountID,
-		&i.MetaTemplateID,
-		&i.Name,
-		&i.Language,
-		&i.Category,
-		&i.Status,
-		&i.ParameterFormat,
-		&i.Components,
-		&i.RejectedReason,
-		&i.QualityScore,
-		&i.SyncedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.TenantID,
+		&i.MessageTemplate.ID,
+		&i.MessageTemplate.AccountID,
+		&i.MessageTemplate.MetaTemplateID,
+		&i.MessageTemplate.Name,
+		&i.MessageTemplate.Language,
+		&i.MessageTemplate.Category,
+		&i.MessageTemplate.Status,
+		&i.MessageTemplate.ParameterFormat,
+		&i.MessageTemplate.Components,
+		&i.MessageTemplate.RejectedReason,
+		&i.MessageTemplate.QualityScore,
+		&i.MessageTemplate.SyncedAt,
+		&i.MessageTemplate.CreatedAt,
+		&i.MessageTemplate.UpdatedAt,
+		&i.MessageTemplate.TenantID,
+		&i.MessageTemplate.SubmittedBy,
+		&i.MessageTemplate.SubmittedAt,
+		&i.MessageTemplate.StatusAt,
+		&i.MessageTemplate.ChangeSeenAt,
+		&i.MessageTemplate.StatusTitle,
+		&i.MessageTemplate.StatusDetail,
+		&i.MessageTemplate.DisableAt,
+		&i.MessageTemplate.RejectionDetail,
+		&i.MessageTemplate.RejectionRecommendation,
+		&i.MessageTemplate.SubCategory,
+		&i.MessageTemplate.PreviousCategory,
+		&i.MessageTemplate.AnnouncedCategory,
+		&i.MessageTemplate.AnnouncedCategoryAt,
+		&i.MessageTemplate.QualityReasons,
+		&i.MessageTemplate.QualityAt,
+		&i.MessageTemplate.MetaUpdatedAt,
+		&i.MessageTemplate.LastUsedAt,
 		&i.AccountName,
+		&i.SubmittedByName,
 	)
 	return i, err
 }
@@ -1030,7 +1071,7 @@ func (q *Queries) GetWebhookEvent(ctx context.Context, id uuid.UUID) (WebhookEve
 }
 
 const getWhatsAppAccount = `-- name: GetWhatsAppAccount :one
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed FROM whatsapp_accounts WHERE id = $1
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at FROM whatsapp_accounts WHERE id = $1
 `
 
 func (q *Queries) GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error) {
@@ -1067,12 +1108,13 @@ func (q *Queries) GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (Whatsap
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
 
 const getWhatsAppAccountByWABA = `-- name: GetWhatsAppAccountByWABA :one
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed FROM whatsapp_accounts WHERE waba_id = $1
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at FROM whatsapp_accounts WHERE waba_id = $1
 `
 
 func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error) {
@@ -1109,6 +1151,7 @@ func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -1490,7 +1533,7 @@ const insertWhatsAppAccount = `-- name: InsertWhatsAppAccount :one
 
 INSERT INTO whatsapp_accounts (id, name, waba_id, app_id, access_token_enc, app_secret_enc, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type InsertWhatsAppAccountParams struct {
@@ -1546,6 +1589,7 @@ func (q *Queries) InsertWhatsAppAccount(ctx context.Context, arg InsertWhatsAppA
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -1865,38 +1909,30 @@ func (q *Queries) ListReactionsToWAMIDs(ctx context.Context, wamids []string) ([
 }
 
 const listTemplates = `-- name: ListTemplates :many
-SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, a.name AS account_name FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, t.submitted_by, t.submitted_at, t.status_at, t.change_seen_at, t.status_title, t.status_detail, t.disable_at, t.rejection_detail, t.rejection_recommendation, t.sub_category, t.previous_category, t.announced_category, t.announced_category_at, t.quality_reasons, t.quality_at, t.meta_updated_at, t.last_used_at, a.name AS account_name, coalesce(u.name, '')::text AS submitted_by_name
+FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id
+LEFT JOIN users u ON u.id = t.submitted_by
 WHERE ($1::uuid IS NULL OR t.account_id = $1::uuid)
   AND ($2::text IS NULL OR t.status = $2::text)
+  AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM template_tag_links l
+       WHERE l.tag_id = $3::uuid AND l.account_id = t.account_id AND l.template_name = t.name))
 ORDER BY t.name, t.language
 `
 
 type ListTemplatesParams struct {
 	AccountID *uuid.UUID
 	Status    *string
+	TagID     *uuid.UUID
 }
 
 type ListTemplatesRow struct {
-	ID              uuid.UUID
-	AccountID       uuid.UUID
-	MetaTemplateID  string
-	Name            string
-	Language        string
-	Category        string
-	Status          string
-	ParameterFormat string
-	Components      []byte
-	RejectedReason  string
-	QualityScore    string
-	SyncedAt        time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	TenantID        uuid.UUID
+	MessageTemplate MessageTemplate
 	AccountName     string
+	SubmittedByName string
 }
 
 func (q *Queries) ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error) {
-	rows, err := q.db.Query(ctx, listTemplates, arg.AccountID, arg.Status)
+	rows, err := q.db.Query(ctx, listTemplates, arg.AccountID, arg.Status, arg.TagID)
 	if err != nil {
 		return nil, err
 	}
@@ -1905,22 +1941,40 @@ func (q *Queries) ListTemplates(ctx context.Context, arg ListTemplatesParams) ([
 	for rows.Next() {
 		var i ListTemplatesRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.AccountID,
-			&i.MetaTemplateID,
-			&i.Name,
-			&i.Language,
-			&i.Category,
-			&i.Status,
-			&i.ParameterFormat,
-			&i.Components,
-			&i.RejectedReason,
-			&i.QualityScore,
-			&i.SyncedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.TenantID,
+			&i.MessageTemplate.ID,
+			&i.MessageTemplate.AccountID,
+			&i.MessageTemplate.MetaTemplateID,
+			&i.MessageTemplate.Name,
+			&i.MessageTemplate.Language,
+			&i.MessageTemplate.Category,
+			&i.MessageTemplate.Status,
+			&i.MessageTemplate.ParameterFormat,
+			&i.MessageTemplate.Components,
+			&i.MessageTemplate.RejectedReason,
+			&i.MessageTemplate.QualityScore,
+			&i.MessageTemplate.SyncedAt,
+			&i.MessageTemplate.CreatedAt,
+			&i.MessageTemplate.UpdatedAt,
+			&i.MessageTemplate.TenantID,
+			&i.MessageTemplate.SubmittedBy,
+			&i.MessageTemplate.SubmittedAt,
+			&i.MessageTemplate.StatusAt,
+			&i.MessageTemplate.ChangeSeenAt,
+			&i.MessageTemplate.StatusTitle,
+			&i.MessageTemplate.StatusDetail,
+			&i.MessageTemplate.DisableAt,
+			&i.MessageTemplate.RejectionDetail,
+			&i.MessageTemplate.RejectionRecommendation,
+			&i.MessageTemplate.SubCategory,
+			&i.MessageTemplate.PreviousCategory,
+			&i.MessageTemplate.AnnouncedCategory,
+			&i.MessageTemplate.AnnouncedCategoryAt,
+			&i.MessageTemplate.QualityReasons,
+			&i.MessageTemplate.QualityAt,
+			&i.MessageTemplate.MetaUpdatedAt,
+			&i.MessageTemplate.LastUsedAt,
 			&i.AccountName,
+			&i.SubmittedByName,
 		); err != nil {
 			return nil, err
 		}
@@ -2013,7 +2067,7 @@ func (q *Queries) ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow
 }
 
 const listWhatsAppAccounts = `-- name: ListWhatsAppAccounts :many
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed FROM whatsapp_accounts ORDER BY created_at
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at FROM whatsapp_accounts ORDER BY created_at
 `
 
 func (q *Queries) ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error) {
@@ -2056,6 +2110,7 @@ func (q *Queries) ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, 
 			&i.TokenProbeAt,
 			&i.LastErrorCode,
 			&i.PlatformManaged,
+			&i.TemplateUseCountedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -2068,7 +2123,7 @@ func (q *Queries) ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, 
 }
 
 const listWhatsAppAccountsToCheck = `-- name: ListWhatsAppAccountsToCheck :many
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed FROM whatsapp_accounts WHERE status <> 'disabled' ORDER BY created_at
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at FROM whatsapp_accounts WHERE status <> 'disabled' ORDER BY created_at
 `
 
 func (q *Queries) ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAccount, error) {
@@ -2111,6 +2166,165 @@ func (q *Queries) ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAc
 			&i.TokenProbeAt,
 			&i.LastErrorCode,
 			&i.PlatformManaged,
+			&i.TemplateUseCountedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockAccountTemplates = `-- name: LockAccountTemplates :many
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at FROM message_templates WHERE account_id = $1 ORDER BY id FOR NO KEY UPDATE
+`
+
+func (q *Queries) LockAccountTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error) {
+	rows, err := q.db.Query(ctx, lockAccountTemplates, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MessageTemplate{}
+	for rows.Next() {
+		var i MessageTemplate
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.MetaTemplateID,
+			&i.Name,
+			&i.Language,
+			&i.Category,
+			&i.Status,
+			&i.ParameterFormat,
+			&i.Components,
+			&i.RejectedReason,
+			&i.QualityScore,
+			&i.SyncedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.TenantID,
+			&i.SubmittedBy,
+			&i.SubmittedAt,
+			&i.StatusAt,
+			&i.ChangeSeenAt,
+			&i.StatusTitle,
+			&i.StatusDetail,
+			&i.DisableAt,
+			&i.RejectionDetail,
+			&i.RejectionRecommendation,
+			&i.SubCategory,
+			&i.PreviousCategory,
+			&i.AnnouncedCategory,
+			&i.AnnouncedCategoryAt,
+			&i.QualityReasons,
+			&i.QualityAt,
+			&i.MetaUpdatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockTemplate = `-- name: LockTemplate :one
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at FROM message_templates WHERE id = $1 FOR NO KEY UPDATE
+`
+
+func (q *Queries) LockTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error) {
+	row := q.db.QueryRow(ctx, lockTemplate, id)
+	var i MessageTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.MetaTemplateID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Status,
+		&i.ParameterFormat,
+		&i.Components,
+		&i.RejectedReason,
+		&i.QualityScore,
+		&i.SyncedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
+	)
+	return i, err
+}
+
+const lockTemplatesByMetaID = `-- name: LockTemplatesByMetaID :many
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at FROM message_templates WHERE meta_template_id = $1 ORDER BY id FOR NO KEY UPDATE
+`
+
+func (q *Queries) LockTemplatesByMetaID(ctx context.Context, metaTemplateID string) ([]MessageTemplate, error) {
+	rows, err := q.db.Query(ctx, lockTemplatesByMetaID, metaTemplateID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MessageTemplate{}
+	for rows.Next() {
+		var i MessageTemplate
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.MetaTemplateID,
+			&i.Name,
+			&i.Language,
+			&i.Category,
+			&i.Status,
+			&i.ParameterFormat,
+			&i.Components,
+			&i.RejectedReason,
+			&i.QualityScore,
+			&i.SyncedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.TenantID,
+			&i.SubmittedBy,
+			&i.SubmittedAt,
+			&i.StatusAt,
+			&i.ChangeSeenAt,
+			&i.StatusTitle,
+			&i.StatusDetail,
+			&i.DisableAt,
+			&i.RejectionDetail,
+			&i.RejectionRecommendation,
+			&i.SubCategory,
+			&i.PreviousCategory,
+			&i.AnnouncedCategory,
+			&i.AnnouncedCategoryAt,
+			&i.QualityReasons,
+			&i.QualityAt,
+			&i.MetaUpdatedAt,
+			&i.LastUsedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -2123,7 +2337,7 @@ func (q *Queries) ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAc
 }
 
 const lockWhatsAppAccount = `-- name: LockWhatsAppAccount :one
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed FROM whatsapp_accounts WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at FROM whatsapp_accounts WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // Taken first by every change between connected and disconnected.
@@ -2161,6 +2375,7 @@ func (q *Queries) LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (Whatsa
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -2620,6 +2835,105 @@ func (q *Queries) SetMessageMetaStatus(ctx context.Context, arg SetMessageMetaSt
 	return err
 }
 
+const setTemplateState = `-- name: SetTemplateState :one
+UPDATE message_templates SET
+    category = $1, status = $2, status_at = $3, status_title = $4,
+    status_detail = $5, disable_at = $6, rejected_reason = $7,
+    rejection_detail = $8, rejection_recommendation = $9,
+    previous_category = $10, announced_category = $11,
+    announced_category_at = $12, quality_score = $13,
+    quality_reasons = $14::text[], quality_at = $15,
+    parameter_format = $16, components = $17, submitted_by = $18,
+    submitted_at = $19, change_seen_at = clock_timestamp(), updated_at = now()
+WHERE id = $20
+RETURNING id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at
+`
+
+type SetTemplateStateParams struct {
+	Category                string
+	Status                  string
+	StatusAt                *time.Time
+	StatusTitle             string
+	StatusDetail            string
+	DisableAt               *time.Time
+	RejectedReason          string
+	RejectionDetail         string
+	RejectionRecommendation string
+	PreviousCategory        string
+	AnnouncedCategory       string
+	AnnouncedCategoryAt     *time.Time
+	QualityScore            string
+	QualityReasons          []string
+	QualityAt               *time.Time
+	ParameterFormat         string
+	Components              []byte
+	SubmittedBy             *uuid.UUID
+	SubmittedAt             *time.Time
+	ID                      uuid.UUID
+}
+
+// What a webhook or a member's edit changed on a locked row.
+func (q *Queries) SetTemplateState(ctx context.Context, arg SetTemplateStateParams) (MessageTemplate, error) {
+	row := q.db.QueryRow(ctx, setTemplateState,
+		arg.Category,
+		arg.Status,
+		arg.StatusAt,
+		arg.StatusTitle,
+		arg.StatusDetail,
+		arg.DisableAt,
+		arg.RejectedReason,
+		arg.RejectionDetail,
+		arg.RejectionRecommendation,
+		arg.PreviousCategory,
+		arg.AnnouncedCategory,
+		arg.AnnouncedCategoryAt,
+		arg.QualityScore,
+		arg.QualityReasons,
+		arg.QualityAt,
+		arg.ParameterFormat,
+		arg.Components,
+		arg.SubmittedBy,
+		arg.SubmittedAt,
+		arg.ID,
+	)
+	var i MessageTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.MetaTemplateID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Status,
+		&i.ParameterFormat,
+		&i.Components,
+		&i.RejectedReason,
+		&i.QualityScore,
+		&i.SyncedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
+	)
+	return i, err
+}
+
 const setWebhookEventBody = `-- name: SetWebhookEventBody :exec
 UPDATE webhook_events SET body = $1 WHERE id = $2
 `
@@ -2638,7 +2952,7 @@ const setWhatsAppAccountDisconnected = `-- name: SetWhatsAppAccountDisconnected 
 UPDATE whatsapp_accounts SET status = 'disconnected', disconnect_reason = $1, disconnected_at = $2, last_error = $3,
     last_error_code = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = $4 AND status IN ('active', 'error')
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type SetWhatsAppAccountDisconnectedParams struct {
@@ -2687,6 +3001,7 @@ func (q *Queries) SetWhatsAppAccountDisconnected(ctx context.Context, arg SetWha
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -2695,7 +3010,7 @@ const setWhatsAppAccountReconnected = `-- name: SetWhatsAppAccountReconnected :o
 UPDATE whatsapp_accounts SET status = 'active', disconnect_reason = NULL, disconnected_at = NULL, reconnected_at = $1,
     last_error = NULL, last_error_code = NULL, token_error_at = NULL, token_notified_at = NULL, updated_at = now()
 WHERE id = $2 AND status = 'disconnected'
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type SetWhatsAppAccountReconnectedParams struct {
@@ -2737,6 +3052,7 @@ func (q *Queries) SetWhatsAppAccountReconnected(ctx context.Context, arg SetWhat
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -2782,7 +3098,7 @@ UPDATE whatsapp_accounts SET
     token_checked_at             = now(),
     updated_at                   = now()
 WHERE id = $6
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type SetWhatsAppTokenInfoParams struct {
@@ -2836,6 +3152,7 @@ func (q *Queries) SetWhatsAppTokenInfo(ctx context.Context, arg SetWhatsAppToken
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -2871,6 +3188,126 @@ func (q *Queries) StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsApp
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const syncTemplate = `-- name: SyncTemplate :one
+INSERT INTO message_templates AS t (account_id, meta_template_id, name, language, category, status, parameter_format,
+                               components, rejected_reason, quality_score, quality_reasons, quality_at, sub_category,
+                               previous_category, announced_category, meta_updated_at, synced_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11::text[], $12, $13,
+        $14, $15, $16, now())
+ON CONFLICT (account_id, name, language) DO UPDATE SET
+    meta_template_id = excluded.meta_template_id,
+    category         = excluded.category,
+    status           = excluded.status,
+    parameter_format = excluded.parameter_format,
+    components       = excluded.components,
+    rejected_reason  = excluded.rejected_reason,
+    status_at        = CASE WHEN t.status = excluded.status THEN t.status_at ELSE $17::timestamptz END,
+    status_title     = CASE WHEN t.status = excluded.status THEN t.status_title ELSE '' END,
+    status_detail    = CASE WHEN t.status = excluded.status THEN t.status_detail ELSE '' END,
+    disable_at       = CASE WHEN t.status = excluded.status THEN t.disable_at END,
+    rejection_detail = CASE WHEN excluded.status = 'REJECTED' THEN t.rejection_detail ELSE '' END,
+    rejection_recommendation = CASE WHEN excluded.status = 'REJECTED' THEN t.rejection_recommendation ELSE '' END,
+    quality_score    = CASE WHEN excluded.quality_score = '' THEN t.quality_score ELSE excluded.quality_score END,
+    quality_reasons  = CASE WHEN excluded.quality_score = '' THEN t.quality_reasons ELSE excluded.quality_reasons END,
+    quality_at       = coalesce(excluded.quality_at, CASE WHEN t.quality_score = excluded.quality_score THEN t.quality_at END),
+    sub_category     = excluded.sub_category,
+    previous_category = CASE WHEN excluded.previous_category <> '' THEN excluded.previous_category
+                             WHEN t.category <> excluded.category THEN t.category ELSE t.previous_category END,
+    announced_category = CASE WHEN excluded.announced_category <> '' THEN excluded.announced_category
+                              WHEN t.announced_category <> excluded.category AND t.announced_category_at > now() THEN t.announced_category
+                              ELSE '' END,
+    announced_category_at = CASE WHEN t.announced_category = '' OR t.announced_category = excluded.category THEN NULL
+                                 WHEN excluded.announced_category IN ('', t.announced_category) AND t.announced_category_at > now()
+                                 THEN t.announced_category_at END,
+    meta_updated_at  = excluded.meta_updated_at,
+    synced_at        = now(),
+    updated_at       = now()
+RETURNING id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at
+`
+
+type SyncTemplateParams struct {
+	AccountID        uuid.UUID
+	MetaTemplateID   string
+	Name             string
+	Language         string
+	Category         string
+	Status           string
+	ParameterFormat  string
+	Components       []byte
+	RejectedReason   string
+	QualityScore     string
+	QualityReasons   []string
+	QualityAt        *time.Time
+	SubCategory      string
+	PreviousCategory string
+	CorrectCategory  string
+	MetaUpdatedAt    *time.Time
+	ReadAt           time.Time
+}
+
+// What GET /{waba-id}/message_templates reported at @read_at. What Meta
+// says only in its webhooks (the words of a pause, a rejection's
+// recommendation, when an announced category change happens) stays while
+// it still fits.
+func (q *Queries) SyncTemplate(ctx context.Context, arg SyncTemplateParams) (MessageTemplate, error) {
+	row := q.db.QueryRow(ctx, syncTemplate,
+		arg.AccountID,
+		arg.MetaTemplateID,
+		arg.Name,
+		arg.Language,
+		arg.Category,
+		arg.Status,
+		arg.ParameterFormat,
+		arg.Components,
+		arg.RejectedReason,
+		arg.QualityScore,
+		arg.QualityReasons,
+		arg.QualityAt,
+		arg.SubCategory,
+		arg.PreviousCategory,
+		arg.CorrectCategory,
+		arg.MetaUpdatedAt,
+		arg.ReadAt,
+	)
+	var i MessageTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.MetaTemplateID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Status,
+		&i.ParameterFormat,
+		&i.Components,
+		&i.RejectedReason,
+		&i.QualityScore,
+		&i.SyncedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
+	)
+	return i, err
 }
 
 const takeHistoryMessage = `-- name: TakeHistoryMessage :one
@@ -2976,6 +3413,15 @@ func (q *Queries) TouchContactInbound(ctx context.Context, arg TouchContactInbou
 	return err
 }
 
+const touchTemplateSynced = `-- name: TouchTemplateSynced :exec
+UPDATE message_templates SET synced_at = now() WHERE id = $1
+`
+
+func (q *Queries) TouchTemplateSynced(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, touchTemplateSynced, id)
+	return err
+}
+
 const unsentAPIMessagesOfAccount = `-- name: UnsentAPIMessagesOfAccount :many
 SELECT m.id FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
 WHERE p.account_id = $1 AND m.status IN ('pending', 'deferred') AND m.source IN ('api', 'partner')
@@ -3002,68 +3448,6 @@ func (q *Queries) UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid
 	return items, nil
 }
 
-const updateTemplateStatusByMetaID = `-- name: UpdateTemplateStatusByMetaID :many
-WITH prev AS (
-    SELECT m.id, m.status FROM message_templates m WHERE m.meta_template_id = $3 FOR UPDATE
-)
-UPDATE message_templates t SET status = $1,
-    rejected_reason = CASE WHEN $1::text = 'REJECTED' THEN $2::text ELSE t.rejected_reason END,
-    updated_at = now()
-FROM prev WHERE t.id = prev.id
-RETURNING t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.rejected_reason,
-          prev.status AS previous_status
-`
-
-type UpdateTemplateStatusByMetaIDParams struct {
-	Status         string
-	Reason         string
-	MetaTemplateID string
-}
-
-type UpdateTemplateStatusByMetaIDRow struct {
-	ID             uuid.UUID
-	AccountID      uuid.UUID
-	MetaTemplateID string
-	Name           string
-	Language       string
-	Category       string
-	Status         string
-	RejectedReason string
-	PreviousStatus string
-}
-
-// Meta's message_template_status_update: the changed rows with the status
-// they had before (the template.status webhook event reports both).
-func (q *Queries) UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) ([]UpdateTemplateStatusByMetaIDRow, error) {
-	rows, err := q.db.Query(ctx, updateTemplateStatusByMetaID, arg.Status, arg.Reason, arg.MetaTemplateID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []UpdateTemplateStatusByMetaIDRow{}
-	for rows.Next() {
-		var i UpdateTemplateStatusByMetaIDRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.AccountID,
-			&i.MetaTemplateID,
-			&i.Name,
-			&i.Language,
-			&i.Category,
-			&i.Status,
-			&i.RejectedReason,
-			&i.PreviousStatus,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const updateWhatsAppAccount = `-- name: UpdateWhatsAppAccount :one
 UPDATE whatsapp_accounts SET
     name             = coalesce($1, name),
@@ -3079,7 +3463,7 @@ UPDATE whatsapp_accounts SET
     token_error_at    = CASE WHEN $5::text IS NULL AND $2::bytea IS NULL THEN token_error_at END,
     updated_at       = now()
 WHERE id = $6
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code, platform_managed, template_use_counted_at
 `
 
 type UpdateWhatsAppAccountParams struct {
@@ -3132,6 +3516,7 @@ func (q *Queries) UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppA
 		&i.TokenProbeAt,
 		&i.LastErrorCode,
 		&i.PlatformManaged,
+		&i.TemplateUseCountedAt,
 	)
 	return i, err
 }
@@ -3307,20 +3692,22 @@ func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberPa
 const upsertTemplate = `-- name: UpsertTemplate :one
 
 INSERT INTO message_templates (account_id, meta_template_id, name, language, category, status, parameter_format,
-                               components, rejected_reason, quality_score, synced_at)
+                               components, submitted_by, submitted_at, status_at, change_seen_at, synced_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10, now())
+        $8, $9, now(), now(), now(), now())
 ON CONFLICT (account_id, name, language) DO UPDATE SET
     meta_template_id = excluded.meta_template_id,
     category         = excluded.category,
     status           = excluded.status,
     parameter_format = excluded.parameter_format,
     components       = excluded.components,
-    rejected_reason  = excluded.rejected_reason,
-    quality_score    = excluded.quality_score,
+    submitted_by     = excluded.submitted_by,
+    submitted_at     = now(),
+    status_at        = now(),
+    change_seen_at   = now(),
     synced_at        = now(),
     updated_at       = now()
-RETURNING id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id
+RETURNING id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at
 `
 
 type UpsertTemplateParams struct {
@@ -3332,11 +3719,11 @@ type UpsertTemplateParams struct {
 	Status          string
 	ParameterFormat string
 	Components      []byte
-	RejectedReason  string
-	QualityScore    string
+	SubmittedBy     *uuid.UUID
 }
 
 // ── Templates ───────────────────────────────────────────────────────────────
+// A template a member just submitted.
 func (q *Queries) UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) (MessageTemplate, error) {
 	row := q.db.QueryRow(ctx, upsertTemplate,
 		arg.AccountID,
@@ -3347,8 +3734,7 @@ func (q *Queries) UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) 
 		arg.Status,
 		arg.ParameterFormat,
 		arg.Components,
-		arg.RejectedReason,
-		arg.QualityScore,
+		arg.SubmittedBy,
 	)
 	var i MessageTemplate
 	err := row.Scan(
@@ -3367,6 +3753,23 @@ func (q *Queries) UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }

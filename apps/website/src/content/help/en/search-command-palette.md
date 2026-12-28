@@ -4,7 +4,7 @@ seoTitle: "Command palette, search and shortcuts | Messora"
 description: "Search contacts, conversations, messages, campaigns and more with the Messora command palette (⌘K / Ctrl+K); use quick actions and keyboard shortcuts."
 category: "workspace"
 order: 4
-updated: 2026-12-22
+updated: 2026-12-28
 howto:
   name: "How to search with the Messora command palette"
   steps:
@@ -98,7 +98,7 @@ Actions are filtered by your permissions too. An action your plan does not inclu
 | ← or Backspace | Go back from the actions to the results |
 | Esc | Close the palette |
 
-The actions behind the right arrow depend on the result: **Open the conversation**, **Open the contact**, **Add to a campaign**, **Copy the phone number**, **Edit the draft**, **Show the runs**, **Use in a new campaign**, **Open in a new tab** and so on. Template, offer, webhook and team results open the matching list page.
+The actions behind the right arrow depend on the result: **Open the conversation**, **Open the contact**, **Add to a campaign**, **Copy the phone number**, **Edit the draft**, **Show the runs**, **Use in a new campaign**, **Open in a new tab** and so on. A template result opens the template beside the list; offer, webhook and team results open the matching list page.
 
 ## Limited search
 

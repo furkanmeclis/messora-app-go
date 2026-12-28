@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
@@ -19,8 +20,8 @@ import (
 //
 // Every recipient row mirrors its current message (status, timestamps,
 // error, cost) through a database trigger in the transaction that changes
-// the message, and campaign_counters is kept up to date by triggers on the
-// recipient and message rows: reading a campaign's numbers is one row, never
+// the message, and campaign_counter_totals is kept up to date by triggers on the
+// recipient and message rows: reading a campaign's numbers is one small sum, never
 // a count over its recipients. What the customer did afterwards (reply,
 // reaction, opt-out) is attributed here, in the inbound and consent
 // transactions, to the one campaign that reached them last.
@@ -43,7 +44,7 @@ func ValidReaction(r string) bool {
 	return r == ReactionPositive || r == ReactionNegative || r == ReactionNeutral
 }
 
-// Counters is a campaign's incremental counters (one row).
+// Counters is a campaign's incremental counters (campaign_counter_totals).
 type Counters = db.GetCampaignCountersRow
 
 func counters(ctx context.Context, q *db.Queries, id uuid.UUID) (Counters, error) {
@@ -114,6 +115,22 @@ func countsOf(k Counters) map[string]int64 {
 		out[key] = v
 	}
 	return out
+}
+
+// FoldCounters moves the changes the triggers appended
+// (campaign_counter_deltas) into each campaign's counters row, one short
+// transaction per campaign.
+func (s *Service) FoldCounters(ctx context.Context) error {
+	ids, err := s.q.UnfoldedCampaigns(ctx)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := s.q.FoldCampaignCounters(ctx, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ReconcileCounters recomputes the counters of active and recently
@@ -280,10 +297,7 @@ func (s *Service) RecordInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 			return err
 		}
 	}
-	if _, err := s.Protect(ctx, tx, q, a.CampaignID, ProtectEvent{Inbound: true}); err != nil {
-		return err
-	}
-	return s.PublishProgress(ctx, tx, q, a.CampaignID)
+	return s.tell(ctx, tx, q, a.CampaignID, ProtectEvent{Inbound: true})
 }
 
 // quickReply returns the payload and text of a tapped template quick reply
@@ -352,10 +366,18 @@ func (s *Service) RecordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, co
 	if tx == nil {
 		return nil
 	}
-	if _, err := s.Protect(ctx, tx, q, a.CampaignID, ProtectEvent{OptOut: true}); err != nil {
-		return err
-	}
-	return s.PublishProgress(ctx, tx, q, a.CampaignID)
+	return s.tell(ctx, tx, q, a.CampaignID, ProtectEvent{OptOut: true})
+}
+
+// tell evaluates the campaign's spam protection after ev and publishes its
+// progress; in a webhook at the end, since both may lock the campaign.
+func (s *Service) tell(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, ev ProtectEvent) error {
+	return messaging.TellCampaign(ctx, tx, q, id, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+		if _, err := s.Protect(ctx, tx, q, id, ev); err != nil {
+			return err
+		}
+		return s.PublishProgress(ctx, tx, q, id)
+	})
 }
 
 // SetReaction labels a recipient's reaction (nil clears it). source is

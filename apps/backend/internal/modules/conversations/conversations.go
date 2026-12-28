@@ -276,6 +276,21 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 	return s.q.ListConversations(ctx, params)
 }
 
+// UnreadLimit is where UnreadCount stops counting.
+const UnreadLimit = 100
+
+// UnreadCount counts the open conversations with unread messages p may
+// read, up to UnreadLimit, and returns p as their viewer.
+func (s *Service) UnreadCount(ctx context.Context, p *principal.Principal) (int64, Viewer, error) {
+	v, err := s.ViewerFor(ctx, s.q, p)
+	if err != nil || !v.CanRead {
+		return 0, v, err
+	}
+	n, err := s.q.CountUnreadConversations(ctx, db.CountUnreadConversationsParams{SeeAll: v.SeesAll, ViewerID: v.UserID,
+		DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(), Lim: UnreadLimit})
+	return n, v, err
+}
+
 // Assignees lists who a conversation can be given to, and their load; with
 // inactive also those who can no longer, but still have open conversations.
 func (s *Service) Assignees(ctx context.Context, inactive bool) ([]db.ListAssigneesRow, error) {

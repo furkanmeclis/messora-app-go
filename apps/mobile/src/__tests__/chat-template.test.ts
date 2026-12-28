@@ -19,7 +19,11 @@ import {
     shapeOf,
     type ParamValues,
 } from '@/features/templates/params';
-import { messageView, withFile } from '@/features/templates/slots';
+import {
+    messageView,
+    withFile,
+    withOwnFiles,
+} from '@/features/templates/slots';
 
 type Template = Schemas['Template'];
 const NOW = Date.parse('2026-12-04T12:00:00Z');
@@ -529,6 +533,50 @@ describe('carousels', () => {
         expect(view.cards).toEqual([{ '1': '10' }, { '1': '20' }]);
         expect(view.cardMedia).toEqual(['lib/i', 'lib/v']);
     });
+});
+
+test('the template’s own library files are chosen already', () => {
+    const own = (kind: string, card?: number) => ({
+        asset_id: `asset-${kind}`,
+        kind,
+        name: `own.${kind}`,
+        ...(card === undefined ? {} : { card }),
+    });
+    const of = (components: object[], files?: object[]) =>
+        tpl(components, { files } as Partial<Template>);
+    const image = { type: 'HEADER', format: 'IMAGE' };
+    const one = of([image, body('Hi')], [own('image')]);
+    const v = prefill(one, []);
+    expect(fieldErrors(one, v, NOW)).toEqual({});
+    expect(stepValue(templateSteps(one)[0]!, v)).toBe('own.image');
+    expect(templateParams(one, v).header_media).toEqual({
+        type: 'image',
+        asset_id: 'asset-image',
+    });
+    // Another file takes its place.
+    const other = withFile(v, { kind: 'image' }, { id: 'n', name: 'n.png' });
+    expect(templateParams(one, other).header_media?.asset_id).toBe('n');
+
+    const card = (format: string) => ({
+        components: [{ type: 'HEADER', format }, body('x')],
+    });
+    const cards = of(
+        [
+            body('Hi'),
+            { type: 'CAROUSEL', cards: [card('IMAGE'), card('VIDEO')] },
+        ],
+        // The first card's file does not fit the card any more.
+        [own('video', 0), own('video', 1), own('video', 7)],
+    );
+    expect(Object.keys(fieldErrors(cards, prefill(cards, []), NOW))).toEqual([
+        'card:0:media',
+    ]);
+
+    // An older server, or a file deleted from the library: asked as before.
+    for (const files of [undefined, []])
+        expect(
+            withOwnFiles(of([image, body('Hi')], files), emptyValues()),
+        ).toEqual(emptyValues());
 });
 
 test('what nobody can fill in is not sent', () => {

@@ -4,7 +4,7 @@ seoTitle: "Bildirim merkezi ve bildirim ayarları | Messora"
 description: "Messora bildirim merkezini kullanın; panel, anlık bildirim ve e-posta kanallarını, özet e-postayı, sessiz saatleri ve çalışma alanı varsayılanlarını ayarlayın."
 category: "workspace"
 order: 3
-updated: 2026-12-25
+updated: 2026-12-28
 howto:
   name: "Messora'da bildirim tercihleri nasıl ayarlanır"
   steps:
@@ -67,6 +67,12 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 | **Bir kampanya hatayla durduğunda** | açık / açık / açık |
 | **Kişi içe aktarma bittiğinde** | açık / kapalı / kapalı |
 | **Bir otomasyon hata verdiğinde** | açık / kapalı / açık |
+| **Bir şablon onaylandı** | açık / açık / kapalı |
+| **Bir şablon reddedildi** | açık / açık / açık |
+| **Meta bir şablonu duraklattı** | açık / açık / açık |
+| **Meta bir şablonu devre dışı bıraktı** | açık / açık / açık |
+| **Bir şablonun kalitesi düştü** | açık / kapalı (uygulamada açık) / açık |
+| **Meta bir şablonun kategorisini değiştiriyor** | açık / açık / açık |
 | **Bir plan limitine yaklaşıldığında** | açık / kapalı / açık |
 | **Bir plan limitine ulaşıldığında** | açık / açık / açık |
 | **Bir ödeme günü yaklaştığında** | açık / kapalı / kapalı |
@@ -84,6 +90,10 @@ Yanıt geciktiğinde Messora ekibinize haber verir, her bekleyiş için bir kez:
 - **Konuşmayı kimse üstlenmedi** (başlangıçta 10 dakika) bildirimi departmanın üyelerine, departman yoksa yanıt yazabilen herkese gider.
 
 Aynı anda gelen birkaç bildirim tek satırda birleşir. Yapay zekânın yürüttüğü konuşmalar sayılmaz; yanıt hedefi (SLA) olan departmanlarda bunların yerine departmanın kendi uyarıları gelir. Yöneticiler süreleri **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümünde değiştirir ya da bildirimleri kapatır; herkes **Olaylar** tablosunda kendisi için kapatabilir.
+
+### Şablon değişiklikleri
+
+Meta bir şablon hakkında karar verdiğinde şablonu gönderen üyeye, sahiplere ve yöneticilere her değişiklik için bir kez haber verilir. Bildirim Meta'nın nedenini yazar ve şablonu açar. Aynı anda çok sayıda şablon değişirse tek bir bildirim gelir. Kategori değişikliği, her mesajın ücretini değiştirdiği için bildirilir. Bkz. [Mesaj şablonları](/help/message-templates).
 
 ### Bahsetmeler
 

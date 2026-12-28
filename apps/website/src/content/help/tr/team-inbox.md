@@ -4,7 +4,7 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-12-25
+updated: 2026-12-28
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
@@ -89,8 +89,8 @@ WhatsApp kuralları gereği müşteri size yazdıktan sonraki 24 saat içinde se
 ### Gelen kutusundan şablon gönderme
 
 1. Yanıt kutusunda **Şablon** sekmesine geçin.
-2. **Şablon seçin** listesinden onaylı bir şablon seçin; listeyi **Şablon ara** ile daraltabilirsiniz.
-3. Şablonun değişkenlerini doldurun. Şablonun başlığında görsel, video ya da belge varsa dosyayı yükleyin ya da kütüphaneden seçin.
+2. **Şablon seçin**'e tıklayıp onaylı bir şablon seçin. Yazarak arayın, ok tuşlarıyla gezin, Enter ile seçin; mesajın tamamı listenin yanında görünür.
+3. Şablonun değişkenlerini doldurun. Şablonda görsel, video ya da belge varsa kendi dosyası seçili gelir; başka bir dosya yükleyebilir ya da kütüphaneden seçebilirsiniz.
 4. Önizlemeyi kontrol edip **Şablonu gönder**'e tıklayın.
 
 {{shot:inbox-template|Gelen kutusunun yanıt alanında şablon seçici ve değişken alanları.}}

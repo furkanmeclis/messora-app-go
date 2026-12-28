@@ -23,6 +23,7 @@ const analytics = {
         eligible: 'Eligible',
         blocked: 'Blocked by consent',
         pending: 'Pending',
+        retry_waiting: 'Tried again later',
         sent: 'Sent',
         delivered: 'Delivered',
         read: 'Read',

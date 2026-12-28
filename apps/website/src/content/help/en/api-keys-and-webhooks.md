@@ -4,7 +4,7 @@ seoTitle: "API keys and webhooks | Messora"
 description: "Creating Messora API keys, scopes and rate limits; adding signed webhook endpoints, events, test deliveries, retries, and where the API reference is."
 category: "developers"
 order: 1
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "How to create an API key and a webhook endpoint in Messora"
   steps:
@@ -46,7 +46,7 @@ The **Your API address** card at the top shows your workspace's own API base URL
 
 > **Important:** For your security the key is not shown again. If you lose it, revoke it and create a new one.
 
-Send the key in requests as `Authorization: Bearer msk_live_…`. Scopes are the same as the permission keys in [Roles and permissions](/en/help/roles-and-permissions); for example sending messages needs `messages.send`, reading contacts needs `contacts.read`.
+Send the key in requests as `Authorization: Bearer msk_live_…`. Scopes are the same as the permission keys in [Roles and permissions](/en/help/roles-and-permissions); for example sending messages needs `messages.send`, reading contacts needs `contacts.read`, and creating, editing and tagging templates needs `templates.manage`.
 
 ### Revoking a key
 
@@ -83,8 +83,8 @@ After saving, the **Signing secret** (`whsec_…`) is shown once. Copy it right 
 | Conversations | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
 | Campaigns | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Contacts | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
-| Templates | `template.status` (Meta approved, rejected, paused or disabled a template) |
-| Other | `approval.requested`, `approval.decided` (a template request waiting for the company's approval) |
+| Templates | `template.status` (Meta approved, rejected, paused or disabled a template, or it went back to review after an edit) |
+| Other | `approval.requested`, `approval.decided` (a new template or an edit waiting for the company's approval) |
 
 Some events come with an extension; the list shows them while it is installed:
 
