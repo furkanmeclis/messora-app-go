@@ -232,13 +232,13 @@ UPDATE messages SET updated_at = now() WHERE id = @id AND status = 'pending';
 
 -- name: IdleRunningCampaigns :many
 -- Running campaigns whose dispatcher has not moved for a while.
-SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
+SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision) ORDER BY id;
 
 -- name: TouchCampaign :exec
 UPDATE campaigns SET updated_at = now() WHERE id = @id;
 
 -- name: StalePreparingCampaigns :many
-SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
+SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision) ORDER BY id;
 
 -- name: InsertCampaignMessage :one
 INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of, template_snapshot)
@@ -259,8 +259,9 @@ WITH claim AS (
 SELECT * FROM claim;
 
 -- name: TakeDirtyCampaigns :many
+-- One that somebody is changing stays for the next time.
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
-WHERE progress_dirty
+WHERE id IN (SELECT d.id FROM campaigns d WHERE d.progress_dirty ORDER BY d.id FOR NO KEY UPDATE SKIP LOCKED)
 RETURNING *;
 
 -- name: ListCampaignsChangedSince :many
@@ -303,6 +304,8 @@ SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND statu
 -- The newest of these account events that arrived since.
 SELECT kind FROM whatsapp_account_events
 WHERE account_id = @account_id AND kind = ANY(@kinds::text[]) AND received_at >= @since
+  -- account_update.disabled_update also reports that a ban was lifted.
+  AND coalesce(payload -> 'ban_info' ->> 'waba_ban_state', '') <> 'REINSTATE'
 ORDER BY received_at DESC LIMIT 1;
 
 -- name: SetCampaignEndReason :exec

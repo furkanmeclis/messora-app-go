@@ -48,7 +48,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'Non inviato: Meta non ha approvato il nome visualizzato del numero. Lo stato si trova in WhatsApp Manager, in Strumenti dell’account, Numeri di telefono.',
         131047: 'La finestra di risposta di 24 ore è chiusa. Invii un modello per scrivere di nuovo.',
-        131048: 'Meta ha limitato l’invio perché i Suoi messaggi sono stati segnalati come spam.',
+        131048: 'Meta ha limitato gli invii di questo numero. Secondo Meta può accadere quando messaggi precedenti sono stati bloccati o segnalati come spam.',
         131049: 'Meta non ha consegnato il messaggio perché la persona ha ricevuto molti messaggi di marketing.',
         131050: 'La persona ha disattivato i messaggi di marketing in WhatsApp.',
         131051: 'Questo tipo di messaggio non è supportato.',

@@ -45,7 +45,7 @@ const inbox = {
 
         131037: 'Not sent: Meta has not approved the number’s display name. See its status in WhatsApp Manager under Account tools, Phone numbers.',
         131047: 'The 24-hour reply window has closed. Send a template to write again.',
-        131048: 'Meta limited sending because your messages were reported as spam.',
+        131048: 'Meta limited how much this number may send. Meta says this can happen when earlier messages were blocked or flagged as spam.',
         131049: 'Meta did not deliver this because the person received many marketing messages.',
         131050: 'The person turned off marketing messages in WhatsApp.',
         131051: 'This message type is not supported.',

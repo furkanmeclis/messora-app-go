@@ -1641,6 +1641,14 @@ func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID
 			}
 			fixed++
 		}
+		return nil
+	})
+	if err != nil {
+		return fixed, err
+	}
+	// The campaigns on their own: a resume locks its campaign and then its
+	// held messages, which the steps above have.
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		idle, err := q.IdleRunningCampaigns(ctx, 120)
 		if err != nil {
 			return err
@@ -1655,6 +1663,12 @@ func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID
 			}
 			fixed++
 		}
+		return nil
+	})
+	if err != nil {
+		return fixed, err
+	}
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		dirty, err := q.TakeDirtyCampaigns(ctx)
 		if err != nil {
 			return err

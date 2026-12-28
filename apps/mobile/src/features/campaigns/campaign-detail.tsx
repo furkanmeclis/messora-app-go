@@ -61,6 +61,7 @@ import {
 } from './api';
 import { useAudienceName } from './audience-name';
 import { useCampaignControls } from './controls';
+import { ProtectionNotice, SendingHealth } from './health';
 import { failureReason, unreachedHint, unreachedLabel } from './failures';
 import {
     count,
@@ -194,6 +195,7 @@ function Loaded({
                             </SheetSection>
                         </>
                     ) : null}
+                    {started ? <SendingHealth campaign={c} /> : null}
                     {started ? <NotReached campaign={c} /> : null}
                     <Message campaign={c} started={started} />
                     <Facts campaign={c} />
@@ -252,7 +254,9 @@ function StatusCard({
             }),
         );
     if (c.status === 'paused' || c.status === 'paused_limit') {
-        if (c.paused_reason) lines.push(pausedReason(t, c.paused_reason));
+        // Campaign protection says why in a notice of its own.
+        if (c.paused_reason && c.paused_reason !== 'spam_protection')
+            lines.push(pausedReason(t, c.paused_reason));
         if (c.resume_at)
             lines.push(
                 t('campaigns.resumesAt', { when: tz.format(c.resume_at) }),
@@ -366,6 +370,7 @@ function StatusCard({
                         />
                     </View>
                 ) : null}
+                <ProtectionNotice campaign={c} />
                 {resends ? (
                     <View testID="campaign-resends" style={{ gap: 2 }}>
                         <Text

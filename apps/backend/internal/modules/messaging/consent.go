@@ -183,7 +183,7 @@ func applyMetaRefusal(ctx context.Context, q *db.Queries, m db.Message, code str
 		if category != consent.Marketing {
 			return nil
 		}
-		_, err = consent.SetMetaMarketingStopped(ctx, q, m.ContactID, true, time.Now(), consent.SourceMetaError,
+		_, err = consent.SetMetaMarketingStopped(ctx, nil, q, m.ContactID, true, time.Now(), consent.SourceMetaError,
 			"Meta refused a marketing message (131050).")
 		return err
 	case whatsapp.CodeUndeliverable:

@@ -79,7 +79,13 @@ describe('dashboard model', () => {
         const list = [campaign()];
         const progress = applyCampaign(list, {
             campaign_id: 'c1',
-            counts: { sent: 50, a_err_131048: 2 },
+            counts: {
+                sent: 50,
+                a_err_131048: 2,
+                // Put off and marketing turned off: no spam errors.
+                a_err_131049: 9,
+                a_err_131050: 4,
+            },
             rate: 12,
             eta_seconds: 30,
         });
