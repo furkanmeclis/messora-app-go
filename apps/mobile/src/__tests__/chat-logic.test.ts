@@ -56,7 +56,7 @@ import {
 import { conversationQuery } from '@/features/inbox/api';
 import { chipFilters, chipsFor, rowPreview } from '@/features/inbox/list-logic';
 import { fileBadge } from '@/features/inbox/media';
-import { filterTemplates } from '@/features/inbox/template-picker';
+import { browseTemplates } from '@/features/templates/browse';
 import { definitionView } from '@/features/inbox/template-view';
 import { fillVariables } from '@/features/inbox/templates';
 import { dictionaries } from '@/i18n/messages';
@@ -633,14 +633,16 @@ describe('template variables', () => {
             },
         ];
         expect(
-            filterTemplates(list, 'order shipped', null).map((x) => x.id),
+            browseTemplates(list, { q: 'order shipped' }).map((x) => x.id),
         ).toEqual(['t1']);
-        expect(filterTemplates(list, 'en', null).map((x) => x.id)).toEqual([
-            't2',
-        ]);
-        expect(filterTemplates(list, '', 'MARKETING').map((x) => x.id)).toEqual(
-            ['t2'],
-        );
+        expect(
+            browseTemplates(list, { q: 'spring en' }).map((x) => x.id),
+        ).toEqual(['t2']);
+        expect(
+            browseTemplates(list, { q: '', category: 'MARKETING' }).map(
+                (x) => x.id,
+            ),
+        ).toEqual(['t2']);
     });
 });
 

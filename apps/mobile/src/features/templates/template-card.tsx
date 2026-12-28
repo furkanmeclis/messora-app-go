@@ -109,6 +109,7 @@ export const TemplateCard = memo(function TemplateCard({
     showAccount,
     hideApproved,
     words,
+    note,
     testID,
 }: {
     template: Template;
@@ -121,6 +122,8 @@ export const TemplateCard = memo(function TemplateCard({
     hideApproved?: boolean;
     /** The words searched for: marked, and named where they are not shown. */
     words?: readonly string[];
+    /** One more fact, in a line of its own (when it was last used). */
+    note?: string;
     testID?: string;
 }) {
     const { colors, spacing } = useTheme();
@@ -344,6 +347,15 @@ export const TemplateCard = memo(function TemplateCard({
                     ))}
                 </View>
             ) : null}
+            {note ? (
+                <Text
+                    testID="template-card-note"
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.textMuted }]}
+                >
+                    {note}
+                </Text>
+            ) : null}
             {hidden.length ? (
                 <Text
                     testID="template-found-in"
@@ -379,6 +391,7 @@ export const TemplateCard = memo(function TemplateCard({
                 body,
                 ...buttons,
                 ...tags.map((x) => x.name),
+                note,
                 foundIn,
             ]
                 .filter(Boolean)

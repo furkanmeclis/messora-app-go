@@ -34,14 +34,16 @@ import {
 
 import { useTemplateList } from './api';
 import { browseTemplates, exampleText, facet, recentOf } from './browse';
-import { useTemplateDates } from './dates';
+import { useLastUsed, useTemplateDates } from './dates';
 import { STATUSES, statusTone } from './draft';
 import { statusLines } from './insight';
+import { SortChips, TagChips, tagsOf } from './filter-chips';
 import { CATEGORIES, categoryIcon, categoryLabel, statusLabel } from './labels';
 import { languageName } from './languages';
 import { TemplatePreviewBubble } from './preview';
 import { useRecentTemplates } from './recent';
 import { searchWords } from './search';
+import { sortTemplates, useTemplateSort } from './sort';
 import { TemplateCard } from './template-card';
 
 type Template = Schemas['Template'];
@@ -79,6 +81,9 @@ export function TemplateBrowser({
     const [status, setStatus] = useState('APPROVED');
     const [category, setCategory] = useState<string | undefined>();
     const [language, setLanguage] = useState<string | undefined>();
+    const [tagId, setTag] = useState<string | undefined>();
+    const [sort, setSort] = useTemplateSort();
+    const lastUsed = useLastUsed(sort);
     const [shown, setShown] = useState(PAGE);
 
     const all = useMemo(
@@ -97,14 +102,29 @@ export function TemplateBrowser({
         return CATEGORIES.filter((c) => has.has(c));
     }, [all]);
     const languages = useMemo(() => facet(all, (x) => x.language), [all]);
+    const tags = useMemo(() => tagsOf(all), [all]);
+    // A tag that is gone filters nothing.
+    const tag = tags.some((x) => x.id === tagId) ? tagId : undefined;
     const items = useMemo(
-        () => browseTemplates(all, { q: search, status, category, language }),
-        [all, search, status, category, language],
+        () =>
+            sortTemplates(
+                browseTemplates(all, {
+                    q: search,
+                    status,
+                    category,
+                    language,
+                    tag,
+                }),
+                sort,
+            ),
+        [all, search, status, category, language, tag, sort],
     );
     const words = useMemo(() => searchWords(search), [search]);
-    const filtered = Boolean(search.trim() || category || language);
+    const filtered = Boolean(search.trim() || category || language || tag);
+    // In the order of use they are first anyway, once the server knows it.
+    const byUse = sort === 'used' && all.some((x) => x.last_used_at);
     const used =
-        status === 'APPROVED' && !filtered && all.length > 5
+        !byUse && status === 'APPROVED' && !filtered && all.length > 5
             ? recentOf(items, recent).slice(0, 3)
             : [];
     const rest = items.filter((x) => !used.includes(x));
@@ -119,6 +139,7 @@ export function TemplateBrowser({
             showAccount={accounts}
             hideApproved
             words={words}
+            note={lastUsed(x)}
             onPress={onPick}
         />
     );
@@ -157,6 +178,7 @@ export function TemplateBrowser({
                 returnKeyType="search"
             />
             <View style={{ marginHorizontal: -edge, marginVertical: -8 }}>
+                <SortChips value={sort} onChange={setSort} />
                 {categories.length > 1 || statuses.length > 1 ? (
                     <ChipBar label={t('templates.filters')}>
                         {statuses.length > 1
@@ -202,6 +224,7 @@ export function TemplateBrowser({
                         ))}
                     </ChipBar>
                 ) : null}
+                <TagChips tags={tags} value={tag} onChange={setTag} />
             </View>
             {used.length ? (
                 <View testID="template-recent" style={{ gap: spacing.sm }}>

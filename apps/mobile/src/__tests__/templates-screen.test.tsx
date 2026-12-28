@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
     act,
@@ -120,9 +121,12 @@ const tpl = (id: string, name: string, status: string, components = []) => ({
 const NEW =
     /^\/api\/v1\/(template-tags|templates\/t\d\/(tags|usage|timeline|stats))/;
 let extended = true;
+let userId: string | undefined;
 /** What this server knows more about t1. */
 let more: Record<string, unknown> = {};
 let usage: Record<string, unknown> = {};
+/** The library files behind t3. */
+let files: object[] = [];
 let patch: () => Response = () => json({ data: [], meta: {} });
 const tags = [
     { id: 'g1', name: 'Season', color: 'amber', template_count: 1 },
@@ -177,7 +181,13 @@ function mockApi() {
             });
         switch (`${req.method} ${url.pathname}`) {
             case 'GET /api/v1/me':
-                return json({ data: { permissions, user: {} }, meta });
+                return json({
+                    data: {
+                        permissions,
+                        user: userId ? { id: userId } : {},
+                    },
+                    meta,
+                });
             case 'GET /api/v1/template-tags':
                 return json({ data: tags, meta });
             case 'POST /api/v1/template-tags':
@@ -227,13 +237,24 @@ function mockApi() {
                     data: [
                         {
                             ...tpl('t1', 'winter_sale', 'APPROVED'),
-                            ...(extended ? { tags: [tags[0]] } : {}),
+                            ...(extended
+                                ? {
+                                      tags: [tags[0]],
+                                      newest_at: '2026-12-01T10:00:00Z',
+                                      last_used_at: '2026-12-20T10:00:00Z',
+                                  }
+                                : {}),
                         },
                         tpl('t2', 'bad_one', 'REJECTED'),
-                        tpl('t3', 'media_one', 'APPROVED', [
-                            { type: 'HEADER', format: 'IMAGE' },
-                            { type: 'BODY', text: 'Hi' },
-                        ] as never),
+                        {
+                            ...tpl('t3', 'media_one', 'APPROVED', [
+                                { type: 'HEADER', format: 'IMAGE' },
+                                { type: 'BODY', text: 'Hi' },
+                            ] as never),
+                            ...(extended
+                                ? { files, newest_at: '2026-12-10T10:00:00Z' }
+                                : {}),
+                        },
                     ],
                     meta,
                 });
@@ -340,6 +361,8 @@ function wrap(children: ReactNode) {
 beforeEach(async () => {
     mockPush.mockClear();
     extended = true;
+    userId = undefined;
+    files = [];
     more = {};
     usage = {};
     permissions = ['templates.read', 'templates.manage', 'channels.read'];
@@ -581,6 +604,110 @@ test('the inbox sender asks for the header file of a media template', async () =
         await screen.findByTestId('template-header-media-error'),
     ).toBeTruthy();
     expect(onSend).not.toHaveBeenCalled();
+});
+
+test('the inbox sender has the template’s own file chosen', async () => {
+    mockWidth = 390;
+    files = [{ asset_id: 'as1', kind: 'image', name: 'winter.jpg' }];
+    const onSend = jest.fn();
+    await render(
+        wrap(
+            <TemplateSheet
+                visible
+                onClose={jest.fn()}
+                accountId={ACC}
+                ws={workspace}
+                onSend={onSend}
+                initialTemplateId="t3"
+            />,
+        ),
+    );
+    expect(await screen.findByText('winter.jpg')).toBeTruthy();
+    await tapInSheet('template-send');
+    expect(onSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+            params: { header_media: { type: 'image', asset_id: 'as1' } },
+        }),
+    );
+});
+
+/** The cards' order, by their test ids. */
+const order = (prefix: string) =>
+    screen
+        .getAllByTestId(new RegExp(`^${prefix}t\\d$`))
+        .map((x) => x.props.testID.slice(prefix.length));
+
+test('the choosers sort and filter; the order stays with the person', async () => {
+    mockWidth = 390;
+    userId = 'u1';
+    const first = await render(
+        wrap(<TemplatePicker visible onClose={jest.fn()} onPick={jest.fn()} />),
+    );
+    await screen.findByTestId('template-pick-t1');
+    expect(order('template-pick-')).toEqual(['t3', 't1']);
+    await tapInSheet('template-sort-used');
+    expect(order('template-pick-')).toEqual(['t1', 't3']);
+    // Only where the server says so.
+    expect(screen.getByTestId('template-card-note')).toHaveTextContent(
+        /^Last used: .*2026/,
+    );
+    // Only the tags the templates have.
+    expect(screen.queryByTestId('template-tag-g2')).toBeNull();
+    await tapInSheet('template-tag-g1');
+    expect(order('template-pick-')).toEqual(['t1']);
+    await tapInSheet('template-tag-g1');
+    expect(order('template-pick-')).toEqual(['t1', 't3']);
+    expect(await AsyncStorage.getItem('messora.templates.sort.u1')).toBe(
+        'used',
+    );
+    await first.unmount();
+
+    // The inbox's chooser has the same order, and marks what is searched.
+    const inbox = await render(
+        wrap(
+            <TemplateSheet
+                visible
+                onClose={jest.fn()}
+                accountId={ACC}
+                ws={workspace}
+                onSend={jest.fn()}
+            />,
+        ),
+    );
+    await screen.findAllByTestId('template-option');
+    expect(screen.getByTestId('template-sort-used')).toHaveProp(
+        'accessibilityState',
+        { selected: true },
+    );
+    await act(async () => {
+        await write('template-search', 'winter');
+    });
+    expect(screen.getAllByTestId('template-option')).toHaveLength(1);
+    expect(screen.getAllByText('winter')[0]).toHaveStyle({
+        backgroundColor: '#FFE08A',
+    });
+    await inbox.unmount();
+
+    // Somebody else on this phone starts with the newest.
+    userId = 'u2';
+    await render(
+        wrap(<TemplatePicker visible onClose={jest.fn()} onPick={jest.fn()} />),
+    );
+    await screen.findByTestId('template-pick-t1');
+    expect(order('template-pick-')).toEqual(['t3', 't1']);
+});
+
+test('the choosers work with a server that knows no dates and tags', async () => {
+    mockWidth = 390;
+    extended = false;
+    await render(
+        wrap(<TemplatePicker visible onClose={jest.fn()} onPick={jest.fn()} />),
+    );
+    await screen.findByTestId('template-pick-t1');
+    expect(order('template-pick-')).toEqual(['t3', 't1']);
+    expect(screen.queryByTestId('template-tag-g1')).toBeNull();
+    await tapInSheet('template-sort-used');
+    expect(screen.queryByTestId('template-card-note')).toBeNull();
 });
 
 test('the list searches the texts, marks matches and shows tags', async () => {

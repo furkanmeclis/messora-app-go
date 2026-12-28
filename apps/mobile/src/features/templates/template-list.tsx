@@ -39,11 +39,18 @@ import {
     type TemplateDraft,
 } from './api';
 import { browseTemplates, facet } from './browse';
+import { useLastUsed } from './dates';
 import { STATUSES } from './draft';
 import { CATEGORIES, categoryLabel, statusLabel } from './labels';
 import { languageName } from './languages';
 import { searchWords } from './search';
 import { ManageTagsSheet } from './tag-sheets';
+import {
+    sortTemplates,
+    TEMPLATE_SORTS,
+    useTemplateSort,
+    type TemplateSort,
+} from './sort';
 import { TemplateCard } from './template-card';
 
 const INSET = 16 + 40 + 12;
@@ -182,6 +189,8 @@ export function TemplateList({
     const [language, setLanguage] = useState<string | undefined>();
     const [account, setAccount] = useState<string | undefined>();
     const [tagId, setTagId] = useState<string | undefined>();
+    const [sort, setSort] = useTemplateSort();
+    const lastUsed = useLastUsed(sort);
     const [managing, setManaging] = useState(false);
     const list = useTemplateList(account);
     const manage = can('templates.manage');
@@ -194,14 +203,17 @@ export function TemplateList({
     const q = query.trim();
     const items = useMemo(
         () =>
-            browseTemplates(list.data ?? [], {
-                q,
-                status,
-                category,
-                language,
-                tag,
-            }),
-        [list.data, q, status, category, language, tag],
+            sortTemplates(
+                browseTemplates(list.data ?? [], {
+                    q,
+                    status,
+                    category,
+                    language,
+                    tag,
+                }),
+                sort,
+            ),
+        [list.data, q, status, category, language, tag, sort],
     );
     const words = useMemo(() => searchWords(q), [q]);
     const languages = useMemo(
@@ -249,6 +261,17 @@ export function TemplateList({
                 ))}
             </ChipBar>
             <ChipBar label={t('templates.filters')}>
+                <MenuChip
+                    testID="templates-sort"
+                    label={t('templates.sort.label')}
+                    value={sort}
+                    allId="newest"
+                    options={TEMPLATE_SORTS.map((s) => ({
+                        id: s,
+                        title: t(`templates.sort.${s}`),
+                    }))}
+                    onChange={(id) => setSort(id as TemplateSort)}
+                />
                 <MenuChip
                     testID="templates-category"
                     label={t('templates.allCategories')}
@@ -362,7 +385,7 @@ export function TemplateList({
                 }}
                 data={items}
                 keyExtractor={(x) => x.id}
-                extraData={`${selectedId}|${words.join(' ')}`}
+                extraData={`${selectedId}|${sort}|${words.join(' ')}`}
                 header={header}
                 separatorInset={null}
                 empty={
@@ -381,6 +404,7 @@ export function TemplateList({
                             template={item}
                             selected={item.id === selectedId}
                             words={words}
+                            note={lastUsed(item)}
                             showAccount={(accounts.data?.length ?? 0) > 1}
                             onPress={onSelect}
                         />

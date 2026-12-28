@@ -292,6 +292,27 @@ function mockApi() {
                             rejected_reason: '',
                             components: [{ type: 'BODY', text: 'Hi {{1}}' }],
                         },
+                        {
+                            id: 'tpl2',
+                            account_id: 'acc1',
+                            name: 'new_season',
+                            language: 'tr',
+                            category: 'MARKETING',
+                            status: 'APPROVED',
+                            parameter_format: 'POSITIONAL',
+                            rejected_reason: '',
+                            components: [
+                                { type: 'HEADER', format: 'IMAGE' },
+                                { type: 'BODY', text: 'It is here' },
+                            ],
+                            files: [
+                                {
+                                    asset_id: 'as1',
+                                    kind: 'image',
+                                    name: 'season.jpg',
+                                },
+                            ],
+                        },
                     ],
                     meta,
                 });
@@ -627,6 +648,46 @@ test('the wizard asks for the variables and starts after confirmation', async ()
     expect(
         calls.some((c) => c.url.pathname === '/api/v1/campaigns/c9/start'),
     ).toBe(true);
+});
+
+test.each([
+    ['nothing', undefined, 'season.jpg'],
+    // The offer brings the image: the template's own does not replace it.
+    ['an offer with an image', { image_asset_id: 'as2' }, 'Choose a photo'],
+])('the template’s own file is chosen with %s', async (_, offer, shown) => {
+    mockWidth = 390;
+    await render(
+        wrap(
+            <CampaignWizard
+                initial={{
+                    name: 'Season',
+                    ...(offer
+                        ? {
+                              offer: {
+                                  id: 'o1',
+                                  title: 'Sale',
+                                  ...offer,
+                              } as never,
+                          }
+                        : {}),
+                }}
+                onDone={jest.fn()}
+                onCancel={jest.fn()}
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    await fireEvent.press(await screen.findByTestId('wizard-kind-tag'));
+    await fireEvent.press(await screen.findByTestId('wizard-audience-vip'));
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    await fireEvent.press(await screen.findByTestId('template-pick-tpl2'));
+    await screen.findByTestId('template-preview');
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    // Its own step stays, so that it can be changed.
+    expect(await screen.findByTestId('slot-media')).toHaveTextContent(
+        new RegExp(shown),
+    );
 });
 
 test('analytics sums the period and opens one campaign', async () => {

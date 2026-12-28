@@ -431,7 +431,6 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Modèles',
-        search: 'Rechercher par nom, texte ou langue',
         all: 'Tous',
         language: 'Langue',
         category: {
@@ -454,11 +453,9 @@ const inbox: Messages['inbox'] = {
                 'Indiquez des degrés décimaux, par exemple 41.0082 et 28.9784',
             past: 'Choisissez une date à venir',
         },
-        cards: '{count} carte|{count} cartes',
 
         noMatch: 'Aucun modèle ne correspond.',
         values: '{count} valeur|{count} valeurs',
-        buttons: '{count} bouton|{count} boutons',
         step: 'Valeur {at} sur {count}',
         next: 'Valeur suivante',
         fromContact: 'Données de ce client',

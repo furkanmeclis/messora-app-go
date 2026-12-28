@@ -370,6 +370,13 @@ const templates: Messages['templates'] = {
         offer: 'Süreli teklif',
         carousel: '{count} kart',
     },
+    sort: {
+        label: 'Sıralama',
+        newest: 'En yeni',
+        used: 'Son kullanılan',
+        name: 'Ada göre',
+    },
+    lastUsed: 'Son kullanım: {date}',
     picker: {
         title: 'Şablon seçin',
         searchPlaceholder: 'Ad, metin, düğme veya etiket',

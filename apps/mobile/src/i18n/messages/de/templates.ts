@@ -377,6 +377,13 @@ const templates: Messages['templates'] = {
         offer: 'Zeitlich begrenztes Angebot',
         carousel: '{count} Karte|{count} Karten',
     },
+    sort: {
+        label: 'Sortierung',
+        newest: 'Neueste',
+        used: 'Zuletzt verwendet',
+        name: 'Nach Name',
+    },
+    lastUsed: 'Zuletzt verwendet: {date}',
     picker: {
         title: 'Vorlage wählen',
         searchPlaceholder: 'Name, Text, Button oder Tag',

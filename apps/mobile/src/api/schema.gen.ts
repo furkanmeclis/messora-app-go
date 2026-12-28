@@ -14275,9 +14275,16 @@ export interface components {
              * @description When Meta disables the template.
              */
             readonly disable_at?: string;
+            /** @description The library files behind the media header and the cards, those the caller may see: the file to offer first when the template is sent. Meta needs a file with every send and uses the template's own only as an example. Missing for a header without a known file. */
+            readonly files?: components["schemas"]["TemplateFile"][];
             /** Format: uuid */
             id: string;
             language: string;
+            /**
+             * Format: date-time
+             * @description When it was last sent, by a campaign or in a single message. Missing when it never was.
+             */
+            readonly last_used_at?: string;
             meta_template_id?: string;
             /**
              * Format: date-time
@@ -14285,6 +14292,11 @@ export interface components {
              */
             readonly meta_updated_at?: string;
             name: string;
+            /**
+             * Format: date-time
+             * @description Orders templates by age: when it was submitted in Messora, else the best date known. Meta does not tell when a template was created.
+             */
+            readonly newest_at?: string;
             parameter_format: string;
             /** @description The category before Meta last changed it. */
             readonly previous_category?: string;
@@ -14391,6 +14403,22 @@ export interface components {
             next_at?: string;
             /** @description Why it cannot be edited now: `status`, `campaign` or `limit`. */
             reason?: string;
+        };
+        /**
+         * @example {
+         *       "asset_id": "019a8c2e-4f1b-7a16-9c3d-5e7a10000016",
+         *       "kind": "image",
+         *       "name": "winter.jpg"
+         *     }
+         */
+        TemplateFile: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @description The carousel card, from 0. Missing: the message's own header. */
+            card?: number;
+            /** @enum {string} */
+            kind: "image" | "video" | "document";
+            name: string;
         };
         /** @description Media for an image, video or document header (exactly one of id, https link or library asset_id). */
         TemplateHeaderMedia: {

@@ -372,6 +372,13 @@ const templates: Messages['templates'] = {
         offer: 'Oferta por tiempo limitado',
         carousel: '{count} tarjeta|{count} tarjetas',
     },
+    sort: {
+        label: 'Orden',
+        newest: 'Más recientes',
+        used: 'Último uso',
+        name: 'Por nombre',
+    },
+    lastUsed: 'Último uso: {date}',
     picker: {
         title: 'Elegir una plantilla',
         searchPlaceholder: 'Nombre, texto, botón o etiqueta',

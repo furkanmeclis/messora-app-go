@@ -374,6 +374,13 @@ const templates: Messages['templates'] = {
         offer: 'Offre à durée limitée',
         carousel: '{count} carte|{count} cartes',
     },
+    sort: {
+        label: 'Tri',
+        newest: 'Plus récents',
+        used: 'Dernière utilisation',
+        name: 'Par nom',
+    },
+    lastUsed: 'Dernière utilisation : {date}',
     picker: {
         title: 'Choisir un modèle',
         searchPlaceholder: 'Nom, texte, bouton ou étiquette',

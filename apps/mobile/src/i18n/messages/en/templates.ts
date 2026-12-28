@@ -368,6 +368,13 @@ const templates = {
         offer: 'Limited-time offer',
         carousel: '{count} card|{count} cards',
     },
+    sort: {
+        label: 'Order',
+        newest: 'Newest',
+        used: 'Last used',
+        name: 'By name',
+    },
+    lastUsed: 'Last used: {date}',
     picker: {
         title: 'Choose a template',
         searchPlaceholder: 'Name, text, button or tag',
