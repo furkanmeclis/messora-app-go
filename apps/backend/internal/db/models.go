@@ -1862,6 +1862,7 @@ type MessageTemplate struct {
 	QualityReasons          []string
 	QualityAt               *time.Time
 	MetaUpdatedAt           *time.Time
+	LastUsedAt              *time.Time
 }
 
 type MessageWallet struct {
@@ -3370,6 +3371,25 @@ type TemplateEdit struct {
 	CreatedAt          time.Time
 }
 
+type TemplateFile struct {
+	TenantID     uuid.UUID
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+	Slot         int16
+	AssetID      *uuid.UUID
+	Source       string
+	MetaPath     string
+	CheckedAt    time.Time
+}
+
+type TemplateSampleFile struct {
+	TenantID   uuid.UUID
+	HandleHash string
+	AssetID    uuid.UUID
+	CreatedAt  time.Time
+}
+
 type TemplateTag struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
@@ -3764,6 +3784,7 @@ type WhatsappAccount struct {
 	TokenProbeAt             *time.Time
 	LastErrorCode            *int64
 	PlatformManaged          bool
+	TemplateUseCountedAt     *time.Time
 }
 
 type WhatsappAccountEvent struct {

@@ -75,6 +75,11 @@ func (h *Handler) templateDetail(ctx context.Context, id uuid.UUID) (api.Templat
 		return api.Template{}, err
 	}
 	out := templateToAPI(row.MessageTemplate, row.AccountName, row.SubmittedByName, tags)
+	extras, err := h.svc.templateExtras(ctx, &row.MessageTemplate)
+	if err != nil {
+		return api.Template{}, err
+	}
+	extras.add(row.MessageTemplate, &out)
 	if h.templateView != nil { // its departments
 		list, err := h.templateView(ctx, principal.From(ctx), nil, []api.Template{out})
 		if err != nil {

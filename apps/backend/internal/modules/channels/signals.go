@@ -59,6 +59,9 @@ const templateSyncSpread = 50 * time.Minute
 // for every active account (nil).
 func (s *Service) SyncAccountTemplates(ctx context.Context, id *uuid.UUID) error {
 	if id != nil {
+		if err := s.countUse(ctx, *id); err != nil {
+			s.log.WarnContext(ctx, "template use not counted", "account_id", *id, "error", err)
+		}
 		_, err := s.SyncTemplates(ctx, *id)
 		return err
 	}

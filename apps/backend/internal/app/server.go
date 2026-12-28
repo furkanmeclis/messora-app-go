@@ -503,6 +503,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
 	})
 	wireLibrary(lib, camp, auto, offs)
+	ch.SetSampleFiles(lib)
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
 	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,

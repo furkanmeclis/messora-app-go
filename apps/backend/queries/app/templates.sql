@@ -153,3 +153,80 @@ WHERE m.tenant_id = app_tenant_id() AND m.campaign_id IS NULL AND m.template_sna
   AND m.created_at >= @from_at AND m.created_at < @to_at AND m.direction = 'outbound'
   AND m.template_snapshot->>'name' = @template_name::text AND m.template_snapshot->>'language' = @language::text
   AND m.phone_number_id IN (SELECT p.id FROM phone_numbers p WHERE p.account_id = @account_id);
+
+-- ── The library files behind templates ──────────────────────────────────────
+
+-- name: ListTemplateFiles :many
+-- The files the viewer sees, of one template or of all.
+SELECT f.account_id, f.template_name, f.language, f.slot, a.id AS asset_id, a.kind, a.name
+FROM template_files f JOIN media_assets a ON a.id = f.asset_id
+WHERE (a.visibility = 'team' OR a.owner_id = @viewer::uuid)
+  AND (sqlc.narg(account_id)::uuid IS NULL OR f.account_id = sqlc.narg(account_id)::uuid)
+  AND (sqlc.narg(template_name)::text IS NULL OR f.template_name = sqlc.narg(template_name)::text)
+ORDER BY f.account_id, f.template_name, f.language, f.slot;
+
+-- name: AccountTemplateFiles :many
+SELECT * FROM template_files WHERE account_id = @account_id ORDER BY template_name, language, slot;
+
+-- name: PutTemplateFile :exec
+INSERT INTO template_files (account_id, template_name, language, slot, asset_id, source, meta_path)
+VALUES (@account_id, @template_name, @language, @slot, sqlc.narg(asset_id), @source, @meta_path)
+ON CONFLICT (tenant_id, account_id, template_name, language, slot) DO UPDATE
+SET asset_id = EXCLUDED.asset_id, source = EXCLUDED.source, meta_path = EXCLUDED.meta_path, checked_at = now();
+
+-- name: SetTemplateFilePath :exec
+UPDATE template_files SET meta_path = @meta_path
+WHERE account_id = @account_id AND template_name = @template_name AND language = @language AND slot = @slot;
+
+-- name: DeleteTemplateFiles :exec
+DELETE FROM template_files WHERE account_id = @account_id AND template_name = @template_name AND language = @language;
+
+-- name: PutTemplateSampleFile :exec
+INSERT INTO template_sample_files (handle_hash, asset_id) VALUES (@handle_hash, @asset_id)
+ON CONFLICT (tenant_id, handle_hash) DO UPDATE SET asset_id = EXCLUDED.asset_id, created_at = now();
+
+-- name: DeleteOldTemplateSampleFiles :exec
+DELETE FROM template_sample_files WHERE created_at < now() - interval '180 days';
+
+-- name: TemplateSampleFile :one
+SELECT asset_id FROM template_sample_files WHERE handle_hash = @handle_hash;
+
+-- name: LastCampaignParams :one
+-- What the last campaign with the template that chose library files sent.
+SELECT c.template_params FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+WHERE p.account_id = @account_id AND c.template_name = @template_name AND c.template_language = @language
+  AND c.template_params::text LIKE '%asset_id%'
+ORDER BY c.created_at DESC, c.id DESC LIMIT 1;
+
+-- ── When templates were last used ───────────────────────────────────────────
+
+-- name: TemplateCampaignUse :many
+SELECT p.account_id, c.template_name, c.template_language, max(c.started_at)::timestamptz AS used_at
+FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+WHERE c.started_at IS NOT NULL
+GROUP BY p.account_id, c.template_name, c.template_language;
+
+-- name: TemplateMessageUse :many
+-- Template messages sent outside campaigns since @since.
+SELECT p.account_id, (m.template_snapshot->>'name')::text AS template_name, (m.template_snapshot->>'language')::text AS template_language,
+       max(m.created_at)::timestamptz AS used_at
+FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
+WHERE m.tenant_id = app_tenant_id() AND m.campaign_id IS NULL AND m.template_snapshot IS NOT NULL
+  AND m.created_at >= @since AND m.direction = 'outbound'
+  AND m.template_snapshot->>'name' IS NOT NULL AND m.template_snapshot->>'language' IS NOT NULL
+GROUP BY 1, 2, 3;
+
+-- name: TemplateUseCountedAt :one
+-- Up to when every active account's template messages are counted.
+SELECT coalesce(min(coalesce(template_use_counted_at, 'epoch')), 'epoch')::timestamptz AS counted_at FROM whatsapp_accounts
+WHERE EXISTS (SELECT 1 FROM message_templates t WHERE t.account_id = whatsapp_accounts.id);
+
+-- name: SetTemplateUsed :exec
+UPDATE message_templates SET last_used_at = @used_at
+WHERE account_id = @account_id AND name = @name AND language = @language AND (last_used_at IS NULL OR last_used_at < @used_at);
+
+-- name: SetTemplateUseCounted :exec
+UPDATE whatsapp_accounts SET template_use_counted_at = @counted_at WHERE id = @id;
+
+-- name: AccountTemplateUseCountedAt :one
+SELECT template_use_counted_at FROM whatsapp_accounts WHERE id = @id;

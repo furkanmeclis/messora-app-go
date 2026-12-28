@@ -122,6 +122,7 @@ var policies = map[string]Policy{
 	// One account's templates, or queueing that for every account: the next
 	// hour repeats it.
 	"channels:template_sync": {Default, periodicMaxRetry},
+	"library:template_files": {Default, periodicMaxRetry},
 	// One AI turn of a conversation; it never sends twice (see
 	// conversations.HandleAIReply), so a few retries are safe.
 	"ai:reply": {AI, 3},

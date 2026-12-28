@@ -771,7 +771,7 @@ func (q *Queries) ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVer
 }
 
 const listPackMetaTemplates = `-- name: ListPackMetaTemplates :many
-SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at FROM message_templates
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id, submitted_by, submitted_at, status_at, change_seen_at, status_title, status_detail, disable_at, rejection_detail, rejection_recommendation, sub_category, previous_category, announced_category, announced_category_at, quality_reasons, quality_at, meta_updated_at, last_used_at FROM message_templates
 WHERE name = $1 AND (language = $2::text OR language LIKE $2::text || '\_%')
 ORDER BY language, account_id
 `
@@ -824,6 +824,7 @@ func (q *Queries) ListPackMetaTemplates(ctx context.Context, arg ListPackMetaTem
 			&i.QualityReasons,
 			&i.QualityAt,
 			&i.MetaUpdatedAt,
+			&i.LastUsedAt,
 		); err != nil {
 			return nil, err
 		}

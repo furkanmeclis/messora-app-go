@@ -18571,10 +18571,25 @@ components:
           format: date-time
           readOnly: true
           type: string
+        files:
+          description: 'The library files behind the media header and the cards, those
+            the caller may see: the file to offer first when the template is sent.
+            Meta needs a file with every send and uses the template''s own only as
+            an example. Missing for a header without a known file.'
+          items:
+            $ref: '#/components/schemas/TemplateFile'
+          readOnly: true
+          type: array
         id:
           format: uuid
           type: string
         language:
+          type: string
+        last_used_at:
+          description: When it was last sent, by a campaign or in a single message.
+            Missing when it never was.
+          format: date-time
+          readOnly: true
           type: string
         meta_template_id:
           type: string
@@ -18584,6 +18599,12 @@ components:
           readOnly: true
           type: string
         name:
+          type: string
+        newest_at:
+          description: 'Orders templates by age: when it was submitted in Messora,
+            else the best date known. Meta does not tell when a template was created.'
+          format: date-time
+          readOnly: true
           type: string
         parameter_format:
           type: string
@@ -18806,6 +18827,32 @@ components:
         - allowed
         - category_locked
         - limited
+      type: object
+    TemplateFile:
+      example:
+        asset_id: 019a8c2e-4f1b-7a16-9c3d-5e7a10000016
+        kind: image
+        name: winter.jpg
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        card:
+          description: 'The carousel card, from 0. Missing: the message''s own header.'
+          minimum: 0
+          type: integer
+        kind:
+          enum:
+            - image
+            - video
+            - document
+          type: string
+        name:
+          type: string
+      required:
+        - asset_id
+        - kind
+        - name
       type: object
     TemplateHeaderMedia:
       additionalProperties: false

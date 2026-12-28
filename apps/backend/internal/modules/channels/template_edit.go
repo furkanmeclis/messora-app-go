@@ -281,6 +281,9 @@ func (s *Service) EditTemplate(ctx context.Context, id uuid.UUID, e TemplateEdit
 		if out, err = storeTemplate(ctx, q, t); err != nil {
 			return err
 		}
+		if err := rememberFiles(ctx, q, out, e.Components, before.Components); err != nil {
+			return err
+		}
 		// Told by the person who edits: an event for the API, no notification.
 		if err := webhooks.TemplateStatus(ctx, tx, webhooks.TemplateChange{ID: out.ID, AccountID: out.AccountID, MetaTemplateID: out.MetaTemplateID,
 			Name: out.Name, Language: out.Language, Category: out.Category, Status: out.Status, PreviousStatus: cur.Status, Source: "edit"}); err != nil {

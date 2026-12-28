@@ -47,6 +47,8 @@ type Service struct {
 	onboardingTimeout time.Duration
 	// samples reads the media examples of templates from Meta's CDN.
 	samples *safehttp.Client
+	// sampleFiles keeps members' template examples in the library.
+	sampleFiles SampleFiles
 }
 
 // OnThroughputCap installs what follows a number that got a throughput
@@ -663,6 +665,9 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 	if err := q.MarkWhatsAppAccountSynced(ctx, acc.ID); err != nil {
 		return 0, err
 	}
+	if err := queueTemplateFiles(ctx, tx, acc.ID); err != nil {
+		return 0, err
+	}
 	return len(list), tx.Commit(ctx)
 }
 
@@ -775,6 +780,9 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (db.Mess
 		if err != nil {
 			return err
 		}
+		if err := rememberFiles(ctx, q, out, in.Components, nil); err != nil {
+			return err
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "template.create", EntityType: "message_template", EntityID: &out.ID,
 			Changes: map[string]any{"name": in.Name, "language": in.Language, "category": in.Category}})
 	})
@@ -804,6 +812,9 @@ func (s *Service) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 	}
 	return s.tx(ctx, func(q *db.Queries) error {
 		if _, err := q.DeleteTemplate(ctx, id); err != nil {
+			return err
+		}
+		if err := q.DeleteTemplateFiles(ctx, db.DeleteTemplateFilesParams{AccountID: t.AccountID, TemplateName: t.Name, Language: t.Language}); err != nil {
 			return err
 		}
 		// The tags belong to the name: they go with its last language.

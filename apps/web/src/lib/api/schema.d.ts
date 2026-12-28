@@ -17645,8 +17645,36 @@ export interface components {
              * @description When the template last changed on Meta.
              */
             readonly meta_updated_at?: string;
+            /** @description The library files behind the media header and the cards, those the caller may see: the file to offer first when the template is sent. Meta needs a file with every send and uses the template's own only as an example. Missing for a header without a known file. */
+            readonly files?: components['schemas']['TemplateFile'][];
+            /**
+             * Format: date-time
+             * @description Orders templates by age: when it was submitted in Messora, else the best date known. Meta does not tell when a template was created.
+             */
+            readonly newest_at?: string;
+            /**
+             * Format: date-time
+             * @description When it was last sent, by a campaign or in a single message. Missing when it never was.
+             */
+            readonly last_used_at?: string;
             /** Format: date-time */
             synced_at?: string;
+        };
+        /**
+         * @example {
+         *       "asset_id": "019a8c2e-4f1b-7a16-9c3d-5e7a10000016",
+         *       "kind": "image",
+         *       "name": "winter.jpg"
+         *     }
+         */
+        TemplateFile: {
+            /** @description The carousel card, from 0. Missing: the message's own header. */
+            card?: number;
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            kind: 'image' | 'video' | 'document';
+            name: string;
         };
         TemplateMember: {
             /** Format: uuid */

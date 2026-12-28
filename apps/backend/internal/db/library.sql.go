@@ -831,7 +831,7 @@ func (q *Queries) RenameMediaFolders(ctx context.Context, arg RenameMediaFolders
 }
 
 const templatesForMedia = `-- name: TemplatesForMedia :many
-SELECT t.id, t.name, t.language, t.components,
+SELECT t.id, t.name, t.language, t.components, t.meta_updated_at,
        EXISTS (SELECT 1 FROM media_asset_uses u WHERE u.ref_kind = 'template' AND u.ref_id = t.id) AS linked
 FROM message_templates t
 WHERE ($1::uuid IS NULL OR t.account_id = $1) AND t.components::text LIKE '%header_handle%'
@@ -839,11 +839,12 @@ ORDER BY linked, t.name, t.language
 `
 
 type TemplatesForMediaRow struct {
-	ID         uuid.UUID
-	Name       string
-	Language   string
-	Components []byte
-	Linked     bool
+	ID            uuid.UUID
+	Name          string
+	Language      string
+	Components    []byte
+	MetaUpdatedAt *time.Time
+	Linked        bool
 }
 
 // The synced templates with a header (or cards), those without a saved
@@ -862,6 +863,7 @@ func (q *Queries) TemplatesForMedia(ctx context.Context, accountID *uuid.UUID) (
 			&i.Name,
 			&i.Language,
 			&i.Components,
+			&i.MetaUpdatedAt,
 			&i.Linked,
 		); err != nil {
 			return nil, err

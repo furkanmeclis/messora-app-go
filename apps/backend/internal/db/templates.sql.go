@@ -12,6 +12,51 @@ import (
 	"github.com/google/uuid"
 )
 
+const accountTemplateFiles = `-- name: AccountTemplateFiles :many
+SELECT tenant_id, account_id, template_name, language, slot, asset_id, source, meta_path, checked_at FROM template_files WHERE account_id = $1 ORDER BY template_name, language, slot
+`
+
+func (q *Queries) AccountTemplateFiles(ctx context.Context, accountID uuid.UUID) ([]TemplateFile, error) {
+	rows, err := q.db.Query(ctx, accountTemplateFiles, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TemplateFile{}
+	for rows.Next() {
+		var i TemplateFile
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.AccountID,
+			&i.TemplateName,
+			&i.Language,
+			&i.Slot,
+			&i.AssetID,
+			&i.Source,
+			&i.MetaPath,
+			&i.CheckedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const accountTemplateUseCountedAt = `-- name: AccountTemplateUseCountedAt :one
+SELECT template_use_counted_at FROM whatsapp_accounts WHERE id = $1
+`
+
+func (q *Queries) AccountTemplateUseCountedAt(ctx context.Context, id uuid.UUID) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, accountTemplateUseCountedAt, id)
+	var template_use_counted_at *time.Time
+	err := row.Scan(&template_use_counted_at)
+	return template_use_counted_at, err
+}
+
 const addTemplateTagLinks = `-- name: AddTemplateTagLinks :exec
 INSERT INTO template_tag_links (account_id, template_name, tag_id)
 SELECT $1, $2, unnest($3::uuid[])
@@ -167,12 +212,36 @@ func (q *Queries) CountTemplateTagsAmong(ctx context.Context, ids []uuid.UUID) (
 	return count, err
 }
 
+const deleteOldTemplateSampleFiles = `-- name: DeleteOldTemplateSampleFiles :exec
+DELETE FROM template_sample_files WHERE created_at < now() - interval '180 days'
+`
+
+func (q *Queries) DeleteOldTemplateSampleFiles(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteOldTemplateSampleFiles)
+	return err
+}
+
 const deleteTemplateEdit = `-- name: DeleteTemplateEdit :exec
 DELETE FROM template_edits WHERE id = $1
 `
 
 func (q *Queries) DeleteTemplateEdit(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteTemplateEdit, id)
+	return err
+}
+
+const deleteTemplateFiles = `-- name: DeleteTemplateFiles :exec
+DELETE FROM template_files WHERE account_id = $1 AND template_name = $2 AND language = $3
+`
+
+type DeleteTemplateFilesParams struct {
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+}
+
+func (q *Queries) DeleteTemplateFiles(ctx context.Context, arg DeleteTemplateFilesParams) error {
+	_, err := q.db.Exec(ctx, deleteTemplateFiles, arg.AccountID, arg.TemplateName, arg.Language)
 	return err
 }
 
@@ -283,6 +352,27 @@ func (q *Queries) InsertTemplateTag(ctx context.Context, arg InsertTemplateTagPa
 	return i, err
 }
 
+const lastCampaignParams = `-- name: LastCampaignParams :one
+SELECT c.template_params FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+WHERE p.account_id = $1 AND c.template_name = $2 AND c.template_language = $3
+  AND c.template_params::text LIKE '%asset_id%'
+ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+`
+
+type LastCampaignParamsParams struct {
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+}
+
+// What the last campaign with the template that chose library files sent.
+func (q *Queries) LastCampaignParams(ctx context.Context, arg LastCampaignParamsParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, lastCampaignParams, arg.AccountID, arg.TemplateName, arg.Language)
+	var template_params []byte
+	err := row.Scan(&template_params)
+	return template_params, err
+}
+
 const listTemplateEdits = `-- name: ListTemplateEdits :many
 SELECT e.id, e.status_before, e.category_from, e.category_to, e.changed, e.created_at, e.submitted_by,
        coalesce(u.name, '')::text AS submitted_by_name
@@ -343,6 +433,62 @@ func (q *Queries) ListTemplateEdits(ctx context.Context, arg ListTemplateEditsPa
 	return items, nil
 }
 
+const listTemplateFiles = `-- name: ListTemplateFiles :many
+
+SELECT f.account_id, f.template_name, f.language, f.slot, a.id AS asset_id, a.kind, a.name
+FROM template_files f JOIN media_assets a ON a.id = f.asset_id
+WHERE (a.visibility = 'team' OR a.owner_id = $1::uuid)
+  AND ($2::uuid IS NULL OR f.account_id = $2::uuid)
+  AND ($3::text IS NULL OR f.template_name = $3::text)
+ORDER BY f.account_id, f.template_name, f.language, f.slot
+`
+
+type ListTemplateFilesParams struct {
+	Viewer       uuid.UUID
+	AccountID    *uuid.UUID
+	TemplateName *string
+}
+
+type ListTemplateFilesRow struct {
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+	Slot         int16
+	AssetID      uuid.UUID
+	Kind         string
+	Name         string
+}
+
+// ── The library files behind templates ──────────────────────────────────────
+// The files the viewer sees, of one template or of all.
+func (q *Queries) ListTemplateFiles(ctx context.Context, arg ListTemplateFilesParams) ([]ListTemplateFilesRow, error) {
+	rows, err := q.db.Query(ctx, listTemplateFiles, arg.Viewer, arg.AccountID, arg.TemplateName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTemplateFilesRow{}
+	for rows.Next() {
+		var i ListTemplateFilesRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.TemplateName,
+			&i.Language,
+			&i.Slot,
+			&i.AssetID,
+			&i.Kind,
+			&i.Name,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTemplateTags = `-- name: ListTemplateTags :many
 
 SELECT t.id, t.tenant_id, t.name, t.color, t.created_by, t.created_at, (SELECT count(*) FROM template_tag_links l WHERE l.tag_id = t.id AND EXISTS (
@@ -385,6 +531,51 @@ func (q *Queries) ListTemplateTags(ctx context.Context) ([]ListTemplateTagsRow, 
 	return items, nil
 }
 
+const putTemplateFile = `-- name: PutTemplateFile :exec
+INSERT INTO template_files (account_id, template_name, language, slot, asset_id, source, meta_path)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (tenant_id, account_id, template_name, language, slot) DO UPDATE
+SET asset_id = EXCLUDED.asset_id, source = EXCLUDED.source, meta_path = EXCLUDED.meta_path, checked_at = now()
+`
+
+type PutTemplateFileParams struct {
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+	Slot         int16
+	AssetID      *uuid.UUID
+	Source       string
+	MetaPath     string
+}
+
+func (q *Queries) PutTemplateFile(ctx context.Context, arg PutTemplateFileParams) error {
+	_, err := q.db.Exec(ctx, putTemplateFile,
+		arg.AccountID,
+		arg.TemplateName,
+		arg.Language,
+		arg.Slot,
+		arg.AssetID,
+		arg.Source,
+		arg.MetaPath,
+	)
+	return err
+}
+
+const putTemplateSampleFile = `-- name: PutTemplateSampleFile :exec
+INSERT INTO template_sample_files (handle_hash, asset_id) VALUES ($1, $2)
+ON CONFLICT (tenant_id, handle_hash) DO UPDATE SET asset_id = EXCLUDED.asset_id, created_at = now()
+`
+
+type PutTemplateSampleFileParams struct {
+	HandleHash string
+	AssetID    uuid.UUID
+}
+
+func (q *Queries) PutTemplateSampleFile(ctx context.Context, arg PutTemplateSampleFileParams) error {
+	_, err := q.db.Exec(ctx, putTemplateSampleFile, arg.HandleHash, arg.AssetID)
+	return err
+}
+
 const removeTemplateTagLinks = `-- name: RemoveTemplateTagLinks :exec
 DELETE FROM template_tag_links
 WHERE account_id = $1 AND template_name = $2 AND NOT (tag_id = ANY($3::uuid[]))
@@ -408,6 +599,66 @@ UPDATE template_edits SET state = 'submitted' WHERE id = $1
 
 func (q *Queries) SetTemplateEditSubmitted(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, setTemplateEditSubmitted, id)
+	return err
+}
+
+const setTemplateFilePath = `-- name: SetTemplateFilePath :exec
+UPDATE template_files SET meta_path = $1
+WHERE account_id = $2 AND template_name = $3 AND language = $4 AND slot = $5
+`
+
+type SetTemplateFilePathParams struct {
+	MetaPath     string
+	AccountID    uuid.UUID
+	TemplateName string
+	Language     string
+	Slot         int16
+}
+
+func (q *Queries) SetTemplateFilePath(ctx context.Context, arg SetTemplateFilePathParams) error {
+	_, err := q.db.Exec(ctx, setTemplateFilePath,
+		arg.MetaPath,
+		arg.AccountID,
+		arg.TemplateName,
+		arg.Language,
+		arg.Slot,
+	)
+	return err
+}
+
+const setTemplateUseCounted = `-- name: SetTemplateUseCounted :exec
+UPDATE whatsapp_accounts SET template_use_counted_at = $1 WHERE id = $2
+`
+
+type SetTemplateUseCountedParams struct {
+	CountedAt *time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetTemplateUseCounted(ctx context.Context, arg SetTemplateUseCountedParams) error {
+	_, err := q.db.Exec(ctx, setTemplateUseCounted, arg.CountedAt, arg.ID)
+	return err
+}
+
+const setTemplateUsed = `-- name: SetTemplateUsed :exec
+UPDATE message_templates SET last_used_at = $1
+WHERE account_id = $2 AND name = $3 AND language = $4 AND (last_used_at IS NULL OR last_used_at < $1)
+`
+
+type SetTemplateUsedParams struct {
+	UsedAt    *time.Time
+	AccountID uuid.UUID
+	Name      string
+	Language  string
+}
+
+func (q *Queries) SetTemplateUsed(ctx context.Context, arg SetTemplateUsedParams) error {
+	_, err := q.db.Exec(ctx, setTemplateUsed,
+		arg.UsedAt,
+		arg.AccountID,
+		arg.Name,
+		arg.Language,
+	)
 	return err
 }
 
@@ -498,6 +749,47 @@ func (q *Queries) TemplateCampaignFigures(ctx context.Context, arg TemplateCampa
 		&i.Failed,
 	)
 	return i, err
+}
+
+const templateCampaignUse = `-- name: TemplateCampaignUse :many
+
+SELECT p.account_id, c.template_name, c.template_language, max(c.started_at)::timestamptz AS used_at
+FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+WHERE c.started_at IS NOT NULL
+GROUP BY p.account_id, c.template_name, c.template_language
+`
+
+type TemplateCampaignUseRow struct {
+	AccountID        uuid.UUID
+	TemplateName     string
+	TemplateLanguage string
+	UsedAt           time.Time
+}
+
+// ── When templates were last used ───────────────────────────────────────────
+func (q *Queries) TemplateCampaignUse(ctx context.Context) ([]TemplateCampaignUseRow, error) {
+	rows, err := q.db.Query(ctx, templateCampaignUse)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TemplateCampaignUseRow{}
+	for rows.Next() {
+		var i TemplateCampaignUseRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.TemplateName,
+			&i.TemplateLanguage,
+			&i.UsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const templateCampaigns = `-- name: TemplateCampaigns :many
@@ -659,6 +951,49 @@ func (q *Queries) TemplateMessageFigures(ctx context.Context, arg TemplateMessag
 	return i, err
 }
 
+const templateMessageUse = `-- name: TemplateMessageUse :many
+SELECT p.account_id, (m.template_snapshot->>'name')::text AS template_name, (m.template_snapshot->>'language')::text AS template_language,
+       max(m.created_at)::timestamptz AS used_at
+FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
+WHERE m.tenant_id = app_tenant_id() AND m.campaign_id IS NULL AND m.template_snapshot IS NOT NULL
+  AND m.created_at >= $1 AND m.direction = 'outbound'
+  AND m.template_snapshot->>'name' IS NOT NULL AND m.template_snapshot->>'language' IS NOT NULL
+GROUP BY 1, 2, 3
+`
+
+type TemplateMessageUseRow struct {
+	AccountID        uuid.UUID
+	TemplateName     string
+	TemplateLanguage string
+	UsedAt           time.Time
+}
+
+// Template messages sent outside campaigns since @since.
+func (q *Queries) TemplateMessageUse(ctx context.Context, since time.Time) ([]TemplateMessageUseRow, error) {
+	rows, err := q.db.Query(ctx, templateMessageUse, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TemplateMessageUseRow{}
+	for rows.Next() {
+		var i TemplateMessageUseRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.TemplateName,
+			&i.TemplateLanguage,
+			&i.UsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const templateOffers = `-- name: TemplateOffers :many
 SELECT id, title, ends_at FROM offers WHERE template_id = $1 ORDER BY ends_at DESC, id DESC LIMIT 50
 `
@@ -687,6 +1022,17 @@ func (q *Queries) TemplateOffers(ctx context.Context, templateID *uuid.UUID) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const templateSampleFile = `-- name: TemplateSampleFile :one
+SELECT asset_id FROM template_sample_files WHERE handle_hash = $1
+`
+
+func (q *Queries) TemplateSampleFile(ctx context.Context, handleHash string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, templateSampleFile, handleHash)
+	var asset_id uuid.UUID
+	err := row.Scan(&asset_id)
+	return asset_id, err
 }
 
 const templateTagLinks = `-- name: TemplateTagLinks :many
@@ -735,6 +1081,19 @@ func (q *Queries) TemplateTagLinks(ctx context.Context, arg TemplateTagLinksPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const templateUseCountedAt = `-- name: TemplateUseCountedAt :one
+SELECT coalesce(min(coalesce(template_use_counted_at, 'epoch')), 'epoch')::timestamptz AS counted_at FROM whatsapp_accounts
+WHERE EXISTS (SELECT 1 FROM message_templates t WHERE t.account_id = whatsapp_accounts.id)
+`
+
+// Up to when every active account's template messages are counted.
+func (q *Queries) TemplateUseCountedAt(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, templateUseCountedAt)
+	var counted_at time.Time
+	err := row.Scan(&counted_at)
+	return counted_at, err
 }
 
 const templateUsedByCustomers = `-- name: TemplateUsedByCustomers :one

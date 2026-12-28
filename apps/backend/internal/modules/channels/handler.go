@@ -360,8 +360,15 @@ func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request, p api.Li
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	extras, err := h.svc.templateExtras(r.Context(), nil)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	for _, t := range rows {
-		out = append(out, templateToAPI(t.MessageTemplate, t.AccountName, t.SubmittedByName, tags))
+		x := templateToAPI(t.MessageTemplate, t.AccountName, t.SubmittedByName, tags)
+		extras.add(t.MessageTemplate, &x)
+		out = append(out, x)
 	}
 	if h.templateView != nil {
 		if out, err = h.templateView(r.Context(), principal.From(r.Context()), p.ConversationId, out); err != nil {
@@ -466,7 +473,7 @@ func (h *Handler) UploadTemplateSample(w http.ResponseWriter, r *http.Request, p
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	handle, mime, size, err := h.svc.UploadTemplateSample(r.Context(), account, p.Filename, r.Header.Get("Content-Type"), r.Body)
+	handle, mime, size, err := h.svc.uploadOwnSample(r.Context(), account, p.Filename, r.Header.Get("Content-Type"), r.Body)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

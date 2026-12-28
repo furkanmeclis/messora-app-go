@@ -23440,7 +23440,34 @@ components:
         announced_category: { type: string, readOnly: true, description: The category Meta will change the template to. }
         announced_category_at: { type: string, format: date-time, readOnly: true, description: When the announced change happens; missing when Meta did not say. }
         meta_updated_at: { type: string, format: date-time, readOnly: true, description: When the template last changed on Meta. }
+        files:
+          type: array
+          readOnly: true
+          items: { $ref: "#/components/schemas/TemplateFile" }
+          description: >-
+            The library files behind the media header and the cards, those the
+            caller may see: the file to offer first when the template is sent.
+            Meta needs a file with every send and uses the template's own only
+            as an example. Missing for a header without a known file.
+        newest_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: >-
+            Orders templates by age: when it was submitted in Messora, else the
+            best date known. Meta does not tell when a template was created.
+        last_used_at: { type: string, format: date-time, readOnly: true, description: "When it was last sent, by a campaign or in a single message. Missing when it never was." }
         synced_at: { type: string, format: date-time }
+
+    TemplateFile:
+      example: { asset_id: 019a8c2e-4f1b-7a16-9c3d-5e7a10000016, kind: image, name: winter.jpg }
+      type: object
+      required: [asset_id, kind, name]
+      properties:
+        card: { type: integer, minimum: 0, description: "The carousel card, from 0. Missing: the message's own header." }
+        asset_id: { type: string, format: uuid }
+        kind: { type: string, enum: [image, video, document] }
+        name: { type: string }
 
     TemplateMember:
       type: object

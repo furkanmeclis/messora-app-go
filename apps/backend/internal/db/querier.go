@@ -40,6 +40,8 @@ type Querier interface {
 	// number's, and a webhook that reports a new one updates every row of the
 	// account (SetAccountMessagingLimit).
 	AccountMessagingLimits(ctx context.Context, accountID uuid.UUID) ([]string, error)
+	AccountTemplateFiles(ctx context.Context, accountID uuid.UUID) ([]TemplateFile, error)
+	AccountTemplateUseCountedAt(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	// scheduled → active once starts_at passed (and the offer has not ended).
 	ActivateDueOffers(ctx context.Context) ([]Offer, error)
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
@@ -624,6 +626,7 @@ type Querier interface {
 	DeleteOldStoreLookups(ctx context.Context) (int64, error)
 	// Orders are kept for two years.
 	DeleteOldStoreOrders(ctx context.Context) (int64, error)
+	DeleteOldTemplateSampleFiles(ctx context.Context) error
 	// One batch of the raw webhooks that are old enough to go, those that were
 	// never processed later. One that a worker has at this moment stays.
 	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
@@ -676,6 +679,7 @@ type Querier interface {
 	DeleteTemplateDepartments(ctx context.Context, templateID uuid.UUID) error
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplateEdit(ctx context.Context, id uuid.UUID) error
+	DeleteTemplateFiles(ctx context.Context, arg DeleteTemplateFilesParams) error
 	DeleteTemplateTag(ctx context.Context, id uuid.UUID) (TemplateTag, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
 	DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.UUID) error
@@ -1559,6 +1563,8 @@ type Querier interface {
 	// The newest of these account events that arrived since.
 	LastAccountEvent(ctx context.Context, arg LastAccountEventParams) (string, error)
 	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
+	// What the last campaign with the template that chose library files sent.
+	LastCampaignParams(ctx context.Context, arg LastCampaignParamsParams) ([]byte, error)
 	// The number a sender's last test went to.
 	LastCampaignTestNumber(ctx context.Context, sentBy uuid.UUID) (string, error)
 	// The last finished onboarding of a number: its PIN is the number's
@@ -2067,6 +2073,9 @@ type Querier interface {
 	ListTemplateDepartments(ctx context.Context, templateIds []uuid.UUID) ([]ListTemplateDepartmentsRow, error)
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplateEdits(ctx context.Context, arg ListTemplateEditsParams) ([]ListTemplateEditsRow, error)
+	// ── The library files behind templates ──────────────────────────────────────
+	// The files the viewer sees, of one template or of all.
+	ListTemplateFiles(ctx context.Context, arg ListTemplateFilesParams) ([]ListTemplateFilesRow, error)
 	// ── Template tags ───────────────────────────────────────────────────────────
 	// With how many templates (names on an account) carry each.
 	ListTemplateTags(ctx context.Context) ([]ListTemplateTagsRow, error)
@@ -2611,6 +2620,8 @@ type Querier interface {
 	PurgeTargetStatus(ctx context.Context, id uuid.UUID) (PurgeTargetStatusRow, error)
 	// Tried again from its start after retry_seconds.
 	PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error
+	PutTemplateFile(ctx context.Context, arg PutTemplateFileParams) error
+	PutTemplateSampleFile(ctx context.Context, arg PutTemplateSampleFileParams) error
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
 	QueuedPurgeRuns(ctx context.Context) ([]uuid.UUID, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
@@ -3000,8 +3011,11 @@ type Querier interface {
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
 	SetTemplateEditSubmitted(ctx context.Context, id uuid.UUID) error
+	SetTemplateFilePath(ctx context.Context, arg SetTemplateFilePathParams) error
 	// What a webhook or a member's edit changed on a locked row.
 	SetTemplateState(ctx context.Context, arg SetTemplateStateParams) (MessageTemplate, error)
+	SetTemplateUseCounted(ctx context.Context, arg SetTemplateUseCountedParams) error
+	SetTemplateUsed(ctx context.Context, arg SetTemplateUsedParams) error
 	// Platform work (the tenants table): the owner in Settings or the platform admin.
 	SetTenantCountry(ctx context.Context, arg SetTenantCountryParams) (Tenant, error)
 	// Platform transaction (messora_app cannot write the registry): the
@@ -3151,6 +3165,8 @@ type Querier interface {
 	// Recipients of campaigns whose message was sent in the period; replied is
 	// within the campaign's attribution window.
 	TemplateCampaignFigures(ctx context.Context, arg TemplateCampaignFiguresParams) (TemplateCampaignFiguresRow, error)
+	// ── When templates were last used ───────────────────────────────────────────
+	TemplateCampaignUse(ctx context.Context) ([]TemplateCampaignUseRow, error)
 	// Campaigns that use the template, those that still send first.
 	TemplateCampaigns(ctx context.Context, arg TemplateCampaignsParams) ([]TemplateCampaignsRow, error)
 	TemplateDepartmentIDs(ctx context.Context, templateID uuid.UUID) ([]uuid.UUID, error)
@@ -3161,9 +3177,14 @@ type Querier interface {
 	// The same for messages sent outside campaigns (inbox, API, automations);
 	// replied is a message of the customer within 72 hours.
 	TemplateMessageFigures(ctx context.Context, arg TemplateMessageFiguresParams) (TemplateMessageFiguresRow, error)
+	// Template messages sent outside campaigns since @since.
+	TemplateMessageUse(ctx context.Context, since time.Time) ([]TemplateMessageUseRow, error)
 	TemplateOffers(ctx context.Context, templateID *uuid.UUID) ([]TemplateOffersRow, error)
+	TemplateSampleFile(ctx context.Context, handleHash string) (uuid.UUID, error)
 	// Every tag of every template, or of one name on one account.
 	TemplateTagLinks(ctx context.Context, arg TemplateTagLinksParams) ([]TemplateTagLinksRow, error)
+	// Up to when every active account's template messages are counted.
+	TemplateUseCountedAt(ctx context.Context) (time.Time, error)
 	// Whether a provider set a price or a company name for sending it for
 	// their customers (docs/PARTNERS.md).
 	TemplateUsedByCustomers(ctx context.Context, arg TemplateUsedByCustomersParams) (bool, error)
