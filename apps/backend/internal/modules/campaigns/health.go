@@ -479,7 +479,7 @@ func (s *Service) PreviewProtection(ctx context.Context, st AnalyticsSettings) (
 			real[r.CampaignID] = r.N
 		}
 		var ended []db.CampaignsWithSignalsRow
-		var calm []PreviewCampaign
+		var calm, unstopped []PreviewCampaign
 		for _, r := range rows {
 			if slices.Contains(endedStatuses, r.Status) {
 				ended = append(ended, r)
@@ -493,25 +493,31 @@ func (s *Service) PreviewProtection(ctx context.Context, st AnalyticsSettings) (
 			}
 			p.RealStops = real[r.ID]
 			out.Campaigns = append(out.Campaigns, p)
-			// A campaign Meta limited is no measure of what is normal.
-			if r.Attempts >= historyMinAttempts && r.SpamLimited == 0 {
+			// What is normal is measured on ended campaigns that Meta did not
+			// limit; for opt-outs, a danger sign, also only on campaigns
+			// protection never stopped: a bad one must not raise its threshold.
+			if r.Attempts >= historyMinAttempts && r.SpamLimited == 0 && slices.Contains(endedStatuses, r.Status) {
 				calm = append(calm, p)
+				if p.RealStops == 0 {
+					unstopped = append(unstopped, p)
+				}
 			}
 		}
 		out.History = historyOf(ended)
-		if len(calm) >= historyMinCampaigns {
-			def := DefaultAnalyticsSettings()
-			out.SuggestedDeferredPct = suggest(calm, def.EcosystemRatePct, 50, func(p PreviewCampaign) float64 { return p.PeakDeferredPct })
-			out.SuggestedOptOutPct = suggest(calm, def.OptOutRatePct, 5, func(p PreviewCampaign) float64 { return p.PeakOptOutPct })
-		}
+		def := DefaultAnalyticsSettings()
+		out.SuggestedDeferredPct = suggest(calm, def.EcosystemRatePct, 50, func(p PreviewCampaign) float64 { return p.PeakDeferredPct })
+		out.SuggestedOptOutPct = suggest(unstopped, def.OptOutRatePct, 5, func(p PreviewCampaign) float64 { return p.PeakOptOutPct })
 		return nil
 	})
 	return out, err
 }
 
 // suggest is a threshold a quarter above the highest peak, in halves,
-// between the default and a ceiling.
+// between the default and a ceiling; nil with too few campaigns.
 func suggest(ps []PreviewCampaign, least, most float64, of func(PreviewCampaign) float64) *float64 {
+	if len(ps) < historyMinCampaigns {
+		return nil
+	}
 	peak := 0.0
 	for _, p := range ps {
 		peak = max(peak, of(p))

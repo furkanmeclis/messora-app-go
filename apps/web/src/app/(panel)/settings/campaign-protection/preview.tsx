@@ -136,7 +136,7 @@ function PreviewRow({ c }: { c: Preview['campaigns'][number] }) {
             </div>
             {c.would_stop && (
                 <p>
-                    {ruleText(t, numbers, c.detail)}{' '}
+                    {ruleText(t, numbers, { ...c.detail, rule: c.rule })}{' '}
                     {c.stop_at &&
                         t('analytics.settings.preview.stopAt', {
                             attempts: numbers.number(c.after_attempts),

@@ -312,8 +312,8 @@ const analytics: Messages['analytics'] = {
             danger: 'Tehlike',
             unknown: 'Bilinmiyor',
         },
-        stops: 'Kampanyayı durdurur',
-        warns: 'Yalnızca uyarır',
+        stops: 'Kampanyayı durdurabilir',
+        warns: 'Eşik aşılırsa yalnızca uyarır',
         never: 'Hiç durdurmaz',
         signals: {
             spam_limit: 'Meta’nın gönderim sınırı (131048)',
@@ -414,7 +414,7 @@ const analytics: Messages['analytics'] = {
             'Meta numaranın gönderimini sınırlarsa hemen durdur (kod 131048)',
         stopRestriction: 'Meta hesabı kısıtlarsa durdur',
         window: 'Bakılacak son mesaj sayısı',
-        minAttempts: 'Aşağıdaki oranların dikkate alınması için en az gönderim',
+        minAttempts: 'Oranların dikkate alınması için en az gönderim',
         ecosystemRate:
             'Meta’nın sonraya bıraktıklarının oranı bunu aşarsa uyar (%)',
         optOutRate:

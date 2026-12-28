@@ -326,8 +326,8 @@ const analytics: Messages['analytics'] = {
             danger: 'Danger',
             unknown: 'Inconnu',
         },
-        stops: 'Arrête la campagne',
-        warns: 'Avertit seulement',
+        stops: 'Peut arrêter la campagne',
+        warns: 'Avertit seulement au-delà du seuil',
         never: 'N’arrête jamais',
         signals: {
             spam_limit: 'Envois limités par Meta (131048)',
@@ -428,7 +428,7 @@ const analytics: Messages['analytics'] = {
             'Arrêter immédiatement lorsque Meta limite les envois du numéro (code 131048)',
         stopRestriction: 'Arrêter lorsque Meta restreint le compte',
         window: 'Nombre de derniers messages examinés',
-        minAttempts: 'Messages envoyés avant que les taux ci-dessous comptent',
+        minAttempts: 'Messages envoyés avant que les parts comptent',
         ecosystemRate: 'Avertir lorsque Meta reporte plus que cette part (%)',
         optOutRate:
             'Arrêter lorsque plus que cette part se désinscrit après la campagne (%)',

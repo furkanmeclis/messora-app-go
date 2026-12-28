@@ -325,8 +325,8 @@ const analytics: Messages['analytics'] = {
             danger: 'Gefahr',
             unknown: 'Unbekannt',
         },
-        stops: 'Stoppt die Kampagne',
-        warns: 'Warnt nur',
+        stops: 'Kann die Kampagne stoppen',
+        warns: 'Warnt nur über der Schwelle',
         never: 'Stoppt nie',
         signals: {
             spam_limit: 'Versand von Meta begrenzt (131048)',
@@ -428,7 +428,7 @@ const analytics: Messages['analytics'] = {
             'Sofort stoppen, wenn Meta den Versand der Nummer begrenzt (Code 131048)',
         stopRestriction: 'Stoppen, wenn Meta das Konto einschränkt',
         window: 'Anzahl der zuletzt gesendeten Nachrichten, die geprüft werden',
-        minAttempts: 'Gesendete Nachrichten, bevor die folgenden Quoten zählen',
+        minAttempts: 'Gesendete Nachrichten, bevor die Anteile zählen',
         ecosystemRate:
             'Warnen, wenn Meta mehr als diesen Anteil verschiebt (%)',
         optOutRate:

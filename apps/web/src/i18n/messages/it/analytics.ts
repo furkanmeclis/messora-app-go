@@ -326,8 +326,8 @@ const analytics: Messages['analytics'] = {
             danger: 'Pericolo',
             unknown: 'Sconosciuto',
         },
-        stops: 'Ferma la campagna',
-        warns: 'Avvisa soltanto',
+        stops: 'Può fermare la campagna',
+        warns: 'Avvisa soltanto oltre la soglia',
         never: 'Non ferma mai',
         signals: {
             spam_limit: 'Invii limitati da Meta (131048)',
@@ -429,7 +429,7 @@ const analytics: Messages['analytics'] = {
             'Ferma subito quando Meta limita gli invii del numero (codice 131048)',
         stopRestriction: 'Ferma quando Meta applica restrizioni all’account',
         window: 'Numero di ultimi messaggi da esaminare',
-        minAttempts: 'Messaggi inviati prima che contino i tassi qui sotto',
+        minAttempts: 'Messaggi inviati prima che contino le quote',
         ecosystemRate: 'Avvisa quando Meta rimanda più di questa quota (%)',
         optOutRate:
             'Ferma quando dopo la campagna si disiscrive più di questa quota (%)',

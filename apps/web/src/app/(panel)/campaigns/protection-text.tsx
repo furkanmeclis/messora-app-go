@@ -114,7 +114,10 @@ export function ProtectionAlert({
             {danger ? <OctagonAlert /> : <TriangleAlert />}
             {title && <AlertTitle>{title}</AlertTitle>}
             <AlertDescription
-                className={cn('space-y-1.5', !title && 'col-start-2')}
+                className={cn(
+                    'space-y-1.5 [&_p:not(:last-child)]:mb-0',
+                    !title && 'col-start-2',
+                )}
             >
                 {children}
             </AlertDescription>

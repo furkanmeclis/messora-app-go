@@ -42,7 +42,7 @@ import {
     ruleText,
     totalsText,
 } from '../protection-text';
-import { Panel, ToneIcon, toneOf, toneStyle } from './analysis-parts';
+import { Panel, ToneIcon, toneStyle } from './analysis-parts';
 
 type Health = Schemas['CampaignHealth'];
 type Signal = Schemas['CampaignHealthSignal'];
@@ -172,7 +172,7 @@ function SignalCard({ s, health }: { s: Signal; health: Health }) {
                         {t(`analytics.health.levels.${s.level}`)}
                     </span>
                 </div>
-                <p className="text-lg font-semibold break-words tabular-nums">
+                <p className="text-lg font-semibold break-words tabular-nums first-letter:uppercase">
                     {value}
                     {s.rate && (
                         <span className="ml-2 text-sm font-normal text-muted-foreground">
@@ -231,7 +231,7 @@ const SERIES = [
 const COLORS = {
     deferred: 'var(--warning)',
     marketing_off: 'var(--chart-1)',
-    opted_out: toneOf('opted_out').color,
+    opted_out: 'var(--chart-2)',
     spam_limited: 'var(--destructive)',
 };
 

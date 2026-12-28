@@ -321,8 +321,8 @@ const analytics = {
             danger: 'Danger',
             unknown: 'Not known',
         },
-        stops: 'Stops the campaign',
-        warns: 'Only warns',
+        stops: 'Can stop the campaign',
+        warns: 'Only warns above the threshold',
         never: 'Never stops',
         signals: {
             spam_limit: 'Sending limited by Meta (131048)',
@@ -423,7 +423,7 @@ const analytics = {
             'Stop at once when Meta limits the number’s sending (code 131048)',
         stopRestriction: 'Stop when Meta restricts the account',
         window: 'Number of latest messages to look at',
-        minAttempts: 'Messages sent before the rates below count',
+        minAttempts: 'Messages sent before the shares count',
         ecosystemRate: 'Warn when Meta puts off more than this share (%)',
         optOutRate:
             'Stop when more than this share opts out after the campaign (%)',
