@@ -82,7 +82,7 @@ test('a stored library picture keeps its name and preview', () => {
         shapeOf(photo),
     );
     assert.equal(v.media?.filename, 'winter.jpg');
-    assert.equal(v.mediaPreview, '/bff/library/a1');
+    assert.equal(v.mediaPreview, '/bff/library/a1?preview=1');
 });
 
 test('an offer’s own template reads as the offer', () => {

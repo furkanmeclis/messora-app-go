@@ -334,6 +334,7 @@ TestMarketReinstallReusesLeftovers 16
 TestMatrixIncludesWhatItRequires 12
 TestMeCarriesTenantCountry 12
 TestMediaLibrary 21
+TestMediaPreviews 6
 TestMediaTemplateCampaign 16
 TestMembershipsHandoffAndHostBoundSessions 9
 TestMergeAfterQueueSendsCampaignOnce 15

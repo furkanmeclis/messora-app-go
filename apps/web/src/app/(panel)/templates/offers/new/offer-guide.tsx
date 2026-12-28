@@ -49,6 +49,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import { templateLanguageOptions } from '@/lib/template-languages';
 import { templateTitle } from '@/lib/templates';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
@@ -356,7 +357,7 @@ export function OfferGuide({
                 coupon={f.coupon_code || undefined}
                 mediaSrc={
                     f.image_asset_id
-                        ? `/bff/library/${f.image_asset_id}`
+                        ? libraryPreviewSrc(f.image_asset_id)
                         : undefined
                 }
             />
@@ -370,7 +371,7 @@ export function OfferGuide({
                 }}
                 mediaSrc={
                     f.image_asset_id
-                        ? `/bff/library/${f.image_asset_id}`
+                        ? libraryPreviewSrc(f.image_asset_id)
                         : undefined
                 }
                 expiresAt={Number.isFinite(ends) ? ends : undefined}

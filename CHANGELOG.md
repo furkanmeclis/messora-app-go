@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Pictures in the panel load fast** (docs/STORAGE.md "Image previews",
+  "Browser caching"): conversations, template previews and forms show a small
+  copy (640 px) instead of the original, made the first time it is needed, also
+  for older files. The original opens with a click on a customer's photo or in
+  the library. The browser keeps a picture for a day, whichever conversation
+  shows it, and drops it at sign-out; downloads and exports are never kept.
+  Video and audio load when they are scrolled into view and played, library
+  videos can be sought, and what a conversation still loads stops when it is
+  left. The API's file routes take `preview`.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

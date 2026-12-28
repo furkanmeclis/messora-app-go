@@ -39,6 +39,7 @@ t/<tenant_id>/<kind>/<yyyy>/<mm>/<uuid>[.<ext>]
 | `import-errors` | the error report of an import |
 | `exports` | background campaign exports (CSV, XLSX, PDF) |
 | `library` | media library files and their JPEG previews (docs/LIBRARY.md); one object per content and tenant, shared by rows with the same checksum |
+| `previews/<kind>/…/<uuid>.<ext>.w640` | the small copy of an image under `media` or `library` ("Image previews" below); its key follows from the original's (`storage.PreviewKey`), nothing records it, and it is deleted with the original (`storage.DeleteWithPreview`) |
 | `knowledge` | files of the AI knowledge base (docs/KNOWLEDGE.md); private, never offered for download, deleted with their source |
 | `branding/logo-<version>` | the logo (public; a new key per upload so a CDN never serves a stale one) |
 
@@ -123,6 +124,52 @@ driver without a migration. They belong to tenant #1 only
   server-side and would follow a redirect with its own headers. The
   `/media/p/` fallback route redirects; the authenticated media, export and
   logo routes stream.
+
+### Image previews
+
+`internal/platform/mediapreview` serves the small copy of an image
+(`?preview=true` on `GET /library/assets/{id}/content` and
+`GET /conversations/{id}/media/{mediaId}`): scaled to fit 640 × 960 pixels,
+upright, JPEG quality 80, or PNG when parts of it are transparent. The panel
+shows it everywhere; the original loads when somebody opens or downloads it.
+
+- It is made the first time somebody asks and stored next to the original,
+  so files from before previews existed need no migration or background job.
+  One preview is made at a time per API process, and requests for the same
+  image share the work: opening old conversations is never a load spike.
+- Animated GIF and WebP, images of at most 64 KB already within the box,
+  files over 50 MB and files that cannot be read are served as they are.
+  When storage fails, the original is shown with `no-store`.
+- Previews do not count toward the plan's storage (tens of KB each) and are
+  left out of data exports, which hold the originals. They go with their
+  file, and with the workspace.
+
+### Browser caching
+
+A stored file never changes under its id, so the browser may keep what the
+panel **shows** (previews, thumbnails, originals of pictures, video, audio):
+`Cache-Control: private, max-age=86400, immutable` with an `ETag` derived
+from the object's key; `If-None-Match` is answered with 304 before the bucket
+is asked. A library picture has one address (`/bff/library/<id>?preview=1`),
+whichever conversation shows it. **Downloads and exports stay `no-store`**
+(`streamDownload` in the panel caches nothing unless a route says `shown`).
+
+What this means for access:
+
+- Every request that reaches the server is checked for its viewer first,
+  also one that ends in 304. A member who lost access (removed, another
+  department, a file made private) gets 404 for anything not loaded before.
+- What a browser already loaded it may show again for up to a day. It is
+  the same person on the same computer who has already seen it, and only
+  under the file's unguessable address. The day is that bound; a longer one
+  would save little.
+- Signing out sends `Clear-Site-Data: "cache"`, so on a shared computer the
+  pictures go with the session (over HTTPS, in browsers that support it;
+  elsewhere the day applies).
+- `private` keeps shared caches and CDNs out.
+
+Files opened in their own tab keep `nosniff` and the sandboxing policy
+(`default-src 'none'; sandbox`).
 
 ## Configuration
 
@@ -212,7 +259,8 @@ at least 2, or the containers cannot reach the role's credentials.
 - Unit (`go test ./internal/platform/storage/` in `apps/backend`): keys and traversal, the
   local backend (put/get/stat/delete, failed writes, legacy layout), signed
   URLs (expiry, tampering, foreign keys), the `/media` handler, ranges,
-  `Serve` for local and remote stores.
+  `Serve` for local and remote stores, ETags and 304. `mediapreview`: made
+  once, fallbacks, storage failures, an image deleted meanwhile.
 - Integration (`-tags integration`): the S3 backend against MinIO in a
   container (testcontainers) — SSE, multipart of unknown size and abort,
   presigned URLs with ranges and tampering, streaming and redirects, public

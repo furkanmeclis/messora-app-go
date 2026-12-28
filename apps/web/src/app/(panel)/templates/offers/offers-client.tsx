@@ -73,6 +73,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import {
     isOfferTemplate,
     remaining,
@@ -565,7 +566,7 @@ function OfferFormView({
                         literal={sample}
                         mediaSrc={
                             f.image_asset_id
-                                ? `/bff/library/${f.image_asset_id}`
+                                ? libraryPreviewSrc(f.image_asset_id)
                                 : f.image_url || shape?.exampleMedia
                         }
                         expiresAt={Number.isFinite(ends) ? ends : undefined}

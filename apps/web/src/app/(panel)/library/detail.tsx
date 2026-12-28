@@ -29,6 +29,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useLocale, useT } from '@/i18n/client';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import { parseTags, type FolderLike } from '@/lib/media-library';
 import { formatBytes } from '@/lib/plan';
 import type { MediaAsset, MediaAssetDetail } from '@/lib/types';
@@ -411,12 +412,14 @@ function Preview({ asset: a }: { asset: MediaAsset }) {
             data-testid="library-preview"
         >
             {a.kind === 'image' ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a streamed private file
-                <img
-                    src={src}
-                    alt={a.name}
-                    className="max-h-80 w-full object-contain"
-                />
+                <a href={src} target="_blank" rel="noopener">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a streamed private file */}
+                    <img
+                        src={libraryPreviewSrc(a.id)}
+                        alt={a.name}
+                        className="max-h-80 w-full object-contain"
+                    />
+                </a>
             ) : a.kind === 'video' ? (
                 <video
                     src={src}
