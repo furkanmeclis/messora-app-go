@@ -672,6 +672,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaignId}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sending health: the protection signals of a campaign, one by one
+         * @description What campaign protection watches, each signal on its own (there is no combined score): 131048, account restrictions, the template's status, the number's and the template's quality now and at the start, people who opted out after the campaign, messages Meta put off (131049) and people who had turned marketing off before (131050). With the company's earlier campaigns of the same category to compare with, a timeline (hours, or days for campaigns longer than a week) and the stops by campaign protection. Meta reports no individual blocks or spam complaints.
+         */
+        get: operations["getCampaignHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/{campaignId}/pause": {
         parameters: {
             query?: never;
@@ -964,6 +984,26 @@ export interface paths {
          * @description Per sending number: its throughput (Meta's ceiling and the current adaptive rate), the share reserved for inbox, API and automation messages, the portfolio messaging limit and its use, and the campaigns sharing the rest with their priority, fair share, measured rate and estimated time left. Running campaigns share by weighted fair queuing (high 4, normal 2, low 1).
          */
         get: operations["getCampaignQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/signal-totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Protection signals of several campaigns, for comparisons
+         * @description For each campaign in `ids` (at most 20, in the order given): how many people were attempted and how many of them Meta put off (131049), had turned marketing off before (131050), hit the number's spam limit (131048) or opted out after the campaign, each with its share in percent (null when nothing was sent). To combine campaigns add the counts; do not average the shares.
+         */
+        get: operations["listCampaignSignalTotals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4192,6 +4232,26 @@ export interface paths {
         /** Change the campaign protection settings */
         put: operations["updateCampaignProtectionSettings"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/campaign-protection/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What protection settings would have done to the latest campaigns
+         * @description Replays the company's latest marketing campaigns (at most 10) from their stored records with the settings in the body and tells for each whether a rule would have stopped it, where and why. Also returns the earlier campaigns' rates and suggested thresholds. Nothing is stored or changed.
+         */
+        post: operations["previewCampaignProtection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7454,6 +7514,78 @@ export interface components {
             data: components["schemas"]["CampaignForecastVsActual"];
             meta: components["schemas"]["Meta"];
         };
+        CampaignHealth: {
+            /** @description Campaign protection is on. */
+            enabled: boolean;
+            history: components["schemas"]["CampaignSignalHistory"];
+            min_attempts: number;
+            signals: components["schemas"]["CampaignHealthSignal"][];
+            /**
+             * Format: date-time
+             * @description Counting for the rules began here: the start, or the last resume after a stop.
+             */
+            since: string | null;
+            /** @description Stops by campaign protection, newest first. */
+            stops: components["schemas"]["CampaignHealthStop"][];
+            timeline: components["schemas"]["CampaignHealthPoint"][];
+            /** @enum {string} */
+            timeline_unit: "hour" | "day";
+            totals: components["schemas"]["CampaignSignalSums"];
+            window: number;
+        };
+        CampaignHealthPoint: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            deferred: number;
+            /** Format: int64 */
+            marketing_off: number;
+            /** Format: int64 */
+            opted_out: number;
+            /** Format: int64 */
+            spam_limited: number;
+        };
+        CampaignHealthResponse: {
+            data: components["schemas"]["CampaignHealth"];
+            meta: components["schemas"]["Meta"];
+        };
+        CampaignHealthSignal: {
+            /** @description The numbers the level comes from (the latest attempts, or all since the campaign started or was resumed). */
+            judged: components["schemas"]["CampaignSignalRate"] | null;
+            /** @enum {string} */
+            key: "spam_limit" | "account_restriction" | "template_status" | "number_quality" | "template_quality" | "opt_out" | "deferred" | "marketing_off";
+            /** @enum {string} */
+            level: "ok" | "warning" | "danger" | "unknown";
+            /** @description Over the whole campaign. */
+            rate: components["schemas"]["CampaignSignalRate"] | null;
+            /** @description The state when the campaign started. */
+            start_value: string | null;
+            /** @description The settings pause a campaign for this signal. */
+            stops: boolean;
+            /** Format: double */
+            threshold_pct: number | null;
+            /** @description The state now, or when the campaign ended (Meta's word). */
+            value: string | null;
+        };
+        CampaignHealthStop: {
+            /** @description What tripped the rule: rate_pct, threshold_pct, count, attempts and scope (window or campaign); quality and from; status; event; totals of every signal. */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            paused_at: string;
+            /** Format: date-time */
+            resumed_at: string | null;
+            /** @description error_131048, account_restriction, template_paused, number_quality, template_quality, opt_out_rate or deferred_rate; ecosystem_rate on older pauses (131049 and 131050 together). */
+            rule: string;
+            /**
+             * @description Resuming after a danger should ask for a confirmation.
+             * @enum {string}
+             */
+            severity: "danger" | "warning";
+        };
         /**
          * @description The messaging limit the number's campaigns keep to. A number Meta has not reported one for uses the limit another number of its account has.
          * @example {
@@ -7576,7 +7708,7 @@ export interface components {
             paused_by?: string | null;
             /** @description Name of paused_by; absent when nobody paused it by hand or the person is gone. */
             paused_by_name?: string;
-            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             /** Format: date-time */
             resume_at?: string | null;
@@ -7791,11 +7923,61 @@ export interface components {
              */
             total: number;
         };
+        CampaignProtectionPreview: {
+            campaigns: {
+                /** Format: int64 */
+                after_attempts: number | null;
+                /** Format: int64 */
+                attempts: number;
+                /** Format: uuid */
+                campaign_id: string;
+                detail: {
+                    [key: string]: unknown;
+                } | null;
+                name: string;
+                /** @description Only the first 200000 attempts were read. */
+                partial: boolean;
+                /** Format: double */
+                peak_deferred_pct: number;
+                /** Format: double */
+                peak_opt_out_pct: number;
+                /**
+                 * Format: int64
+                 * @description How often campaign protection really stopped it.
+                 */
+                real_stops: number;
+                rule: string | null;
+                severity: string | null;
+                /** Format: date-time */
+                started_at: string | null;
+                status: components["schemas"]["CampaignStatus"];
+                /** Format: date-time */
+                stop_at: string | null;
+                would_stop: boolean;
+                /** @description The 131049 share passed its threshold at some moment. */
+                would_warn: boolean;
+            }[];
+            history: components["schemas"]["CampaignSignalHistory"];
+            /**
+             * Format: double
+             * @description A suggestion only; null with too few campaigns.
+             */
+            suggested_deferred_pct: number | null;
+            /**
+             * Format: double
+             * @description A suggestion only; null with too few campaigns.
+             */
+            suggested_opt_out_pct: number | null;
+        };
+        CampaignProtectionPreviewResponse: {
+            data: components["schemas"]["CampaignProtectionPreview"];
+            meta: components["schemas"]["Meta"];
+        };
         CampaignProtectionSettings: {
             attribution_days: number;
             /**
              * Format: double
-             * @description Pause when 131049+131050 exceed this share.
+             * @description Share of messages Meta may put off (131049) before a warning, or a pause with stop_on_deferred. 131050 does not count.
              */
             ecosystem_rate_pct: number;
             enabled: boolean;
@@ -7806,6 +7988,10 @@ export interface components {
             quality_stop: "red" | "yellow" | "off";
             stop_on_131048: boolean;
             stop_on_account_restriction: boolean;
+            /** @description Pause (instead of only warning) when ecosystem_rate_pct is exceeded. Left as it is when omitted. */
+            stop_on_deferred?: boolean;
+            /** @description Also pause when the number's or the template's quality fell since the campaign started (never with quality_stop off). Left as it is when omitted. */
+            stop_on_quality_drop?: boolean;
             stop_on_template_paused: boolean;
             /** @description Latest attempts the rates are computed over. */
             window: number;
@@ -8380,6 +8566,57 @@ export interface components {
             max_mps?: number;
             name?: string;
             priority?: components["schemas"]["CampaignPriority"];
+        };
+        /** @description The company's earlier campaigns added up (rates from the added counts). */
+        CampaignSignalHistory: {
+            campaigns: number;
+            /** @description False when there are too few campaigns to compare with; totals is null then. */
+            enough: boolean;
+            /** @description Campaigns with at least 50 attempts a comparison needs. */
+            needed: number;
+            totals: components["schemas"]["CampaignSignalSums"] | null;
+        };
+        CampaignSignalRate: {
+            /**
+             * Format: int64
+             * @description People whose message reached Meta.
+             */
+            attempts: number;
+            /**
+             * Format: int64
+             * @description How many of them the signal is about.
+             */
+            count: number;
+            /**
+             * Format: double
+             * @description Share in percent; null without attempts.
+             */
+            rate_pct: number | null;
+        };
+        CampaignSignalSums: {
+            /** Format: int64 */
+            attempts: number;
+            deferred: components["schemas"]["CampaignSignalRate"];
+            marketing_off: components["schemas"]["CampaignSignalRate"];
+            opted_out: components["schemas"]["CampaignSignalRate"];
+            spam_limited: components["schemas"]["CampaignSignalRate"];
+        };
+        CampaignSignalTotals: {
+            /**
+             * Format: int64
+             * @description People whose message reached Meta.
+             */
+            attempts: number;
+            /** Format: uuid */
+            campaign_id: string;
+            deferred: components["schemas"]["CampaignSignalRate"];
+            marketing_off: components["schemas"]["CampaignSignalRate"];
+            opted_out: components["schemas"]["CampaignSignalRate"];
+            spam_limited: components["schemas"]["CampaignSignalRate"];
+        };
+        CampaignSignalTotalsListResponse: {
+            data: components["schemas"]["CampaignSignalTotals"][];
+            meta: components["schemas"]["Meta"];
         };
         /**
          * @description paused_limit waits for the portfolio messaging limit and resumes by itself; other pauses are paused.
@@ -12287,7 +12524,7 @@ export interface components {
             send_rate?: number | null;
             /**
              * Format: int64
-             * @description Messages that failed with 131048, 131049 or 131050 (spam and quality signals).
+             * @description Messages that failed with 131048 (Meta limited the number's sending).
              */
             spam_errors: number;
             /** Format: date-time */
@@ -17046,6 +17283,216 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCampaignHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sending health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "enabled": true,
+                     *         "history": {
+                     *           "campaigns": 4,
+                     *           "enough": true,
+                     *           "needed": 2,
+                     *           "totals": {
+                     *             "attempts": 5200,
+                     *             "deferred": {
+                     *               "attempts": 5200,
+                     *               "count": 104,
+                     *               "rate_pct": 2
+                     *             },
+                     *             "marketing_off": {
+                     *               "attempts": 5200,
+                     *               "count": 40,
+                     *               "rate_pct": 0.77
+                     *             },
+                     *             "opted_out": {
+                     *               "attempts": 5200,
+                     *               "count": 21,
+                     *               "rate_pct": 0.4
+                     *             },
+                     *             "spam_limited": {
+                     *               "attempts": 5200,
+                     *               "count": 0,
+                     *               "rate_pct": 0
+                     *             }
+                     *           }
+                     *         },
+                     *         "min_attempts": 50,
+                     *         "signals": [
+                     *           {
+                     *             "judged": null,
+                     *             "key": "spam_limit",
+                     *             "level": "ok",
+                     *             "rate": {
+                     *               "attempts": 1200,
+                     *               "count": 0,
+                     *               "rate_pct": 0
+                     *             },
+                     *             "start_value": null,
+                     *             "stops": true,
+                     *             "threshold_pct": null,
+                     *             "value": null
+                     *           },
+                     *           {
+                     *             "judged": null,
+                     *             "key": "account_restriction",
+                     *             "level": "ok",
+                     *             "rate": null,
+                     *             "start_value": null,
+                     *             "stops": true,
+                     *             "threshold_pct": null,
+                     *             "value": null
+                     *           },
+                     *           {
+                     *             "judged": null,
+                     *             "key": "template_status",
+                     *             "level": "ok",
+                     *             "rate": null,
+                     *             "start_value": "APPROVED",
+                     *             "stops": true,
+                     *             "threshold_pct": null,
+                     *             "value": "APPROVED"
+                     *           },
+                     *           {
+                     *             "judged": null,
+                     *             "key": "number_quality",
+                     *             "level": "ok",
+                     *             "rate": null,
+                     *             "start_value": "GREEN",
+                     *             "stops": true,
+                     *             "threshold_pct": null,
+                     *             "value": "GREEN"
+                     *           },
+                     *           {
+                     *             "judged": null,
+                     *             "key": "template_quality",
+                     *             "level": "ok",
+                     *             "rate": null,
+                     *             "start_value": "GREEN",
+                     *             "stops": true,
+                     *             "threshold_pct": null,
+                     *             "value": "GREEN"
+                     *           },
+                     *           {
+                     *             "judged": {
+                     *               "attempts": 200,
+                     *               "count": 1,
+                     *               "rate_pct": 0.5
+                     *             },
+                     *             "key": "opt_out",
+                     *             "level": "ok",
+                     *             "rate": {
+                     *               "attempts": 1200,
+                     *               "count": 6,
+                     *               "rate_pct": 0.5
+                     *             },
+                     *             "start_value": null,
+                     *             "stops": true,
+                     *             "threshold_pct": 2,
+                     *             "value": null
+                     *           },
+                     *           {
+                     *             "judged": {
+                     *               "attempts": 200,
+                     *               "count": 29,
+                     *               "rate_pct": 14.5
+                     *             },
+                     *             "key": "deferred",
+                     *             "level": "warning",
+                     *             "rate": {
+                     *               "attempts": 1200,
+                     *               "count": 168,
+                     *               "rate_pct": 14
+                     *             },
+                     *             "start_value": null,
+                     *             "stops": false,
+                     *             "threshold_pct": 10,
+                     *             "value": null
+                     *           },
+                     *           {
+                     *             "judged": null,
+                     *             "key": "marketing_off",
+                     *             "level": "ok",
+                     *             "rate": {
+                     *               "attempts": 1200,
+                     *               "count": 12,
+                     *               "rate_pct": 1
+                     *             },
+                     *             "start_value": null,
+                     *             "stops": false,
+                     *             "threshold_pct": null,
+                     *             "value": null
+                     *           }
+                     *         ],
+                     *         "since": "2026-12-20T09:00:00Z",
+                     *         "stops": [],
+                     *         "timeline": [
+                     *           {
+                     *             "at": "2026-12-20T09:00:00Z",
+                     *             "attempts": 1200,
+                     *             "deferred": 168,
+                     *             "marketing_off": 12,
+                     *             "opted_out": 6,
+                     *             "spam_limited": 0
+                     *           }
+                     *         ],
+                     *         "timeline_unit": "hour",
+                     *         "totals": {
+                     *           "attempts": 1200,
+                     *           "deferred": {
+                     *             "attempts": 1200,
+                     *             "count": 168,
+                     *             "rate_pct": 14
+                     *           },
+                     *           "marketing_off": {
+                     *             "attempts": 1200,
+                     *             "count": 12,
+                     *             "rate_pct": 1
+                     *           },
+                     *           "opted_out": {
+                     *             "attempts": 1200,
+                     *             "count": 6,
+                     *             "rate_pct": 0.5
+                     *           },
+                     *           "spam_limited": {
+                     *             "attempts": 1200,
+                     *             "count": 0,
+                     *             "rate_pct": 0
+                     *           }
+                     *         },
+                     *         "window": 200
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CampaignHealthResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     pauseCampaign: {
         parameters: {
             query?: never;
@@ -17524,6 +17971,67 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listCampaignSignalTotals: {
+        parameters: {
+            query: {
+                /** @description Campaign IDs, separated by commas. */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals per campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "attempts": 1200,
+                     *           "campaign_id": "019a8c2e-4f1b-7a21-9c3d-5e7a10000b01",
+                     *           "deferred": {
+                     *             "attempts": 1200,
+                     *             "count": 168,
+                     *             "rate_pct": 14
+                     *           },
+                     *           "marketing_off": {
+                     *             "attempts": 1200,
+                     *             "count": 12,
+                     *             "rate_pct": 1
+                     *           },
+                     *           "opted_out": {
+                     *             "attempts": 1200,
+                     *             "count": 6,
+                     *             "rate_pct": 0.5
+                     *           },
+                     *           "spam_limited": {
+                     *             "attempts": 1200,
+                     *             "count": 0,
+                     *             "rate_pct": 0
+                     *           }
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CampaignSignalTotalsListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
@@ -22960,6 +23468,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignProtectionSettingsResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    previewCampaignProtection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignProtectionSettings"];
+            };
+        };
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignProtectionPreviewResponse"];
                 };
             };
             default: components["responses"]["Error"];

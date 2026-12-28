@@ -47,7 +47,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'Gönderilmedi: Meta numaranın görünen adını onaylamadı. Durumunu WhatsApp Manager’da Hesap araçları, Telefon numaraları altında görürsünüz.',
         131047: '24 saatlik yanıt süresi doldu. Yeniden yazmak için şablon gönderin.',
-        131048: 'Meta, mesajlarınız istenmeyen olarak bildirildiği için gönderimi sınırladı.',
+        131048: 'Meta bu numaranın gönderimini sınırladı. Meta’ya göre bunun nedeni, önceki mesajların engellenmesi ya da spam olarak işaretlenmesi olabilir.',
         131049: 'Meta, kişi çok sayıda pazarlama mesajı aldığı için bu mesajı iletmedi.',
         131050: 'Kişi, pazarlama mesajı almayı WhatsApp’ta kapattı.',
         131051: 'Bu mesaj türü desteklenmiyor.',

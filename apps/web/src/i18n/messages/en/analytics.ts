@@ -5,7 +5,7 @@ const analytics = {
     tabs: {
         overview: 'Overview',
         cost: 'Cost',
-        quality: 'Spam & quality',
+        quality: 'Sending health',
         breakdowns: 'Breakdowns',
         forecast: 'Forecast vs actual',
         reports: 'Reports',
@@ -35,10 +35,9 @@ const analytics = {
         negative: 'Negative',
         neutral: 'Neutral',
         opted_out: 'Opted out',
-        err_131048: 'Sending limited by Meta: reported as spam (131048)',
-        err_131049:
-            'Not delivered by Meta: too many marketing messages (131049)',
-        err_131050: 'Stopped marketing in WhatsApp (131050)',
+        err_131048: 'Meta limited the number’s sending (131048)',
+        err_131049: 'Put off by Meta to a later day (131049)',
+        err_131050: 'Had turned marketing off in WhatsApp before (131050)',
     },
     rates: {
         title: 'Rates',
@@ -165,12 +164,8 @@ const analytics = {
         atLeast: 'At least {amount}',
     },
     quality: {
-        numberQuality: 'Number quality',
-        templateStatus: 'Template status',
-        templateQuality: 'Template quality',
         noSpamReports:
-            'Meta does not report which customer blocked or reported the business. These are aggregate signals.',
-        optOutRate: 'Opt-out rate',
+            'Meta does not tell which customer blocked or reported the business. These are the signals it gives.',
         timeline: 'Quality timeline',
         noEvents: 'No quality or account events during the campaign.',
         kinds: {
@@ -356,37 +351,126 @@ const analytics = {
         kind: { recipients: 'Recipients', report: 'Report' },
         refresh: 'Refresh',
     },
+    health: {
+        description:
+            'The signals campaign protection watches, each on its own. There is no combined score.',
+        protectionOff:
+            'Campaign protection is off: these signals do not stop campaigns.',
+        failed: 'Sending health could not be loaded.',
+        since: 'The rules count people tried since {date}.',
+        levels: {
+            ok: 'Fine',
+            warning: 'Warning',
+            danger: 'Danger',
+            unknown: 'Not known',
+        },
+        stops: 'Can stop the campaign',
+        warns: 'Only warns above the threshold',
+        never: 'Never stops',
+        signals: {
+            spam_limit: 'Sending limited by Meta (131048)',
+            account_restriction: 'Account restriction',
+            template_status: 'Template status',
+            number_quality: 'Number quality',
+            template_quality: 'Template quality',
+            opt_out: 'Opted out after this campaign',
+            deferred: 'Put off by Meta (131049)',
+            marketing_off: 'Had turned marketing off before (131050)',
+        },
+        hints: {
+            deferred:
+                'Meta held the message back for now. These people are tried again later.',
+            marketing_off:
+                'They had stopped marketing messages in WhatsApp before this campaign. They are marked and skipped from now on.',
+            opt_out:
+                'In the panel, with a stop word, or with WhatsApp’s own Stop.',
+        },
+        ofPeople: '{count} of {attempts} people',
+        none: 'None',
+        judged: 'Judged by {count} of {attempts} people: {rate}, threshold {threshold}',
+        atStart: 'At the start: {value}',
+        history:
+            'This campaign {rate}, your {campaigns} earlier campaigns together {average}.',
+        noHistory:
+            'Not enough earlier campaigns to compare with: it takes {needed} finished ones of this template category with at least 50 people each; there are {campaigns}.',
+        timeline: 'Over time',
+        timelineEmpty: 'Nothing sent yet.',
+        time: 'Time',
+        series: {
+            attempts: 'Tried',
+            deferred: 'Put off',
+            marketing_off: 'Marketing off before',
+            spam_limited: 'Sending limited',
+            opted_out: 'Opted out',
+        },
+        stopsTitle: 'Stops by campaign protection',
+        noStops: 'Campaign protection has not stopped this campaign.',
+        resumedAt: 'Resumed {date}',
+    },
     spam: {
-        title: 'Paused by campaign protection',
-        resumeWarning:
-            'Campaign protection paused this campaign. Resuming without fixing the cause can lower the number’s quality or get the account restricted.',
+        title: 'A danger sign stopped this campaign',
+        titleWarning: 'Stopped because Meta put off many messages',
+        titleRunning: 'Meta is putting off many messages',
+        running: 'The campaign goes on; this is only a warning.',
         rules: {
             error_131048:
-                'Meta limited sending because your messages were reported as spam (131048).',
+                'Meta limited how much this number may send (131048). Meta says this can happen when earlier messages were blocked or flagged as spam.',
             account_restriction: 'Meta restricted the account ({event}).',
+            deferred_rate:
+                'Meta put off {count} of the last {attempts} people to a later day (131049): {rate}, threshold {threshold}.',
+            deferred_rate_all:
+                'Meta put off {count} of the {attempts} people since sending started or was resumed to a later day (131049): {rate}, threshold {threshold}.',
             ecosystem_rate:
-                '{rate}% of the last {attempts} sends did not arrive: people got too many marketing messages or stopped marketing (131049/131050, threshold {threshold}%).',
+                '{rate} of the last {attempts} messages were put off by Meta or went to people who had turned marketing off (131049 and 131050 together, a former rule; threshold {threshold}).',
             opt_out_rate:
-                '{rate}% of the last {attempts} sends opted out (threshold {threshold}%).',
+                '{count} of the last {attempts} people opted out after this campaign: {rate}, threshold {threshold}.',
+            opt_out_rate_all:
+                '{count} of the {attempts} people since sending started or was resumed opted out after this campaign: {rate}, threshold {threshold}.',
             number_quality: 'The number’s quality is {quality}.',
-            template_paused: 'Meta {status} the template.',
+            number_quality_fell:
+                'The number’s quality fell from {from} to {quality} during the campaign.',
+            template_paused: 'Meta stopped the template (status: {status}).',
             template_quality: 'The template’s quality is {quality}.',
+            template_quality_fell:
+                'The template’s quality fell from {from} to {quality} during the campaign.',
         },
+        advice: {
+            error_131048:
+                'Do not go on right away. Check the audience and the text, write only to people who expect your messages, and start again with a small group.',
+            account_restriction:
+                'Open WhatsApp Manager first, see what is restricted and settle it there.',
+            deferred_rate:
+                'This is not a penalty: Meta limits how much marketing one person gets, and the share differs from list to list. Messora tries these people again after at least 24 hours.',
+            opt_out_rate:
+                'Look at who you write to, how often and with what text before you go on.',
+            number_quality:
+                'Wait until the quality recovers. Meta looks at the last 7 days, the latest ones most.',
+            template_paused:
+                'Meta does not send this template now. Wait until it is active again, or make a new campaign with another template.',
+            template_quality:
+                'Improve the text or choose another template before you go on.',
+        },
+        totals: 'At the stop: {attempts} people tried · {deferred} put off by Meta · {marketingOff} had turned marketing off before · {optedOut} opted out after the campaign',
+        resumeWarning:
+            'A danger sign stopped this campaign. Going on without fixing the cause can lower the number’s quality or get the account restricted.',
+        resumeNote:
+            'This stop is a warning, not a danger sign. When you go on, counting starts again.',
+        confirm: 'I looked at the cause and want to go on sending.',
     },
     settings: {
         title: 'Campaign protection',
         description:
-            'Pauses a running campaign automatically when Meta reports spam or falling quality, so your number is not restricted.',
+            'Watches the signals Meta gives while a campaign is sending. Real danger signs stop it; messages Meta only puts off are a warning.',
         enabled: 'Protect running campaigns',
         stop131048:
-            'Stop at once when Meta limits sending because of spam reports (code 131048)',
+            'Stop at once when Meta limits the number’s sending (code 131048)',
         stopRestriction: 'Stop when Meta restricts the account',
         window: 'Number of latest messages to look at',
-        minAttempts: 'Messages sent before the rates below count',
-        ecosystemRate:
-            'Stop when Meta holds back more than this share as unwanted marketing (%, codes 131049 and 131050)',
-        optOutRate: 'Stop when more than this share opts out (%)',
-        qualityStop: 'Stop when quality drops to',
+        minAttempts: 'Messages sent before the shares count',
+        ecosystemRate: 'Warn when Meta puts off more than this share (%)',
+        optOutRate:
+            'Stop when more than this share opts out after the campaign (%)',
+        qualityStop: 'Stop when the number’s or the template’s quality is at',
         quality: { red: 'Red', yellow: 'Yellow or red', off: 'Never' },
         templatePaused: 'Stop when Meta pauses or disables the template',
         attribution: 'Days a reply still counts for a campaign',
@@ -394,6 +478,34 @@ const analytics = {
             'Replies and opt-outs count for the campaign that reached the customer last, until the next campaign reaches them or this many days pass.',
         save: 'Save',
         saved: 'Campaign protection saved.',
+        dangerTitle: 'Danger signs',
+        dangerHint: 'Each of these stops the campaign on its own.',
+        qualityDrop:
+            'Also stop when quality falls below what it was at the start',
+        deferredTitle: 'Messages Meta puts off (131049)',
+        deferredHint:
+            'Meta holds some marketing messages back so that nobody gets too many. The share depends on the list and is not a penalty. People who had turned marketing off before (131050) are counted on their own and never stop a campaign.',
+        stopOnDeferred: 'Also stop the campaign above this share',
+        countingTitle: 'How shares are counted',
+        history:
+            'Your last {campaigns} finished marketing campaigns together: {deferred} put off, {optOut} opted out.',
+        suggestion: 'Suggested from your campaigns: {value}',
+        useSuggestion: 'Use {value}',
+        preview: {
+            title: 'Try these settings on your latest campaigns',
+            hint: 'Worked out from stored records. Nothing changes and no campaign is stopped.',
+            run: 'Preview',
+            changed:
+                'You changed the settings. Preview again to see their effect.',
+            empty: 'There is no marketing campaign to try them on yet.',
+            wouldStop: 'Would have stopped',
+            wouldWarn: 'Would have warned only',
+            wouldNot: 'Would not have stopped',
+            stopAt: 'After {attempts} people, {date}',
+            peaks: 'Highest share at any moment: {deferred} put off, {optOut} opted out',
+            real: 'Really stopped {count} time|Really stopped {count} times',
+            partial: 'Only the first 200,000 people were checked.',
+        },
     },
 };
 

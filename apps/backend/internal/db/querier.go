@@ -47,7 +47,8 @@ type Querier interface {
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
 	ActiveAutomationsFor(ctx context.Context, triggerType string) ([]Automation, error)
 	ActiveCampaignIDs(ctx context.Context) ([]uuid.UUID, error)
-	// Campaigns that are sending (or about to) through the account's numbers.
+	// Campaigns that are sending (or about to) through the account's numbers, in
+	// the order their rows are locked.
 	ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error)
 	ActiveCreditTotals(ctx context.Context, now time.Time) (ActiveCreditTotalsRow, error)
 	ActiveDepartments(ctx context.Context) ([]Department, error)
@@ -131,6 +132,9 @@ type Querier interface {
 	CampaignAccountEvents(ctx context.Context, arg CampaignAccountEventsParams) ([]WhatsappAccountEvent, error)
 	// The first and the last event of the campaign's recipients (events 0: none).
 	CampaignActivity(ctx context.Context, campaignID uuid.UUID) (CampaignActivityRow, error)
+	// Every attempt with the time of its signals (milliseconds, 0 = none), in
+	// order: the protection preview replays them.
+	CampaignAttempts(ctx context.Context, arg CampaignAttemptsParams) ([]CampaignAttemptsRow, error)
 	// Recipients of a campaign by why they were not reached (unique contacts;
 	// class NULL = reached).
 	CampaignClassCounts(ctx context.Context, campaignID uuid.UUID) ([]CampaignClassCountsRow, error)
@@ -174,6 +178,10 @@ type Querier interface {
 	// bucket cardinality(bounds) from the last one on. As the a_* counters:
 	// failed are the people whose message failed for good.
 	CampaignSeries(ctx context.Context, arg CampaignSeriesParams) ([]CampaignSeriesRow, error)
+	// Attempts and signals per hour or day, each at the time it happened.
+	CampaignSignalTimeline(ctx context.Context, arg CampaignSignalTimelineParams) ([]CampaignSignalTimelineRow, error)
+	// The signals of several campaigns, for comparisons.
+	CampaignSignalTotals(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignSignalTotalsRow, error)
 	// The campaign's template on its sender's account (category, status,
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)
@@ -181,6 +189,9 @@ type Querier interface {
 	// (replies and opt-outs still arrive).
 	CampaignsToReconcile(ctx context.Context, horizonDays int32) ([]uuid.UUID, error)
 	CampaignsUsingOffer(ctx context.Context, offerID *uuid.UUID) ([]CampaignsUsingOfferRow, error)
+	// The newest started campaigns of a template category with their signals. A
+	// campaign whose template is gone counts for every category.
+	CampaignsWithSignals(ctx context.Context, arg CampaignsWithSignalsParams) ([]CampaignsWithSignalsRow, error)
 	CancelAccountDeletion(ctx context.Context, arg CancelAccountDeletionParams) (AccountDeletion, error)
 	// The company deletions requested with the account deletion.
 	CancelAccountDeletionRequests(ctx context.Context, accountDeletionID *uuid.UUID) ([]DataRequest, error)
@@ -2644,6 +2655,8 @@ type Querier interface {
 	PromoteExtensionVersion(ctx context.Context, arg PromoteExtensionVersionParams) (int64, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
+	// How often campaign protection really stopped these campaigns.
+	ProtectionStops(ctx context.Context, campaignIds []uuid.UUID) ([]ProtectionStopsRow, error)
 	// What a request to purge a company is checked against before the worker
 	// takes it; confirm is what the admin types.
 	PurgeTargetStatus(ctx context.Context, id uuid.UUID) (PurgeTargetStatusRow, error)
@@ -2651,6 +2664,9 @@ type Querier interface {
 	PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error
 	PutTemplateFile(ctx context.Context, arg PutTemplateFileParams) error
 	PutTemplateSampleFile(ctx context.Context, arg PutTemplateSampleFileParams) error
+	// How the quality of a number and the status and quality of a template
+	// changed since a moment, oldest first.
+	QualityChanges(ctx context.Context, arg QualityChangesParams) ([]QualityChangesRow, error)
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
 	QueuedPurgeRuns(ctx context.Context) ([]uuid.UUID, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
@@ -3113,8 +3129,12 @@ type Querier interface {
 	SkipRepeatedMessageRecipient(ctx context.Context, messageID *uuid.UUID) error
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
-	// The campaign's last n attempts (recipients whose message reached Meta)
-	// and how many of them hit 131049/131050 or opted out.
+	// SpamWindow over every attempt since the campaign last restarted.
+	SpamTotals(ctx context.Context, arg SpamTotalsParams) (SpamTotalsRow, error)
+	// The campaign's last n attempts (people whose message reached Meta) since
+	// it last restarted, and each signal among them: put off by Meta (131049),
+	// marketing turned off before (131050), the number limited (131048), and who
+	// opted out after the campaign.
 	SpamWindow(ctx context.Context, arg SpamWindowParams) (SpamWindowRow, error)
 	// Erasures that started and never finished (the worker stopped).
 	StaleAccountDeletions(ctx context.Context, before *time.Time) ([]AccountDeletion, error)
@@ -3175,6 +3195,7 @@ type Querier interface {
 	// The conversation's waiting messages, oldest first, removed as they are
 	// taken (a second call in another transaction waits and finds none).
 	TakeDeferredInbound(ctx context.Context, conversationID uuid.UUID) ([]TakeDeferredInboundRow, error)
+	// One that somebody is changing stays for the next time.
 	TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error)
 	// Counts one inspection of @day while the day's use is below @max (no row
 	// otherwise).

@@ -47,7 +47,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'Nicht gesendet: Meta hat den Anzeigenamen der Nummer nicht genehmigt. Den Status sehen Sie im WhatsApp Manager unter Konto-Tools, Telefonnummern.',
         131047: 'Das 24-Stunden-Antwortfenster ist geschlossen. Senden Sie eine Vorlage, um erneut zu schreiben.',
-        131048: 'Meta hat den Versand eingeschränkt, weil Ihre Nachrichten als Spam gemeldet wurden.',
+        131048: 'Meta hat den Versand dieser Nummer begrenzt. Laut Meta kann das passieren, wenn frühere Nachrichten blockiert oder als Spam markiert wurden.',
         131049: 'Meta hat dies nicht zugestellt, weil die Person viele Marketingnachrichten erhalten hat.',
         131050: 'Die Person hat Marketingnachrichten in WhatsApp deaktiviert.',
         131051: 'Dieser Nachrichtentyp wird nicht unterstützt.',
