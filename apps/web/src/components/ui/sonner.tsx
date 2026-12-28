@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useTheme } from 'next-themes';
-import { Toaster as Sonner, useSonner, type ToasterProps } from 'sonner';
+import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import {
     CircleCheckIcon,
     InfoIcon,
@@ -11,7 +10,7 @@ import {
     Loader2Icon,
 } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import { toastTop, type Tone } from '@/lib/live-toasts';
+import type { Tone } from '@/lib/live-toasts';
 
 const TILE = 'flex size-9 shrink-0 items-center justify-center rounded-xl';
 
@@ -23,32 +22,12 @@ export const TOAST_TILE: Record<Tone, string> = {
     danger: `${TILE} bg-destructive/15 text-destructive`,
 };
 
-/**
- * Starts the toasts under the heading in view when one appears: elements
- * with `data-toasts-below` (page headings, a conversation's header) are
- * never covered.
- */
-function usePlace() {
-    const { toasts } = useSonner();
-    const count = toasts.length;
-    useEffect(() => {
-        if (count === 0) return;
-        const bottoms = [
-            ...document.querySelectorAll('[data-toasts-below]'),
-        ].map((el) => el.getBoundingClientRect().bottom);
-        document.documentElement.style.setProperty(
-            '--toasts-top',
-            `${toastTop(bottoms, window.innerHeight)}px`,
-        );
-    }, [count]);
-}
-
 const Toaster = ({ ...props }: ToasterProps) => {
     const { theme = 'system' } = useTheme();
     const t = useT();
-    usePlace();
     // Not at the bottom: the reply box and most save buttons are there.
-    const offset = { top: 'var(--toasts-top, 64px)' };
+    // Right under the top bar, on every page the same.
+    const offset = { top: 'calc(var(--topbar-h) + 0.25rem)' };
 
     return (
         <Sonner

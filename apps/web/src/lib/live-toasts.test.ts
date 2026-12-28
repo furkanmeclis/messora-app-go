@@ -4,9 +4,7 @@ import {
     alreadyOpen,
     arrived,
     NOTHING,
-    toastTop,
     toneOf,
-    TOP,
     without,
 } from './live-toasts.ts';
 import type { NotificationItem } from './notifications.ts';
@@ -68,11 +66,4 @@ test('colours follow what happened', () => {
     assert.equal(toneOf('template.paused'), 'warning');
     assert.equal(toneOf('campaign.finished'), 'success');
     assert.equal(toneOf('conversation.message'), 'default');
-});
-
-test('toasts start under the heading in view', () => {
-    assert.equal(toastTop([], 900), TOP);
-    assert.equal(toastTop([140, 200], 900), 208);
-    // Scrolled away, or so low that toasts would sit in the middle.
-    assert.equal(toastTop([-40, 500], 900), TOP);
 });

@@ -72,17 +72,3 @@ export function toneOf(kind: string): Tone {
     if (SUCCESS.test(kind)) return 'success';
     return 'default';
 }
-
-/** Below the page's top bar, where toasts start without a page heading. */
-export const TOP = 64;
-
-/**
- * Where toasts start (px): under the lowest heading in view, so none covers
- * it; from where they would sit in the
- * middle of the window they stay at the top.
- */
-export function toastTop(bottoms: number[], height: number): number {
-    const limit = Math.max(TOP, height * 0.45);
-    const seen = bottoms.filter((b) => b > TOP - 8 && b <= limit);
-    return Math.round(seen.length ? Math.max(...seen) + 8 : TOP);
-}

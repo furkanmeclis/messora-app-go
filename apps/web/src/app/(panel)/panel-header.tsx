@@ -30,10 +30,7 @@ export function PageHeading({
     avatar?: React.ReactNode;
 }) {
     return (
-        <div
-            data-toasts-below=""
-            className="mb-6 flex flex-wrap items-center justify-between gap-4"
-        >
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
                 {avatar ? (
                     avatar

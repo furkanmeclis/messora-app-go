@@ -259,8 +259,7 @@ messages and one for the rest; further ones are counted in it ("5 new
 messages"). None appears for the conversation on the screen, for re-synced
 notifications or for one that only adds to an unread notification, and one
 read elsewhere goes. Results of actions (`components/ui/sonner.tsx`) look the
-same. Toasts start below the top bar and below the elements marked
-`data-toasts-below` (page headings, a conversation's header) in view.
+same. Toasts open right under the top bar, at the centre, on every page.
 
 ## API
 
