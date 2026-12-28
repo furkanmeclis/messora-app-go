@@ -75,6 +75,8 @@ import {
     type CampaignAction,
 } from './model';
 import { Notice, StatusPill } from './pills';
+import { CampaignLabelsSheet, LabelsRow } from './labels';
+import { useCampaignLabels } from './labels-api';
 import { AmountRow, ProgressBar, ResultRows } from './results';
 
 export function NoCampaignSelected() {
@@ -168,6 +170,7 @@ function Loaded({
                         controls={controls}
                         showName={!header}
                     />
+                    <Labels campaign={c} />
                     {started && results.sent + results.failed > 0 ? (
                         <>
                             <GroupBox
@@ -209,6 +212,32 @@ function Loaded({
                     ) : null}
                 </ScrollBody>
             </View>
+        </>
+    );
+}
+
+/** Its labels, and the sheet that changes them, whatever its status. */
+function Labels({ campaign: c }: { campaign: Campaign }) {
+    const { t } = useI18n();
+    const can = useCan();
+    const { supported } = useCampaignLabels();
+    const [open, setOpen] = useState(false);
+    const edit = supported && can('campaigns.create');
+    if (!edit && !c.labels?.length) return null;
+    return (
+        <>
+            <SheetSection title={t('compare.x.labels')}>
+                <LabelsRow
+                    labels={c.labels}
+                    onPress={edit ? () => setOpen(true) : undefined}
+                />
+            </SheetSection>
+            {open ? (
+                <CampaignLabelsSheet
+                    campaign={c}
+                    onClose={() => setOpen(false)}
+                />
+            ) : null}
         </>
     );
 }

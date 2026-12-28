@@ -26,6 +26,10 @@ import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
+    useFocusEffect: (effect: () => void | (() => void)) =>
+        jest
+            .requireActual<typeof import('react')>('react')
+            .useEffect(effect, [effect]),
     useRouter: () => ({
         push: mockPush,
         back: jest.fn(),

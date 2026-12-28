@@ -334,6 +334,8 @@ export type WizardState = {
     offer?: Schemas['Offer'];
     /** Turkish numbers without recorded marketing consent are skipped. */
     consentedOnly?: boolean;
+    /** The campaign's labels (their ids). */
+    labelIds?: readonly string[];
 };
 
 /** What a linked offer fills in, so the wizard does not ask for it. */
@@ -482,6 +484,7 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
         template_language: s.template.language,
         ...(Object.keys(params).length ? { template_params: params } : {}),
         ...(s.offer ? { offer_id: s.offer.id } : {}),
+        ...(s.labelIds?.length ? { label_ids: [...s.labelIds] } : {}),
     };
 }
 

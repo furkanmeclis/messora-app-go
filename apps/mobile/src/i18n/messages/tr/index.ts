@@ -16,6 +16,7 @@ import workspace from './workspace';
 import gates from './gates';
 import dashboard from './dashboard';
 import campaigns from './campaigns';
+import compare from './compare';
 import params from './params';
 import templates from './templates';
 import automations from './automations';
@@ -52,6 +53,7 @@ export const tr: Messages = {
     gates,
     dashboard,
     campaigns,
+    compare,
     params,
     templates,
     automations,

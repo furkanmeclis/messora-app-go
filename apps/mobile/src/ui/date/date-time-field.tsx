@@ -55,6 +55,8 @@ export type DateTimeFieldProps = {
     value: string | null;
     onChange: (iso: string | null) => void;
     optional?: boolean;
+    /** Only a day is chosen; the value is its midnight in the person's zone. */
+    dateOnly?: boolean;
     /** Nothing earlier can be chosen (a start in the past). */
     min?: Date;
     /** Quick choices above the calendar ("Tomorrow 09:00"). */
@@ -79,6 +81,7 @@ export function DateTimeField({
     value,
     onChange,
     optional,
+    dateOnly,
     min,
     presets,
     error,
@@ -102,14 +105,16 @@ export function DateTimeField({
         }),
         [reveal],
     );
-    const shown = value ? tz.format(value) : '';
+    const shown = value ? tz.format(value, dateOnly ? DAY : undefined) : '';
     return (
         <View ref={box} collapsable={false}>
             <FieldFrame
                 label={label}
                 optional={optional}
                 error={error}
-                hint={hint ?? (value ? tz.label(value) : undefined)}
+                hint={
+                    hint ?? (value && !dateOnly ? tz.label(value) : undefined)
+                }
                 errorTestID={testID ? `${testID}-error` : undefined}
             >
                 <Pressable
@@ -161,6 +166,7 @@ export function DateTimeField({
                     value={value}
                     zone={tz.zone}
                     device={tz.device}
+                    dateOnly={dateOnly}
                     min={min}
                     presets={presets}
                     error={error}
@@ -197,6 +203,13 @@ export function FormDateTimeField(props: DateTimeFieldProps) {
     );
 }
 
+/** A day without its time. */
+const DAY: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+};
+
 /** The next full hour, the picker's start when nothing is chosen. */
 function nextHour(from: Date): Date {
     return new Date(
@@ -209,6 +222,7 @@ function DateTimeSheet({
     value,
     zone,
     device,
+    dateOnly,
     min,
     presets,
     error,
@@ -221,6 +235,7 @@ function DateTimeSheet({
     value: string | null;
     zone: string;
     device: string;
+    dateOnly?: boolean;
     min?: Date;
     presets?: DatePreset[];
     error?: string | null;
@@ -240,7 +255,10 @@ function DateTimeSheet({
     });
     const [month, setMonth] = useState({ year: wall.year, month: wall.month });
     const [pane, setPane] = useState<'date' | 'time'>('date');
-    const at = fromWall(wall, zone);
+    const at = fromWall(
+        dateOnly ? { ...wall, hour: 0, minute: 0 } : wall,
+        zone,
+    );
     const early = Boolean(min && at < min);
     const pick = (next: Wall) => {
         haptics.selection();
@@ -285,33 +303,35 @@ function DateTimeSheet({
                     ))}
                 </View>
             ) : null}
-            <View
-                style={{ flexDirection: 'row', gap: spacing.sm }}
-                role="tablist"
-            >
-                <PaneTab
-                    testID="date-tab-date"
-                    icon={CalendarDays}
-                    label={t('ui.date.date')}
-                    value={formatIn(at, zone, intl, {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                    })}
-                    selected={pane === 'date'}
-                    onPress={() => setPane('date')}
-                    grow={3}
-                />
-                <PaneTab
-                    testID="date-tab-time"
-                    icon={Clock}
-                    label={t('ui.date.time')}
-                    value={timeLabel(wall)}
-                    selected={pane === 'time'}
-                    onPress={() => setPane('time')}
-                    grow={2}
-                />
-            </View>
+            {dateOnly ? null : (
+                <View
+                    style={{ flexDirection: 'row', gap: spacing.sm }}
+                    role="tablist"
+                >
+                    <PaneTab
+                        testID="date-tab-date"
+                        icon={CalendarDays}
+                        label={t('ui.date.date')}
+                        value={formatIn(at, zone, intl, {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
+                        })}
+                        selected={pane === 'date'}
+                        onPress={() => setPane('date')}
+                        grow={3}
+                    />
+                    <PaneTab
+                        testID="date-tab-time"
+                        icon={Clock}
+                        label={t('ui.date.time')}
+                        value={timeLabel(wall)}
+                        selected={pane === 'time'}
+                        onPress={() => setPane('time')}
+                        grow={2}
+                    />
+                </View>
+            )}
             <View
                 style={{
                     minHeight: 330,
@@ -352,7 +372,7 @@ function DateTimeSheet({
                     <SheetText kind="note" testID="date-zone">
                         {t('ui.date.zone', { zone: zoneLabel(at, zone, intl) })}
                     </SheetText>
-                    {elsewhere ? (
+                    {elsewhere && !dateOnly ? (
                         <SheetText kind="note" testID="date-device-zone">
                             {t('ui.date.deviceZone', {
                                 time: formatIn(at, device, intl, {

@@ -163,5 +163,10 @@ const errors: Messages['errors'] = {
             'Bu telefon şu anda passkey kaydedemiyor. Ekran kilidini ve şifre yöneticisini açıp yeniden deneyin.',
         failed: 'Passkey kullanılamadı. Yeniden deneyin ya da şifrenizle girin.',
     },
+    LABEL_LIMIT: 'Bir çalışma alanında en çok 500 kampanya etiketi olabilir.',
+    LABEL_EXISTS: 'Bu adda başka bir etiket var.',
+    COMPARE_TOO_LARGE:
+        'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
+    COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
 };
 export default errors;
