@@ -120,6 +120,30 @@ FROM (
 ) t
 GROUP BY 1, 2 ORDER BY 1, 2;
 
+-- name: CampaignActivity :one
+-- The first and the last event of the campaign's recipients (events 0: none).
+SELECT count(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at))::bigint AS events,
+    coalesce(min(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS first_at,
+    coalesce(max(greatest(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS last_at
+FROM campaign_recipients r WHERE r.campaign_id = @campaign_id;
+
+-- name: CampaignSeries :many
+-- The recipients' events sorted into the buckets between the ascending
+-- bounds, in one pass over the rows: bucket 0 is before the first bound,
+-- bucket cardinality(bounds) from the last one on. As the a_* counters:
+-- failed are the people whose message failed for good.
+SELECT width_bucket(v.at, @bounds::timestamptz[])::int AS bucket,
+    count(*) FILTER (WHERE v.kind = 1)::bigint AS sent,
+    count(*) FILTER (WHERE v.kind = 2)::bigint AS delivered,
+    count(*) FILTER (WHERE v.kind = 3)::bigint AS read,
+    count(*) FILTER (WHERE v.kind = 4)::bigint AS replied,
+    count(*) FILTER (WHERE v.kind = 5)::bigint AS failed
+FROM campaign_recipients r CROSS JOIN LATERAL (VALUES
+    (1, r.sent_at), (2, r.delivered_at), (3, r.read_at), (4, r.replied_at),
+    (5, CASE WHEN campaign_recipient_outcome(r.state, r.msg_status) = 'failed' THEN r.failed_at END)) v (kind, at)
+WHERE r.campaign_id = @campaign_id AND v.at IS NOT NULL
+GROUP BY 1 ORDER BY 1;
+
 -- name: CampaignFailures :many
 -- Why recipients were not reached for good: the failed ones (the a_failed
 -- counter) by Meta's error code, most frequent first.

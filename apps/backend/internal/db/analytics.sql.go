@@ -158,6 +158,27 @@ func (q *Queries) CampaignAccountEvents(ctx context.Context, arg CampaignAccount
 	return items, nil
 }
 
+const campaignActivity = `-- name: CampaignActivity :one
+SELECT count(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at))::bigint AS events,
+    coalesce(min(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS first_at,
+    coalesce(max(greatest(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS last_at
+FROM campaign_recipients r WHERE r.campaign_id = $1
+`
+
+type CampaignActivityRow struct {
+	Events  int64
+	FirstAt time.Time
+	LastAt  time.Time
+}
+
+// The first and the last event of the campaign's recipients (events 0: none).
+func (q *Queries) CampaignActivity(ctx context.Context, campaignID uuid.UUID) (CampaignActivityRow, error) {
+	row := q.db.QueryRow(ctx, campaignActivity, campaignID)
+	var i CampaignActivityRow
+	err := row.Scan(&i.Events, &i.FirstAt, &i.LastAt)
+	return i, err
+}
+
 const campaignCostByCategory = `-- name: CampaignCostByCategory :many
 SELECT coalesce(pricing_category, '')::text AS category, coalesce(pricing_type, '')::text AS type,
     count(*)::bigint AS messages, coalesce(sum(cost_amount), 0)::text AS cost,
@@ -327,6 +348,65 @@ func (q *Queries) CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]C
 	for rows.Next() {
 		var i CampaignHourlyRow
 		if err := rows.Scan(&i.Hour, &i.Kind, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const campaignSeries = `-- name: CampaignSeries :many
+SELECT width_bucket(v.at, $1::timestamptz[])::int AS bucket,
+    count(*) FILTER (WHERE v.kind = 1)::bigint AS sent,
+    count(*) FILTER (WHERE v.kind = 2)::bigint AS delivered,
+    count(*) FILTER (WHERE v.kind = 3)::bigint AS read,
+    count(*) FILTER (WHERE v.kind = 4)::bigint AS replied,
+    count(*) FILTER (WHERE v.kind = 5)::bigint AS failed
+FROM campaign_recipients r CROSS JOIN LATERAL (VALUES
+    (1, r.sent_at), (2, r.delivered_at), (3, r.read_at), (4, r.replied_at),
+    (5, CASE WHEN campaign_recipient_outcome(r.state, r.msg_status) = 'failed' THEN r.failed_at END)) v (kind, at)
+WHERE r.campaign_id = $2 AND v.at IS NOT NULL
+GROUP BY 1 ORDER BY 1
+`
+
+type CampaignSeriesParams struct {
+	Bounds     []time.Time
+	CampaignID uuid.UUID
+}
+
+type CampaignSeriesRow struct {
+	Bucket    int32
+	Sent      int64
+	Delivered int64
+	Read      int64
+	Replied   int64
+	Failed    int64
+}
+
+// The recipients' events sorted into the buckets between the ascending
+// bounds, in one pass over the rows: bucket 0 is before the first bound,
+// bucket cardinality(bounds) from the last one on. As the a_* counters:
+// failed are the people whose message failed for good.
+func (q *Queries) CampaignSeries(ctx context.Context, arg CampaignSeriesParams) ([]CampaignSeriesRow, error) {
+	rows, err := q.db.Query(ctx, campaignSeries, arg.Bounds, arg.CampaignID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignSeriesRow{}
+	for rows.Next() {
+		var i CampaignSeriesRow
+		if err := rows.Scan(
+			&i.Bucket,
+			&i.Sent,
+			&i.Delivered,
+			&i.Read,
+			&i.Replied,
+			&i.Failed,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
