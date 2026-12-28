@@ -390,6 +390,28 @@ func TestEventsGoOutInBatches(t *testing.T) {
 	}
 }
 
+// A request is limited in bytes too; an event larger than that goes alone.
+func TestLargeEventsGoOutInSmallerBatches(t *testing.T) {
+	b := &batches{}
+	db, write, arrived := batched(t, b)
+	ctx := tenant.WithID(context.Background(), tenant.DefaultID)
+	if err := database.InTx(ctx, db.App, func(tx pgx.Tx) error {
+		for _, size := range []int{200 << 10, 200 << 10, 200 << 10, 600 << 10, 10} {
+			if _, err := outbox.Write(ctx, tx, "rt:a", map[string]string{"x": strings.Repeat("x", size)}, 0); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	write("rt:a")
+	arrived("rt:a", 6)
+	if want := []int{2, 1, 1, 2}; !slices.Equal(b.sizes, want) || !slices.IsSorted(b.topics("rt:a")) {
+		t.Errorf("requests of %v events, want %v", b.sizes, want)
+	}
+}
+
 // While Centrifugo does not answer nothing is lost, and afterwards every
 // channel goes on in order, with what was written meanwhile.
 func TestEventsKeepTheirOrderAfterAnOutage(t *testing.T) {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/centrifugal/gocent/v4"
@@ -89,7 +90,7 @@ func (c *Client) PublishBatch(ctx context.Context, ps []Publication) ([]error, e
 	if !res.Replied {
 		var status *gocent.HTTPError
 		if errors.Is(err, gocent.ErrInvalidRequest) ||
-			errors.As(err, &status) && (status.StatusCode == http.StatusBadRequest || status.StatusCode == http.StatusRequestEntityTooLarge) {
+			errors.As(err, &status) && slices.Contains([]int{http.StatusBadRequest, http.StatusRequestEntityTooLarge, http.StatusUnprocessableEntity}, status.StatusCode) {
 			err = fmt.Errorf("%w: %w", ErrRefused, err)
 		}
 		return nil, err

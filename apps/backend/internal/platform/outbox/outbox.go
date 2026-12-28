@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -353,8 +352,23 @@ const holdAttempts = 5
 // errHeld is an event not tried because one before it in its line failed.
 var errHeld = errors.New("outbox: an earlier event of the line failed")
 
-// eventBatch is how many events go out in one request at most.
-const eventBatch = 100
+// eventBatch and eventBatchBytes are how many events, and bytes of them, go
+// out in one request at most. A larger event goes alone.
+const (
+	eventBatch      = 100
+	eventBatchBytes = 512 << 10
+)
+
+// nextBatch returns how many of the events of go out in the next request.
+func nextBatch(events []Event, of []int) int {
+	size := 0
+	for n, i := range of {
+		if size += len(events[i].Payload); n == eventBatch || n > 0 && size > eventBatchBytes {
+			return n
+		}
+	}
+	return len(of)
+}
 
 // publishEvents publishes the events lane and returns each event's error.
 // They go out in the order given, many in one request where the publisher
@@ -404,7 +418,10 @@ func (r *Relay) publishEvents(ctx context.Context, events []Event, lines []strin
 		g.of = append(g.of, i)
 	}
 	for _, g := range order {
-		for of := range slices.Chunk(g.of, eventBatch) {
+		for len(g.of) > 0 {
+			n := nextBatch(events, g.of)
+			of := g.of[:n]
+			g.of = g.of[n:]
 			var try []int
 			for _, i := range of {
 				if failed[lines[i]] {
