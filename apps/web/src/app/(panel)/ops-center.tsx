@@ -172,8 +172,7 @@ function CampaignRow({
                     {pace.length > 0 && (
                         <span data-testid="ops-rate">{pace.join(' · ')}</span>
                     )}
-                    {c.spam_errors > 0 ||
-                    c.paused_reason === 'spam_protection' ? (
+                    {c.spam_errors > 0 ? (
                         <Badge variant="destructive" data-testid="ops-spam">
                             <AlertTriangle />
                             {t('overview.ops.campaigns.spam', {

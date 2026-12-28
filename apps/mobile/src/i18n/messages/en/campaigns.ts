@@ -362,7 +362,7 @@ const campaigns = {
         '131047':
             'The 24-hour reply window has closed. Send a template to write again.',
         '131048':
-            'Meta limited sending because your messages were reported as spam.',
+            'Meta limited how much this number may send. Meta says this can happen when earlier messages were blocked or flagged as spam.',
         '131049':
             'Meta did not deliver this because the person received many marketing messages.',
         '131050': 'The person turned off marketing messages in WhatsApp.',
@@ -416,5 +416,76 @@ const campaigns = {
     unreachedTitle: 'Not reached: {count}',
     unreachedOther: 'Not delivered',
     failedPeople: 'Failed messages',
+    health: {
+        title: 'Sending health',
+        footer: 'Meta does not tell which customer blocked or reported the business. These are the signals it gives.',
+        stoppedTitle: 'A danger sign stopped this campaign',
+        stoppedWarning: 'Stopped because Meta put off many messages',
+        runningTitle: 'Meta is putting off many messages',
+        running: 'The campaign goes on; this is only a warning.',
+        rules: {
+            error_131048:
+                'Meta limited how much this number may send (131048). Meta says this can happen when earlier messages were blocked or flagged as spam.',
+            account_restriction: 'Meta restricted the account ({event}).',
+            deferred_rate:
+                'Meta put off {count} of the last {attempts} people to a later day (131049): {rate}, threshold {threshold}.',
+            deferred_rate_all:
+                'Meta put off {count} of the {attempts} people since sending started or was resumed to a later day (131049): {rate}, threshold {threshold}.',
+            ecosystem_rate:
+                '{rate} of the last {attempts} messages were put off by Meta or went to people who had turned marketing off (131049 and 131050 together, a former rule; threshold {threshold}).',
+            opt_out_rate:
+                '{count} of the last {attempts} people opted out after this campaign: {rate}, threshold {threshold}.',
+            opt_out_rate_all:
+                '{count} of the {attempts} people since sending started or was resumed opted out after this campaign: {rate}, threshold {threshold}.',
+            number_quality: 'The number’s quality is {quality}.',
+            number_quality_fell:
+                'The number’s quality fell from {from} to {quality} during the campaign.',
+            template_paused: 'Meta stopped the template (status: {status}).',
+            template_quality: 'The template’s quality is {quality}.',
+            template_quality_fell:
+                'The template’s quality fell from {from} to {quality} during the campaign.',
+        },
+        advice: {
+            error_131048:
+                'Do not go on right away. Check the audience and the text, write only to people who expect your messages, and start again with a small group.',
+            account_restriction:
+                'Open WhatsApp Manager first, see what is restricted and settle it there.',
+            deferred_rate:
+                'This is not a penalty: Meta limits how much marketing one person gets, and the share differs from list to list. Messora tries these people again after at least 24 hours.',
+            opt_out_rate:
+                'Look at who you write to, how often and with what text before you go on.',
+            number_quality:
+                'Wait until the quality recovers. Meta looks at the last 7 days, the latest ones most.',
+            template_paused:
+                'Meta does not send this template now. Wait until it is active again, or make a new campaign with another template.',
+            template_quality:
+                'Improve the text or choose another template before you go on.',
+        },
+        resumeTitle: 'Resume despite the danger sign?',
+        resumeBody:
+            'A danger sign stopped this campaign. Going on without fixing the cause can lower the number’s quality or get the account restricted.',
+        signals: {
+            spam_limit: 'Sending limited by Meta (131048)',
+            account_restriction: 'Account restriction',
+            template_status: 'Template status',
+            number_quality: 'Number quality',
+            template_quality: 'Template quality',
+            opt_out: 'Opted out after this campaign',
+            deferred: 'Put off by Meta (131049)',
+            marketing_off: 'Had turned marketing off before (131050)',
+        },
+        levels: {
+            ok: 'Fine',
+            warning: 'Warning',
+            danger: 'Danger',
+            unknown: 'Not known',
+        },
+        ofPeople: '{count} of {attempts} people',
+        none: 'None',
+        history:
+            'This campaign {rate}, your {campaigns} earlier campaigns together {average}.',
+        noHistory:
+            'Not enough earlier campaigns to compare with: it takes {needed} finished ones of this template category with at least 50 people each; there are {campaigns}.',
+    },
 };
 export default campaigns;

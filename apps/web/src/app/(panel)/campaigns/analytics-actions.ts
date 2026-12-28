@@ -18,6 +18,7 @@ export type BreakdownBucket = Schemas['CampaignBreakdownBucket'];
 export type RecipientRow = Schemas['CampaignRecipientRow'];
 export type RecipientFilter = Schemas['CampaignRecipientFilter'];
 export type CampaignExport = Schemas['CampaignExport'];
+export type CampaignHealth = Schemas['CampaignHealth'];
 export type CampaignFailure = Schemas['CampaignFailure'];
 
 function checkFilter(f?: RecipientFilter) {
@@ -50,16 +51,33 @@ export async function loadAnalysisAction(id: string): Promise<
     ActionResult<{
         analytics: CampaignAnalytics;
         forecast: ForecastVsActual;
+        /** null: could not be read; the rest still shows. */
+        health: CampaignHealth | null;
     }>
 > {
     check(id);
     return runAction(async () => {
-        const [a, f] = await Promise.all([
+        const [a, f, h] = await Promise.all([
             api<CampaignAnalytics>(`/campaigns/${id}/analytics`),
             api<ForecastVsActual>(`/campaigns/${id}/forecast`),
+            api<CampaignHealth>(`/campaigns/${id}/health`).catch(() => null),
         ]);
-        return { analytics: a.data, forecast: f.data };
+        return {
+            analytics: a.data,
+            forecast: f.data,
+            health: h?.data ?? null,
+        };
     });
+}
+
+/** The signals of campaign protection and its stops, newest first. */
+export async function loadHealthAction(
+    id: string,
+): Promise<ActionResult<CampaignHealth>> {
+    check(id);
+    return runAction(
+        async () => (await api<CampaignHealth>(`/campaigns/${id}/health`)).data,
+    );
 }
 
 export async function loadBreakdownAction(

@@ -217,32 +217,87 @@ Gerçek), or a one-page PDF summary
 
 ## Spam protection
 
+Real danger signs stop a campaign; messages Meta only puts off are a warning.
+Every signal is judged on its own: there is no combined "spam score". Meta
+never tells which customer blocked or reported the business, so neither the
+API nor the screens speak of blocks or complaints.
+
+| Signal | Source | Rule (`detail.rule`) | By default |
+|---|---|---|---|
+| Meta limits the number's sending | error 131048 | `error_131048` | stops |
+| Account restriction | `account_update`: ACCOUNT_RESTRICTION, ACCOUNT_VIOLATION, DISABLED_UPDATE (not REINSTATE), ACCOUNT_DELETED; errors 368 and 131031. ACCOUNT_OFFBOARDED disconnects the account instead, see [WHATSAPP.md](WHATSAPP.md#disconnected-accounts) | `account_restriction` | stops |
+| Template paused or disabled | `message_template_status_update`, the hourly sync, errors 132015 and 132016 | `template_paused` | stops |
+| Number quality, template quality | the hourly sync, `message_template_quality_update` (a FLAGGED `phone_number_quality_update` carries no rating and only starts a sync) | `number_quality`, `template_quality` | stops at red, or when it fell since the campaign started |
+| Opt-outs after the campaign | the panel, stop words, `user_preferences` "stop" | `opt_out_rate` | stops above 2 % |
+| Put off by Meta | error 131049 | `deferred_rate` | warns above 10 % |
+| Marketing turned off before | error 131050 | none | only counted |
+
+A 131050 reveals a Stop from before the campaign: the person is marked and
+skipped by later marketing as always, and never counts towards a rate that
+stops. Pauses from before this split keep the rule `ecosystem_rate`
+(131049 + 131050 together) and are still explained.
+
 Settings → **Campaign protection** (`/settings/campaign-protection`,
 key `campaign_protection`):
 
 | Setting | Default |
 |---|---|
-| enabled | on |
-| stop at once on 131048 | on |
-| stop on account restriction (`account_update` ACCOUNT_RESTRICTION, ACCOUNT_VIOLATION, DISABLED_UPDATE, ACCOUNT_DELETED; ACCOUNT_OFFBOARDED disconnects the account instead, see [WHATSAPP.md](WHATSAPP.md#disconnected-accounts)) | on |
-| window / minimum attempts | 200 / 50 |
-| 131049 + 131050 above | 10 % of the window's attempts |
-| opt-outs above | 2 % of the window's attempts |
-| quality stop (number, and template quality) | red (yellow: yellow or red; off) |
-| stop when Meta pauses or disables the template | on |
-| attribution window | 7 days |
+| `enabled` | on |
+| `stop_on_131048`, `stop_on_account_restriction`, `stop_on_template_paused` | on |
+| `quality_stop` (number and template) | red (yellow: yellow or red; off) |
+| `stop_on_quality_drop` | on; without effect while `quality_stop` is off |
+| `opt_out_rate_pct` | 2 |
+| `ecosystem_rate_pct` (131049 alone) | 10 |
+| `stop_on_deferred` (stop instead of only warn) | off |
+| `window` / `min_attempts` | 200 / 50 |
+| `attribution_days` | 7 |
 
-Evaluation is incremental: on campaign messages failing or deferred with
-131048/131049/131050 (send path and status webhooks), on attributed replies
-and opt-outs, on account webhooks (`account_update`, a FLAGGED
-`phone_number_quality_update`, `message_template_status_update`,
-`message_template_quality_update`), after the hourly signal sync, and every
-5 minutes by the reconciler. A tripped rule pauses the campaign through
-P2's pause transition with reason `spam_protection` and the detail (`rule`,
-values, thresholds) in `campaign_pauses`. After an operator resumes such a
-campaign, the rates count only attempts after the resume, and the state
-rules (quality, template) trip again only on a new event, not on the
-unchanged state. The UI explains the rule and the resume dialog warns.
+`stop_on_deferred` and `stop_on_quality_drop` are optional in a PUT: left out,
+the stored value stays (older clients). Settings stored before they existed
+keep their values: a hand-set `ecosystem_rate_pct` (not 10) goes on stopping,
+the former default of 10 becomes a warning.
+
+A rate trips when it is above its threshold over the last `window` people
+**or** over everybody since the campaign started or was resumed, once
+`min_attempts` were tried. `detail` holds the numbers: `rate_pct`,
+`threshold_pct`, `count`, `attempts`, `window`, `scope`
+(`window` or `campaign`); the quality rules `quality`, `threshold`, `from`; and always
+`severity` (`danger` or `warning`) and `totals` of every signal.
+
+Evaluation is incremental: on campaign messages failing or deferred with one
+of the codes above (send path and status webhooks), on opt-outs, on account
+and template webhooks, after the hourly signal sync, and every 5 minutes by
+the reconciler. It reads timestamps on the recipients (`deferred_at`,
+`marketing_off_at`, `spam_limited_at`, set by a trigger with the status
+change itself) and updates no shared row while sending. A tripped rule pauses
+the campaign with reason `spam_protection`. After an operator resumes it,
+counting starts again: only attempts after the resume count, late errors for
+earlier messages are ignored, and an unchanged quality or template state does
+not stop it a second time. The panel and the app ask for a confirmation
+before going on after a danger sign; the API itself does not (older apps).
+
+### Sending health
+
+`GET /campaigns/{campaignId}/health` is the campaign's **Sending health**
+(analysis center, and the app's campaign page): each signal with its level
+(`ok`, `warning`, `danger`, `unknown`), whether it stops, its rate over the
+whole campaign and the one the rule judged, the values over time (by hour, by
+day for long campaigns) and every stop. `GET /campaigns/signal-totals?ids=`
+gives the same totals for up to 20 campaigns, for comparisons and exports.
+
+`history` compares with the last 10 ended campaigns of the same template
+category that tried at least 50 people. Rates come from the added counts, not
+from averaged percentages. With fewer than 2 such campaigns `enough` is false
+and no number is given.
+
+### Preview
+
+`POST /settings/campaign-protection/preview` replays the latest marketing
+campaigns against the settings in the body, from stored records: where each
+would have stopped or only warned, its highest rates, and thresholds suggested
+from the earlier campaigns. It writes nothing, and thresholds never change on
+their own. At most the first 200,000 people of a campaign are read
+(`partial`).
 
 Number quality and template status/quality changes are also recorded as
 account events (`quality_rating_change`, `template_change`), the campaign's

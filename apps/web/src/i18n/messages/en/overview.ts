@@ -30,7 +30,7 @@ const overview = {
         campaigns: {
             empty: 'No campaign is sending, paused or scheduled.',
             all: 'All campaigns',
-            spam: '{count} spam/quality error|{count} spam/quality errors',
+            spam: '{count} message hit Meta’s sending limit (131048)|{count} messages hit Meta’s sending limit (131048)',
             pause: 'Pause',
             scheduledFor: 'Starts {at}',
         },

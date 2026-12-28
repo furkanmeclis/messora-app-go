@@ -81,8 +81,10 @@ import {
 } from './engine';
 import { CampaignTest } from '../campaign-test';
 import { StartFacts, useForecast } from '../forecast';
+import type { CampaignHealth } from '../analytics-actions';
 import { CampaignAnalysis } from './analysis';
 import { toneOf } from './analysis-parts';
+import { DeferredWarning } from './health';
 import { RecipientsPanel } from './recipients-panel';
 
 type Perms = { edit: boolean; start: boolean; pause: boolean; del: boolean };
@@ -135,6 +137,7 @@ export function CampaignDashboard({
         setLive(null);
     }
     const c = { ...campaign, ...(live ?? {}) };
+    const [health, setHealth] = useState<CampaignHealth | null>(null);
     // Counts the requests to list the people who did not get it.
     const [notSent, setNotSent] = useState(0);
     const [show, setShow] = useState('never_sent');
@@ -225,7 +228,10 @@ export function CampaignDashboard({
                 <Controls campaign={c} perms={perms} timezone={timezone} />
             </div>
 
-            <PauseNotice campaign={c} pauses={pauses} />
+            <PauseNotice campaign={c} pauses={pauses} health={health} />
+            {health && ['running', 'paused_limit'].includes(c.status) && (
+                <DeferredWarning health={health} />
+            )}
             <EndNotice
                 campaign={c}
                 onShow={() => showRecipients('never_sent')}
@@ -372,6 +378,7 @@ export function CampaignDashboard({
                     campaign={c}
                     counts={c.counts}
                     perms={{ edit: perms.edit, start: perms.start }}
+                    onHealth={setHealth}
                 />
             )}
 

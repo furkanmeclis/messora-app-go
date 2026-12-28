@@ -366,7 +366,7 @@ const campaigns: Messages['campaigns'] = {
         '131047':
             '24 saatlik yanıt süresi doldu. Yeniden yazmak için şablon gönderin.',
         '131048':
-            'Meta, mesajlarınız istenmeyen olarak bildirildiği için gönderimi sınırladı.',
+            'Meta bu numaranın gönderimini sınırladı. Meta’ya göre bunun nedeni, önceki mesajların engellenmesi ya da spam olarak işaretlenmesi olabilir.',
         '131049':
             'Meta, kişi çok sayıda pazarlama mesajı aldığı için bu mesajı iletmedi.',
         '131050': 'Kişi, pazarlama mesajı almayı WhatsApp’ta kapattı.',
@@ -417,5 +417,76 @@ const campaigns: Messages['campaigns'] = {
     unreachedTitle: 'Ulaşılamayan: {count}',
     unreachedOther: 'İletilemedi',
     failedPeople: 'Gönderilemeyen mesajlar',
+    health: {
+        title: 'Gönderim sağlığı',
+        footer: 'Meta hangi müşterinin işletmeyi engellediğini ya da şikâyet ettiğini bildirmez. Burada Meta’nın verdiği işaretler var.',
+        stoppedTitle: 'Bir tehlike işareti kampanyayı durdurdu',
+        stoppedWarning: 'Meta çok sayıda mesajı sonraya bıraktığı için durdu',
+        runningTitle: 'Meta çok sayıda mesajı sonraya bırakıyor',
+        running: 'Kampanya sürüyor; bu yalnızca bir uyarı.',
+        rules: {
+            error_131048:
+                'Meta bu numaranın gönderimini sınırladı (131048). Meta’ya göre bunun nedeni, önceki mesajların engellenmesi ya da spam olarak işaretlenmesi olabilir.',
+            account_restriction: 'Meta hesabı kısıtladı ({event}).',
+            deferred_rate:
+                'Meta, son {attempts} kişiden {count} kişiyi sonraki bir güne bıraktı (131049): oran {rate}, eşik {threshold}.',
+            deferred_rate_all:
+                'Meta, gönderim başladığından ya da devam ettirildiğinden beri {attempts} kişiden {count} kişiyi sonraki bir güne bıraktı (131049): oran {rate}, eşik {threshold}.',
+            ecosystem_rate:
+                'Son {attempts} mesajda, Meta’nın sonraya bıraktıkları ile pazarlamayı önceden kapatmış kişilerin oranı {rate} oldu (131049 ve 131050 birlikte, eski kural; eşik {threshold}).',
+            opt_out_rate:
+                'Son {attempts} kişiden {count} kişi bu kampanyadan sonra abonelikten çıktı: oran {rate}, eşik {threshold}.',
+            opt_out_rate_all:
+                'Gönderim başladığından ya da devam ettirildiğinden beri {attempts} kişiden {count} kişi bu kampanyadan sonra abonelikten çıktı: oran {rate}, eşik {threshold}.',
+            number_quality: 'Numaranın kalitesi: {quality}.',
+            number_quality_fell:
+                'Kampanya sürerken numaranın kalitesi düştü: {from} → {quality}.',
+            template_paused: 'Meta şablonu durdurdu (durum: {status}).',
+            template_quality: 'Şablonun kalitesi: {quality}.',
+            template_quality_fell:
+                'Kampanya sürerken şablonun kalitesi düştü: {from} → {quality}.',
+        },
+        advice: {
+            error_131048:
+                'Hemen devam ettirmeyin. Hedef kitleyi ve metni gözden geçirin, yalnızca mesajınızı bekleyen kişilere yazın ve küçük bir grupla yeniden başlayın.',
+            account_restriction:
+                'Önce WhatsApp Manager’ı açın, neyin kısıtlandığına bakın ve sorunu orada çözün.',
+            deferred_rate:
+                'Bu bir ceza değil: Meta bir kişinin alacağı pazarlama mesajını sınırlar ve oran listeden listeye değişir. Messora bu kişileri en az 24 saat sonra yeniden dener.',
+            opt_out_rate:
+                'Devam ettirmeden önce kime, ne sıklıkla ve hangi metinle yazdığınıza bakın.',
+            number_quality:
+                'Kalite düzelene kadar bekleyin. Meta son 7 güne bakar, en yeni günlere daha çok önem verir.',
+            template_paused:
+                'Meta şu an bu şablonu göndermiyor. Yeniden etkin olmasını bekleyin ya da başka bir şablonla yeni kampanya oluşturun.',
+            template_quality:
+                'Devam ettirmeden önce metni iyileştirin ya da başka bir şablon seçin.',
+        },
+        resumeTitle: 'Tehlikeye rağmen devam edilsin mi?',
+        resumeBody:
+            'Bu kampanyayı bir tehlike işareti durdurdu. Sebebi gidermeden devam etmek numaranın kalitesini düşürebilir ya da hesabın kısıtlanmasına yol açabilir.',
+        signals: {
+            spam_limit: 'Meta’nın gönderim sınırı (131048)',
+            account_restriction: 'Hesap kısıtlaması',
+            template_status: 'Şablon durumu',
+            number_quality: 'Numara kalitesi',
+            template_quality: 'Şablon kalitesi',
+            opt_out: 'Bu kampanyadan sonra çıkanlar',
+            deferred: 'Meta’nın sonraya bıraktıkları (131049)',
+            marketing_off: 'Pazarlamayı önceden kapatmış olanlar (131050)',
+        },
+        levels: {
+            ok: 'Sorun yok',
+            warning: 'Uyarı',
+            danger: 'Tehlike',
+            unknown: 'Bilinmiyor',
+        },
+        ofPeople: '{attempts} kişiden {count}',
+        none: 'Yok',
+        history:
+            'Bu kampanya {rate}, önceki {campaigns} kampanyanın ortalaması {average}.',
+        noHistory:
+            'Karşılaştırmak için yeterli geçmiş yok: bu şablon kategorisinde, her biri en az 50 kişiye denenmiş {needed} bitmiş kampanya gerekir; şu an {campaigns} var.',
+    },
 };
 export default campaigns;

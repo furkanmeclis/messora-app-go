@@ -6,13 +6,14 @@ import { planReadOnly } from '@/features/gates/gates';
 import { useI18n } from '@/i18n/i18n';
 import { useToast, type MenuIcon, type MenuItem } from '@/ui/kit';
 
-import { useCampaignAction } from './api';
+import { useCampaignAction, useCampaignHealth } from './api';
 import {
     allowedActions,
     count,
     type Campaign,
     type CampaignAction,
 } from './model';
+import { ruleText, stopSeverity } from './protection';
 
 const ACTION_SYMBOL: Record<CampaignAction, MenuIcon> = {
     start: 'play.fill',
@@ -34,6 +35,10 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
     const me = useMe();
     const readOnly = planReadOnly(me.data);
     const action = useCampaignAction(c.id);
+    // Why campaign protection stopped it: read before the question is asked.
+    const spam = c.paused_reason === 'spam_protection';
+    const health = useCampaignHealth(c, spam);
+    const stop = health.data?.stops[0]?.detail;
     const actions = allowedActions(c.status, can, readOnly);
     const run = (a: CampaignAction) =>
         action.mutate(a === 'start' ? { action: 'start' } : { action: a }, {
@@ -44,6 +49,25 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
             onError: (err) => toast.show(errorMessage(t, err), 'error'),
         });
     const ask = (a: CampaignAction) => {
+        // After a danger sign (or while the reason is not known) going on is
+        // a decision of its own.
+        if (a === 'resume' && spam && stopSeverity(stop) === 'danger') {
+            Alert.alert(
+                t('campaigns.health.resumeTitle'),
+                [ruleText(t, intl, stop), t('campaigns.health.resumeBody')]
+                    .filter(Boolean)
+                    .join('\n\n'),
+                [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    {
+                        text: t('campaigns.actions.resume'),
+                        style: 'destructive',
+                        onPress: () => run(a),
+                    },
+                ],
+            );
+            return;
+        }
         if (a === 'pause' || a === 'resume') return run(a);
         const k =
             a === 'start' ? 'start' : a === 'cancel' ? 'cancel' : 'delete';

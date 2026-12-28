@@ -111,24 +111,36 @@ The **Pause history** shows each pause's reason and the figures at that moment.
 
 ## Campaign protection
 
-**Settings → Messaging → Campaign protection** pauses running campaigns automatically when Meta's aggregate spam and quality signals cross set thresholds. The settings:
+**Settings → Messaging → Campaign protection** watches the signals Meta gives while a campaign is sending. Real danger signs stop the campaign. Messages Meta only puts off are a warning. Meta does not tell which customer blocked or reported you, so no such number is shown.
+
+**Danger signs.** Each of these stops the campaign on its own:
 
 | Setting | What it does |
 |---|---|
-| **Protect running campaigns** | Turns the protection on or off. |
-| **Stop at once when Meta limits sending because of spam reports (131048)** | Stops as soon as Meta reports this limit. |
+| **Stop at once when Meta limits the number's sending (code 131048)** | Stops as soon as Meta reports this limit. |
 | **Stop when Meta restricts the account** | Stops when an account restriction is reported. |
-| **Window** and **Minimum sends before rates count** | Which latest sends the rates are calculated over. |
-| **Share not reached because of too many or stopped marketing messages above (%)** and **Opt-out rate above (%)** | Stops when these rates are exceeded. |
-| **Stop when quality drops to** | **Red**, **Yellow or red** or **Never**. |
 | **Stop when Meta pauses or disables the template** | Stops when the template's status changes. |
-| **Attribution window (days)** | Decides which campaign replies and opt-outs are credited to. |
+| **Stop when the number's or the template's quality is at** | **Red**, **Yellow or red** or **Never**. |
+| **Also stop when quality falls below what it was at the start** | Stops when it falls from green to yellow, for example. |
+| **Stop when more than this share opts out after the campaign (%)** | Counts people who leave in the panel, with a stop word or in WhatsApp. |
 
-When protection pauses a campaign, its page shows which rule tripped. Resume the campaign once you have dealt with the cause.
+**Messages Meta puts off (131049).** Meta holds some marketing messages back so that nobody gets too many. This is not a penalty, and the share differs a lot from list to list. Above the share you set, the campaign's page shows a warning. Turn on **Also stop the campaign above this share** if you want it to stop.
+
+People who had turned marketing off in WhatsApp before (131050) are counted on their own and never stop a campaign. They are marked and skipped by later marketing campaigns.
+
+**Your earlier campaigns.** The settings page shows the rates of your finished campaigns together, and a suggestion based on them. Thresholds never change on their own. If there are too few campaigns, the page says so.
+
+**Preview.** The **Preview** button shows where your latest campaigns would have stopped with the settings on screen. It changes nothing.
+
+### When a campaign stops
+
+The campaign's page says which rule stopped it, how many people out of how many, the threshold and what to do. A red box is a danger sign, an amber box a warning. After a danger sign, you confirm that you looked at the cause before the campaign goes on. When you resume, counting starts again.
+
+All signals, and how they changed over time, are under **Analysis center → Sending health**.
 
 ## Analysis center
 
-The **Analysis center** on the campaign's page shows what Meta reported and what Messora calculated side by side. Tabs: **Overview**, **Cost**, **Spam & quality**, **Breakdowns**, **Forecast vs actual** and **Reports**.
+The **Analysis center** on the campaign's page shows what Meta reported and what Messora calculated side by side. Tabs: **Overview**, **Cost**, **Sending health**, **Breakdowns**, **Forecast vs actual** and **Reports**.
 
 - The **Overview** tab shows where messages drop off on the way from sent to replied.
 - Every figure names its source: **Meta** (delivery statuses, errors, pricing category) or **System calculation** (audience, replies, positive/negative reactions, opt-outs, forecasts).
@@ -136,7 +148,7 @@ The **Analysis center** on the campaign's page shows what Meta reported and what
 - Filter the recipients table by status, tag or group, tag the recipients you select, or open a follow-up campaign draft with them.
 - Export the recipient list as CSV or Excel, and get the campaign report as Excel or as a PDF ready to print and share. Large exports are downloaded from the **Reports** tab when ready.
 
-Meta does not report which customer blocked or reported you, so the **Spam & quality** tab shows aggregate signals only.
+Meta does not report which customer blocked or reported you, so the **Sending health** tab shows aggregate signals only.
 
 ## Meta charges
 

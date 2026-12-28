@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Campaign protection acts on real danger signs** (docs/CAMPAIGN_ANALYTICS.md
+  "Spam protection"): Meta's sending limit, account restrictions, a stopped
+  template, falling quality and opt-outs after the campaign stop it; messages
+  Meta puts off (131049) are a warning unless the company wants them to stop,
+  and people who had turned marketing off before (131050) are only counted.
+  Stops say the rule, the numbers, the threshold and what to do, compare with
+  earlier campaigns, and going on after a danger sign asks for a confirmation.
+  New: "Sending health" on the campaign (panel and app) and a preview of the
+  settings on the latest campaigns.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and

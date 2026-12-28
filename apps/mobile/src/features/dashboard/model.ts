@@ -122,10 +122,8 @@ export function applyCampaign(
         paused_reason:
             typeof e.paused_reason === 'string' ? e.paused_reason : null,
         resume_at: typeof e.resume_at === 'string' ? e.resume_at : null,
-        spam_errors:
-            (counts.a_err_131048 ?? 0) +
-            (counts.a_err_131049 ?? 0) +
-            (counts.a_err_131050 ?? 0),
+        // Meta limiting the number's sending; put off messages are no error.
+        spam_errors: counts.a_err_131048 ?? 0,
     };
     const out = list.slice();
     out[i] = next;
