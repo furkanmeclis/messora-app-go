@@ -391,9 +391,13 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 		}
 	}
 	var media []uuid.UUID
-	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err = s.retryTx(ctx, "webhook", func(tx pgx.Tx, q *db.Queries) error {
 		unmatched, unwanted, media = 0, 0, nil
 		news := campaignNews{}
+		ctx := context.WithValue(ctx, campaignNewsKey{}, news)
+		if err := s.lockWebhookPeople(ctx, q, &n); err != nil {
+			return err
+		}
 		for _, e := range n.Entry {
 			for _, c := range e.Changes {
 				if fromBusinessApp(c.Field) {
@@ -818,21 +822,38 @@ func messageFile(ctx context.Context, q *db.Queries, message uuid.UUID, fromHist
 	return q.InsertMediaFile(ctx, p)
 }
 
-// campaignNews collects, per campaign, what a webhook's statuses changed
-// and which of its messages failed with an error, for tellCampaigns.
-type campaignNews map[uuid.UUID][]db.Message
+// campaignNews collects, per campaign, what a webhook's events have to tell
+// it, for tellCampaigns.
+type campaignNews map[uuid.UUID][]CampaignNews
+
+// CampaignNews is told to a campaign inside a webhook's transaction.
+type CampaignNews func(ctx context.Context, tx pgx.Tx, q *db.Queries) error
+
+type campaignNewsKey struct{}
+
+// TellCampaign runs tell, which may lock the campaign's row: inside a
+// webhook's transaction at its end (tellCampaigns), otherwise at once.
+func TellCampaign(ctx context.Context, tx pgx.Tx, q *db.Queries, campaign uuid.UUID, tell CampaignNews) error {
+	if news, ok := ctx.Value(campaignNewsKey{}).(campaignNews); ok {
+		news[campaign] = append(news[campaign], tell)
+		return nil
+	}
+	return tell(ctx, tx, q)
+}
 
 // tellCampaigns passes a webhook's news on to the campaigns, last in its
-// transaction: the hooks lock the campaign's row, and a transaction that
-// holds it must not wait for a message another webhook has.
+// transaction: they lock the campaign's row, and a transaction that holds it
+// must not wait for a message or a person another webhook has.
 func (s *Service) tellCampaigns(ctx context.Context, tx pgx.Tx, q *db.Queries, news campaignNews) error {
 	if len(news) == 0 {
 		return nil
 	}
+	// What is told now is not put off again.
+	ctx = context.WithValue(ctx, campaignNewsKey{}, nil)
 	return contacts.ShowTrash(ctx, q, func() error {
 		for _, id := range slices.SortedFunc(maps.Keys(news), func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) }) {
-			for _, m := range news[id] {
-				if err := s.hooks.MessageError(ctx, tx, q, m); err != nil {
+			for _, tell := range news[id] {
+				if err := tell(ctx, tx, q); err != nil {
 					return err
 				}
 			}
@@ -844,6 +865,80 @@ func (s *Service) tellCampaigns(ctx context.Context, tx pgx.Tx, q *db.Queries, n
 		}
 		return nil
 	})
+}
+
+// lockWebhookPeople takes the locks of everybody a webhook's messages and
+// statuses are about, sorted and before any row: a status locks its
+// message and recipient first and an answer the person first, so without it
+// two webhooks about the same people wait for each other.
+func (s *Service) lockWebhookPeople(ctx context.Context, q *db.Queries, n *whatsapp.Notification) error {
+	keys := map[string]bool{}
+	for _, e := range n.Entry {
+		for _, c := range e.Changes {
+			if c.Field != "messages" {
+				continue
+			}
+			var v whatsapp.MessagesValue
+			if err := json.Unmarshal(c.Value, &v); err != nil {
+				return fmt.Errorf("%s: %w", c.Field, err)
+			}
+			pn, err := q.GetPhoneNumberByMetaID(ctx, v.Metadata.PhoneNumberID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			portfolio, err := s.portfolioOf(ctx, q, pn)
+			if err != nil {
+				return err
+			}
+			for _, k := range peopleKeys(portfolio, &v) {
+				keys[k] = true
+			}
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(keys)) {
+		if err := q.LockContactIdentity(ctx, k); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// peopleKeys are the lock keys of the people in v. A sender's phone is
+// locked beside their user id: a status may name only the phone.
+func peopleKeys(portfolio string, v *whatsapp.MessagesValue) (keys []string) {
+	add := func(phone, bsuid, parent, username string) {
+		e164, ok := NormalizePhone(phone)
+		if !ok {
+			e164 = ""
+		}
+		if portfolio == "" || !whatsapp.IsUserID(bsuid) {
+			bsuid = ""
+		}
+		if portfolio == "" || !whatsapp.IsUserID(parent) {
+			parent = ""
+		}
+		if k := lockKey(portfolio, e164, bsuid, parent, cleanUsername(username)); k != "" {
+			keys = append(keys, k)
+		}
+	}
+	for i := range v.Messages {
+		m := &v.Messages[i]
+		sender := senderOf(m, v.Contacts)
+		phone := cmp.Or(m.From, sender.WaID)
+		add(phone, cmp.Or(m.FromUserID, sender.UserID), sender.ParentUserID, sender.Profile.Username)
+		add(phone, "", "", "")
+		if sys := m.System; m.Type == "system" && sys != nil {
+			add(sys.WaID, "", "", "")
+			add("", sys.PreviousUserID, sys.PreviousParentUserID, "")
+		}
+	}
+	for _, st := range v.Statuses {
+		add(st.RecipientID, st.RecipientUserID, st.RecipientParentUserID, "")
+	}
+	return keys
 }
 
 // status applies a delivery update and announces an actual change; false
@@ -952,11 +1047,13 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 			}
 		}
 		if m.CampaignID != nil {
-			failed := news[*m.CampaignID]
+			tell := news[*m.CampaignID] // also without anything but its progress
 			if updated.ErrorCode != nil && updated.Status == "failed" && s.hooks.MessageError != nil {
-				failed = append(failed, updated)
+				tell = append(tell, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+					return s.hooks.MessageError(ctx, tx, q, updated)
+				})
 			}
-			news[*m.CampaignID] = failed
+			news[*m.CampaignID] = tell
 		}
 		// Statuses of messages an automation sent, and of notifications,
 		// never trigger automations.

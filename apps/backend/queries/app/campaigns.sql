@@ -7,7 +7,9 @@ RETURNING *;
 SELECT * FROM campaigns WHERE id = @id;
 
 -- name: LockCampaign :one
-SELECT * FROM campaigns WHERE id = @id FOR UPDATE;
+-- NO KEY: whoever writes a row that refers to the campaign (a message) does
+-- not wait for it.
+SELECT * FROM campaigns WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: ListCampaigns :many
 SELECT * FROM campaigns

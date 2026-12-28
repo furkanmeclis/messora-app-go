@@ -2171,12 +2171,16 @@ type Querier interface {
 	LockActivePlatformAdmins(ctx context.Context) ([]uuid.UUID, error)
 	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
+	// NO KEY: whoever writes a row that refers to the campaign (a message) does
+	// not wait for it.
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// One test of a sender at a time, so the hourly limit holds.
 	LockCampaignTests(ctx context.Context, sentBy uuid.UUID) error
 	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	// No row: somebody else is importing this number now.
 	LockCoexistenceImport(ctx context.Context, phoneNumberID string) (CoexistenceImport, error)
+	// NO KEY: whoever writes a row that refers to the contact (the dispatcher a
+	// campaign's message) does not wait for it.
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	// Serialises the webhooks of one person (key: their parent BSUID, BSUID,
 	// phone or username) until the transaction ends, so two messages processed

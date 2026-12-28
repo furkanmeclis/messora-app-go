@@ -54,8 +54,20 @@ moment. Read the view, never `campaign_counters` alone.
   minutes) runs it for active campaigns and campaigns finished within the
   attribution window + 1 day, and logs any drift it repairs.
 
-Lock order for whoever writes in these transactions: messages and recipients
-first (a webhook sorts its statuses by message id), the campaign's row last.
+Lock order for whoever writes in these transactions:
+
+1. the people (advisory locks on their identities): a webhook takes those of
+   everybody its messages and statuses are about first, sorted;
+2. messages and recipients (a webhook sorts its statuses by message id);
+3. the campaign's row last. In a webhook, what may lock it (progress, spam
+   protection after an answer or an opt-out) goes through
+   `messaging.TellCampaign`, which runs it at the end of the transaction.
+
+Campaigns and contacts are locked `FOR NO KEY UPDATE`, so writing a message
+that refers to them does not wait. The dispatcher's tick, claiming a message,
+recording its outcome and a webhook are repeated in place, up to five times
+with a short random wait, should PostgreSQL still end one as a deadlock
+(`database.RetryDeadlock`): only the transaction, never a request to Meta.
 `campaign_counter_deltas` has no foreign key to the campaign, since that would
 lock the campaign's row with every change.
 

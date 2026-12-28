@@ -316,8 +316,10 @@ All notable changes to this project are documented here. The format follows
   "Recipient outcome and counters"): the dispatcher, the sends and Meta's status
   webhooks waited for each other on the campaign's counters. Changes are now
   appended (`campaign_counter_deltas`) and added up when read, so nobody waits and
-  the numbers stay exact. A message Meta accepted is also recorded when the
-  database has to try twice; it is still never sent twice.
+  the numbers stay exact. Answers and opt-outs from the people of a campaign no
+  longer wait in a circle with the reports about the same people either. Should a
+  deadlock happen all the same, only the database transaction is repeated, at once
+  instead of after the queue's growing wait; no message is sent twice.
 - **Setup**: the message with the addresses you invited stays on the home page instead of
   disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does

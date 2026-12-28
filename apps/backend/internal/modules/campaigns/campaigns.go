@@ -35,6 +35,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -1160,7 +1161,7 @@ func (s *Service) fail(ctx context.Context, id uuid.UUID, msg string) error {
 // Dispatch is one dispatcher tick: it tops up the in-flight window and
 // schedules the next tick, or finishes the campaign.
 func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
-	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	tick := func(tx pgx.Tx, q *db.Queries) error {
 		c, err := q.LockCampaign(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -1338,8 +1339,10 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		}
 		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeDispatch), dispatchPayload(c), next)
 		return err
-	})
-	if err != nil {
+	}
+	// Nothing is sent here (the sends are queued with the transaction), so
+	// the tick is safe to repeat.
+	if err := database.RetryDeadlock(ctx, s.log, "campaign dispatch", func() error { return s.tx(ctx, tick) }); err != nil {
 		return err
 	}
 	// A large campaign's counters stay quick to read while it sends. The tick

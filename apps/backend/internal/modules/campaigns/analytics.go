@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
@@ -296,10 +297,7 @@ func (s *Service) RecordInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 			return err
 		}
 	}
-	if _, err := s.Protect(ctx, tx, q, a.CampaignID, ProtectEvent{Inbound: true}); err != nil {
-		return err
-	}
-	return s.PublishProgress(ctx, tx, q, a.CampaignID)
+	return s.tell(ctx, tx, q, a.CampaignID, ProtectEvent{Inbound: true})
 }
 
 // quickReply returns the payload and text of a tapped template quick reply
@@ -368,10 +366,18 @@ func (s *Service) RecordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, co
 	if tx == nil {
 		return nil
 	}
-	if _, err := s.Protect(ctx, tx, q, a.CampaignID, ProtectEvent{OptOut: true}); err != nil {
-		return err
-	}
-	return s.PublishProgress(ctx, tx, q, a.CampaignID)
+	return s.tell(ctx, tx, q, a.CampaignID, ProtectEvent{OptOut: true})
+}
+
+// tell evaluates the campaign's spam protection after ev and publishes its
+// progress; in a webhook at the end, since both may lock the campaign.
+func (s *Service) tell(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, ev ProtectEvent) error {
+	return messaging.TellCampaign(ctx, tx, q, id, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+		if _, err := s.Protect(ctx, tx, q, id, ev); err != nil {
+			return err
+		}
+		return s.PublishProgress(ctx, tx, q, id)
+	})
 }
 
 // SetReaction labels a recipient's reaction (nil clears it). source is
