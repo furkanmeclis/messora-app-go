@@ -213,6 +213,34 @@ function offerImage(o: Offer | undefined): string | undefined {
         : (o.image_url ?? undefined);
 }
 
+const hasImage = (o?: Offer) =>
+    !!(o && (o.image_asset_id || o.image_url || o.image_media_id));
+
+/** What a newly chosen template starts with. The image of the linked offer
+ * goes before the template's own file. */
+function firstValues(tpl: Template | undefined, offer?: Offer): ParamValues {
+    if (!tpl) return emptyValues();
+    const shape = shapeOf(tpl);
+    return initialValues(
+        shape.header === 'image' && hasImage(offer)
+            ? { ...shape, file: undefined }
+            : shape,
+    );
+}
+
+/** The values after another offer was linked: a file somebody chose stays,
+ * the template's own one makes way for the offer's image and comes back. */
+function valuesForOffer(
+    v: ParamValues,
+    tpl: Template | undefined,
+    offer?: Offer,
+): ParamValues {
+    const own = tpl && shapeOf(tpl).file?.asset_id;
+    if (v.media && (!own || v.media.asset_id !== own)) return v;
+    const { media, mediaPreview } = firstValues(tpl, offer);
+    return { ...v, media, mediaPreview };
+}
+
 function initialState(
     c: Campaign | undefined,
     timezone: string,
@@ -241,7 +269,10 @@ function initialState(
             name: initialOffer?.title ?? '',
             phoneNumberId: sender?.id ?? '',
             template: pre ? templateKey(pre) : '',
-            params: pre ? initialValues(shapeOf(pre)) : emptyValues(),
+            params: firstValues(
+                pre,
+                initialOffer?.status !== 'expired' ? initialOffer : undefined,
+            ),
             // "Add to a campaign" from the command palette: these contacts.
             audienceKind:
                 initialContacts.length > 0
@@ -524,11 +555,7 @@ function Wizard({
         ? {
               expiration: true,
               coupon: !!offer.coupon_code,
-              media: !!(
-                  offer.image_asset_id ||
-                  offer.image_url ||
-                  offer.image_media_id
-              ),
+              media: hasImage(offer),
           }
         : {};
     const sample: SampleContact | undefined = data.sample
@@ -1256,11 +1283,10 @@ function Wizard({
                                             );
                                             patch({
                                                 template: v,
-                                                params: next
-                                                    ? initialValues(
-                                                          shapeOf(next),
-                                                      )
-                                                    : emptyValues(),
+                                                params: firstValues(
+                                                    next,
+                                                    offer,
+                                                ),
                                             });
                                         }}
                                         placeholder={t(
@@ -1281,10 +1307,16 @@ function Wizard({
                                     <Select
                                         value={s.offerId || 'none'}
                                         onValueChange={(v) =>
-                                            set(
-                                                'offerId',
-                                                v === 'none' ? '' : v,
-                                            )
+                                            patch({
+                                                offerId: v === 'none' ? '' : v,
+                                                params: valuesForOffer(
+                                                    s.params,
+                                                    template,
+                                                    data.offers?.find(
+                                                        (o) => o.id === v,
+                                                    ),
+                                                ),
+                                            })
                                         }
                                     >
                                         <SelectTrigger
