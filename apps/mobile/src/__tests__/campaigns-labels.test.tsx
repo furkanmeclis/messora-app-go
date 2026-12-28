@@ -327,7 +327,7 @@ function mockApi() {
                         .map(ref),
                 }),
             );
-        if (/forecast$/.test(path))
+        if (/(forecast|health)$/.test(path))
             return json({ error: { code: 'NOT_FOUND' }, meta }, 404);
         if (/analytics$/.test(path))
             return ok({
