@@ -53,9 +53,13 @@ const (
 
 // Tasks.
 const (
-	// TypeRecheck looks at one message again: its delivery report came, or
-	// its time to wait is over.
+	// TypeRecheck lets one message go on whose time to wait is over.
 	TypeRecheck = "autoreply:recheck"
+	// TypeSettle looks at one message again: its delivery report came, or
+	// may have come by now. A message kept back is decided earlier by it,
+	// and at the latest by TypeRecheck, so it leaves the critical slots to
+	// the customers' messages.
+	TypeSettle = "autoreply:settle"
 	// TypeAI asks the AI about one message.
 	TypeAI = "autoreply:ai"
 	// TypeSweep is the per-workspace minute task that lets messages go on
@@ -271,7 +275,7 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.
 		}
 	}
 	if recheck > 0 {
-		if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRecheck), payload(m.ID), recheck); err != nil {
+		if err := again(ctx, tx, afterWait(saved), m.ID, recheck); err != nil {
 			return nil, err
 		}
 	}
@@ -287,11 +291,25 @@ func (s *Service) OnDelivery(ctx context.Context, tx pgx.Tx, q *db.Queries, m db
 		return err
 	}
 	for _, id := range ids {
-		if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRecheck), payload(id), 0); err != nil {
+		if err := again(ctx, tx, TypeSettle, id, 0); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// afterWait is the task that looks at a message when its time is over.
+func afterWait(k db.AutoReplyCheck) string {
+	if k.Held {
+		return TypeRecheck
+	}
+	return TypeSettle
+}
+
+// again queues another look at a message.
+func again(ctx context.Context, tx pgx.Tx, task string, message uuid.UUID, in time.Duration) error {
+	_, err := outbox.Write(ctx, tx, outbox.TaskTopic(task), payload(message), in)
+	return err
 }
 
 // apply records a reading on the check.
@@ -381,6 +399,20 @@ func (s *Service) lock(ctx context.Context, q *db.Queries, message uuid.UUID) (*
 	return l, nil
 }
 
+// Release is a look at a message only if it is still kept back. Mostly it
+// was decided long ago, and that needs no lock; what became known since has
+// queued a look of its own.
+func (s *Service) Release(ctx context.Context, message uuid.UUID) error {
+	k, err := s.q.GetAutoReplyCheck(ctx, message)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !k.Held {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return s.Recheck(ctx, message)
+}
+
 // Recheck looks at a message again with what is known now, and lets it go on
 // when its time to wait is over. Running it again changes nothing.
 func (s *Service) Recheck(ctx context.Context, message uuid.UUID) error {
@@ -452,8 +484,7 @@ func (s *Service) queueAI(ctx context.Context, tx pgx.Tx, q *db.Queries, l *lock
 	if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeAI), payload(l.m.ID), 0); err != nil {
 		return err
 	}
-	_, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRecheck), payload(l.m.ID), waitAI)
-	return err
+	return again(ctx, tx, afterWait(l.k), l.m.ID, waitAI)
 }
 
 // Sweep lets messages go on whose time to wait passed a while ago.

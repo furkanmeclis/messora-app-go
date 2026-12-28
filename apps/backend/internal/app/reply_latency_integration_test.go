@@ -379,7 +379,7 @@ func repliesDuringACampaign(t *testing.T, autoReplies bool) {
 	}
 	settled := time.Since(start)
 	if autoReplies {
-		for h.count("SELECT count(*) FROM outbox_events WHERE published_at IS NULL AND topic = 'task:autoreply:recheck'") > 0 ||
+		for h.count("SELECT count(*) FROM outbox_events WHERE published_at IS NULL AND topic IN ('task:autoreply:recheck', 'task:autoreply:settle')") > 0 ||
 			h.count("SELECT count(*) FROM auto_reply_checks WHERE held") > 0 {
 			if time.Now().After(deadline) {
 				t.Fatal("automatic replies were left undecided")

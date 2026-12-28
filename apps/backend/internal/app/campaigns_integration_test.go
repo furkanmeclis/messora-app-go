@@ -98,6 +98,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 		case "task:" + conversations.TypeAIReply:
 			err = h.svc.inbox.HandleAIReply(ctx, id("conversation_id"), id("message_id"))
 		case "task:" + autoreply.TypeRecheck:
+			err = h.svc.autoReplies.Release(ctx, id("message_id"))
+		case "task:" + autoreply.TypeSettle:
 			err = h.svc.autoReplies.Recheck(ctx, id("message_id"))
 		case "task:" + autoreply.TypeAI:
 			err = h.svc.autoReplies.AskAI(ctx, id("message_id"))

@@ -1015,7 +1015,8 @@ func registerKnowledge(mux *asynq.ServeMux, svc *knowledge.Service) {
 // messages after their arrival (docs/AUTO_REPLIES.md).
 func registerAutoReplies(mux *asynq.ServeMux, svc *autoreply.Service) {
 	for typ, run := range map[string]func(context.Context, uuid.UUID) error{
-		autoreply.TypeRecheck: svc.Recheck,
+		autoreply.TypeRecheck: svc.Release,
+		autoreply.TypeSettle:  svc.Recheck,
 		autoreply.TypeAI:      svc.AskAI,
 	} {
 		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {

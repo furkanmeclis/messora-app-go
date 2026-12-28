@@ -78,10 +78,15 @@ could apply, notifications, the campaign reply, automations and the AI wait
 - for the AI's opinion, when it is on: at most 25 seconds.
 
 Then the message goes on as a real one. Tasks on the queue do this
-(`autoreply:recheck`, `autoreply:ai`); should one be lost, the scheduler's
+(`autoreply:settle`, `autoreply:recheck`, `autoreply:ai`); should one be lost, the scheduler's
 minute task (`autoreply:sweep`) lets the message go on. A report or an answer
 that comes later still corrects the label and the counts, but takes back no
 notification or automation that has gone out.
+
+A delivery report queues a look on the ordinary queue (`autoreply:settle`), so
+that a campaign's replies do not take the slots customer messages need. A
+message still kept back when its time is over goes on from the first queue
+(`autoreply:recheck`).
 
 Most of these second looks change nothing, and then nothing is announced: live
 events go out only when the label, the unread count, the waiting time, the tag

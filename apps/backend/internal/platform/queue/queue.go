@@ -134,8 +134,10 @@ var policies = map[string]Policy{
 	// conversations.HandleAIReply), so a few retries are safe.
 	"ai:reply": {AI, 3},
 	// Automatic greeting and away messages: a customer message waits for
-	// the recheck; the AI is asked once per message whatever the retries.
+	// the recheck, at most as long as its time runs; settle may only decide
+	// it earlier. The AI is asked once per message whatever the retries.
 	"autoreply:recheck": {Critical, 10},
+	"autoreply:settle":  {Default, 10},
 	"autoreply:ai":      {AI, 3},
 	"autoreply:sweep":   {Default, periodicMaxRetry},
 	// Classification of a campaign reply (stored once per campaign and
