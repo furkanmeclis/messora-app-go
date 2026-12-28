@@ -6,12 +6,12 @@ SET LOCAL statement_timeout = '1min';
 -- carousel cards (slot 1…): chosen already wherever the template is sent.
 -- Like tags it belongs to the template's name and language, so syncs leave
 -- it alone.
--- squawk-ignore prefer-bigint-over-smallint
 CREATE TABLE template_files (
     tenant_id     uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     account_id    uuid NOT NULL,
     template_name text NOT NULL CHECK (length(template_name) BETWEEN 1 AND 512),
     language      text NOT NULL CHECK (length(language) BETWEEN 2 AND 15),
+    -- squawk-ignore prefer-bigint-over-smallint
     slot          smallint NOT NULL CHECK (slot BETWEEN 0 AND 20),
     -- NULL: none is known ('none'), or the file was deleted from the library.
     asset_id      uuid REFERENCES media_assets (id) ON DELETE SET NULL,

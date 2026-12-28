@@ -39,7 +39,10 @@ export function TemplateSortSelect({
             onValueChange={(v) => onChange(v as TemplateSort)}
         >
             <SelectTrigger
-                className={cn('w-auto min-w-36', className)}
+                className={cn(
+                    'w-auto min-w-36 *:data-[slot=select-value]:flex-1',
+                    className,
+                )}
                 aria-label={t('templates.sort.label')}
                 data-testid="template-sort"
             >

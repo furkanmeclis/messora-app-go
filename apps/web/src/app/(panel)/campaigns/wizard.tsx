@@ -58,7 +58,6 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT, useLocale } from '@/i18n/client';
-import type { Translate } from '@/i18n/translate';
 import {
     emptyValues,
     initialValues,
@@ -84,7 +83,6 @@ import {
 } from '@/components/template-params';
 import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
-import { Combobox } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
 import { changedFields } from '@/lib/changed-fields';
 import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
@@ -198,14 +196,6 @@ const STEPS = [
     'audience',
     'review',
 ] as const;
-
-const CATEGORIES = ['MARKETING', 'UTILITY', 'AUTHENTICATION'] as const;
-
-/** A template category in the user's language. */
-function categoryLabel(t: Translate, category: string): string {
-    const c = CATEGORIES.find((x) => x === category.toUpperCase());
-    return c ? t(`templates.categories.${c}`) : category.toLowerCase();
-}
 
 /** At least a minute ahead (the API starts anything sooner right away). */
 function isFuture(at: Date): boolean {

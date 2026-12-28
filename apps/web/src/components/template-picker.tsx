@@ -114,8 +114,8 @@ export function TemplatePicker({
     shortcut?: string;
     'aria-label'?: string;
 }) {
-    const t = useT();
     const [open, setOpen] = useState(false);
+    const dialogId = useId();
     const chosen = templates.find((x) => templateKey(x) === value);
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -124,11 +124,12 @@ export function TemplatePicker({
                     type="button"
                     id={id}
                     disabled={disabled}
-                    aria-label={
-                        ariaLabel && chosen
-                            ? `${ariaLabel}: ${titleOf(chosen)}`
-                            : ariaLabel
-                    }
+                    // A field with a value, like the other choosers; its list
+                    // opens in a dialog of its own.
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-controls={dialogId}
+                    aria-label={ariaLabel}
                     data-testid="template-picker"
                     data-value={value}
                     data-shortcut={shortcut}
@@ -154,6 +155,7 @@ export function TemplatePicker({
                 </button>
             </DialogTrigger>
             <DialogContent
+                id={dialogId}
                 className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
                 data-testid="template-picker-dialog"
             >
@@ -337,7 +339,7 @@ function PickerBody({
                     )}
                 </div>
             </div>
-            <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="flex min-h-0 flex-col">
                     <p
                         role="status"

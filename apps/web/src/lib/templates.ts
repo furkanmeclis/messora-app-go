@@ -592,9 +592,10 @@ export function initialValues(shape: TemplateShape): ParamValues {
             asset_id: f.asset_id,
             filename: f.name.slice(0, 240),
         };
-    out.media =
-        shape.file?.kind === shape.header ? media(shape.file) : undefined;
-    out.mediaPreview = libraryPreview(out.media);
+    if (shape.file && shape.file.kind === shape.header) {
+        out.media = media(shape.file);
+        out.mediaPreview = libraryPreview(out.media);
+    }
     if (shape.cards.some((c) => c.file))
         out.cards = shape.cards.map((c) => {
             const own = c.file?.kind === c.header ? media(c.file) : undefined;
