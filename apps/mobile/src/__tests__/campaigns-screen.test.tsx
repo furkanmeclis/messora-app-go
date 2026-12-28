@@ -214,7 +214,7 @@ const healthOf = (over: Record<string, unknown> = {}) => ({
     ...over,
 });
 let health = healthOf();
-/** What campaign c3 looks like: stopped by campaign protection. */
+/** What campaign c4 looks like: stopped by campaign protection. */
 const stoppedBy = (severity: string, detail: Record<string, unknown>) =>
     healthOf({
         stops: [
@@ -268,10 +268,10 @@ function mockApi() {
         }
         if (/^\/campaigns\/c\d\/health$/.test(p))
             return json({ data: health, meta });
-        if (p === '/campaigns/c3')
+        if (p === '/campaigns/c4')
             return json({
                 data: {
-                    ...campaign('c3', 'Stopped one', 'paused'),
+                    ...campaign('c4', 'Stopped one', 'paused'),
                     paused_reason: 'spam_protection',
                 },
                 meta,
@@ -591,7 +591,7 @@ test('a running campaign shows live stats, failed recipients and pauses', async 
 });
 
 const resumed = () =>
-    calls.some((c) => c.url.pathname === '/api/v1/campaigns/c3/resume');
+    calls.some((c) => c.url.pathname === '/api/v1/campaigns/c4/resume');
 
 test('a danger stop says why with its numbers and asks before going on', async () => {
     mockWidth = 390;
@@ -604,7 +604,7 @@ test('a danger stop says why with its numbers and asks before going on', async (
         threshold_pct: 2,
     });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await render(wrap(<CampaignDetail id="c3" />));
+    await render(wrap(<CampaignDetail id="c4" />));
     expect(await screen.findByTestId('protection-danger')).toBeTruthy();
     expect(
         await screen.findByText(
@@ -635,7 +635,7 @@ test('a stop because Meta put messages off is a warning and goes on at once', as
         threshold_pct: 10,
     });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await render(wrap(<CampaignDetail id="c3" />));
+    await render(wrap(<CampaignDetail id="c4" />));
     expect(await screen.findByTestId('protection-warning')).toBeTruthy();
     expect(screen.queryByTestId('protection-danger')).toBeNull();
     await fireEvent.press(await screen.findByTestId('campaign-resume'));
