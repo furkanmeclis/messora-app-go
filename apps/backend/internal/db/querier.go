@@ -45,7 +45,8 @@ type Querier interface {
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
 	ActiveAutomationsFor(ctx context.Context, triggerType string) ([]Automation, error)
 	ActiveCampaignIDs(ctx context.Context) ([]uuid.UUID, error)
-	// Campaigns that are sending (or about to) through the account's numbers.
+	// Campaigns that are sending (or about to) through the account's numbers, in
+	// the order their rows are locked.
 	ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error)
 	ActiveCreditTotals(ctx context.Context, now time.Time) (ActiveCreditTotalsRow, error)
 	ActiveDepartments(ctx context.Context) ([]Department, error)

@@ -40,7 +40,7 @@ func (q *Queries) ActiveCampaignIDs(ctx context.Context) ([]uuid.UUID, error) {
 const activeCampaignsOfAccount = `-- name: ActiveCampaignsOfAccount :many
 SELECT c.id, c.phone_number_id, c.template_name, c.template_language, c.status FROM campaigns c
 JOIN phone_numbers p ON p.id = c.phone_number_id
-WHERE p.account_id = $1 AND c.status IN ('preparing', 'running', 'paused_limit')
+WHERE p.account_id = $1 AND c.status IN ('preparing', 'running', 'paused_limit') ORDER BY c.id
 `
 
 type ActiveCampaignsOfAccountRow struct {
@@ -51,7 +51,8 @@ type ActiveCampaignsOfAccountRow struct {
 	Status           string
 }
 
-// Campaigns that are sending (or about to) through the account's numbers.
+// Campaigns that are sending (or about to) through the account's numbers, in
+// the order their rows are locked.
 func (q *Queries) ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error) {
 	rows, err := q.db.Query(ctx, activeCampaignsOfAccount, accountID)
 	if err != nil {

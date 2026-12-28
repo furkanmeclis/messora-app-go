@@ -158,10 +158,11 @@ SELECT campaign_id, count(*)::bigint AS n FROM campaign_pauses
 WHERE campaign_id = ANY(@campaign_ids::uuid[]) AND reason = 'spam_protection' GROUP BY campaign_id;
 
 -- name: ActiveCampaignsOfAccount :many
--- Campaigns that are sending (or about to) through the account's numbers.
+-- Campaigns that are sending (or about to) through the account's numbers, in
+-- the order their rows are locked.
 SELECT c.id, c.phone_number_id, c.template_name, c.template_language, c.status FROM campaigns c
 JOIN phone_numbers p ON p.id = c.phone_number_id
-WHERE p.account_id = @account_id AND c.status IN ('preparing', 'running', 'paused_limit');
+WHERE p.account_id = @account_id AND c.status IN ('preparing', 'running', 'paused_limit') ORDER BY c.id;
 
 -- name: ActiveCampaignIDs :many
 SELECT id FROM campaigns WHERE status IN ('preparing', 'running', 'paused_limit') ORDER BY id;

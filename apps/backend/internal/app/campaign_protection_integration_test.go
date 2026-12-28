@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -371,4 +372,69 @@ func TestCampaignProtectionPreview(t *testing.T) {
 	if d := r.data(); d["stop_on_deferred"] != true || d["stop_on_quality_drop"] != false || d["opt_out_rate_pct"] != float64(3) {
 		t.Fatalf("settings %v", d)
 	}
+}
+
+// How a template changed is read from the stored changes, whether a webhook
+// or the sync saw it first: both name the template and carry the old and the
+// new status and quality.
+func TestCampaignProtectionReadsTemplateChanges(t *testing.T) {
+	h, token := protectionHarness(t)
+	since := time.Now().Add(-time.Minute)
+	var account, number uuid.UUID
+	if err := h.pool.QueryRow(h.ctx(), "SELECT account_id, id FROM phone_numbers").Scan(&account, &number); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	next := func(what, statusFrom, statusTo, qualityFrom, qualityTo string) {
+		t.Helper()
+		rows, err := db.New(h.pool).QualityChanges(h.ctx(), db.QualityChangesParams{AccountID: account, Since: since, PhoneNumberID: number,
+			TemplateName: "spring_sale", TemplateLanguage: "en"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != seen+1 {
+			t.Fatalf("%s: %d stored changes, want %d", what, len(rows), seen+1)
+		}
+		seen++
+		p := map[string]any{}
+		if err := json.Unmarshal(rows[len(rows)-1].Payload, &p); err != nil {
+			t.Fatal(err)
+		}
+		for k, want := range map[string]string{"template": "spring_sale", "language": "en", "status_from": statusFrom, "status_to": statusTo,
+			"quality_from": qualityFrom, "quality_to": qualityTo} {
+			if p[k] != want {
+				t.Errorf("%s: %s is %v, want %s", what, k, p[k], want)
+			}
+		}
+	}
+	quality := func() string {
+		t.Helper()
+		var q string
+		if err := h.pool.QueryRow(h.ctx(), "SELECT quality_score FROM message_templates WHERE name = 'spring_sale'").Scan(&q); err != nil {
+			t.Fatal(err)
+		}
+		return q
+	}
+	h.meta.AddTemplate(testWABA, whatsapp.TemplateInfo{ID: "779", Name: "spring_sale", Language: "en", Category: "MARKETING", Status: "APPROVED",
+		Components: []byte(`[{"type":"BODY","text":"Spring sale!"}]`)})
+	was := quality()
+	h.webhook(whatsapptest.TemplateQuality(testWABA, "779", "spring_sale", "en", was, "YELLOW"))
+	next("quality webhook", "APPROVED", "APPROVED", was, "YELLOW")
+
+	// The sync finds a pause while the campaign sends: it stops, and its
+	// health shows the change.
+	id := h.promo(token, "+90587", 40, 12)
+	h.meta.SetTemplateStatus(testWABA, "spring_sale", "en", "PAUSED", "")
+	if _, err := h.svc.channels.SyncTemplates(h.ctx(), account); err != nil {
+		t.Fatal(err)
+	}
+	next("sync", "APPROVED", "PAUSED", "YELLOW", quality())
+	if err := h.svc.campaigns.ProtectAccount(h.ctx(), account); err != nil {
+		t.Fatal(err)
+	}
+	h.wantStop(id, campaigns.RuleTemplatePaused, "danger")
+
+	h.webhook(whatsapptest.TemplateStatus(testWABA, "779", "spring_sale", "en", "APPROVED", "NONE"))
+	q := quality()
+	next("status webhook", "PAUSED", "APPROVED", q, q)
 }
