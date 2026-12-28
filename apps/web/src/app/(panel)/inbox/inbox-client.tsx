@@ -62,6 +62,7 @@ import {
 } from '@/components/ui/empty';
 import { toast } from 'sonner';
 import { MediaLibraryPicker } from '@/components/media-library/picker';
+import { libraryPreviewSrc, messagePreviewSrc } from '@/lib/media-url';
 import {
     matchQuickReplies,
     renderQuickReply,
@@ -145,6 +146,7 @@ import { plainClick, useInbox, useInboxState } from './inbox-live';
 import { ConversationHeader } from './conversation-header';
 import { OrdersPanel } from './orders-panel';
 import { TicketPanel } from './ticket-panel';
+import { ThreadImage, ThreadPlayer } from './message-media';
 import { TemplateBubble } from './template-bubble';
 import { TemplateComposer } from './template-composer';
 import {
@@ -714,20 +716,28 @@ function MediaView({
     const alt =
         m.body || t('inbox.media.fromCustomer', { type: kindLabel(t, m.type) });
     if (m.type === 'image' || m.type === 'sticker') {
+        const preview = messagePreviewSrc(conversationId, md.id);
         return (
-            // eslint-disable-next-line @next/next/no-img-element -- served by the BFF with the session, not optimisable
-            <img
-                src={src}
+            <ThreadImage
+                srcs={
+                    md.library_asset
+                        ? [libraryPreviewSrc(md.id), preview]
+                        : [preview]
+                }
+                original={src}
                 alt={alt}
-                className="max-h-72 rounded-md"
-                loading="lazy"
             />
         );
     }
-    if (m.type === 'video')
-        return <video src={src} controls className="max-h-72 rounded-md" />;
+    if (m.type === 'video') return <ThreadPlayer kind="video" src={src} />;
     if (m.type === 'audio')
-        return <audio src={src} controls aria-label={t('inbox.media.voice')} />;
+        return (
+            <ThreadPlayer
+                kind="audio"
+                src={src}
+                label={t('inbox.media.voice')}
+            />
+        );
     return (
         <a
             href={src}

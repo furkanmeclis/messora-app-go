@@ -70,7 +70,7 @@ kadardır.
 | 4 Mbit/s, 80 ms gecikme, 12 konuşma | önce | 11.902 ms | 16.841 ms | 3.390 | 1.874 |
 | | sonra | 163 ms | 184 ms | 195 | 0 |
 | Aynı hat, 1,8 MB başlık görseli | önce | 13.679 ms | 18.642 ms | 4.108 | 2.259 |
-| | sonra | 311 ms | 7.916 ms | 133 | 0 |
+| | sonra | 186 ms | 253 ms | 188 | 0 |
 
 - **Neden:** tarayıcı ya da veritabanı değil, üyenin dakikada 600 isteklik
   sınırı (bütün sekmeleri ve cihazları ortak kullanır). Sayfanın her okunuşu yaklaşık 20 API isteğiydi ve her tıklamada,
@@ -84,14 +84,14 @@ kadardır.
   Hemen ardından gelen 10 hızlı tıklamada son sohbet 60 saniyede açılmadı;
   şimdi 0,2 sn'de açılıyor.
 - **Menüdeki okunmamış sayısı** ölçüme dahil: sekme başına dakikada en çok 20
-  istek (gizli sekmede 6). Görselli satır ondan önce ölçüldü.
+  istek (gizli sekmede 6).
 - **Bellek** 20 konuşmadan sonra 25 MB dolayında, büyümüyor (önce 21,7'den
   28,3'e çıkıyordu).
   Konuşmalar artık gerçekten açıldığı için 50 ile 100 ms arası kısa işler
   görülüyor (20 konuşmada 24 tane); önce yoktu.
 - **Büyük görsel ayrı bir etki:** yavaş hatta görseller hattı doldurunca
-  sohbet onları bekliyor. İstek sayısıyla ilgisi yok; çözümü görselin
-  küçültülmesi ve tarayıcıda saklanması.
+  sohbet onları bekliyor. İstek sayısıyla ilgisi yok: yalnızca bu bölümdeki
+  değişikliklerle p95 7.916 ms idi, küçük önizlemelerle birlikte 253 ms.
 - **Sınır yine dolarsa** ekrandakiler kalır, panel bekleyip kendi devam eder
   ([INBOX.md](INBOX.md) "How the panel stays current").
 
@@ -104,6 +104,20 @@ TABS=3 node loadtest/inbox/measure.mjs            # üç sekme
 MBIT=4 OPENS=12 node loadtest/inbox/measure.mjs   # yavaş hat
 MBIT=4 IMAGE=1 OPENS=12 node loadtest/inbox/measure.mjs
 ```
+4. **Küçük görseller ve tarayıcı önbelleği** (docs/STORAGE.md "Image
+   previews", "Browser caching"): sohbetler, şablon önizlemeleri ve formlar
+   özgün dosya yerine 640 piksellik kopyayı yükler; aynı görsel bir kez iner.
+   Yerel ölçüm, ortak hat 4 Mbit/sn ve 80 ms, art arda 16 sohbet, 2 MB'lık
+   kampanya görseli (2048 × 2048 PNG):
+
+   | | Önce p50 / p95 | Sonra p50 / p95 | Sohbet başına inen (önce → sonra) |
+   |---|---|---|---|
+   | Kampanya görseli | 813 / 876 ms | 185 / 255 ms | 917 → 10 KB |
+   | Müşteri fotoğrafı (her sohbette ayrı) | 708 / 776 ms | 176 / 225 ms | 870 → 46 KB |
+   | Kampanya görseli, 1 Mbit/sn | 2184 / 2979 ms | 234 / 309 ms | 400 → 10 KB |
+
+   Görsel tümüyle engellendiğinde 4 Mbit/sn'de p50 / p95 217 / 263 ms idi:
+   bekleme görselden geliyordu.
 
 ## Darboğaz el kitabı
 

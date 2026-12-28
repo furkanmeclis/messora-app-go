@@ -39,6 +39,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mediapreview"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -57,6 +58,7 @@ type Service struct {
 	q        *db.Queries
 	msg      *messaging.Service
 	media    *messaging.MediaStore
+	previews *mediapreview.Maker
 	ai       *ai.Service // nil: no AI reply loop
 	citer    Citer       // nil without the knowledge base
 	debounce time.Duration
@@ -94,7 +96,11 @@ func (s *Service) SetReadOnly(fn func(ctx context.Context) bool) { s.readOnly = 
 
 // New returns the service.
 func New(pool *pgxpool.Pool, msg *messaging.Service, media *messaging.MediaStore, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), msg: msg, media: media, log: log, debounce: DefaultDebounce}
+	s := &Service{pool: pool, q: db.New(pool), msg: msg, media: media, log: log, debounce: DefaultDebounce}
+	if media != nil {
+		s.previews = mediapreview.New(media.Store(), log)
+	}
+	return s
 }
 
 var errNotFound = apperr.NotFound("Conversation not found.")

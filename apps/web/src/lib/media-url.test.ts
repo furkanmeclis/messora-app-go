@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { safeMediaSrc } from './media-url.ts';
+import {
+    libraryPreviewSrc,
+    messagePreviewSrc,
+    safeMediaSrc,
+} from './media-url.ts';
 
 test('media URLs that only load content pass unchanged', () => {
     for (const url of [
@@ -38,4 +42,18 @@ test('attribute-breaking characters are percent-encoded', () => {
         safeMediaSrc('https://x.example/a"b\'c<d>e'),
         'https://x.example/a%22b%27c%3Cd%3Ee',
     );
+});
+
+test('a library picture has one address, whatever shows it', () => {
+    assert.equal(libraryPreviewSrc('a1'), '/bff/library/a1?preview=1');
+    assert.equal(
+        libraryPreviewSrc('a1', 'c1'),
+        '/bff/library/a1?preview=1&conversation=c1',
+    );
+    assert.equal(messagePreviewSrc('c1', 'm1'), '/bff/media/c1/m1?preview=1');
+    for (const u of [
+        libraryPreviewSrc('a1', 'c1'),
+        messagePreviewSrc('c', 'm'),
+    ])
+        assert.equal(safeMediaSrc(u), u);
 });

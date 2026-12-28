@@ -21,3 +21,27 @@ export function safeMediaSrc(
         (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
     );
 }
+
+/**
+ * The small copy (640 px wide) of a media library picture: what bubbles,
+ * template previews and forms show. The address names the file alone, so
+ * the browser loads it once, wherever it is shown. A conversation is given
+ * only for a file the viewer does not see in the library.
+ */
+export function libraryPreviewSrc(
+    assetId: string,
+    conversationId?: string,
+): string {
+    return (
+        `/bff/library/${assetId}?preview=1` +
+        (conversationId ? `&conversation=${conversationId}` : '')
+    );
+}
+
+/** The small copy of a picture of a conversation (`/bff/media`). */
+export function messagePreviewSrc(
+    conversationId: string,
+    mediaId: string,
+): string {
+    return `/bff/media/${conversationId}/${mediaId}?preview=1`;
+}

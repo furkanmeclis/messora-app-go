@@ -42,6 +42,19 @@ function list(...sources: (string | false | null | undefined)[]): string {
     return sources.filter(Boolean).join(' ');
 }
 
+/** Routes that stream a stored file (people's uploads) to the browser. */
+const FILE_ROUTES = ['/bff/library/', '/bff/media/'];
+
+/**
+ * The policy of a stored file, opened in its own tab too: it can load and
+ * run nothing and is no part of the panel. undefined for every other path.
+ */
+export function fileCsp(pathname: string): string | undefined {
+    return FILE_ROUTES.some((r) => pathname.startsWith(r))
+        ? "default-src 'none'; sandbox"
+        : undefined;
+}
+
 /** The policy for one panel page. */
 export function panelCsp(i: CspInput): string {
     return [

@@ -83,7 +83,7 @@ test('a stored library picture keeps its name and preview', () => {
         shapeOf(photo),
     );
     assert.equal(v.media?.filename, 'winter.jpg');
-    assert.equal(v.mediaPreview, '/bff/library/a1');
+    assert.equal(v.mediaPreview, '/bff/library/a1?preview=1');
 });
 
 test('an offer’s own template reads as the offer', () => {
@@ -299,7 +299,7 @@ test("a template's own library files are chosen already", () => {
     );
     const v = initialValues(one);
     assert.equal(v.media?.asset_id, 'asset-image-header');
-    assert.equal(v.mediaPreview, '/bff/library/asset-image-header');
+    assert.equal(v.mediaPreview, '/bff/library/asset-image-header?preview=1');
     assert.deepEqual(issuesOf(v, one), []);
     // Another kind of file than the header takes is not offered.
     assert.equal(
