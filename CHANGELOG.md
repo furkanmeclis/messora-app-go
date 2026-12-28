@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mark conversations as read in bulk** (docs/INBOX.md): choose several in the
+  inbox, or all that match the current filters after seeing how many they are.
+  One request (`POST /conversations/read`), the member's own access, live for
+  the whole team; customers are sent no read receipts for it.
 - **Pictures in the panel load fast** (docs/STORAGE.md "Image previews",
   "Browser caching"): conversations, template previews and forms show a small
   copy (640 px) instead of the original, made the first time it is needed, also
@@ -330,6 +334,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The inbox stays fast while many replies come in** (docs/PERFORMANCE.md
+  "Gelen kutusu"): opening a conversation, marking it read and every live event
+  read the whole page again, until the member's request limit was used up and
+  the panel waited for seconds. Now only the changed row and the open
+  conversation are read, a conversation opens without loading the page, and
+  the newest click wins. When the limit is reached all the same, what is on
+  the screen stays and the panel goes on by itself instead of an error page.
 - **A page that is still starting no longer misses a live change**
   (docs/ARCHITECTURE.md §12): on a slow device a support reply that came
   while the ticket list opened showed in the menu but not in the list until the

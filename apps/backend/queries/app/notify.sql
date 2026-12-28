@@ -79,19 +79,19 @@ UPDATE notifications SET read_at = now() WHERE id = @id AND user_id = @user_id A
 UPDATE notifications SET read_at = now() WHERE user_id = @user_id AND in_app AND read_at IS NULL;
 
 -- name: MarkGroupNotificationsRead :many
--- The recipient's unread notifications of these kinds about one object
--- (group_key, e.g. a conversation they just read), and those of the gathering
--- kinds that are only about that one. The first are served by
+-- The recipient's unread notifications of these kinds about these objects
+-- (group_keys, e.g. the conversations they just read), and those of the
+-- gathering kinds that are only about one of them. The first are served by
 -- notifications_group_idx (the group_key <> '' term matches its predicate).
 UPDATE notifications SET read_at = now()
 WHERE id IN (
     SELECT n.id FROM notifications n
-    WHERE n.user_id = @user_id AND n.kind = ANY(@kinds::text[]) AND n.group_key = @group_key AND n.group_key <> ''
+    WHERE n.user_id = @user_id AND n.kind = ANY(@kinds::text[]) AND n.group_key = ANY (@group_keys::text[]) AND n.group_key <> ''
       AND n.in_app AND n.read_at IS NULL
     UNION ALL
     SELECT n.id FROM notifications n
     WHERE n.user_id = @user_id AND n.kind = ANY(@gathering::text[]) AND n.group_key = ANY(@gathering_groups::text[]) AND n.group_key <> ''
-      AND n.count = 1 AND n.data->>'conversation_id' = @group_key AND n.in_app AND n.read_at IS NULL)
+      AND n.count = 1 AND n.data->>'conversation_id' = ANY (@group_keys::text[]) AND n.in_app AND n.read_at IS NULL)
 RETURNING id;
 
 -- name: SetNotificationEmailPending :exec

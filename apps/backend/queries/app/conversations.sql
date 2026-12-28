@@ -90,6 +90,8 @@ WHERE c.id = @id;
 
 -- name: ListConversations :many
 -- What the viewer may read: the one visibility rule (migration 00183).
+-- ListWaitingConversations and ListUnreadConversationIDs repeat its filters:
+-- change them together.
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
@@ -117,6 +119,8 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
   AND (NOT @only_routing::bool OR c.routing_state = 'pending')
   AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
+  -- ids: only those of these which the list would show (live updates).
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
@@ -173,6 +177,8 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
   AND (NOT @only_routing::bool OR c.routing_state = 'pending')
   AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
+  -- ids: only those of these which the list would show (live updates).
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
@@ -199,6 +205,55 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
        OR (c.waiting_since, c.id) > (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
 ORDER BY c.waiting_since, c.id
 LIMIT @lim;
+
+-- name: ListUnreadConversationIDs :many
+-- The unread conversations of ListConversations (the same filters) that the
+-- viewer may act on: not those they only read through a grant. Those with a
+-- message newer than as_of stay out: nobody has seen it.
+SELECT c.id
+FROM conversations c
+JOIN contacts ct ON ct.id = c.contact_id
+JOIN phone_numbers pn ON pn.id = c.phone_number_id
+LEFT JOIN messages m ON m.id = c.last_message_id
+WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL))))
+  -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
+  AND NOT pn.notification_only
+  AND (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
+  AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
+  AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
+  AND (sqlc.narg(phone_number_id)::uuid IS NULL OR c.phone_number_id = sqlc.narg(phone_number_id)::uuid)
+  AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
+  AND (NOT @only_routing::bool OR c.routing_state = 'pending')
+  AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
+  -- ids: only those of these which the list would show (live updates).
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
+  AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
+  AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
+       AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
+  AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
+       OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
+       -- username_q is the search without "@" ('' matches nobody).
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE @username_q::text))
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND (sqlc.narg(service_window)::text IS NULL
+       OR (sqlc.narg(service_window)::text = 'open' AND c.last_inbound_at > @window_floor::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closing' AND c.last_inbound_at > @window_floor::timestamptz
+           AND c.last_inbound_at <= @window_closing_ceil::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= @window_floor::timestamptz)))
+  -- A thread with nothing but campaign messages is not a conversation yet;
+  -- a search, a contact's own list and the closed window still find it.
+  AND (@with_campaign_only::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
+  AND (NOT @only_waiting::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL))
+  AND c.unread_count > 0
+  AND (c.last_message_id IS NULL OR m.created_at <= @as_of::timestamptz)
+ORDER BY c.id;
 
 -- name: CountUnreadConversations :one
 -- Open conversations with unread messages the viewer may read, the same
@@ -293,6 +348,34 @@ RETURNING *;
 UPDATE conversations SET unread_count = 0, updated_at = now()
 WHERE id = @id
 RETURNING *;
+
+-- name: TryLockUnreadConversations :many
+-- Of these conversations, the ones still unread without a message newer than
+-- as_of. One that somebody else holds, for example because a message is just
+-- arriving, is left out: waiting for it with others locked is how deadlocks
+-- come about.
+SELECT c.* FROM conversations c
+LEFT JOIN messages m ON m.id = c.last_message_id
+WHERE c.id = ANY (@ids::uuid[]) AND c.unread_count > 0
+  AND (c.last_message_id IS NULL OR m.created_at <= @as_of::timestamptz)
+FOR UPDATE OF c SKIP LOCKED;
+
+-- name: LockUnreadConversation :many
+-- TryLockUnreadConversations for one conversation, waiting for it.
+SELECT c.* FROM conversations c
+LEFT JOIN messages m ON m.id = c.last_message_id
+WHERE c.id = @id AND c.unread_count > 0
+  AND (c.last_message_id IS NULL OR m.created_at <= @as_of::timestamptz)
+FOR UPDATE OF c;
+
+-- name: MarkConversationsRead :many
+UPDATE conversations SET unread_count = 0, updated_at = now()
+WHERE id = ANY (@ids::uuid[])
+RETURNING *;
+
+-- name: DatabaseNow :one
+-- The clock messages are stored with (created_at).
+SELECT clock_timestamp()::timestamptz AS at;
 
 -- name: InsertConversationEvent :one
 INSERT INTO conversation_events (conversation_id, kind, actor_type, actor_id, assignee_id)

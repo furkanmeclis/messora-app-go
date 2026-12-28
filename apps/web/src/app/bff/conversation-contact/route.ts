@@ -14,7 +14,10 @@ export async function GET(req: NextRequest) {
     }
     try {
         const { contact } = (
-            await api<Schemas['Conversation']>(`/conversations/${id}`)
+            await api<Schemas['Conversation']>(`/conversations/${id}`, {
+                // Without an answer the toast shows an icon.
+                patient: false,
+            })
         ).data;
         return NextResponse.json(
             {

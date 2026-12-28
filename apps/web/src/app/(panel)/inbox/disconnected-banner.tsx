@@ -1,21 +1,20 @@
+'use client';
+
 import { Unplug } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { getT } from '@/i18n/server';
-import type { Conversation } from '@/lib/types';
+import { useT } from '@/i18n/client';
+import { useInboxState } from './inbox-live';
 
 /**
  * WhatsApp is disconnected for numbers of the conversations shown: replies
  * wait until someone connects it again.
  */
-export async function DisconnectedBanner({
-    conversations,
-    canManage,
-}: {
-    conversations: Conversation[];
-    canManage: boolean;
-}) {
+export function DisconnectedBanner({ canManage }: { canManage: boolean }) {
+    const t = useT();
+    const { rows, thread } = useInboxState();
+    const conversations = thread ? [...rows, thread.conversation] : rows;
     const numbers = [
         ...new Set(
             conversations
@@ -24,7 +23,6 @@ export async function DisconnectedBanner({
         ),
     ];
     if (numbers.length === 0) return null;
-    const t = await getT();
     return (
         <Alert
             variant="destructive"

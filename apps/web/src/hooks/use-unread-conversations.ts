@@ -5,6 +5,7 @@ import {
     useRealtimeState,
 } from '@/components/realtime';
 import { badge } from '@/lib/notifications';
+import { retryDelay } from '@/lib/rate-limit';
 import type { Schemas } from '@/lib/types';
 import { changesUnread, readIn, titleWithCount } from '@/lib/unread';
 
@@ -19,17 +20,36 @@ const NONE: Unread = { unread: 0, department_ids: [] };
  */
 export function useUnreadConversations(enabled: boolean): Unread {
     const [state, setState] = useState(NONE);
+    const [refused, setRefused] = useState<{ wait: number } | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const last = useRef(0);
 
     const load = useCallback(() => {
         last.current = Date.now();
         fetch('/bff/unread-conversations', { cache: 'no-store' })
-            .then((res) => res.json() as Promise<{ data?: Unread }>)
-            // A failed read keeps the last number; the next change reads again.
-            .then((out) => out.data && setState(out.data))
+            .then(async (res) => {
+                const wait = retryDelay({
+                    status: res.status,
+                    retryAfter: res.headers.get('Retry-After'),
+                });
+                if (wait) return setRefused({ wait });
+                const out = (await res.json()) as { data?: Unread };
+                // A failed read keeps the last number; the next change reads
+                // again.
+                if (out.data) setState(out.data);
+            })
             .catch(() => {});
     }, []);
+    // The request limit is used up: no read before it says so.
+    useEffect(() => {
+        if (!refused) return;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => {
+            timer.current = undefined;
+            load();
+        }, refused.wait);
+    }, [refused, load]);
+    useEffect(() => () => clearTimeout(timer.current), []);
 
     // On the first connection and after each interruption.
     const connection = useRealtimeState();
@@ -37,7 +57,6 @@ export function useUnreadConversations(enabled: boolean): Unread {
     useEffect(() => {
         if (enabled) load();
     }, [enabled, connected, load]);
-    useEffect(() => () => clearTimeout(timer.current), []);
 
     useRealtimeEvents((_, e) => {
         if (!enabled || timer.current || !changesUnread(e.type, RESYNCED)) {

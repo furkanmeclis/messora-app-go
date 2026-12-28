@@ -5,7 +5,6 @@ import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import { getT } from '@/i18n/server';
 import { replyTarget, validWamid } from '@/lib/quote';
-import { inboxApiQuery, parseInboxFilters } from '@/lib/inbox-filters';
 import type {
     ActionResult,
     AIDraft,
@@ -19,6 +18,9 @@ import type {
     Tag,
     Schemas,
 } from '@/lib/types';
+
+// Actions on one conversation do not render the page again: the inbox reads
+// what they changed (InboxStore.changed).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -98,7 +100,6 @@ export async function replyAction(
             idempotencyKey,
         }).then(() => undefined),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -125,7 +126,6 @@ export async function reactAction(
             idempotencyKey,
         }).then(() => undefined),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -152,7 +152,6 @@ export async function assignAction(
             { name: String(name ?? '').slice(0, 100) },
         ),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -170,7 +169,6 @@ export async function noReplyAction(
             ).then(() => undefined),
         (await getT())(needed ? 'inbox.noReply.undone' : 'inbox.noReply.done'),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -222,19 +220,7 @@ export async function setStatusAction(
             status === 'close' ? 'inbox.toast.closed' : 'inbox.toast.reopened',
         ),
     );
-    revalidatePath('/inbox');
     return res;
-}
-
-export async function markReadAction(
-    conversationId: string,
-): Promise<ActionResult> {
-    check(conversationId);
-    return runAction(() =>
-        api<Conversation>(`/conversations/${conversationId}/read`, {
-            method: 'POST',
-        }).then(() => undefined),
-    );
 }
 
 /**
@@ -267,23 +253,6 @@ export async function olderMessagesAction(
     });
 }
 
-/** More conversations of the current list, for "Load more". */
-export async function moreConversationsAction(
-    query: string,
-    cursor: string,
-): Promise<ActionResult<{ items: Conversation[]; next?: string }>> {
-    check(cursor);
-    // query is the page's own parameters.
-    const q = inboxApiQuery(
-        parseInboxFilters(Object.fromEntries(new URLSearchParams(query))),
-    );
-    q.set('cursor', cursor);
-    return runAction(async () => {
-        const r = await api<Conversation[]>(`/conversations?${q}`);
-        return { items: r.data, next: r.nextCursor };
-    });
-}
-
 export async function addNoteAction(
     contactId: string,
     body: string,
@@ -301,7 +270,6 @@ export async function addNoteAction(
             ).data,
         (await getT())('inbox.toast.noteAdded'),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -346,7 +314,6 @@ export async function setAIModeAction(
             }).then(() => undefined),
         (await getT())('inbox.ai.toast.modeSet'),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -370,7 +337,6 @@ export async function handOffAction(
             to === 'ai' ? 'inbox.ai.toast.toAI' : 'inbox.ai.toast.toHuman',
         ),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -385,7 +351,6 @@ export async function takeOverAction(
             }).then(() => undefined),
         (await getT())('inbox.ai.toast.takenOver'),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -405,7 +370,6 @@ export async function addConversationNoteAction(
             }).then(() => undefined),
         (await getT())('inbox.toast.noteAdded'),
     );
-    revalidatePath('/inbox');
     return res;
 }
 
@@ -434,7 +398,6 @@ export async function decideDraftAction(
                 : 'inbox.ai.toast.draftRejected',
         ),
     );
-    revalidatePath('/inbox');
     return res;
 }
 

@@ -4963,6 +4963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/read': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark many conversations as read for the team
+         * @description Resets the unread counter of the chosen conversations (`conversation_ids`) or of every conversation that matches a filter (`filter`, the same as `GET /conversations`): exactly one of them. Only conversations the caller may see and act on count; others are left alone without an error. One that got a message after `as_of` stays unread. With `dry_run` nothing changes and the answer says how many it would be: show that number first, then send its `as_of` back. The caller's own notifications about these conversations are read, too. Customers get no read receipt (blue ticks), whatever the workspace setting says: nobody opened their messages. The audit log gets one entry with the count.
+         */
+        post: operations['markConversationsRead'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}': {
         parameters: {
             query?: never;
@@ -22537,6 +22557,73 @@ export interface components {
         };
         HandOverConversationsResponse: {
             data: components['schemas']['HandOverConversationsResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "filter": {
+         *         "status": "open",
+         *         "assignee": "me"
+         *       },
+         *       "as_of": "2026-12-01T09:30:00Z"
+         *     }
+         */
+        MarkConversationsReadRequest: {
+            /** @description These conversations. Not together with `filter`. */
+            conversation_ids?: string[];
+            filter?: components['schemas']['ConversationFilter'];
+            /** @description Only count; nothing changes. */
+            dry_run?: boolean;
+            /**
+             * Format: date-time
+             * @description Conversations with a message newer than this stay unread. Default: now.
+             */
+            as_of?: string;
+        };
+        /**
+         * @description The filters of `GET /conversations`; an empty object is every conversation the caller sees.
+         * @example {
+         *       "status": "open",
+         *       "assignee": "me"
+         *     }
+         */
+        ConversationFilter: {
+            /** @enum {string} */
+            status?: 'open' | 'closed';
+            /** @description `me`, `unassigned` or a user ID. */
+            assignee?: string;
+            waiting?: boolean;
+            overdue?: boolean;
+            /** Format: uuid */
+            phone_number_id?: string;
+            /** Format: uuid */
+            contact_id?: string;
+            q?: string;
+            /** @enum {string} */
+            ai?: 'ai' | 'waiting_human';
+            /** @enum {string} */
+            window?: 'open' | 'closing' | 'closed';
+            /** Format: uuid */
+            department_id?: string;
+            routing?: boolean;
+        };
+        /**
+         * @example {
+         *       "count": 128,
+         *       "as_of": "2026-12-01T09:30:00Z"
+         *     }
+         */
+        MarkConversationsReadResult: {
+            /**
+             * Format: int64
+             * @description Conversations marked read (with `dry_run` the ones that would be).
+             */
+            count: number;
+            /** Format: date-time */
+            as_of: string;
+        };
+        MarkConversationsReadResponse: {
+            data: components['schemas']['MarkConversationsReadResult'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -43396,6 +43483,8 @@ export interface operations {
                 department_id?: string;
                 /** @description Only conversations whose department routing is running (Departmanlar extension; needs conversations.read_all, ignored otherwise). */
                 routing?: boolean;
+                /** @description Only these conversations (comma-separated). One that is missing from the answer does not match the other filters or is not visible to the caller: a client that follows the realtime events asks for the conversations they name instead of reading the whole list again. */
+                ids?: string[];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -43509,6 +43598,35 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    markConversationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MarkConversationsReadRequest'];
+            };
+        };
+        responses: {
+            /** @description Done, or with `dry_run` what would be done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MarkConversationsReadResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

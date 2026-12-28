@@ -199,6 +199,9 @@ const overview: Messages['overview'] = {
     error: {
         title: 'Impossibile caricare questa pagina',
         body: 'Riprovi tra un momento. Se il problema persiste, contatti l’assistenza.',
+        busyTitle: 'Un momento, per favore',
+        busyBody:
+            'Il pannello ha inviato troppe richieste insieme. Riprenderà da solo tra pochi secondi.',
         reference: '(riferimento {digest})',
     },
 };

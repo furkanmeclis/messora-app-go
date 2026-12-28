@@ -115,6 +115,26 @@ const inbox = {
             days: 'waiting {count} d',
         },
     },
+    bulk: {
+        button: 'Choose conversations',
+        chosen: '{count} chosen|{count} chosen',
+        shown: 'Choose all shown',
+        clear: 'Choose none',
+        read: 'Mark as read',
+        readAll: 'Mark all unread as read',
+        readFiltered: 'Mark all matching as read',
+        none: 'There are no unread conversations here.',
+        confirmTitle:
+            'Mark {count} conversation as read?|Mark {count} conversations as read?',
+        confirmAll:
+            'All unread conversations you can see are marked as read for the whole team, also those further down the list. Customers are not sent read receipts for this.',
+        confirmFiltered:
+            'All unread conversations that match the current filters are marked as read for the whole team, also those further down the list. Customers are not sent read receipts for this.',
+        confirm: 'Mark {count} as read|Mark {count} as read',
+        done: '{count} conversation marked as read.|{count} conversations marked as read.',
+        failed: 'The conversations could not be marked as read.',
+        failedOne: 'The conversation could not be marked as read.',
+    },
     disconnected: {
         title: 'WhatsApp is disconnected',
         body: '{number}: Your replies wait and are sent once it is connected again. If the 24-hour window closes before then, a reply cannot be sent.',

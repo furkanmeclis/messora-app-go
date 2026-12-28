@@ -119,6 +119,26 @@ const inbox: Messages['inbox'] = {
             days: 'espera {count} d',
         },
     },
+    bulk: {
+        button: 'Elegir conversaciones',
+        chosen: '{count} elegida|{count} elegidas',
+        shown: 'Elegir todas las mostradas',
+        clear: 'Quitar la selección',
+        read: 'Marcar como leído',
+        readAll: 'Marcar todas las no leídas como leídas',
+        readFiltered: 'Marcar todas las coincidentes como leídas',
+        none: 'Aquí no hay conversaciones sin leer.',
+        confirmTitle:
+            '¿Marcar {count} conversación como leída?|¿Marcar {count} conversaciones como leídas?',
+        confirmAll:
+            'Todas las conversaciones no leídas que usted puede ver se marcan como leídas para todo el equipo, también las que están más abajo en la lista. No se envían confirmaciones de lectura a los clientes.',
+        confirmFiltered:
+            'Todas las conversaciones no leídas que coinciden con los filtros actuales se marcan como leídas para todo el equipo, también las que están más abajo en la lista. No se envían confirmaciones de lectura a los clientes.',
+        confirm: 'Marcar {count} como leída|Marcar {count} como leídas',
+        done: '{count} conversación marcada como leída.|{count} conversaciones marcadas como leídas.',
+        failed: 'No se pudieron marcar las conversaciones como leídas.',
+        failedOne: 'No se pudo marcar la conversación como leída.',
+    },
     disconnected: {
         title: 'WhatsApp está desconectado',
         body: '{number}: sus respuestas quedan en espera y se envían al volver a conectar. Si antes se cierra la ventana de 24 horas, una respuesta no se puede enviar.',
