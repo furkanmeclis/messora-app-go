@@ -60,14 +60,14 @@ Give the campaign a **Name** (e.g. "November newsletter") and choose the **Sende
 
 ### 2. Template
 
-Only templates Meta approved for the sender number's account are listed. Find one with **Search templates** and pick it; the preview shows how the message will look. For limited-time offer templates you can link an **Offer**: the linked offer fills the countdown end, the coupon and the image, and pauses the campaign when it ends. See [Offers](/en/help/offers).
+Only templates Meta approved for the sender number's account are listed. The window for choosing one has search, order, filters for category, language and tag, and a large preview: [Choosing a template](/en/help/message-templates). For limited-time offer templates you can link an **Offer**: the linked offer fills the countdown end, the coupon and the image, and pauses the campaign when it ends. See [Offers](/en/help/offers).
 
 ### 3. Variables
 
 Fill each template variable with contact data or fixed text. As contact data you can use the name (`{{name}}`, `{{first_name}}`), phone, e-mail, the contact's **Variable 1–5** fields or a custom field.
 
 - **Fallbacks:** the text used when a contact has no value. Meta refuses empty variables, so without a fallback the contact is skipped (**Skip the contact**).
-- If the template's header has an image, video or document, upload the file or pick it from the media library: [Media library](/en/help/media-library).
+- If the template's header or cards have an image, video or document, the template's own file is already chosen. You can take another one: upload it or pick it from the media library: [Media library](/en/help/media-library).
 - For website buttons with a dynamic address, enter the end of the address.
 
 ### 4. Audience

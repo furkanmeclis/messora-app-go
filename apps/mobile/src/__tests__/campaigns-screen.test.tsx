@@ -234,7 +234,20 @@ function mockApi() {
                 data:
                     one[1] === 'c2'
                         ? campaign('c2', 'Draft one', 'draft')
-                        : campaign(one[1]!, 'Winter sale', 'running'),
+                        : one[1] === 'c3'
+                          ? campaign('c3', 'Spring sale', 'running', {
+                                send_rate: 5,
+                                eta_seconds: 0,
+                                counts: {
+                                    recipients: 100,
+                                    a_sent: 100,
+                                    a_pending: 11,
+                                    a_failed: 0,
+                                    failed: 11,
+                                    recipients_retry: 11,
+                                },
+                            })
+                          : campaign(one[1]!, 'Winter sale', 'running'),
                 meta,
             });
         switch (p) {
@@ -297,6 +310,27 @@ function mockApi() {
                             parameter_format: 'POSITIONAL',
                             rejected_reason: '',
                             components: [{ type: 'BODY', text: 'Hi {{1}}' }],
+                        },
+                        {
+                            id: 'tpl2',
+                            account_id: 'acc1',
+                            name: 'new_season',
+                            language: 'tr',
+                            category: 'MARKETING',
+                            status: 'APPROVED',
+                            parameter_format: 'POSITIONAL',
+                            rejected_reason: '',
+                            components: [
+                                { type: 'HEADER', format: 'IMAGE' },
+                                { type: 'BODY', text: 'It is here' },
+                            ],
+                            files: [
+                                {
+                                    asset_id: 'as1',
+                                    kind: 'image',
+                                    name: 'season.jpg',
+                                },
+                            ],
                         },
                     ],
                     meta,
@@ -550,6 +584,23 @@ test('a step opens the next one only when it is complete', async () => {
     expect(await screen.findByTestId('wizard-name')).toBeTruthy();
 });
 
+test('with only resends left the sending reads as done', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignDetail id="c3" />));
+    const bar = await screen.findByTestId('campaign-progress');
+    expect(bar.props.accessibilityValue).toMatchObject({
+        now: 100,
+        text: '89 of 89 handled',
+    });
+    expect(screen.getByText('Sent, resends waiting')).toBeTruthy();
+    expect(screen.queryByText('Sending')).toBeNull();
+    expect(screen.getByTestId('campaign-resends')).toBeTruthy();
+    expect(screen.getByText('11 people are tried again later')).toBeTruthy();
+    // No rate and no time left; pausing is still possible.
+    expect(screen.queryByText(/left$|messages\/s/)).toBeNull();
+    expect(screen.getByTestId('campaign-pause')).toBeTruthy();
+});
+
 test('viewers see no controls', async () => {
     permissions = ['campaigns.read'];
     await render(wrap(<CampaignDetail id="c1" />));
@@ -633,6 +684,46 @@ test('the wizard asks for the variables and starts after confirmation', async ()
     expect(
         calls.some((c) => c.url.pathname === '/api/v1/campaigns/c9/start'),
     ).toBe(true);
+});
+
+test.each([
+    ['nothing', undefined, 'season.jpg'],
+    // The offer brings the image: the template's own does not replace it.
+    ['an offer with an image', { image_asset_id: 'as2' }, 'Choose a photo'],
+])('the template’s own file is chosen with %s', async (_, offer, shown) => {
+    mockWidth = 390;
+    await render(
+        wrap(
+            <CampaignWizard
+                initial={{
+                    name: 'Season',
+                    ...(offer
+                        ? {
+                              offer: {
+                                  id: 'o1',
+                                  title: 'Sale',
+                                  ...offer,
+                              } as never,
+                          }
+                        : {}),
+                }}
+                onDone={jest.fn()}
+                onCancel={jest.fn()}
+            />,
+        ),
+    );
+    expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    await fireEvent.press(await screen.findByTestId('wizard-kind-tag'));
+    await fireEvent.press(await screen.findByTestId('wizard-audience-vip'));
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    await fireEvent.press(await screen.findByTestId('template-pick-tpl2'));
+    await screen.findByTestId('template-preview');
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    // Its own step stays, so that it can be changed.
+    expect(await screen.findByTestId('slot-media')).toHaveTextContent(
+        new RegExp(shown),
+    );
 });
 
 test('analytics sums the period and opens one campaign', async () => {

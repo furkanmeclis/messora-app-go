@@ -60,14 +60,14 @@ Kampanyaya bir **Ad** verin (ör. "Kasım bülteni") ve **Gönderen** numarayı 
 
 ### 2. Şablon
 
-Yalnızca gönderen numaranın hesabında Meta'nın onayladığı şablonlar listelenir. **Şablon ara** ile arayıp seçin; önizlemede mesajın nasıl görüneceğini görürsünüz. Süreli teklif şablonlarında bir **Teklif** bağlayabilirsiniz: bağlı teklif geri sayım bitişini, kuponu ve görseli doldurur, teklif bitince kampanyayı duraklatır. Bkz. [Teklifler](/help/offers).
+Yalnızca gönderen numaranın hesabında Meta'nın onayladığı şablonlar listelenir. Seçim penceresinde arama, sıralama, kategori, dil ve etiket filtreleri ile büyük bir önizleme vardır: [Şablon seçme](/help/message-templates). Süreli teklif şablonlarında bir **Teklif** bağlayabilirsiniz: bağlı teklif geri sayım bitişini, kuponu ve görseli doldurur, teklif bitince kampanyayı duraklatır. Bkz. [Teklifler](/help/offers).
 
 ### 3. Değişkenler
 
 Şablondaki her değişkeni kişi bilgileriyle ya da sabit bir metinle doldurun. Kişi bilgisi olarak ad (`{{name}}`, `{{first_name}}`), telefon, e-posta, kişinin **Değişken 1–5** alanları ya da bir özel alan kullanılabilir.
 
 - **Yedek değerler:** Bir kişide değer yoksa kullanılacak metin. Meta boş değişkenleri reddettiği için yedek değer yoksa o kişi atlanır (**Kişiyi atla**).
-- Şablonun başlığında görsel, video ya da belge varsa dosyayı yükleyin ya da medya kütüphanesinden seçin: [Medya kütüphanesi](/help/media-library).
+- Şablonun başlığında ya da kartlarında görsel, video ya da belge varsa şablonun kendi dosyası seçili gelir. İsterseniz başka bir dosya yükleyin ya da medya kütüphanesinden seçin: [Medya kütüphanesi](/help/media-library).
 - Dinamik adresli web sitesi butonları için adresin sonunu girin.
 
 ### 4. Hedef kitle

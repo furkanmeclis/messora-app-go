@@ -16,6 +16,7 @@ const approvals = {
     decidedAt: 'Decided on',
     reasonShort: 'Reason',
     templateRequest: 'New template request',
+    templateEditRequest: 'Change to a template',
     approve: 'Approve',
     reject: 'Reject',
     reason: 'Reason (shown to the requester)',

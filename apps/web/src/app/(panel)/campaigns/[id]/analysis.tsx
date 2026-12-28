@@ -370,6 +370,14 @@ function liveValue(key: string, value: number, counts: Record<string, number>) {
         err_131050: 'a_err_131050',
     };
     const k = map[key];
+    // Who waits for a later try is a figure of its own, neither
+    // pending nor rejected.
+    if (k && typeof counts[k] === 'number') {
+        const retry = counts.recipients_retry ?? 0;
+        if (key === 'pending')
+            return Math.max(0, counts[k] - retry - (counts.deferred ?? 0));
+        if (key === 'rejected') return Math.max(0, counts[k] - retry);
+    }
     if (key === 'audience' && typeof counts.recipients === 'number')
         return counts.recipients;
     return k && typeof counts[k] === 'number' ? counts[k] : value;
@@ -408,7 +416,14 @@ function Overview({
 }) {
     const metrics = a.metrics
         .filter((m) => !m.key.startsWith('err_'))
-        .map((m) => ({ ...m, value: liveValue(m.key, m.value, counts) }));
+        .flatMap((m) => {
+            const live = { ...m, value: liveValue(m.key, m.value, counts) };
+            const retry =
+                (counts.recipients_retry ?? 0) + (counts.deferred ?? 0);
+            return m.key === 'pending' && retry > 0
+                ? [live, { ...m, key: 'retry_waiting', value: retry }]
+                : [live];
+        });
     const value = (key: string) =>
         metrics.find((m) => m.key === key)?.value ?? 0;
     return (

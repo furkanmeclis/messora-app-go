@@ -4,7 +4,7 @@ seoTitle: "WhatsApp mesaj şablonu oluşturma"
 description: "Messora şablon oluşturucusuyla WhatsApp şablonu hazırlayın: kategoriler, bileşenler, değişken örnekleri, kütüphaneden medya başlığı ve Meta onay durumları."
 category: "messaging"
 order: 1
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "Messora'da WhatsApp mesaj şablonu nasıl oluşturulur ve onaya gönderilir"
   steps:
@@ -19,9 +19,11 @@ faq:
   - q: "Şablon onayı ne kadar sürer?"
     a: "Kararı Meta verir; çoğu şablon kısa sürede sonuçlanır, bazıları daha uzun sürebilir. Durum değiştiğinde Messora'daki liste kendiliğinden güncellenir."
   - q: "Şablonum neden reddedildi?"
-    a: "Meta'nın reddetme nedeni şablonun yanında gösterilir. En sık nedenler yanlış kategori, eksik ya da uygunsuz örnek değerler ve Meta'nın içerik kurallarına uymayan metinlerdir. Düzeltip yeni bir şablon olarak gönderebilirsiniz."
+    a: "Meta'nın reddetme nedeni şablonun yanında gösterilir. En sık nedenler yanlış kategori, eksik ya da uygunsuz örnek değerler ve Meta'nın içerik kurallarına uymayan metinlerdir. Şablonu açıp Düzenle ile aynı adla düzeltebilir ya da Düzeltip yeniden gönder ile yeni bir şablon olarak gönderebilirsiniz."
+  - q: "Meta'nın onayladığı bir şablonu değiştirebilir miyim?"
+    a: "Evet. Şablonu açıp Düzenle'ye tıklayın. Ad, dil ve kategori değişmez; Meta 24 saatte bir, 30 günde 10 düzenlemeye izin verir. Meta şablonu yeniden inceleyebilir; onaylanana kadar şablon gönderilemez."
   - q: "Meta Business Suite'te hazırladığım şablonları kullanabilir miyim?"
-    a: "Evet. Şablonlar sayfasında Meta'dan eşitle'ye tıklayın; hesabınızdaki şablonlar Messora'ya aktarılır."
+    a: "Evet. Messora hesabınızdaki şablonları saatte bir okur. Yeni bir şablonu hemen görmek için Şablonlar sayfasında Meta'dan eşitle'ye tıklayın."
 ---
 
 WhatsApp'ta müşteriye ilk mesajı siz başlatıyorsanız ya da müşteri son 24 saat içinde size yazmadıysa yalnızca Meta'nın onayladığı **şablon** mesajlarını gönderebilirsiniz. Messora'nın şablon oluşturucusu şablonu adım adım hazırlamanızı, Meta'nın sınırlarını yazarken kontrol etmenizi ve WhatsApp'taki görünümünü önizlemenizi sağlar.
@@ -32,10 +34,36 @@ Kenar çubuğunda **Şablonlar**'ı açın. Liste her şablonun adını, dilini,
 
 {{shot:templates-list|Şablonlar listesinde kategori, dil, durum ve kalite bilgileriyle şablonlar.}}
 
-- **Hesap**, **Durum**, **Kategori**, **Dil** ve **Başlık** filtreleriyle listeyi daraltın.
-- **Meta'dan eşitle** Meta'da hazırladığınız ya da durumu değişen şablonları yeniden alır.
-- **Ayrıntılar** şablonun değişkenlerini ve örneklerini gösterir; **Kampanyada kullan** bu şablonla yeni bir kampanya hazırlamaya başlar.
+- **Şablon ara** şablonda yazan her şeye bakar: ad, başlık, mesaj, altbilgi, bağlantı ve telefon numaralarıyla butonlar, carousel kartları ve etiketler. Büyük-küçük harf, aksan ve biçimlendirme işaretleri fark etmez. Aradığınız kelimeler vurgulanır; eşleşme kartta görünmeyen bir bölümdeyse kart nerede olduğunu söyler.
+- **Sıralama** ile **En yeni**, **Son kullanılan** ya da **Ada göre** sıralayın. Seçiminiz bu tarayıcıda hatırlanır. Meta'da hazırlanan şablonların oluşturulma tarihi bilinmediği için **En yeni**, bilinen en uygun tarihe göre sıralar.
+- **Hesap**, **Durum**, **Kategori**, **Dil**, **Başlık** ve **Etiket** filtreleriyle listeyi daraltın.
+- Messora şablonlarınızı saatte bir Meta'dan okur, değişikliklerin çoğunu da anında öğrenir. **Meta'dan eşitle** şablonları hemen alır.
+- **Kampanyada kullan** bu şablonla yeni bir kampanya hazırlamaya başlar.
+- **Başlangıç olarak kullan** şablonun bir kopyasını yeni bir adla oluşturucuda açar. Asıl şablon olduğu gibi kalır.
 - **Şablon taslakları** bölümünde, sektör rehberinden oluşturduğunuz ve henüz Meta'ya gönderilmemiş taslaklar durur. **Oluşturucuda aç** ile açıp kontrol edin ve onaya gönderin.
+
+### Bir şablonun bütün bilgileri
+
+Şablonun adına ya da **Ayrıntılar**'a tıklayın: ayrıntılar listenin yanında açılır, böylece şablonlara art arda bakabilirsiniz. **Tam sayfa aç** şablonu kendi sayfasında açar; bu sayfanın adresini ekibinizle paylaşabilirsiniz.
+
+Burada şunları bulursunuz:
+
+- sade bir anlatımla durum; Meta şablonu reddettiyse, duraklattıysa ya da kapattıysa Meta'nın açıklaması ve önerisi;
+- Meta'nın bildirdiği nedenlerle kalite ve kategori değişiklikleri;
+- **Rakamlar**: seçtiğiniz dönemde gönderilen, ulaşan, okunan, yanıtlanan ve başarısız mesajlar. Messora'dan gönderilen mesajlar sayılır;
+- **Kullanıldığı yerler**: kampanyalar, otomasyonlar ve teklifler;
+- **Geçmiş**: gönderimler, düzenlemeler ve her durum, kalite ve kategori değişikliği;
+- şablonun etiketleri, değişkenleri ve önizlemesi.
+
+### Şablon etiketleri
+
+Şablonları "Sezon" ya da "Kargo" gibi kendi etiketlerinizle düzenleyin. Sahip ve yöneticiler etiketleri **Etiketleri yönet** ile oluşturur, yeniden adlandırır, rengini değiştirir ve siler; bir şablonun etiketlerini ayrıntılarındaki **Etiketleri düzenle** ile seçer. Şablonları gören herkes etikete göre filtreleyebilir.
+
+- Şablon etiketleri kişi etiketlerinden ayrıdır. Messora'da kalır, Meta'ya hiç gitmez.
+- Bir etiket şablonun bütün dilleri için geçerlidir.
+- Etiketi silmek onu bütün şablonlardan kaldırır; şablonlar kalır.
+
+### Şablon silme
 
 Şablonu silmek, o dil sürümünü Meta'dan da siler. Silinen şablonu kullanan kampanyalar başlatılamaz ve Meta aynı adı 30 gün boyunca yeniden kullanmanıza izin vermez.
 
@@ -48,6 +76,8 @@ Kenar çubuğunda **Şablonlar**'ı açın. Liste her şablonun adını, dilini,
 | **Kimlik doğrulama** | Tek kullanımlık doğrulama kodları. |
 
 Kategori Meta'nın ücretini ve izin kurallarını belirler. Pazarlama içeriği taşıyan bir hizmet şablonunu Meta pazarlama olarak sınıflandırabilir.
+
+Meta bir şablonun kategorisini sonradan da değiştirebilir. Her mesajın ücreti buna göre değiştiği için Messora değişikliği, Meta önceden duyurduysa tarihini de, şablonda ve bir bildirimle gösterir: pazarlama mesajları çoğunlukla hizmet mesajlarından pahalıdır.
 
 ## Yeni şablon oluşturma
 
@@ -67,7 +97,7 @@ Kategori Meta'nın ücretini ve izin kurallarını belirler. Pazarlama içeriği
 
 İsteğe bağlıdır: **Metin**, **Görsel**, **Video**, **Belge** ya da **Konum**. Metin başlık en fazla 60 karakter ve bir değişken içerebilir.
 
-Görsel, video ya da belge başlığında Meta incelemesi için bir **örnek dosya** gerekir (JPEG/PNG, MP4 ya da PDF). Dosyayı **Yükle** sekmesinden bilgisayarınızdan seçebilir ya da **Kütüphane** sekmesinden ekibinizin medya kütüphanesinden alabilirsiniz. Yüklerken **Kütüphaneye kaydet** derseniz dosya sonraki şablon ve kampanyalarda yeniden kullanılır. Bkz. [Medya kütüphanesi](/help/media-library).
+Görsel, video ya da belge başlığında Meta incelemesi için bir **örnek dosya** gerekir (JPEG/PNG, MP4 ya da PDF). Dosyayı **Yükle** sekmesinden bilgisayarınızdan seçebilir ya da **Kütüphane** sekmesinden ekibinizin medya kütüphanesinden alabilirsiniz. Burada yüklediğiniz dosya her zaman kütüphaneye kaydedilir ve Messora onu şablonla birlikte hatırlar: şablonu daha sonra gönderirken dosya seçili gelir. Bkz. [Medya kütüphanesi](/help/media-library).
 
 ### 3. Mesaj gövdesi ve değişkenler
 
@@ -101,15 +131,37 @@ Oluşturucu Meta'nın sınırlarını yazarken kontrol eder; bir sorun varsa "Ba
 |---|---|
 | **Onay bekliyor** | Meta inceliyor. |
 | **Onaylandı** | Gelen kutusunda, kampanyalarda ve otomasyonlarda kullanılabilir. |
-| **Reddedildi** | Meta kabul etmedi; neden şablonun yanında gösterilir. **Düzeltip yeniden gönder** boşta olan yeni bir adla kopyasını açar; addan başka bir şey değişmediyse gönderilmez. |
-| **Duraklatıldı** | Meta, olumsuz müşteri geri bildirimi nedeniyle şablonu geçici olarak durdurdu. |
-| **Devre dışı** | Meta şablonu kalıcı olarak kapattı. |
+| **Reddedildi** | Meta kabul etmedi; neden şablonun yanında gösterilir. **Düzenle** ile aynı adla düzeltirsiniz. **Düzeltip yeniden gönder** boşta olan yeni bir adla kopyasını açar; addan başka bir şey değişmediyse gönderilmez. |
+| **Duraklatıldı** | Meta, olumsuz müşteri geri bildirimi nedeniyle şablonu geçici olarak durdurdu: ilk seferde 3, ikincisinde 6 saat. Duraklatma bitince yeniden gönderilebilir. |
+| **Devre dışı** | Meta şablonu kalıcı olarak kapattı, örneğin üçüncü bir duraklatmanın yerine. |
 
 Meta'nın verdiği **kalite** puanı (yeşil, sarı, kırmızı) da listede görünür. Durum ve kalite değişiklikleri Meta'dan geldikçe liste kendiliğinden güncellenir.
+
+Meta bir şablonu onayladığında, reddettiğinde, duraklattığında ya da kapattığında, kalitesi düştüğünde ve kategorisi değiştiğinde Messora şablonu gönderen üyeye, sahiplere ve yöneticilere bildirim de gönderir. Herkes kanallarını [Bildirimler](/help/notifications) sayfasından seçer.
 
 > **İpucu:** **Kampanya koruması** açıkken Meta bir şablonu duraklatır ya da kapatırsa o şablonla çalışan kampanyalar kendiliğinden duraklatılır. Bkz. [Kampanyalar](/help/campaigns).
 
 Kategoriler, ret nedenleri ve Türkçe şablon örnekleri için blog yazımıza bakın: [WhatsApp şablon mesajları: kategoriler, örnekler ve onay süreci](/blog/whatsapp-template-message-approval).
+
+## Gönderilmiş şablonu düzenleme
+
+Şablonu açıp **Düzenle**'ye tıklayın. Oluşturucu şablonun içeriğiyle açılır; **Kaydet ve incelemeye gönder** sizin sürümünüzü Meta'ya gönderir ve şablonun tamamının yerine geçer.
+
+- Onaylı, reddedilmiş ve duraklatılmış şablonlar düzenlenebilir.
+- Ad ve dil hiç değişmez. Onaylı bir şablonun kategorisi de değiştirilemez.
+- Onaylı bir şablon 24 saatte bir, 30 günde 10 kez düzenlenebilir. Sayfa kaç düzenleme kaldığını ve sıradakinin ne zaman yapılabileceğini gösterir. Meta'nın WhatsApp Yöneticisi'nde yapılan düzenlemeler Meta'nın sınırına sayılır, ama Messora bunları göremez.
+- Planlanmış, süren ya da duraklatılmış bir kampanya şablonu kullanıyorsa düzenlenemez; Messora kampanyanın adını yazar.
+- Meta şablonu yeniden inceleyebilir. **Onaylanana kadar şablon gönderilemez**; onu kullanan otomasyon ve teklifler de gönderemez. Messora bunları kaydetmeden önce listeler.
+- Değişkenleri değiştirirseniz sonrasında şablonu kullanan her şeyi kontrol edin, yoksa mesajlar gönderilemez.
+- Şablon oluşturmak için şirket onayı almanız gerekiyorsa düzenleme için de gerekir.
+
+Şablonda Messora'nın düzenleyemediği bölümler varsa Meta'nın WhatsApp Yöneticisi'nde düzenleyin.
+
+## Gönderilecek şablonu seçme
+
+Kampanyalar, gelen kutusu, talepler ve otomasyonlar şablon seçmek için aynı pencereyi açar: üstte arama, sıralama ve kategori, dil, etiket filtreleri; solda liste, yanında mesajın tamamı. Hepsini klavyeyle yapabilirsiniz: yazın, ok tuşlarıyla gezin, Enter ile seçin, Escape ile kapatın.
+
+Şablonda ya da carousel kartlarında görsel, video ya da belge varsa **kendi dosyası seçili gelir**; bu gönderim için başka bir dosya seçebilirsiniz. Meta'dan gelen şablonlarda Messora, şablonla yapılan son kampanyanın dosyasını alır ya da örneği Meta'dan kütüphaneye kopyalar. Dosya bulunamadıysa, kütüphaneden silindiyse ya da başka bir üyenin özel dosyasıysa dosyayı kendiniz seçin.
 
 ## Onaylı şablonu kullanma
 

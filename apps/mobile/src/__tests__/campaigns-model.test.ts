@@ -8,6 +8,8 @@ import {
     isActive,
     preflightBody,
     progressOf,
+    resendText,
+    statusText,
     resultsOf,
     money,
     pausedReason,
@@ -15,6 +17,7 @@ import {
     wizardSteps,
     type WizardState,
 } from '@/features/campaigns/model';
+import { summarize } from '@/features/dashboard/model';
 import { presets } from '@/features/campaigns/schedule';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
@@ -73,6 +76,83 @@ test('progress counts handled recipients and prefers analytics counters', () => 
     });
     expect(p.ratio).toBeCloseTo(0.7);
     expect(progressOf({ total_recipients: 0, counts: {} }).ratio).toBe(0);
+});
+
+describe('people waiting for a later try do not hold the progress back', () => {
+    // The cases of the server's TestProgressOf; the app derives them from
+    // the counters, so a server without Campaign.progress works as well.
+    const base = { recipients: 1000, a_sent: 1000, failed: 20 };
+    const t = createTranslator(dictionaries.en, 'en');
+    test.each([
+        [
+            'only resends left',
+            'running',
+            { ...base, a_pending: 11, recipients_retry: 9, deferred: 2 },
+            [989, 0, 11, 1, true],
+            'Sent, resends waiting',
+        ],
+        [
+            'resends and people still to be sent',
+            'running',
+            {
+                ...base,
+                a_pending: 111,
+                recipients_retry: 11,
+                recipients_pending: 90,
+                pending: 10,
+            },
+            [889, 100, 11, 0.89, false],
+            'Sending',
+        ],
+        [
+            'all done',
+            'completed',
+            { ...base, a_pending: 0 },
+            [1000, 0, 0, 1, false],
+            'Completed',
+        ],
+        [
+            'paused with resends left',
+            'paused',
+            { ...base, a_pending: 11, recipients_retry: 11 },
+            [989, 0, 11, 1, true],
+            'Paused',
+        ],
+    ] as const)('%s', (_, status, counts, want, label) => {
+        const c = { status, counts, total_recipients: 1000 };
+        const p = progressOf(c);
+        expect([p.done, p.pending, p.waiting, p.ratio, p.resendsOnly]).toEqual(
+            want,
+        );
+        expect(p.done + p.pending + p.waiting).toBe(p.total);
+        expect(statusText(t, c)).toBe(label);
+        const s = summarize(counts, 1000);
+        expect([s.done, s.waiting, s.percent, s.resendsOnly]).toEqual([
+            want[0],
+            want[2],
+            want[3] * 100,
+            want[4],
+        ]);
+    });
+
+    test('nobody is failed and waiting at once', () => {
+        const counts = { failed: 11, a_failed: 0, recipients_retry: 11 };
+        expect(progressOf({ total_recipients: 50, counts }).failed).toBe(0);
+        expect(summarize(counts, 50).failed).toBe(0);
+    });
+
+    test('the next try is told only while it is ahead', () => {
+        const at = (x: string) => x;
+        const next = new Date(Date.now() + 3_600_000).toISOString();
+        expect(resendText(t, 0, next, at)).toBeNull();
+        expect(resendText(t, 11, next, at)).toBe(
+            `11 people are tried again later · next try ${next}`,
+        );
+        for (const none of [undefined, null, '2020-01-01T00:00:00Z'])
+            expect(resendText(t, 1, none, at)).toBe(
+                '1 person is tried again later',
+            );
+    });
 });
 
 test('actions follow the status, the role and the read-only plan', () => {

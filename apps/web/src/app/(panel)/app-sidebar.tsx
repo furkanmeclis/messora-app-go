@@ -19,7 +19,12 @@ import {
     SidebarRail,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { useRealtimeChannel } from '@/components/realtime';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
+import {
+    useTitleCount,
+    useUnreadConversations,
+} from '@/hooks/use-unread-conversations';
 import { useT } from '@/i18n/client';
 import type { Membership } from '@/lib/auth/contracts';
 import { extensionActive, type GatedFeature } from '@/lib/feature-gates';
@@ -29,6 +34,7 @@ import {
     visibleNav,
     type NavItem,
 } from '@/lib/navigation';
+import { badge } from '@/lib/notifications';
 import type { User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { UserCard } from './user-card';
@@ -77,6 +83,11 @@ export function AppSidebar({
         permissions.includes('conversations.read') ||
         permissions.includes('conversations.read_all');
 
+    const { unread, department_ids } = useUnreadConversations(
+        canInbox && !restricted,
+    );
+    useTitleCount(unread);
+
     return (
         <Sidebar collapsible="icon" variant="floating">
             <SidebarHeader>
@@ -96,6 +107,7 @@ export function AppSidebar({
                         active={active}
                         locks={locks}
                         onLocked={setIntro}
+                        unread={{ inbox: unread }}
                     />
                 ))}
             </SidebarContent>
@@ -132,6 +144,9 @@ export function AppSidebar({
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarFooter>
+            {department_ids.map((id) => (
+                <DepartmentChannel key={id} id={id} />
+            ))}
             <SidebarRail />
             <FeatureIntroDialog
                 feature={intro}
@@ -143,6 +158,30 @@ export function AppSidebar({
     );
 }
 
+/** A department's conversations announce their changes on its channel. */
+function DepartmentChannel({ id }: { id: string }) {
+    useRealtimeChannel(`inbox:department:${id}`);
+    return null;
+}
+
+/** How much is unread in a section: a number, a dot when only icons show. */
+function UnreadBadge({ count }: { count: number }) {
+    const t = useT();
+    return (
+        <span
+            data-testid="nav-unread"
+            className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:p-0"
+        >
+            <span aria-hidden className="group-data-[collapsible=icon]:hidden">
+                {badge(count)}
+            </span>
+            <span className="sr-only">
+                {t('nav.unread', { count: badge(count) })}
+            </span>
+        </span>
+    );
+}
+
 /** One group of the menu; its label folds it (kept in this browser). */
 function NavGroup({
     group,
@@ -150,12 +189,15 @@ function NavGroup({
     active,
     locks,
     onLocked,
+    unread,
 }: {
     group: NavItem['group'];
     items: NavItem[];
     active?: string;
     locks: Record<string, GatedFeature>;
     onLocked: (feature: GatedFeature | null) => void;
+    /** What is unread behind an entry (nav id → count). */
+    unread: Record<string, number>;
 }) {
     const t = useT();
     const router = useRouter();
@@ -233,6 +275,11 @@ function NavGroup({
                                     >
                                         <item.icon />
                                         <span>{t(item.label)}</span>
+                                        {(unread[item.id] ?? 0) > 0 && (
+                                            <UnreadBadge
+                                                count={unread[item.id] ?? 0}
+                                            />
+                                        )}
                                     </Link>
                                 </SidebarMenuButton>
                             )}

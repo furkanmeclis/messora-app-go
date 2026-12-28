@@ -64,6 +64,8 @@ Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama token�
    - `messages` (gelen mesajlar ve teslim durumları — zorunlu)
    - `message_template_status_update`
    - `message_template_quality_update`
+   - `message_template_components_update`
+   - `template_category_update` (kategori değişikliği; fiyatı etkiler)
    - `phone_number_quality_update`
    - `phone_number_name_update` (görünen ad incelemesinin sonucu)
    - `account_update`

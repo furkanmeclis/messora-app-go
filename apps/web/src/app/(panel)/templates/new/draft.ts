@@ -427,6 +427,49 @@ export function draftFromSaved(
     return d;
 }
 
+/**
+ * An existing template as the builder edits it. Its media examples stay:
+ * the server sends the same file again when it gets their address back.
+ */
+export function draftForEdit(
+    t: {
+        account_id: string;
+        name: string;
+        language: string;
+        category: string;
+        parameter_format?: string | null;
+        components: Json[];
+    },
+    fileName: string,
+): Draft {
+    const d = draftFromSaved(t.account_id, {
+        ...t,
+        category: t.category.toUpperCase(),
+    });
+    const handle = (components: Json[]) => {
+        const h = components.find(
+            (c) => text(c.type).toUpperCase() === 'HEADER',
+        );
+        return sampleOf(((h?.example ?? {}) as Json).header_handle);
+    };
+    const media = handle(t.components);
+    if (media && d.headerKind !== 'TEXT') {
+        d.headerHandle = media;
+        d.headerFile = fileName;
+        d.headerPreview = media;
+    }
+    const carousel = t.components.find(
+        (c) => text(c.type).toUpperCase() === 'CAROUSEL',
+    );
+    list(carousel?.cards).forEach((x, i) => {
+        const h = handle(list(x.components));
+        const card = d.cards[i];
+        if (h && card)
+            d.cards[i] = { ...card, handle: h, file: fileName, preview: h };
+    });
+    return d;
+}
+
 /** What a new variable can stand for: its name and sample follow from it. */
 export const VARIABLE_KINDS = [
     'customer_name',

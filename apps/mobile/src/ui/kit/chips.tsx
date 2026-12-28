@@ -17,12 +17,14 @@ export function FilterChip({
     selected,
     onPress,
     testID,
+    leading,
     trailing,
 }: {
     label: string;
     selected?: boolean;
     onPress?: () => void;
     testID?: string;
+    leading?: ReactNode;
     trailing?: ReactNode;
 }) {
     const { colors } = useTheme();
@@ -45,6 +47,7 @@ export function FilterChip({
                       : colors.surfaceSunken,
             }}
         >
+            {leading}
             <Text
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.4}

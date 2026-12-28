@@ -130,7 +130,7 @@ func TestCampaignTestMessage(t *testing.T) {
 		t.Fatalf("status %s", st)
 	}
 	h.assertExactlyOnce(id, 1)
-	if n := h.count("SELECT sent FROM campaign_counters WHERE campaign_id = $1", id); n != 1 {
+	if n := h.count("SELECT sent FROM campaign_counter_totals WHERE campaign_id = $1", id); n != 1 {
 		t.Fatalf("sent counter %d", n)
 	}
 

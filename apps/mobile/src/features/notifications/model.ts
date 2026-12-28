@@ -84,6 +84,7 @@ export function shortLinks(text: string): string {
 const CATEGORY_ORDER = [
     'inbox',
     'campaigns',
+    'templates',
     'automations',
     'contacts',
     'support',

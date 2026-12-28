@@ -18,6 +18,7 @@ const approvals: Messages['approvals'] = {
     decidedAt: 'Deciso il',
     reasonShort: 'Motivo',
     templateRequest: 'Richiesta di nuovo modello',
+    templateEditRequest: 'Modifica a un modello',
     approve: 'Approva',
     reject: 'Rifiuta',
     reason: 'Motivo (mostrato al richiedente)',

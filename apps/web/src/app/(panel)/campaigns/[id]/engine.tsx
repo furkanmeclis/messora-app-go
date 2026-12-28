@@ -53,6 +53,7 @@ import {
     pauseReasonLabel,
     PRIORITIES,
     metaValueLabel,
+    resendsWaiting,
     skipReasonLabel,
     priorityLabel,
     type Priority,
@@ -200,6 +201,8 @@ export function EngineSummary({
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
     const planned = c.status === 'draft' || c.status === 'scheduled';
+    // Only later tries are left: there is no rate and no time left to tell.
+    const resends = resendsWaiting(c);
     const finished = ['completed', 'cancelled', 'failed'].includes(c.status);
     const change = (p: Priority) =>
         startTransition(async () => {
@@ -266,33 +269,33 @@ export function EngineSummary({
                             {t('campaigns.engine.rate')}
                         </dt>
                         <dd className="tabular-nums" data-testid="send-rate">
-                            {c.send_rate != null && c.status === 'running'
+                            {c.send_rate != null &&
+                            c.status === 'running' &&
+                            !resends
                                 ? formatRate(t, numbers, c.send_rate)
                                 : t('campaigns.engine.unknown')}
                         </dd>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <dt className="text-muted-foreground">
-                            {t('campaigns.engine.eta')}
-                        </dt>
-                        <dd className="tabular-nums" data-testid="campaign-eta">
-                            {c.eta_seconds != null
-                                ? t('campaigns.engine.etaValue', {
-                                      value: formatDuration(t, c.eta_seconds),
-                                  })
-                                : t('campaigns.engine.unknown')}
-                            {(c.counts?.recipients_retry ?? 0) > 0 && (
-                                <span
-                                    className="ml-1 text-muted-foreground"
-                                    data-testid="campaign-retry"
-                                >
-                                    {t('campaigns.engine.retryLater', {
-                                        count: c.counts?.recipients_retry ?? 0,
-                                    })}
-                                </span>
-                            )}
-                        </dd>
-                    </div>
+                    {!resends && (
+                        <div className="flex items-center gap-2">
+                            <dt className="text-muted-foreground">
+                                {t('campaigns.engine.eta')}
+                            </dt>
+                            <dd
+                                className="tabular-nums"
+                                data-testid="campaign-eta"
+                            >
+                                {c.eta_seconds != null
+                                    ? t('campaigns.engine.etaValue', {
+                                          value: formatDuration(
+                                              t,
+                                              c.eta_seconds,
+                                          ),
+                                      })
+                                    : t('campaigns.engine.unknown')}
+                            </dd>
+                        </div>
+                    )}
                 </>
             )}
         </dl>

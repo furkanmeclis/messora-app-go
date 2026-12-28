@@ -90,6 +90,7 @@ const templates: Messages['templates'] = {
             RED: 'rossa',
         },
         copy: 'Correggi e invia di nuovo',
+        startFrom: 'Usa come punto di partenza',
     },
     delete: {
         label: 'Elimina {name} ({language})',
@@ -410,6 +411,161 @@ const templates: Messages['templates'] = {
             no_rate:
                 'Non c’è ancora un prezzo per questo Paese e questa categoria di messaggio. Meta può comunque addebitare un costo.',
         },
+    },
+    sort: {
+        label: 'Ordine',
+        newest: 'Più recenti',
+        used: 'Ultimo uso',
+        name: 'Per nome',
+    },
+    picker: {
+        title: 'Scegli un modello',
+        description: 'Cerca, spostati con le frecce e scegli con Invio.',
+        use: 'Usa questo modello',
+        chosen: 'Scelto',
+        lastUsed: 'Ultimo uso: {date}',
+        neverUsed: 'Non ancora usato',
+    },
+    search: {
+        foundIn: 'Trovato anche in: {parts}',
+        parts: {
+            moreButtons: 'altri pulsanti',
+            link: 'il link di un pulsante',
+            phone: 'il numero di un pulsante',
+            cards: 'le schede',
+        },
+    },
+    tags: {
+        label: 'Etichette',
+        filter: 'Etichetta',
+        all: 'Tutte le etichette',
+        none: 'Ancora nessuna etichetta.',
+        manage: 'Gestisci etichette',
+        edit: 'Modifica etichette',
+        hint: 'Le sue etichette per i modelli. Restano in Messora e non vanno mai a Meta. Un’etichetta vale per tutte le lingue di un modello.',
+        new: 'Nuova etichetta',
+        editNamed: 'Modifica {name}',
+        deleteNamed: 'Elimina {name}',
+        deleteTitle: 'Eliminare l’etichetta {name}?',
+        deleteText: 'Viene tolta da tutti i modelli. I modelli restano.',
+        used: '1 modello|{count} modelli',
+        saved: 'Etichetta salvata.',
+        deleted: 'Etichetta eliminata.',
+        templateSaved: 'Etichette del modello salvate.',
+    },
+    detail: {
+        fullPage: 'Apri a pagina intera',
+        back: 'Tutti i modelli',
+        account: 'Account WhatsApp',
+        submittedBy: 'Inviato da',
+        submittedAt: 'Inviato il',
+        metaUpdated: 'Ultima modifica su Meta',
+        since: 'dal {time}',
+        statusHints: {
+            APPROVED: 'Può essere inviato.',
+            PENDING:
+                'Meta lo sta esaminando, possono volerci fino a 24 ore. Nel frattempo non può essere inviato.',
+            REJECTED: 'Meta lo ha rifiutato, quindi non può essere inviato.',
+            PAUSED: 'Meta lo ha messo in pausa perché troppe persone lo hanno segnalato, bloccato o ignorato. Non può essere inviato fino alla fine della pausa.',
+            DISABLED: 'Meta lo ha disattivato. Non può più essere inviato.',
+        },
+        pauses: {
+            FIRST_PAUSE: 'Prima pausa: finisce da sola dopo 3 ore.',
+            SECOND_PAUSE:
+                'Seconda pausa: finisce da sola dopo 6 ore. La prossima volta Meta disattiva il modello.',
+            RATE_LIMITING_PAUSE:
+                'Per ora Meta limita quanto spesso può essere inviato.',
+        },
+        disableAt: 'Meta lo disattiva il {time}.',
+        metaSays: 'Meta dice: {text}',
+        recommends: 'Meta consiglia: {text}',
+        qualityHints: {
+            GREEN: 'Poche persone lo segnalano o lo bloccano.',
+            YELLOW: 'Alcune persone lo segnalano o lo bloccano. Lo invii meno spesso e solo a chi se lo aspetta.',
+            RED: 'Molte persone lo segnalano o lo bloccano. Meta può metterlo in pausa: cambi il testo o lo invii a meno persone.',
+        },
+        qualityReasons: 'Motivi indicati da Meta: {reasons}',
+        categoryChanged:
+            'Meta ha cambiato la categoria da {from} a {to}. Con essa cambia il prezzo di ogni messaggio.',
+        categoryAnnounced:
+            'Meta cambierà la categoria da {from} a {to} il {time}. Con essa cambia il prezzo di ogni messaggio.',
+        categoryAnnouncedSoon:
+            'Meta cambierà la categoria da {from} a {to}. Con essa cambia il prezzo di ogni messaggio.',
+        marketingPrice:
+            'I messaggi di marketing di solito costano più di quelli di utilità, e Meta limita quanti ne riceve una persona.',
+        figures: 'Dati',
+        figuresHint:
+            'Messaggi inviati da Messora con questo modello nel periodo scelto.',
+        period: 'Periodo',
+        days: 'Ultimo giorno|Ultimi {count} giorni',
+        custom: 'Scegli le date',
+        sent: 'Inviati',
+        delivered: 'Consegnati',
+        read: 'Letti',
+        replied: 'Con risposta',
+        failed: 'Non riusciti',
+        usage: 'Dove è usato',
+        campaigns: 'Campagne',
+        automations: 'Automazioni',
+        offers: 'Offerte',
+        active: 'attiva',
+        inactive: 'non attiva',
+        unused: 'Nessuna campagna, automazione o offerta lo usa.',
+        more: 'e altri {count}',
+        customerMessages:
+            'È impostato anche per i messaggi ai clienti dei suoi clienti.',
+        history: 'Cronologia',
+        noHistory: 'Ancora nulla di registrato.',
+        by: 'da {name}',
+        events: {
+            submitted: 'Inviato per la revisione',
+            status: 'Stato: {from} → {to}',
+            statusTo: 'Stato: {to}',
+            quality: 'Qualità: {from} → {to}',
+            qualityTo: 'Qualità: {to}',
+            category: 'Categoria: {from} → {to}',
+            announced: 'Cambio di categoria annunciato: {from} → {to}',
+            announcedAt:
+                'Cambio di categoria annunciato: {from} → {to} il {time}',
+            edited: 'Modificato',
+            editedParts: 'Modificato: {parts}',
+            other: 'Cambiato',
+        },
+        parts: {
+            header: 'intestazione',
+            body: 'testo',
+            footer: 'piè di pagina',
+            buttons: 'pulsanti',
+            category: 'categoria',
+            other: 'altre parti',
+        },
+    },
+    edit: {
+        action: 'Modifica',
+        title: 'Modifica modello',
+        description:
+            'La sua versione sostituisce l’intero modello su Meta. Nome e lingua non si possono cambiare.',
+        left: 'Modifiche rimaste: {day} in 24 ore, {month} in 30 giorni.',
+        next: 'La prossima modifica sarà possibile il {time}.',
+        blocked: {
+            status: 'Si possono modificare solo i modelli approvati, rifiutati e in pausa.',
+            campaign:
+                'Una campagna programmata, in corso o in pausa usa questo modello: {names}. Lo modifichi quando la campagna è finita o annullata.',
+            limit: 'Meta permette di modificare un modello approvato una volta in 24 ore e 10 volte in 30 giorni.',
+        },
+        unsupported:
+            'Questo modello ha parti che Messora non può modificare. Lo modifichi in WhatsApp Manager di Meta per non perderle.',
+        review: 'Meta può esaminare di nuovo il modello. Finché non è approvato non può essere inviato.',
+        usedBy: 'È usato qui: {names}.',
+        variablesChanged:
+            'Ha cambiato le variabili. Controlli poi tutto ciò che usa il modello, altrimenti i messaggi non partiranno.',
+        categoryLocked:
+            'Meta non permette di cambiare la categoria di un modello approvato.',
+        currentFile: 'file attuale',
+        save: 'Salva e invia per la revisione',
+        confirm: 'Inviare questa modifica a Meta?',
+        done: 'La modifica è stata inviata a Meta.',
+        unchanged: 'Non ha ancora cambiato nulla.',
     },
 };
 export default templates;

@@ -1,23 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import {
-    Bell,
-    BellRing,
-    Bot,
-    BookUser,
-    CheckCheck,
-    CreditCard,
-    Inbox,
-    LifeBuoy,
-    Megaphone,
-    Settings2,
-    ShieldCheck,
-    type LucideIcon,
-} from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Settings2 } from 'lucide-react';
 import {
     Popover,
     PopoverContent,
@@ -25,6 +11,8 @@ import {
 } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { useLiveToasts } from '@/components/live-toasts';
+import { NotificationIcon } from '@/components/notification-icon';
 import { RESYNCED, useRealtimeEvents } from '@/components/realtime';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
@@ -38,16 +26,6 @@ import {
 import { useBackCloses } from '@/hooks/use-back-closes';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-
-const ICONS: Record<string, LucideIcon> = {
-    inbox: Inbox,
-    campaigns: Megaphone,
-    contacts: BookUser,
-    automations: Bot,
-    billing: CreditCard,
-    support: LifeBuoy,
-    security: ShieldCheck,
-};
 
 type List = {
     items: NotificationItem[];
@@ -77,6 +55,8 @@ export async function markRead(id?: string): Promise<number | null> {
     } | null;
     return out?.ok && out.data ? out.data.unread_count : null;
 }
+
+const markOne = (id: string) => void markRead(id);
 
 /** A relative "time ago" in the user's language. */
 export function useAgo() {
@@ -108,7 +88,6 @@ export function NotificationRow({
     ago: (iso: string) => string;
 }) {
     const t = useT();
-    const Icon = ICONS[n.category] ?? Bell;
     return (
         <li>
             <Link
@@ -130,7 +109,10 @@ export function NotificationRow({
                             : 'bg-primary/15 text-primary',
                     )}
                 >
-                    <Icon className="size-4" />
+                    <NotificationIcon
+                        category={n.category}
+                        className="size-4"
+                    />
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="flex items-start gap-2">
@@ -186,7 +168,6 @@ export function NotificationCenter({
     activity: React.ReactNode;
 }) {
     const t = useT();
-    const router = useRouter();
     const ago = useAgo();
     const [open, setOpen] = useState(false);
     const isMobile = useIsMobile();
@@ -199,30 +180,19 @@ export function NotificationCenter({
     const toastFor = useRef(new Set<string>());
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+    const { show, drop } = useLiveToasts(markOne);
+
     const load = useCallback(() => {
         fetchList()
             .then((l) => {
                 setList(l);
                 setFailed(false);
                 // Live notifications announced while loading pop up once.
-                for (const n of l.items) {
-                    if (!toastFor.current.has(n.id)) continue;
-                    toastFor.current.delete(n.id);
-                    toast(n.title, {
-                        id: `notification-${n.id}`,
-                        description: n.body || undefined,
-                        action: {
-                            label: t('notifications.open'),
-                            onClick: () => {
-                                void markRead(n.id);
-                                router.push(safeLink(n.link));
-                            },
-                        },
-                    });
-                }
+                show(l.items.filter((n) => toastFor.current.has(n.id)));
+                toastFor.current.clear();
             })
             .catch(() => setFailed(true));
-    }, [router, t]);
+    }, [show]);
 
     useEffect(() => {
         load();
@@ -250,6 +220,7 @@ export function NotificationCenter({
                 typeof e.notification_id === 'string'
                     ? e.notification_id
                     : null;
+            drop(id);
             setList((l) =>
                 l
                     ? {

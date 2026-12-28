@@ -4,7 +4,7 @@ seoTitle: "Creating WhatsApp message templates"
 description: "Build WhatsApp templates in Messora's template builder: categories, components, variable examples, a media header from the library and Meta's approval statuses."
 category: "messaging"
 order: 1
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "How to create a WhatsApp message template in Messora and submit it for approval"
   steps:
@@ -19,9 +19,11 @@ faq:
   - q: "How long does template approval take?"
     a: "Meta makes the decision; most templates are decided quickly, some take longer. When the status changes, the list in Messora updates by itself."
   - q: "Why was my template rejected?"
-    a: "Meta's reason is shown next to the template. The most common causes are the wrong category, missing or unsuitable example values and text that breaks Meta's content rules. Fix it and submit it as a new template."
+    a: "Meta's reason is shown next to the template. The most common causes are the wrong category, missing or unsuitable example values and text that breaks Meta's content rules. Open the template and choose Edit to correct it under the same name, or Correct and resubmit to submit it as a new template."
+  - q: "Can I change a template Meta has already approved?"
+    a: "Yes. Open it and choose Edit. Name, language and category stay as they are, and Meta allows one edit in 24 hours and ten in 30 days. Meta may review the template again; until it is approved it cannot be sent."
   - q: "Can I use templates I created in Meta Business Suite?"
-    a: "Yes. Click Sync from Meta on the Templates page; the templates in your account are brought into Messora."
+    a: "Yes. Messora reads your account's templates every hour. To see a new one at once, click Sync from Meta on the Templates page."
 ---
 
 When you start the conversation on WhatsApp, or the customer has not written to you in the last 24 hours, you can only send **templates** approved by Meta. Messora's template builder lets you build a template step by step, checks Meta's limits as you type and previews how it looks in WhatsApp.
@@ -32,10 +34,36 @@ Open **Templates** in the sidebar. The list shows each template's name, language
 
 {{shot:templates-list|The templates list with each template's category, language, status and quality.}}
 
-- Narrow the list with the **Account**, **Status**, **Category**, **Language** and **Header** filters.
-- **Sync from Meta** fetches templates you created in Meta, or whose status changed, again.
-- **Details** shows a template's variables and examples; **Use in a campaign** starts preparing a new campaign with that template.
+- **Search templates** looks at everything a template says: name, header, message, footer, buttons with their links and phone numbers, carousel cards and tags. Upper case, accents and formatting marks do not matter. The words you typed are highlighted; when a match is in a part the card does not show, the card says where.
+- **Order** sorts by **Newest**, **Last used** or **By name**. Messora keeps your choice in this browser. For templates made in Meta the creation date is not known, so **Newest** goes by the best date there is.
+- Narrow the list with the **Account**, **Status**, **Category**, **Language**, **Header** and **Tag** filters.
+- Messora reads your templates from Meta every hour and hears of most changes at once. **Sync from Meta** fetches them right away.
+- **Use in a campaign** starts preparing a new campaign with that template.
+- **Use as a starting point** opens the builder with a copy of the template under a new name. The original stays as it is.
 - **Template drafts** holds drafts you created from the sector guide that have not been sent to Meta yet. Use **Open in builder**, check them and submit them for approval.
+
+### Everything about one template
+
+Click a template's name or **Details**: the details open beside the list, so you can go through several templates one after another. **Open as a full page** gives the template a page and an address of its own that you can share with your team.
+
+There you find:
+
+- the status in plain words, with Meta's explanation and recommendation when Meta rejected, paused or disabled the template;
+- the quality with Meta's reasons, and changes of the category;
+- **Figures**: how many messages were sent, delivered, read, replied to and failed in a period you choose. They count the messages sent from Messora;
+- **Where it is used**: campaigns, automations and offers;
+- **History**: submissions, edits and every change of status, quality and category;
+- the template's tags, variables and preview.
+
+### Tags for templates
+
+Sort templates with your own tags, for example "Season" or "Shipping". Owners and admins create, rename, recolour and delete them with **Manage tags** and choose a template's tags in its details with **Edit tags**. Everyone who sees templates can filter by them.
+
+- Template tags are separate from contact tags. They stay in Messora and never go to Meta.
+- A tag counts for every language of a template.
+- Deleting a tag takes it off every template; the templates stay.
+
+### Deleting a template
 
 Deleting a template also deletes that language version in Meta. Campaigns that use it can no longer start, and Meta does not let you reuse the name for 30 days.
 
@@ -48,6 +76,8 @@ Deleting a template also deletes that language version in Meta. Campaigns that u
 | **Authentication** | One-time verification codes. |
 
 The category decides Meta's price and the consent rules. Meta may classify a utility template with marketing content as marketing.
+
+Meta can also change the category of a template later. Messora shows the change, or its date when Meta announces it beforehand, on the template and in a notification, because the price of each message changes with it: marketing messages usually cost more than utility messages.
 
 ## Creating a new template
 
@@ -67,7 +97,7 @@ Click **New template**. The builder shows the fields and the template's **Previe
 
 Optional: **Text**, **Image**, **Video**, **Document** or **Location**. A text header has up to 60 characters and one variable.
 
-An image, video or document header needs a **sample file** for Meta's review (JPEG/PNG, MP4 or PDF). Pick it from your computer on the **Upload** tab, or from your team's media library on the **Library** tab. If you tick **Save to library** while uploading, the file can be reused in later templates and campaigns. See [Media library](/en/help/media-library).
+An image, video or document header needs a **sample file** for Meta's review (JPEG/PNG, MP4 or PDF). Pick it from your computer on the **Upload** tab, or from your team's media library on the **Library** tab. A file you upload here is always saved to the library, and Messora remembers it for the template: when you send the template later, the file is already chosen. See [Media library](/en/help/media-library).
 
 ### 3. Message body and variables
 
@@ -101,13 +131,35 @@ Click **Submit for review**. The template is sent to Meta and appears in the lis
 |---|---|
 | **Pending** | Meta is reviewing it. |
 | **Approved** | Usable in the inbox, campaigns and automations. |
-| **Rejected** | Meta did not accept it; the reason is shown next to the template. **Correct and resubmit** opens a copy under a new, free name; it is not submitted while nothing but the name has changed. |
-| **Paused** | Meta stopped the template for a while because of negative customer feedback. |
-| **Disabled** | Meta turned the template off for good. |
+| **Rejected** | Meta did not accept it; the reason is shown next to the template. **Edit** corrects it under the same name. **Correct and resubmit** opens a copy under a new, free name; it is not submitted while nothing but the name has changed. |
+| **Paused** | Meta stopped the template for a while because of negative customer feedback: 3 hours the first time, 6 hours the second. It can be sent again when the pause ends. |
+| **Disabled** | Meta turned the template off for good, for example after a third pause. |
 
 The **quality** rating Meta gives (green, yellow, red) is shown in the list too. Status and quality changes update the list as they arrive from Meta.
 
+Messora also notifies the member who submitted the template, and owners and admins, when Meta approves, rejects, pauses or disables a template, when its quality drops and when its category changes. Everyone chooses the channels under [Notifications](/en/help/notifications).
+
 > **Tip:** With **Campaign protection** on, campaigns that use a template are paused automatically when Meta pauses or disables it. See [Campaigns](/en/help/campaigns).
+
+## Editing a submitted template
+
+Open the template and click **Edit**. The builder opens with its content; **Save and send for review** sends your version to Meta, where it replaces the whole template.
+
+- Approved, rejected and paused templates can be edited.
+- Name and language never change. The category of an approved template cannot be changed either.
+- An approved template can be edited once in 24 hours and ten times in 30 days. The page shows how many edits are left and when the next one is possible. Edits made in Meta's WhatsApp Manager count for Meta too, but Messora cannot see them.
+- While a scheduled, running or paused campaign uses the template it cannot be edited; Messora names the campaign.
+- Meta may review the template again. **Until it is approved it cannot be sent**, also not by the automations and offers that use it; Messora lists them before you save.
+- If you change the variables, check everything that uses the template afterwards, or its messages will fail.
+- If you need your company's approval to create templates, you need it for an edit too.
+
+If a template has parts that Messora cannot edit, edit it in Meta's WhatsApp Manager.
+
+## Choosing a template to send
+
+Campaigns, the inbox, tickets and automations open the same window for choosing a template: search, order, and filters for category, language and tag at the top, the list on the left and the whole message beside it. You can do it all from the keyboard: type, move with the arrow keys, choose with Enter and close with Escape.
+
+If the template has an image, video or document, or carousel cards with them, **its own file is already chosen**; you can pick another one for this send. For templates that came from Meta, Messora takes the file of the last campaign with the template, or copies the example from Meta into the library. When no file is found, or it was deleted from the library or belongs to another member as a private file, choose one yourself.
 
 ## Using an approved template
 
