@@ -631,3 +631,20 @@ timed('marking read waits for the limit, the count stays gone', async () => {
         log.thread.slice(asked).every((c) => !c.parts.includes('conversation')),
     );
 });
+
+timed('a message whose own event was missed is read all the same', async () => {
+    const { store, log } = open({ rows: [row('a', 5)] });
+    store.open('a');
+    log.thread[0]!.resolve(core(row('a', 5), 'm1'));
+    await pass();
+    await pass(400);
+    log.thread[1]!.resolve({});
+    await pass(2000);
+    store.event(updated(row('a', 6)));
+    await pass(150);
+    assert.deepEqual(log.thread[2]!.parts, ['conversation']);
+    log.thread[2]!.resolve({ conversation: row('a', 6) });
+    await pass();
+    await pass(1000);
+    assert.deepEqual(log.thread[3]!.parts, ['messages']);
+});

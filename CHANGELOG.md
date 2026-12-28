@@ -291,7 +291,8 @@ All notable changes to this project are documented here. The format follows
   read the whole page again, until the session's request limit was used up and
   the panel waited for seconds. Now only the changed row and the open
   conversation are read, a conversation opens without loading the page, and
-  the newest click wins.
+  the newest click wins. When the limit is reached all the same, what is on
+  the screen stays and the panel goes on by itself instead of an error page.
 - **Setup**: the message with the addresses you invited stays on the home page instead of
   disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does

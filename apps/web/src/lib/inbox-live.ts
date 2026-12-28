@@ -790,6 +790,17 @@ export class InboxStore {
         this.set({});
         this.autoRead();
         if (!parts.includes('aiSources')) this.refresh(this.missingSources());
+        // The message's own event was missed.
+        const fresh = patch.conversation;
+        if (
+            fresh &&
+            !patch.messages &&
+            compareTime(
+                fresh.last_message_at,
+                old.conversation.last_message_at,
+            ) > 0
+        )
+            this.refresh(['messages']);
     }
 
     private sharedOf(c: Conversation): ThreadPatch | undefined {

@@ -54,6 +54,54 @@ kodu %17, GC %5). Yani bu sayfa başına maliyet "hata" değil, App Router
    süren derleme kalkar. Sunucunun bu imajları çekmesi için GHCR okuma
    anahtarı gerekir (bkz. "Deploy").
 
+## Gelen kutusu
+
+Kampanya yanıtları yağarken okunmamış konuşmaları art arda açmak ne kadar
+sürüyor (2026-12-28, yerel yığın, gerçek tarayıcı; 600 konuşma, saniyede 4
+yanıt, uydurma veriler). Süre, tıklamadan sohbetin ekranda görünmesine
+kadardır.
+
+| Koşul | | p50 | p95 | API isteği | 429 |
+| --- | --- | --- | --- | --- | --- |
+| Tek sekme, 20 konuşma | önce | 392 ms | 18.934 ms | 3.507 | 1.595 |
+| | sonra | 132 ms | 159 ms | 300 | 0 |
+| Üç sekme | önce (5 konuşma) | 204 ms | 414 ms | 393 | 0 |
+| | sonra (20 konuşma) | 123 ms | 170 ms | 339 | 0 |
+| 4 Mbit/s, 80 ms gecikme, 12 konuşma | önce | 11.902 ms | 16.841 ms | 3.390 | 1.874 |
+| | sonra | 185 ms | 233 ms | 188 | 0 |
+| Aynı hat, 1,8 MB başlık görseli | önce | 13.679 ms | 18.642 ms | 4.108 | 2.259 |
+| | sonra | 311 ms | 7.916 ms | 133 | 0 |
+
+- **Neden:** tarayıcı ya da veritabanı değil, oturumun dakikada 600 isteklik
+  sınırı. Sayfanın her okunuşu yaklaşık 20 API isteğiydi ve her tıklamada,
+  her okundu işaretinde ve canlı olaylarda en çok 2,5 saniyede bir
+  yineleniyordu. Bütçe bitince panel gizlice bekleyip yeniden deniyordu.
+- **Şimdi** açılan konuşma başına yaklaşık 15 istek gidiyor, canlı olaylar
+  saniyede en çok bir liste isteği. 60 konuşma art arda açıldığında süre
+  artmadı (p95 147 ms, 429 yok). Hızlı geçişte (150 ms arayla 10 tıklama) son
+  sohbet 40 sn yerine 0,2 sn'de görünüyor.
+- **Üç sekme, önce:** yalnızca ilk 5 konuşma ölçüldü (5 saniyede 393 istek).
+  Hemen ardından gelen 10 hızlı tıklamada son sohbet 60 saniyede açılmadı;
+  şimdi 0,2 sn'de açılıyor.
+- **Bellek** 20 konuşmada 21,6 MB'tan 25 MB'a çıkıyor (önce 21,7'den 28,3'e).
+  Konuşmalar artık gerçekten açıldığı için 50 ile 100 ms arası kısa işler
+  görülüyor (20 konuşmada 21 tane); önce yoktu.
+- **Büyük görsel ayrı bir etki:** yavaş hatta görseller hattı doldurunca
+  sohbet onları bekliyor. İstek sayısıyla ilgisi yok; çözümü görselin
+  küçültülmesi ve tarayıcıda saklanması.
+- **Sınır yine dolarsa** ekrandakiler kalır, panel bekleyip kendi devam eder
+  ([INBOX.md](INBOX.md) "How the panel stays current").
+
+Yeniden ölçmek için (atılacak bir yığında; komut deneme verisi ekler):
+
+```
+KEEP_STACK=1 scripts/e2e.sh identity.spec.ts
+node loadtest/inbox/measure.mjs                   # tek sekme
+TABS=3 node loadtest/inbox/measure.mjs            # üç sekme
+MBIT=4 OPENS=12 node loadtest/inbox/measure.mjs   # yavaş hat
+MBIT=4 IMAGE=1 OPENS=12 node loadtest/inbox/measure.mjs
+```
+
 ## Darboğaz el kitabı
 
 Belirtiye göre, ucuzdan pahalıya sırayla:

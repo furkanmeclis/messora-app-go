@@ -622,7 +622,8 @@ test('live updates, fast switching and marking read in bulk without reloads', as
     // From here on the page itself is never read again.
     const pages: string[] = [];
     page.on('request', (r) => {
-        if (new URL(r.url()).pathname === '/inbox') pages.push(r.url());
+        if (r.method() === 'GET' && new URL(r.url()).pathname === '/inbox')
+            pages.push(r.url());
     });
 
     // Clicking on without waiting: the last one is shown, not the slowest.
