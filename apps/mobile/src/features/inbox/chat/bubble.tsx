@@ -1690,11 +1690,12 @@ export function ReactionLine({
 }
 
 /**
- * The customer deleted a message for everyone. WhatsApp does not say which,
- * so this is a line with the time, not a bubble: nothing to answer, react to
- * or copy. Tapping it explains why the message is not marked.
+ * Something the customer did to a message: deleted, edited or pinned it, or
+ * voted in a poll. WhatsApp does not say which message, so this is a line with
+ * the time, not a bubble: nothing to answer, react to or copy. Tapping a
+ * deletion explains why the message is not marked.
  */
-export function CustomerDeletedLine({
+export function CustomerNoticeLine({
     m,
     palette,
     onPress,
@@ -1704,20 +1705,24 @@ export function CustomerDeletedLine({
     onPress: () => void;
 }) {
     const { t, intl } = useI18n();
-    const text = `${t('inbox.chat.customerDeleted')} · ${clockTime(
+    const kind = unsupportedKind(m) ?? 'other';
+    const text = `${unsupportedText(t, kind)} · ${clockTime(
         m.occurred_at || m.created_at,
         intl,
     )}`;
+    const line = <SystemLine text={text} palette={palette} />;
+    if (kind !== 'revoke')
+        return <View testID={`customer-notice-${m.id}`}>{line}</View>;
     return (
         <Pressable
-            testID={`customer-deleted-${m.id}`}
+            testID={`customer-notice-${m.id}`}
             accessibilityRole="button"
             accessibilityLabel={text}
-            accessibilityHint={t('inbox.chat.customerDeletedInfo')}
+            accessibilityHint={t('inbox.chat.customer.revokeHint')}
             hitSlop={6}
             onPress={onPress}
         >
-            <SystemLine text={text} palette={palette} />
+            {line}
         </Pressable>
     );
 }

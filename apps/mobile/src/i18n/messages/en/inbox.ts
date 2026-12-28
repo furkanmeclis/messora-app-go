@@ -346,14 +346,23 @@ const inbox = {
         openMap: 'Open in Maps',
         contactCard: 'Contact card',
         unsupported: 'This message type is shown on WhatsApp only.',
-        customerDeleted: 'The customer deleted a message',
-        customerDeletedInfo: 'WhatsApp does not say which message was deleted.',
-        customerPoll:
-            'The customer sent a poll. WhatsApp does not pass on its content.',
-        customerEdited:
-            'The customer edited a message. WhatsApp does not pass on the new text.',
-        customerUnknown:
-            'The customer sent a kind of message that WhatsApp does not pass on.',
+        // As in the panel (inbox.unsupported there).
+        customer: {
+            revoke: 'The customer deleted a message',
+            revokeHint: 'WhatsApp does not say which message was deleted.',
+            edit: 'The customer edited a message. WhatsApp does not pass on the new text.',
+            pin: 'The customer pinned or unpinned a message.',
+            keep_in_chat:
+                'The customer kept a disappearing message in the chat.',
+            poll_update:
+                'The customer voted in a poll. WhatsApp does not pass on the vote.',
+            poll_creation:
+                'The customer sent a poll. WhatsApp does not pass on its content.',
+            gif: 'The customer sent a GIF. WhatsApp does not pass it on.',
+            group_invite:
+                'The customer sent a group invitation. WhatsApp does not pass on its content.',
+            other: 'The customer sent a kind of message that WhatsApp does not pass on.',
+        },
         viewInApp: 'Open this message in WhatsApp on the phone',
         revoked: 'This message was deleted',
         fromPhone: 'Sent from the phone',

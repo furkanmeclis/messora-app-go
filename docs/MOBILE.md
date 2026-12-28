@@ -688,10 +688,11 @@ against servers without any of this: every part below stays away then.
   sign-in is not recent, a sheet asks for the password or the authenticator code
   first. **Settings › Devices** also lists the recognised devices.
 - **Messages without content** (`unsupportedKind` in
-  `src/features/inbox/format.ts`). A message the customer deleted for everyone is
-  a line with the time, not a bubble; WhatsApp does not say which message it was.
-  Polls, edits and unknown kinds have their own text. Servers that do not send
-  `unsupported_kind` give the unknown text.
+  `src/features/inbox/format.ts`). A deleted, edited or pinned message and a poll vote
+  are a line with the time, not a bubble, and not unread; WhatsApp does not say
+  which message it was. Polls, GIFs, group invitations and unknown kinds are
+  messages with their own text, as in the panel. Servers that do not send
+  `unsupported_kind` give the text for unknown kinds.
 
 Test on real phones before the release: adding a passkey and signing in with it
 (iCloud Keychain; Google Password Manager), a passkey made in the panel used in

@@ -1075,10 +1075,17 @@ test('a message the customer deleted is a line that explains itself', async () =
             type: 'unsupported',
             unsupported_kind: 'revoke',
         }),
-        message('poll', '', { type: 'unsupported', unsupported_kind: 'poll' }),
+        message('edited', '', {
+            type: 'unsupported',
+            unsupported_kind: 'edit',
+        }),
+        message('poll', '', {
+            type: 'unsupported',
+            unsupported_kind: 'poll_creation',
+        }),
     ];
     await render(wrap(<ConversationView id={CID} native />));
-    const line = await screen.findByTestId('customer-deleted-gone');
+    const line = await screen.findByTestId('customer-notice-gone');
     expect(line.props.accessibilityLabel).toMatch(
         /^The customer deleted a message · \d/,
     );
@@ -1090,5 +1097,8 @@ test('a message the customer deleted is a line that explains itself', async () =
             'WhatsApp does not say which message was deleted.',
         ),
     ).toBeTruthy();
+    expect(screen.getByTestId('customer-notice-edited')).toHaveTextContent(
+        /^The customer edited a message/,
+    );
     expect(screen.getByText(/The customer sent a poll/)).toBeTruthy();
 });

@@ -35,35 +35,53 @@ export function kindLabel(t: Translate, type: string): string {
     );
 }
 
-/** Kinds of a message WhatsApp passed on without its content. */
-type UnsupportedKind = 'revoke' | 'poll' | 'edit' | 'unknown';
+/** What an `unsupported` message was, as far as there is a text of its own. */
+const UNSUPPORTED = [
+    'revoke',
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+    'poll_creation',
+    'gif',
+    'group_invite',
+] as const;
 
-/**
- * Why WhatsApp sent a message of type `unsupported`: the customer deleted
- * one, sent a poll, edited one; everything else (and servers that do not
- * say) is `unknown`. Null for other types and messages that are to be opened
- * on the phone, which have their own text.
- */
-export function unsupportedKind(m: {
+type UnsupportedKind = (typeof UNSUPPORTED)[number] | 'other';
+
+/** Only events: not unread, nobody has to answer them (docs/WHATSAPP.md). */
+const NOTICES: ReadonlySet<UnsupportedKind> = new Set([
+    'revoke',
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+]);
+
+type MaybeUnsupported = {
     type: string;
     placeholder?: string | null;
-    // Read loosely: the server sends it only from its next version on.
-    unsupported_kind?: unknown;
-}): UnsupportedKind | null {
+    unsupported_kind?: string | null;
+};
+
+/**
+ * What a message was that WhatsApp passed on without its content; `other` for
+ * a kind that is new, or a server that does not say. Null for other types and
+ * messages that are to be opened on the phone, which have their own text.
+ */
+export function unsupportedKind(m: MaybeUnsupported): UnsupportedKind | null {
     if (m.type !== 'unsupported' || m.placeholder) return null;
-    const k = m.unsupported_kind;
-    return k === 'revoke' || k === 'poll' || k === 'edit' ? k : 'unknown';
+    return UNSUPPORTED.find((k) => k === m.unsupported_kind) ?? 'other';
 }
 
-const UNSUPPORTED_TEXT = {
-    revoke: 'inbox.chat.customerDeleted',
-    poll: 'inbox.chat.customerPoll',
-    edit: 'inbox.chat.customerEdited',
-    unknown: 'inbox.chat.customerUnknown',
-} as const satisfies Record<UnsupportedKind, MessageKey>;
+/** Whether m only says that something happened to another message. */
+export function isNotice(m: MaybeUnsupported): boolean {
+    const kind = unsupportedKind(m);
+    return kind !== null && NOTICES.has(kind);
+}
 
 export function unsupportedText(t: Translate, kind: UnsupportedKind): string {
-    return t(UNSUPPORTED_TEXT[kind]);
+    return t(`inbox.chat.customer.${kind}`);
 }
 
 /** One line for the conversation list. */

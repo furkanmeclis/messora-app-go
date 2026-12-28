@@ -898,8 +898,12 @@ describe('swipe to reply', () => {
 });
 
 describe('messages WhatsApp passes on without their content', () => {
-    // The field comes from the server's next version; read loosely until then.
-    const unsupported = (id: string, at: string, kind?: unknown, over = {}) =>
+    const unsupported = (
+        id: string,
+        at: string,
+        kind?: string | null,
+        over = {},
+    ) =>
         msg(id, at, {
             type: 'unsupported',
             body: '',
@@ -913,26 +917,29 @@ describe('messages WhatsApp passes on without their content', () => {
         expect(preview(unsupported('a', at, 'revoke'))).toBe(
             'The customer deleted a message',
         );
-        expect(preview(unsupported('a', at, 'poll'))).toMatch(/sent a poll/);
+        expect(preview(unsupported('a', at, 'poll_creation'))).toMatch(
+            /sent a poll/,
+        );
         expect(preview(unsupported('a', at, 'edit'))).toMatch(/edited/);
-        for (const kind of [undefined, null, 'unknown', 'something_new', 7])
+        for (const kind of [undefined, null, 'something_new'])
             expect(preview(unsupported('a', at, kind))).toBe(
-                dictionaries.en.inbox.chat.customerUnknown,
+                dictionaries.en.inbox.chat.customer.other,
             );
         // To be opened on the phone: its own text stays.
         expect(
             preview(
                 unsupported('a', at, undefined, { placeholder: 'view_in_app' }),
             ),
-        ).not.toBe(dictionaries.en.inbox.chat.customerUnknown);
+        ).not.toBe(dictionaries.en.inbox.chat.customer.other);
     });
 
-    it('a deletion is a line of its own, tied to no message', () => {
+    it('a deletion or an edit is a line of its own, tied to no message', () => {
         const rows = chat([
             msg('m1', '2026-11-29T11:00:00Z', { body: 'One' }),
             unsupported('gone', '2026-11-29T11:00:10Z', 'revoke'),
             msg('m2', '2026-11-29T11:00:20Z', { body: 'Two' }),
-            unsupported('poll', '2026-11-29T11:00:30Z', 'poll'),
+            unsupported('poll', '2026-11-29T11:00:30Z', 'poll_creation'),
+            unsupported('edit', '2026-11-29T11:00:40Z', 'edit'),
         ]);
         expect(
             rows.flatMap((r) =>
@@ -940,13 +947,14 @@ describe('messages WhatsApp passes on without their content', () => {
             ),
         ).toEqual([
             ['message', 'm1'],
-            ['customer-deleted', 'gone'],
+            ['customer-notice', 'gone'],
             ['message', 'm2'],
             ['message', 'poll'],
+            ['customer-notice', 'edit'],
         ]);
-        // It counts as one of the unread messages, as on the server.
+        // Notices are not unread, as on the server.
         expect(unreadIndex(rows, 3)).toBe(
-            rows.findIndex((r) => r.kind === 'customer-deleted'),
+            rows.findIndex((r) => 'message' in r && r.message.id === 'm1'),
         );
     });
 });
