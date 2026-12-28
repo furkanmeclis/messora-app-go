@@ -27,6 +27,7 @@ export const TONES: Record<string, { color: string; icon: LucideIcon }> = {
     eligible: { color: 'var(--primary)', icon: ShieldCheck },
     blocked: { color: 'var(--warning)', icon: Ban },
     pending: { color: 'var(--muted-foreground)', icon: Clock },
+    retry_waiting: { color: 'var(--warning)', icon: Clock },
     sent: { color: 'var(--chart-1)', icon: Send },
     delivered: { color: 'var(--chart-2)', icon: CheckCheck },
     read: { color: 'var(--chart-5)', icon: MailOpen },

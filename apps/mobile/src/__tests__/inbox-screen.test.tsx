@@ -614,8 +614,9 @@ test('a one-time code is asked for, a catalogue template is refused', async () =
     ];
     await render(wrap(<ConversationView id={CID} native />));
     await fireEvent.press(await screen.findByTestId('composer-template'));
+    // By name: this server gives no dates.
     await fireEvent.press(
-        (await screen.findAllByTestId('template-option'))[1]!,
+        (await screen.findAllByTestId('template-option'))[0]!,
     );
     expect(await screen.findByTestId('template-refused')).toHaveTextContent(
         /cannot be sent.*catalogue/,
@@ -625,7 +626,7 @@ test('a one-time code is asked for, a catalogue template is refused', async () =
 
     await fireEvent.press(screen.getByTestId('panel-back'));
     await fireEvent.press(
-        (await screen.findAllByTestId('template-option'))[0]!,
+        (await screen.findAllByTestId('template-option'))[1]!,
     );
     await fireEvent.press(await screen.findByTestId('template-send'));
     expect(await screen.findByTestId('template-otp-error')).toBeTruthy();

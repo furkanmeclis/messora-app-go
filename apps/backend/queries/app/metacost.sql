@@ -129,10 +129,6 @@ WHERE id = @id;
 -- The messaging limit is the business portfolio's: every number shares it.
 UPDATE phone_numbers SET messaging_limit = @messaging_limit, updated_at = now() WHERE account_id = @account_id;
 
--- name: SetTemplateQualityByMetaID :execrows
-UPDATE message_templates SET quality_score = @quality_score, updated_at = now()
-WHERE meta_template_id = @meta_template_id;
-
 -- name: GetPhoneNumberThroughput :one
 SELECT throughput_mps, throughput_cap_mps, is_on_biz_app FROM phone_numbers WHERE id = @id;
 

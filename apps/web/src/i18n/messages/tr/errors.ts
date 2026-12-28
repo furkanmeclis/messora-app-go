@@ -392,6 +392,14 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE: 'PayTR yanıt vermedi. Daha sonra tekrar deneyin.',
     PLAN_EXISTS: 'Bu anahtara sahip bir plan zaten var.',
     TEMPLATE_EXISTS: 'Bu adda bir şablon zaten var.',
+    TEMPLATE_NOT_EDITABLE:
+        'Yalnızca onaylı, reddedilmiş ve duraklatılmış şablonlar düzenlenebilir.',
+    TEMPLATE_IN_CAMPAIGN:
+        'Bu şablonu planlanmış, süren ya da duraklatılmış bir kampanya kullanıyor.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta, onaylı bir şablonun 24 saatte bir, 30 günde 10 kez düzenlenmesine izin verir.',
+    TEMPLATE_TAG_EXISTS: 'Bu adda başka bir şablon etiketi var.',
+    TOO_MANY_TAGS: 'Önce bazı şablon etiketlerini silin (en fazla 200).',
     PRICE_CHECK_CHANGED:
         'Sayfayı açtığınızdan beri bu fiyat değişti. Yeniden bakın.',
     PRICE_HELD: 'Bu fiyat olağan dışı; ayrıca onaylamanız gerekir.',

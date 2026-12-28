@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     emptyValues,
+    initialValues,
     fieldOf,
     issuesOf,
     paramsFromValues,
@@ -276,4 +277,50 @@ test('carousel cards, location, OTP and Flow params', () => {
     });
     fv.flowData = '[1]';
     assert.deepEqual(issuesOf(fv, flow), [{ kind: 'flowData' }]);
+});
+
+test("a template's own library files are chosen already", () => {
+    const media = (format: string) => ({
+        type: 'HEADER',
+        format,
+        example: { header_handle: ['https://cdn.example.com/x'] },
+    });
+    const file = (kind: string, card?: number) => ({
+        asset_id: `asset-${kind}-${card ?? 'header'}`,
+        kind,
+        name: `x.${kind}`,
+        ...(card !== undefined && { card }),
+    });
+    const of = (components: unknown[], files: unknown[]) =>
+        shapeOf({ components, files } as unknown as Template);
+    const one = of(
+        [media('IMAGE'), { type: 'BODY', text: 'x' }],
+        [file('image')],
+    );
+    const v = initialValues(one);
+    assert.equal(v.media?.asset_id, 'asset-image-header');
+    assert.equal(v.mediaPreview, '/bff/library/asset-image-header?preview=1');
+    assert.deepEqual(issuesOf(v, one), []);
+    // Another kind of file than the header takes is not offered.
+    assert.equal(
+        initialValues(of([media('VIDEO')], [file('image')])).media,
+        undefined,
+    );
+    // A server without the field, a file deleted from the library: asked.
+    assert.equal(initialValues(of([media('IMAGE')], [])).media, undefined);
+
+    const cards = of(
+        [
+            { type: 'BODY', text: 'x' },
+            {
+                type: 'CAROUSEL',
+                cards: [0, 1].map(() => ({ components: [media('IMAGE')] })),
+            },
+        ],
+        [file('image', 1)],
+    );
+    assert.deepEqual(
+        initialValues(cards).cards.map((c) => c.media?.asset_id),
+        [undefined, 'asset-image-1'],
+    );
 });

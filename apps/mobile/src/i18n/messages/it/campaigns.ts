@@ -23,6 +23,12 @@ const campaigns: Messages['campaigns'] = {
         cancelled: 'Annullata',
         failed: 'Non riuscita',
     },
+    resends: {
+        status: 'Inviata, nuovi tentativi in attesa',
+        count: '{count} persona verrà ritentata più tardi|{count} persone verranno ritentate più tardi',
+        next: 'prossimo tentativo {at}',
+        why: 'Meta limita quanti messaggi di marketing riceve una persona. A queste persone il messaggio viene inviato di nuovo automaticamente.',
+    },
     rowProgress: '{done} di {total} gestiti',
     recipients: '{count} destinatario|{count} destinatari',
     scheduledFor: 'Inizia {when}',

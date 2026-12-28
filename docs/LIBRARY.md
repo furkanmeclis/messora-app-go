@@ -66,7 +66,8 @@ expires. `POST /library/template-media` (`channels.manage` and
 `library.upload`) copies the header images of the synced templates, carousel
 cards included, to the team's files: each content once, named
 `<template>_<language>`, in the given folder, and recorded as a use of the
-template. Videos and documents are not copied.
+template. This import, which a member starts, does not copy videos and
+documents; the background job below does.
 
 - In the panel: **Get template images** on the library page syncs every
   account and then saves the images; the choice **Also save images to the
@@ -79,6 +80,34 @@ template. Videos and documents are not copied.
   not reach (`remaining`); the panel asks again. Templates that already have
   a saved image come last and are looked at again, because Meta's image may
   have been replaced.
+
+## The file behind a template
+
+Whoever sends a template with a media header would have to pick the same file
+again each time. `template_files` (migration 00295) therefore keeps the
+library file of a template's header (slot 0) and of each carousel card
+(slot 1…), by account, template name and language, so syncs leave it alone.
+`GET /templates` and `GET /templates/{id}` return it as `files`, only the files
+the caller may see, and the panel chooses it already in the campaign wizard,
+the inbox, tickets and automation steps, the app in campaigns and the inbox. A
+send still names its file itself.
+
+Where it comes from (`source`):
+
+| Source | When |
+|---|---|
+| `sample` | the example the template was submitted or edited with here. Meta takes examples as opaque handles: `template_sample_files` remembers for 180 days which library file a handle (its SHA-256) stands for |
+| `campaign` | the file of the last campaign with the template |
+| `meta` | a copy of the example Meta serves, as a team file `<template>_<language>`: images, videos and documents up to 16 MB, stored once per content and within the plan's storage |
+| `none` | nothing was found; looked for again after a day |
+
+The job `library:template_files` (`FillTemplateFiles`) follows every sync and
+looks only for what is missing. Meta signs its addresses anew with each read,
+so an address is compared without its signature. A file is copied again only
+when the address *and* Meta's date of the last change are newer. A file deleted
+from the library leaves an empty entry and is not brought back. An edit keeps
+the file of an example that stayed, also when its card moved, and takes the
+new one for the others. A full plan stops the copies and never a template.
 
 ## WhatsApp limits
 
@@ -139,8 +168,8 @@ their request).
 The copy is made when a library file is sent (once per sending number, like
 any Meta upload below) and when it becomes a template example. **Direct
 uploads** outside the library use the same engine: a template example
-uploaded with "Save to library" off (`POST /templates/samples`, images up
-to 50 MB) and a JPEG or PNG attached in the inbox or a campaign without
+uploaded without library rights or by an API key (`POST /templates/samples`,
+images up to 50 MB) and a JPEG or PNG attached in the inbox or a campaign without
 saving (`POST /media`, up to 50 MB).
 
 ## Sending library files
@@ -197,7 +226,8 @@ workspace setting), and left untouched the file's own type decides (a PDF
 in the inbox is not saved). A saved file goes through the same upload as
 the library page (`uploadToLibrary`: measuring, the "already in the
 library" notice, WhatsApp's limits on the stored file, the preview); with
-saving off the caller's own upload runs (Meta directly). The file is
+saving off the caller's own upload runs (Meta directly). The template builder
+always saves (`alwaysSave`). The file is
 checked before anything is sent: kind, GIFs, the type, and the upload
 limits (100 MB into the library, 50 MB for a direct image); a big photo or
 a WebP is not refused there, the server prepares it. The template builder
@@ -214,6 +244,11 @@ library" notice and the same WhatsApp limits (`limits.ts`).
 `POST /templates/samples/library` (`{account_id, asset_id}`) uploads a
 library image, video or document as a media-header template's example
 (Meta's resumable upload) and returns the handle, like the raw upload.
+
+The raw upload (`POST /templates/samples`) also goes to the library, as a team
+file, whoever sends it: a template is the whole team's, so is its example.
+Without room in the plan the example still counts, and only the library copy is
+left out. Both ways remember the file for the template (above).
 
 ## Search
 

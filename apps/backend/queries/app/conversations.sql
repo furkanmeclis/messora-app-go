@@ -200,6 +200,22 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
 ORDER BY c.waiting_since, c.id
 LIMIT @lim;
 
+-- name: CountUnreadConversations :one
+-- Open conversations with unread messages the viewer may read, the same
+-- rows as ListConversations with status open and only_unread. It stops at
+-- lim: the badge says 99+ from there.
+SELECT count(*) FROM (
+    SELECT 1 FROM conversations c
+    WHERE c.status = 'open' AND c.unread_count > 0
+      AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+           OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+           OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+               OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+    LIMIT @lim
+) unread;
+
 -- name: SetConversationAssignee :one
 UPDATE conversations SET assignee_id = sqlc.narg(assignee_id), updated_at = now()
 WHERE id = @id

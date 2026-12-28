@@ -430,7 +430,6 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Vorlagen',
-        search: 'Nach Name, Text oder Sprache suchen',
         all: 'Alle',
         language: 'Sprache',
         category: {
@@ -452,11 +451,9 @@ const inbox: Messages['inbox'] = {
             coordinates: 'Geben Sie Dezimalgrad an, z. B. 41.0082 und 28.9784',
             past: 'Wählen Sie einen Zeitpunkt in der Zukunft',
         },
-        cards: '{count} Karte|{count} Karten',
 
         noMatch: 'Keine passende Vorlage.',
         values: '{count} Wert|{count} Werte',
-        buttons: '{count} Schaltfläche|{count} Schaltflächen',
         step: 'Wert {at} von {count}',
         next: 'Nächster Wert',
         fromContact: 'Daten dieses Kunden',

@@ -4,7 +4,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Offer, Template, WhatsAppAccount } from '@/lib/types';
 import { PageHeading } from '../../../panel-header';
-import { templateDepartments } from '../../departments';
+import { templateDepartments } from '../../page-data';
 import type { TemplateDefaults } from '../../new/draft';
 import { OfferGuide } from './offer-guide';
 

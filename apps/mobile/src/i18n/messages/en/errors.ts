@@ -50,6 +50,14 @@ const errors = {
         'This contact has opted out of messages. They must message you first.',
     CONTACT_NOT_REACHABLE:
         'This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to.',
+    TEMPLATE_NOT_EDITABLE:
+        'Only approved, rejected and paused templates can be edited.',
+    TEMPLATE_IN_CAMPAIGN:
+        'A scheduled, running or paused campaign uses this template.',
+    TEMPLATE_EDIT_LIMIT:
+        'Meta allows one edit of an approved template in 24 hours and 10 in 30 days. Try again later.',
+    TEMPLATE_TAG_EXISTS: 'There is already a tag with this name.',
+    TOO_MANY_TAGS: 'There are too many tags. Delete one you no longer need.',
     TEMPLATE_NEEDS_PHONE:
         'One-time code templates can only be sent to a phone number, and this person hides theirs. Use another type of template.',
     INVALID_TRANSITION: 'That changed in the meantime. Refresh and try again.',

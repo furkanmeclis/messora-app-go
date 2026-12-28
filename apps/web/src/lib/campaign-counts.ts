@@ -11,8 +11,14 @@ export type Counts = Record<string, number>;
  * - skipped: recipients skipped when they were collected plus messages
  *   consent stopped right before sending (message status "skipped").
  * - deferred: messages Meta withheld for ecosystem health (131049); they
- *   are retried later and do not occupy the in-flight window, so they are
- *   neither in flight nor done.
+ *   are retried about a day later, so they are neither in flight, pending
+ *   nor failed.
+ * - pending: everybody else who is not done; done, pending and deferred add
+ *   up to the recipients.
+ * - round, percent: the current sending round, without the people who wait
+ *   for a later try (the API's Campaign.progress). 100 only when nobody is
+ *   pending.
+ * - resendsOnly: the sending is over, only those later tries are left.
  */
 export function summarize(counts: Counts, total: number) {
     const n = (k: string) => counts[k] ?? 0;
@@ -27,7 +33,16 @@ export function summarize(counts: Counts, total: number) {
         skipped: n('recipients_skipped') + n('skipped'),
     };
     const cancelled = n('recipients_cancelled') + n('cancelled');
-    const done = Object.values(bar).reduce((a, b) => a + b, cancelled);
+    const done = Math.min(
+        Object.values(bar).reduce((a, b) => a + b, cancelled),
+        recipients,
+    );
+    const deferred = Math.min(
+        n('deferred') + n('recipients_retry'),
+        recipients - done,
+    );
+    const pending = recipients - done - deferred;
+    const round = done + pending;
     return {
         recipients,
         skipped: bar.skipped,
@@ -39,16 +54,41 @@ export function summarize(counts: Counts, total: number) {
         failed: counts.a_failed ?? bar.failed,
         unknown: bar.unknown,
         held: n('held'),
-        deferred: n('deferred') + n('recipients_retry'),
+        deferred,
+        pending,
+        resendsOnly: pending === 0 && deferred > 0,
         inFlight: n('pending') + n('sending'),
         waiting: n('recipients_pending'),
         bar,
-        done: Math.min(done, recipients),
+        done,
+        round,
         percent:
-            recipients > 0
-                ? Math.min(100, Math.round((done / recipients) * 100))
-                : 0,
+            recipients === 0
+                ? 0
+                : pending === 0
+                  ? 100
+                  : Math.min(99, Math.floor((done / round) * 100)),
     };
+}
+
+/** Sending is over and only later tries are left, although it still runs. */
+export function resendsWaiting(c: {
+    status: string;
+    counts: Counts;
+    total_recipients: number;
+}): boolean {
+    return (
+        c.status === 'running' &&
+        summarize(c.counts, c.total_recipients).resendsOnly
+    );
+}
+
+/** The next try, when it is still ahead (a paused campaign's may be past). */
+export function nextRetry(
+    at: string | null | undefined,
+    now = Date.now(),
+): string | null {
+    return at && Date.parse(at) > now ? at : null;
 }
 
 /** a / b, or null when there is nothing to compare with. */

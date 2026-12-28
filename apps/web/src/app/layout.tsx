@@ -56,14 +56,7 @@ export default async function RootLayout({
                         <ErrorReporter />
                         <TranslationGuard />
                         <TooltipProvider>{children}</TooltipProvider>
-                        {/* Not at the bottom: the reply box and most save
-                            buttons are there. */}
-                        <Toaster
-                            richColors
-                            position="top-center"
-                            offset={{ top: 64 }}
-                            mobileOffset={{ top: 64 }}
-                        />
+                        <Toaster />
                         {/* After the Toaster, which has to listen first. */}
                         <CarriedToast />
                     </I18nProvider>

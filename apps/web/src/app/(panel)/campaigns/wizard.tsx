@@ -3,7 +3,14 @@
 import { assumedLimit, numberLimit } from '@/i18n/meta-terms';
 import { intlLocale } from '@/i18n/config';
 import { inSentence } from '@/i18n/text';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Check, Info, Users, History } from 'lucide-react';
@@ -51,10 +58,10 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT, useLocale } from '@/i18n/client';
-import type { Translate } from '@/i18n/translate';
 import { libraryPreviewSrc } from '@/lib/media-url';
 import {
     emptyValues,
+    initialValues,
     fieldOf,
     issuesOf,
     isMediaHeader,
@@ -68,12 +75,15 @@ import {
     type SampleContact,
 } from '@/lib/templates';
 import {
+    TemplatePicker,
+    type PickableTemplate,
+} from '@/components/template-picker';
+import {
     ParamIssues,
     TemplateParamsEditor,
 } from '@/components/template-params';
 import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
-import { Combobox } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
 import { changedFields } from '@/lib/changed-fields';
 import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
@@ -188,14 +198,6 @@ const STEPS = [
     'review',
 ] as const;
 
-const CATEGORIES = ['MARKETING', 'UTILITY', 'AUTHENTICATION'] as const;
-
-/** A template category in the user's language. */
-function categoryLabel(t: Translate, category: string): string {
-    const c = CATEGORIES.find((x) => x === category.toUpperCase());
-    return c ? t(`templates.categories.${c}`) : category.toLowerCase();
-}
-
 /** At least a minute ahead (the API starts anything sooner right away). */
 function isFuture(at: Date): boolean {
     return at.getTime() > Date.now() + 60_000;
@@ -210,6 +212,34 @@ function offerImage(o: Offer | undefined): string | undefined {
     return o.image_asset_id
         ? libraryPreviewSrc(o.image_asset_id)
         : (o.image_url ?? undefined);
+}
+
+const hasImage = (o?: Offer) =>
+    !!(o && (o.image_asset_id || o.image_url || o.image_media_id));
+
+/** What a newly chosen template starts with. The image of the linked offer
+ * goes before the template's own file. */
+function firstValues(tpl: Template | undefined, offer?: Offer): ParamValues {
+    if (!tpl) return emptyValues();
+    const shape = shapeOf(tpl);
+    return initialValues(
+        shape.header === 'image' && hasImage(offer)
+            ? { ...shape, file: undefined }
+            : shape,
+    );
+}
+
+/** The values after another offer was linked: a file somebody chose stays,
+ * the template's own one makes way for the offer's image and comes back. */
+function valuesForOffer(
+    v: ParamValues,
+    tpl: Template | undefined,
+    offer?: Offer,
+): ParamValues {
+    const own = tpl && shapeOf(tpl).file?.asset_id;
+    if (v.media && (!own || v.media.asset_id !== own)) return v;
+    const { media, mediaPreview } = firstValues(tpl, offer);
+    return { ...v, media, mediaPreview };
 }
 
 function initialState(
@@ -240,7 +270,10 @@ function initialState(
             name: initialOffer?.title ?? '',
             phoneNumberId: sender?.id ?? '',
             template: pre ? templateKey(pre) : '',
-            params: emptyValues(),
+            params: firstValues(
+                pre,
+                initialOffer?.status !== 'expired' ? initialOffer : undefined,
+            ),
             // "Add to a campaign" from the command palette: these contacts.
             audienceKind:
                 initialContacts.length > 0
@@ -508,6 +541,11 @@ function Wizard({
     const template: Template | undefined = templates.find(
         (t) => templateKey(t) === s.template,
     );
+    const titleOf = useCallback(
+        (x: PickableTemplate) =>
+            templateTitle(x as Template, data.offers ?? null),
+        [data.offers],
+    );
     const shape = useMemo(
         () => (template ? shapeOf(template) : null),
         [template],
@@ -518,11 +556,7 @@ function Wizard({
         ? {
               expiration: true,
               coupon: !!offer.coupon_code,
-              media: !!(
-                  offer.image_asset_id ||
-                  offer.image_url ||
-                  offer.image_media_id
-              ),
+              media: hasImage(offer),
           }
         : {};
     const sample: SampleContact | undefined = data.sample
@@ -1240,55 +1274,26 @@ function Wizard({
                                         </AlertDescription>
                                     </Alert>
                                 ) : (
-                                    <Combobox
+                                    <TemplatePicker
                                         id="cw-template"
+                                        templates={templates}
                                         value={template ? s.template : ''}
-                                        onValueChange={(v) =>
+                                        onChange={(v) => {
+                                            const next = templates.find(
+                                                (x) => templateKey(x) === v,
+                                            );
                                             patch({
                                                 template: v,
-                                                params: emptyValues(),
-                                            })
-                                        }
+                                                params: firstValues(
+                                                    next,
+                                                    offer,
+                                                ),
+                                            });
+                                        }}
                                         placeholder={t(
                                             'campaigns.wizard.chooseTemplate',
                                         )}
-                                        searchPlaceholder={t(
-                                            'campaigns.wizard.searchTemplates',
-                                        )}
-                                        emptyText={t(
-                                            'campaigns.wizard.noTemplateMatch',
-                                        )}
-                                        options={templates.map((tpl) => {
-                                            const sh = shapeOf(tpl);
-                                            const vars =
-                                                sh.headerVars.length +
-                                                sh.bodyVars.length +
-                                                sh.urlButtons.length;
-                                            return {
-                                                value: templateKey(tpl),
-                                                label: `${templateTitle(tpl, data.offers)} (${tpl.language})`,
-                                                keywords: `${tpl.name} ${tpl.language} ${tpl.category}`,
-                                                hint: [
-                                                    categoryLabel(
-                                                        t,
-                                                        tpl.category,
-                                                    ),
-                                                    isMediaHeader(sh.header)
-                                                        ? t(
-                                                              `params.media.${sh.header}`,
-                                                          )
-                                                        : null,
-                                                    vars > 0
-                                                        ? t(
-                                                              'campaigns.wizard.variableCount',
-                                                              { count: vars },
-                                                          )
-                                                        : null,
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(' · '),
-                                            };
-                                        })}
+                                        titleOf={titleOf}
                                     />
                                 )}
                                 {err('template') ??
@@ -1303,10 +1308,16 @@ function Wizard({
                                     <Select
                                         value={s.offerId || 'none'}
                                         onValueChange={(v) =>
-                                            set(
-                                                'offerId',
-                                                v === 'none' ? '' : v,
-                                            )
+                                            patch({
+                                                offerId: v === 'none' ? '' : v,
+                                                params: valuesForOffer(
+                                                    s.params,
+                                                    template,
+                                                    data.offers?.find(
+                                                        (o) => o.id === v,
+                                                    ),
+                                                ),
+                                            })
                                         }
                                     >
                                         <SelectTrigger

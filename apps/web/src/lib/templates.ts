@@ -200,7 +200,12 @@ export type HeaderKind =
     'none' | 'text' | 'image' | 'video' | 'document' | 'location';
 
 /** One carousel card's send-time needs. */
+/** A library file that stands behind a template's header or card. */
+export type TemplateFile = NonNullable<Template['files']>[number];
+
 export type CardShape = {
+    /** The template's own file, chosen already. */
+    file?: TemplateFile;
     header: 'image' | 'video';
     bodyVars: string[];
     /** Button positions of URL buttons with a variable. */
@@ -211,6 +216,8 @@ export type CardShape = {
 
 /** Everything a template needs at send time (mirrors campaigns.ShapeOf). */
 export type TemplateShape = {
+    /** The header's own file, chosen already. */
+    file?: TemplateFile;
     named: boolean;
     header: HeaderKind;
     headerVars: string[];
@@ -389,6 +396,10 @@ export function shapeOf(t: Template): TemplateShape {
                 shape.cards.push(cs);
             });
         }
+    }
+    for (const f of t.files ?? []) {
+        if (f.card === undefined) shape.file = f;
+        else if (shape.cards[f.card]) shape.cards[f.card]!.file = f;
     }
     return shape;
 }
@@ -570,6 +581,32 @@ function sparse(list: string[] | undefined): Record<number, string> {
     (list ?? []).forEach((b, i) => {
         if (b) out[i] = b;
     });
+    return out;
+}
+
+/** The first values of a template: empty, with its own files chosen. */
+export function initialValues(shape: TemplateShape): ParamValues {
+    const out = emptyValues();
+    const media = (f?: TemplateFile): HeaderMediaValue | undefined =>
+        f && {
+            type: f.kind,
+            asset_id: f.asset_id,
+            filename: f.name.slice(0, 240),
+        };
+    if (shape.file && shape.file.kind === shape.header) {
+        out.media = media(shape.file);
+        out.mediaPreview = libraryPreview(out.media);
+    }
+    if (shape.cards.some((c) => c.file))
+        out.cards = shape.cards.map((c) => {
+            const own = c.file?.kind === c.header ? media(c.file) : undefined;
+            return {
+                body: {},
+                buttons: {},
+                media: own,
+                mediaPreview: libraryPreview(own),
+            };
+        });
     return out;
 }
 

@@ -304,11 +304,8 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 		if err := json.Unmarshal(c.Value, &v); err != nil {
 			return err
 		}
-		if v.MessageTemplateID.String() != "" && v.NewQualityScore != "" {
-			if _, err := q.SetTemplateQualityByMetaID(ctx, db.SetTemplateQualityByMetaIDParams{
-				QualityScore: v.NewQualityScore, MetaTemplateID: v.MessageTemplateID.String()}); err != nil {
-				return err
-			}
+		if err := s.ch.TemplateQualityReported(ctx, tx, q, v, at); err != nil {
+			return err
 		}
 		if err := record("message_template_quality_update", nil); err != nil {
 			return err
@@ -318,6 +315,15 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 				TemplateLanguage: v.MessageTemplateLanguage, TemplateQuality: v.NewQualityScore})
 		}
 		return nil
+	case "template_category_update":
+		var v whatsapp.TemplateCategoryValue
+		if err := json.Unmarshal(c.Value, &v); err != nil {
+			return err
+		}
+		return s.ch.TemplateCategoryReported(ctx, tx, q, v)
+	case "message_template_components_update":
+		// The content was changed in WhatsApp Manager (or here): read it.
+		return channels.QueueTemplateSync(ctx, tx, acc.ID, 0)
 	case "business_capability_update":
 		var v whatsapp.CapabilityValue
 		if err := json.Unmarshal(c.Value, &v); err != nil {

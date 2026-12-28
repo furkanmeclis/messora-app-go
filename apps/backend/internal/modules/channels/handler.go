@@ -3,14 +3,12 @@ package channels
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -18,13 +16,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
-	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // WebhookFields are the webhook fields Messora processes.
 var WebhookFields = []string{"messages", "message_template_status_update", "message_template_quality_update",
-	"phone_number_quality_update", "phone_number_name_update", "account_update", "business_capability_update", "user_preferences"}
+	"message_template_components_update", "template_category_update", "phone_number_quality_update", "phone_number_name_update", "account_update", "business_capability_update", "user_preferences"}
 
 // WebhookKeyPath is the path of a tenant's keyed webhook address below the
 // webhook base URL: <base>/meta/<key>. The API also serves it under
@@ -49,6 +46,8 @@ type Handler struct {
 	// approval decides whether a template waits for the company's
 	// approval (nil: never).
 	approval TemplateApproval
+	// editApproval is approval for the edit of a submitted template.
+	editApproval TemplateEditApproval
 	// templateView is Departments mode's view of template lists (nil:
 	// none).
 	templateView TemplateView
@@ -86,20 +85,6 @@ func (h *Handler) CheckWhatsAppAccount(w http.ResponseWriter, r *http.Request, i
 		return
 	}
 	httpx.JSON(w, r, http.StatusOK, accountToAPI(acc))
-}
-
-func templateToAPI(t db.MessageTemplate, account string) api.Template {
-	comps := []map[string]any{}
-	if json.Unmarshal(t.Components, &comps) != nil || comps == nil {
-		comps = []map[string]any{}
-	}
-	out := api.Template{Id: t.ID, AccountId: t.AccountID, MetaTemplateId: &t.MetaTemplateID, Name: t.Name, Language: t.Language,
-		Category: t.Category, Status: t.Status, ParameterFormat: t.ParameterFormat, Components: comps,
-		RejectedReason: t.RejectedReason, QualityScore: &t.QualityScore, SyncedAt: &t.SyncedAt}
-	if account != "" {
-		out.AccountName = &account
-	}
-	return out
 }
 
 // ListWhatsAppAccounts implements api.ServerInterface.
@@ -364,16 +349,26 @@ func (h *Handler) TestWhatsAppAccount(w http.ResponseWriter, r *http.Request, id
 
 // ListTemplates implements api.ServerInterface.
 func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request, p api.ListTemplatesParams) {
-	rows, err := h.svc.q.ListTemplates(r.Context(), db.ListTemplatesParams{AccountID: p.AccountId, Status: p.Status})
+	rows, err := h.svc.q.ListTemplates(r.Context(), db.ListTemplatesParams{AccountID: p.AccountId, Status: p.Status, TagID: p.TagId})
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
 	out := make([]api.Template, 0, len(rows))
+	tags, err := h.svc.templateTags(r.Context(), nil)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	extras, err := h.svc.templateExtras(r.Context(), nil)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	for _, t := range rows {
-		out = append(out, templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
-			Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: t.ParameterFormat, Components: t.Components,
-			RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName))
+		x := templateToAPI(t.MessageTemplate, t.AccountName, t.SubmittedByName, tags)
+		extras.add(t.MessageTemplate, &x)
+		out = append(out, x)
 	}
 	if h.templateView != nil {
 		if out, err = h.templateView(r.Context(), principal.From(r.Context()), p.ConversationId, out); err != nil {
@@ -442,22 +437,17 @@ func (h *Handler) SubmitTemplate(ctx context.Context, req api.CreateTemplateRequ
 	if err != nil {
 		return api.Template{}, err
 	}
-	return templateToAPI(t, ""), nil
+	return templateToAPI(t, "", nameOf(principal.From(ctx)), nil), nil
 }
 
 // GetTemplate implements api.ServerInterface.
 func (h *Handler) GetTemplate(w http.ResponseWriter, r *http.Request, id api.TemplateId) {
-	t, err := h.svc.q.GetTemplateWithAccount(r.Context(), id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = apperr.NotFound("Template not found.")
-	}
+	t, err := h.templateDetail(r.Context(), id)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
-		Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: t.ParameterFormat, Components: t.Components,
-		RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName))
+	httpx.JSON(w, r, http.StatusOK, t)
 }
 
 // DeleteTemplate implements api.ServerInterface.
@@ -483,7 +473,7 @@ func (h *Handler) UploadTemplateSample(w http.ResponseWriter, r *http.Request, p
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	handle, mime, size, err := h.svc.UploadTemplateSample(r.Context(), account, p.Filename, r.Header.Get("Content-Type"), r.Body)
+	handle, mime, size, err := h.svc.uploadOwnSample(r.Context(), account, p.Filename, r.Header.Get("Content-Type"), r.Body)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

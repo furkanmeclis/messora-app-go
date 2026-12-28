@@ -41,6 +41,12 @@ const campaigns: Messages['campaigns'] = {
     },
     progressValue: '%{percent} işlendi ({total} alıcının {done} tanesi)',
     processed: '{done} / {total} işlendi',
+    resends: {
+        status: 'Gönderim bitti, yeniden denenecekler var',
+        count: '{count} kişi daha sonra yeniden denenecek',
+        next: 'sonraki deneme {at}',
+        why: 'Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar. Bu kişilere kendiliğinden yeniden gönderilir.',
+    },
     audience: {
         contacts: '{count} seçili kişi',
         all: 'Tüm kişiler',
@@ -208,8 +214,6 @@ const campaigns: Messages['campaigns'] = {
         ratePerSecond: '{rate}/sn',
         eta: 'Kalan süre',
         etaValue: '≈ {value}',
-        retryLater:
-            '(+{count} kişi: Meta erteledi, yaklaşık bir gün sonra yeniden denenir)',
         unknown: '—',
         priorityChanged: 'Öncelik değişti.',
         changePriority: 'Önceliği değiştir',

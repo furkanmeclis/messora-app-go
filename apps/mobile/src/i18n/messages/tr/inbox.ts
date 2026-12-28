@@ -424,7 +424,6 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Şablonlar',
-        search: 'Ada, metne ya da dile göre ara',
         all: 'Tümü',
         language: 'Dil',
         category: {
@@ -446,11 +445,9 @@ const inbox: Messages['inbox'] = {
             coordinates: '41.0082 ve 28.9784 gibi ondalık derece girin',
             past: 'Gelecekte bir zaman seçin',
         },
-        cards: '{count} kart|{count} kart',
 
         noMatch: 'Eşleşen şablon yok.',
         values: '{count} değer|{count} değer',
-        buttons: '{count} düğme|{count} düğme',
         step: 'Değer {at} / {count}',
         next: 'Sonraki değer',
         fromContact: 'Bu müşterinin bilgileri',

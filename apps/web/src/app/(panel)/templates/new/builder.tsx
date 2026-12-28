@@ -60,10 +60,17 @@ import { rejectionReason } from '@/i18n/meta-terms';
 import type { Translate } from '@/i18n/translate';
 import { templateLanguageOptions } from '@/lib/template-languages';
 import { isRejection, variablesOf } from '@/lib/templates';
+import { variablesKey } from '@/lib/template-detail';
+import { useConfirm } from '@/components/confirm';
+import { useFormatDateTime } from '@/components/display-preferences';
 import type { MediaAsset, Schemas, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { templateSampleFromLibraryAction } from '../../library/actions';
-import { createTemplateAction, deleteTemplateDraftAction } from '../actions';
+import {
+    createTemplateAction,
+    deleteTemplateDraftAction,
+    updateTemplateAction,
+} from '../actions';
 import { DepartmentChoices } from '../department-choices';
 import {
     BUTTON_LIMITS,
@@ -282,7 +289,10 @@ export function TemplateBuilder({
     defaults,
     departments = [],
     existing = [],
+    edit,
 }: {
+    /** Changes this template instead of submitting a new one. */
+    edit?: EditedTemplate;
     accounts: Option[];
     /** Departments mode: where the template can be opened (else empty). */
     departments?: Schemas['DepartmentRef'][];
@@ -304,6 +314,7 @@ export function TemplateBuilder({
     const [d, setD] = useState<Draft>(
         () =>
             initial ??
+            edit?.draft ??
             emptyDraft(accounts.length === 1 ? accounts[0]!.id : '', defaults),
     );
     const [departmentIds, setDepartmentIds] = useState<string[]>([]);
@@ -320,6 +331,11 @@ export function TemplateBuilder({
     const [uploading, setUploading] = useState<string | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
+    const ask = useConfirm();
+    const variablesChanged =
+        !!edit &&
+        variablesKey(buildComponents(d)) !==
+            variablesKey(buildComponents(edit.draft));
     // The preview counts down to a sample end two days ahead.
     const [sampleEnd] = useState(
         () => Date.now() + 2 * 86_400_000 + 3 * 3_600_000,
@@ -355,9 +371,10 @@ export function TemplateBuilder({
             return next;
         });
     };
-    const taken = nameTaken(d, existing)
-        ? t('templates.validation.nameTaken')
-        : undefined;
+    const taken =
+        !edit && nameTaken(d, existing)
+            ? t('templates.validation.nameTaken')
+            : undefined;
     const aria = (k: string) => ({
         id: `tpl-${k}`,
         'aria-invalid': errors[k] ? true : undefined,
@@ -471,6 +488,60 @@ export function TemplateBuilder({
         inserted.current = true;
     };
 
+    const fail = (r: {
+        message: string;
+        fieldErrors?: Record<string, string>;
+    }) => {
+        const own = ([k]: [string, string]) => k.startsWith('components');
+        const all = Object.entries(r.fieldErrors ?? {});
+        const refused = Object.fromEntries(all.filter((x) => !own(x)));
+        setErrors(refused);
+        setProblems(Object.keys(refused));
+        setServer({ message: r.message, fields: all.filter(own) });
+    };
+
+    const saveEdit = async (edited: EditedTemplate) => {
+        if (sameTemplate(edited.draft, d)) {
+            setServer({ message: t('templates.edit.unchanged'), fields: [] });
+            setProblems([]);
+            return;
+        }
+        if (
+            !(await ask({
+                title: t('templates.edit.confirm'),
+                description: [
+                    t('templates.edit.review'),
+                    edited.usedBy &&
+                        t('templates.edit.usedBy', { names: edited.usedBy }),
+                    variablesChanged && t('templates.edit.variablesChanged'),
+                ]
+                    .filter(Boolean)
+                    .join(' '),
+                confirmLabel: t('templates.edit.save'),
+            }))
+        )
+            return;
+        startTransition(async () => {
+            const r = await guard(() =>
+                updateTemplateAction(edited.id, {
+                    components,
+                    parameter_format: d.format,
+                    ...(d.category !== edited.draft.category && {
+                        category: d.category,
+                    }),
+                }),
+            );
+            if (r.ok) {
+                notify(r);
+                router.push(`/templates/${edited.id}`);
+                return;
+            }
+            fail(r);
+            // Another member's edit or campaign may be the reason.
+            router.refresh();
+        });
+    };
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const found = validateDraft(t, d);
@@ -484,6 +555,10 @@ export function TemplateBuilder({
         if (Object.keys(found).length > 0) {
             setProblems(Object.keys(found));
             toast.error(t('templates.builder.fix'));
+            return;
+        }
+        if (edit) {
+            void saveEdit(edit);
             return;
         }
         if (
@@ -517,19 +592,7 @@ export function TemplateBuilder({
                 router.push('/templates');
                 return;
             }
-            const refused = Object.fromEntries(
-                Object.entries(r.fieldErrors ?? {}).filter(
-                    ([k]) => !k.startsWith('components'),
-                ),
-            );
-            setErrors(refused);
-            setProblems(Object.keys(refused));
-            setServer({
-                message: r.message,
-                fields: Object.entries(r.fieldErrors ?? {}).filter(([k]) =>
-                    k.startsWith('components'),
-                ),
-            });
+            fail(r);
         });
     };
 
@@ -601,6 +664,12 @@ export function TemplateBuilder({
                         </AlertDescription>
                     </Alert>
                 )}
+                {edit && (
+                    <EditNotice
+                        edit={edit}
+                        variablesChanged={variablesChanged}
+                    />
+                )}
                 {server && (
                     <Alert variant="destructive" id="tpl-server" tabIndex={-1}>
                         <AlertCircle />
@@ -625,32 +694,34 @@ export function TemplateBuilder({
                     title={t('templates.builder.basics')}
                     hint={t('templates.builder.basicsHint')}
                 >
-                    <RadioCards
-                        value={d.kind}
-                        onValueChange={(v) => setKind(v as Kind)}
-                        className="grid-cols-1 sm:grid-cols-2"
-                        aria-label={t('templates.builder.kind')}
-                    >
-                        {(
-                            [
-                                ['standard', Send],
-                                ['carousel', GalleryHorizontal],
-                                ['lto', Clock],
-                                ['authentication', KeyRound],
-                            ] as const
-                        ).map(([k, Icon]) => (
-                            <RadioCard key={k} value={k}>
-                                <span className="flex items-center gap-2 font-medium">
-                                    <Icon className="size-4 text-muted-foreground" />
-                                    {t(`templates.builder.kinds.${k}`)}
-                                </span>
-                                <span className="block text-xs text-muted-foreground">
-                                    {t(`templates.builder.kindHints.${k}`)}
-                                </span>
-                            </RadioCard>
-                        ))}
-                    </RadioCards>
-                    {d.kind === 'lto' && (
+                    {!edit && (
+                        <RadioCards
+                            value={d.kind}
+                            onValueChange={(v) => setKind(v as Kind)}
+                            className="grid-cols-1 sm:grid-cols-2"
+                            aria-label={t('templates.builder.kind')}
+                        >
+                            {(
+                                [
+                                    ['standard', Send],
+                                    ['carousel', GalleryHorizontal],
+                                    ['lto', Clock],
+                                    ['authentication', KeyRound],
+                                ] as const
+                            ).map(([k, Icon]) => (
+                                <RadioCard key={k} value={k}>
+                                    <span className="flex items-center gap-2 font-medium">
+                                        <Icon className="size-4 text-muted-foreground" />
+                                        {t(`templates.builder.kinds.${k}`)}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {t(`templates.builder.kindHints.${k}`)}
+                                    </span>
+                                </RadioCard>
+                            ))}
+                        </RadioCards>
+                    )}
+                    {d.kind === 'lto' && !edit && (
                         <Alert data-testid="lto-offer-hint">
                             <Clock />
                             <AlertDescription>
@@ -672,6 +743,7 @@ export function TemplateBuilder({
                         >
                             <Select
                                 value={d.account_id}
+                                disabled={!!edit}
                                 onValueChange={(v) => set('account_id', v)}
                             >
                                 <SelectTrigger
@@ -697,16 +769,21 @@ export function TemplateBuilder({
                             id="tpl-category"
                             label={t('templates.create.category')}
                             hint={
-                                marketingOnly
-                                    ? t('templates.builder.marketingOnly')
-                                    : d.kind === 'authentication'
-                                      ? t('templates.builder.authOnly')
-                                      : undefined
+                                edit?.state.category_locked
+                                    ? t('templates.edit.categoryLocked')
+                                    : marketingOnly
+                                      ? t('templates.builder.marketingOnly')
+                                      : d.kind === 'authentication'
+                                        ? t('templates.builder.authOnly')
+                                        : undefined
                             }
                         >
                             <Select
                                 value={d.category}
-                                disabled={d.kind !== 'standard'}
+                                disabled={
+                                    d.kind !== 'standard' ||
+                                    edit?.state.category_locked
+                                }
                                 onValueChange={(v) =>
                                     set('category', v as Draft['category'])
                                 }
@@ -738,6 +815,7 @@ export function TemplateBuilder({
                         >
                             <Input
                                 {...aria('name')}
+                                disabled={!!edit}
                                 value={d.name}
                                 maxLength={512}
                                 autoComplete="off"
@@ -758,6 +836,7 @@ export function TemplateBuilder({
                         >
                             <Combobox
                                 id="tpl-language"
+                                disabled={!!edit}
                                 options={languages}
                                 value={d.language}
                                 onValueChange={(v) => {
@@ -860,6 +939,7 @@ export function TemplateBuilder({
                                 hint={t('templates.create.sampleHint')}
                             >
                                 <MediaLibraryPicker
+                                    alwaysSave
                                     kinds={[SAMPLE_KIND[d.headerKind]]}
                                     accept={SAMPLE_ACCEPT[d.headerKind]}
                                     onFile={(f, o) => sample(f, 'header', o)}
@@ -1288,7 +1368,7 @@ export function TemplateBuilder({
                     <AuthSection n={++n} d={d} setD={setD} errors={errors} />
                 )}
 
-                {departments.length > 0 && (
+                {!edit && departments.length > 0 && (
                     <Section
                         n={++n}
                         title={t('approvals.templateDepartments')}
@@ -1305,18 +1385,30 @@ export function TemplateBuilder({
 
                 <div className="flex flex-wrap items-center justify-end gap-3">
                     <p className="mr-auto text-sm text-muted-foreground">
-                        {t('templates.create.description')}
+                        {t(
+                            edit
+                                ? 'templates.edit.review'
+                                : 'templates.create.description',
+                        )}
                     </p>
                     <Button type="button" variant="outline" asChild>
-                        <Link href="/templates">{t('common.cancel')}</Link>
+                        <Link
+                            href={edit ? `/templates/${edit.id}` : '/templates'}
+                        >
+                            {t('common.cancel')}
+                        </Link>
                     </Button>
                     <Button
                         type="submit"
-                        disabled={pending}
+                        disabled={pending || (edit && !edit.state.allowed)}
                         data-testid="template-submit"
                     >
                         {pending ? <Spinner /> : <Send />}{' '}
-                        {t('templates.create.submit')}
+                        {t(
+                            edit
+                                ? 'templates.edit.save'
+                                : 'templates.create.submit',
+                        )}
                     </Button>
                 </div>
             </div>
@@ -1342,6 +1434,75 @@ export function TemplateBuilder({
                 </p>
             </aside>
         </form>
+    );
+}
+
+/** A submitted template being changed. */
+export type EditedTemplate = {
+    id: string;
+    /** As it is now. */
+    draft: Draft;
+    state: Schemas['TemplateEditState'];
+    /** What uses it, by name; empty when nothing does. */
+    usedBy: string;
+};
+
+/** Whether the template can be edited now, how often, and what follows. */
+function EditNotice({
+    edit,
+    variablesChanged,
+}: {
+    edit: EditedTemplate;
+    variablesChanged: boolean;
+}) {
+    const t = useT();
+    const formatDateTime = useFormatDateTime();
+    const s = edit.state;
+    const reason = (['status', 'campaign', 'limit'] as const).find(
+        (r) => r === s.reason,
+    );
+    return (
+        <Alert
+            variant={s.allowed ? 'default' : 'destructive'}
+            data-testid="template-edit-notice"
+        >
+            <AlertCircle />
+            <AlertDescription className="space-y-1 [&_p:not(:last-child)]:mb-0">
+                {reason && (
+                    <p>
+                        {t(`templates.edit.blocked.${reason}`, {
+                            names: (s.campaigns ?? [])
+                                .map((c) => c.name)
+                                .join(', '),
+                        })}
+                    </p>
+                )}
+                {s.allowed && <p>{t('templates.edit.review')}</p>}
+                {s.limited && (
+                    <p>
+                        {t('templates.edit.left', {
+                            day: s.left_24h ?? 0,
+                            month: s.left_30d ?? 0,
+                        })}
+                    </p>
+                )}
+                {s.next_at && (
+                    <p>
+                        {t('templates.edit.next', {
+                            time: formatDateTime(s.next_at),
+                        })}
+                    </p>
+                )}
+                {edit.usedBy && (
+                    <p>{t('templates.edit.usedBy', { names: edit.usedBy })}</p>
+                )}
+                {variablesChanged && (
+                    <p className="font-medium text-foreground">
+                        {t('templates.edit.variablesChanged')}
+                    </p>
+                )}
+            </AlertDescription>
+        </Alert>
     );
 }
 
@@ -1724,6 +1885,7 @@ function CarouselSection({
                                 error={errors[f('media')]}
                             >
                                 <MediaLibraryPicker
+                                    alwaysSave
                                     kinds={[SAMPLE_KIND[d.cardHeader]]}
                                     testId={`tpl-card-${k}-picker`}
                                     onAsset={(a) => onSample(a, k)}

@@ -147,6 +147,10 @@ type UploadInput struct {
 	// measured them (images are measured here).
 	Width, Height *int32
 	DurationMS    *int64
+	// Internal: Messora itself keeps the file, maybe in a job or for an API
+	// key. It has no owner then, and a refusal for lack of storage is not
+	// reported.
+	Internal bool
 }
 
 // Upload stores a file in the library. The body is spooled to scratch
@@ -154,7 +158,7 @@ type UploadInput struct {
 // images, measured and previewed before anything is stored.
 func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (db.MediaAsset, bool, error) {
 	owner := viewer(ctx)
-	if owner == uuid.Nil {
+	if owner == uuid.Nil && !in.Internal {
 		return db.MediaAsset{}, false, apperr.Forbidden("FORBIDDEN", "Library uploads are made by a signed-in user.")
 	}
 	name, err := cleanName(filepath.Base(strings.ReplaceAll(in.Filename, "\\", "/")))
@@ -231,6 +235,10 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 		dur = nil
 	}
 
+	var ownerID *uuid.UUID
+	if owner != uuid.Nil {
+		ownerID = &owner
+	}
 	var out db.MediaAsset
 	var dedup, created bool
 	var newKeys []string
@@ -250,7 +258,7 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 			}
 			shared = &same[i]
 		}
-		p := db.InsertMediaAssetParams{ID: uuid.Must(uuid.NewV7()), OwnerID: &owner, Visibility: vis, Name: name, Kind: kind, MimeType: mime,
+		p := db.InsertMediaAssetParams{ID: uuid.Must(uuid.NewV7()), OwnerID: ownerID, Visibility: vis, Name: name, Kind: kind, MimeType: mime,
 			SizeBytes: n, Width: width, Height: height, DurationMs: dur, Checksum: sum, Folder: folder, Tags: tags}
 		if shared != nil {
 			// Another user keeps this content privately: share the stored
@@ -294,7 +302,9 @@ func (s *Service) Upload(ctx context.Context, in UploadInput, body io.Reader) (d
 	if err != nil {
 		// A storage refusal rolled the transaction back: its notification
 		// goes out now.
-		s.limits.ReportRefusal(ctx, err)
+		if !in.Internal {
+			s.limits.ReportRefusal(ctx, err)
+		}
 		bg := context.WithoutCancel(ctx)
 		for _, k := range newKeys {
 			_ = s.stores.Private.Delete(bg, k)

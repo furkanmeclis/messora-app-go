@@ -18,6 +18,7 @@ const approvals: Messages['approvals'] = {
     decidedAt: 'Entschieden am',
     reasonShort: 'Begründung',
     templateRequest: 'Anfrage für eine neue Vorlage',
+    templateEditRequest: 'Änderung an einer Vorlage',
     approve: 'Freigeben',
     reject: 'Ablehnen',
     reason: 'Begründung (wird dem Anfragenden angezeigt)',

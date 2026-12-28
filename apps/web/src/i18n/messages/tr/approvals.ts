@@ -18,6 +18,7 @@ const approvals: Messages['approvals'] = {
     decidedAt: 'Karar tarihi',
     reasonShort: 'Gerekçe',
     templateRequest: 'Yeni şablon talebi',
+    templateEditRequest: 'Şablon değişikliği isteği',
     approve: 'Onayla',
     reject: 'Reddet',
     reason: 'Gerekçe (talep edene gösterilir)',
