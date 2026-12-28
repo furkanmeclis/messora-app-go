@@ -5,14 +5,12 @@ import { costText, metaValueLabel } from '../campaign-ui';
 import {
     useCallback,
     useEffect,
-    useId,
     useRef,
     useState,
     useTransition,
+    type ReactNode,
 } from 'react';
 import {
-    Area,
-    AreaChart,
     Bar as ChartBar,
     BarChart,
     CartesianGrid,
@@ -91,7 +89,8 @@ import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import type { Numbers } from '@/i18n/numbers';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import { costState, withQuietHours } from '@/lib/campaign-counts';
+import { costState } from '@/lib/campaign-counts';
+import { defaultActivity, type ActivityQuery } from '@/lib/activity-series';
 import { formatCredits } from '@/lib/plan';
 import { cn } from '@/lib/utils';
 import type { Campaign } from '@/lib/types';
@@ -106,6 +105,7 @@ import {
     type CampaignExport,
     type ForecastVsActual,
 } from '../analytics-actions';
+import { Activity } from './activity';
 import {
     Bar,
     Panel,
@@ -176,8 +176,8 @@ type Perms = { edit: boolean; start: boolean };
 
 /**
  * The campaign's analysis center. Counters come live with the campaign's
- * realtime events (counts); the rest is re-read when they change, at most
- * every few seconds — no polling.
+ * realtime events (counts); the rest is re-read while they change, every
+ * few seconds (longer for a campaign that takes long to read) — no polling.
  */
 export function CampaignAnalysis({
     campaign,
@@ -189,26 +189,51 @@ export function CampaignAnalysis({
     perms: Perms;
 }) {
     const t = useT();
+    const [query, setQuery] = useState(() => defaultActivity(campaign));
     const [data, setData] = useState<{
         analytics: CampaignAnalytics;
         forecast: ForecastVsActual;
+        /** The part of the activity these figures show. */
+        query: ActivityQuery;
     } | null>(null);
     const [failed, setFailed] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // Only the latest request may answer; how long it took paces the next.
+    const request = useRef(0);
+    const took = useRef(0);
     const load = useCallback(async () => {
-        const r = await loadAnalysisAction(campaign.id);
+        clearTimeout(timer.current);
+        timer.current = undefined;
+        const mine = ++request.current;
+        const started = performance.now();
+        const r = await loadAnalysisAction(campaign.id, query);
+        if (mine !== request.current) return;
+        took.current = performance.now() - started;
         if (r.ok) {
-            setData(r.data);
+            setData({ ...r.data, query });
             setFailed(false);
         } else setFailed(true);
-    }, [campaign.id]);
-    const key = JSON.stringify(counts);
+    }, [campaign.id, query]);
+    // At once for another range or interval.
+    const latest = useRef(load);
     useEffect(() => {
+        latest.current = load;
         clearTimeout(timer.current);
-        timer.current = setTimeout(() => void load(), data ? 2500 : 0);
-        return () => clearTimeout(timer.current);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key, load]);
+        timer.current = setTimeout(() => void load(), 0);
+    }, [load]);
+    // Counters change all the time while the campaign sends: a waiting
+    // re-read is kept, not put off.
+    const key = JSON.stringify(counts);
+    const seen = useRef(key);
+    useEffect(() => {
+        if (seen.current === key) return;
+        seen.current = key;
+        timer.current ??= setTimeout(
+            () => void latest.current(),
+            Math.max(2500, took.current * 10),
+        );
+    }, [key]);
+    useEffect(() => () => clearTimeout(timer.current), []);
 
     return (
         <Card className="min-w-0" data-testid="analysis-center">
@@ -271,6 +296,23 @@ export function CampaignAnalysis({
                                     counts={counts}
                                     campaign={campaign}
                                     canEdit={perms.edit}
+                                    activity={
+                                        data.analytics.series && (
+                                            <Activity
+                                                series={data.analytics.series}
+                                                query={query}
+                                                onQuery={setQuery}
+                                                busy={
+                                                    !failed &&
+                                                    data.query !== query
+                                                }
+                                                failed={
+                                                    failed &&
+                                                    data.query !== query
+                                                }
+                                            />
+                                        )
+                                    }
                                 />
                             </TabsContent>
                             <TabsContent value="cost">
@@ -356,11 +398,13 @@ function Overview({
     counts,
     campaign,
     canEdit,
+    activity,
 }: {
     a: CampaignAnalytics;
     counts: Record<string, number>;
     campaign: Campaign;
     canEdit: boolean;
+    activity: ReactNode;
 }) {
     const metrics = a.metrics
         .filter((m) => !m.key.startsWith('err_'))
@@ -374,7 +418,7 @@ function Overview({
                 <Funnel value={value} rates={a.rates} />
                 <Reactions value={value} />
             </div>
-            <Hourly points={a.hourly} />
+            {activity}
             <Rates rates={a.rates} />
             <ReactionMapEditor
                 campaignId={campaign.id}
@@ -626,157 +670,6 @@ function Reactions({ value }: { value: (key: string) => number }) {
                         ))}
                     </ul>
                 </div>
-            )}
-        </Panel>
-    );
-}
-
-const HOURLY = ['sent', 'delivered', 'read', 'replied'] as const;
-
-function Hourly({ points }: { points: CampaignAnalytics['hourly'] }) {
-    const t = useT();
-    const { number: n } = useNumbers();
-    const formatDateTime = useFormatDateTime();
-    const gradient = useId().replaceAll(':', '');
-    const config: ChartConfig = Object.fromEntries(
-        HOURLY.map((k) => [
-            k,
-            { label: t(`analytics.hourly.${k}`), color: toneOf(k).color },
-        ]),
-    );
-    const series = withQuietHours(points, {
-        sent: 0,
-        delivered: 0,
-        read: 0,
-        replied: 0,
-        failed: 0,
-    });
-    const hour = (at: number) => formatDateTime(new Date(at).toISOString());
-    return (
-        <Panel title={t('analytics.hourly.title')}>
-            {series.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('analytics.hourly.empty')}
-                </p>
-            ) : (
-                <>
-                    <ChartContainer
-                        config={config}
-                        className="aspect-auto h-64 w-full"
-                        role="img"
-                        aria-label={t('analytics.hourly.title')}
-                    >
-                        <AreaChart
-                            data={series}
-                            margin={{ left: 0, right: 8 }}
-                            accessibilityLayer={false}
-                        >
-                            <defs>
-                                {HOURLY.map((k) => (
-                                    <linearGradient
-                                        key={k}
-                                        id={`${gradient}-${k}`}
-                                        x1="0"
-                                        y1="0"
-                                        x2="0"
-                                        y2="1"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stopColor={`var(--color-${k})`}
-                                            stopOpacity={0.35}
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stopColor={`var(--color-${k})`}
-                                            stopOpacity={0.02}
-                                        />
-                                    </linearGradient>
-                                ))}
-                            </defs>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                                dataKey="at"
-                                type="number"
-                                scale="time"
-                                domain={['dataMin', 'dataMax']}
-                                tickFormatter={hour}
-                                tickLine={false}
-                                axisLine={false}
-                                minTickGap={24}
-                            />
-                            <YAxis
-                                tickLine={false}
-                                axisLine={false}
-                                allowDecimals={false}
-                                width={40}
-                            />
-                            <ChartTooltip
-                                content={
-                                    <ChartTooltipContent
-                                        indicator="dot"
-                                        labelFormatter={(_, items) =>
-                                            hour(Number(items[0]?.payload?.at))
-                                        }
-                                    />
-                                }
-                            />
-                            {HOURLY.map((k) => (
-                                <Area
-                                    key={k}
-                                    dataKey={k}
-                                    type="linear"
-                                    stroke={`var(--color-${k})`}
-                                    fill={`url(#${gradient}-${k})`}
-                                    strokeWidth={2.5}
-                                    dot={points.length <= 6}
-                                />
-                            ))}
-                            <ChartLegend content={<ChartLegendContent />} />
-                        </AreaChart>
-                    </ChartContainer>
-                    <details className="text-xs">
-                        <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">
-                            {t('overview.home.dashboard.table')}
-                        </summary>
-                        <div className="mt-2 max-h-56 overflow-auto">
-                            <table className="w-full tabular-nums">
-                                <thead className="text-muted-foreground">
-                                    <tr>
-                                        <th className="py-1 text-left font-medium">
-                                            {t('analytics.hourly.hour')}
-                                        </th>
-                                        {HOURLY.map((k) => (
-                                            <th
-                                                key={k}
-                                                className="py-1 text-right font-medium"
-                                            >
-                                                {t(`analytics.hourly.${k}`)}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {points.map((p) => (
-                                        <tr key={p.hour} className="border-t">
-                                            <td className="py-1">
-                                                {formatDateTime(p.hour)}
-                                            </td>
-                                            {HOURLY.map((k) => (
-                                                <td
-                                                    key={k}
-                                                    className="py-1 text-right"
-                                                >
-                                                    {n(p[k])}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </details>
-                </>
             )}
         </Panel>
     );
