@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -265,5 +267,143 @@ func TestSlowEventsDoNotDelayTasks(t *testing.T) {
 	}
 	if !slices.IsSorted(got) {
 		t.Errorf("events out of order: %v", got)
+	}
+}
+
+// Events of different channels go out together. One that fails holds back
+// the later ones of its channel, written before or after it failed, and
+// nobody else's; campaign channels count as one.
+func TestEventsKeepTheirLine(t *testing.T) {
+	ctx, cancel := context.WithCancel(tenant.WithID(context.Background(), tenant.DefaultID))
+	db := testutil.TenantDB(t)
+	write := func(topic string) {
+		t.Helper()
+		if _, err := outbox.Write(ctx, db.App, topic, nil, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 10 {
+		for _, topic := range []string{"rt:a", "rt:b", "rt:c", "rt:campaign:all", "rt:campaign:one"} {
+			write(topic)
+		}
+	}
+	line := func(topic string) string {
+		if strings.HasPrefix(topic, "rt:campaign:") {
+			return "campaigns"
+		}
+		return topic
+	}
+	var mu sync.Mutex
+	got, busy := map[string][]int64{}, map[string]int{}
+	tries, active, most, n := 0, 0, 0, 0
+	refused := make(chan struct{})
+	var recovered, othersDone time.Time
+	router := outbox.NewRouter()
+	router.Handle("rt:", outbox.PublisherFunc(func(_ context.Context, e outbox.Event) error {
+		l := line(e.Topic)
+		mu.Lock()
+		if busy[l]++; busy[l] > 1 {
+			t.Errorf("two events of %s at once", l)
+		}
+		active++
+		most = max(most, active)
+		mu.Unlock()
+		time.Sleep(10 * time.Millisecond)
+		mu.Lock()
+		defer mu.Unlock()
+		busy[l]--
+		active--
+		if l == "rt:a" && len(got[l]) == 3 && tries < 2 {
+			if tries++; tries == 1 {
+				close(refused)
+			}
+			return errors.New("refused")
+		}
+		if l == "rt:a" && len(got[l]) == 3 {
+			recovered = time.Now()
+		}
+		got[l] = append(got[l], e.ID)
+		if n++; l != "rt:a" {
+			othersDone = time.Now()
+		}
+		return nil
+	}))
+	relay := outbox.NewRelay(db.System, router, outbox.RelayOptions{Logger: testutil.DiscardLogger(), PollInterval: 100 * time.Millisecond})
+	done := make(chan struct{})
+	go func() { defer close(done); _ = relay.Run(ctx) }()
+	select {
+	case <-refused:
+	case <-time.After(20 * time.Second):
+		t.Fatal("nothing was published")
+	}
+	write("rt:a")
+	write("rt:b")
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		mu.Lock()
+		all := n == 52
+		mu.Unlock()
+		if all {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Error("events were left behind")
+			break
+		}
+	}
+	cancel()
+	<-done
+	if most != 4 {
+		t.Errorf("%d lines went out together, want 4", most)
+	}
+	if !othersDone.Before(recovered) {
+		t.Error("the other channels waited for the one that failed")
+	}
+	for l, ids := range got {
+		if !slices.IsSorted(ids) {
+			t.Errorf("%s out of order: %v", l, ids)
+		}
+	}
+}
+
+// An event Centrifugo never takes does not silence its channel for good.
+func TestAnEventThatAlwaysFailsLetsTheOthersPass(t *testing.T) {
+	ctx, cancel := context.WithCancel(tenant.WithID(context.Background(), tenant.DefaultID))
+	db := testutil.TenantDB(t)
+	bad, err := outbox.Write(ctx, db.App, "rt:a", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := outbox.Write(ctx, db.App, "rt:a", nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	attempts := func(n int) {
+		if _, err := db.Owner.Exec(ctx, "UPDATE outbox_events SET attempts = $2, available_at = now() + CASE WHEN $2 = 5 THEN interval '0' ELSE interval '1 minute' END WHERE id = $1", bad, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := make(chan int64, 2)
+	router := outbox.NewRouter()
+	router.Handle("rt:", outbox.PublisherFunc(func(_ context.Context, e outbox.Event) error {
+		if e.ID == bad {
+			return errors.New("refused")
+		}
+		got <- e.ID
+		return nil
+	}))
+	attempts(4)
+	relay := outbox.NewRelay(db.System, router, outbox.RelayOptions{Logger: testutil.DiscardLogger(), PollInterval: 50 * time.Millisecond})
+	done := make(chan struct{})
+	go func() { defer close(done); _ = relay.Run(ctx) }()
+	defer func() { cancel(); <-done }()
+	select {
+	case <-got:
+		t.Fatal("the later event passed the one that is tried again soon")
+	case <-time.After(500 * time.Millisecond):
+	}
+	attempts(5) // due now: its sixth failure
+	select {
+	case <-got:
+	case <-time.After(10 * time.Second):
+		t.Fatal("one event holds its channel for ever")
 	}
 }

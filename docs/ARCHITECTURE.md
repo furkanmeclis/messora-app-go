@@ -283,7 +283,7 @@ worker webhook:process (idempotent):
 
 - `LISTEN outbox` ile uyanır, ayrıca 1 sn'lik yedek polling yapar.
 - `SELECT … WHERE published_at IS NULL AND available_at <= now() ORDER BY id LIMIT 200 FOR UPDATE SKIP LOCKED` ile kayıtları alır.
-- İki sıra ayrı ayrı boşaltılır: `task:*` olayları ve gerisi (realtime). Task Redis'e milisaniyenin altında yazılır, realtime olayı Centrifugo'ya bir HTTP isteğidir; yavaşlayan Centrifugo ya da kampanyanın olay yığını bir yanıtın kuyruğa girmesini bekletmez. Her sıra kendi içinde `id` sırasıyla ilerler.
+- İki sıra ayrı ayrı boşaltılır: `task:*` olayları ve gerisi (realtime). Task Redis'e milisaniyenin altında yazılır, realtime olayı Centrifugo'ya bir HTTP isteğidir; yavaşlayan Centrifugo ya da kampanyanın olay yığını bir yanıtın kuyruğa girmesini bekletmez. Task sırası `id` sırasıyla ilerler. Olay sırasında bir kanalın olayları `id` sırasıyla, farklı kanallarınki aynı anda (en çok 8) gider; `campaign:*` kanalları tek sıra sayılır, çünkü uygulamalar bir kampanyayı iki kanaldan dinler. Gönderilemeyen olay kendi kanalının sonrakilerini yeniden denenene kadar (en çok 5 deneme, ~30 sn) bekletir, öteki kanalları bekletmez; bir kampanyanın alıcıları hep birden cevap verince yeni mesajın duyurusu diğer olayları beklemez.
 - Asynq'e `TaskID = outbox:<id>` ile basar (tekrar basılırsa `ErrTaskIDConflict` → zaten yayınlanmış sayılır) veya Centrifugo'ya publish eder, ardından `published_at` set edilir.
 - Teslim garantisi en az bir kezdir (at-least-once), tüm tüketiciler idempotent. Yayınlanmış kayıtlar 7 gün sonra silinir.
 

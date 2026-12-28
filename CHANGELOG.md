@@ -349,6 +349,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **New messages show at once while a campaign's recipients answer**
+  (docs/ARCHITECTURE.md "Outbox"): live events of different channels go to
+  Centrifugo at the same time (up to 8) instead of all one by one. Within a
+  channel the order stays, now also when an event has to be sent again; all
+  campaign channels count as one.
 - **The inbox stays fast while many replies come in** (docs/PERFORMANCE.md
   "Gelen kutusu"): opening a conversation, marking it read and every live event
   read the whole page again, until the member's request limit was used up and

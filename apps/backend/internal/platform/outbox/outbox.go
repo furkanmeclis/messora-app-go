@@ -186,6 +186,12 @@ func lanes() []lane {
 	return []lane{{"tasks", &tasks}, {"events", &events}}
 }
 
+// eventPublishers is how many lines of events (channels, see
+// ClaimOutboxBatch) are published at the same time. A customer message is
+// announced on several channels, and one request to Centrifugo at a time is
+// too slow when a campaign's recipients answer at once.
+const eventPublishers = 8
+
 // restartDelay is the pause after a failed drain or a lost listener.
 const restartDelay = 2 * time.Second
 
@@ -276,22 +282,33 @@ func (r *Relay) drain(ctx context.Context, tasks *bool) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	var done []int64
-	for _, row := range rows {
-		e := Event{ID: row.ID, Topic: row.Topic, Payload: row.Payload, Attempts: row.Attempts}
+	events := make([]Event, len(rows))
+	lines := make([]string, len(rows))
+	for i, row := range rows {
+		events[i] = Event{ID: row.ID, Topic: row.Topic, Payload: row.Payload, Attempts: row.Attempts}
 		if row.TenantID.Valid {
-			e.TenantID = row.TenantID.Bytes
+			events[i].TenantID = row.TenantID.Bytes
 		}
-		pub, ok := r.router.lookup(e.Topic)
-		var perr error
-		if !ok {
-			perr = fmt.Errorf("no publisher for topic %q", e.Topic)
-		} else {
-			perr = pub.Publish(ctx, e)
+		lines[i] = events[i].TenantID.String() + " " + row.Line
+	}
+	var errs []error
+	if tasks != nil && !*tasks {
+		errs = r.publishLines(ctx, events, lines)
+	} else {
+		errs = make([]error, len(events))
+		for i, e := range events {
+			errs[i] = r.publish(ctx, e)
 		}
-		if perr == nil {
+	}
+	var done []int64
+	for i, perr := range errs {
+		e := events[i]
+		switch {
+		case perr == nil:
 			done = append(done, e.ID)
 			continue
+		case errors.Is(perr, errHeld):
+			continue // stays as it is, behind the one that failed
 		}
 		r.failed.Inc()
 		msg := perr.Error()
@@ -311,6 +328,55 @@ func (r *Relay) drain(ctx context.Context, tasks *bool) (int, error) {
 	}
 	r.published.Add(float64(len(done)))
 	return len(rows), nil
+}
+
+func (r *Relay) publish(ctx context.Context, e Event) error {
+	pub, ok := r.router.lookup(e.Topic)
+	if !ok {
+		return fmt.Errorf("no publisher for topic %q", e.Topic)
+	}
+	return pub.Publish(ctx, e)
+}
+
+// holdAttempts is how many failures of an event hold back the later ones of
+// its line (ClaimOutboxBatch has the same number).
+const holdAttempts = 5
+
+// errHeld is an event not tried because one before it in its line failed.
+var errHeld = errors.New("outbox: an earlier event of the line failed")
+
+// publishLines publishes events and returns each one's error. Those of one
+// line go out one after the other, in the order given, and stop at one that
+// fails; up to eventPublishers lines go out at the same time.
+func (r *Relay) publishLines(ctx context.Context, events []Event, lines []string) []error {
+	errs := make([]error, len(events))
+	var order []string
+	members := map[string][]int{}
+	for i, line := range lines {
+		if _, ok := members[line]; !ok {
+			order = append(order, line)
+		}
+		members[line] = append(members[line], i)
+	}
+	slots := make(chan struct{}, eventPublishers)
+	var wg sync.WaitGroup
+	for _, line := range order {
+		slots <- struct{}{}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			held := false
+			for _, i := range members[line] {
+				if held {
+					errs[i] = errHeld
+					continue
+				}
+				errs[i] = r.publish(ctx, events[i])
+				held = errs[i] != nil && events[i].Attempts < holdAttempts
+			}
+		})
+	}
+	wg.Wait()
+	return errs
 }
 
 // retryDelaySeconds: 1, 2, 4 … capped at 300 s. Events are never dropped.

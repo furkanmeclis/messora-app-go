@@ -22,10 +22,14 @@ func New(c config.CentrifugoConfig) (*Client, error) {
 	if c.APIURL == "" || !c.APIKey.IsSet() {
 		return nil, errors.New("centrifugo: CENTRIFUGO_API_URL and CENTRIFUGO_API_KEY are required")
 	}
+	// The outbox publishes to several channels at once (outbox.Relay): keep
+	// their connections instead of dialling again.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConnsPerHost = 8
 	api, err := gocent.New(gocent.Config{
 		APIEndpoint: c.APIURL,
 		APIKey:      c.APIKey.Reveal(),
-		HTTPClient:  &http.Client{Timeout: 5 * time.Second},
+		HTTPClient:  &http.Client{Timeout: 5 * time.Second, Transport: transport},
 	})
 	if err != nil {
 		return nil, err
