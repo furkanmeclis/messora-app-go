@@ -89,7 +89,8 @@ library file of a template's header (slot 0) and of each carousel card
 (slot 1…), by account, template name and language, so syncs leave it alone.
 `GET /templates` and `GET /templates/{id}` return it as `files`, only the files
 the caller may see, and the panel chooses it already in the campaign wizard,
-the inbox, tickets and automation steps. A send still names its file itself.
+the inbox, tickets and automation steps, the app in campaigns and the inbox. A
+send still names its file itself.
 
 Where it comes from (`source`):
 

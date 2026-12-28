@@ -29,8 +29,8 @@ All notable changes to this project are documented here. The format follows
   search, order, category, language and tag filters and a full preview, usable
   from the keyboard. The template's own image, video or document is chosen
   already, also on carousel cards. The API returns `files`, `newest_at` and
-  `last_used_at` for templates. In the app the same order,
-  tags, search and file are in every template list. Files uploaded as template examples now always
+  `last_used_at` for templates. The app has the same order, tags, search and
+  file in every template list. Files uploaded as template examples now always
   go to the library.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
