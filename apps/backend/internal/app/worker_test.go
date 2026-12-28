@@ -67,3 +67,15 @@ func TestCampaignTasksKeepTheirPayload(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkerConns(t *testing.T) {
+	for _, c := range []struct {
+		maxConns    int32
+		concurrency int
+		want        int32
+	}{{20, 20, 22}, {20, 10, 20}, {5, 40, 42}} {
+		if got := workerConns(c.maxConns, c.concurrency); got != c.want {
+			t.Errorf("workerConns(%d, %d) = %d, want %d", c.maxConns, c.concurrency, got, c.want)
+		}
+	}
+}

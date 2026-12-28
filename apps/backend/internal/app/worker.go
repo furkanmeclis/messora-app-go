@@ -60,6 +60,7 @@ func RunWorker(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
+	cfg.Database.MaxConns = workerConns(cfg.Database.MaxConns, cfg.Worker.Concurrency)
 	pool, err := openAppPool(ctx, cfg, config.RoleWorker, log)
 	if err != nil {
 		return reportFatal(log, err)
