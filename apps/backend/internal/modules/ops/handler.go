@@ -133,7 +133,7 @@ func campaignsToAPI(c Campaigns) *api.OpsCampaigns {
 			PhoneNumberId: a.PhoneNumberID, DisplayPhoneNumber: a.DisplayPhoneNumber, TotalRecipients: a.TotalRecipients, Counts: n,
 			MaxMps: a.MaxMps, SendRate: a.SendRate, EtaSeconds: campaigns.ETA(a.Status, a.SendRate, n), ScheduledAt: a.ScheduledAt,
 			StartedAt: a.StartedAt, PausedReason: a.PausedReason, ResumeAt: a.ResumeAt, LastError: a.LastError,
-			CostMicros: n["a_cost_micros"], Currency: a.Currency, SpamErrors: n["a_err_131048"] + n["a_err_131049"] + n["a_err_131050"]}
+			CostMicros: n["a_cost_micros"], Currency: a.Currency, SpamErrors: n["a_err_131048"]}
 	}
 	return out
 }

@@ -330,13 +330,13 @@ func TestCampaignSpamProtectionPauses(t *testing.T) {
 	token, _ := h.connect()
 	h.svc.campaigns.TickInterval = 0
 	ctx := h.ctx()
-	h.protection(token, map[string]any{"window": 20, "min_attempts": 10, "ecosystem_rate_pct": 10})
+	h.protection(token, map[string]any{"window": 20, "min_attempts": 10, "ecosystem_rate_pct": 10, "stop_on_deferred": true})
 
-	// A burst of 131049/131050 after ten good sends.
+	// A burst of 131049 after ten good sends.
 	tag := h.seedTagged(40, "+90572", "spam")
 	id := h.newCampaign(token, map[string]any{"audience": map[string]any{"tag_id": tag}, "window_size": 1})
 	script := make([]whatsapptest.Behavior, 10)
-	script = append(script, whatsapptest.Behavior{ErrorCode: 131050}, whatsapptest.Behavior{ErrorCode: 131049})
+	script = append(script, whatsapptest.Behavior{ErrorCode: 131049}, whatsapptest.Behavior{ErrorCode: 131049})
 	h.meta.Script(script...)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token}), 200, "")
 	for range 60 {
@@ -348,7 +348,7 @@ func TestCampaignSpamProtectionPauses(t *testing.T) {
 	if st := h.status(id); st != "paused" {
 		t.Fatalf("status %s", st)
 	}
-	if reason, rule := h.lastPause(id); reason != campaigns.PauseReasonSpam || rule != campaigns.RuleEcosystemRate {
+	if reason, rule := h.lastPause(id); reason != campaigns.PauseReasonSpam || rule != campaigns.RuleDeferredRate {
 		t.Fatalf("pause %s/%s", reason, rule)
 	}
 	r := h.do(call{method: "GET", path: "/api/v1/campaigns/" + id, token: token})

@@ -566,6 +566,9 @@ type CampaignRecipient struct {
 	ReactionAt     pgtype.Timestamptz
 	OptedOutAt     pgtype.Timestamptz
 	TenantID       pgtype.UUID
+	DeferredAt     pgtype.Timestamptz
+	MarketingOffAt pgtype.Timestamptz
+	SpamLimitedAt  pgtype.Timestamptz
 }
 
 type CampaignReplyClassification struct {

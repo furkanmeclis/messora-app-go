@@ -411,7 +411,64 @@ func protectionAPI(s AnalyticsSettings) api.CampaignProtectionSettings {
 	return api.CampaignProtectionSettings{Enabled: s.Enabled, StopOn131048: s.StopOn131048, StopOnAccountRestriction: s.StopOnAccountRestriction,
 		Window: s.Window, MinAttempts: s.MinAttempts, EcosystemRatePct: s.EcosystemRatePct, OptOutRatePct: s.OptOutRatePct,
 		QualityStop: api.CampaignProtectionSettingsQualityStop(s.QualityStop), StopOnTemplatePaused: s.StopOnTemplatePaused,
-		AttributionDays: s.AttributionDays}
+		AttributionDays: s.AttributionDays, StopOnDeferred: &s.StopOnDeferred, StopOnQualityDrop: &s.StopOnQualityDrop}
+}
+
+// protectionOf reads settings from a request; what an older client does not
+// know keeps its value of old.
+func protectionOf(req api.CampaignProtectionSettings, old AnalyticsSettings) AnalyticsSettings {
+	st := AnalyticsSettings{Enabled: req.Enabled, StopOn131048: req.StopOn131048, StopOnAccountRestriction: req.StopOnAccountRestriction,
+		Window: req.Window, MinAttempts: req.MinAttempts, EcosystemRatePct: req.EcosystemRatePct, OptOutRatePct: req.OptOutRatePct,
+		QualityStop: string(req.QualityStop), StopOnTemplatePaused: req.StopOnTemplatePaused, AttributionDays: req.AttributionDays,
+		StopOnDeferred: old.StopOnDeferred, StopOnQualityDrop: old.StopOnQualityDrop}
+	if req.StopOnDeferred != nil {
+		st.StopOnDeferred = *req.StopOnDeferred
+	}
+	if req.StopOnQualityDrop != nil {
+		st.StopOnQualityDrop = *req.StopOnQualityDrop
+	}
+	return st
+}
+
+// PreviewCampaignProtection implements api.ServerInterface: what the given
+// settings would have done to the latest campaigns. Nothing is stored.
+func (h *Handler) PreviewCampaignProtection(w http.ResponseWriter, r *http.Request) {
+	var req api.CampaignProtectionSettings
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	old, err := LoadAnalyticsSettings(r.Context(), h.svc.q)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	p, err := h.svc.PreviewProtection(r.Context(), protectionOf(req, old))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeConverted(w, r, http.StatusOK, p, func(v any) (any, error) { return convert[api.CampaignProtectionPreview](v) })
+}
+
+// GetCampaignHealth implements api.ServerInterface.
+func (h *Handler) GetCampaignHealth(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
+	v, err := h.svc.Health(r.Context(), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeConverted(w, r, http.StatusOK, v, func(v any) (any, error) { return convert[api.CampaignHealth](v) })
+}
+
+// ListCampaignSignalTotals implements api.ServerInterface.
+func (h *Handler) ListCampaignSignalTotals(w http.ResponseWriter, r *http.Request, p api.ListCampaignSignalTotalsParams) {
+	v, err := h.svc.SignalTotals(r.Context(), p.Ids)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeConverted(w, r, http.StatusOK, v, func(v any) (any, error) { return convert[[]api.CampaignSignalTotals](v) })
 }
 
 // GetCampaignProtectionSettings implements api.ServerInterface.
@@ -431,14 +488,13 @@ func (h *Handler) UpdateCampaignProtectionSettings(w http.ResponseWriter, r *htt
 		h.fail(w, r, err)
 		return
 	}
-	st := AnalyticsSettings{Enabled: req.Enabled, StopOn131048: req.StopOn131048, StopOnAccountRestriction: req.StopOnAccountRestriction,
-		Window: req.Window, MinAttempts: req.MinAttempts, EcosystemRatePct: req.EcosystemRatePct, OptOutRatePct: req.OptOutRatePct,
-		QualityStop: string(req.QualityStop), StopOnTemplatePaused: req.StopOnTemplatePaused, AttributionDays: req.AttributionDays}
+	var st AnalyticsSettings
 	err := h.svc.tx(r.Context(), func(_ pgx.Tx, q *db.Queries) error {
 		old, err := LoadAnalyticsSettings(r.Context(), q)
 		if err != nil {
 			return err
 		}
+		st = protectionOf(req, old)
 		if err := SaveAnalyticsSettings(r.Context(), q, st, actor(r)); err != nil {
 			return err
 		}

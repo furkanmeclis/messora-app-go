@@ -227,9 +227,8 @@ func (s *Service) SetReplyClassifier(c ReplyClassifier) { s.classifier = c }
 // inbound message. The first message from the contact on the campaign's
 // number after the campaign reached them, and before another campaign did
 // or the attribution window ended, makes the recipient "replied"; a quick
-// reply button sets its reaction from the campaign's mapping. The
-// campaign's spam protection is evaluated afterwards (the message may have
-// been an opt-out).
+// reply button sets its reaction from the campaign's mapping. A
+// message that opts out is told to spam protection by RecordOptOut.
 func (s *Service) RecordInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error {
 	at := m.OccurredAt
 	a, row, err := latestReached(ctx, q, m.ContactID, at)
@@ -279,9 +278,6 @@ func (s *Service) RecordInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 			MessageID: m.ID, ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID, Text: m.Body}); err != nil {
 			return err
 		}
-	}
-	if _, err := s.Protect(ctx, tx, q, a.CampaignID, ProtectEvent{Inbound: true}); err != nil {
-		return err
 	}
 	return s.PublishProgress(ctx, tx, q, a.CampaignID)
 }

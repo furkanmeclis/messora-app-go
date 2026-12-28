@@ -292,6 +292,8 @@ SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND statu
 -- The newest of these account events that arrived since.
 SELECT kind FROM whatsapp_account_events
 WHERE account_id = @account_id AND kind = ANY(@kinds::text[]) AND received_at >= @since
+  -- account_update.disabled_update also reports that a ban was lifted.
+  AND coalesce(payload -> 'ban_info' ->> 'waba_ban_state', '') <> 'REINSTATE'
 ORDER BY received_at DESC LIMIT 1;
 
 -- name: SetCampaignEndReason :exec
