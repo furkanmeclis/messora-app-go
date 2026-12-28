@@ -445,12 +445,64 @@ type TemplateStatusValue struct {
 	MessageTemplateID       json.Number `json:"message_template_id"`
 	MessageTemplateName     string      `json:"message_template_name"`
 	MessageTemplateLanguage string      `json:"message_template_language"`
+	MessageTemplateCategory string      `json:"message_template_category"`
 	Reason                  string      `json:"reason"`
 	// OtherInfo explains a pause or a disable (title e.g. FIRST_PAUSE).
 	OtherInfo struct {
 		Title       string `json:"title"`
 		Description string `json:"description"`
 	} `json:"other_info"`
+	// DisableInfo says when a flagged template is disabled.
+	DisableInfo struct {
+		DisableDate unixTime `json:"disable_date"`
+	} `json:"disable_info"`
+	// RejectionInfo is Meta's own explanation of a rejection (so far only
+	// of INVALID_FORMAT).
+	RejectionInfo struct {
+		Reason         string `json:"reason"`
+		Recommendation string `json:"recommendation"`
+	} `json:"rejection_info"`
+}
+
+// DisableAt is when Meta disables the template (nil: not said).
+func (v TemplateStatusValue) DisableAt() *time.Time { return v.DisableInfo.DisableDate.time() }
+
+// TemplateCategoryValue is the value of field "template_category_update".
+// With CorrectCategory Meta announces a change: the template is
+// NewCategory now and becomes CorrectCategory at CategoryUpdateTimestamp.
+// Without it the change is done: it was PreviousCategory.
+type TemplateCategoryValue struct {
+	MessageTemplateID       json.Number `json:"message_template_id"`
+	MessageTemplateName     string      `json:"message_template_name"`
+	MessageTemplateLanguage string      `json:"message_template_language"`
+	PreviousCategory        string      `json:"previous_category"`
+	NewCategory             string      `json:"new_category"`
+	CorrectCategory         string      `json:"correct_category"`
+	CategoryUpdateTimestamp unixTime    `json:"category_update_timestamp"`
+}
+
+// ChangesAt is when an announced change happens (nil: not said).
+func (v TemplateCategoryValue) ChangesAt() *time.Time { return v.CategoryUpdateTimestamp.time() }
+
+// unixTime is a time in unix seconds, sent as a number or a string.
+// Anything else reads as no time: it must not cost the whole webhook.
+type unixTime int64
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (u *unixTime) UnmarshalJSON(b []byte) error {
+	*u = 0
+	if n, err := strconv.ParseInt(strings.Trim(string(b), `"`), 10, 64); err == nil {
+		*u = unixTime(n)
+	}
+	return nil
+}
+
+func (u unixTime) time() *time.Time {
+	if u <= 0 {
+		return nil
+	}
+	t := time.Unix(int64(u), 0).UTC()
+	return &t
 }
 
 // QualityValue is the value of field "phone_number_quality_update".

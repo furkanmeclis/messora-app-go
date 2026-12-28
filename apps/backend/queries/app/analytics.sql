@@ -6,7 +6,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = @campaign_id;
+FROM campaign_counter_totals WHERE campaign_id = @campaign_id;
 
 -- name: ListCampaignCounters :many
 -- The counters of a page of campaigns in one read.
@@ -15,10 +15,17 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = ANY(@campaign_ids::uuid[]);
+FROM campaign_counter_totals WHERE campaign_id = ANY(@campaign_ids::uuid[]);
 
 -- name: RecomputeCampaignCounters :one
 SELECT campaign_counters_recompute(@campaign_id::uuid)::boolean AS drifted;
+
+-- name: UnfoldedCampaigns :many
+-- Campaigns whose counters have changes that are not in their row yet.
+SELECT DISTINCT campaign_id FROM campaign_counter_deltas;
+
+-- name: FoldCampaignCounters :exec
+SELECT campaign_counters_fold(@campaign_id::uuid);
 
 -- name: CampaignsToReconcile :many
 -- Active campaigns and those finished within the attribution horizon
@@ -180,6 +187,7 @@ WHERE c.id = @campaign_id;
 SELECT e.* FROM whatsapp_account_events e
 WHERE e.account_id = @account_id AND e.occurred_at >= @from_at AND e.occurred_at <= @to_at
   AND (e.phone_number_id IS NULL OR e.phone_number_id = @phone_number_id)
+  AND e.kind <> 'template_category' -- on the template's own timeline
 ORDER BY e.occurred_at, e.id LIMIT 500;
 
 -- name: CampaignHourly :many
@@ -193,6 +201,30 @@ FROM (
     UNION ALL SELECT r.failed_at, 'failed' FROM campaign_recipients r WHERE r.campaign_id = @campaign_id AND r.failed_at IS NOT NULL
 ) t
 GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- name: CampaignActivity :one
+-- The first and the last event of the campaign's recipients (events 0: none).
+SELECT count(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at))::bigint AS events,
+    coalesce(min(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS first_at,
+    coalesce(max(greatest(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS last_at
+FROM campaign_recipients r WHERE r.campaign_id = @campaign_id;
+
+-- name: CampaignSeries :many
+-- The recipients' events sorted into the buckets between the ascending
+-- bounds, in one pass over the rows: bucket 0 is before the first bound,
+-- bucket cardinality(bounds) from the last one on. As the a_* counters:
+-- failed are the people whose message failed for good.
+SELECT width_bucket(v.at, @bounds::timestamptz[])::int AS bucket,
+    count(*) FILTER (WHERE v.kind = 1)::bigint AS sent,
+    count(*) FILTER (WHERE v.kind = 2)::bigint AS delivered,
+    count(*) FILTER (WHERE v.kind = 3)::bigint AS read,
+    count(*) FILTER (WHERE v.kind = 4)::bigint AS replied,
+    count(*) FILTER (WHERE v.kind = 5)::bigint AS failed
+FROM campaign_recipients r CROSS JOIN LATERAL (VALUES
+    (1, r.sent_at), (2, r.delivered_at), (3, r.read_at), (4, r.replied_at),
+    (5, CASE WHEN campaign_recipient_outcome(r.state, r.msg_status) = 'failed' THEN r.failed_at END)) v (kind, at)
+WHERE r.campaign_id = @campaign_id AND v.at IS NOT NULL
+GROUP BY 1 ORDER BY 1;
 
 -- name: CampaignFailures :many
 -- Why recipients were not reached for good: the failed ones (the a_failed
@@ -214,7 +246,7 @@ SELECT * FROM campaign_forecasts WHERE campaign_id = @campaign_id;
 -- with their counters: the basis of forecast rates.
 SELECT c.id, c.finished_at, k.recipients, k.o_blocked, k.sent, k.delivered, k.read, k.replied, k.positive, k.negative, k.opted_out
 FROM campaigns c
-JOIN campaign_counters k ON k.campaign_id = c.id
+JOIN campaign_counter_totals k ON k.campaign_id = c.id
 JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.status = 'completed' AND upper(t.category) = upper(@category::text)

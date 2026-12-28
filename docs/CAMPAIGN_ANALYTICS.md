@@ -37,19 +37,68 @@ webhooks, send outcomes, pauses, cancels, resends). On top of that:
 - `opted_out_at`: the contact stopped marketing within the attribution
   window.
 
-`campaign_counters` holds one row per campaign, maintained by triggers on
-`campaign_recipients` and `messages` (the delta of each row change). Reading
-a campaign's numbers is one row; nothing is counted per webhook.
-`campaign_counters_recompute(campaign)` recomputes the row from the rows
-themselves (it locks the counters row first, so concurrent changes are
-either counted or applied afterwards); the job `campaign:analytics_reconcile`
-(every 5 minutes) runs it for active campaigns and campaigns finished within
-the attribution window + 1 day, and logs any drift it repairs.
+`campaign_counter_totals` holds a campaign's numbers; nothing is counted per
+webhook. It is the campaign's row in `campaign_counters` plus the changes in
+`campaign_counter_deltas` that are not in the row yet: the triggers on
+`campaign_recipients` and `messages` append the difference each row change
+makes and never touch the row, so the dispatcher, the sends and the status
+webhooks of a campaign do not wait for each other. The sum is exact at any
+moment. Read the view, never `campaign_counters` alone.
+
+- `campaign_counters_fold(campaign)` moves the changes into the row, only so
+  that the sum stays short: after every dispatcher tick, and every minute by
+  the campaign reaper.
+- `campaign_counters_recompute(campaign)` counts the recipients and messages
+  themselves and drops the changes in the same statement (what is committed
+  later stays and is added). The job `campaign:analytics_reconcile` (every 5
+  minutes) runs it for active campaigns and campaigns finished within the
+  attribution window + 1 day, and logs any drift it repairs.
+
+Lock order for whoever writes in these transactions:
+
+1. the people (advisory locks on their identities): a webhook takes those of
+   everybody its messages and statuses are about first, sorted;
+2. messages and recipients (a webhook sorts its statuses by message id);
+3. the campaign's row last. In a webhook, what may lock it (progress, spam
+   protection after an answer or an opt-out) goes through
+   `messaging.TellCampaign`, which runs it at the end of the transaction.
+
+Campaigns and contacts are locked `FOR NO KEY UPDATE`, so writing a message
+that refers to them does not wait. The dispatcher's tick, claiming a message,
+recording its outcome and a webhook are repeated in place, up to five times
+with a short random wait, should PostgreSQL still end one as a deadlock
+(`database.RetryDeadlock`): only the transaction, never a request to Meta.
+`campaign_counter_deltas` has no foreign key to the campaign, since that would
+lock the campaign's row with every change.
 
 The API's `counts` keep their former keys (recipients by state, messages by
 status) and add the analytics counters (`a_*`), so the realtime events
 `campaign.progress`/`campaign.updated` carry them: the detail page updates
 without polling.
+
+### Progress and people tried again later
+
+A person Meta puts off because of its limit on marketing messages per person
+(131049) is written to again about a day later. Until then the campaign stays
+`running` (or paused), but its sending is over. `Campaign.progress`, the same
+object on the operations center's campaigns, the analysis and the realtime
+events, says how far the **current round** is:
+
+- `done`, `pending` and `retry_waiting` add up to `total`; nobody is in two of
+  them. `retry_waiting` is `recipients_retry` plus the `deferred` messages,
+  `pending` the rest of `a_pending`.
+- `percent` leaves `retry_waiting` out and is 100 only when nobody is pending.
+- `resends_only`: only those later tries are left. The panel and the app then
+  say that sending is over and how many people are tried again, and
+  `eta_seconds` is null.
+- `next_retry_at`: when the first of them is due.
+
+`status` and `counts` keep their meaning: such a person is still in `a_pending`,
+and the withheld message in `failed` and `a_rejected`. The panel and the app
+subtract them there and work the state out from `counts`
+(`campaign-counts.ts`, the app's `round.ts`), so the app also shows it with a
+server that has no `progress`. `progress.go`, `campaign-counts.ts` and
+`round.ts` are tested with the same cases: change them together.
 
 ### Definitions
 
@@ -206,6 +255,52 @@ opted out and cost per bucket in one query over the recipient rows (a
 contact in two tags counts in both; segments are evaluated as `FILTER`
 clauses of one query, at most 30). Contacts have an optional free-text
 `contact_type` (contact detail page).
+
+## Activity over time
+
+`GET /campaigns/{id}/analytics` takes four optional parameters; with any of
+them the answer also has `series`, the campaign's activity in intervals:
+
+| Parameter | Values |
+| --- | --- |
+| `interval` | `auto` (default), `1m`, `5m`, `10m`, `30m`, `1h`, `1d` |
+| `range` | `all` (default), `first_hour`, `first_day`, `custom` |
+| `from`, `to` | the bounds of `custom`, at most 366 days apart |
+
+Without them the answer is what it always was. `hourly` (UTC hours, the quiet
+ones left out) stays in both cases: the mobile app 1.0.2 and API clients use it.
+
+- **Source.** The times on `campaign_recipients` (`sent_at`, `delivered_at`,
+  `read_at`, `replied_at`, and `failed_at` of recipients whose outcome is
+  failed), so past campaigns have it too and the whole range adds up to
+  `a_sent`, `a_delivered`, `a_read`, `a_replied` and `a_failed`.
+- **Clock.** The intervals start at round times in the workspace's time zone,
+  half-hour and quarter-hour zones included. Go builds their bounds and
+  PostgreSQL sorts the events into them (`width_bucket`). When the clocks
+  change, a day has 23 or 25 hours and an hour that is repeated appears twice.
+- **Empty intervals are zeros**, never left out. `before` has what happened
+  before the first one (a cumulative view starts there), `total` the whole
+  campaign.
+- **Limits.** `auto` makes at most 100 points, any answer at most 400: an
+  interval that would make more is replaced by the next coarser one, and
+  `interval` says which one was used. `intervals` and `ranges` list the choices
+  that make sense for the campaign; the panel and the app offer only those.
+- **While it sends**, the series goes on to the present moment. The panel reads
+  it again as the live counters change, at most every 2.5 seconds and never for
+  more than a tenth of the time; the app every 15 seconds.
+- **Cost.** One read of the campaign's recipients through an existing index,
+  without row locks: about 30 ms for 15,000 recipients and 150 ms for 100,000.
+  There is no extra index or table, since each would add a write to every
+  status update of a campaign that is sending.
+
+A campaign that was sent within an hour opens with its first hour, any other
+with its first day.
+
+To use it elsewhere (reports, a comparison of campaigns):
+`campaigns.Service.TimeSeries(ctx, id, SeriesRequest{…})` in Go, whose zero
+request is the whole campaign at the automatic interval, and `<ActivityChart
+series label cumulative />` (`apps/web/src/components/activity-chart.tsx`) with
+the helpers in `apps/web/src/lib/activity-series.ts` in the panel.
 
 ## Report
 

@@ -39,6 +39,12 @@ const campaigns = {
     },
     progressValue: '{percent}% processed ({done} of {total})',
     processed: '{done} / {total} processed',
+    resends: {
+        status: 'Sent, resends waiting',
+        count: '{count} person is tried again later|{count} people are tried again later',
+        next: 'next try {at}',
+        why: 'Meta limits how many marketing messages a person gets. These people are sent the message again by itself.',
+    },
     audience: {
         contacts: '{count} selected contacts',
         all: 'All contacts',
@@ -204,8 +210,6 @@ const campaigns = {
         ratePerSecond: '{rate}/s',
         eta: 'Time left',
         etaValue: '≈ {value}',
-        retryLater:
-            '(+{count} people put off by Meta, tried again in about a day)',
         unknown: '—',
         priorityChanged: 'Priority changed.',
         changePriority: 'Change priority',

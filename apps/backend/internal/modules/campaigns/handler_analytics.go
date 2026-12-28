@@ -96,7 +96,7 @@ func (h *Handler) GetCampaignForecast(w http.ResponseWriter, r *http.Request, id
 }
 
 // GetCampaignAnalytics implements api.ServerInterface.
-func (h *Handler) GetCampaignAnalytics(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
+func (h *Handler) GetCampaignAnalytics(w http.ResponseWriter, r *http.Request, id api.CampaignId, p api.GetCampaignAnalyticsParams) {
 	a, err := h.svc.Analysis(r.Context(), id)
 	if err != nil {
 		h.fail(w, r, err)
@@ -123,12 +123,64 @@ func (h *Handler) GetCampaignAnalytics(w http.ResponseWriter, r *http.Request, i
 	for i, p := range a.Hourly {
 		hourly[i] = map[string]any{"hour": p.Hour, "sent": p.Sent, "delivered": p.Delivered, "read": p.Read, "replied": p.Replied, "failed": p.Failed}
 	}
-	body := map[string]any{"counts": a.Counts, "metrics": metrics, "rates": ratesJSON(a.Rates), "currency": a.Currency,
+	body := map[string]any{"counts": a.Counts, "progress": ProgressToAPI(a.Progress), "metrics": metrics, "rates": ratesJSON(a.Rates), "currency": a.Currency,
 		"cost_estimate": a.CostEstimate, "priced": a.Priced, "unpriced": a.Unpriced, "cost_breakdown": costs, "reconciled": days,
 		"number_quality": a.NumberQuality, "template_status": a.TemplateStatus, "template_quality": a.TemplateQuality,
 		"timeline": timeline, "classes": a.Classes, "hourly": hourly, "quick_replies": a.QuickReplies,
 		"ai_cost": aiCostJSON(a.AICost), "total_cost": nonEmptyStr(a.TotalCost)}
+	if req, ok := seriesRequest(p); ok {
+		ts, err := h.svc.TimeSeries(r.Context(), id, req)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		body["series"] = seriesJSON(ts)
+	}
 	h.writeConverted(w, r, http.StatusOK, body, func(v any) (any, error) { return convert[api.CampaignAnalytics](v) })
+}
+
+// seriesRequest reads the series parameters; false when none was sent (the
+// answer then stays as older clients know it).
+func seriesRequest(p api.GetCampaignAnalyticsParams) (SeriesRequest, bool) {
+	var in SeriesRequest
+	if p.Interval != nil {
+		in.Interval = string(*p.Interval)
+	}
+	if p.Range != nil {
+		in.Range = string(*p.Range)
+	}
+	if p.From != nil {
+		in.From = *p.From
+	}
+	if p.To != nil {
+		in.To = *p.To
+	}
+	return in, p.Interval != nil || p.Range != nil || p.From != nil || p.To != nil
+}
+
+func seriesJSON(s Series) map[string]any {
+	at := func(t time.Time) *time.Time {
+		if t.IsZero() {
+			return nil
+		}
+		t = t.UTC()
+		return &t
+	}
+	counts := func(c SeriesCounts) map[string]any {
+		return map[string]any{"sent": c.Sent, "delivered": c.Delivered, "read": c.Read, "replied": c.Replied, "failed": c.Failed}
+	}
+	points := make([]map[string]any, len(s.Points))
+	for i, p := range s.Points {
+		points[i] = counts(p.SeriesCounts)
+		points[i]["at"] = p.At.UTC()
+	}
+	intervals := make([]map[string]any, len(s.Intervals))
+	for i, v := range s.Intervals {
+		intervals[i] = map[string]any{"interval": v.Interval, "points": v.Points}
+	}
+	return map[string]any{"interval": s.Interval, "range": s.Range, "timezone": s.Zone.String(), "from": at(s.From), "to": at(s.To),
+		"first_at": at(s.First), "last_at": at(s.Last), "intervals": intervals, "ranges": s.Ranges, "points": points,
+		"before": counts(s.Before), "total": counts(s.Total)}
 }
 
 // aiCostJSON is the campaign's AI usage. Cost and tokens are always null

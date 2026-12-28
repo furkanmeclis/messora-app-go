@@ -90,6 +90,7 @@ function applyCampaign(
         ...prev,
         status,
         counts: (e.counts as Record<string, number>) ?? prev.counts,
+        progress: (e.progress as OpsCampaign['progress']) ?? prev.progress,
         send_rate: (e.rate as number | undefined) ?? prev.send_rate,
         eta_seconds:
             status === 'running'

@@ -4,7 +4,7 @@ seoTitle: "Media library and WhatsApp file limits | Messora"
 description: "Upload images, videos, audio and documents once to the Messora media library and reuse them in campaigns, templates, the inbox, automations and offers."
 category: "messaging"
 order: 5
-updated: 2026-12-23
+updated: 2026-12-28
 howto:
   name: "How to upload and use files in the Messora media library"
   steps:
@@ -63,7 +63,7 @@ A file's menu offers **Rename**, **Edit tags**, **Move to folder**, **Share with
 
 - **Visibility:** **Only me** means only you see the file; a **Team** file can be used by everyone in the workspace. Only the person who uploaded a shared file can make it private again.
 - **Link:** the copied download link is valid for one hour and only opens at your workspace's address.
-- **Deleting:** if a campaign that has not finished, an active automation or an offer that has not ended uses the file, Messora lists them. If you choose **Delete anyway**, those sends cannot send the file. Template examples never block a delete, because Meta keeps its own copy of the example.
+- **Deleting:** if a campaign that has not finished, an active automation or an offer that has not ended uses the file, Messora lists them. If you choose **Delete anyway**, those sends cannot send the file. Template examples never block a delete, because Meta keeps its own copy of the example. Afterwards the file is no longer chosen for you when you send the template.
 
 Everyone can view the library, upload files, and edit and delete their own files. Editing and deleting team files and changing the library setting is open to the **Owner**, **Admin** and **Manager** roles. See [Roles and permissions](/en/help/roles-and-permissions).
 
@@ -72,7 +72,7 @@ Everyone can view the library, upload files, and edit and delete their own files
 Wherever you choose a file in the panel (campaigns, templates, the inbox, automations, offers), the same media picker opens. It has two tabs:
 
 - **Upload**: a new file from your computer, with two options:
-  - **Save to library**: the file is stored once and reused in later campaigns and messages. It is on by default for images and videos, off for documents and audio.
+  - **Save to library**: the file is stored once and reused in later campaigns and messages. It is on by default for images and videos, off for documents and audio. In the template builder a file is always saved.
   - **Share with the team**: everyone in the workspace can pick the saved file. Its starting value comes from the library setting.
 - **Library**: search the library or choose a folder, pick a file and click **Use this file**.
 
@@ -84,6 +84,7 @@ Wherever you choose a file in the panel (campaigns, templates, the inbox, automa
 |---|---|
 | **Campaigns** | The header media of templates with an image, video or document header, and carousel card images. See [Campaigns](/en/help/campaigns) |
 | **Template builder** | The example file sent to Meta for a template with a media header. See [Message templates](/en/help/message-templates) |
+| **Sending a template** | The template's own file is already chosen. For templates that came from Meta, Messora may copy the example into the library as a team file, named after the template |
 | **Inbox** | An image, video, document or audio file attached to a reply; the header media of template replies. See [Team inbox](/en/help/team-inbox) |
 | **Automations** | The header media in the **Send template** step. See [Automations](/en/help/automations) |
 | **Offers** | The offer's image. See [Offers](/en/help/offers) |

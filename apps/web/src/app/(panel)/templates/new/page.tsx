@@ -5,7 +5,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas, Template, WhatsAppAccount } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
-import { templateDepartments } from '../departments';
+import { templateDepartments } from '../page-data';
 import { TemplateBuilder } from './builder';
 import { copyName, draftFromSaved, type TemplateDefaults } from './draft';
 
@@ -21,7 +21,7 @@ export default async function NewTemplatePage({
 }: {
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const me = await requirePermission('templates.manage');
+    const me = await requirePermission('templates.manage', 'templates.create');
     // Templates belong to a WhatsApp account; listing them needs channels.read.
     if (!can(me, 'channels.read')) redirect('/templates');
     const sp = await searchParams;

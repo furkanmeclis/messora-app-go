@@ -113,6 +113,7 @@ const campaignAccountEvents = `-- name: CampaignAccountEvents :many
 SELECT e.id, e.account_id, e.phone_number_id, e.kind, e.payload, e.occurred_at, e.received_at, e.tenant_id FROM whatsapp_account_events e
 WHERE e.account_id = $1 AND e.occurred_at >= $2 AND e.occurred_at <= $3
   AND (e.phone_number_id IS NULL OR e.phone_number_id = $4)
+  AND e.kind <> 'template_category' -- on the template's own timeline
 ORDER BY e.occurred_at, e.id LIMIT 500
 `
 
@@ -157,6 +158,27 @@ func (q *Queries) CampaignAccountEvents(ctx context.Context, arg CampaignAccount
 		return nil, err
 	}
 	return items, nil
+}
+
+const campaignActivity = `-- name: CampaignActivity :one
+SELECT count(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at))::bigint AS events,
+    coalesce(min(least(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS first_at,
+    coalesce(max(greatest(r.sent_at, r.delivered_at, r.read_at, r.replied_at, r.failed_at)), 'epoch')::timestamptz AS last_at
+FROM campaign_recipients r WHERE r.campaign_id = $1
+`
+
+type CampaignActivityRow struct {
+	Events  int64
+	FirstAt time.Time
+	LastAt  time.Time
+}
+
+// The first and the last event of the campaign's recipients (events 0: none).
+func (q *Queries) CampaignActivity(ctx context.Context, campaignID uuid.UUID) (CampaignActivityRow, error) {
+	row := q.db.QueryRow(ctx, campaignActivity, campaignID)
+	var i CampaignActivityRow
+	err := row.Scan(&i.Events, &i.FirstAt, &i.LastAt)
+	return i, err
 }
 
 const campaignAttempts = `-- name: CampaignAttempts :many
@@ -386,6 +408,65 @@ func (q *Queries) CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]C
 	return items, nil
 }
 
+const campaignSeries = `-- name: CampaignSeries :many
+SELECT width_bucket(v.at, $1::timestamptz[])::int AS bucket,
+    count(*) FILTER (WHERE v.kind = 1)::bigint AS sent,
+    count(*) FILTER (WHERE v.kind = 2)::bigint AS delivered,
+    count(*) FILTER (WHERE v.kind = 3)::bigint AS read,
+    count(*) FILTER (WHERE v.kind = 4)::bigint AS replied,
+    count(*) FILTER (WHERE v.kind = 5)::bigint AS failed
+FROM campaign_recipients r CROSS JOIN LATERAL (VALUES
+    (1, r.sent_at), (2, r.delivered_at), (3, r.read_at), (4, r.replied_at),
+    (5, CASE WHEN campaign_recipient_outcome(r.state, r.msg_status) = 'failed' THEN r.failed_at END)) v (kind, at)
+WHERE r.campaign_id = $2 AND v.at IS NOT NULL
+GROUP BY 1 ORDER BY 1
+`
+
+type CampaignSeriesParams struct {
+	Bounds     []time.Time
+	CampaignID uuid.UUID
+}
+
+type CampaignSeriesRow struct {
+	Bucket    int32
+	Sent      int64
+	Delivered int64
+	Read      int64
+	Replied   int64
+	Failed    int64
+}
+
+// The recipients' events sorted into the buckets between the ascending
+// bounds, in one pass over the rows: bucket 0 is before the first bound,
+// bucket cardinality(bounds) from the last one on. As the a_* counters:
+// failed are the people whose message failed for good.
+func (q *Queries) CampaignSeries(ctx context.Context, arg CampaignSeriesParams) ([]CampaignSeriesRow, error) {
+	rows, err := q.db.Query(ctx, campaignSeries, arg.Bounds, arg.CampaignID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignSeriesRow{}
+	for rows.Next() {
+		var i CampaignSeriesRow
+		if err := rows.Scan(
+			&i.Bucket,
+			&i.Sent,
+			&i.Delivered,
+			&i.Read,
+			&i.Replied,
+			&i.Failed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const campaignSignalTimeline = `-- name: CampaignSignalTimeline :many
 SELECT date_trunc($1::text, e.at)::timestamptz AS at,
     count(*) FILTER (WHERE e.kind = 'attempt')::bigint AS attempts,
@@ -487,7 +568,7 @@ func (q *Queries) CampaignSignalTotals(ctx context.Context, campaignIds []uuid.U
 }
 
 const campaignTemplate = `-- name: CampaignTemplate :one
-SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+SELECT t.id, t.account_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.parameter_format, t.components, t.rejected_reason, t.quality_score, t.synced_at, t.created_at, t.updated_at, t.tenant_id, t.submitted_by, t.submitted_at, t.status_at, t.change_seen_at, t.status_title, t.status_detail, t.disable_at, t.rejection_detail, t.rejection_recommendation, t.sub_category, t.previous_category, t.announced_category, t.announced_category_at, t.quality_reasons, t.quality_at, t.meta_updated_at, t.last_used_at FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.id = $1
 `
@@ -513,6 +594,23 @@ func (q *Queries) CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (M
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TenantID,
+		&i.SubmittedBy,
+		&i.SubmittedAt,
+		&i.StatusAt,
+		&i.ChangeSeenAt,
+		&i.StatusTitle,
+		&i.StatusDetail,
+		&i.DisableAt,
+		&i.RejectionDetail,
+		&i.RejectionRecommendation,
+		&i.SubCategory,
+		&i.PreviousCategory,
+		&i.AnnouncedCategory,
+		&i.AnnouncedCategoryAt,
+		&i.QualityReasons,
+		&i.QualityAt,
+		&i.MetaUpdatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
@@ -728,10 +826,19 @@ func (q *Queries) FinishCampaignExport(ctx context.Context, arg FinishCampaignEx
 	return err
 }
 
+const foldCampaignCounters = `-- name: FoldCampaignCounters :exec
+SELECT campaign_counters_fold($1::uuid)
+`
+
+func (q *Queries) FoldCampaignCounters(ctx context.Context, campaignID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, foldCampaignCounters, campaignID)
+	return err
+}
+
 const forecastHistory = `-- name: ForecastHistory :many
 SELECT c.id, c.finished_at, k.recipients, k.o_blocked, k.sent, k.delivered, k.read, k.replied, k.positive, k.negative, k.opted_out
 FROM campaigns c
-JOIN campaign_counters k ON k.campaign_id = c.id
+JOIN campaign_counter_totals k ON k.campaign_id = c.id
 JOIN phone_numbers p ON p.id = c.phone_number_id
 JOIN message_templates t ON t.account_id = p.account_id AND t.name = c.template_name AND t.language = c.template_language
 WHERE c.status = 'completed' AND upper(t.category) = upper($1::text)
@@ -799,7 +906,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = $1
+FROM campaign_counter_totals WHERE campaign_id = $1
 `
 
 type GetCampaignCountersRow struct {
@@ -1065,7 +1172,7 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
     m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
-FROM campaign_counters WHERE campaign_id = ANY($1::uuid[])
+FROM campaign_counter_totals WHERE campaign_id = ANY($1::uuid[])
 `
 
 type ListCampaignCountersRow struct {
@@ -1638,6 +1745,31 @@ func (q *Queries) StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unfoldedCampaigns = `-- name: UnfoldedCampaigns :many
+SELECT DISTINCT campaign_id FROM campaign_counter_deltas
+`
+
+// Campaigns whose counters have changes that are not in their row yet.
+func (q *Queries) UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unfoldedCampaigns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var campaign_id uuid.UUID
+		if err := rows.Scan(&campaign_id); err != nil {
+			return nil, err
+		}
+		items = append(items, campaign_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

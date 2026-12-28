@@ -1,4 +1,5 @@
 import type { Schemas } from '@/api/client';
+import { roundOf } from '@/features/campaigns/round';
 import type { Segment } from '@/ui/charts';
 
 export type OpsOverview = Schemas['OpsOverview'];
@@ -23,7 +24,8 @@ type Counts = Record<string, number>;
 
 /**
  * What happened to a campaign's recipients so far (the panel's
- * lib/campaign-counts.ts summarize).
+ * lib/campaign-counts.ts summarize): done and percent are of the current
+ * round, without the people who wait for a later try.
  */
 export function summarize(counts: Counts, total: number) {
     const n = (k: string) => counts[k] ?? 0;
@@ -33,10 +35,12 @@ export function summarize(counts: Counts, total: number) {
     const delivered = n('delivered');
     const read = n('read');
     const sent = n('sent');
-    const failed = n('failed');
+    // A withheld message counts as failed, its person waits.
+    const failed = Math.min(n('failed'), counts.a_failed ?? n('failed'));
     const unknown = n('unknown');
     const done =
         skipped + cancelled + sent + delivered + read + failed + unknown;
+    const r = roundOf(counts, recipients, done);
     return {
         recipients,
         skipped,
@@ -45,11 +49,11 @@ export function summarize(counts: Counts, total: number) {
         read,
         failed,
         unknown,
-        done: Math.min(done, recipients),
-        percent:
-            recipients > 0
-                ? Math.min(100, Math.round((done / recipients) * 100))
-                : 0,
+        done: r.done,
+        round: r.size,
+        waiting: r.waiting,
+        percent: r.percent,
+        resendsOnly: r.resendsOnly,
     };
 }
 
@@ -81,6 +85,7 @@ export type CampaignEvent = {
     campaign_id?: unknown;
     status?: unknown;
     counts?: unknown;
+    progress?: unknown;
     rate?: unknown;
     eta_seconds?: unknown;
     paused_reason?: unknown;
@@ -112,6 +117,10 @@ export function applyCampaign(
         ...prev,
         status,
         counts,
+        progress:
+            e.progress && typeof e.progress === 'object'
+                ? (e.progress as OpsCampaign['progress'])
+                : prev.progress,
         send_rate: typeof e.rate === 'number' ? e.rate : prev.send_rate,
         eta_seconds:
             status === 'running'

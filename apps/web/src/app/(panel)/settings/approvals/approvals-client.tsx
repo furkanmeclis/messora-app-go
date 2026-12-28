@@ -272,7 +272,11 @@ function RequestDetail({ r, onDone }: { r: Request; onDone: () => void }) {
                     {r.summary}
                 </SheetTitle>
                 <SheetDescription>
-                    {t('approvals.templateRequest')}
+                    {t(
+                        r.action_type === 'template.update'
+                            ? 'approvals.templateEditRequest'
+                            : 'approvals.templateRequest',
+                    )}
                 </SheetDescription>
             </SheetHeader>
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 text-sm sm:p-6">

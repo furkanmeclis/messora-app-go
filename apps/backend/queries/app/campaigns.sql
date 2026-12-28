@@ -7,7 +7,9 @@ RETURNING *;
 SELECT * FROM campaigns WHERE id = @id;
 
 -- name: LockCampaign :one
-SELECT * FROM campaigns WHERE id = @id FOR UPDATE;
+-- NO KEY: whoever writes a row that refers to the campaign (a message) does
+-- not wait for it.
+SELECT * FROM campaigns WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: ListCampaigns :many
 SELECT * FROM campaigns
@@ -129,6 +131,15 @@ RETURNING r.id, r.campaign_id, r.next_attempt_at;
 SELECT count(*) FILTER (WHERE next_attempt_at <= now()) AS due, count(*) AS total
 FROM campaign_recipients WHERE campaign_id = @campaign_id AND state = 'retry';
 
+-- name: CampaignNextResends :many
+-- When the first person Meta put off is tried again, per campaign.
+SELECT t.campaign_id, t.next_at::timestamptz AS next_at FROM (
+    SELECT c.id AS campaign_id, least(
+        (SELECT min(r.next_attempt_at) FROM campaign_recipients r WHERE r.campaign_id = c.id AND r.state = 'retry'),
+        (SELECT min(m.next_attempt_at) FROM messages m WHERE m.campaign_id = c.id AND m.status = 'deferred')) AS next_at
+    FROM campaigns c WHERE c.id = ANY (@ids::uuid[])) t
+WHERE t.next_at IS NOT NULL;
+
 -- name: MarkRecipientSkipped :exec
 UPDATE campaign_recipients SET state = 'skipped', skip_reason = @skip_reason, updated_at = now() WHERE id = @id;
 
@@ -221,13 +232,13 @@ UPDATE messages SET updated_at = now() WHERE id = @id AND status = 'pending';
 
 -- name: IdleRunningCampaigns :many
 -- Running campaigns whose dispatcher has not moved for a while.
-SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
+SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision) ORDER BY id;
 
 -- name: TouchCampaign :exec
 UPDATE campaigns SET updated_at = now() WHERE id = @id;
 
 -- name: StalePreparingCampaigns :many
-SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
+SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision) ORDER BY id;
 
 -- name: InsertCampaignMessage :one
 INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of, template_snapshot)
@@ -248,8 +259,9 @@ WITH claim AS (
 SELECT * FROM claim;
 
 -- name: TakeDirtyCampaigns :many
+-- One that somebody is changing stays for the next time.
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
-WHERE progress_dirty
+WHERE id IN (SELECT d.id FROM campaigns d WHERE d.progress_dirty ORDER BY d.id FOR NO KEY UPDATE SKIP LOCKED)
 RETURNING *;
 
 -- name: ListCampaignsChangedSince :many

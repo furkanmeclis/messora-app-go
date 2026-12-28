@@ -50,7 +50,7 @@ SELECT e.id, e.account_id, wa.name AS account_name, e.phone_number_id, pn.displa
 FROM whatsapp_account_events e
 JOIN whatsapp_accounts wa ON wa.id = e.account_id
 LEFT JOIN phone_numbers pn ON pn.id = e.phone_number_id
-WHERE e.occurred_at >= $1
+WHERE e.occurred_at >= $1 AND e.kind NOT IN ('template_category', 'template_category_update')
 ORDER BY e.occurred_at DESC
 LIMIT $2
 `

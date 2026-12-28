@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -59,6 +60,7 @@ func RunWorker(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
+	cfg.Database.MaxConns = workerConns(cfg.Database.MaxConns, workersOptions(cfg.Worker).Slots())
 	pool, err := openAppPool(ctx, cfg, config.RoleWorker, log)
 	if err != nil {
 		return reportFatal(log, err)
@@ -104,8 +106,9 @@ func RunWorker(ctx context.Context) error {
 	// Every handler runs as its task's tenant (queue.TenantMiddleware;
 	// tasks without one are refused unless they are platform tasks), and no
 	// tenant holds more than its share of this process's handler slots
-	// (queue.TenantLimiter, fairness setting).
-	limiter := queue.NewTenantLimiter(cfg.Worker.Concurrency, svc.fairness.TenantShare)
+	// (queue.Limiters, fairness setting).
+	slots := workersOptions(cfg.Worker)
+	limiter := queue.NewLimiters(slots, svc.fairness.TenantShare)
 	limiter.Register(reg)
 	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, svc.errors.TaskMiddleware, queue.TenantMiddleware, limiter.Middleware)
 	alerts.SetDefault(svc.alerts)
@@ -133,8 +136,10 @@ func RunWorker(ctx context.Context) error {
 
 	// Each number's ceiling is the throughput Meta reports for it (80 when unknown).
 	svc.messaging.SetThrottle(svc.throttle)
+	svc.messaging.SetSendMetrics(messaging.NewSendMetrics(reg))
 	registerMessaging(mux, svc.messaging, svc.contacts)
 	registerSignals(mux, svc.channels, svc.messaging, svc.campaigns, log)
+	registerTemplateFiles(mux, svc.library, log)
 	registerCampaigns(mux, svc.campaigns, svc.messaging, log)
 	// İYS reports: an approval or an automatic opt-out wakes the sender;
 	// the 15-minute tick retries and escalates.
@@ -329,11 +334,8 @@ func RunWorker(ctx context.Context) error {
 	// above applies to indexing too.
 	searchRelay := search.NewRelay(sysPool, client, svc.indexer.Engine(), search.RelayOptions{Logger: log.With("component", "search"), Registerer: reg})
 
-	srv := queue.NewServer(rdb, queue.ServerOptions{
-		Concurrency: cfg.Worker.Concurrency, Queues: cfg.Worker.Queues,
-		ShutdownTimeout: cfg.ShutdownTimeout, Logger: log.With("component", "asynq"),
-		OnArchived: opsFailedJobHint(pool, log),
-	})
+	slots.ShutdownTimeout, slots.Logger, slots.OnArchived = cfg.ShutdownTimeout, log.With("component", "asynq"), opsFailedJobHint(pool, log)
+	srv := queue.NewWorkers(rdb, slots)
 
 	ready := health.NewChecker(2*time.Second).
 		Add("postgres", health.Postgres(pool)).
@@ -347,7 +349,8 @@ func RunWorker(ctx context.Context) error {
 		if err := srv.Start(mux); err != nil {
 			return err
 		}
-		log.Info("worker processing", "queues", cfg.Worker.Queues, "concurrency", cfg.Worker.Concurrency)
+		log.Info("worker processing", "queues", cfg.Worker.Queues, "concurrency", cfg.Worker.Concurrency,
+			"interactive_concurrency", cfg.Worker.InteractiveConcurrency)
 		<-gctx.Done()
 		// Shutdown stops pulling new tasks and waits up to ShutdownTimeout
 		// for running handlers; unfinished tasks are returned to the queue.
@@ -365,6 +368,11 @@ func RunWorker(ctx context.Context) error {
 	flushTracing()
 	log.Info("stopped")
 	return nil
+}
+
+// workersOptions are the handler slots of the configuration.
+func workersOptions(c config.WorkerConfig) queue.WorkersOptions {
+	return queue.WorkersOptions{ServerOptions: queue.ServerOptions{Concurrency: c.Concurrency, Queues: c.Queues}, Interactive: c.InteractiveConcurrency}
 }
 
 // registerMessaging wires the WhatsApp task handlers.
@@ -462,6 +470,23 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service, cts *contacts.
 
 // registerSignals wires Meta's account signals, cost reconciliation and the
 // user-preference event.
+// registerTemplateFiles finds the library files of templates after a sync.
+func registerTemplateFiles(mux *asynq.ServeMux, lib *library.Service, log *slog.Logger) {
+	mux.HandleFunc(channels.TypeTemplateFiles, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			AccountID uuid.UUID `json:"account_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return err
+		}
+		// The next hourly sync looks again.
+		if err := lib.FillTemplateFiles(ctx, p.AccountID); err != nil {
+			log.WarnContext(ctx, "library files of templates", "err", err)
+		}
+		return nil
+	})
+}
+
 func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Service, camp *campaigns.Service, log *slog.Logger) {
 	mux.HandleFunc(channels.TypeSignalSync, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
@@ -475,6 +500,26 @@ func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Ser
 		// A number's quality may have dropped: campaign spam protection.
 		if err := camp.ProtectActive(ctx); err != nil {
 			log.WarnContext(ctx, "campaign protection after signal sync", "err", err)
+		}
+		return nil
+	})
+	mux.HandleFunc(channels.TypeTemplateSync, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			AccountID *uuid.UUID `json:"account_id"`
+		}
+		_ = json.Unmarshal(t.Payload(), &p) // empty payload (scheduler) = every account
+		// Problems are logged; the next hourly run repeats the sync.
+		if err := ch.SyncAccountTemplates(ctx, p.AccountID); err != nil {
+			log.WarnContext(ctx, "whatsapp template sync", "err", err)
+			return nil
+		}
+		if p.AccountID == nil {
+			return nil
+		}
+		// A template may have been paused or lost quality: campaign spam
+		// protection.
+		if err := camp.ProtectActive(ctx); err != nil {
+			log.WarnContext(ctx, "campaign protection after template sync", "err", err)
 		}
 		return nil
 	})

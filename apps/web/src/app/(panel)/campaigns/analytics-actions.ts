@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
+import type { ActivityQuery } from '@/lib/activity-series';
 import type { ActionResult, Campaign, Schemas } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -47,7 +48,10 @@ export async function forecastAction(
 }
 
 /** Everything the analysis center shows, in one round trip. */
-export async function loadAnalysisAction(id: string): Promise<
+export async function loadAnalysisAction(
+    id: string,
+    activity: ActivityQuery,
+): Promise<
     ActionResult<{
         analytics: CampaignAnalytics;
         forecast: ForecastVsActual;
@@ -56,9 +60,15 @@ export async function loadAnalysisAction(id: string): Promise<
     }>
 > {
     check(id);
+    const q = new URLSearchParams({
+        interval: activity.interval,
+        range: activity.range,
+    });
+    if (activity.from) q.set('from', activity.from);
+    if (activity.to) q.set('to', activity.to);
     return runAction(async () => {
         const [a, f, h] = await Promise.all([
-            api<CampaignAnalytics>(`/campaigns/${id}/analytics`),
+            api<CampaignAnalytics>(`/campaigns/${id}/analytics?${q}`),
             api<ForecastVsActual>(`/campaigns/${id}/forecast`),
             api<CampaignHealth>(`/campaigns/${id}/health`).catch(() => null),
         ]);

@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     costState,
+    nextRetry,
     pauseHint,
     rateParts,
     ratio,
+    resendsWaiting,
     summarize,
-    withQuietHours,
 } from './campaign-counts.ts';
 
 test('summarize counts consent-skipped messages as skipped and done', () => {
@@ -24,10 +25,84 @@ test('summarize counts consent-skipped messages as skipped and done', () => {
     );
     assert.equal(s.skipped, 3);
     assert.equal(s.deferred, 2);
-    // Deferred messages are neither in flight nor done.
+    // Deferred messages are neither in flight nor done, nor in the round.
     assert.equal(s.inFlight, 1);
     assert.equal(s.done, 7);
-    assert.equal(s.percent, 70);
+    assert.equal(s.percent, 87);
+});
+
+test('people waiting for a later try do not hold the progress back', () => {
+    // The cases of the server's TestProgressOf.
+    const base = { recipients: 1000, delivered: 900, a_failed: 9 };
+    const cases = [
+        {
+            name: 'only resends left',
+            status: 'running',
+            counts: {
+                ...base,
+                sent: 80,
+                failed: 18,
+                recipients_retry: 9,
+                deferred: 2,
+            },
+            want: [989, 0, 11, 100, true],
+            waiting: true,
+        },
+        {
+            name: 'resends and people still to be sent',
+            status: 'running',
+            counts: {
+                ...base,
+                delivered: 880,
+                failed: 20,
+                recipients_retry: 11,
+                recipients_pending: 90,
+                pending: 10,
+            },
+            want: [889, 100, 11, 89, false],
+            waiting: false,
+        },
+        {
+            name: 'all done',
+            status: 'completed',
+            counts: { ...base, sent: 91, failed: 20 },
+            want: [1000, 0, 0, 100, false],
+            waiting: false,
+        },
+        {
+            name: 'paused with resends left',
+            status: 'paused',
+            counts: { ...base, sent: 80, failed: 20, recipients_retry: 11 },
+            want: [989, 0, 11, 100, true],
+            waiting: false,
+        },
+    ];
+    for (const { name, status, counts, want, waiting } of cases) {
+        const s = summarize(counts, 1000);
+        assert.deepEqual(
+            [s.done, s.pending, s.deferred, s.percent, s.resendsOnly],
+            want,
+            name,
+        );
+        assert.equal(s.done + s.pending + s.deferred, s.recipients, name);
+        assert.equal(
+            resendsWaiting({ status, counts, total_recipients: 1000 }),
+            waiting,
+            name,
+        );
+    }
+});
+
+test('one person left is not 100 percent', () => {
+    assert.equal(summarize({ sent: 999, pending: 1 }, 1000).percent, 99);
+});
+
+test('the next try is told only while it is ahead', () => {
+    const now = Date.parse('2026-12-01T10:00:00Z');
+    const at = '2026-12-02T09:00:00Z';
+    assert.equal(nextRetry(at, now), at);
+    assert.equal(nextRetry('2026-12-01T09:00:00Z', now), null);
+    assert.equal(nextRetry(undefined, now), null);
 });
 
 test('summarize counts people cumulatively and keeps the bar exclusive', () => {
@@ -87,32 +162,6 @@ test('a cost without prices is unknown, never zero', () => {
     assert.equal(costState(3, 5), 'atLeast');
     assert.equal(costState(3, 0), 'exact');
     assert.equal(costState(0, 0), 'exact');
-});
-
-test('hours without messages fall to zero on the time axis', () => {
-    const p = (hour: string, sent: number) => ({ hour, sent });
-    const out = withQuietHours(
-        [
-            p('2026-12-24T09:00:00Z', 5),
-            p('2026-12-24T10:00:00Z', 4),
-            p('2026-12-24T12:00:00Z', 3),
-            p('2026-12-26T12:00:00Z', 2),
-        ],
-        { sent: 0 },
-    );
-    assert.deepEqual(
-        out.map((x) => [new Date(x.at).toISOString().slice(8, 13), x.sent]),
-        [
-            ['24T08', 0],
-            ['24T09', 5],
-            ['24T10', 4],
-            ['24T11', 0],
-            ['24T12', 3],
-            ['24T13', 0],
-            ['26T11', 0],
-            ['26T12', 2],
-        ],
-    );
 });
 
 test('ratio has no value without a base', () => {

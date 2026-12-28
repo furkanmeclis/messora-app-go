@@ -8,6 +8,7 @@ const nav = {
     stores: 'Stores',
     tickets: 'Tickets',
     inbox: 'Inbox',
+    unread: '{count} unread conversations',
     contacts: 'Contacts',
     campaigns: 'Campaigns',
     templates: 'Templates',

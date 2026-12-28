@@ -639,7 +639,7 @@ func (s *Service) AccountSignal(ctx context.Context, tx pgx.Tx, q *db.Queries, s
 		if ev == (ProtectEvent{}) {
 			continue
 		}
-		if _, err := s.Protect(ctx, tx, q, c.ID, ev); err != nil {
+		if err := s.tell(ctx, tx, q, c.ID, ev); err != nil {
 			return err
 		}
 	}

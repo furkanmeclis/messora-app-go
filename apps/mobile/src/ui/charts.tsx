@@ -539,3 +539,244 @@ export function Columns({
         </View>
     );
 }
+
+export type StepSeries = {
+    key: string;
+    label: string;
+    color: string;
+    /** The dashes tell the lines apart without colour. */
+    dash?: string;
+    values: number[];
+};
+
+/** A series' line as it is drawn, for its switch and its number. */
+export function StepSwatch({
+    color,
+    dash,
+}: Pick<StepSeries, 'color' | 'dash'>) {
+    return (
+        <Svg width={18} height={4}>
+            <Line
+                x1={0}
+                x2={18}
+                y1={2}
+                y2={2}
+                stroke={color}
+                strokeWidth={2.5}
+                strokeDasharray={dash}
+            />
+        </Svg>
+    );
+}
+
+/**
+ * Several measures over time as steps: each interval is flat, so nothing
+ * seems to lie between two of them. One measure alone is filled. The lines
+ * above say the numbers of the marked interval: the highest one until a
+ * finger picks another. Screen readers step through the intervals.
+ */
+export function Steps({
+    labels,
+    series,
+    ticks,
+    height = 148,
+    label,
+    format = String,
+    testID,
+}: {
+    /** The name of each interval. */
+    labels: string[];
+    series: StepSeries[];
+    /** Labels under the axis, at the start of their interval. */
+    ticks: { index: number; main: string; day: string | null }[];
+    height?: number;
+    label: string;
+    format?: (v: number) => string;
+    testID?: string;
+}) {
+    const { colors, spacing } = useTheme();
+    const [width, onLayout] = useWidth();
+    const [picked, setPicked] = useState<number | null>(null);
+    const n = labels.length;
+    if (!n || !series.length) return null;
+    const max = Math.max(...series.flatMap((s) => s.values));
+    const peak = Math.max(
+        0,
+        labels.findIndex((_, i) => series.some((s) => s.values[i] === max)),
+    );
+    const at = Math.min(picked ?? peak, n - 1);
+    const step = width / n;
+    const to = (i: number) => setPicked(Math.max(0, Math.min(n - 1, i)));
+    const y = (v: number) =>
+        height - 1 - (max > 0 ? (v / max) * (height - 3) : 0);
+    const path = (values: number[]) =>
+        values
+            .map(
+                (v, i) =>
+                    `${i ? 'V' : 'M0,'}${y(v).toFixed(1)} H${((i + 1) * step).toFixed(1)}`,
+            )
+            .join(' ');
+    return (
+        <View
+            testID={testID}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={label}
+            accessibilityValue={{
+                text: `${labels[at]}: ${series
+                    .map((s) => `${s.label} ${format(s.values[at] ?? 0)}`)
+                    .join(', ')}`,
+            }}
+            accessibilityActions={[
+                { name: 'increment' },
+                { name: 'decrement' },
+            ]}
+            onAccessibilityAction={(e) =>
+                to(at + (e.nativeEvent.actionName === 'increment' ? 1 : -1))
+            }
+            style={{ gap: spacing.sm }}
+        >
+            <Text variant="label">{labels[at]}</Text>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    columnGap: spacing.md,
+                    rowGap: spacing.xs,
+                }}
+            >
+                {series.map((s) => (
+                    <View
+                        key={s.key}
+                        style={{
+                            // The same places while a finger moves.
+                            minWidth: 88,
+                            flexBasis: width < 500 ? '29%' : '17%',
+                        }}
+                    >
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 6,
+                            }}
+                        >
+                            <StepSwatch color={s.color} dash={s.dash} />
+                            <Text variant="label">
+                                {format(s.values[at] ?? 0)}
+                            </Text>
+                        </View>
+                        <Text variant="caption" color="textMuted">
+                            {s.label}
+                        </Text>
+                    </View>
+                ))}
+            </View>
+            <View>
+                <Text variant="caption" color="textMuted" align="right">
+                    {format(max)}
+                </Text>
+                <View
+                    onLayout={onLayout}
+                    // Taps and drags pick an interval; scrolling still wins.
+                    onStartShouldSetResponder={() => true}
+                    onResponderTerminationRequest={() => true}
+                    onResponderGrant={(e) =>
+                        to(Math.floor(e.nativeEvent.locationX / step))
+                    }
+                    onResponderMove={(e) =>
+                        to(Math.floor(e.nativeEvent.locationX / step))
+                    }
+                >
+                    <Svg width={width} height={height} pointerEvents="none">
+                        <Rect
+                            x={at * step - Math.max(0, (3 - step) / 2)}
+                            y={0}
+                            width={Math.max(3, step)}
+                            height={height}
+                            fill={colors.borderStrong}
+                            opacity={0.5}
+                        />
+                        <Line
+                            x1={0}
+                            x2={width}
+                            y1={0.5}
+                            y2={0.5}
+                            stroke={colors.border}
+                        />
+                        {series.map((s) => (
+                            <G key={s.key}>
+                                {series.length === 1 ? (
+                                    <Path
+                                        d={`${path(s.values)} V${height} H0 Z`}
+                                        fill={s.color}
+                                        opacity={0.35}
+                                    />
+                                ) : null}
+                                <Path
+                                    d={path(s.values)}
+                                    stroke={s.color}
+                                    strokeWidth={2}
+                                    strokeDasharray={
+                                        series.length === 1 ? undefined : s.dash
+                                    }
+                                    fill="none"
+                                />
+                            </G>
+                        ))}
+                        <Line
+                            x1={0}
+                            x2={width}
+                            y1={height - 0.5}
+                            y2={height - 0.5}
+                            stroke={colors.borderStrong}
+                        />
+                    </Svg>
+                </View>
+                <View style={{ height: TICK_HEIGHT }}>
+                    {ticks.map((k) => (
+                        <View
+                            key={k.index}
+                            style={{
+                                position: 'absolute',
+                                top: 2,
+                                left: Math.max(
+                                    0,
+                                    Math.min(
+                                        width - TICK_WIDTH,
+                                        k.index * step - TICK_WIDTH / 2,
+                                    ),
+                                ),
+                                width: TICK_WIDTH,
+                            }}
+                        >
+                            <Text
+                                variant="caption"
+                                color="textMuted"
+                                align="center"
+                                numberOfLines={1}
+                                maxFontSizeMultiplier={1.2}
+                            >
+                                {k.main}
+                            </Text>
+                            {k.day ? (
+                                <Text
+                                    variant="caption"
+                                    align="center"
+                                    numberOfLines={1}
+                                    maxFontSizeMultiplier={1.2}
+                                >
+                                    {k.day}
+                                </Text>
+                            ) : null}
+                        </View>
+                    ))}
+                </View>
+            </View>
+        </View>
+    );
+}
+
+/** The room a label under the axis takes. */
+export const TICK_WIDTH = 60;
+const TICK_HEIGHT = 40;

@@ -4,7 +4,7 @@ seoTitle: "Team, roles and permissions | Messora"
 description: "Inviting team members to Messora, what the Owner, Admin, Manager and Agent roles can do, mandatory two-factor authentication and handing over ownership."
 category: "workspace"
 order: 2
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "How to invite a team member to a Messora workspace"
   steps:
@@ -70,8 +70,8 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Inbox | Assign, close and reopen the conversations they see (`conversations.assign`) | Yes | Yes | Yes |
 | Inbox | See every conversation, hand over a colleague's open conversations (`conversations.read_all`) | Yes | Yes | – |
 | Templates | View (`templates.read`) | Yes | Yes | Yes |
-| Templates | Prepare templates for approval (`templates.create`) | Yes | Yes | – |
-| Templates | Create, delete and sync with Meta (`templates.manage`) | Yes | – | – |
+| Templates | Prepare and edit templates for approval (`templates.create`) | Yes | Yes | – |
+| Templates | Create, edit, tag and delete, sync with Meta (`templates.manage`) | Yes | – | – |
 | Automations | View and manage (`automations.read`, `automations.manage`) | Yes | Yes | – |
 | Channels | See WhatsApp accounts and numbers (`channels.read`) | Yes | Yes | – |
 | Channels | Connect WhatsApp and change credentials (`channels.manage`) | Yes | – | – |

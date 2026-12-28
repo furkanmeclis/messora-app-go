@@ -316,13 +316,24 @@ test('a template hit opens the template; an unknown id shows the list and a toas
     await signIn(page);
 
     await page.goto(`/templates?id=${id}`);
-    const details = page.getByRole('dialog');
+    // The details open beside the list, which stays in use.
+    const details = page.getByTestId('template-panel');
     await expect(
         details.getByRole('heading', { name: 'e2e_search_hello' }),
     ).toBeVisible();
-    // The parameter is dropped, so a reload does not open it again.
-    await expect(page).toHaveURL(/\/templates$/);
+    await expect(page.getByTestId('template').first()).toBeVisible();
+    // The address names the open template, so it can be shared and survives a
+    // reload; closing the details drops it.
+    await page.reload();
+    await expect(
+        details.getByRole('heading', { name: 'e2e_search_hello' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/templates\\?id=${id}$`));
+    // The panel takes the focus once the page is ready for keys.
+    await expect(details.locator(':focus')).toHaveCount(1);
     await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+    await expect(page).toHaveURL(/\/templates$/);
 
     await page.goto('/templates?id=00000000-0000-4000-8000-000000000000');
     await expect(page.getByText('That record was not found.')).toBeVisible();

@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-27
+updated: 2026-12-28
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -60,14 +60,14 @@ Give the campaign a **Name** (e.g. "November newsletter") and choose the **Sende
 
 ### 2. Template
 
-Only templates Meta approved for the sender number's account are listed. Find one with **Search templates** and pick it; the preview shows how the message will look. For limited-time offer templates you can link an **Offer**: the linked offer fills the countdown end, the coupon and the image, and pauses the campaign when it ends. See [Offers](/en/help/offers).
+Only templates Meta approved for the sender number's account are listed. The window for choosing one has search, order, filters for category, language and tag, and a large preview: [Choosing a template](/en/help/message-templates). For limited-time offer templates you can link an **Offer**: the linked offer fills the countdown end, the coupon and the image, and pauses the campaign when it ends. See [Offers](/en/help/offers).
 
 ### 3. Variables
 
 Fill each template variable with contact data or fixed text. As contact data you can use the name (`{{name}}`, `{{first_name}}`), phone, e-mail, the contact's **Variable 1–5** fields or a custom field.
 
 - **Fallbacks:** the text used when a contact has no value. Meta refuses empty variables, so without a fallback the contact is skipped (**Skip the contact**).
-- If the template's header has an image, video or document, upload the file or pick it from the media library: [Media library](/en/help/media-library).
+- If the template's header or cards have an image, video or document, the template's own file is already chosen. You can take another one: upload it or pick it from the media library: [Media library](/en/help/media-library).
 - For website buttons with a dynamic address, enter the end of the address.
 
 ### 4. Audience
@@ -143,6 +143,7 @@ All signals, and how they changed over time, are under **Analysis center → Sen
 The **Analysis center** on the campaign's page shows what Meta reported and what Messora calculated side by side. Tabs: **Overview**, **Cost**, **Sending health**, **Breakdowns**, **Forecast vs actual** and **Reports**.
 
 - The **Overview** tab shows where messages drop off on the way from sent to replied.
+- The chart over time on the same tab shows sent, delivered, read, replied and failed messages. You choose the period (**First hour**, **First 24 hours**, **All**, **Custom**) and the interval (1 minute to 1 day, or **Automatic**); the **Cumulative** view shows how the total grows. Click a measure to hide it, or read the same numbers with **Show as a table**. Times are in your workspace's time zone. In the mobile app the chart is on the **Analytics** screen.
 - Every figure names its source: **Meta** (delivery statuses, errors, pricing category) or **System calculation** (audience, replies, positive/negative reactions, opt-outs, forecasts).
 - A reply or opt-out is credited to the campaign that reached the contact last, within the attribution window (7 days by default).
 - Filter the recipients table by status, tag or group, tag the recipients you select, or open a follow-up campaign draft with them.

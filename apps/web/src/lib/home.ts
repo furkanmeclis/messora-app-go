@@ -548,8 +548,11 @@ export function summaryClause(
 ): { text: string; href: string } | null {
     for (const x of o.campaigns?.active ?? []) {
         if (x.status !== 'running') continue;
-        const { percent } = summarize(x.counts, x.total_recipients);
-        if (percent > 0)
+        const { percent, resendsOnly } = summarize(
+            x.counts,
+            x.total_recipients,
+        );
+        if (percent > 0 && !resendsOnly)
             return {
                 text: t('overview.home.summary.campaign', {
                     name: x.name,

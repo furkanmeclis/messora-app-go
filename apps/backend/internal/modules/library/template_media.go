@@ -32,15 +32,16 @@ const (
 	// left is reported, and the caller asks again.
 	templateMediaBudget  = 20 * time.Second
 	templateMediaWorkers = 4
-	// maxTemplateImage is above Meta's 5 MB limit of a header image.
-	maxTemplateImage = 8 << 20
+	// maxTemplateFile is Meta's 16 MB limit of a header video; a larger
+	// document is not copied.
+	maxTemplateFile = 16 << 20
 )
 
 // metaCDN are the hosts Meta serves template examples from.
 var metaCDN = []string{".whatsapp.net", ".fbcdn.net", ".fbsbx.com"}
 
 func metaImages() *safehttp.Client {
-	return safehttp.New(safehttp.Options{Timeout: 10 * time.Second, MaxResponseBytes: maxTemplateImage, MaxRedirects: 2,
+	return safehttp.New(safehttp.Options{Timeout: 20 * time.Second, MaxResponseBytes: maxTemplateFile, MaxRedirects: 2,
 		Allow: func(u *url.URL) error {
 			if p := u.Port(); p != "" && p != "443" {
 				return errors.New("unexpected port")
@@ -105,7 +106,7 @@ func (s *Service) ImportTemplateMedia(ctx context.Context, account *uuid.UUID, f
 				if len(urls) > 1 {
 					name = fmt.Sprintf("%s_%d", name, i+1)
 				}
-				a, had, err := s.saveTemplateImage(ctx, u, name, folder)
+				a, had, err := s.saveTemplateFile(ctx, u, name, "image", UploadInput{Visibility: Team, Folder: folder})
 				if err != nil {
 					broken++
 					if storageFull(err) {
@@ -146,24 +147,25 @@ func storageFull(err error) bool {
 	return errors.As(err, &e) && e.Code == entitlements.CodePlanLimitReached
 }
 
-func (s *Service) saveTemplateImage(ctx context.Context, address, name, folder string) (db.MediaAsset, bool, error) {
+// saveTemplateFile copies the example at address, a file of this kind.
+func (s *Service) saveTemplateFile(ctx context.Context, address, name, kind string, in UploadInput) (db.MediaAsset, bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return db.MediaAsset{}, false, errors.New("the image address is not valid")
+		return db.MediaAsset{}, false, errors.New("the file address is not valid")
 	}
 	res, err := s.images.Do(req)
 	if err != nil {
 		return db.MediaAsset{}, false, err
 	}
 	if res.StatusCode != http.StatusOK || res.Truncated {
-		return db.MediaAsset{}, false, fmt.Errorf("the image was not served (status %d, too large: %v)", res.StatusCode, res.Truncated)
+		return db.MediaAsset{}, false, fmt.Errorf("the file was not served (status %d, too large: %v)", res.StatusCode, res.Truncated)
 	}
 	mime := normMime(http.DetectContentType(res.Body))
-	if KindOf(mime) != "image" {
-		return db.MediaAsset{}, false, errors.New("the address served no image")
+	if KindOf(mime) != kind {
+		return db.MediaAsset{}, false, errors.New("the address served no " + kind)
 	}
-	return s.Upload(ctx, UploadInput{Filename: name + "." + storage.ExtFor(mime), ContentType: mime, Visibility: Team, Folder: folder},
-		bytes.NewReader(res.Body))
+	in.Filename, in.ContentType = name+"."+storage.ExtFor(mime), mime
+	return s.Upload(ctx, in, bytes.NewReader(res.Body))
 }
 
 type templateComponent struct {

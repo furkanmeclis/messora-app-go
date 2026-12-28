@@ -130,7 +130,7 @@ func campaignsToAPI(c Campaigns) *api.OpsCampaigns {
 	for i, a := range c.Active {
 		n := a.Counts
 		out.Active[i] = api.OpsCampaign{Id: a.ID, Name: a.Name, Status: api.CampaignStatus(a.Status), Priority: api.CampaignPriority(a.Priority),
-			PhoneNumberId: a.PhoneNumberID, DisplayPhoneNumber: a.DisplayPhoneNumber, TotalRecipients: a.TotalRecipients, Counts: n,
+			PhoneNumberId: a.PhoneNumberID, DisplayPhoneNumber: a.DisplayPhoneNumber, TotalRecipients: a.TotalRecipients, Counts: n, Progress: campaigns.ProgressToAPI(a.Progress),
 			MaxMps: a.MaxMps, SendRate: a.SendRate, EtaSeconds: campaigns.ETA(a.Status, a.SendRate, n), ScheduledAt: a.ScheduledAt,
 			StartedAt: a.StartedAt, PausedReason: a.PausedReason, ResumeAt: a.ResumeAt, LastError: a.LastError,
 			CostMicros: n["a_cost_micros"], Currency: a.Currency, SpamErrors: n["a_err_131048"]}

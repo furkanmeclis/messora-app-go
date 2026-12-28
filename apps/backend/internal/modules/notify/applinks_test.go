@@ -64,6 +64,8 @@ func TestEmailAndNotificationLinksFollowTheAppLinkMap(t *testing.T) {
 		app        bool
 	}{
 		{"conversation notifications", "/inbox?status=all&c=" + id, true},
+		{"template news", "/templates/" + id, true},
+		{"several templates", "/templates", true},
 		{"campaign report", "/campaigns/" + id, true},
 		{"welcome: new campaign", "/campaigns/new", true},
 		{"welcome: dashboard", "/", true},
