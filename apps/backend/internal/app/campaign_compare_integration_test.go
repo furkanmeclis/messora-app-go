@@ -282,7 +282,7 @@ func TestCompareCampaignsAndExports(t *testing.T) {
 	// Equal time: later replies count once the window is longer, and an hour
 	// counts what came in the first hour.
 	for window, want := range map[string]float64{"1": 38, "72": 53, "0": 53} {
-		if n, _ := rateIn(h.compare(token, labels+"&window_hours=" + window)["columns"].([]any)[0], "reply"); n != want {
+		if n, _ := rateIn(h.compare(token, labels+"&window_hours="+window)["columns"].([]any)[0], "reply"); n != want {
 			t.Errorf("window %s: %v replies, want %v", window, n, want)
 		}
 	}
@@ -295,7 +295,7 @@ func TestCompareCampaignsAndExports(t *testing.T) {
 		WHERE id = (SELECT id FROM campaign_recipients WHERE campaign_id = $1 AND sent_at IS NOT NULL AND replied_at IS NULL LIMIT 1)`, a1); err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := rateIn(h.compare(token, labels + "&window_hours=24")["columns"].([]any)[0], "reply"); n != 39 {
+	if n, _ := rateIn(h.compare(token, labels+"&window_hours=24")["columns"].([]any)[0], "reply"); n != 39 {
 		t.Errorf("after a new reply %v, want 39", n)
 	}
 	// Campaigns side by side, in the asked order.

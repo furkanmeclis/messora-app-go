@@ -1,7 +1,7 @@
 ---
 title: "Kampanyaları etiketleme ve karşılaştırma"
 seoTitle: "WhatsApp kampanyalarını karşılaştırma"
-description: "Kampanyalarınıza etiket verin, fiyatlı ve fiyatsız mesajları aynı süre içinde karşılaştırın, farkın gerçek mi şans mı olduğunu görün ve PDF, Excel ya da CSV alın."
+description: "Kampanyaları etiketleyin, fiyatlı ve fiyatsız mesajları aynı süre içinde karşılaştırın, farkın gerçek mi şans mı olduğunu görün ve PDF, Excel ya da CSV alın."
 category: "messaging"
 order: 3
 updated: 2026-12-28
