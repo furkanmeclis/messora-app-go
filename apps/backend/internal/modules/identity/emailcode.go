@@ -88,9 +88,9 @@ func emailSignInKey(scope, token string) string {
 
 func emailCodeHash(token, code string) []byte { return crypto.HashToken(token + "|" + code) }
 
-// accountFingerprint changes with the account's password and its address.
+// accountFingerprint changes with the account identity and address.
 func accountFingerprint(u db.User) []byte {
-	h := sha256.Sum256([]byte("account:" + u.PasswordHash + "|" + strings.ToLower(u.Email)))
+	h := sha256.Sum256([]byte("account:" + u.ID.String() + "|" + strings.ToLower(u.Email)))
 	return h[:]
 }
 
