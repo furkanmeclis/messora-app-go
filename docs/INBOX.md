@@ -35,6 +35,55 @@ server keeps keys for 24.
 A clear refusal by the server (window closed, no consent …) is no lost
 message: it is shown as before and the text stays.
 
+## Marking conversations as read
+
+Opening a conversation marks it read for the team and, with the workspace
+setting `send_read_receipts`, sends the customer's newest message a read
+receipt ([WHATSAPP.md](WHATSAPP.md)). The panel shows it at once; when the
+server refuses, the count comes back with a message.
+
+`POST /conversations/read` marks many with one request: up to 500
+`conversation_ids`, or every unread one matching a `filter` (the same as of
+`GET /conversations`). `dry_run` only counts them and returns `as_of`; sent
+back, it leaves conversations with a newer message unread. The panel shows
+that number before it marks everything.
+
+- **Who.** Members with `conversations.read` or `conversations.read_all`. The
+  server marks only what the member may open (Departments mode included) and
+  leaves out what they merely see after a transfer. Other ids are ignored and
+  do not count.
+- **No read receipts**, whatever the setting says: nobody has looked at the
+  messages, and hundreds of calls at once would eat into Meta's limits.
+  Opening one of the conversations later sends none either, until the
+  customer writes again.
+- **Everyone else sees it live.** Up to 100 conversations are announced one by
+  one, more as a single `conversation.updated` without `conversation_id` per
+  inbox channel: read the list again.
+- The member's own notifications about these conversations are read as well.
+  The audit log has one entry with the count (`conversation.bulk_read`).
+
+## How the panel stays current
+
+The server renders the inbox once; from then on the browser reads only what
+changed (`apps/web/src/lib/inbox-live.ts`, routes under `/bff/inbox`).
+
+- **The list.** The conversations named by the events of a moment are asked
+  for together (`GET /conversations?ids=…` with the list's filters), at most
+  once a second. The server decides: one that is missing from the answer
+  leaves the list. More than 50 at once read the first page.
+- **The open conversation.** Each event reads only the parts it changes, for
+  example the messages for `message.created`. Templates and quick replies are
+  kept for five minutes.
+- **Opening one** changes the address without loading the page. The messages
+  come first, what stands around them after. The newest click wins: loads of
+  conversations that were left are cancelled, and those are not marked read.
+- **When something was missed** (a long gap in the connection) the page is
+  read as a whole. A hidden tab gathers events and reads once when it is seen
+  again; the list's first page is read again every minute.
+
+Every read counts against the session's limit of 600 API requests a minute.
+Numbers and how to measure: [PERFORMANCE.md](PERFORMANCE.md) "Gelen kutusu".
+
 ## Handing over everything
 
 `POST /conversations/handover` moves every open conversation of a member:

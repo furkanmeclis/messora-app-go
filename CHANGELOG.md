@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mark conversations as read in bulk** (docs/INBOX.md): choose several in the
+  inbox, or all that match the current filters after seeing how many they are.
+  One request (`POST /conversations/read`), the member's own access, live for
+  the whole team; customers are sent no read receipts for it.
 - **Consent to the contracts with every order** (docs/BILLING.md "Contract
   consent"): plans, AI credit packs, paid extensions and card payments show the
   order, the pre-contract information form and the distance sales agreement and
@@ -282,6 +286,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The inbox stays fast while many replies come in** (docs/PERFORMANCE.md
+  "Gelen kutusu"): opening a conversation, marking it read and every live event
+  read the whole page again, until the session's request limit was used up and
+  the panel waited for seconds. Now only the changed row and the open
+  conversation are read, a conversation opens without loading the page, and
+  the newest click wins.
 - **Setup**: the message with the addresses you invited stays on the home page instead of
   disappearing with the setup.
 - **Deleted messages in the inbox** (docs/WHATSAPP.md "Messages WhatsApp does

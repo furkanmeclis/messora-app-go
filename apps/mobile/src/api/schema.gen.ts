@@ -17970,6 +17970,8 @@ export interface operations {
                 department_id?: string;
                 /** @description Only conversations whose department routing is running (Departmanlar extension; needs conversations.read_all, ignored otherwise). */
                 routing?: boolean;
+                /** @description Only these conversations (comma-separated). One that is missing from the answer does not match the other filters or is not visible to the caller: a client that follows the realtime events asks for the conversations they name instead of reading the whole list again. */
+                ids?: string[];
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];

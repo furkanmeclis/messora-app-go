@@ -26,6 +26,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
+// Most conversations one request may name (the same as in the spec).
+const (
+	maxListIDs = 100
+	maxBulkIDs = 500
+)
+
 // Handler serves the inbox operations.
 type Handler struct {
 	svc *Service
@@ -244,6 +250,13 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	f.Waiting = p.Waiting != nil && *p.Waiting
 	f.Overdue = p.Overdue != nil && *p.Overdue
 	f.Routing = p.Routing != nil && *p.Routing
+	if p.Ids != nil {
+		if len(*p.Ids) > maxListIDs {
+			h.fail(w, r, apperr.Validation("ids", "Ask for at most 100 conversations at once."))
+			return
+		}
+		f.IDs = *p.Ids
+	}
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
 		h.fail(w, r, err)
@@ -467,6 +480,36 @@ func (h *Handler) HandOverConversations(w http.ResponseWriter, r *http.Request) 
 	}
 	httpx.JSON(w, r, http.StatusOK, api.HandOverConversationsResult{Moved: n})
 }
+
+// MarkConversationsRead implements api.ServerInterface.
+func (h *Handler) MarkConversationsRead(w http.ResponseWriter, r *http.Request) {
+	var req api.MarkConversationsReadRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	in := BulkReadInput{DryRun: isTrue(req.DryRun), AsOf: req.AsOf}
+	if req.ConversationIds != nil {
+		in.IDs = *req.ConversationIds
+	}
+	if len(in.IDs) > maxBulkIDs {
+		h.fail(w, r, apperr.Validation("conversation_ids", "Choose at most 500 conversations at once."))
+		return
+	}
+	if f := req.Filter; f != nil {
+		in.Filter = &Filter{Status: (*string)(f.Status), Assignee: deref(f.Assignee), Waiting: isTrue(f.Waiting), Overdue: isTrue(f.Overdue),
+			PhoneNumberID: f.PhoneNumberId, ContactID: f.ContactId, Query: deref(f.Q), AI: deref((*string)(f.Ai)), Window: deref((*string)(f.Window)),
+			Now: h.now(), DepartmentID: f.DepartmentId, Routing: isTrue(f.Routing)}
+	}
+	n, asOf, err := h.svc.MarkManyRead(r.Context(), principal.From(r.Context()), in)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.MarkConversationsReadResult{Count: n, AsOf: asOf})
+}
+
+func isTrue(b *bool) bool { return b != nil && *b }
 
 // SetNoReplyNeeded implements api.ServerInterface.
 func (h *Handler) SetNoReplyNeeded(w http.ResponseWriter, r *http.Request, id api.ConversationId) {

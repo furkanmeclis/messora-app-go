@@ -7393,6 +7393,18 @@ paths:
             Only conversations whose department routing is running (Departmanlar extension; needs
             conversations.read_all, ignored otherwise).
           schema: { type: boolean }
+        - name: ids
+          in: query
+          description: >-
+            Only these conversations (comma-separated). One that is missing from the answer does not match
+            the other filters or is not visible to the caller: a client that follows the realtime events
+            asks for the conversations they name instead of reading the whole list again.
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 100
+            items: { type: string, format: uuid }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -7460,6 +7472,41 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/read:
+    post:
+      operationId: markConversationsRead
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Mark many conversations as read for the team
+      description: >-
+        Resets the unread counter of the chosen conversations (`conversation_ids`) or of every
+        conversation that matches a filter (`filter`, the same as `GET /conversations`): exactly one of
+        them. Only conversations the caller may see and act on count; others are left alone without an
+        error. One that got a message after `as_of` stays unread. With `dry_run` nothing changes and the
+        answer says how many it would be: show that number first, then send its `as_of` back. The
+        caller's own notifications about these conversations are read, too. Customers get no read
+        receipt (blue ticks), whatever the workspace setting says: nobody opened their messages. The
+        audit log gets one entry with the count.
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarkConversationsReadRequest" }
+      responses:
+        "200":
+          description: Done, or with `dry_run` what would be done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkConversationsReadResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -26987,6 +27034,50 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/HandOverConversationsResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MarkConversationsReadRequest:
+      example:
+        filter: { status: open, assignee: me }
+        as_of: "2026-12-01T09:30:00Z"
+      type: object
+      additionalProperties: false
+      properties:
+        conversation_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: string, format: uuid }
+          description: These conversations. Not together with `filter`.
+        filter: { $ref: "#/components/schemas/ConversationFilter" }
+        dry_run: { type: boolean, description: Only count; nothing changes. }
+        as_of: { type: string, format: date-time, description: "Conversations with a message newer than this stay unread. Default: now." }
+    ConversationFilter:
+      description: The filters of `GET /conversations`; an empty object is every conversation the caller sees.
+      example: { status: open, assignee: me }
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [open, closed] }
+        assignee: { type: string, maxLength: 36, description: "`me`, `unassigned` or a user ID." }
+        waiting: { type: boolean }
+        overdue: { type: boolean }
+        phone_number_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid }
+        q: { type: string, maxLength: 100 }
+        ai: { type: string, enum: [ai, waiting_human] }
+        window: { type: string, enum: [open, closing, closed] }
+        department_id: { type: string, format: uuid }
+        routing: { type: boolean }
+    MarkConversationsReadResult:
+      example: { count: 128, as_of: "2026-12-01T09:30:00Z" }
+      type: object
+      required: [count, as_of]
+      properties:
+        count: { type: integer, format: int64, description: Conversations marked read (with `dry_run` the ones that would be). }
+        as_of: { type: string, format: date-time }
+    MarkConversationsReadResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MarkConversationsReadResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     AssignConversationRequest:
       example:
         assignee_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007

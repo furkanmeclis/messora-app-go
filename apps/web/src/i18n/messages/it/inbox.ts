@@ -118,6 +118,26 @@ const inbox: Messages['inbox'] = {
             days: 'attende da {count} g',
         },
     },
+    bulk: {
+        button: 'Scegli conversazioni',
+        chosen: '{count} scelta|{count} scelte',
+        shown: 'Scegli tutte quelle mostrate',
+        clear: 'Annulla la selezione',
+        read: 'Segna come letto',
+        readAll: 'Segna tutte le non lette come lette',
+        readFiltered: 'Segna tutte le corrispondenti come lette',
+        none: 'Qui non ci sono conversazioni non lette.',
+        confirmTitle:
+            'Segnare {count} conversazione come letta?|Segnare {count} conversazioni come lette?',
+        confirmAll:
+            'Tutte le conversazioni non lette che può vedere vengono segnate come lette per tutto il team, anche quelle più in basso nell’elenco. Ai clienti non viene inviata alcuna conferma di lettura.',
+        confirmFiltered:
+            'Tutte le conversazioni non lette che corrispondono ai filtri attuali vengono segnate come lette per tutto il team, anche quelle più in basso nell’elenco. Ai clienti non viene inviata alcuna conferma di lettura.',
+        confirm: 'Segna {count} come letta|Segna {count} come lette',
+        done: '{count} conversazione segnata come letta.|{count} conversazioni segnate come lette.',
+        failed: 'Non è stato possibile segnare le conversazioni come lette.',
+        failedOne: 'Non è stato possibile segnare la conversazione come letta.',
+    },
     disconnected: {
         title: 'WhatsApp è scollegato',
         body: '{number}: le risposte restano in attesa e vengono inviate dopo il ricollegamento. Se prima si chiude la finestra di 24 ore, una risposta non può essere inviata.',

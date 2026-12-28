@@ -53,6 +53,7 @@ import {
     setContactAIAction,
     takeOverAction,
 } from './actions';
+import { useInbox } from './inbox-live';
 
 /** A message the AI wrote. */
 export function isAIMessage(m: InboxMessage): boolean {
@@ -87,6 +88,7 @@ export function EscalationBanner({
     canReply: boolean;
 }) {
     const t = useT();
+    const { store } = useInbox();
     const [pending, start] = useTransition();
     const fields = Object.entries(handoff.collected_fields ?? {});
     return (
@@ -108,6 +110,12 @@ export function EscalationBanner({
                         onClick={() =>
                             start(async () => {
                                 notify(await takeOverAction(c.id));
+                                store.changed(c.id, [
+                                    'conversation',
+                                    'handoff',
+                                    'drafts',
+                                    'events',
+                                ]);
                             })
                         }
                         data-testid="banner-take-over"
@@ -192,6 +200,7 @@ export function DraftCard({
     sources?: React.ReactNode;
 }) {
     const t = useT();
+    const { store } = useInbox();
     const [pending, start] = useTransition();
     const [editing, setEditing] = useState(false);
     const [body, setBody] = useState(draft.body);
@@ -202,6 +211,7 @@ export function DraftCard({
                 () => decideDraftAction(c.id, draft.id, decision, text),
                 t('inbox.unsent.toast'),
             );
+            store.changed(c.id, ['conversation', 'messages', 'drafts']);
             if (notify(r)) setEditing(false);
         });
     return (
@@ -360,6 +370,7 @@ export function NoteComposer({
     colleagues: { id: string; name: string }[];
 }) {
     const t = useT();
+    const { store } = useInbox();
     const [text, setText] = useState('');
     const [forAI, setForAI] = useState(false);
     const [pending, start] = useTransition();
@@ -372,6 +383,7 @@ export function NoteComposer({
             const r = await deliver(note, (n, key) =>
                 addConversationNoteAction(c.id, n.body, n.forAI, key),
             );
+            store.refresh(['convNotes'], true);
             if (!notify(r)) return;
             setText((now) => (now.trim() === note.body ? '' : now));
             // The button is off now; the next note starts here.

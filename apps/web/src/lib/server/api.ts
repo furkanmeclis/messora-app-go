@@ -84,6 +84,8 @@ type Options = {
      */
     locale?: string;
     timeoutMs?: number;
+    /** The browser's own request: its end ends this one (and its retries). */
+    signal?: AbortSignal;
     /**
      * The workspace a link names (`?workspace=<id>`), for calls without a
      * session at the shared app host: reset, invitation, hand-over and
@@ -158,7 +160,12 @@ export async function api<T>(
                 headers: h,
                 body: o.body === undefined ? undefined : JSON.stringify(o.body),
                 cache: 'no-store',
-                signal: AbortSignal.timeout(o.timeoutMs ?? 15_000),
+                signal: o.signal
+                    ? AbortSignal.any([
+                          o.signal,
+                          AbortSignal.timeout(o.timeoutMs ?? 15_000),
+                      ])
+                    : AbortSignal.timeout(o.timeoutMs ?? 15_000),
             });
         res = await send();
         // A server render must not fail (React #441 in production: "An
@@ -180,6 +187,7 @@ export async function api<T>(
             await res.body?.cancel();
             const ms = wait * 1000 * tries * (0.5 + Math.random() / 2);
             await new Promise((r) => setTimeout(r, ms));
+            // Nobody waits any more: fetch throws at once.
             res = await send();
         }
     } catch {

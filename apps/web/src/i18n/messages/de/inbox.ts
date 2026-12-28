@@ -117,6 +117,26 @@ const inbox: Messages['inbox'] = {
             days: 'wartet {count} T.',
         },
     },
+    bulk: {
+        button: 'Unterhaltungen auswählen',
+        chosen: '{count} ausgewählt|{count} ausgewählt',
+        shown: 'Alle angezeigten auswählen',
+        clear: 'Auswahl aufheben',
+        read: 'Als gelesen markieren',
+        readAll: 'Alle ungelesenen als gelesen markieren',
+        readFiltered: 'Alle passenden als gelesen markieren',
+        none: 'Hier gibt es keine ungelesenen Unterhaltungen.',
+        confirmTitle:
+            '{count} Unterhaltung als gelesen markieren?|{count} Unterhaltungen als gelesen markieren?',
+        confirmAll:
+            'Alle ungelesenen Unterhaltungen, die Sie sehen können, werden für das ganze Team als gelesen markiert, auch die weiter unten in der Liste. Kunden erhalten dafür keine Lesebestätigung.',
+        confirmFiltered:
+            'Alle ungelesenen Unterhaltungen, die zu den aktuellen Filtern passen, werden für das ganze Team als gelesen markiert, auch die weiter unten in der Liste. Kunden erhalten dafür keine Lesebestätigung.',
+        confirm: '{count} als gelesen markieren|{count} als gelesen markieren',
+        done: '{count} Unterhaltung als gelesen markiert.|{count} Unterhaltungen als gelesen markiert.',
+        failed: 'Die Unterhaltungen konnten nicht als gelesen markiert werden.',
+        failedOne: 'Die Unterhaltung konnte nicht als gelesen markiert werden.',
+    },
     disconnected: {
         title: 'WhatsApp ist getrennt',
         body: '{number}: Ihre Antworten warten und werden nach dem erneuten Verbinden gesendet. Schließt sich das 24-Stunden-Fenster vorher, kann eine Antwort nicht gesendet werden.',

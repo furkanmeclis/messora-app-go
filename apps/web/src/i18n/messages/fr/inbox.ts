@@ -120,6 +120,26 @@ const inbox: Messages['inbox'] = {
             days: 'attend depuis {count} j',
         },
     },
+    bulk: {
+        button: 'Choisir des conversations',
+        chosen: '{count} choisie|{count} choisies',
+        shown: 'Choisir toutes celles affichées',
+        clear: 'Tout désélectionner',
+        read: 'Marquer comme lu',
+        readAll: 'Marquer toutes les non lues comme lues',
+        readFiltered: 'Marquer toutes celles qui correspondent comme lues',
+        none: 'Il n’y a aucune conversation non lue ici.',
+        confirmTitle:
+            'Marquer {count} conversation comme lue ?|Marquer {count} conversations comme lues ?',
+        confirmAll:
+            'Toutes les conversations non lues que vous pouvez voir sont marquées comme lues pour toute l’équipe, y compris celles plus bas dans la liste. Aucune confirmation de lecture n’est envoyée aux clients.',
+        confirmFiltered:
+            'Toutes les conversations non lues qui correspondent aux filtres actuels sont marquées comme lues pour toute l’équipe, y compris celles plus bas dans la liste. Aucune confirmation de lecture n’est envoyée aux clients.',
+        confirm: 'Marquer {count} comme lue|Marquer {count} comme lues',
+        done: '{count} conversation marquée comme lue.|{count} conversations marquées comme lues.',
+        failed: 'Les conversations n’ont pas pu être marquées comme lues.',
+        failedOne: 'La conversation n’a pas pu être marquée comme lue.',
+    },
     disconnected: {
         title: 'WhatsApp est déconnecté',
         body: '{number} : vos réponses sont mises en attente et envoyées après la reconnexion. Si la fenêtre de 24 heures se ferme avant, une réponse ne peut pas être envoyée.',
