@@ -14,20 +14,25 @@ import { useT } from '@/i18n/client';
 import { autoReplyReasons } from '@/lib/auto-replies';
 import type { InboxMessage } from '@/lib/types';
 import { setAutoReplyAction } from './actions';
+import { useInbox } from './inbox-live';
 
 /** Says whether a message is an automatic reply; one click, both ways. */
 export function useAutoReplyCorrection(
     conversationId: string,
     m: InboxMessage,
 ) {
+    const { store } = useInbox();
     const [busy, start] = useTransition();
     const correct = (automatic: boolean) =>
-        start(
-            async () =>
-                void notify(
-                    await setAutoReplyAction(conversationId, m.id, automatic),
-                ),
-        );
+        start(async () => {
+            notify(await setAutoReplyAction(conversationId, m.id, automatic));
+            // The contact: the tag may come or go with it.
+            store.changed(conversationId, [
+                'messages',
+                'conversation',
+                'contact',
+            ]);
+        });
     return { busy, correct };
 }
 

@@ -5,8 +5,10 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -742,4 +744,55 @@ func TestAutoReplyErasedContact(t *testing.T) {
 		t.Fatalf("after: %v", c)
 	}
 	h.countersMatchRecompute(w.campID)
+}
+
+// Reading in bulk and correcting: the unread count follows what is still
+// unread and never goes below zero.
+func TestAutoReplyCorrectionAfterBulkRead(t *testing.T) {
+	now := time.Now().Truncate(time.Second)
+	w := newWatched(t, autoSettings("apply", "unread"))
+	h := w.h
+	readAll := func() {
+		t.Helper()
+		if n := h.readCount(w.owner, map[string]any{"conversation_ids": []string{h.conversationOf(testCustomer)}}); n != 1 {
+			t.Fatalf("read: %d", n)
+		}
+	}
+	unread := func(what string, want int) {
+		t.Helper()
+		if n := h.count("SELECT unread_count FROM conversations"); n != want {
+			t.Fatalf("%s: %d unread, want %d", what, n, want)
+		}
+	}
+	h.inbound(testCustomer, "wamid.one", "Kargom nerede?", now.Add(-40*time.Second))
+	h.inbound(testCustomer, "wamid.two", "Bakar misiniz?", now.Add(-30*time.Second))
+	h.drain()
+	unread("arrived", 2)
+	readAll()
+	h.expect(h.correct(w.owner, "wamid.one", true), 200, "")
+	unread("read, then taken as automatic", 0)
+	h.inbound(testCustomer, "wamid.three", "Orada misiniz?", now.Add(-20*time.Second))
+	h.drain()
+	h.expect(h.correct(w.owner, "wamid.two", true), 200, "")
+	unread("a new message, an older read one taken as automatic", 1)
+	h.expect(h.correct(w.owner, "wamid.three", true), 200, "")
+	unread("the new one too", 0)
+	h.expect(h.correct(w.owner, "wamid.three", false), 200, "")
+	unread("a real one after all", 1)
+	readAll()
+	h.expect(h.correct(w.owner, "wamid.three", true), 200, "")
+	unread("read and automatic again", 0)
+
+	// Both at the same time.
+	for i := range 10 {
+		wamid := fmt.Sprintf("wamid.race%d", i)
+		h.inbound(testCustomer, wamid, fmt.Sprintf("Soru %d", i), now.Add(time.Duration(i-15)*time.Second))
+		h.drain()
+		conv := h.conversationOf(testCustomer)
+		var wg sync.WaitGroup
+		wg.Go(func() { h.readMany(w.owner, map[string]any{"conversation_ids": []string{conv}}) })
+		wg.Go(func() { h.correct(w.owner, wamid, true) })
+		wg.Wait()
+		unread("at the same time", 0)
+	}
 }

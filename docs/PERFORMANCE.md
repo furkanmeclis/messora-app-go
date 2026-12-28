@@ -54,6 +54,56 @@ kodu %17, GC %5). Yani bu sayfa başına maliyet "hata" değil, App Router
    süren derleme kalkar. Sunucunun bu imajları çekmesi için GHCR okuma
    anahtarı gerekir (bkz. "Deploy").
 
+## Gelen kutusu
+
+Kampanya yanıtları yağarken okunmamış konuşmaları art arda açmak ne kadar
+sürüyor (2026-12-28, yerel yığın, gerçek tarayıcı; 600 konuşma, saniyede 4
+yanıt, uydurma veriler). Süre, tıklamadan sohbetin ekranda görünmesine
+kadardır.
+
+| Koşul | | p50 | p95 | API isteği | 429 |
+| --- | --- | --- | --- | --- | --- |
+| Tek sekme, 20 konuşma | önce | 392 ms | 18.934 ms | 3.507 | 1.595 |
+| | sonra | 130 ms | 157 ms | 308 | 0 |
+| Üç sekme | önce (5 konuşma) | 204 ms | 414 ms | 393 | 0 |
+| | sonra (20 konuşma) | 115 ms | 147 ms | 357 | 0 |
+| 4 Mbit/s, 80 ms gecikme, 12 konuşma | önce | 11.902 ms | 16.841 ms | 3.390 | 1.874 |
+| | sonra | 163 ms | 184 ms | 195 | 0 |
+| Aynı hat, 1,8 MB başlık görseli | önce | 13.679 ms | 18.642 ms | 4.108 | 2.259 |
+| | sonra | 186 ms | 253 ms | 188 | 0 |
+
+- **Neden:** tarayıcı ya da veritabanı değil, üyenin dakikada 600 isteklik
+  sınırı (bütün sekmeleri ve cihazları ortak kullanır). Sayfanın her okunuşu yaklaşık 20 API isteğiydi ve her tıklamada,
+  her okundu işaretinde ve canlı olaylarda en çok 2,5 saniyede bir
+  yineleniyordu. Bütçe bitince panel gizlice bekleyip yeniden deniyordu.
+- **Şimdi** açılan konuşma başına yaklaşık 15 istek gidiyor, canlı olaylar
+  saniyede en çok bir liste isteği. 60 konuşma art arda açıldığında süre
+  artmadı (p95 147 ms, 429 yok). Hızlı geçişte (150 ms arayla 10 tıklama) son
+  sohbet 40 sn yerine 0,2 sn'de görünüyor.
+- **Üç sekme, önce:** yalnızca ilk 5 konuşma ölçüldü (5 saniyede 393 istek).
+  Hemen ardından gelen 10 hızlı tıklamada son sohbet 60 saniyede açılmadı;
+  şimdi 0,2 sn'de açılıyor.
+- **Menüdeki okunmamış sayısı** ölçüme dahil: sekme başına dakikada en çok 20
+  istek (gizli sekmede 6).
+- **Bellek** 20 konuşmadan sonra 25 MB dolayında, büyümüyor (önce 21,7'den
+  28,3'e çıkıyordu).
+  Konuşmalar artık gerçekten açıldığı için 50 ile 100 ms arası kısa işler
+  görülüyor (20 konuşmada 24 tane); önce yoktu.
+- **Büyük görsel ayrı bir etki:** yavaş hatta görseller hattı doldurunca
+  sohbet onları bekliyor. İstek sayısıyla ilgisi yok: yalnızca bu bölümdeki
+  değişikliklerle p95 7.916 ms idi, küçük önizlemelerle birlikte 253 ms.
+- **Sınır yine dolarsa** ekrandakiler kalır, panel bekleyip kendi devam eder
+  ([INBOX.md](INBOX.md) "How the panel stays current").
+
+Yeniden ölçmek için (atılacak bir yığında; komut deneme verisi ekler):
+
+```
+KEEP_STACK=1 scripts/e2e.sh identity.spec.ts
+node loadtest/inbox/measure.mjs                   # tek sekme
+TABS=3 node loadtest/inbox/measure.mjs            # üç sekme
+MBIT=4 OPENS=12 node loadtest/inbox/measure.mjs   # yavaş hat
+MBIT=4 IMAGE=1 OPENS=12 node loadtest/inbox/measure.mjs
+```
 4. **Küçük görseller ve tarayıcı önbelleği** (docs/STORAGE.md "Image
    previews", "Browser caching"): sohbetler, şablon önizlemeleri ve formlar
    özgün dosya yerine 640 piksellik kopyayı yükler; aynı görsel bir kez iner.

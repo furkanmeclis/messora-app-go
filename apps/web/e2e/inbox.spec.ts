@@ -40,15 +40,18 @@ function sql(query: string): string {
 }
 
 /**
- * Announces a change of an unassigned conversation to the inbox, as the API
- * would: agents follow the unassigned pool (inbox:all needs read_all).
+ * Announces a change of a message in an unassigned conversation to the
+ * inbox, as the API would: agents follow the unassigned pool (inbox:all
+ * needs read_all), and the open conversation's own channel.
  */
 function announce(conversationId: string) {
     sql(`INSERT INTO outbox_events (topic, payload)
-         SELECT 'rt:inbox:unassigned', jsonb_build_object('type', 'conversation.updated', 'v', 1,
+         SELECT 'rt:' || ch, jsonb_build_object('type', type, 'v', 1,
                 'id', gen_random_uuid(), 'ts', now(),
                 'conversation_id', id, 'status', status, 'unread_count', unread_count)
-         FROM conversations WHERE id = '${conversationId}';
+         FROM conversations, unnest(ARRAY['conversation.updated', 'message.updated']) type,
+              unnest(ARRAY['inbox:unassigned', 'conversation:' || id]) ch
+         WHERE id = '${conversationId}';
          NOTIFY outbox;`);
 }
 
@@ -563,8 +566,13 @@ test('a deleted message is a line with an explanation, a poll a message', async 
         name: 'WhatsApp does not say which message was deleted.',
     });
     const button = line.getByRole('button');
-    await button.hover();
-    await expect(hint).toBeVisible();
+    // One movement before the page is interactive is lost; a real mouse goes
+    // on moving.
+    await expect(async () => {
+        await page.mouse.move(0, 0);
+        await button.hover();
+        await expect(hint).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await page.mouse.move(0, 0, { steps: 5 });
     await expect(hint).toBeHidden();
     await button.click();
@@ -575,4 +583,150 @@ test('a deleted message is a line with an explanation, a poll a message', async 
     await button.blur();
     await button.focus();
     await expect(hint).toBeVisible();
+});
+
+test('live updates, fast switching and marking read in bulk without reloads', async ({
+    page,
+}) => {
+    // Six customers who wrote; the last one is the newest.
+    sql(`
+        WITH a AS (INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, status)
+                   VALUES ('E2E live', '900000000031', '\\x00', 'disabled') RETURNING id),
+             n AS (INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name)
+                   SELECT id, '900000000032', '+1 555 0132', 'E2E Live' FROM a RETURNING id),
+             c AS (INSERT INTO contacts (phone_e164, profile_name)
+                   SELECT '+90555999004' || i, 'Live Customer ' || i FROM generate_series(1, 6) i RETURNING id, profile_name),
+             m AS (INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source, occurred_at)
+                   SELECT n.id, c.id, 'inbound', 'wamid.e2e-live-' || right(c.profile_name, 1), 'text',
+                          'Hello from ' || right(c.profile_name, 1), 'received', 'webhook',
+                          now() - interval '1 minute' + right(c.profile_name, 1)::int * interval '1 second'
+                   FROM n, c RETURNING id, phone_number_id, contact_id, occurred_at)
+        INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count)
+        SELECT contact_id, phone_number_id, id, occurred_at, occurred_at, 1 FROM m;`);
+    const conversation = (i: number) =>
+        `(SELECT v.id FROM conversations v JOIN contacts c ON c.id = v.contact_id WHERE c.phone_e164 = '+90555999004${i}')`;
+    const unread = () =>
+        sql(`SELECT count(*) FROM conversations v JOIN contacts c ON c.id = v.contact_id
+             WHERE c.phone_e164 LIKE '+90555999004%' AND v.unread_count > 0`);
+
+    // The menu and the tab's title count every conversation Ari may see.
+    const menuFollows = async () => {
+        const n =
+            sql(`SELECT count(*) FROM conversations v JOIN phone_numbers p ON p.id = v.phone_number_id
+                       WHERE v.status = 'open' AND v.unread_count > 0 AND NOT p.notification_only
+                         AND (v.assignee_id IS NULL OR v.assignee_id = (SELECT id FROM users WHERE email = '${AGENT.email}'))`);
+        const badge = page.getByTestId('nav-unread');
+        if (n === '0') {
+            await expect(badge).toHaveCount(0);
+            await expect(page).toHaveTitle(/^(?!\(\d)/);
+        } else {
+            await expect(badge).toContainText(n);
+            await expect(page).toHaveTitle(new RegExp(`^\\(${n}\\) `));
+        }
+    };
+
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill(AGENT.email);
+    await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(
+        page.getByRole('heading', { name: homeHeading('Ari') }),
+    ).toBeVisible();
+    await page.goto('/inbox?q=Live+Customer');
+    const items = page.getByTestId('conversation-item');
+    const item = (i: number) => items.filter({ hasText: `Live Customer ${i}` });
+    await expect(items).toHaveCount(6);
+    await expect(page.getByTestId('topbar')).toHaveAttribute(
+        'data-realtime',
+        'connected',
+    );
+    // From here on the page itself is never read again.
+    const pages: string[] = [];
+    page.on('request', (r) => {
+        if (r.method() === 'GET' && new URL(r.url()).pathname === '/inbox')
+            pages.push(r.url());
+    });
+
+    // Clicking on without waiting: the last one is shown, not the slowest.
+    let held = 0;
+    await page.route(/\/bff\/inbox\/conversations\/[^?]+\?/, async (route) => {
+        if (held++ < 2) {
+            await new Promise((r) => setTimeout(r, 1500));
+        }
+        await route.continue().catch(() => {});
+    });
+    await item(6).click();
+    await item(5).click();
+    await item(4).click();
+    const title = page.getByTestId('thread-title');
+    await expect(title).toHaveText('Live Customer 4');
+    await page.waitForTimeout(2000);
+    await expect(title).toHaveText('Live Customer 4');
+    await expect(page.getByTestId('message')).toContainText('Hello from 4');
+    // Only the conversation that was shown is read.
+    await expect(item(4).getByTestId('unread-count')).toHaveCount(0);
+    await expect.poll(unread).toBe('5');
+
+    // A message for another conversation moves its row to the top.
+    sql(`WITH m AS (INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source)
+                    SELECT phone_number_id, contact_id, 'inbound', 'wamid.e2e-live-more', 'text', 'Are you there?', 'received', 'webhook'
+                    FROM conversations WHERE id = ${conversation(1)} RETURNING id, occurred_at)
+         UPDATE conversations SET last_message_id = m.id, last_message_at = m.occurred_at, last_inbound_at = m.occurred_at, unread_count = 2
+         FROM m WHERE conversations.id = ${conversation(1)};
+         INSERT INTO outbox_events (topic, payload)
+         SELECT 'rt:inbox:unassigned', jsonb_build_object('type', 'message.created', 'v', 1, 'id', gen_random_uuid(), 'ts', now(),
+                'conversation_id', ${conversation(1)}, 'direction', 'inbound');
+         NOTIFY outbox;`);
+    await expect(items.first()).toContainText('Are you there?');
+    await expect(items.first().getByTestId('unread-count')).toHaveText('2');
+    await expect(title).toHaveText('Live Customer 4');
+
+    // Back leads to the list as it was.
+    await page.goBack();
+    await expect(title).toHaveText('Live Customer 5');
+    await expect(item(5).getByTestId('unread-count')).toHaveCount(0);
+
+    // Two chosen ones, then every one the search matches.
+    await page.getByTestId('bulk-button').click();
+    await item(1).click();
+    await item(2).click();
+    await expect(page.getByTestId('bulk-count')).toHaveText('2 chosen');
+    await expect(title).toHaveText('Live Customer 5');
+    await page.getByTestId('bulk-read').click();
+    await expect(
+        page.getByText('2 conversations marked as read.'),
+    ).toBeVisible();
+    await expect(item(1).getByTestId('unread-count')).toHaveCount(0);
+    expect(unread()).toBe('2');
+    await menuFollows();
+
+    await page.getByTestId('bulk-button').click();
+    await page.getByTestId('bulk-read-all').click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Mark 2 conversations as read?');
+    await expect(dialog).toContainText('not sent read receipts');
+    await dialog.getByRole('button', { name: 'Mark 2 as read' }).click();
+    await expect(page.getByTestId('unread-count')).toHaveCount(0);
+    expect(unread()).toBe('0');
+    await menuFollows();
+
+    // Too many requests: the list stays, the panel waits and goes on itself.
+    let refusals = 0;
+    await page.route(
+        /\/bff\/inbox\/conversations\/[^?]+\?parts=conversation/,
+        async (route) => {
+            if (refusals++ > 0) return route.fallback();
+            await route.fulfill({
+                status: 429,
+                headers: { 'Retry-After': '2' },
+                json: { ok: false, code: 'RATE_LIMITED', message: '' },
+            });
+        },
+    );
+    await item(3).click();
+    await expect(page.getByTestId('busy-notice')).toBeVisible();
+    await expect(items).toHaveCount(6);
+    await expect(title).toHaveText('Live Customer 3');
+    expect(refusals).toBeGreaterThan(1);
+    expect(pages).toEqual([]);
 });

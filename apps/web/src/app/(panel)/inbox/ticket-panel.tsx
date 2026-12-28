@@ -119,6 +119,7 @@ function TicketCard({
         >
             <Link
                 href={`/tickets/${ticket.id}`}
+                prefetch={false}
                 className="group flex items-start gap-2 text-sm"
             >
                 <span className="min-w-0 flex-1">

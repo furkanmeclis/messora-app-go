@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
     AlertCircle,
     ArrowLeft,
@@ -40,6 +39,7 @@ import {
 import { ContactAvatar } from './contact-avatar';
 import { useInboxDepartments } from './departments-context';
 import { aiDetail } from './inbox-ai';
+import { plainClick, useInbox } from './inbox-live';
 import { NoReplyButton } from './no-reply-button';
 import type { Assignee } from './page';
 import { SLABadge } from './sla-badge';
@@ -84,7 +84,7 @@ export function ConversationHeader({
     const name = contactLabel(t, c.contact);
     const address = contactAddress(c.contact) || t('contacts.whatsappUser');
     const open = c.status === 'open';
-    const router = useRouter();
+    const { store, select } = useInbox();
     const departments = useInboxDepartments();
     const assign = (to: string | null) =>
         start(async () => {
@@ -98,7 +98,8 @@ export function ConversationHeader({
             // It is out of sight now: back to the list instead of an empty
             // "not found".
             if (notify(r) && to && to !== me && !readAll)
-                router.replace(backHref);
+                select(undefined, true);
+            store.changed(c.id);
         });
     const mine = c.assignee?.id === me;
     return (
@@ -110,7 +111,16 @@ export function ConversationHeader({
                     variant="ghost"
                     className="-ml-1 lg:hidden"
                 >
-                    <Link href={backHref} aria-label={t('inbox.thread.back')}>
+                    <Link
+                        href={backHref}
+                        prefetch={false}
+                        aria-label={t('inbox.thread.back')}
+                        onClick={(e) => {
+                            if (!plainClick(e)) return;
+                            e.preventDefault();
+                            select();
+                        }}
+                    >
                         <ArrowLeft />
                     </Link>
                 </Button>
@@ -171,6 +181,7 @@ export function ConversationHeader({
                                         open ? 'close' : 'reopen',
                                     ),
                                 );
+                                store.changed(c.id);
                             })
                         }
                     >
@@ -326,11 +337,18 @@ const MODES: ConversationAIMode[] = [
 /** Who answers (a person or the AI) and how far the AI may go. */
 function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
     const t = useT();
+    const { store } = useInbox();
     const [open, setOpen] = useState(false);
     const [pending, start] = useTransition();
     const run = (fn: () => Promise<Parameters<typeof notify>[0]>) =>
         start(async () => {
             notify(await fn());
+            store.changed(c.id, [
+                'conversation',
+                'handoff',
+                'drafts',
+                'events',
+            ]);
         });
     const ai = c.owner_type === 'ai';
     const badge = (

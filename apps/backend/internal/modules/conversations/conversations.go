@@ -153,12 +153,14 @@ type Filter struct {
 	DepartmentID  *uuid.UUID
 	// Routing lists only conversations whose routing runs (read_all).
 	Routing bool
+	// IDs lists only those of these conversations (nil: any).
+	IDs []uuid.UUID
 }
 
 // params turns f into query parameters for p.
 func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsParams, error) {
 	out := db.ListConversationsParams{SeeAll: v.SeesAll, ViewerID: p.ID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
-		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, OnlyOverdue: f.Overdue, DepartmentID: f.DepartmentID,
+		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, OnlyOverdue: f.Overdue, DepartmentID: f.DepartmentID, Ids: f.IDs,
 		OnlyRouting: f.Routing && v.SeesAll,
 		// Threads with only campaign messages show where someone looks for them.
 		WithCampaignOnly: strings.TrimSpace(f.Query) != "" || f.ContactID != nil || f.Window == "closed"}

@@ -605,6 +605,8 @@ type Querier interface {
 	CurrentTenantIs(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// Open requests close to (or past) the legal deadline, not alerted yet.
 	DataRequestsToAlert(ctx context.Context, before time.Time) ([]DataRequestsToAlertRow, error)
+	// The clock messages are stored with (created_at).
+	DatabaseNow(ctx context.Context) (time.Time, error)
 	DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (ConversationAiDraft, error)
 	// Records the decision of a pending request (approved or rejected).
 	DecideApprovalRequest(ctx context.Context, arg DecideApprovalRequestParams) (ApprovalRequest, error)
@@ -1810,6 +1812,8 @@ type Querier interface {
 	ListConversationTransfers(ctx context.Context, conversationID uuid.UUID) ([]ConversationTransfer, error)
 	ListConversationTransfersNamed(ctx context.Context, conversationID uuid.UUID) ([]ListConversationTransfersNamedRow, error)
 	// What the viewer may read: the one visibility rule (migration 00183).
+	// ListWaitingConversations and ListUnreadConversationIDs repeat its filters:
+	// change them together.
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
 	// Realtime re-sync after missed events: conversations changed at or after
 	// since, oldest change first, limited to what the viewer may read (see
@@ -2194,6 +2198,10 @@ type Querier interface {
 	// The setup's backfill: open conversations without a department (not
 	// being routed), in id order after after_id.
 	ListUnplacedOpenConversations(ctx context.Context, arg ListUnplacedOpenConversationsParams) ([]Conversation, error)
+	// The unread conversations of ListConversations (the same filters) that the
+	// viewer may act on: not those they only read through a grant. Those with a
+	// message newer than as_of stay out: nobody has seen it.
+	ListUnreadConversationIDs(ctx context.Context, arg ListUnreadConversationIDsParams) ([]uuid.UUID, error)
 	// The active departments the user is a member of (any role).
 	ListUserDepartmentIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	// The user's memberships of active departments, with their role.
@@ -2309,6 +2317,8 @@ type Querier interface {
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
 	LockTrashedContacts(ctx context.Context, ids []uuid.UUID) ([]Contact, error)
+	// TryLockUnreadConversations for one conversation, waiting for it.
+	LockUnreadConversation(ctx context.Context, arg LockUnreadConversationParams) ([]Conversation, error)
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	// A customer's stored order, for reading it again.
@@ -2326,12 +2336,13 @@ type Querier interface {
 	MarkContractMailed(ctx context.Context, id uuid.UUID) error
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
+	MarkConversationsRead(ctx context.Context, ids []uuid.UUID) ([]Conversation, error)
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) (int64, error)
 	MarkExtensionConnectionRemoving(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
-	// The recipient's unread notifications of these kinds about one object
-	// (group_key, e.g. a conversation they just read), and those of the gathering
-	// kinds that are only about that one. The first are served by
+	// The recipient's unread notifications of these kinds about these objects
+	// (group_keys, e.g. the conversations they just read), and those of the
+	// gathering kinds that are only about one of them. The first are served by
 	// notifications_group_idx (the group_key <> '' term matches its predicate).
 	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
 	MarkIysReportDueNotified(ctx context.Context, ids []uuid.UUID) error
@@ -3361,6 +3372,11 @@ type Querier interface {
 	// Whether the context company ever had a trial of the extension (one per
 	// company and extension, even after it ended).
 	TrialUsed(ctx context.Context, extensionKey string) (bool, error)
+	// Of these conversations, the ones still unread without a message newer than
+	// as_of. One that somebody else holds, for example because a message is just
+	// arriving, is left out: waiting for it with others locked is how deadlocks
+	// come about.
+	TryLockUnreadConversations(ctx context.Context, arg TryLockUnreadConversationsParams) ([]Conversation, error)
 	// Takes one message back from the unread count, unless somebody read the
 	// conversation since: it is among the last unread_count counted ones.
 	UncountUnread(ctx context.Context, arg UncountUnreadParams) (int64, error)
