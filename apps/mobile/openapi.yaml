@@ -3466,6 +3466,8 @@ components:
               - currency
             type: object
           type: array
+        series:
+          $ref: '#/components/schemas/CampaignSeries'
         template_quality:
           type: string
         template_status:
@@ -6458,6 +6460,214 @@ components:
             then.
           format: date-time
           type: string
+      type: object
+    CampaignSeries:
+      description: The campaign's activity over time, only when `interval` or `range`
+        was asked for. The buckets follow the clock of the workspace's time zone,
+        clock changes included (a day can have 23 or 25 hours). Added up over range=all
+        the points are the campaign's own figures. Without activity `points` is empty
+        and the times are null.
+      example:
+        before:
+          delivered: 0
+          failed: 0
+          read: 0
+          replied: 0
+          sent: 0
+        first_at: "2026-12-01T09:01:12Z"
+        from: "2026-12-01T09:00:00Z"
+        interval: 5m
+        intervals:
+          - interval: 1m
+            points: 14
+          - interval: 5m
+            points: 3
+          - interval: 10m
+            points: 2
+        last_at: "2026-12-01T09:14:40Z"
+        points:
+          - at: "2026-12-01T09:00:00Z"
+            delivered: 2800
+            failed: 20
+            read: 610
+            replied: 12
+            sent: 3100
+          - at: "2026-12-01T09:05:00Z"
+            delivered: 1190
+            failed: 15
+            read: 840
+            replied: 61
+            sent: 1030
+          - at: "2026-12-01T09:10:00Z"
+            delivered: 20
+            failed: 0
+            read: 400
+            replied: 40
+            sent: 0
+        range: first_day
+        ranges:
+          - all
+          - custom
+        timezone: Europe/Istanbul
+        to: "2026-12-01T09:15:00Z"
+        total:
+          delivered: 4010
+          failed: 35
+          read: 1850
+          replied: 113
+          sent: 4130
+      properties:
+        before:
+          $ref: '#/components/schemas/CampaignSeriesCounts'
+        first_at:
+          description: The campaign's first event.
+          format: date-time
+          type:
+            - string
+            - "null"
+        from:
+          description: Start of the first bucket.
+          format: date-time
+          type:
+            - string
+            - "null"
+        interval:
+          description: The width used.
+          enum:
+            - 1m
+            - 5m
+            - 10m
+            - 30m
+            - 1h
+            - 1d
+          type: string
+        intervals:
+          description: The widths that suit the range, the finest first, with the
+            number of buckets each makes.
+          items:
+            properties:
+              interval:
+                enum:
+                  - 1m
+                  - 5m
+                  - 10m
+                  - 30m
+                  - 1h
+                  - 1d
+                type: string
+              points:
+                type: integer
+            required:
+              - interval
+              - points
+            type: object
+          type: array
+        last_at:
+          description: The campaign's last event.
+          format: date-time
+          type:
+            - string
+            - "null"
+        points:
+          description: Every bucket in order, those without activity as zeros; each
+            lasts until the next one's `at`, the last until `to`. At most 400.
+          items:
+            properties:
+              at:
+                format: date-time
+                type: string
+              delivered:
+                format: int64
+                type: integer
+              failed:
+                format: int64
+                type: integer
+              read:
+                format: int64
+                type: integer
+              replied:
+                format: int64
+                type: integer
+              sent:
+                format: int64
+                type: integer
+            required:
+              - at
+              - sent
+              - delivered
+              - read
+              - replied
+              - failed
+            type: object
+          type: array
+        range:
+          enum:
+            - first_hour
+            - first_day
+            - all
+            - custom
+          type: string
+        ranges:
+          description: The ranges that differ for this campaign.
+          items:
+            enum:
+              - first_hour
+              - first_day
+              - all
+              - custom
+            type: string
+          type: array
+        timezone:
+          description: The workspace's time zone (IANA name).
+          type: string
+        to:
+          description: End of the last bucket.
+          format: date-time
+          type:
+            - string
+            - "null"
+        total:
+          $ref: '#/components/schemas/CampaignSeriesCounts'
+      required:
+        - interval
+        - range
+        - timezone
+        - from
+        - to
+        - first_at
+        - last_at
+        - intervals
+        - ranges
+        - points
+        - before
+        - total
+      type: object
+    CampaignSeriesCounts:
+      description: 'People per step: `before` those before the first bucket, `total`
+        those of the whole campaign.'
+      properties:
+        delivered:
+          format: int64
+          type: integer
+        failed:
+          description: People whose message failed for good.
+          format: int64
+          type: integer
+        read:
+          format: int64
+          type: integer
+        replied:
+          format: int64
+          type: integer
+        sent:
+          format: int64
+          type: integer
+      required:
+        - sent
+        - delivered
+        - read
+        - replied
+        - failed
       type: object
     CampaignSettingsRequest:
       additionalProperties: false
@@ -23173,10 +23383,50 @@ paths:
         counts, and Meta''s reconciled daily totals for the number, which cover all
         its messages), AI cost attributed to the campaign, the spam and quality section
         (number quality, template status and quality, the account''s quality timeline
-        and why recipients were not reached) and hourly series.'
+        and why recipients were not reached) and hourly series. With `interval` (or
+        `range`) the answer also has `series`: the activity in buckets of that width
+        on the workspace''s clock.'
       operationId: getCampaignAnalytics
       parameters:
         - $ref: '#/components/parameters/CampaignId'
+        - description: Adds `series` with buckets of this width; auto picks one that
+            makes a readable number of them. One that would make more than 400 is
+            replaced by the next coarser one (`series.interval` says which was used).
+          in: query
+          name: interval
+          schema:
+            enum:
+              - auto
+              - 1m
+              - 5m
+              - 10m
+              - 30m
+              - 1h
+              - 1d
+            type: string
+        - description: The part of the campaign `series` covers, from its first event
+            on; all by default. custom needs `from` and `to`, at most 366 days apart.
+          in: query
+          name: range
+          schema:
+            enum:
+              - first_hour
+              - first_day
+              - all
+              - custom
+            type: string
+        - description: Start of range=custom.
+          in: query
+          name: from
+          schema:
+            format: date-time
+            type: string
+        - description: End of range=custom, exclusive.
+          in: query
+          name: to
+          schema:
+            format: date-time
+            type: string
       responses:
         "200":
           content:

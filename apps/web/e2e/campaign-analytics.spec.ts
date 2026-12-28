@@ -201,6 +201,39 @@ test('the detail page shows the analysis center', async ({ page }) => {
     noErrors();
 });
 
+test('the activity over time in intervals', async ({ page }) => {
+    const noErrors = watchErrors(page);
+    await signIn(page);
+    await page.goto(`/campaigns/${campaignId}`);
+    const center = page.getByRole('main').getByTestId('analysis-center');
+    const table = center.getByTestId('activity-table');
+    // Everything happened within 20 minutes: minute by minute, and no
+    // shorter period to choose.
+    await expect(
+        center.getByRole('heading', { name: 'Minute by minute' }),
+    ).toBeVisible();
+    await expect(center.getByTestId('activity-range-all')).toBeChecked();
+    await expect(center.getByTestId('activity-range-first_day')).toHaveCount(0);
+    await center.getByText('Show as a table').click();
+    // 90 to 70 minutes ago, the quiet minutes included.
+    await expect(table.locator('tbody tr')).toHaveCount(21);
+
+    await center.getByTestId('activity-interval').click();
+    await page.getByRole('option', { name: '10 minutes' }).click();
+    await expect(
+        center.getByRole('heading', { name: 'Every 10 minutes' }),
+    ).toBeVisible();
+    await center.getByTestId('activity-view-total').click();
+    const last = table.locator('tbody tr').last().locator('td');
+    await expect(last).toHaveText(['3', '2', '1', '1', '0']);
+
+    const failed = center.getByTestId('activity-measure-failed');
+    await failed.click();
+    await expect(failed).toHaveAttribute('aria-pressed', 'false');
+    await expect(last).toHaveCount(4);
+    noErrors();
+});
+
 test('recipients filter and export', async ({ page }) => {
     const noErrors = watchErrors(page);
     await signIn(page);

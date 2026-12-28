@@ -126,37 +126,6 @@ export function costState(
     return priced > 0 ? 'atLeast' : 'unknown';
 }
 
-const HOUR = 3_600_000;
-
-/**
- * Hourly points for a time axis. The API leaves hours without any event
- * out; the line has to fall to zero there instead of joining both sides,
- * and it starts from zero, so that a single hour shows as well.
- */
-export function withQuietHours<T extends { hour: string }>(
-    points: T[],
-    empty: Omit<T, 'hour'>,
-): (T & { at: number })[] {
-    const out: (T & { at: number })[] = [];
-    const quiet = (at: number) =>
-        out.push({
-            ...empty,
-            hour: new Date(at).toISOString(),
-            at,
-        } as T & { at: number });
-    for (const p of points) {
-        const at = Date.parse(p.hour);
-        const last = out.at(-1)?.at;
-        if (last === undefined) quiet(at - HOUR);
-        else if (at - last > HOUR) {
-            quiet(last + HOUR);
-            if (at - last > 2 * HOUR) quiet(at - HOUR);
-        }
-        out.push({ ...p, at });
-    }
-    return out;
-}
-
 /** What else the pause notice says about a reason, if anything. */
 export function pauseHint(c: {
     paused_reason?: string | null;

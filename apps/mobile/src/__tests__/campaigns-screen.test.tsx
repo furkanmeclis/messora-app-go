@@ -97,6 +97,9 @@ const campaign = (id: string, name: string, status: string, extra = {}) => ({
     ...extra,
 });
 
+/** The analysis by the query, for the tests of the activity over time. */
+let mockActivity: ((q: URLSearchParams) => unknown) | null = null;
+
 const analytics = {
     counts: {},
     metrics: [
@@ -221,7 +224,10 @@ function mockApi() {
                 meta: { ...meta, total: 1 },
             });
         if (/^\/campaigns\/c\d\/analytics$/.test(p))
-            return json({ data: analytics, meta });
+            return json({
+                data: mockActivity ? mockActivity(url.searchParams) : analytics,
+                meta,
+            });
         if (/^\/campaigns\/c\d\/forecast$/.test(p))
             return json({ error: { code: 'NOT_FOUND' }, meta }, 404);
         if (/^\/campaigns\/c\d\/breakdown$/.test(p))
@@ -758,4 +764,113 @@ test('analytics of a campaign that was not sent says so', async () => {
     await render(wrap(<AnalyticsScreen initialId="c2" />));
     expect(await screen.findByTestId('analytics-not-sent')).toBeTruthy();
     expect(screen.queryByTestId('analytics-headline')).toBeNull();
+});
+
+const zero = { sent: 0, delivered: 0, read: 0, replied: 0, failed: 0 };
+const activity = (q: URLSearchParams) => ({
+    ...analytics,
+    series: {
+        interval: q.get('interval') === '10m' ? '10m' : '5m',
+        range: q.get('range') === 'all' ? 'all' : 'first_day',
+        timezone: 'Asia/Kathmandu',
+        from: '2026-11-20T10:15:00Z',
+        to: '2026-11-20T10:30:00Z',
+        first_at: '2026-11-20T10:16:00Z',
+        last_at: '2026-11-20T10:29:00Z',
+        intervals: [
+            { interval: '5m', points: 3 },
+            { interval: '10m', points: 2 },
+        ],
+        ranges: ['first_day', 'all', 'custom'],
+        points: [
+            { ...zero, at: '2026-11-20T10:15:00Z', sent: 5, failed: 1 },
+            { ...zero, at: '2026-11-20T10:20:00Z' },
+            { ...zero, at: '2026-11-20T10:25:00Z', sent: 2, read: 3 },
+        ],
+        before: zero,
+        total: { ...zero, sent: 7, read: 4, failed: 1 },
+    },
+});
+
+test('a campaign over time: measures, cumulative and what is outside', async () => {
+    mockWidth = 390;
+    mockActivity = activity;
+    await render(wrap(<AnalyticsScreen initialId="c1" />));
+    const chart = await screen.findByTestId('analytics-series');
+    const value = () =>
+        screen.getByTestId('analytics-series').props.accessibilityValue.text;
+    expect(screen.getByText('Every 5 minutes')).toBeTruthy();
+    expect(screen.queryByTestId('analytics-hourly')).toBeNull();
+    // The highest interval, on the workspace's clock.
+    expect(value()).toMatch(
+        /16:00–16:05: Sent 5, Delivered 0, Read 0, Replied 0, Failed 1$/,
+    );
+    const step = (actionName: string) =>
+        fireEvent(chart, 'accessibilityAction', {
+            nativeEvent: { actionName },
+        });
+    await step('increment');
+    expect(value()).toMatch(/Sent 0, .*Failed 0$/);
+    await step('increment');
+    await fireEvent.press(screen.getByTestId('activity-cumulative'));
+    expect(value()).toMatch(/Sent 7, .*Read 3, .*Failed 1$/);
+    await fireEvent.press(screen.getByTestId('analytics-time-failed'));
+    expect(value()).not.toMatch(/Failed/);
+    expect(screen.getByText(/Outside this period: Read 1/)).toBeTruthy();
+    expect(screen.getByText(/Kathmandu/)).toBeTruthy();
+    expect(
+        calls.some(
+            (c) =>
+                c.url.pathname.endsWith('/c1/analytics') &&
+                c.url.searchParams.get('interval') === 'auto' &&
+                c.url.searchParams.get('range') === 'first_day',
+        ),
+    ).toBe(true);
+
+    // Another interval; the numbers stay when it cannot be read.
+    await fireEvent(screen.getByTestId('activity-interval'), 'pressAction', {
+        nativeEvent: { event: '10m' },
+    });
+    expect(await screen.findByText('Every 10 minutes')).toBeTruthy();
+    mockActivity = () => {
+        throw new Error('down');
+    };
+    await fireEvent(screen.getByTestId('activity-range'), 'pressAction', {
+        nativeEvent: { event: 'all' },
+    });
+    expect(screen.getByTestId('analytics-series')).toBeTruthy();
+    expect(screen.getByTestId('analytics-headline')).toBeTruthy();
+    // The dates of a period of one's own.
+    await fireEvent(screen.getByTestId('activity-range'), 'pressAction', {
+        nativeEvent: { event: 'custom' },
+    });
+    expect(screen.getByTestId('activity-from')).toBeTruthy();
+    mockActivity = activity;
+    await fireEvent.press(screen.getByTestId('activity-apply'));
+    await waitFor(() =>
+        expect(
+            calls.some(
+                (c) =>
+                    c.url.searchParams.get('range') === 'custom' &&
+                    c.url.searchParams.get('from') === '2026-11-20T10:15:00Z',
+            ),
+        ).toBe(true),
+    );
+    mockActivity = null;
+});
+
+test('a server without the series keeps the hours it knows', async () => {
+    mockWidth = 390;
+    mockActivity = () => ({
+        ...analytics,
+        hourly: [
+            { ...zero, hour: '2026-11-20T10:00:00Z', read: 4 },
+            { ...zero, hour: '2026-11-20T12:00:00Z', read: 1 },
+        ],
+    });
+    await render(wrap(<AnalyticsScreen initialId="c1" />));
+    const chart = await screen.findByTestId('analytics-hourly');
+    expect(chart.props.accessibilityValue.text).toMatch(/: 4$/);
+    expect(screen.queryByTestId('analytics-activity')).toBeNull();
+    mockActivity = null;
 });
