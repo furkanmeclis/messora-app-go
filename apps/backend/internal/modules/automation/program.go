@@ -342,7 +342,7 @@ func ValidateTrigger(typ string, t Trigger) error {
 		if err := validParams(t.Params, "trigger.params"); err != nil {
 			return err
 		}
-	case trigger.NewContact, trigger.ConversationClosed, trigger.CampaignReply:
+	case trigger.NewContact, trigger.ConversationClosed, trigger.CampaignReply, trigger.TemplateButton:
 	default:
 		return bad("trigger_type", "Unknown trigger.")
 	}

@@ -270,7 +270,8 @@ func (h *Handler) StartCampaign(w http.ResponseWriter, r *http.Request, id api.C
 			return
 		}
 	}
-	c, err := h.svc.Start(r.Context(), id, StartOptions{At: req.ScheduledAt, UnchangedSince: req.UnchangedSince, ConfirmedCategory: req.ConfirmedCategory}, actor(r))
+	c, err := h.svc.Start(r.Context(), id, StartOptions{At: req.ScheduledAt, UnchangedSince: req.UnchangedSince, ConfirmedCategory: req.ConfirmedCategory,
+		RunButtonAutomations: req.RunButtonAutomations}, actor(r))
 	h.write(w, r, http.StatusOK, c, err)
 }
 

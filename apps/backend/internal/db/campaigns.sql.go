@@ -85,7 +85,7 @@ const approveCampaignCategory = `-- name: ApproveCampaignCategory :one
 UPDATE campaigns SET approved_category = $1::text, approved_cost_micros = $2, approved_currency = $3,
     category_approved_at = now(), category_unread_since = NULL
 WHERE id = $4
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type ApproveCampaignCategoryParams struct {
@@ -155,6 +155,8 @@ func (q *Queries) ApproveCampaignCategory(ctx context.Context, arg ApproveCampai
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -503,65 +505,67 @@ const claimCampaignProgress = `-- name: ClaimCampaignProgress :one
 WITH claim AS (
     UPDATE campaigns c SET progress_published_at = now(), progress_dirty = false
     WHERE c.id = $1 AND (c.progress_published_at IS NULL OR c.progress_published_at < now() - interval '2 seconds')
-    RETURNING c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id, c.end_reason, c.reply_department_id, c.reply_window_hours, c.resend_mode, c.resend_at, c.resend_attempts, c.resend_until, c.created_by_api_key, c.suggested_start_at, c.approved_category, c.approved_cost_micros, c.approved_currency, c.category_approved_at, c.billed_category, c.category_checked_at, c.category_unread_since, c.category_change
+    RETURNING c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id, c.end_reason, c.reply_department_id, c.reply_window_hours, c.resend_mode, c.resend_at, c.resend_attempts, c.resend_until, c.created_by_api_key, c.suggested_start_at, c.approved_category, c.approved_cost_micros, c.approved_currency, c.category_approved_at, c.billed_category, c.category_checked_at, c.category_unread_since, c.category_change, c.button_automations, c.run_button_automations
 ), dirty AS (
     UPDATE campaigns d SET progress_dirty = true
     WHERE d.id = $1 AND NOT EXISTS (SELECT 1 FROM claim)
 )
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change FROM claim
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations FROM claim
 `
 
 type ClaimCampaignProgressRow struct {
-	ID                  uuid.UUID
-	Name                string
-	Status              string
-	PhoneNumberID       uuid.UUID
-	TemplateName        string
-	TemplateLanguage    string
-	TemplateParams      []byte
-	Audience            []byte
-	ScheduledAt         *time.Time
-	StartedAt           *time.Time
-	FinishedAt          *time.Time
-	MaterializeCursor   *uuid.UUID
-	DispatchGen         int32
-	WindowSize          int32
-	TotalRecipients     int64
-	LastError           *string
-	CreatedBy           *uuid.UUID
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	ProgressPublishedAt *time.Time
-	ProgressDirty       bool
-	OfferID             *uuid.UUID
-	Priority            string
-	MaxMps              *float64
-	PausedReason        *string
-	PausedAt            *time.Time
-	PausedBy            *uuid.UUID
-	ResumeAt            *time.Time
-	SendRate            *float64
-	RateWindowStart     *time.Time
-	RateWindowQueued    int64
-	ReactionMap         []byte
-	TenantID            uuid.UUID
-	EndReason           *string
-	ReplyDepartmentID   *uuid.UUID
-	ReplyWindowHours    int32
-	ResendMode          string
-	ResendAt            *time.Time
-	ResendAttempts      int32
-	ResendUntil         *time.Time
-	CreatedByApiKey     *uuid.UUID
-	SuggestedStartAt    *time.Time
-	ApprovedCategory    *string
-	ApprovedCostMicros  *int64
-	ApprovedCurrency    *string
-	CategoryApprovedAt  *time.Time
-	BilledCategory      *string
-	CategoryCheckedAt   *time.Time
-	CategoryUnreadSince *time.Time
-	CategoryChange      []byte
+	ID                   uuid.UUID
+	Name                 string
+	Status               string
+	PhoneNumberID        uuid.UUID
+	TemplateName         string
+	TemplateLanguage     string
+	TemplateParams       []byte
+	Audience             []byte
+	ScheduledAt          *time.Time
+	StartedAt            *time.Time
+	FinishedAt           *time.Time
+	MaterializeCursor    *uuid.UUID
+	DispatchGen          int32
+	WindowSize           int32
+	TotalRecipients      int64
+	LastError            *string
+	CreatedBy            *uuid.UUID
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	ProgressPublishedAt  *time.Time
+	ProgressDirty        bool
+	OfferID              *uuid.UUID
+	Priority             string
+	MaxMps               *float64
+	PausedReason         *string
+	PausedAt             *time.Time
+	PausedBy             *uuid.UUID
+	ResumeAt             *time.Time
+	SendRate             *float64
+	RateWindowStart      *time.Time
+	RateWindowQueued     int64
+	ReactionMap          []byte
+	TenantID             uuid.UUID
+	EndReason            *string
+	ReplyDepartmentID    *uuid.UUID
+	ReplyWindowHours     int32
+	ResendMode           string
+	ResendAt             *time.Time
+	ResendAttempts       int32
+	ResendUntil          *time.Time
+	CreatedByApiKey      *uuid.UUID
+	SuggestedStartAt     *time.Time
+	ApprovedCategory     *string
+	ApprovedCostMicros   *int64
+	ApprovedCurrency     *string
+	CategoryApprovedAt   *time.Time
+	BilledCategory       *string
+	CategoryCheckedAt    *time.Time
+	CategoryUnreadSince  *time.Time
+	CategoryChange       []byte
+	ButtonAutomations    []byte
+	RunButtonAutomations *bool
 }
 
 // Returns the campaign when its progress may be published now; otherwise
@@ -620,6 +624,8 @@ func (q *Queries) ClaimCampaignProgress(ctx context.Context, id uuid.UUID) (Clai
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -722,7 +728,7 @@ func (q *Queries) ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRe
 const clearCampaignPauseInfo = `-- name: ClearCampaignPauseInfo :one
 UPDATE campaigns SET paused_reason = NULL, paused_at = NULL, paused_by = NULL, resume_at = NULL, category_change = NULL, updated_at = now()
 WHERE id = $1
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 func (q *Queries) ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error) {
@@ -779,6 +785,8 @@ func (q *Queries) ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Cam
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -1136,7 +1144,7 @@ func (q *Queries) DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error
 }
 
 const getCampaign = `-- name: GetCampaign :one
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change FROM campaigns WHERE id = $1
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations FROM campaigns WHERE id = $1
 `
 
 func (q *Queries) GetCampaign(ctx context.Context, id uuid.UUID) (Campaign, error) {
@@ -1193,6 +1201,8 @@ func (q *Queries) GetCampaign(ctx context.Context, id uuid.UUID) (Campaign, erro
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -1273,7 +1283,7 @@ INSERT INTO campaigns (name, phone_number_id, template_name, template_language, 
     created_by_api_key, suggested_start_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
     $12, $13)
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type InsertCampaignParams struct {
@@ -1360,6 +1370,8 @@ func (q *Queries) InsertCampaign(ctx context.Context, arg InsertCampaignParams) 
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -1674,7 +1686,7 @@ func (q *Queries) ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) 
 }
 
 const listCampaigns = `-- name: ListCampaigns :many
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change FROM campaigns
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations FROM campaigns
 WHERE ($1::text IS NULL OR status = $1::text)
   AND ($2::uuid IS NULL OR id < $2::uuid)
   AND (coalesce(cardinality($3::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
@@ -1765,6 +1777,8 @@ func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([
 			&i.CategoryCheckedAt,
 			&i.CategoryUnreadSince,
 			&i.CategoryChange,
+			&i.ButtonAutomations,
+			&i.RunButtonAutomations,
 		); err != nil {
 			return nil, err
 		}
@@ -1777,7 +1791,7 @@ func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([
 }
 
 const listCampaignsByActivity = `-- name: ListCampaignsByActivity :many
-SELECT c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id, c.end_reason, c.reply_department_id, c.reply_window_hours, c.resend_mode, c.resend_at, c.resend_attempts, c.resend_until, c.created_by_api_key, c.suggested_start_at, c.approved_category, c.approved_cost_micros, c.approved_currency, c.category_approved_at, c.billed_category, c.category_checked_at, c.category_unread_since, c.category_change FROM campaigns c
+SELECT c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id, c.end_reason, c.reply_department_id, c.reply_window_hours, c.resend_mode, c.resend_at, c.resend_attempts, c.resend_until, c.created_by_api_key, c.suggested_start_at, c.approved_category, c.approved_cost_micros, c.approved_currency, c.category_approved_at, c.billed_category, c.category_checked_at, c.category_unread_since, c.category_change, c.button_automations, c.run_button_automations FROM campaigns c
 WHERE ($1::text IS NULL OR c.status = $1::text)
   AND ($2::uuid IS NULL
        OR (CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END,
@@ -1876,6 +1890,8 @@ func (q *Queries) ListCampaignsByActivity(ctx context.Context, arg ListCampaigns
 			&i.CategoryCheckedAt,
 			&i.CategoryUnreadSince,
 			&i.CategoryChange,
+			&i.ButtonAutomations,
+			&i.RunButtonAutomations,
 		); err != nil {
 			return nil, err
 		}
@@ -1888,7 +1904,7 @@ func (q *Queries) ListCampaignsByActivity(ctx context.Context, arg ListCampaigns
 }
 
 const listCampaignsChangedSince = `-- name: ListCampaignsChangedSince :many
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change FROM campaigns
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations FROM campaigns
 WHERE (updated_at >= $1 OR status IN ('preparing', 'running', 'paused_limit'))
   AND ($2::uuid IS NULL OR id = $2::uuid)
 ORDER BY updated_at, id
@@ -1963,6 +1979,8 @@ func (q *Queries) ListCampaignsChangedSince(ctx context.Context, arg ListCampaig
 			&i.CategoryCheckedAt,
 			&i.CategoryUnreadSince,
 			&i.CategoryChange,
+			&i.ButtonAutomations,
+			&i.RunButtonAutomations,
 		); err != nil {
 			return nil, err
 		}
@@ -2105,7 +2123,7 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 }
 
 const lockCampaign = `-- name: LockCampaign :one
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change FROM campaigns WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations FROM campaigns WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // NO KEY: whoever writes a row that refers to the campaign (a message) does
@@ -2164,6 +2182,8 @@ func (q *Queries) LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, err
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -2529,7 +2549,7 @@ func (q *Queries) SetCampaignBilledCategory(ctx context.Context, arg SetCampaign
 
 const setCampaignCategoryChange = `-- name: SetCampaignCategoryChange :one
 UPDATE campaigns SET category_change = $1, updated_at = now() WHERE id = $2
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type SetCampaignCategoryChangeParams struct {
@@ -2591,6 +2611,8 @@ func (q *Queries) SetCampaignCategoryChange(ctx context.Context, arg SetCampaign
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -2629,7 +2651,7 @@ func (q *Queries) SetCampaignEndReason(ctx context.Context, arg SetCampaignEndRe
 const setCampaignPauseInfo = `-- name: SetCampaignPauseInfo :one
 UPDATE campaigns SET paused_reason = $1, paused_at = now(), paused_by = $2, resume_at = $3, updated_at = now()
 WHERE id = $4
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type SetCampaignPauseInfoParams struct {
@@ -2698,6 +2720,8 @@ func (q *Queries) SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPause
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -2705,7 +2729,7 @@ func (q *Queries) SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPause
 const setCampaignResendPlan = `-- name: SetCampaignResendPlan :one
 UPDATE campaigns SET resend_mode = $1, resend_at = $2, resend_attempts = $3, resend_until = $4, updated_at = now()
 WHERE id = $5
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type SetCampaignResendPlanParams struct {
@@ -2776,6 +2800,8 @@ func (q *Queries) SetCampaignResendPlan(ctx context.Context, arg SetCampaignRese
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -2783,7 +2809,7 @@ func (q *Queries) SetCampaignResendPlan(ctx context.Context, arg SetCampaignRese
 const setCampaignResumeAt = `-- name: SetCampaignResumeAt :one
 UPDATE campaigns SET resume_at = $1, updated_at = now()
 WHERE id = $2 AND status LIKE 'paused%'
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type SetCampaignResumeAtParams struct {
@@ -2845,6 +2871,8 @@ func (q *Queries) SetCampaignResumeAt(ctx context.Context, arg SetCampaignResume
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -2853,7 +2881,7 @@ const setCampaignSeenCategory = `-- name: SetCampaignSeenCategory :one
 UPDATE campaigns SET approved_category = $1, approved_cost_micros = NULL, approved_currency = NULL, category_approved_at = NULL,
     billed_category = NULL
 WHERE id = $2
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type SetCampaignSeenCategoryParams struct {
@@ -2916,6 +2944,8 @@ func (q *Queries) SetCampaignSeenCategory(ctx context.Context, arg SetCampaignSe
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -2929,7 +2959,7 @@ UPDATE campaigns SET status = $1,
     last_error   = CASE WHEN $1::text = 'failed' THEN $3 ELSE last_error END,
     updated_at   = now()
 WHERE id = $4 AND status = ANY($5::text[])
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type SetCampaignStatusParams struct {
@@ -3001,6 +3031,8 @@ func (q *Queries) SetCampaignStatus(ctx context.Context, arg SetCampaignStatusPa
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -3125,7 +3157,7 @@ func (q *Queries) StuckSendingMessages(ctx context.Context, olderThanSeconds flo
 const takeDirtyCampaigns = `-- name: TakeDirtyCampaigns :many
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
 WHERE id IN (SELECT d.id FROM campaigns d WHERE d.progress_dirty ORDER BY d.id FOR NO KEY UPDATE SKIP LOCKED)
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 // One that somebody is changing stays for the next time.
@@ -3189,6 +3221,8 @@ func (q *Queries) TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error) {
 			&i.CategoryCheckedAt,
 			&i.CategoryUnreadSince,
 			&i.CategoryChange,
+			&i.ButtonAutomations,
+			&i.RunButtonAutomations,
 		); err != nil {
 			return nil, err
 		}
@@ -3232,7 +3266,7 @@ UPDATE campaigns SET
     suggested_start_at = CASE WHEN $11::boolean THEN NULL ELSE coalesce($12, suggested_start_at) END,
     updated_at        = now()
 WHERE id = $13 AND status IN ('draft', 'scheduled')
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type UpdateCampaignDraftParams struct {
@@ -3319,6 +3353,8 @@ func (q *Queries) UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDra
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }
@@ -3330,7 +3366,7 @@ UPDATE campaigns SET
     max_mps  = CASE WHEN $3::boolean THEN NULL ELSE coalesce($4, max_mps) END,
     updated_at = now()
 WHERE id = $5 AND (status IN ('draft', 'scheduled', 'preparing', 'running') OR status LIKE 'paused%')
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at, approved_category, approved_cost_micros, approved_currency, category_approved_at, billed_category, category_checked_at, category_unread_since, category_change, button_automations, run_button_automations
 `
 
 type UpdateCampaignSettingsParams struct {
@@ -3402,6 +3438,8 @@ func (q *Queries) UpdateCampaignSettings(ctx context.Context, arg UpdateCampaign
 		&i.CategoryCheckedAt,
 		&i.CategoryUnreadSince,
 		&i.CategoryChange,
+		&i.ButtonAutomations,
+		&i.RunButtonAutomations,
 	)
 	return i, err
 }

@@ -78,6 +78,8 @@ type Service struct {
 	sched *messaging.Throttle
 	// classifier labels free-text replies (nil: none).
 	classifier ReplyClassifier
+	// buttons starts the automation of a tapped template button.
+	buttons ButtonRunner
 	// exports keeps generated export files (nil: exports unavailable).
 	exports *ExportStore
 	// TickInterval is the dispatcher period (tests shorten it).
@@ -596,6 +598,12 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 				return err
 			}
 		}
+		if moved && c.ButtonAutomations != nil {
+			// The answer was about another template's buttons.
+			if c, err = q.SetCampaignButtons(ctx, db.SetCampaignButtonsParams{ID: id}); err != nil {
+				return err
+			}
+		}
 		if err := audit.Record(ctx, q, audit.Entry{Action: "campaign.update", EntityType: "campaign", EntityID: &id}); err != nil {
 			return err
 		}
@@ -787,6 +795,9 @@ type StartOptions struct {
 	// ConfirmedCategory is the template category the person saw and starts
 	// the campaign for; without it the one it was made for counts.
 	ConfirmedCategory *string
+	// RunButtonAutomations is the answer to whether taps on the template's
+	// buttons start their automations (see freezeButtons).
+	RunButtonAutomations *bool
 }
 
 // Start begins sending now, or schedules the campaign for later.
@@ -872,6 +883,15 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor
 				return err
 			}
 			detail = approvalDetail(now, after)
+		}
+		if cur.Status == "draft" || cur.Status == "scheduled" {
+			run, err := freezeButtons(ctx, q, cur, o.RunButtonAutomations)
+			if err != nil {
+				return err
+			}
+			if run {
+				detail["button_automations"] = true
+			}
 		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
 			detail["at"] = at.UTC()
@@ -1175,6 +1195,11 @@ func (s *Service) Unschedule(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var err error
 		c, err = s.transition(ctx, q, tx, id, "draft", []string{"scheduled"}, "unscheduled", nil, actor, nil)
+		if err != nil {
+			return err
+		}
+		// Asked again at the next start.
+		c, err = q.SetCampaignButtons(ctx, db.SetCampaignButtonsParams{ID: id})
 		return err
 	})
 	return c, err

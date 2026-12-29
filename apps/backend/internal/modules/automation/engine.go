@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -240,6 +241,9 @@ func (s *Service) Evaluate(ctx context.Context, e trigger.Event) error {
 		return err
 	}
 	for _, a := range autos {
+		if e.Except != nil && *e.Except == a.ID {
+			continue
+		}
 		if _, err := s.start(ctx, a, e, contact); err != nil {
 			return err
 		}
@@ -276,24 +280,64 @@ func (s *Service) start(ctx context.Context, a db.Automation, e trigger.Event, c
 			return false, err
 		}
 	}
-	raw, _ := json.Marshal(e)
 	started := false
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		id, err := q.InsertAutomationRun(ctx, db.InsertAutomationRunParams{AutomationID: a.ID, AutomationVersion: a.Version,
-			EventKey: e.Key, Event: raw, ContactID: &e.ContactID, ConversationID: e.ConversationID, StartedBy: "system"})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil // already ran for this event
-		}
-		if err != nil {
-			return err
-		}
-		started = true
-		if _, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeRun), RunPayload(id, e.FromCustomer()), 0); err != nil {
-			return err
-		}
-		return activity.AnnounceRun(ctx, tx, q, id, true)
+		id, err := insertRun(ctx, tx, q, a, e)
+		started = id != nil
+		return err
 	})
 	return started, err
+}
+
+// insertRun adds a run of a for e in the caller's transaction; nil when the
+// automation already ran for this event.
+func insertRun(ctx context.Context, tx pgx.Tx, q *db.Queries, a db.Automation, e trigger.Event) (*uuid.UUID, error) {
+	raw, _ := json.Marshal(e)
+	id, err := q.InsertAutomationRun(ctx, db.InsertAutomationRunParams{AutomationID: a.ID, AutomationVersion: a.Version,
+		EventKey: e.Key, Event: raw, ContactID: &e.ContactID, ConversationID: e.ConversationID, StartedBy: "system"})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeRun), RunPayload(id, e.FromCustomer()), 0); err != nil {
+		return nil, err
+	}
+	return &id, activity.AnnounceRun(ctx, tx, q, id, true)
+}
+
+// StartForButton starts automation id for a customer's tap on a campaign's
+// template button (docs/AUTOMATIONS.md "Template buttons"), whatever its own
+// trigger is, inside the webhook's transaction. run is nil when nothing
+// started: the automation is deleted or off, the contact's automations are
+// muted or the workspace is read-only; the message is then an ordinary one.
+// writes reports that the automation may write to the customer.
+func (s *Service) StartForButton(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, e trigger.Event) (run *uuid.UUID, writes bool, err error) {
+	if s.paused(ctx) {
+		return nil, false, nil
+	}
+	a, err := q.GetAutomation(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !a.Active) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	contact, err := q.GetContact(ctx, e.ContactID)
+	if err != nil {
+		return nil, false, err
+	}
+	if contact.AutomationsMutedUntil != nil && contact.AutomationsMutedUntil.After(time.Now()) {
+		return nil, false, nil
+	}
+	run, err = insertRun(ctx, tx, q, a, e)
+	if err != nil || run == nil {
+		return nil, false, err
+	}
+	var prog []Instr
+	_ = json.Unmarshal(a.Program, &prog)
+	return run, slices.ContainsFunc(prog, sendsMessage), nil
 }
 
 // stepResult is what one executed instruction did.

@@ -223,6 +223,8 @@ func (s *Service) tryContext(ctx context.Context, tx pgx.Tx, q *db.Queries, in T
 		}
 	case trigger.NewContact, trigger.CampaignReply:
 		ev.MessageType = "text"
+	case trigger.TemplateButton:
+		ev.MessageType = "button"
 	case trigger.SubscriptionRequest:
 		ev.MessageType, ev.Subscription = "text", orDefault(t.Subscription, consent.KindStop)
 	case trigger.TagAdded:
@@ -274,7 +276,7 @@ func (s *Service) tryContext(ctx context.Context, tx pgx.Tx, q *db.Queries, in T
 // events without one.
 func customerWrote(typ string, t Trigger, known bool, now time.Time) (at time.Time, wrote bool) {
 	switch typ {
-	case trigger.MessageReceived, trigger.NewContact, trigger.SubscriptionRequest, trigger.CampaignReply, trigger.AIEscalation:
+	case trigger.MessageReceived, trigger.NewContact, trigger.SubscriptionRequest, trigger.CampaignReply, trigger.AIEscalation, trigger.TemplateButton:
 		return now, true
 	case trigger.WindowClosing:
 		return now.Add(time.Duration(t.WindowMinutes())*time.Minute - messaging.ServiceWindow), true

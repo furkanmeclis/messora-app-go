@@ -734,6 +734,11 @@ func (s *Service) startScheduled(ctx context.Context, id uuid.UUID) (started boo
 				return err
 			}
 		}
+		if c.ButtonAutomations == nil { // scheduled before buttons were kept
+			if _, err := freezeButtons(ctx, q, c, nil); err != nil {
+				return err
+			}
+		}
 		if _, err := s.transition(ctx, q, tx, id, "preparing", []string{"scheduled"}, "started", map[string]any{"scheduled": true}, nil, nil); err != nil {
 			return err
 		}

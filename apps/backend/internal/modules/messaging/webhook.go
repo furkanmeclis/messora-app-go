@@ -725,6 +725,10 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 			}
 		}
 	}
+	ctx, tap, err := s.tapped(ctx, tx, q, conv, row, !quiet && !deferred)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	if !quiet && !deferred && !skipped(check, SkipAutomation) {
 		if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, m, !known); err != nil {
 			return uuid.Nil, err
@@ -746,7 +750,9 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		}
 	}
 	if !quiet && !deferred {
-		if err := s.callInboundHook(ctx, tx, q, conv, row, partsOf(check)); err != nil {
+		parts := partsOf(check)
+		parts.AI = parts.AI && !tap.Writes
+		if err := s.callInboundHook(ctx, tx, q, conv, row, parts); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -849,13 +855,19 @@ func (s *Service) ResumeInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, c
 		if err != nil {
 			return 0, err
 		}
+		ctx, tap, err := s.tapped(ctx, tx, q, conv, row, true)
+		if err != nil {
+			return 0, err
+		}
 		if !skipped(check, SkipAutomation) {
 			m := RawInbound(row)
 			if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, &m, h.NewContact); err != nil {
 				return 0, err
 			}
 		}
-		if err := s.callInboundHook(ctx, tx, q, conv, row, partsOf(check)); err != nil {
+		parts := partsOf(check)
+		parts.AI = parts.AI && !tap.Writes
+		if err := s.callInboundHook(ctx, tx, q, conv, row, parts); err != nil {
 			return 0, err
 		}
 	}

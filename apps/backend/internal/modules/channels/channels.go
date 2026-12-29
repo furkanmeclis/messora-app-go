@@ -822,6 +822,10 @@ func (s *Service) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 		if err := q.DeleteTemplateFiles(ctx, db.DeleteTemplateFilesParams{AccountID: t.AccountID, TemplateName: t.Name, Language: t.Language}); err != nil {
 			return err
 		}
+		if err := q.DeleteTemplateButtonAutomations(ctx, db.DeleteTemplateButtonAutomationsParams{AccountID: t.AccountID, TemplateName: t.Name,
+			TemplateLanguage: t.Language}); err != nil {
+			return err
+		}
 		// The tags belong to the name: they go with its last language.
 		left, err := q.CountTemplateLanguages(ctx, db.CountTemplateLanguagesParams{AccountID: t.AccountID, Name: t.Name})
 		if err != nil {

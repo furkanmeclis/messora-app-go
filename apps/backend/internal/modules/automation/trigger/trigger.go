@@ -51,6 +51,10 @@ const (
 	// event's values in Event.Data), e.g. WooCommerce's "order status
 	// changed". Emitted by messora-extensions.
 	ExtensionEvent = "extension_event"
+	// TemplateButton: a customer tapped a template's quick reply button in
+	// a campaign message (Event.CampaignID, Event.Body the button). It is
+	// never emitted: the campaign starts the button's own automation.
+	TemplateButton = "template_button"
 )
 
 // Event is something that happened to a contact.
@@ -85,6 +89,18 @@ type Event struct {
 	Event        string            `json:"event,omitempty"`
 	ConnectionID *uuid.UUID        `json:"connection_id,omitempty"`
 	Data         map[string]string `json:"data,omitempty"`
+	// Except is an automation this event does not start: the same tap has
+	// started it already (see Except).
+	Except *uuid.UUID `json:"except,omitempty"`
+}
+
+type exceptKey struct{}
+
+// Except returns a context whose events do not start automation id: a tap on
+// a campaign's button starts the automation of that button, and the message
+// it arrives as must not start the same one again.
+func Except(ctx context.Context, id uuid.UUID) context.Context {
+	return context.WithValue(ctx, exceptKey{}, id)
 }
 
 // FromCustomer reports whether a customer's message or reaction caused the
@@ -92,7 +108,7 @@ type Event struct {
 // of campaigns (queue.ReplyField).
 func (e Event) FromCustomer() bool {
 	switch e.Type {
-	case MessageReceived, NewContact, SubscriptionRequest, CampaignReply, Reaction, AIEscalation:
+	case MessageReceived, NewContact, SubscriptionRequest, CampaignReply, Reaction, AIEscalation, TemplateButton:
 		return true
 	}
 	return false
@@ -111,6 +127,9 @@ func Emit(ctx context.Context, tx outbox.DBTX, q Checker, e Event) error {
 	ok, err := q.HasActiveAutomation(ctx, e.Type)
 	if err != nil || !ok {
 		return err
+	}
+	if id, ok := ctx.Value(exceptKey{}).(uuid.UUID); ok {
+		e.Except = &id
 	}
 	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeEvaluate), e, 0)
 	return err

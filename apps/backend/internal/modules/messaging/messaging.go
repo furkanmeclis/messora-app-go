@@ -30,6 +30,7 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -166,6 +167,34 @@ type CampaignHooks struct {
 	// Priced: Meta reported the pricing category it charges a campaign
 	// message for.
 	Priced func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, category string) error
+	// Button: a customer tapped a template's button (a "button" message),
+	// before automations and the AI see it. start is false while nothing may
+	// start; the message comes again from ResumeInbound.
+	Button func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, start bool) (ButtonTap, error)
+}
+
+// ButtonTap is what a tap on a template button started.
+type ButtonTap struct {
+	// Automation runs for this tap: the same message does not start it again.
+	Automation *uuid.UUID
+	// Writes: it may write to the customer, so the AI leaves this message to it.
+	Writes bool
+}
+
+// tapped tells the campaign about a tap on a template button. The returned
+// context keeps the message's other events from starting its automation again.
+func (s *Service) tapped(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, start bool) (context.Context, ButtonTap, error) {
+	if m.Type != "button" || s.hooks.Button == nil {
+		return ctx, ButtonTap{}, nil
+	}
+	tap, err := s.hooks.Button(ctx, tx, q, conv, m, start)
+	if err != nil {
+		return ctx, tap, fmt.Errorf("template button: %w", err)
+	}
+	if tap.Automation != nil {
+		ctx = trigger.Except(ctx, *tap.Automation)
+	}
+	return ctx, tap, nil
 }
 
 // SetCampaignHooks registers the analytics hooks.
