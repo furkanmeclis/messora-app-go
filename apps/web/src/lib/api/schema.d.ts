@@ -2653,6 +2653,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/templates/{templateId}/button-automations': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automations of a template's quick reply buttons
+         * @description Which automation each quick reply button starts when a customer taps it in a campaign message. An assignment alone starts nothing: a campaign runs them only when `run_button_automations` was true as it was started. An assignment whose button is gone from the template has the state button_missing. Callers who may manage templates also get the automations to choose from.
+         */
+        get: operations['getTemplateButtonAutomations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Assign automations to a template's quick reply buttons
+         * @description Changes the named buttons of this template (one language); the others stay. `automation_id` null removes an assignment, also one whose button is gone. Campaigns that were started or scheduled keep the automations they were started with.
+         */
+        patch: operations['setTemplateButtonAutomations'];
+        trace?: never;
+    };
     '/template-tags': {
         parameters: {
             query?: never;
@@ -4679,6 +4703,8 @@ export interface paths {
         /**
          * Start now, or schedule with `scheduled_at`
          * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new. A marketing campaign with Turkish (+90) recipients without recorded marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform requires İYS and the İYS extension is not set up (details: in_scope, unconsented, text_version); set audience.consented_only or set up the extension. While İYS cannot be asked a starting campaign pauses with the reason iys_unavailable and goes on when resumed.
+         *
+         *     A campaign is sent for the template category (and estimated cost) that was approved for it. Meta is asked for the template's category first. When it is not the one in `confirmed_category` (without it, the one the campaign was made or scheduled for), nothing starts and the answer is 409 TEMPLATE_CATEGORY_CHANGED; its details are approved_category, current_category, approved_cost, current_cost, currency and eligible. Send `confirmed_category` with the current category to approve it. When Meta cannot be asked the answer is 503 TEMPLATE_CATEGORY_UNVERIFIED. If the category changes before a scheduled start or while the campaign is sending, it pauses with the reason template_category_changed until somebody resumes it.
          */
         post: operations['startCampaign'];
         delete?: never;
@@ -4719,6 +4745,8 @@ export interface paths {
         /**
          * Resume a paused campaign, optionally with changes or later
          * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected); those campaigns go on by themselves once it is connected again.
+         *
+         *     Meta is asked for the template's category first (503 TEMPLATE_CATEGORY_UNVERIFIED when it cannot be). A campaign paused with the reason template_category_changed goes on for the category in its category_change: a member who resumes it in the panel or the app approves that one; API keys and connected assistants must name it in `confirmed_category`. If the category is another one, the answer is 409 TEMPLATE_CATEGORY_CHANGED (details as for the start). Resumed for marketing, everybody who is left is checked by the rules for marketing consent and İYS again, also messages that were already queued.
          */
         post: operations['resumeCampaign'];
         delete?: never;
@@ -5019,6 +5047,26 @@ export interface paths {
          * @description Metrics tagged by source (meta: what Meta reported — sent, delivered, read, failed, rejected and the 131048/131049/131050 errors; system: what Messora computed — audience, consent blocks, replies, reactions, opt-outs), rates as fractions 0–1 (null without a denominator), cost (the per-message estimate from Meta's pricing category × the imported rate card, with priced and unpriced counts, and Meta's reconciled daily totals for the number, which cover all its messages), AI cost attributed to the campaign, the spam and quality section (number quality, template status and quality, the account's quality timeline and why recipients were not reached) and hourly series. With `interval` (or `range`) the answer also has `series`: the activity in buckets of that width on the workspace's clock.
          */
         get: operations['getCampaignAnalytics'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/{campaignId}/button-automations': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The template buttons of a campaign, their automations and how often they were tapped
+         * @description For a campaign that is not started or scheduled yet: the template's assignments now (`frozen` false). Afterwards the copy the campaign keeps, with how many people tapped each button and how many automations that started. Each person counts once per button.
+         */
+        get: operations['getCampaignButtonAutomations'];
         put?: never;
         post?: never;
         delete?: never;
@@ -18129,6 +18177,121 @@ export interface components {
             color?: string;
         };
         /**
+         * @description unassigned: no automation. ready: the automation is on. inactive: it is switched off. deleted: it was deleted. button_missing: the template has no button with this text any more. Only ready ones start.
+         * @enum {string}
+         */
+        TemplateButtonState:
+            'unassigned' | 'ready' | 'inactive' | 'deleted' | 'button_missing';
+        /**
+         * @example {
+         *       "button_text": "Tell me more",
+         *       "state": "ready",
+         *       "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051",
+         *       "automation_name": "Send the details"
+         *     }
+         */
+        TemplateButton: {
+            /** @description The quick reply button's text; it identifies the button. */
+            button_text: string;
+            state: components['schemas']['TemplateButtonState'];
+            /** Format: uuid */
+            automation_id?: string;
+            /** @description The automation's name, also after it was deleted. */
+            automation_name?: string;
+        };
+        TemplateButtonChoice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+        };
+        /**
+         * @example {
+         *       "buttons": [
+         *         {
+         *           "button_text": "Tell me more",
+         *           "state": "ready",
+         *           "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051",
+         *           "automation_name": "Send the details"
+         *         },
+         *         {
+         *           "button_text": "Not now",
+         *           "state": "unassigned"
+         *         }
+         *       ]
+         *     }
+         */
+        TemplateButtons: {
+            buttons: components['schemas']['TemplateButton'][];
+            /** @description The workspace's automations to choose from; only for callers who may manage templates. */
+            automations?: components['schemas']['TemplateButtonChoice'][];
+        };
+        TemplateButtonsResponse: {
+            data: components['schemas']['TemplateButtons'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "assignments": [
+         *         {
+         *           "button_text": "Tell me more",
+         *           "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051"
+         *         }
+         *       ]
+         *     }
+         */
+        SetTemplateButtonsRequest: {
+            assignments: {
+                button_text: string;
+                /** Format: uuid */
+                automation_id: string | null;
+            }[];
+        };
+        CampaignButton: {
+            button_text: string;
+            state: components['schemas']['TemplateButtonState'];
+            /** Format: uuid */
+            automation_id?: string;
+            automation_name?: string;
+            /**
+             * Format: int64
+             * @description People who tapped it.
+             */
+            pressed: number;
+            /**
+             * Format: int64
+             * @description Automations those taps started.
+             */
+            started: number;
+        };
+        /**
+         * @example {
+         *       "run": true,
+         *       "frozen": true,
+         *       "buttons": [
+         *         {
+         *           "button_text": "Tell me more",
+         *           "state": "ready",
+         *           "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051",
+         *           "automation_name": "Send the details",
+         *           "pressed": 84,
+         *           "started": 82
+         *         }
+         *       ]
+         *     }
+         */
+        CampaignButtons: {
+            /** @description Whether taps start the automations. */
+            run: boolean;
+            /** @description The campaign keeps its own copy: later changes to the template do not count. */
+            frozen: boolean;
+            buttons: components['schemas']['CampaignButton'][];
+        };
+        CampaignButtonsResponse: {
+            data: components['schemas']['CampaignButtons'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
          * @example {
          *       "tag_ids": [
          *         "019a8c2e-4f1b-7a0c-9c3d-5e7a1000003c"
@@ -24540,8 +24703,14 @@ export interface components {
              * @description Rate cap in messages per second; null = its fair share.
              */
             max_mps?: number | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again), template_category_changed (Meta moved the template to another category than the approved one, see category_change; resuming approves it), template_category_unverified (Meta could not be asked for the category before an unattended start, resume or later try) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
+            /** @description The template category the campaign is sent and charged for: the one approved when it was started, scheduled or resumed, for a draft the one it was made for. null for older campaigns. */
+            approved_category?: string | null;
+            /** @description The estimated cost (decimal) in approved_currency approved with it: of the whole campaign, or of what was left when it was resumed for another category. */
+            approved_cost?: string | null;
+            approved_currency?: string | null;
+            category_change?: components['schemas']['CampaignCategoryChange'];
             /** Format: date-time */
             paused_at?: string | null;
             /** Format: uuid */
@@ -24583,6 +24752,76 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * @description Why a campaign with the paused_reason template_category_changed is paused, and what going on means. Absent otherwise.
+         * @example {
+         *       "approved_category": "UTILITY",
+         *       "current_category": "MARKETING",
+         *       "source": "template",
+         *       "found_at": "2026-11-25T10:15:00Z",
+         *       "ready": true,
+         *       "spent": "1.200000",
+         *       "currency": "USD",
+         *       "remaining": 1800,
+         *       "eligible": 900,
+         *       "remaining_cost": "9.810000",
+         *       "remaining_cost_before": "1.620000"
+         *     }
+         */
+        CampaignCategoryChange: {
+            approved_category: string;
+            /** @description The category it would be charged for now. */
+            current_category: string;
+            /** @description How it was found: template (Meta says so about the template) or pricing (Meta charged a message for it). */
+            source: string;
+            /** Format: date-time */
+            found_at: string;
+            /** @description The counts and costs are worked out right after the pause; false until then. */
+            ready: boolean;
+            /** @description What Meta charged for the campaign so far (decimal). */
+            spent?: string;
+            currency?: string;
+            /**
+             * Format: int64
+             * @description People who did not get their message yet.
+             */
+            remaining: number;
+            /**
+             * Format: int64
+             * @description Those of them the consent rules of the current category let through.
+             */
+            eligible: number;
+            /** @description Estimated cost of the rest in the current category; null when it cannot be priced. */
+            remaining_cost?: string | null;
+            /** @description The same in the approved category. */
+            remaining_cost_before?: string | null;
+        };
+        /**
+         * @description The category and cost a paused campaign goes on for.
+         * @example {
+         *       "approved_category": "UTILITY",
+         *       "current_category": "MARKETING",
+         *       "changed": true,
+         *       "spent": "1.200000",
+         *       "currency": "USD",
+         *       "remaining_cost": "9.810000",
+         *       "remaining_cost_before": "1.620000"
+         *     }
+         */
+        CampaignResumeCost: {
+            approved_category?: string | null;
+            /** @description The category it would be charged for now; name it in confirmed_category to go on. */
+            current_category: string;
+            /** @description The current category is not the approved one. */
+            changed: boolean;
+            /** @description What Meta charged so far (decimal). */
+            spent: string;
+            currency: string;
+            /** @description Estimated cost of the rest; null when it cannot be priced. */
+            remaining_cost?: string | null;
+            /** @description The same in the approved category, when it changed. */
+            remaining_cost_before?: string | null;
         };
         CampaignCreatorKey: {
             /** Format: uuid */
@@ -25759,6 +25998,8 @@ export interface components {
              * @description Resume later instead of now; the campaign stays paused until then.
              */
             resume_at?: string;
+            /** @description The template category the campaign goes on for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
+            confirmed_category?: string;
         };
         /**
          * @example {
@@ -25793,7 +26034,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             status: components['schemas']['CampaignStatus'];
-            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, template_category_changed (detail names approved_category and current_category), template_category_unverified, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             detail: {
                 [key: string]: unknown;
@@ -25949,6 +26190,7 @@ export interface components {
             /** Format: double */
             reserved_share: number;
             limit: components['schemas']['PortfolioLimit'];
+            cost?: components['schemas']['CampaignResumeCost'];
         };
         CampaignResumePreviewResponse: {
             data: components['schemas']['CampaignResumePreview'];
@@ -27508,7 +27750,8 @@ export interface components {
             | 'campaign_reply'
             | 'reaction'
             | 'ai_escalation'
-            | 'extension_event';
+            | 'extension_event'
+            | 'template_button';
         /** @description Options for the trigger type; see docs/AUTOMATIONS.md. */
         AutomationTrigger: {
             /** @enum {string} */
@@ -39955,6 +40198,66 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getTemplateButtonAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The buttons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateButtonsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setTemplateButtonAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetTemplateButtonsRequest'];
+            };
+        };
+        responses: {
+            /** @description The buttons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateButtonsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listTemplateTags: {
         parameters: {
             query?: never;
@@ -44362,7 +44665,9 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "scheduled_at": "2026-11-26T07:00:00Z"
+                 *       "scheduled_at": "2026-11-26T07:00:00Z",
+                 *       "confirmed_category": "MARKETING",
+                 *       "run_button_automations": true
                  *     }
                  */
                 'application/json': {
@@ -44373,6 +44678,10 @@ export interface operations {
                      * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
                      */
                     unchanged_since?: string;
+                    /** @description The template category the campaign may be sent and charged for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
+                    confirmed_category?: string;
+                    /** @description Whether a tap on a quick reply button of this campaign starts the automation assigned to it (see getCampaignButtonAutomations). Without it none starts; a scheduled campaign that is started keeps the answer it has. */
+                    run_button_automations?: boolean;
                 };
             };
         };
@@ -44919,6 +45228,34 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['CampaignAnalyticsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getCampaignButtonAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The buttons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignButtonsResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

@@ -247,6 +247,50 @@ const campaigns = {
         byPerson: 'by {name}',
         offer: 'Offer: {title}',
     },
+    buttons: {
+        title: 'Button automations',
+        question: 'Run them for this campaign?',
+        yes: 'Yes, run them',
+        no: 'No',
+        willRun: 'They will run for this campaign.',
+        willNotRun: 'They will not run for this campaign.',
+        noneCanRun:
+            'These automations cannot run. The campaign is still sent, and taps arrive in the inbox.',
+        unread: 'The buttons’ automations could not be read. If you start now, they will not run for this campaign.',
+        results: 'Buttons',
+        resultsOn:
+            'The first tap on a button starts its automation once per person.',
+        resultsOff:
+            'Button automations are off for this campaign; taps are still counted.',
+        button: 'Button',
+        automation: 'Automation',
+        pressed: 'People who tapped',
+        started: 'Automations started',
+        state: {
+            inactive: 'The automation is off: it will not run until it is on',
+            deleted: 'The automation was deleted: it will not run',
+            button_missing: 'The template no longer has this button',
+        },
+    },
+    category: {
+        category: 'Category',
+        spent: 'Cost so far',
+        remaining: 'People left',
+        eligible: 'Can be sent to in this category',
+        cost: 'Estimated cost',
+        remainingCost: 'Estimated cost of the rest',
+        noCost: 'cannot be estimated',
+        counting: 'Counting the people left and the cost…',
+        decide: 'The campaign waits until you decide. Resuming approves the new category; cancelling ends it without sending to the rest.',
+        unverified:
+            'Meta could not be asked for the template’s category, so nothing was sent. Resume it once Meta answers again, or cancel it.',
+        marketingRules:
+            'If it goes on as marketing, marketing consent and İYS are checked again for everybody left; people without consent get nothing.',
+        confirmTitle: 'Meta changed the template’s category',
+        confirmBody:
+            'Nothing has been sent yet. Check the new category and the estimated cost, then confirm sending again.',
+        confirm: 'Send as {category}',
+    },
     engine: {
         priority: 'Priority',
         priorities: { high: 'High', normal: 'Normal', low: 'Low' },
@@ -296,6 +340,10 @@ const campaigns = {
             license_restricted: 'licence restricted',
             offer_expired: 'the offer ended',
             channel_disconnected: 'WhatsApp was disconnected',
+            template_category_changed:
+                'Meta changed the template’s category; waiting for your approval',
+            template_category_unverified:
+                'the template’s category could not be read from Meta',
             template_unavailable:
                 'WhatsApp is connected again, but the template is missing there or not approved',
             offer_ended: 'its offer ended',

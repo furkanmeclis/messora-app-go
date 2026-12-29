@@ -431,6 +431,22 @@ const templates: Messages['templates'] = {
             cards: 'sus tarjetas',
         },
     },
+    buttonAutomations: {
+        title: 'Automatizaciones de los botones',
+        hint: 'La automatización que se ejecuta cuando un cliente toca el botón en un mensaje de campaña. No inicia nada por sí sola: al iniciar cada campaña se pregunta si deben ejecutarse.',
+        none: 'Sin automatización',
+        choose: 'Automatización del botón «{button}»',
+        off: '{name} (desactivada)',
+        remove: 'Quitar asignación',
+        saved: 'Automatización del botón guardada.',
+        state: {
+            inactive:
+                'Esta automatización está desactivada. No se ejecutará al tocar el botón hasta que se active.',
+            deleted: '«{name}» se eliminó. Tocar el botón no inicia nada.',
+            button_missing:
+                'La plantilla ya no tiene este botón; la asignación no tiene efecto.',
+        },
+    },
     tags: {
         label: 'Etiquetas',
         filter: 'Etiqueta',

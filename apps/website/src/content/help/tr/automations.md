@@ -58,6 +58,7 @@ Tuval denetimlerinde **Yakınlaştır**, **Uzaklaştır**, **Ekrana sığdır**,
 | **Cevap yok** | Belirli bir süre boyunca müşteri ya da ekip cevap vermedi |
 | **Kampanya cevabı** | Bir müşteri bir kampanya mesajına cevap verir |
 | **Tepki** | Müşteri olumlu ya da olumsuz bir tepki verir (emoji ya da kampanya tepkisi) |
+| **Şablon butonu** | Müşteri, bu otomasyonun atandığı şablon butonuna, buton otomasyonları açık başlatılmış bir kampanyada basar |
 | **AI devri** | AI bir görüşmeyi bir kişiye devreder |
 
 Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre içinde aynı kişi için en fazla bir çalışma olur. Yalnızca bir koşula bakıp hiçbir şey yapmadan biten çalışmalar sayılmaz. Her mesaja aynı yanıtı veren yeni bir otomasyonda süre 1 saat olarak gelir; böylece müşteri yazdığı her mesajda aynı yanıtı almaz. İsterseniz değiştirebilirsiniz.

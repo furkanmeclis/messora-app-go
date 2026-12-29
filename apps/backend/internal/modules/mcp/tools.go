@@ -207,9 +207,16 @@ var toolDefs = []toolDef{
 		Description: "Creates a campaign as a draft (nothing is sent). Check it with preflight_campaign, then start or schedule it with schedule_campaign."},
 	{Name: "update_campaign_draft", Category: "campaigns", Op: "updateCampaign", Title: "Update a campaign draft"},
 	{Name: "preflight_campaign", Category: "campaigns", Op: "preflightCampaign", Title: "Check a campaign before sending", Dry: true},
-	{Name: "schedule_campaign", Category: "campaigns", Op: "startCampaign", Title: "Start or schedule a campaign"},
+	{Name: "schedule_campaign", Category: "campaigns", Op: "startCampaign", Title: "Start or schedule a campaign",
+		Description: "Starts a campaign now or at scheduled_at. It is sent for the template category that was seen when it was made; if Meta has moved the template since, " +
+			"nothing starts (409 TEMPLATE_CATEGORY_CHANGED). Tell the user both categories and costs and send confirmed_category only after they agree. " +
+			"The template's buttons may have automations (get_campaign_button_automations): they run for this campaign only with run_button_automations true. " +
+			"Tell the user which button starts which automation, and which are inactive or deleted, and send true only after they say yes."},
+	{Name: "get_campaign_button_automations", Category: "campaigns", Op: "getCampaignButtonAutomations", Title: "Get a campaign's button automations"},
 	{Name: "pause_campaign", Category: "campaigns", Op: "pauseCampaign", Title: "Pause a campaign"},
-	{Name: "resume_campaign", Category: "campaigns", Op: "resumeCampaign", Title: "Resume a campaign"},
+	{Name: "resume_campaign", Category: "campaigns", Op: "resumeCampaign", Title: "Resume a campaign",
+		Description: "Resumes a paused campaign. One paused with template_category_changed costs more now: show the user category_change (both categories, cost so far, cost of the rest) " +
+			"and send its current_category as confirmed_category only after they agree. Otherwise the user can cancel it."},
 	{Name: "get_campaign_stats", Category: "campaigns", Op: "getCampaignAnalytics", Title: "Get a campaign's results"},
 	{Name: "list_campaign_labels", Category: "campaigns", Op: "listCampaignLabels", Title: "List campaign labels"},
 	{Name: "create_campaign_label", Category: "campaigns", Op: "createCampaignLabel", Title: "Create a campaign label"},

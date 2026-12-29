@@ -82,6 +82,8 @@ type Querier interface {
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AddTemplateTagLinks(ctx context.Context, arg AddTemplateTagLinksParams) error
+	// A campaign from before categories were approved.
+	AdoptCampaignCategory(ctx context.Context, arg AdoptCampaignCategoryParams) error
 	// Until later tries could be planned, a campaign message Meta withheld in
 	// its answer to the request waited itself (status deferred). One that still
 	// waits joins the plan with the time it had.
@@ -98,6 +100,8 @@ type Querier interface {
 	// its earlier time is the delivery's.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
 	ApprovalPolicyMatches(ctx context.Context, arg ApprovalPolicyMatchesParams) (bool, error)
+	// Starting, scheduling or resuming a campaign for a category.
+	ApproveCampaignCategory(ctx context.Context, arg ApproveCampaignCategoryParams) (Campaign, error)
 	// When an approved template was edited in the last 30 days, newest first
 	// (Meta's limits).
 	ApprovedTemplateEdits(ctx context.Context, arg ApprovedTemplateEditsParams) ([]time.Time, error)
@@ -146,7 +150,9 @@ type Querier interface {
 	// place: since the customer's last message before it, or for a follow-up
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
+	AutomationChoices(ctx context.Context) ([]AutomationChoicesRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
+	AutomationStates(ctx context.Context, ids []uuid.UUID) ([]AutomationStatesRow, error)
 	AutomationsForTagMerge(ctx context.Context) ([]AutomationsForTagMergeRow, error)
 	// Automations whose steps have @template_name somewhere; the caller reads
 	// the steps.
@@ -159,6 +165,10 @@ type Querier interface {
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
 	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
 	BusinessNames(ctx context.Context) ([]string, error)
+	// The recipient of the campaign message a customer answered, with the
+	// campaign's buttons. By contact, not by message: a message that was sent
+	// again has another id than the one that arrived.
+	ButtonRecipient(ctx context.Context, arg ButtonRecipientParams) (ButtonRecipientRow, error)
 	// Results that are still true: the campaign's counters are what they were.
 	// The numbers themselves are compared, not the time of the last change: a
 	// transaction that began earlier may commit later, and a check of the
@@ -174,12 +184,16 @@ type Querier interface {
 	CampaignAccountEvents(ctx context.Context, arg CampaignAccountEventsParams) ([]WhatsappAccountEvent, error)
 	// The first and the last event of the campaign's recipients (events 0: none).
 	CampaignActivity(ctx context.Context, campaignID uuid.UUID) (CampaignActivityRow, error)
+	// What a status webhook compares Meta's pricing with; takes no lock.
+	CampaignApproval(ctx context.Context, id uuid.UUID) (CampaignApprovalRow, error)
 	// Every attempt with the time of its signals (milliseconds, 0 = none), in
 	// order: the protection preview replays them.
 	CampaignAttempts(ctx context.Context, arg CampaignAttemptsParams) ([]CampaignAttemptsRow, error)
+	CampaignAudience(ctx context.Context, id uuid.UUID) ([]byte, error)
 	// Recipients whose automatic reply was kept out of the replies, by campaign.
 	// Erased people have no decisions left, only the note on the recipient.
 	CampaignAutoReplies(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignAutoRepliesRow, error)
+	CampaignButtonPresses(ctx context.Context, campaignID uuid.UUID) ([]CampaignButtonPressesRow, error)
 	// Recipients of a campaign by why they were not reached (unique contacts;
 	// class NULL = reached).
 	CampaignClassCounts(ctx context.Context, campaignID uuid.UUID) ([]CampaignClassCountsRow, error)
@@ -234,6 +248,7 @@ type Querier interface {
 	// Whether the campaign has a message, sent or not.
 	CampaignWroteToSomebody(ctx context.Context, campaignID *uuid.UUID) (bool, error)
 	CampaignsByIDs(ctx context.Context, ids []uuid.UUID) ([]Campaign, error)
+	CampaignsSendingTemplate(ctx context.Context, arg CampaignsSendingTemplateParams) ([]uuid.UUID, error)
 	// Active campaigns and those finished within the attribution horizon
 	// (replies and opt-outs still arrive).
 	CampaignsToReconcile(ctx context.Context, horizonDays int32) ([]uuid.UUID, error)
@@ -769,6 +784,7 @@ type Querier interface {
 	DeleteTagRules(ctx context.Context) error
 	DeleteTaxRate(ctx context.Context, id uuid.UUID) (TaxRate, error)
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteTemplateButtonAutomations(ctx context.Context, arg DeleteTemplateButtonAutomationsParams) error
 	DeleteTemplateDepartments(ctx context.Context, templateID uuid.UUID) error
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplateEdit(ctx context.Context, id uuid.UUID) error
@@ -1049,6 +1065,7 @@ type Querier interface {
 	GetBankTransferForUpdate(ctx context.Context, id uuid.UUID) (BankTransfer, error)
 	// ── Billing profile ─────────────────────────────────────────────────────────
 	GetBillingProfile(ctx context.Context) (BillingProfile, error)
+	GetButtonPress(ctx context.Context, arg GetButtonPressParams) (CampaignButtonPress, error)
 	GetCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// Campaign analytics (docs/CAMPAIGN_ANALYTICS.md).
 	GetCampaignCounters(ctx context.Context, campaignID uuid.UUID) (GetCampaignCountersRow, error)
@@ -1387,6 +1404,7 @@ type Querier interface {
 	InsertBillingEvent(ctx context.Context, arg InsertBillingEventParams) (int64, error)
 	// ── Payments and account credit ─────────────────────────────────────────────
 	InsertBillingPayment(ctx context.Context, arg InsertBillingPaymentParams) (BillingPayment, error)
+	InsertButtonPress(ctx context.Context, arg InsertButtonPressParams) (int64, error)
 	InsertCampaign(ctx context.Context, arg InsertCampaignParams) (Campaign, error)
 	InsertCampaignEvent(ctx context.Context, arg InsertCampaignEventParams) error
 	InsertCampaignExport(ctx context.Context, arg InsertCampaignExportParams) (CampaignExport, error)
@@ -1659,6 +1677,9 @@ type Querier interface {
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Takes every label off a campaign but these.
 	KeepCampaignLabels(ctx context.Context, arg KeepCampaignLabelsParams) (int64, error)
+	// A start refused for another category: the next one is compared with what
+	// the person saw, not with what Meta said meanwhile.
+	KeepCampaignSeenCategory(ctx context.Context, arg KeepCampaignSeenCategoryParams) error
 	// Takes away every tag but these.
 	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
 	// Before contacts are erased, and their decisions with them: the campaigns'
@@ -2892,6 +2913,10 @@ type Querier interface {
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.
 	RemainingConsentGroups(ctx context.Context, campaignID uuid.UUID) ([]RemainingConsentGroupsRow, error)
+	// The people a stopped campaign has not written to yet (CountUnsentRecipients)
+	// by consent, country prefix and open service window, for the estimate of
+	// what going on costs (as contacts.ForecastGroups).
+	RemainingCostGroups(ctx context.Context, campaignID uuid.UUID) ([]RemainingCostGroupsRow, error)
 	// After the mapping changed: recipients who tapped a quick reply take its
 	// label (none when unmapped); AI labels give way, manual ones stay.
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
@@ -3062,6 +3087,12 @@ type Querier interface {
 	// The company cancels (or keeps) the renewal of a bought subscription
 	// valid at @at.
 	SetBoughtRightCancel(ctx context.Context, arg SetBoughtRightCancelParams) (int64, error)
+	SetButtonPressRun(ctx context.Context, arg SetButtonPressRunParams) error
+	SetCampaignBilledCategory(ctx context.Context, arg SetCampaignBilledCategoryParams) error
+	SetCampaignButtons(ctx context.Context, arg SetCampaignButtonsParams) (Campaign, error)
+	SetCampaignCategoryChange(ctx context.Context, arg SetCampaignCategoryChangeParams) (Campaign, error)
+	// Whether Meta could be asked for the template's category just now.
+	SetCampaignCategoryRead(ctx context.Context, arg SetCampaignCategoryReadParams) error
 	SetCampaignEndReason(ctx context.Context, arg SetCampaignEndReasonParams) error
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
@@ -3069,6 +3100,8 @@ type Querier interface {
 	SetCampaignReplyDepartment(ctx context.Context, arg SetCampaignReplyDepartmentParams) error
 	SetCampaignResendPlan(ctx context.Context, arg SetCampaignResendPlanParams) (Campaign, error)
 	SetCampaignResumeAt(ctx context.Context, arg SetCampaignResumeAtParams) (Campaign, error)
+	// The category a campaign that has not started was made for.
+	SetCampaignSeenCategory(ctx context.Context, arg SetCampaignSeenCategoryParams) (Campaign, error)
 	// Generic transition guarded by the allowed source states.
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)
 	// A new secret; the current one stays valid until @prev_expires_at.
@@ -3189,6 +3222,7 @@ type Querier interface {
 	// A status change (by either side); resolved_at and closed_at follow it.
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
+	SetTemplateButtonAutomation(ctx context.Context, arg SetTemplateButtonAutomationParams) error
 	SetTemplateEditSubmitted(ctx context.Context, id uuid.UUID) error
 	SetTemplateFilePath(ctx context.Context, arg SetTemplateFilePathParams) error
 	// What a webhook or a member's edit changed on a locked row.
@@ -3214,6 +3248,9 @@ type Querier interface {
 	SetTicketConversation(ctx context.Context, arg SetTicketConversationParams) (Ticket, error)
 	// Confirming it is the set-up a reset by support asked for.
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
+	// The messages of a campaign that have not left yet follow the rules of the
+	// category it goes on for.
+	SetUnsentConsentCategory(ctx context.Context, arg SetUnsentConsentCategoryParams) (int64, error)
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) error
 	SetWaitAnnounced(ctx context.Context, ids []uuid.UUID) error
 	// Rotation: with a grace period the current secret becomes the previous
@@ -3348,6 +3385,10 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	// Campaigns that would send the template after an edit: it is refused.
 	TemplateActiveCampaigns(ctx context.Context, arg TemplateActiveCampaignsParams) ([]TemplateActiveCampaignsRow, error)
+	// Automations of template quick reply buttons (docs/AUTOMATIONS.md
+	// "Template buttons").
+	// active is false for a deleted automation (automation_id NULL).
+	TemplateButtonAutomations(ctx context.Context, arg TemplateButtonAutomationsParams) ([]TemplateButtonAutomationsRow, error)
 	// Recipients of campaigns whose message was sent in the period; replied is
 	// within the campaign's attribution window.
 	TemplateCampaignFigures(ctx context.Context, arg TemplateCampaignFiguresParams) (TemplateCampaignFiguresRow, error)
@@ -3465,6 +3506,7 @@ type Querier interface {
 	UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error)
 	UnlinkCampaignLabels(ctx context.Context, arg UnlinkCampaignLabelsParams) (int64, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
+	UnsetTemplateButtonAutomation(ctx context.Context, arg UnsetTemplateButtonAutomationParams) error
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UnverifyDomain(ctx context.Context, id uuid.UUID) error
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)

@@ -422,6 +422,23 @@ const templates = {
             cards: 'its cards',
         },
     },
+    buttonAutomations: {
+        title: 'Button automations',
+        hint: 'The automation that runs when a customer taps the button in a campaign message. It starts nothing by itself: every campaign asks whether to run them when it is started.',
+        none: 'No automation',
+        choose: 'Automation of the “{button}” button',
+        off: '{name} (off)',
+        remove: 'Remove assignment',
+        saved: 'Button automation saved.',
+        state: {
+            inactive:
+                'This automation is off. It will not run on a tap until it is on.',
+            deleted:
+                '“{name}” was deleted. A tap on the button starts nothing.',
+            button_missing:
+                'The template no longer has this button; the assignment has no effect.',
+        },
+    },
     tags: {
         label: 'Tags',
         filter: 'Tag',

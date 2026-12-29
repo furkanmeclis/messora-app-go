@@ -84,6 +84,10 @@ const errors: Messages['errors'] = {
         'La campagne est déjà programmée ou démarrée. Pour la modifier, il faut le droit de démarrer des campagnes.',
     CAMPAIGN_CHANGED:
         'Quelqu’un d’autre a modifié cette campagne pendant que vous la consultiez. Rechargez la page et vérifiez-la ; rien n’a été envoyé.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta a changé la catégorie du modèle. Vérifiez la nouvelle catégorie et le coût estimé, puis confirmez à nouveau ; rien n’a été envoyé.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'La catégorie du modèle ne peut pas être demandée à Meta pour le moment, l’envoi n’a donc pas commencé. Réessayez dans un instant.',
     CAMPAIGN_STARTED: 'La campagne a déjà démarré.',
     EXPORTS_UNAVAILABLE: 'Les exports ne sont pas disponibles.',
     EXPORT_NOT_READY: 'L’export n’est pas prêt ou son lien a expiré.',

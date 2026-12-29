@@ -66,7 +66,18 @@ func campaignAPI(c db.Campaign, counts map[string]int64, p realtime.CampaignProg
 		OfferId: c.OfferID, Priority: api.CampaignPriority(c.Priority), MaxMps: c.MaxMps, PausedReason: c.PausedReason,
 		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts),
 		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window, ResendPlan: planToAPI(c),
-		SuggestedStartAt: c.SuggestedStartAt}
+		SuggestedStartAt: c.SuggestedStartAt, ApprovedCategory: c.ApprovedCategory, ApprovedCost: quote{Micros: c.ApprovedCostMicros}.amount(), ApprovedCurrency: c.ApprovedCurrency,
+		CategoryChange: categoryToAPI(c)}
+}
+
+func categoryToAPI(c db.Campaign) *api.CampaignCategoryChange {
+	ch := categoryChangeOf(c)
+	if ch == nil {
+		return nil
+	}
+	return &api.CampaignCategoryChange{ApprovedCategory: ch.Approved, CurrentCategory: ch.Current, Source: ch.Source, FoundAt: ch.FoundAt, Ready: ch.Ready,
+		Spent: nonEmptyStr(ch.Spent), Currency: nonEmptyStr(ch.Currency), Remaining: ch.Remaining, Eligible: ch.Eligible,
+		RemainingCost: ch.RemainingCost, RemainingCostBefore: ch.RemainingCostBefore}
 }
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, c db.Campaign, err error) {
@@ -259,7 +270,8 @@ func (h *Handler) StartCampaign(w http.ResponseWriter, r *http.Request, id api.C
 			return
 		}
 	}
-	c, err := h.svc.Start(r.Context(), id, StartOptions{At: req.ScheduledAt, UnchangedSince: req.UnchangedSince}, actor(r))
+	c, err := h.svc.Start(r.Context(), id, StartOptions{At: req.ScheduledAt, UnchangedSince: req.UnchangedSince, ConfirmedCategory: req.ConfirmedCategory,
+		RunButtonAutomations: req.RunButtonAutomations}, actor(r))
 	h.write(w, r, http.StatusOK, c, err)
 }
 
@@ -278,7 +290,8 @@ func (h *Handler) ResumeCampaign(w http.ResponseWriter, r *http.Request, id api.
 			return
 		}
 	}
-	o := ResumeOptions{Settings: settingsOf(req.Name, req.Priority, req.MaxMps, req.ClearMaxMps), At: req.ResumeAt}
+	o := ResumeOptions{Settings: settingsOf(req.Name, req.Priority, req.MaxMps, req.ClearMaxMps), At: req.ResumeAt,
+		ConfirmedCategory: req.ConfirmedCategory, Explicit: !principal.From(r.Context()).InPerson()}
 	c, err := h.svc.ResumeWith(r.Context(), id, actor(r), o)
 	h.write(w, r, http.StatusOK, c, err)
 }
@@ -362,7 +375,9 @@ func (h *Handler) PreviewCampaignResume(w http.ResponseWriter, r *http.Request, 
 	httpx.JSON(w, r, http.StatusOK, api.CampaignResumePreview{CampaignId: id, Remaining: p.Remaining, Eligible: p.Eligible,
 		Blocked: p.Blocked, Warned: p.Warned, BlockedReasons: apiReasons(p.BlockedReasons), WarnedReasons: apiReasons(p.WarnedReasons),
 		ShareMps: p.ShareMPS, EstimatedSeconds: p.EstimatedSeconds, CapacityMps: p.Capacity.Ceiling, RateMps: p.Capacity.Rate,
-		ReservedShare: p.Capacity.ReservedShare, Limit: apiLimit(p.Limit)})
+		ReservedShare: p.Capacity.ReservedShare, Limit: apiLimit(p.Limit),
+		Cost: &api.CampaignResumeCost{ApprovedCategory: p.Campaign.ApprovedCategory, CurrentCategory: p.Category, Changed: p.CategoryChanged,
+			Spent: p.Spent.String(), Currency: p.Rest.Currency, RemainingCost: p.Rest.amount(), RemainingCostBefore: p.RestBefore.amount()}})
 }
 
 // GetCampaignQueue implements api.ServerInterface.

@@ -1,6 +1,6 @@
 import { CalendarClock, Play, Send, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
@@ -15,9 +15,14 @@ import {
 } from '@/ui/kit';
 
 import { useCampaignAction } from './api';
+import { asksToRun, ButtonQuestion, useCampaignButtons } from './buttons';
+import { categoryLabel, categoryRefusal, refusalText } from './category';
 import type { Campaign } from './model';
 import { Notice } from './pills';
 import { presets, suggestedStart } from './schedule';
+
+/** A chosen time that is still ahead. */
+const valid = (at: string | null) => at !== null && Date.parse(at) > Date.now();
 
 /**
  * Starts a draft: now or at a time. A time its creator suggested is chosen
@@ -30,7 +35,7 @@ export function StartSheet({
     campaign: Campaign;
     onClose: () => void;
 }) {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
     const { spacing } = useTheme();
     const tz = useTimeZone();
     const toast = useToast();
@@ -43,16 +48,20 @@ export function StartSheet({
         suggested?.passed === false ? suggested.at : null,
     );
     const [tried, setTried] = useState(false);
-    const valid = (at: string | null) =>
-        at !== null && Date.parse(at) > Date.now();
-    const submit = () => {
+    // What the template's buttons start, and the answer for this campaign.
+    const buttons = useCampaignButtons(c.id);
+    const [run, setRun] = useState<boolean | null>(null);
+    const unanswered = run === null && asksToRun(buttons.data?.buttons);
+    const submit = (confirmedCategory?: string) => {
         setTried(true);
-        if (later && !valid(when)) return;
+        if ((later && !valid(when)) || unanswered) return;
         action.mutate(
             {
                 action: 'start',
                 scheduledAt: later && when ? when : undefined,
                 seen,
+                confirmedCategory,
+                runButtons: run,
             },
             {
                 onSuccess: () => {
@@ -65,6 +74,24 @@ export function StartSheet({
                         'success',
                     );
                     onClose();
+                },
+                // Meta moved the template: another category is a decision.
+                onError: (err) => {
+                    const moved = categoryRefusal(err);
+                    if (!moved) return;
+                    Alert.alert(
+                        t('campaigns.category.title'),
+                        refusalText(t, moved, intl),
+                        [
+                            { text: t('common.cancel'), style: 'cancel' },
+                            {
+                                text: t('campaigns.category.confirm', {
+                                    category: categoryLabel(t, moved.current),
+                                }),
+                                onPress: () => submit(moved.current),
+                            },
+                        ],
+                    );
                 },
             },
         );
@@ -88,7 +115,7 @@ export function StartSheet({
                             : 'campaigns.wizard.startCampaign',
                     )}
                     loading={action.isPending}
-                    onPress={submit}
+                    onPress={() => submit()}
                 />
             }
         >
@@ -149,6 +176,12 @@ export function StartSheet({
                     />
                 </ChoiceCard>
             </View>
+            <ButtonQuestion
+                loaded={buttons}
+                value={run}
+                onChange={setRun}
+                missing={tried}
+            />
         </NativeSheet>
     );
 }

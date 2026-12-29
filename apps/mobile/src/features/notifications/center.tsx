@@ -81,6 +81,7 @@ const KINDS: Record<string, Look> = {
     'campaign.finished': { icon: CircleCheck, tone: 'success' },
     'campaign.failed': { icon: CircleX, tone: 'danger' },
     'campaign.resumed': { icon: CircleCheck, tone: 'success' },
+    'campaign.category_changed': { icon: Tag, tone: 'warning' },
     'campaign.not_resumed': { icon: CircleX, tone: 'danger' },
     'template.approved': { icon: LayoutTemplate, tone: 'success' },
     'template.rejected': { icon: LayoutTemplate, tone: 'danger' },

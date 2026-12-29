@@ -28,6 +28,9 @@ const (
 	CampaignFailed          Kind = "campaign.failed"
 	CampaignResumed         Kind = "campaign.resumed"
 	CampaignNotResumed      Kind = "campaign.not_resumed"
+	// CampaignCategory: a campaign stopped because Meta moved its template
+	// to another category (or could not be asked for it); somebody decides.
+	CampaignCategory Kind = "campaign.category_changed"
 	// CampaignAwaitingApproval: another system left a draft with an API key;
 	// somebody who may start campaigns checks it.
 	CampaignAwaitingApproval Kind = "campaign.awaiting_approval"
@@ -271,6 +274,13 @@ var defs = []Def{
 		ES: Words{Title: "La campaña no ha continuado: {campaign}", Body: "WhatsApp vuelve a estar conectado, pero la campaña no ha seguido. {reason}"},
 		FR: Words{Title: "La campagne n’a pas repris : {campaign}", Body: "WhatsApp est de nouveau connecté, mais la campagne n’a pas repris. {reason}"},
 		IT: Words{Title: "La campagna non è ripresa: {campaign}", Body: "WhatsApp è di nuovo collegato, ma la campagna non è ripresa. {reason}"}},
+	{Kind: CampaignCategory, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Kampanya onay bekliyor: {campaign}", Body: "{reason}"},
+		EN: Words{Title: "Campaign waits for approval: {campaign}", Body: "{reason}"},
+		DE: Words{Title: "Kampagne wartet auf Freigabe: {campaign}", Body: "{reason}"},
+		ES: Words{Title: "La campaña espera aprobación: {campaign}", Body: "{reason}"},
+		FR: Words{Title: "La campagne attend une validation : {campaign}", Body: "{reason}"},
+		IT: Words{Title: "La campagna attende l’approvazione: {campaign}", Body: "{reason}"}},
 	// Another system left a draft with an API key.
 	{Kind: CampaignAwaitingApproval, Category: "campaigns", Defaults: Channels{true, true, true, false},
 		TR: Words{Title: "Onay bekleyen kampanya taslağı: {campaign}", Body: "“{key}” API anahtarı ile oluşturuldu. Kontrol edip başlatabilirsiniz."},

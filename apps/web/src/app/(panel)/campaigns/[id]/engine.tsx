@@ -38,6 +38,12 @@ import type { Numbers } from '@/i18n/numbers';
 import { assumedLimit } from '@/i18n/meta-terms';
 import { pauseHint } from '@/lib/campaign-counts';
 import {
+    CategoryFacts,
+    categoryLabel,
+    CategoryWarning,
+    MarketingRules,
+} from '../category';
+import {
     protectionRule,
     stopSeverity,
     type ProtectionDetail,
@@ -161,6 +167,40 @@ export function PauseNotice({
                               })
                             : t('campaigns.engine.pausedLimitBody')}
                     </p>
+                )}
+                {c.category_change ? (
+                    <div className="w-full max-w-lg space-y-3 pt-1">
+                        {c.category_change.ready ? (
+                            <CategoryFacts
+                                before={c.category_change.approved_category}
+                                now={c.category_change.current_category}
+                                currency={c.category_change.currency}
+                                costBefore={
+                                    c.category_change.remaining_cost_before
+                                }
+                                cost={c.category_change.remaining_cost}
+                                spent={c.category_change.spent}
+                                remaining={c.category_change.remaining}
+                                eligible={c.category_change.eligible}
+                            />
+                        ) : (
+                            <p className="flex items-center gap-2">
+                                <Spinner /> {t('campaigns.category.counting')}
+                            </p>
+                        )}
+                        <p data-testid="category-decide">
+                            {t('campaigns.category.decide')}
+                        </p>
+                        <MarketingRules
+                            now={c.category_change.current_category}
+                        />
+                    </div>
+                ) : (
+                    c.paused_reason === 'template_category_unverified' && (
+                        <p data-testid="category-decide">
+                            {t('campaigns.category.unverified')}
+                        </p>
+                    )
                 )}
                 {hint && (
                     <p data-testid="pause-hint">
@@ -360,9 +400,11 @@ export function ResumeDialog({
     const [preview, setPreview] = useState<
         ActionResult<ResumePreview> | undefined
     >();
+    const [attempt, setAttempt] = useState(0);
     const [pending, startTransition] = useTransition();
     // After a stop by campaign protection: why, and that somebody looked at
     // it. Until the reason is known it counts as a danger.
+    const byCategory = c.paused_reason === 'template_category_changed';
     const spam = c.paused_reason === 'spam_protection';
     const [stop, setStop] = useState<ProtectionDetail | undefined>();
     const [confirmed, setConfirmed] = useState(false);
@@ -402,8 +444,9 @@ export function ResumeDialog({
         return () => {
             cancelled = true;
         };
-    }, [open, key, c.id]);
+    }, [open, key, c.id, attempt]);
 
+    const cost = preview?.ok ? preview.data.cost : undefined;
     const resumeAt = later ? zonedToUtc(at, timezone) : null;
     const submit = () =>
         startTransition(async () => {
@@ -411,8 +454,15 @@ export function ResumeDialog({
                 resumeCampaignAction(c.id, {
                     ...settings,
                     ...(resumeAt ? { resume_at: resumeAt.toISOString() } : {}),
+                    // Going on is for the category shown here.
+                    ...(cost
+                        ? { confirmed_category: cost.current_category }
+                        : {}),
                 }),
             );
+            // Meta moved it meanwhile: show the new category and cost.
+            if (!r.ok && r.code === 'TEMPLATE_CATEGORY_CHANGED')
+                setAttempt((n) => n + 1);
             if (notify(r)) {
                 setOpen(false);
                 if (onResumed) onResumed();
@@ -476,6 +526,19 @@ export function ResumeDialog({
                             {t('analytics.spam.confirm')}
                         </label>
                     )}
+                    {cost?.changed && (
+                        <CategoryWarning>
+                            <CategoryFacts
+                                before={cost.approved_category}
+                                now={cost.current_category}
+                                currency={cost.currency}
+                                costBefore={cost.remaining_cost_before}
+                                cost={cost.remaining_cost}
+                                spent={cost.spent}
+                            />
+                            <MarketingRules now={cost.current_category} />
+                        </CategoryWarning>
+                    )}
                     {!preview ? (
                         <p
                             className="flex items-center gap-2 text-sm text-muted-foreground"
@@ -524,6 +587,32 @@ export function ResumeDialog({
                                         </dt>
                                         <dd className="text-right text-destructive tabular-nums">
                                             {fmt(p.blocked)}
+                                        </dd>
+                                    </>
+                                )}
+                                {cost && !cost.changed && (
+                                    <>
+                                        <dt className="text-muted-foreground">
+                                            {t(
+                                                'campaigns.category.remainingCost',
+                                            )}{' '}
+                                            (
+                                            {categoryLabel(
+                                                t,
+                                                cost.current_category,
+                                            )}
+                                            )
+                                        </dt>
+                                        <dd
+                                            className="text-right tabular-nums"
+                                            data-testid="preview-cost"
+                                        >
+                                            {cost.remaining_cost == null
+                                                ? t('campaigns.category.noCost')
+                                                : numbers.amount(
+                                                      cost.remaining_cost,
+                                                      cost.currency,
+                                                  )}
                                         </dd>
                                     </>
                                 )}
@@ -671,7 +760,9 @@ export function ResumeDialog({
                         disabled={
                             pending ||
                             (later && !resumeAt) ||
-                            (danger && !confirmed)
+                            (danger && !confirmed) ||
+                            // Nobody goes on for a category not shown yet.
+                            (byCategory && !preview)
                         }
                         onClick={submit}
                         data-testid="resume-confirm"

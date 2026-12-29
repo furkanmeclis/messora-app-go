@@ -1624,6 +1624,8 @@ const apiTexts: ApiTexts = {
         'user.owner_transferred':
             'Inhaberschaft des Arbeitsbereichs übertragen',
         'conversation.transfer': 'Gespräch übergeben',
+        'template.button_automations':
+            'Automatisierungen der Vorlagen-Schaltflächen geändert',
         'template.departments': 'Vorlage für Abteilungen freigegeben',
         'department.restore': 'Abteilung wiederhergestellt',
         'department.delete': 'Abteilung gelöscht',

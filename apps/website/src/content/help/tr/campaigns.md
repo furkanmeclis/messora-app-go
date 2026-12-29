@@ -88,6 +88,8 @@ Son adımda her şeyi birlikte görürsünüz:
 
 **Zaman** bölümünde **Hemen başlat** ya da **Zamanla**'yı seçin. Zamanlarken tarih ve saat profilinizdeki saat dilimine göre girilir. Ardından **Taslağı kaydet**, **Kampanyayı zamanla** ya da **Kampanyayı başlat**'a tıklayın. Başlatmadan ya da zamanlamadan önce bir onay penceresi kaç kişinin mesajı alacağını ve tahmini maliyeti gösterir.
 
+Şablonun butonlarına otomasyon atanmışsa pencere hangi butonun hangi otomasyonu çalıştıracağını yazar ve **Bu kampanyada çalışsın mı?** diye sorar; bkz. [Butonların çalıştırdığı otomasyonlar](#butonların-çalıştırdığı-otomasyonlar).
+
 ### Kendinize test gönderin
 
 Kontrol adımında ya da henüz başlamamış bir kampanyanın sayfasında **Bana test gönder**'e tıklayın. WhatsApp numaranızı yazıp **Testi gönder**'e tıklayın: kampanyanın gerçek mesajı; görseli, videosu ya da belgesi, butonları ve kitledeki bir kişinin değerleriyle gelir. Numaranız bir sonraki test için hatırlanır.
@@ -114,6 +116,16 @@ Kampanyanın sayfası gönderimi canlı gösterir: alıcı sayısı; gönderilen
 - **Kampanyayı iptal et:** Henüz mesaj gönderilmemiş alıcılar iptal edilir; bu işlem geri alınamaz.
 - **Taslağa al:** Henüz başlamamış bir kampanyanın zamanlamasını kaldırır; kampanyayı düzenleyip yeniden zamanlayabilirsiniz.
 
+### Butonların çalıştırdığı otomasyonlar
+
+Şablonun hızlı yanıt butonlarına birer otomasyon atayabilirsiniz: [Şablon butonuna otomasyon atama](/help/message-templates). Kampanyayı başlatırken ya da zamanlarken **Evet, çalışsın** derseniz, müşteri bu kampanyanın mesajındaki butona bastığında o otomasyon çalışır.
+
+- Cevabınız ve o anki atamalar kampanyada saklanır. Şablondaki atamayı sonradan değiştirmeniz başlamış ya da zamanlanmış kampanyayı etkilemez.
+- Her buton kişi başına bir kez çalışır. Aynı butona yeniden basılması normal bir mesaj sayılır.
+- Otomasyon kapalıysa ya da silinmişse pencere uyarır; kampanya yine gönderilir, müşterinin mesajı gelen kutusuna düşer.
+- Çalışan otomasyon müşteriye yazıyorsa AI o mesaja ayrıca cevap vermez. **Mesaj alındı** gibi başka tetikleyicilerle çalışan diğer otomasyonlarınız yine çalışır.
+- Kampanyanın sayfasındaki **Butonlar** bölümü her butona kaç kişinin bastığını ve kaç otomasyonun çalıştığını gösterir.
+
 ### Meta'nın ertelediği kişiler
 
 Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar ve bazı mesajları erteler. Bu kişilere mesaj ulaşmaz; Messora onları daha sonra yeniden dener. Gönderim bitince kampanyanın sayfası kaç kişinin beklediğini ve sonraki denemenin zamanını gösterir. **Planı değiştir** ile siz karar verirsiniz:
@@ -125,6 +137,17 @@ Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar ve baz�
 - **Son tarih:** Bu tarihten sonra bu kampanyadan kimse mesaj almaz; ilk mesajını bekleyenler de.
 
 Aynı seçimi kampanyayı oluştururken **Kontrol** adımında da yapabilirsiniz. Sessiz saatler, izinler, mesajlaşma limiti ve kampanya koruması sonraki denemelerde de geçerlidir. Mesajı almış birine ikinci kez gönderilmez.
+
+### Meta şablonun kategorisini değiştirirse
+
+Meta, bir şablonu sonradan başka bir kategoriye alabilir; örneğin **Hizmet** olan bir şablon **Pazarlama** olabilir ve mesaj ücreti artar. Messora, onayladığınız kategoriden başkasıyla kendiliğinden gönderim yapmaz:
+
+- **Başlatırken:** Kategori Meta'dan yeniden okunur. Değiştiyse eski ve yeni kategoriyi, eski ve yeni tahmini maliyeti görür, yeniden onaylarsınız. Zamanlanmış kampanya bu durumda duraklar ve size bildirim gelir.
+- **Gönderim sürerken:** Meta kategoriyi değiştirirse ya da mesajları daha pahalı bir kategoriden ücretlendirirse kampanya durur. Sayfasında sebep, şu ana kadarki maliyet, kalan kişi ve kalan tahmini maliyet yazar.
+- **Devam ettir**, yeni kategoriyi onayladığınız anlamına gelir. Pazarlama olarak devam ederse kalan herkes için pazarlama izni ve İYS yeniden kontrol edilir; sırada bekleyen mesajlar da buna dahildir.
+- **Kampanyayı iptal et**, kalan kişilere göndermeden bitirir.
+
+Meta'ya ulaşılamazsa gönderim başlamaz. Zamanlanmış kampanya 15 dakika boyunca yeniden dener, sonra duraklar ve bildirim gönderir.
 
 Duraklatma geçmişi, her duraklatmanın sebebini ve o andaki sayıları gösterir.
 

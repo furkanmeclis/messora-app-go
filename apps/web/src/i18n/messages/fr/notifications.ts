@@ -80,6 +80,8 @@ const notifications: Messages['notifications'] = {
         'campaign.failed': 'Une campagne s’arrête sur une erreur',
         'campaign.resumed':
             'Une campagne reprend après la reconnexion de WhatsApp',
+        'campaign.category_changed':
+            'Quand une campagne attend un accord car la catégorie du modèle a changé',
         'campaign.not_resumed':
             'Une campagne ne reprend pas alors que WhatsApp est reconnecté',
         'import.finished': 'Un import de contacts se termine',

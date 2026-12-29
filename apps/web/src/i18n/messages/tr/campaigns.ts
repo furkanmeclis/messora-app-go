@@ -249,6 +249,50 @@ const campaigns: Messages['campaigns'] = {
         byPerson: '{name} tarafından',
         offer: 'Teklif: {title}',
     },
+    buttons: {
+        title: 'Buton otomasyonları',
+        question: 'Bu kampanyada çalışsın mı?',
+        yes: 'Evet, çalışsın',
+        no: 'Hayır',
+        willRun: 'Bu kampanyada çalışacak.',
+        willNotRun: 'Bu kampanyada çalışmayacak.',
+        noneCanRun:
+            'Bu otomasyonlar çalışamaz. Kampanya gönderilir, basanların mesajı gelen kutusuna düşer.',
+        unread: 'Butonların otomasyonları okunamadı. Şimdi başlatırsanız bu kampanyada çalışmazlar.',
+        results: 'Butonlar',
+        resultsOn:
+            'Bir butona ilk basış, o butonun otomasyonunu kişi başına bir kez çalıştırır.',
+        resultsOff:
+            'Buton otomasyonları bu kampanyada kapalı; basışlar yine de sayılır.',
+        button: 'Buton',
+        automation: 'Otomasyon',
+        pressed: 'Basan kişi',
+        started: 'Çalışan otomasyon',
+        state: {
+            inactive: 'Otomasyon kapalı: açılana kadar çalışmaz',
+            deleted: 'Otomasyon silinmiş: çalışmaz',
+            button_missing: 'Bu buton şablonda artık yok',
+        },
+    },
+    category: {
+        category: 'Kategori',
+        spent: 'Şu ana kadarki maliyet',
+        remaining: 'Kalan kişi',
+        eligible: 'Bu kategoride gönderilebilecek kişi',
+        cost: 'Tahmini maliyet',
+        remainingCost: 'Kalan tahmini maliyet',
+        noCost: 'hesaplanamıyor',
+        counting: 'Kalan kişiler ve maliyet hesaplanıyor…',
+        decide: 'Kampanya siz karar verene kadar bekler. “Devam et” yeni kategoriyi onaylar; “Kampanyayı iptal et” kalan kişilere göndermeden bitirir.',
+        unverified:
+            'Şablonun kategorisi Meta’dan okunamadığı için gönderim yapılmadı. Meta yeniden yanıt verdiğinde devam ettirebilir ya da kampanyayı iptal edebilirsiniz.',
+        marketingRules:
+            'Pazarlama olarak devam ederse kalan herkes için pazarlama izni ve İYS yeniden kontrol edilir; izni olmayanlara gönderilmez.',
+        confirmTitle: 'Meta şablonun kategorisini değiştirdi',
+        confirmBody:
+            'Henüz hiçbir şey gönderilmedi. Yeni kategoriyi ve tahmini maliyeti kontrol edip gönderimi yeniden onaylayın.',
+        confirm: '{category} olarak gönder',
+    },
     engine: {
         priority: 'Öncelik',
         priorities: { high: 'Yüksek', normal: 'Normal', low: 'Düşük' },
@@ -298,6 +342,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'lisans kısıtlı',
             offer_expired: 'teklifin süresi doldu',
             channel_disconnected: 'WhatsApp bağlantısı kesildi',
+            template_category_changed:
+                'Meta şablonun kategorisini değiştirdi, onayınız bekleniyor',
+            template_category_unverified:
+                'şablonun kategorisi Meta’dan okunamadı',
             template_unavailable:
                 'WhatsApp yeniden bağlandı, ama şablon bu hesapta yok ya da onaylı değil',
             offer_ended: 'teklifin süresi doldu',

@@ -1659,6 +1659,11 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['conversation.transfer', 'Conversation transferred', 'Konuşma aktarıldı'],
     [
+        'template.button_automations',
+        'Template button automations changed',
+        'Şablonun buton otomasyonları değişti',
+    ],
+    [
         'template.departments',
         'Template opened to departments',
         'Şablonun departmanları değişti',

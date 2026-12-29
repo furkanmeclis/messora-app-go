@@ -122,6 +122,9 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'Bağlı teklifin süresi doldu.',
         channel_disconnected:
             'WhatsApp bağlantısı kesildi. Hesap yeniden bağlanınca kalan kişilere kendiliğinden devam eder.',
+        template_category_changed:
+            'Meta şablonun kategorisini değiştirdi, onayınız bekleniyor.',
+        template_category_unverified: 'Şablonun kategorisi Meta’dan okunamadı.',
         template_unavailable:
             'WhatsApp yeniden bağlandı, ama şablon bu hesapta yok ya da onaylı değil.',
         system: 'Messora duraklattı.',
@@ -135,6 +138,40 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Eski mesaj bakiyesi kontrolü nedeniyle duraklatıldı; devam ettirebilirsiniz.',
         other: 'Duraklatıldı: {reason}',
+    },
+    buttons: {
+        title: 'Buton otomasyonları',
+        question: 'Bu kampanyada çalışsın mı?',
+        yes: 'Evet, çalışsın',
+        no: 'Hayır',
+        noneCanRun:
+            'Bu otomasyonlar çalışamaz. Kampanya gönderilir, basanların mesajı gelen kutusuna düşer.',
+        unread: 'Butonların otomasyonları okunamadı. Şimdi başlatırsanız bu kampanyada çalışmazlar.',
+        results: 'Butonlar',
+        resultsOn:
+            'Bir butona ilk basış, o butonun otomasyonunu kişi başına bir kez çalıştırır.',
+        resultsOff:
+            'Buton otomasyonları bu kampanyada kapalı; basışlar yine de sayılır.',
+        missing: 'Çalışıp çalışmayacağını seçin.',
+        started: '{name}: {count} kez çalıştı',
+        state: {
+            inactive: 'Otomasyon kapalı: açılana kadar çalışmaz',
+            deleted: 'Otomasyon silinmiş: çalışmaz',
+            button_missing: 'Bu buton şablonda artık yok',
+        },
+    },
+    category: {
+        title: 'Meta şablonun kategorisini değiştirdi',
+        moved: 'Kategori: {from} → {to}',
+        cost: 'Tahmini maliyet: {from} → {to}',
+        spent: 'Şu ana kadarki maliyet: {amount}',
+        remaining: 'Kalan kişi: {count}',
+        eligible: 'Bu kategoride gönderilebilecek kişi: {count}',
+        remainingCost: 'Kalan tahmini maliyet: {from} → {to}',
+        noCost: 'hesaplanamıyor',
+        confirm: '{category} olarak gönder',
+        marketingRules:
+            'Pazarlama olarak devam ederse kalan herkes için pazarlama izni ve İYS yeniden kontrol edilir; izni olmayanlara gönderilmez.',
     },
     resumesAt: '{when} devam eder',
     actions: {

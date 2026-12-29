@@ -8,6 +8,27 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Campaigns are sent only in the template category you approved**
+  (docs/CAMPAIGN_ANALYTICS.md "The template's category"): before a start, a
+  planned start, a resume and the later tries the category is read from Meta.
+  If it changed, nothing is sent until both categories and estimated costs were
+  shown and the new one is confirmed. A running campaign stops by itself when
+  Meta moves its template or charges a dearer category, says what it cost so far,
+  who is left and what the rest would cost, and notifies the team. Going on as
+  marketing applies marketing consent and İYS to everybody left, queued messages
+  included. API: `confirmed_category` on start and resume, `Campaign.approved_category`
+  and `category_change`, `CampaignResumePreview.cost`; the errors
+  `TEMPLATE_CATEGORY_CHANGED` and `TEMPLATE_CATEGORY_UNVERIFIED`. **API and MCP
+  clients** must name the new category to go on after such a change.
+- **Template buttons start automations** (docs/AUTOMATIONS.md "Template
+  buttons"): each quick reply button of a template can have an automation. It
+  starts nothing by itself: starting or scheduling a campaign shows which button
+  starts which automation and asks whether they run for this campaign. The answer
+  and the assignments are kept with the campaign. A tap starts the automation once
+  per person and button; the campaign's page counts both. API:
+  `/templates/{id}/button-automations`, `/campaigns/{id}/button-automations`,
+  `run_button_automations` on start (**left out means no**, for MCP too) and the
+  trigger `template_button`.
 - **Campaign drafts from another system** (docs/CAMPAIGN_ANALYTICS.md "Drafts
   from another system"): with an API key a CRM adds or updates up to 1,000
   people at once by phone number (`POST /contacts/batch`), creates groups

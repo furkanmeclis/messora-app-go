@@ -64,6 +64,7 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | `campaign.failed` | campaigns | on / on / on | — | failed campaign |
 | `campaign.resumed` | campaigns | on / on / off | — | a campaign went on after its WhatsApp account was connected again ([WHATSAPP.md](WHATSAPP.md#connecting-it-again)), to `campaigns.start` |
 | `campaign.not_resumed` | campaigns | on / on / on | — | it did not: its offer ended, its template is missing, or the workspace may not send; to `campaigns.start` |
+| `campaign.category_changed` | campaigns | on / on / on | — | a campaign waits for a decision: Meta changed its template's category, or could not be asked for it ([CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md#the-templates-category)); with the cost so far, the people left and the cost of the rest; once per pause, to `campaigns.start`. Six languages |
 | `import.finished` | contacts | on / off / off | — | finished or failed contact import, to who started it |
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
 | `channel.disconnected` | channels | **always** / on / on | — | a WhatsApp account was disconnected ([WHATSAPP.md](WHATSAPP.md#disconnected-accounts)), to `channels.manage`, once per disconnect |

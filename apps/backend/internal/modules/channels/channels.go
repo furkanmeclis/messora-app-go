@@ -41,6 +41,8 @@ type Service struct {
 	plans entitlements.Provider
 	// onDisconnect follows an account that is disconnected or back.
 	onDisconnect DisconnectHooks
+	// onCategory: a template's category changed (SetCategoryHook).
+	onCategory CategoryHook
 	// onCap follows a number whose throughput got a limit of its own.
 	onCap func(ctx context.Context, number uuid.UUID, mps int)
 	// onboardingTimeout bounds one run of an onboarding's steps.
@@ -655,6 +657,9 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 		if err := templateChanged(ctx, tx, prev, row, "sync", &news); err != nil {
 			return 0, err
 		}
+		if err := s.categoryMoved(ctx, tx, q, prev, row); err != nil {
+			return 0, err
+		}
 	}
 	if err := tellTemplateNews(ctx, tx, news); err != nil {
 		return 0, err
@@ -815,6 +820,10 @@ func (s *Service) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 			return err
 		}
 		if err := q.DeleteTemplateFiles(ctx, db.DeleteTemplateFilesParams{AccountID: t.AccountID, TemplateName: t.Name, Language: t.Language}); err != nil {
+			return err
+		}
+		if err := q.DeleteTemplateButtonAutomations(ctx, db.DeleteTemplateButtonAutomationsParams{AccountID: t.AccountID, TemplateName: t.Name,
+			TemplateLanguage: t.Language}); err != nil {
 			return err
 		}
 		// The tags belong to the name: they go with its last language.

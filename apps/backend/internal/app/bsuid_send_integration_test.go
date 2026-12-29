@@ -82,6 +82,7 @@ func (h *harness) addAuthTemplate(name, otpType string) {
 		FROM whatsapp_accounts`, name, otpType); err != nil {
 		h.t.Fatal(err)
 	}
+	h.metaHasTemplates()
 }
 
 func (h *harness) tagAudience(contacts ...string) string {

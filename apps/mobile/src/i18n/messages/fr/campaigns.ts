@@ -124,6 +124,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'L’offre associée est terminée.',
         channel_disconnected:
             'WhatsApp a été déconnecté. Elle reprend d’elle-même pour les personnes restantes dès que le compte est reconnecté.',
+        template_category_changed:
+            'Meta a changé la catégorie du modèle ; votre accord est attendu.',
+        template_category_unverified:
+            'La catégorie du modèle n’a pas pu être demandée à Meta.',
         template_unavailable:
             'WhatsApp est reconnecté, mais le modèle y manque ou n’est pas approuvé.',
         system: 'Mise en pause par Messora.',
@@ -137,6 +141,42 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Mise en pause par l’ancien contrôle du solde de messages ; vous pouvez la reprendre.',
         other: 'En pause : {reason}',
+    },
+    buttons: {
+        title: 'Automatisations des boutons',
+        question: 'Les exécuter pour cette campagne ?',
+        yes: 'Oui, les exécuter',
+        no: 'Non',
+        noneCanRun:
+            'Ces automatisations ne peuvent pas s’exécuter. La campagne est tout de même envoyée et les réponses arrivent dans la boîte de réception.',
+        unread: 'Les automatisations des boutons n’ont pas pu être lues. Si vous démarrez maintenant, elles ne s’exécuteront pas pour cette campagne.',
+        results: 'Boutons',
+        resultsOn:
+            'Le premier appui sur un bouton lance son automatisation une fois par personne.',
+        resultsOff:
+            'Les automatisations des boutons sont désactivées pour cette campagne ; les appuis sont tout de même comptés.',
+        missing: 'Choisissez si elles doivent s’exécuter.',
+        started: '{name} : lancée {count} fois',
+        state: {
+            inactive:
+                'L’automatisation est désactivée : elle ne s’exécutera qu’une fois activée',
+            deleted:
+                'L’automatisation a été supprimée : elle ne s’exécutera pas',
+            button_missing: 'Le modèle n’a plus ce bouton',
+        },
+    },
+    category: {
+        title: 'Meta a changé la catégorie du modèle',
+        moved: 'Catégorie : {from} → {to}',
+        cost: 'Coût estimé : {from} → {to}',
+        spent: 'Coût à ce jour : {amount}',
+        remaining: 'Personnes restantes : {count}',
+        eligible: 'Joignables dans cette catégorie : {count}',
+        remainingCost: 'Coût restant estimé : {from} → {to}',
+        noCost: 'impossible à estimer',
+        confirm: 'Envoyer en {category}',
+        marketingRules:
+            'Si elle continue en marketing, le consentement marketing et l’İYS sont revérifiés pour toutes les personnes restantes ; sans consentement, rien n’est envoyé.',
     },
     resumesAt: 'Reprend {when}',
     actions: {

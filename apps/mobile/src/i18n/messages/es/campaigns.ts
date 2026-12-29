@@ -124,6 +124,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'La oferta vinculada ha finalizado.',
         channel_disconnected:
             'WhatsApp se desconectó. Continúa sola con las personas restantes cuando la cuenta vuelve a estar conectada.',
+        template_category_changed:
+            'Meta ha cambiado la categoría de la plantilla; falta su aprobación.',
+        template_category_unverified:
+            'No se ha podido consultar a Meta la categoría de la plantilla.',
         template_unavailable:
             'WhatsApp está conectado de nuevo, pero allí falta la plantilla o no está aprobada.',
         system: 'Pausada por Messora.',
@@ -137,6 +141,41 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Pausada por la antigua comprobación del saldo de mensajes; puede reanudarla.',
         other: 'En pausa: {reason}',
+    },
+    buttons: {
+        title: 'Automatizaciones de los botones',
+        question: '¿Ejecutarlas en esta campaña?',
+        yes: 'Sí, ejecutarlas',
+        no: 'No',
+        noneCanRun:
+            'Estas automatizaciones no pueden ejecutarse. La campaña se envía igualmente y las respuestas llegan a la bandeja de entrada.',
+        unread: 'No se pudieron leer las automatizaciones de los botones. Si inicia ahora, no se ejecutarán en esta campaña.',
+        results: 'Botones',
+        resultsOn:
+            'El primer toque en un botón inicia su automatización una vez por persona.',
+        resultsOff:
+            'Las automatizaciones de los botones están desactivadas en esta campaña; los toques se cuentan igualmente.',
+        missing: 'Elija si deben ejecutarse.',
+        started: '{name}: iniciada {count} veces',
+        state: {
+            inactive:
+                'La automatización está desactivada: no se ejecutará hasta que se active',
+            deleted: 'La automatización se eliminó: no se ejecutará',
+            button_missing: 'La plantilla ya no tiene este botón',
+        },
+    },
+    category: {
+        title: 'Meta ha cambiado la categoría de la plantilla',
+        moved: 'Categoría: {from} → {to}',
+        cost: 'Coste estimado: {from} → {to}',
+        spent: 'Coste hasta ahora: {amount}',
+        remaining: 'Personas restantes: {count}',
+        eligible: 'Se les puede enviar en esta categoría: {count}',
+        remainingCost: 'Coste estimado restante: {from} → {to}',
+        noCost: 'no se puede estimar',
+        confirm: 'Enviar como {category}',
+        marketingRules:
+            'Si continúa como marketing, se vuelve a comprobar el consentimiento de marketing e İYS de todas las personas restantes; a quien no lo tenga no se le envía nada.',
     },
     resumesAt: 'Se reanuda {when}',
     actions: {

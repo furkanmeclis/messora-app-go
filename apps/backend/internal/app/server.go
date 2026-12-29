@@ -419,10 +419,13 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	msg.SetCampaignWithheld(camp.ScheduleResend)
 	// Campaign analytics: replies, quick replies, opt-outs and spam signals
 	// are attributed in the transactions that record them.
-	msg.SetCampaignHooks(messaging.CampaignHooks{Inbound: camp.RecordInbound, MessageError: camp.MessageSignal,
+	msg.SetCampaignHooks(messaging.CampaignHooks{Inbound: camp.RecordInbound, MessageError: camp.MessageSignal, Priced: camp.MessagePriced, Button: camp.RecordButton,
 		Account: func(ctx context.Context, tx pgx.Tx, q *db.Queries, sig messaging.AccountSignal) error {
 			return camp.AccountSignal(ctx, tx, q, campaigns.AccountSignalInfo(sig))
 		}})
+	// A campaign is sent for the template category somebody approved.
+	ch.SetCategoryHook(camp.TemplateCategoryChanged)
+	camp.SetTemplateReader(ch.ReadTemplate)
 	// A disconnected account pauses its campaigns and fails what the API
 	// queued; what people wrote waits. After the reconnect both go on.
 	ch.SetDisconnectHooks(channels.DisconnectHooks{
@@ -490,6 +493,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// AI field steps store values with their provenance (never over a
 	// person's or verified value).
 	auto.SetFieldWriter(inbox)
+	// Template buttons of campaigns start the automations assigned to them.
+	camp.SetButtonRunner(auto.StartForButton)
 	// Billing: a read-only subscription stops sending, AI replies and
 	// automations. Meta's message fees are paid by each company to Meta.
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Plan: planDB.Limits, Credits: credit, Notify: idsvc.NotifyBilling, NotifyBuyer: idsvc.NotifyBuyer,

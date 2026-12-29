@@ -126,6 +126,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'Das verknüpfte Angebot ist beendet.',
         channel_disconnected:
             'WhatsApp wurde getrennt. Sie geht von selbst an die übrigen Personen weiter, sobald das Konto wieder verbunden ist.',
+        template_category_changed:
+            'Meta hat die Kategorie der Vorlage geändert; Ihre Bestätigung steht aus.',
+        template_category_unverified:
+            'Die Kategorie der Vorlage konnte nicht bei Meta abgefragt werden.',
         template_unavailable:
             'WhatsApp ist wieder verbunden, aber die Vorlage fehlt dort oder ist nicht genehmigt.',
         system: 'Von Messora pausiert.',
@@ -139,6 +143,41 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Durch die frühere Prüfung des Nachrichtenguthabens pausiert; Sie können sie fortsetzen.',
         other: 'Pausiert: {reason}',
+    },
+    buttons: {
+        title: 'Automatisierungen der Schaltflächen',
+        question: 'Für diese Kampagne ausführen?',
+        yes: 'Ja, ausführen',
+        no: 'Nein',
+        noneCanRun:
+            'Diese Automatisierungen können nicht laufen. Die Kampagne wird trotzdem gesendet, und Antworten landen im Posteingang.',
+        unread: 'Die Automatisierungen der Schaltflächen konnten nicht gelesen werden. Wenn Sie jetzt starten, laufen sie für diese Kampagne nicht.',
+        results: 'Schaltflächen',
+        resultsOn:
+            'Das erste Tippen auf eine Schaltfläche startet ihre Automatisierung einmal pro Person.',
+        resultsOff:
+            'Die Automatisierungen sind für diese Kampagne aus; das Tippen wird trotzdem gezählt.',
+        missing: 'Wählen Sie, ob sie laufen sollen.',
+        started: '{name}: {count}-mal gestartet',
+        state: {
+            inactive:
+                'Die Automatisierung ist aus und läuft erst, wenn sie eingeschaltet ist',
+            deleted: 'Die Automatisierung wurde gelöscht und läuft nicht',
+            button_missing: 'Die Vorlage hat diese Schaltfläche nicht mehr',
+        },
+    },
+    category: {
+        title: 'Meta hat die Kategorie der Vorlage geändert',
+        moved: 'Kategorie: {from} → {to}',
+        cost: 'Geschätzte Kosten: {from} → {to}',
+        spent: 'Bisherige Kosten: {amount}',
+        remaining: 'Verbleibende Personen: {count}',
+        eligible: 'In dieser Kategorie erreichbar: {count}',
+        remainingCost: 'Geschätzte Restkosten: {from} → {to}',
+        noCost: 'nicht schätzbar',
+        confirm: 'Als {category} senden',
+        marketingRules:
+            'Wird sie als Marketing fortgesetzt, werden Marketing-Einwilligung und İYS für alle verbleibenden Personen erneut geprüft; ohne Einwilligung wird nicht gesendet.',
     },
     resumesAt: 'Wird fortgesetzt {when}',
     actions: {

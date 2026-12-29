@@ -58,6 +58,7 @@ The canvas controls offer **Zoom in**, **Zoom out**, **Fit to screen**, **Overvi
 | **No reply** | Nobody answered for a set time: the customer, or the team |
 | **Campaign reply** | A customer replies to a campaign message |
 | **Reaction** | The customer reacts positively or negatively (an emoji or a campaign reaction) |
+| **Template button** | The customer taps the template button this automation is assigned to, in a campaign started with button automations on |
 | **AI escalation** | The AI hands a conversation to a person |
 
 Every trigger has a **Cooldown per contact**: within that time, at most one run per contact. Runs that only checked a condition and did nothing do not count. A new automation that gives every message the same answer starts with 1 hour, so that customers do not get that answer again with every message they write; you can change it.

@@ -3126,6 +3126,7 @@ components:
         - reaction
         - ai_escalation
         - extension_event
+        - template_button
       type: string
       x-enum-varnames:
         - TriggerMessageReceived
@@ -3140,6 +3141,7 @@ components:
         - TriggerReaction
         - TriggerAIEscalation
         - TriggerExtensionEvent
+        - TriggerTemplateButton
     BillingCurrency:
       enum:
         - TRY
@@ -3206,8 +3208,28 @@ components:
         updated_at: "2026-11-25T09:00:00Z"
         window_size: 0
       properties:
+        approved_category:
+          description: 'The template category the campaign is sent and charged for:
+            the one approved when it was started, scheduled or resumed, for a draft
+            the one it was made for. null for older campaigns.'
+          type:
+            - string
+            - "null"
+        approved_cost:
+          description: 'The estimated cost (decimal) in approved_currency approved
+            with it: of the whole campaign, or of what was left when it was resumed
+            for another category.'
+          type:
+            - string
+            - "null"
+        approved_currency:
+          type:
+            - string
+            - "null"
         audience:
           $ref: '#/components/schemas/CampaignAudience'
+        category_change:
+          $ref: '#/components/schemas/CampaignCategoryChange'
         counts:
           additionalProperties:
             format: int64
@@ -3294,8 +3316,11 @@ components:
             its template is missing or not approved), contact_limit (the plan''s contact
             limit is full and the next recipient would be a new contact), iys_unavailable
             (İYS could not be asked while collecting recipients or before a later
-            try; resume to try again) … (license_restricted on campaigns paused by
-            the former licence check)'
+            try; resume to try again), template_category_changed (Meta moved the template
+            to another category than the approved one, see category_change; resuming
+            approves it), template_category_unverified (Meta could not be asked for
+            the category before an unattended start, resume or later try) … (license_restricted
+            on campaigns paused by the former licence check)'
           type:
             - string
             - "null"
@@ -3912,6 +3937,135 @@ components:
       required:
         - data
         - meta
+      type: object
+    CampaignButton:
+      properties:
+        automation_id:
+          format: uuid
+          type: string
+        automation_name:
+          type: string
+        button_text:
+          type: string
+        pressed:
+          description: People who tapped it.
+          format: int64
+          type: integer
+        started:
+          description: Automations those taps started.
+          format: int64
+          type: integer
+        state:
+          $ref: '#/components/schemas/TemplateButtonState'
+      required:
+        - button_text
+        - state
+        - pressed
+        - started
+      type: object
+    CampaignButtons:
+      example:
+        buttons:
+          - automation_id: 019a8c2e-4f1b-7a0c-9c3d-5e7a10000051
+            automation_name: Send the details
+            button_text: Tell me more
+            pressed: 84
+            started: 82
+            state: ready
+        frozen: true
+        run: true
+      properties:
+        buttons:
+          items:
+            $ref: '#/components/schemas/CampaignButton'
+          type: array
+        frozen:
+          description: 'The campaign keeps its own copy: later changes to the template
+            do not count.'
+          type: boolean
+        run:
+          description: Whether taps start the automations.
+          type: boolean
+      required:
+        - run
+        - frozen
+        - buttons
+      type: object
+    CampaignButtonsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignButtons'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    CampaignCategoryChange:
+      description: Why a campaign with the paused_reason template_category_changed
+        is paused, and what going on means. Absent otherwise.
+      example:
+        approved_category: UTILITY
+        currency: USD
+        current_category: MARKETING
+        eligible: 900
+        found_at: "2026-11-25T10:15:00Z"
+        ready: true
+        remaining: 1800
+        remaining_cost: "9.810000"
+        remaining_cost_before: "1.620000"
+        source: template
+        spent: "1.200000"
+      properties:
+        approved_category:
+          type: string
+        currency:
+          type: string
+        current_category:
+          description: The category it would be charged for now.
+          type: string
+        eligible:
+          description: Those of them the consent rules of the current category let
+            through.
+          format: int64
+          type: integer
+        found_at:
+          format: date-time
+          type: string
+        ready:
+          description: The counts and costs are worked out right after the pause;
+            false until then.
+          type: boolean
+        remaining:
+          description: People who did not get their message yet.
+          format: int64
+          type: integer
+        remaining_cost:
+          description: Estimated cost of the rest in the current category; null when
+            it cannot be priced.
+          type:
+            - string
+            - "null"
+        remaining_cost_before:
+          description: The same in the approved category.
+          type:
+            - string
+            - "null"
+        source:
+          description: 'How it was found: template (Meta says so about the template)
+            or pricing (Meta charged a message for it).'
+          type: string
+        spent:
+          description: What Meta charged for the campaign so far (decimal).
+          type: string
+      required:
+        - approved_category
+        - current_category
+        - source
+        - found_at
+        - ready
+        - remaining
+        - eligible
       type: object
     CampaignComparison:
       example:
@@ -5757,9 +5911,10 @@ components:
           type: string
         reason:
           description: manual, system, messaging_limit, contact_limit, offer_expired,
-            iys_unavailable, spam_protection (detail as in CampaignHealthStop), or
-            a later automatic reason (license_restricted on pauses made by the former
-            licence check).
+            iys_unavailable, template_category_changed (detail names approved_category
+            and current_category), template_category_unverified, spam_protection (detail
+            as in CampaignHealthStop), or a later automatic reason (license_restricted
+            on pauses made by the former licence check).
           type: string
         resume_at:
           format: date-time
@@ -6950,6 +7105,49 @@ components:
         - data
         - meta
       type: object
+    CampaignResumeCost:
+      description: The category and cost a paused campaign goes on for.
+      example:
+        approved_category: UTILITY
+        changed: true
+        currency: USD
+        current_category: MARKETING
+        remaining_cost: "9.810000"
+        remaining_cost_before: "1.620000"
+        spent: "1.200000"
+      properties:
+        approved_category:
+          type:
+            - string
+            - "null"
+        changed:
+          description: The current category is not the approved one.
+          type: boolean
+        currency:
+          type: string
+        current_category:
+          description: The category it would be charged for now; name it in confirmed_category
+            to go on.
+          type: string
+        remaining_cost:
+          description: Estimated cost of the rest; null when it cannot be priced.
+          type:
+            - string
+            - "null"
+        remaining_cost_before:
+          description: The same in the approved category, when it changed.
+          type:
+            - string
+            - "null"
+        spent:
+          description: What Meta charged so far (decimal).
+          type: string
+      required:
+        - current_category
+        - changed
+        - spent
+        - currency
+      type: object
     CampaignResumePreview:
       example:
         blocked: 25
@@ -6993,6 +7191,8 @@ components:
         capacity_mps:
           description: The number's throughput ceiling.
           type: integer
+        cost:
+          $ref: '#/components/schemas/CampaignResumeCost'
         eligible:
           format: int64
           type: integer
@@ -7056,6 +7256,12 @@ components:
       properties:
         clear_max_mps:
           type: boolean
+        confirmed_category:
+          description: The template category the campaign goes on for (MARKETING,
+            UTILITY or AUTHENTICATION), as the caller saw it.
+          maxLength: 40
+          minLength: 1
+          type: string
         max_mps:
           exclusiveMinimum: 0
           format: double
@@ -19332,6 +19538,36 @@ components:
       required:
         - policies
       type: object
+    SetTemplateButtonsRequest:
+      additionalProperties: false
+      example:
+        assignments:
+          - automation_id: 019a8c2e-4f1b-7a0c-9c3d-5e7a10000051
+            button_text: Tell me more
+      properties:
+        assignments:
+          items:
+            additionalProperties: false
+            properties:
+              automation_id:
+                format: uuid
+                type:
+                  - string
+                  - "null"
+              button_text:
+                maxLength: 200
+                minLength: 1
+                type: string
+            required:
+              - button_text
+              - automation_id
+            type: object
+          maxItems: 100
+          minItems: 1
+          type: array
+      required:
+        - assignments
+      type: object
     SetTemplateTagsRequest:
       additionalProperties: false
       example:
@@ -20766,6 +21002,92 @@ components:
         - parameter_format
         - components
         - rejected_reason
+      type: object
+    TemplateButton:
+      example:
+        automation_id: 019a8c2e-4f1b-7a0c-9c3d-5e7a10000051
+        automation_name: Send the details
+        button_text: Tell me more
+        state: ready
+      properties:
+        automation_id:
+          format: uuid
+          type: string
+        automation_name:
+          description: The automation's name, also after it was deleted.
+          type: string
+        button_text:
+          description: The quick reply button's text; it identifies the button.
+          type: string
+        state:
+          $ref: '#/components/schemas/TemplateButtonState'
+      required:
+        - button_text
+        - state
+      type: object
+    TemplateButtonChoice:
+      properties:
+        active:
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - active
+      type: object
+    TemplateButtonState:
+      description: 'unassigned: no automation. ready: the automation is on. inactive:
+        it is switched off. deleted: it was deleted. button_missing: the template
+        has no button with this text any more. Only ready ones start.'
+      enum:
+        - unassigned
+        - ready
+        - inactive
+        - deleted
+        - button_missing
+      type: string
+      x-enum-varnames:
+        - ButtonUnassigned
+        - ButtonReady
+        - ButtonInactive
+        - ButtonDeleted
+        - ButtonMissing
+    TemplateButtons:
+      example:
+        buttons:
+          - automation_id: 019a8c2e-4f1b-7a0c-9c3d-5e7a10000051
+            automation_name: Send the details
+            button_text: Tell me more
+            state: ready
+          - button_text: Not now
+            state: unassigned
+      properties:
+        automations:
+          description: The workspace's automations to choose from; only for callers
+            who may manage templates.
+          items:
+            $ref: '#/components/schemas/TemplateButtonChoice'
+          type: array
+        buttons:
+          items:
+            $ref: '#/components/schemas/TemplateButton'
+          type: array
+      required:
+        - buttons
+      type: object
+    TemplateButtonsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/TemplateButtons'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
       type: object
     TemplateDefaults:
       additionalProperties: false
@@ -24355,6 +24677,44 @@ paths:
       tags:
         - campaigns
       x-mobile: true
+  /campaigns/{campaignId}/button-automations:
+    get:
+      description: 'For a campaign that is not started or scheduled yet: the template''s
+        assignments now (`frozen` false). Afterwards the copy the campaign keeps,
+        with how many people tapped each button and how many automations that started.
+        Each person counts once per button.'
+      operationId: getCampaignButtonAutomations
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignButtonsResponse'
+          description: The buttons
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: The template buttons of a campaign, their automations and how often
+        they were tapped
+      tags:
+        - campaigns
+      x-mobile: true
   /campaigns/{campaignId}/cancel:
     post:
       description: Stops the campaign for good. Messages already sent stay sent; recipients
@@ -25202,12 +25562,10 @@ paths:
       x-mobile: true
   /campaigns/{campaignId}/resume:
     post:
-      description: Resumes any pause (manual, messaging limit, expired offer …). Recipients
-        already sent to are never sent again. Name, priority and rate cap may be changed;
-        with resume_at the campaign stays paused until then. Refused when the linked
-        offer has ended, and while the sender's WhatsApp account is disconnected (409
-        channel_disconnected); those campaigns go on by themselves once it is connected
-        again.
+      description: |-
+        Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected); those campaigns go on by themselves once it is connected again.
+
+        Meta is asked for the template's category first (503 TEMPLATE_CATEGORY_UNVERIFIED when it cannot be). A campaign paused with the reason template_category_changed goes on for the category in its category_change: a member who resumes it in the panel or the app approves that one; API keys and connected assistants must name it in `confirmed_category`. If the category is another one, the answer is 409 TEMPLATE_CATEGORY_CHANGED (details as for the start). Resumed for marketing, everybody who is left is checked by the rules for marketing consent and İYS again, also messages that were already queued.
       operationId: resumeCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -25339,19 +25697,10 @@ paths:
       x-mobile: true
   /campaigns/{campaignId}/start:
     post:
-      description: 'Starts a draft campaign now, or schedules it when `scheduled_at`
-        (a future time) is given. Consent rules are checked again for every message
-        right before it is sent. While the sender''s WhatsApp account is disconnected
-        it can be scheduled but not started (409 channel_disconnected). People who
-        do not count towards the plan''s contacts yet (imported from a phone) count
-        once they are written to: a campaign that does not fit is refused with 409
-        PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people
-        are new. A marketing campaign with Turkish (+90) recipients without recorded
-        marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform
-        requires İYS and the İYS extension is not set up (details: in_scope, unconsented,
-        text_version); set audience.consented_only or set up the extension. While
-        İYS cannot be asked a starting campaign pauses with the reason iys_unavailable
-        and goes on when resumed.'
+      description: |-
+        Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new. A marketing campaign with Turkish (+90) recipients without recorded marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform requires İYS and the İYS extension is not set up (details: in_scope, unconsented, text_version); set audience.consented_only or set up the extension. While İYS cannot be asked a starting campaign pauses with the reason iys_unavailable and goes on when resumed.
+
+        A campaign is sent for the template category (and estimated cost) that was approved for it. Meta is asked for the template's category first. When it is not the one in `confirmed_category` (without it, the one the campaign was made or scheduled for), nothing starts and the answer is 409 TEMPLATE_CATEGORY_CHANGED; its details are approved_category, current_category, approved_cost, current_cost, currency and eligible. Send `confirmed_category` with the current category to approve it. When Meta cannot be asked the answer is 503 TEMPLATE_CATEGORY_UNVERIFIED. If the category changes before a scheduled start or while the campaign is sending, it pauses with the reason template_category_changed until somebody resumes it.
       operationId: startCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -25360,10 +25709,25 @@ paths:
         content:
           application/json:
             example:
+              confirmed_category: MARKETING
+              run_button_automations: true
               scheduled_at: "2026-11-26T07:00:00Z"
             schema:
               additionalProperties: false
               properties:
+                confirmed_category:
+                  description: The template category the campaign may be sent and
+                    charged for (MARKETING, UTILITY or AUTHENTICATION), as the caller
+                    saw it.
+                  maxLength: 40
+                  minLength: 1
+                  type: string
+                run_button_automations:
+                  description: Whether a tap on a quick reply button of this campaign
+                    starts the automation assigned to it (see getCampaignButtonAutomations).
+                    Without it none starts; a scheduled campaign that is started keeps
+                    the answer it has.
+                  type: boolean
                 scheduled_at:
                   format: date-time
                   type: string
@@ -34280,6 +34644,86 @@ paths:
         - apiKey:
             - templates.manage
       summary: Edit a submitted template and send it to Meta's review again
+      tags:
+        - templates
+      x-mobile: true
+  /templates/{templateId}/button-automations:
+    get:
+      description: 'Which automation each quick reply button starts when a customer
+        taps it in a campaign message. An assignment alone starts nothing: a campaign
+        runs them only when `run_button_automations` was true as it was started. An
+        assignment whose button is gone from the template has the state button_missing.
+        Callers who may manage templates also get the automations to choose from.'
+      operationId: getTemplateButtonAutomations
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateButtonsResponse'
+          description: The buttons
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.read
+        - apiKey:
+            - templates.read
+      summary: The automations of a template's quick reply buttons
+      tags:
+        - templates
+      x-mobile: true
+    patch:
+      description: Changes the named buttons of this template (one language); the
+        others stay. `automation_id` null removes an assignment, also one whose button
+        is gone. Campaigns that were started or scheduled keep the automations they
+        were started with.
+      operationId: setTemplateButtonAutomations
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTemplateButtonsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateButtonsResponse'
+          description: The buttons
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+        - apiKey:
+            - templates.manage
+      summary: Assign automations to a template's quick reply buttons
       tags:
         - templates
       x-mobile: true

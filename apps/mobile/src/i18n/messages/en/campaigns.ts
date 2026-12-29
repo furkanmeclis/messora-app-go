@@ -122,6 +122,10 @@ const campaigns = {
         offer_expired: 'The linked offer has ended.',
         channel_disconnected:
             'WhatsApp was disconnected. It goes on by itself to the remaining people once the account is connected again.',
+        template_category_changed:
+            'Meta changed the template’s category; waiting for your approval.',
+        template_category_unverified:
+            'The template’s category could not be read from Meta.',
         template_unavailable:
             'WhatsApp is connected again, but the template is missing there or not approved.',
         system: 'Paused by Messora.',
@@ -134,6 +138,40 @@ const campaigns = {
         message_balance:
             'Paused by the former message balance check; you can resume it.',
         other: 'Paused: {reason}',
+    },
+    buttons: {
+        title: 'Button automations',
+        question: 'Run them for this campaign?',
+        yes: 'Yes, run them',
+        no: 'No',
+        noneCanRun:
+            'These automations cannot run. The campaign is still sent, and taps arrive in the inbox.',
+        unread: 'The buttons’ automations could not be read. If you start now, they will not run for this campaign.',
+        results: 'Buttons',
+        resultsOn:
+            'The first tap on a button starts its automation once per person.',
+        resultsOff:
+            'Button automations are off for this campaign; taps are still counted.',
+        missing: 'Choose whether they run.',
+        started: '{name}: started {count} times',
+        state: {
+            inactive: 'The automation is off: it will not run until it is on',
+            deleted: 'The automation was deleted: it will not run',
+            button_missing: 'The template no longer has this button',
+        },
+    },
+    category: {
+        title: 'Meta changed the template’s category',
+        moved: 'Category: {from} → {to}',
+        cost: 'Estimated cost: {from} → {to}',
+        spent: 'Cost so far: {amount}',
+        remaining: 'People left: {count}',
+        eligible: 'Can be sent to in this category: {count}',
+        remainingCost: 'Estimated cost of the rest: {from} → {to}',
+        noCost: 'cannot be estimated',
+        confirm: 'Send as {category}',
+        marketingRules:
+            'If it goes on as marketing, marketing consent and İYS are checked again for everybody left; people without consent get nothing.',
     },
     resumesAt: 'Resumes {when}',
     actions: {

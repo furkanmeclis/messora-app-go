@@ -254,6 +254,51 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'durch {name}',
         offer: 'Angebot: {title}',
     },
+    buttons: {
+        title: 'Automatisierungen der Schaltflächen',
+        question: 'Für diese Kampagne ausführen?',
+        yes: 'Ja, ausführen',
+        no: 'Nein',
+        willRun: 'Sie werden für diese Kampagne ausgeführt.',
+        willNotRun: 'Sie werden für diese Kampagne nicht ausgeführt.',
+        noneCanRun:
+            'Diese Automatisierungen können nicht laufen. Die Kampagne wird trotzdem gesendet, und Antworten landen im Posteingang.',
+        unread: 'Die Automatisierungen der Schaltflächen konnten nicht gelesen werden. Wenn Sie jetzt starten, laufen sie für diese Kampagne nicht.',
+        results: 'Schaltflächen',
+        resultsOn:
+            'Das erste Tippen auf eine Schaltfläche startet ihre Automatisierung einmal pro Person.',
+        resultsOff:
+            'Die Automatisierungen sind für diese Kampagne aus; das Tippen wird trotzdem gezählt.',
+        button: 'Schaltfläche',
+        automation: 'Automatisierung',
+        pressed: 'Personen, die getippt haben',
+        started: 'Gestartete Automatisierungen',
+        state: {
+            inactive:
+                'Die Automatisierung ist aus und läuft erst, wenn sie eingeschaltet ist',
+            deleted: 'Die Automatisierung wurde gelöscht und läuft nicht',
+            button_missing: 'Die Vorlage hat diese Schaltfläche nicht mehr',
+        },
+    },
+    category: {
+        category: 'Kategorie',
+        spent: 'Bisherige Kosten',
+        remaining: 'Verbleibende Personen',
+        eligible: 'In dieser Kategorie erreichbar',
+        cost: 'Geschätzte Kosten',
+        remainingCost: 'Geschätzte Restkosten',
+        noCost: 'nicht schätzbar',
+        counting: 'Verbleibende Personen und Kosten werden berechnet…',
+        decide: 'Die Kampagne wartet auf Ihre Entscheidung. Fortsetzen bestätigt die neue Kategorie; Abbrechen beendet sie, ohne an die übrigen Personen zu senden.',
+        unverified:
+            'Die Kategorie der Vorlage konnte nicht bei Meta abgefragt werden, daher wurde nichts gesendet. Setzen Sie die Kampagne fort, sobald Meta wieder antwortet, oder brechen Sie sie ab.',
+        marketingRules:
+            'Wird sie als Marketing fortgesetzt, werden Marketing-Einwilligung und İYS für alle verbleibenden Personen erneut geprüft; ohne Einwilligung wird nicht gesendet.',
+        confirmTitle: 'Meta hat die Kategorie der Vorlage geändert',
+        confirmBody:
+            'Es wurde noch nichts gesendet. Prüfen Sie die neue Kategorie und die geschätzten Kosten und bestätigen Sie den Versand erneut.',
+        confirm: 'Als {category} senden',
+    },
     engine: {
         priority: 'Priorität',
         priorities: { high: 'Hoch', normal: 'Normal', low: 'Niedrig' },
@@ -303,6 +348,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'Lizenz eingeschränkt',
             offer_expired: 'das Angebot ist abgelaufen',
             channel_disconnected: 'WhatsApp wurde getrennt',
+            template_category_changed:
+                'Meta hat die Kategorie der Vorlage geändert; Ihre Bestätigung steht aus',
+            template_category_unverified:
+                'die Kategorie der Vorlage konnte nicht bei Meta abgefragt werden',
             template_unavailable:
                 'WhatsApp ist wieder verbunden, aber die Vorlage fehlt dort oder ist nicht genehmigt',
             offer_ended: 'das Angebot war beendet',

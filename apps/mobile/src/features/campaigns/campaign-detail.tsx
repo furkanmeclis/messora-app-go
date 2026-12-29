@@ -61,6 +61,7 @@ import {
     usePhoneNumbers,
 } from './api';
 import { useAudienceName } from './audience-name';
+import { ButtonResults } from './buttons';
 import { useCampaignControls } from './controls';
 import { ProtectionNotice, SendingHealth } from './health';
 import { failureReason, unreachedHint, unreachedLabel } from './failures';
@@ -78,6 +79,7 @@ import {
     type Campaign,
     type CampaignAction,
 } from './model';
+import { changeText } from './category';
 import { Notice, StatusPill } from './pills';
 import { ResendPlanBlock } from './resend-plan-parts';
 import { suggestedStart } from './schedule';
@@ -202,6 +204,7 @@ function Loaded({
                             </SheetSection>
                         </>
                     ) : null}
+                    {started ? <ButtonResults campaign={c} /> : null}
                     {started ? <SendingHealth campaign={c} /> : null}
                     {started ? <NotReached campaign={c} /> : null}
                     <Message campaign={c} started={started} />
@@ -300,6 +303,8 @@ function StatusCard({
         // Campaign protection says why in a notice of its own.
         if (c.paused_reason && c.paused_reason !== 'spam_protection')
             lines.push(pausedReason(t, c.paused_reason));
+        if (c.category_change)
+            lines.push(changeText(t, c.category_change, intl));
         if (c.resume_at)
             lines.push(
                 t('campaigns.resumesAt', { when: tz.format(c.resume_at) }),

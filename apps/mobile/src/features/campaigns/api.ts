@@ -46,6 +46,7 @@ export const campaignKeys = {
     analytics: (ws: string, id: string) =>
         wsKey(ws, 'campaigns', 'analytics', id),
     health: (ws: string, id: string) => wsKey(ws, 'campaigns', 'health', id),
+    buttons: (ws: string, id: string) => wsKey(ws, 'campaigns', 'buttons', id),
     breakdown: (ws: string, id: string, dim: string) =>
         wsKey(ws, 'campaigns', 'breakdown', id, dim),
     forecast: (ws: string, id: string) =>
@@ -225,18 +226,45 @@ export function useCampaignsLive(campaignId?: string) {
     });
 }
 
+function startBody(args: {
+    scheduledAt?: string;
+    confirmedCategory?: string;
+    seen?: string;
+    /** Whether taps on the template's buttons start their automations. */
+    runButtons?: boolean | null;
+}) {
+    return {
+        ...(args.scheduledAt ? { scheduled_at: args.scheduledAt } : {}),
+        ...(args.confirmedCategory
+            ? { confirmed_category: args.confirmedCategory }
+            : {}),
+        ...(args.runButtons != null
+            ? { run_button_automations: args.runButtons }
+            : {}),
+        ...(args.seen ? { unchanged_since: args.seen } : {}),
+    };
+}
+
 export function useCampaignAction(id: string) {
     const { api, ws } = useApi();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: async (
             args:
-                | { action: Exclude<CampaignAction, 'delete' | 'start'> }
+                | {
+                      action: Exclude<
+                          CampaignAction,
+                          'delete' | 'start' | 'resume'
+                      >;
+                  }
+                | { action: 'resume'; confirmedCategory?: string }
                 | {
                       action: 'start';
                       scheduledAt?: string;
+                      confirmedCategory?: string;
                       /** The state the person saw: a newer one is not sent. */
                       seen?: string;
+                      runButtons?: boolean | null;
                   }
                 | { action: 'delete' },
         ): Promise<Campaign | null> => {
@@ -250,14 +278,7 @@ export function useCampaignAction(id: string) {
                                     path,
                                     header: { 'Idempotency-Key': randomUUID() },
                                 },
-                                body: {
-                                    ...(args.scheduledAt
-                                        ? { scheduled_at: args.scheduledAt }
-                                        : {}),
-                                    ...(args.seen
-                                        ? { unchanged_since: args.seen }
-                                        : {}),
-                                },
+                                body: startBody(args),
                             }),
                         )
                     ).data;
@@ -277,7 +298,12 @@ export function useCampaignAction(id: string) {
                         await unwrap(
                             api.POST('/campaigns/{campaignId}/resume', {
                                 params: { path },
-                                body: {},
+                                body: args.confirmedCategory
+                                    ? {
+                                          confirmed_category:
+                                              args.confirmedCategory,
+                                      }
+                                    : {},
                             }),
                         )
                     ).data;
@@ -302,10 +328,14 @@ export function useCampaignAction(id: string) {
             if (c) qc.setQueryData(campaignKeys.one(ws.id, id), c);
             else qc.removeQueries({ queryKey: campaignKeys.one(ws.id, id) });
             void qc.invalidateQueries({
+                queryKey: campaignKeys.buttons(ws.id, id),
+            });
+            void qc.invalidateQueries({
                 queryKey: wsKey(ws.id, 'campaigns', 'list'),
             });
         },
-        // Somebody may have changed it meanwhile: show what it is now.
+        // Somebody may have changed it meanwhile, and a refused resume can
+        // pause it for its new category: show what it is now.
         onError: () =>
             void qc.invalidateQueries({
                 queryKey: campaignKeys.one(ws.id, id),
@@ -467,6 +497,9 @@ export function useCreateCampaign() {
             body: Schemas['CreateCampaignRequest'];
             start: boolean;
             scheduledAt?: string;
+            /** The new template category the person agreed to. */
+            confirmedCategory?: string;
+            runButtons?: boolean | null;
             key: string;
         }) => {
             const created = (
@@ -483,11 +516,12 @@ export function useCreateCampaign() {
                     api.POST('/campaigns/{campaignId}/start', {
                         params: {
                             path: { campaignId: created.id },
-                            header: { 'Idempotency-Key': `${args.key}-start` },
+                            header: {
+                                // Agreeing to another category is a new request.
+                                'Idempotency-Key': `${args.key}-start${args.confirmedCategory ?? ''}`,
+                            },
                         },
-                        body: args.scheduledAt
-                            ? { scheduled_at: args.scheduledAt }
-                            : {},
+                        body: startBody(args),
                     }),
                 )
             ).data;

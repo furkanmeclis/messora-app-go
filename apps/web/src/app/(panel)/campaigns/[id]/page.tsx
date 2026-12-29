@@ -85,6 +85,10 @@ export default async function CampaignPage({
             campaign.offer_id && `/offers/${campaign.offer_id}`,
         ),
     ]);
+    const buttons = await named<Schemas['CampaignButtons']>(
+        'campaigns.read',
+        `/campaigns/${id}/button-automations`,
+    );
     const planned =
         campaign.status === 'draft' || campaign.status === 'scheduled';
     const templates = planned
@@ -112,6 +116,7 @@ export default async function CampaignPage({
             offer={offer?.title}
             template={template}
             pauses={pauses}
+            buttons={buttons}
             labels={labels}
             events={events}
             sender={sender?.display_phone_number}

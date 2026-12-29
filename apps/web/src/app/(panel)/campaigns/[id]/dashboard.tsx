@@ -57,11 +57,13 @@ import type {
     ActionResult,
     Campaign,
     CampaignEventItem,
+    Schemas,
     Template,
 } from '@/lib/types';
 import {
     controlCampaignAction,
     deleteCampaignAction,
+    loadCampaignButtons,
     startCampaignAction,
 } from '../actions';
 import {
@@ -85,11 +87,19 @@ import {
 } from './engine';
 import { CampaignTest } from '../campaign-test';
 import { ResendPlanCard } from '../resend-plan';
+import { categoryRefusal, type CategoryRefusal } from '@/lib/campaign-category';
+import { CategoryConfirm } from '../category';
+import { forecastCategory, StartFacts, useForecast } from '../forecast';
 import { ApiCreatedBadge, SuggestedStart } from '../suggested-start';
-import { StartFacts, useForecast } from '../forecast';
 import type { CampaignHealth } from '../analytics-actions';
 import { CampaignAnalysis } from './analysis';
 import { toneOf } from './analysis-parts';
+import {
+    ButtonQuestion,
+    ButtonResults,
+    needsAnswer,
+    useButtons,
+} from '../buttons';
 import { DeferredWarning } from './health';
 import { RecipientsPanel } from './recipients-panel';
 
@@ -106,7 +116,10 @@ export function CampaignDashboard({
     labels,
     names,
     offer,
+    buttons,
 }: {
+    /** The template's buttons, with the taps so far. */
+    buttons?: Schemas['CampaignButtons'];
     /** The workspace's campaign labels to choose from. */
     labels: CampaignLabel[];
     /** Names of the audience's segment, group, tag or campaign by id. */
@@ -416,6 +429,8 @@ export function CampaignDashboard({
                 />
             )}
 
+            {!notStarted && buttons && <ButtonResults data={buttons} />}
+
             {!notStarted && (
                 <section
                     className="min-w-0 space-y-3"
@@ -565,8 +580,11 @@ function ConfirmButton({
     destructive,
     variant = 'outline',
     children,
+    blocked = false,
     run,
 }: {
+    /** Something in the dialog has to be answered first. */
+    blocked?: boolean;
     /** Shown under the description while the dialog is open. */
     children?: React.ReactNode;
     label: string;
@@ -605,7 +623,7 @@ function ConfirmButton({
                     </AlertDialogCancel>
                     <AlertDialogAction
                         variant={destructive ? 'destructive' : 'default'}
-                        disabled={pending}
+                        disabled={pending || blocked}
                         onClick={(e) => {
                             e.preventDefault();
                             startTransition(async () => {
@@ -654,34 +672,7 @@ function Controls({
                 </Button>
             )}
             {editable && perms.start && (
-                <ConfirmButton
-                    // A planned campaign starts by itself.
-                    variant={
-                        c.status === 'scheduled' || planned
-                            ? 'outline'
-                            : 'default'
-                    }
-                    label={t('campaigns.dashboard.startNow')}
-                    icon={<Play />}
-                    title={t('campaigns.dashboard.startTitle')}
-                    description={t('campaigns.dashboard.startDescription')}
-                    confirm={t('campaigns.dashboard.startNow')}
-                    run={async () => {
-                        const r = await guard(() =>
-                            startCampaignAction(
-                                c.id,
-                                null,
-                                newIdempotencyKey(),
-                                c.updated_at,
-                            ),
-                        );
-                        if (r.ok || r.code === 'CAMPAIGN_CHANGED')
-                            router.refresh();
-                        return r;
-                    }}
-                >
-                    <StartForecast campaign={c} />
-                </ConfirmButton>
+                <StartNow campaign={c} planned={planned} />
             )}
             {editable && perms.edit && perms.start && (
                 <Button variant={planned ? 'default' : 'outline'} asChild>
@@ -760,6 +751,107 @@ function Controls({
     );
 }
 
+/** Starts now; asks again when Meta moved the template meanwhile. */
+function StartNow({
+    campaign: c,
+    planned,
+}: {
+    campaign: Campaign;
+    planned: boolean;
+}) {
+    const t = useT();
+    const router = useRouter();
+    const { guard } = useReauth();
+    // The category the dialog showed the cost for.
+    const seen = useRef<string | undefined>(undefined);
+    const [change, setChange] = useState<CategoryRefusal | null>(null);
+    const [pending, startTransition] = useTransition();
+    // The answer about the template's buttons; a planned campaign has it.
+    const [run, setRun] = useState<boolean | null>(null);
+    const [waiting, setWaiting] = useState(false);
+    const start = async (category: string | undefined) => {
+        const r = await guard(() =>
+            startCampaignAction(
+                c.id,
+                null,
+                newIdempotencyKey(),
+                c.updated_at,
+                category,
+                run,
+            ),
+        );
+        setChange(categoryRefusal(r));
+        if (r.ok || r.code === 'CAMPAIGN_CHANGED') router.refresh();
+        return r;
+    };
+    return (
+        <>
+            <ConfirmButton
+                // A planned campaign starts by itself.
+                variant={
+                    c.status === 'scheduled' || planned ? 'outline' : 'default'
+                }
+                label={t('campaigns.dashboard.startNow')}
+                icon={<Play />}
+                title={t('campaigns.dashboard.startTitle')}
+                description={t('campaigns.dashboard.startDescription')}
+                confirm={t('campaigns.dashboard.startNow')}
+                blocked={waiting}
+                run={() => start(seen.current)}
+            >
+                <StartForecast
+                    campaign={c}
+                    onCategory={(category) => {
+                        seen.current = category;
+                    }}
+                />
+                <StartButtons
+                    campaign={c}
+                    value={run}
+                    onChange={setRun}
+                    onWaiting={setWaiting}
+                />
+            </ConfirmButton>
+            <CategoryConfirm
+                refusal={change}
+                pending={pending}
+                onConfirm={(category) =>
+                    startTransition(async () => {
+                        notify(await start(category));
+                    })
+                }
+                onClose={() => setChange(null)}
+            />
+        </>
+    );
+}
+
+/** The question about the template's buttons, read when the dialog opens. */
+function StartButtons({
+    campaign: c,
+    value,
+    onChange,
+    onWaiting,
+}: {
+    campaign: Campaign;
+    value: boolean | null;
+    onChange: (run: boolean) => void;
+    /** Whether starting waits for the answer. */
+    onWaiting: (waiting: boolean) => void;
+}) {
+    const loaded = useButtons(c.id, () => loadCampaignButtons(c.id));
+    const kept = loaded?.ok && loaded.data.frozen;
+    const waiting = !kept && needsAnswer(loaded, value);
+    useEffect(() => onWaiting(waiting));
+    return (
+        <ButtonQuestion
+            loaded={loaded}
+            value={kept ? loaded.data.run : value}
+            onChange={kept ? undefined : onChange}
+        />
+    );
+}
+
 /** Recipients and cost of starting now, counted when the dialog opens. */
 /** What will be sent, to about how many, while nothing has been sent. */
 function PlannedMessage({
@@ -804,7 +896,14 @@ function PlannedMessage({
     );
 }
 
-function StartForecast({ campaign: c }: { campaign: Campaign }) {
+function StartForecast({
+    campaign: c,
+    onCategory,
+}: {
+    campaign: Campaign;
+    /** Called with the category the cost is for. */
+    onCategory?: (category: string | undefined) => void;
+}) {
     const result = useForecast({
         audience: c.audience,
         phone_number_id: c.phone_number_id,
@@ -813,6 +912,8 @@ function StartForecast({ campaign: c }: { campaign: Campaign }) {
         priority: c.priority,
         ...(c.max_mps ? { max_mps: c.max_mps } : {}),
     });
+    const category = forecastCategory(result);
+    useEffect(() => onCategory?.(category));
     return <StartFacts result={result} />;
 }
 

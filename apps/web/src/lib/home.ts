@@ -73,6 +73,8 @@ const ACTIONABLE_PAUSES = [
     'manual',
     'spam_protection',
     'offer_expired',
+    'template_category_changed',
+    'template_category_unverified',
 ] as const;
 
 /** "5 minutes", "3 hours", "2 days" since `from`. */

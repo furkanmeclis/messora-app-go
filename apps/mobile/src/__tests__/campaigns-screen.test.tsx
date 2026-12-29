@@ -249,8 +249,14 @@ const startsOf = (id: string) =>
         .map((c) => c.body);
 /** The suggested start of campaign c5, a draft an API key left. */
 let suggestedAt = '';
+/** Meta moved the template of campaign c2 to marketing. */
+let moved = false;
+
+/** The template's buttons with their automations. */
+let buttons: object[] = [];
 
 function mockApi() {
+    buttons = [];
     calls = [];
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
@@ -266,6 +272,35 @@ function mockApi() {
         const action = /^\/campaigns\/(c\d)\/(start|pause|resume|cancel)$/.exec(
             p,
         );
+        if (p.endsWith('/button-automations'))
+            return json({ data: { run: false, frozen: false, buttons }, meta });
+        if (
+            p === '/campaigns/c2/start' &&
+            moved &&
+            !text.includes('confirmed_category')
+        )
+            return json(
+                {
+                    error: {
+                        code: 'TEMPLATE_CATEGORY_CHANGED',
+                        message: 'Meta moved the template.',
+                        details: [
+                            ['approved_category', 'UTILITY'],
+                            ['current_category', 'MARKETING'],
+                            ['approved_cost', '1.62'],
+                            ['current_cost', '19.62'],
+                            ['currency', 'USD'],
+                            ['eligible', '1800'],
+                        ].map(([field, message]) => ({
+                            field,
+                            code: 'category',
+                            message,
+                        })),
+                    },
+                    meta,
+                },
+                409,
+            );
         if (action) {
             const status = {
                 start: 'running',
@@ -333,6 +368,27 @@ function mockApi() {
                 meta,
             });
         }
+        if (p === '/campaigns/c7')
+            return json({
+                data: {
+                    ...campaign('c7', 'Moved one', 'paused'),
+                    paused_reason: 'template_category_changed',
+                    category_change: {
+                        approved_category: 'UTILITY',
+                        current_category: 'MARKETING',
+                        source: 'pricing',
+                        found_at: '2030-01-01T11:00:00Z',
+                        ready: true,
+                        spent: '1.200000',
+                        currency: 'USD',
+                        remaining: 1800,
+                        eligible: 900,
+                        remaining_cost: '9.810000',
+                        remaining_cost_before: '1.620000',
+                    },
+                },
+                meta,
+            });
         const one = /^\/campaigns\/(c\d)$/.exec(p);
         if (one?.[1] === 'c8')
             return json({
@@ -561,6 +617,7 @@ function wrap(children: ReactNode) {
 beforeEach(async () => {
     mockPush.mockClear();
     health = healthOf();
+    moved = false;
     permissions = [
         'campaigns.read',
         'campaigns.create',
@@ -691,6 +748,30 @@ test('a danger stop says why with its numbers and asks before going on', async (
     await waitFor(() => expect(resumed()).toBe(true));
 });
 
+test('a campaign whose template moved shows the costs and asks before going on', async () => {
+    mockWidth = 390;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(wrap(<CampaignDetail id="c7" />));
+    expect(
+        await screen.findByText(/Category: Utility → Marketing/),
+    ).toBeTruthy();
+    await fireEvent.press(await screen.findByTestId('campaign-resume'));
+    expect(alert).toHaveBeenCalledWith(
+        'Meta changed the template’s category',
+        expect.stringMatching(
+            /People left: 1,800[^]*Estimated cost of the rest: US\$1\.62 → US\$9\.81[^]*marketing consent/,
+        ),
+        expect.anything(),
+    );
+    const resume = () =>
+        calls.find((c) => c.url.pathname === '/api/v1/campaigns/c7/resume');
+    expect(resume()).toBeUndefined();
+    alert.mock.calls[0]![2]![1]!.onPress!();
+    await waitFor(() =>
+        expect(resume()?.body).toEqual({ confirmed_category: 'MARKETING' }),
+    );
+});
+
 test('a stop because Meta put messages off is a warning and goes on at once', async () => {
     mockWidth = 390;
     health = stoppedBy('warning', {
@@ -756,6 +837,69 @@ test('a draft starts after confirmation', async () => {
         expect(startsOf('c2')).toEqual([
             { unchanged_since: '2026-11-20T10:00:00Z' },
         ]),
+    );
+});
+
+test('a draft with button automations asks whether they run', async () => {
+    mockWidth = 390;
+    buttons = [
+        {
+            button_text: 'Yes',
+            state: 'ready',
+            automation_id: 'a1',
+            automation_name: 'Details',
+            pressed: 0,
+            started: 0,
+        },
+        {
+            button_text: 'No',
+            state: 'deleted',
+            automation_name: 'Goodbye',
+            pressed: 0,
+            started: 0,
+        },
+    ];
+    await render(wrap(<CampaignDetail id="c2" />));
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    expect(await screen.findByText('Yes → Details')).toBeTruthy();
+    expect(screen.getByText(/^No → Goodbye \(.*deleted/)).toBeTruthy();
+    // Nothing starts without an answer.
+    await tapInSheet('campaign-start-confirm');
+    expect(await screen.findByTestId('buttons-missing')).toBeTruthy();
+    expect(startsOf('c2')).toEqual([]);
+    await tapInSheet('buttons-yes');
+    await tapInSheet('campaign-start-confirm');
+    await waitFor(() =>
+        expect(startsOf('c2')).toEqual([
+            {
+                run_button_automations: true,
+                unchanged_since: '2026-11-20T10:00:00Z',
+            },
+        ]),
+    );
+});
+
+test('a draft whose template moved starts only for the confirmed category', async () => {
+    mockWidth = 390;
+    moved = true;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(wrap(<CampaignDetail id="c2" />));
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    await tapInSheet('campaign-start-confirm');
+    await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith(
+            'Meta changed the template’s category',
+            expect.stringMatching(/Utility[^]*Marketing[^]*US\$19\.62/),
+            expect.anything(),
+        ),
+    );
+    expect(startsOf('c2')).toHaveLength(1);
+    alert.mock.calls[0]![2]![1]!.onPress!();
+    await waitFor(() =>
+        expect(startsOf('c2')[1]).toEqual({
+            confirmed_category: 'MARKETING',
+            unchanged_since: '2026-11-20T10:00:00Z',
+        }),
     );
 });
 

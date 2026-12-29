@@ -88,6 +88,8 @@ The last step shows everything together:
 
 Under **When** choose **Start now** or **Schedule**. When scheduling, the date and time are in the time zone of your profile. Then click **Save draft**, **Schedule campaign** or **Start campaign**. Before it starts or is scheduled, a confirmation shows how many people will receive the message and the estimated cost.
 
+When automations are assigned to the template's buttons, the confirmation says which button starts which automation and asks **Run them for this campaign?**; see [Automations started by buttons](#automations-started-by-buttons).
+
 ### Send yourself a test
 
 Click **Send me a test** on the review step, or on the page of a campaign that has not started. Enter your WhatsApp number and click **Send test**: the campaign's real message arrives, with its image, video or document, its buttons and the values of a person from the audience. Your number is remembered for next time.
@@ -114,6 +116,16 @@ The campaign's page shows the send live: recipients; sent, delivered, read, fail
 - **Cancel campaign:** recipients not sent to yet are cancelled; this cannot be undone.
 - **Back to draft:** takes the schedule off a campaign that has not started; you can edit it and schedule it again.
 
+### Automations started by buttons
+
+Each quick reply button of a template can have an automation: [Assigning an automation to a template button](/en/help/message-templates). If you choose **Yes, run them** when you start or schedule the campaign, that automation runs when a customer taps the button in this campaign's message.
+
+- Your answer and the assignments of that moment are kept with the campaign. Changing an assignment on the template later does not affect a campaign that has started or is scheduled.
+- Each button runs once per person. Tapping the same button again counts as an ordinary message.
+- When an automation is off or deleted, the confirmation warns you; the campaign is still sent and the customer's message arrives in the inbox.
+- When the automation writes to the customer, the AI does not answer that message as well. Your other automations, for example those with the **Message received** trigger, still run.
+- **Buttons** on the campaign's page shows how many people tapped each button and how many automations started.
+
 ### People Meta puts off
 
 Meta limits how many marketing messages a person gets and puts some messages off. These people do not get the message; Messora tries them again later. Once the sending is over, the campaign's page shows how many people wait and when the next try is. With **Change the plan** you decide:
@@ -125,6 +137,17 @@ Meta limits how many marketing messages a person gets and puts some messages off
 - **Last date:** after it nobody gets a message from this campaign, not even people still waiting for their first one.
 
 You can make the same choice while creating the campaign, in the **Review** step. Quiet hours, consent, the messaging limit and campaign protection apply to the later tries too. Nobody who got the message is sent it again.
+
+### When Meta changes the template's category
+
+Meta can move a template to another category later. A **Utility** template can become **Marketing**, for example, and each message then costs more. Messora never sends in a category you did not approve:
+
+- **When you start:** the category is read from Meta again. If it changed, you see the old and new category and the old and new estimated cost, and confirm again. A scheduled campaign pauses instead and you get a notification.
+- **While it sends:** the campaign stops when Meta changes the category or charges messages in a more expensive one. Its page shows the reason, the cost so far, the people left and the estimated cost of the rest.
+- **Resume** means you approve the new category. If it goes on as marketing, marketing consent and İYS are checked again for everybody left, including messages already waiting in the queue.
+- **Cancel campaign** ends it without sending to the rest.
+
+If Meta cannot be reached, nothing is sent. A scheduled campaign keeps trying for 15 minutes, then pauses and notifies you.
 
 The **Pause history** shows each pause's reason and the figures at that moment.
 

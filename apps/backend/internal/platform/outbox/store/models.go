@@ -449,48 +449,68 @@ type BillingProfile struct {
 }
 
 type Campaign struct {
-	ID                  pgtype.UUID
-	Name                string
-	Status              string
-	PhoneNumberID       pgtype.UUID
-	TemplateName        string
-	TemplateLanguage    string
-	TemplateParams      []byte
-	Audience            []byte
-	ScheduledAt         pgtype.Timestamptz
-	StartedAt           pgtype.Timestamptz
-	FinishedAt          pgtype.Timestamptz
-	MaterializeCursor   pgtype.UUID
-	DispatchGen         int32
-	WindowSize          int32
-	TotalRecipients     int64
-	LastError           *string
-	CreatedBy           pgtype.UUID
-	CreatedAt           pgtype.Timestamptz
-	UpdatedAt           pgtype.Timestamptz
-	ProgressPublishedAt pgtype.Timestamptz
-	ProgressDirty       bool
-	OfferID             pgtype.UUID
-	Priority            string
-	MaxMps              *float64
-	PausedReason        *string
-	PausedAt            pgtype.Timestamptz
-	PausedBy            pgtype.UUID
-	ResumeAt            pgtype.Timestamptz
-	SendRate            *float64
-	RateWindowStart     pgtype.Timestamptz
-	RateWindowQueued    int64
-	ReactionMap         []byte
-	TenantID            pgtype.UUID
-	EndReason           *string
-	ReplyDepartmentID   pgtype.UUID
-	ReplyWindowHours    int32
-	ResendMode          string
-	ResendAt            pgtype.Timestamptz
-	ResendAttempts      int32
-	ResendUntil         pgtype.Timestamptz
-	CreatedByApiKey     pgtype.UUID
-	SuggestedStartAt    pgtype.Timestamptz
+	ID                   pgtype.UUID
+	Name                 string
+	Status               string
+	PhoneNumberID        pgtype.UUID
+	TemplateName         string
+	TemplateLanguage     string
+	TemplateParams       []byte
+	Audience             []byte
+	ScheduledAt          pgtype.Timestamptz
+	StartedAt            pgtype.Timestamptz
+	FinishedAt           pgtype.Timestamptz
+	MaterializeCursor    pgtype.UUID
+	DispatchGen          int32
+	WindowSize           int32
+	TotalRecipients      int64
+	LastError            *string
+	CreatedBy            pgtype.UUID
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+	ProgressPublishedAt  pgtype.Timestamptz
+	ProgressDirty        bool
+	OfferID              pgtype.UUID
+	Priority             string
+	MaxMps               *float64
+	PausedReason         *string
+	PausedAt             pgtype.Timestamptz
+	PausedBy             pgtype.UUID
+	ResumeAt             pgtype.Timestamptz
+	SendRate             *float64
+	RateWindowStart      pgtype.Timestamptz
+	RateWindowQueued     int64
+	ReactionMap          []byte
+	TenantID             pgtype.UUID
+	EndReason            *string
+	ReplyDepartmentID    pgtype.UUID
+	ReplyWindowHours     int32
+	ResendMode           string
+	ResendAt             pgtype.Timestamptz
+	ResendAttempts       int32
+	ResendUntil          pgtype.Timestamptz
+	CreatedByApiKey      pgtype.UUID
+	SuggestedStartAt     pgtype.Timestamptz
+	ApprovedCategory     *string
+	ApprovedCostMicros   *int64
+	ApprovedCurrency     *string
+	CategoryApprovedAt   pgtype.Timestamptz
+	BilledCategory       *string
+	CategoryCheckedAt    pgtype.Timestamptz
+	CategoryUnreadSince  pgtype.Timestamptz
+	CategoryChange       []byte
+	ButtonAutomations    []byte
+	RunButtonAutomations *bool
+}
+
+type CampaignButtonPress struct {
+	TenantID    pgtype.UUID
+	CampaignID  pgtype.UUID
+	RecipientID pgtype.UUID
+	ButtonText  string
+	MessageID   pgtype.UUID
+	RunID       pgtype.UUID
+	PressedAt   pgtype.Timestamptz
 }
 
 type CampaignComparisonExport struct {
@@ -3527,6 +3547,17 @@ type TaxRate struct {
 	UpdatedAt     pgtype.Timestamptz
 	ExemptionCode *string
 	ExemptionNote string
+}
+
+type TemplateButtonAutomation struct {
+	TenantID         pgtype.UUID
+	AccountID        pgtype.UUID
+	TemplateName     string
+	TemplateLanguage string
+	ButtonText       string
+	AutomationID     pgtype.UUID
+	AutomationName   string
+	UpdatedAt        pgtype.Timestamptz
 }
 
 type TemplateDepartment struct {

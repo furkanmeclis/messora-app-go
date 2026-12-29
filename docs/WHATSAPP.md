@@ -190,6 +190,7 @@ get the message; someone whose message may have reached Meta without an answer
 | quiet hours | waits, `resume_at` is their end |
 | its offer, or the limited-time offer in its parameters, ended | `cancelled` with `end_reason` `ended_while_disconnected`, or `offer_ended` if it ended after the reconnect (while waiting for quiet hours); first every message on its way gets its result; the people left are cancelled recipients (class `never_sent`); `campaign.not_resumed` |
 | Meta restricted the account after the pause, and campaign protection stops on that | stays paused with `spam_protection`; `campaign.not_resumed` |
+| its template moved to another category | stays paused with `template_category_changed` until a person decides; `campaign.category_changed` |
 | its template is missing or not approved | stays paused with `template_unavailable`; `campaign.not_resumed` |
 | the workspace may not send | stays paused with that reason; `campaign.not_resumed` |
 | a person paused it (also while disconnected), cancelled it or chose a time | what the person chose |
@@ -839,6 +840,8 @@ be shown as one.
 A category matters for the price. When Meta announces a change
 (`correct_category`, with a time in the webhook) it is kept in
 `announced_category` until it happens; then `previous_category` says what it was.
+Campaigns sending the template stop and ask again
+([CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md#the-templates-category)).
 
 **Tags** (`template_tags`, `template_tag_links`) are Messora's own and never go
 to Meta. A tag is on the template's *name* within its account, not on one

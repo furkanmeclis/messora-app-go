@@ -253,6 +253,51 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'da {name}',
         offer: 'Offerta: {title}',
     },
+    buttons: {
+        title: 'Automazioni dei pulsanti',
+        question: 'Eseguirle in questa campagna?',
+        yes: 'Sì, eseguile',
+        no: 'No',
+        willRun: 'Verranno eseguite in questa campagna.',
+        willNotRun: 'Non verranno eseguite in questa campagna.',
+        noneCanRun:
+            'Queste automazioni non possono essere eseguite. La campagna viene comunque inviata e le risposte arrivano nella posta in arrivo.',
+        unread: 'Impossibile leggere le automazioni dei pulsanti. Se avvii ora, non verranno eseguite in questa campagna.',
+        results: 'Pulsanti',
+        resultsOn:
+            'Il primo tocco su un pulsante avvia la sua automazione una volta per persona.',
+        resultsOff:
+            'Le automazioni dei pulsanti sono disattivate in questa campagna; i tocchi vengono comunque contati.',
+        button: 'Pulsante',
+        automation: 'Automazione',
+        pressed: 'Persone che hanno toccato',
+        started: 'Automazioni avviate',
+        state: {
+            inactive:
+                'L’automazione è disattivata: non verrà eseguita finché non è attiva',
+            deleted: 'L’automazione è stata eliminata: non verrà eseguita',
+            button_missing: 'Il modello non ha più questo pulsante',
+        },
+    },
+    category: {
+        category: 'Categoria',
+        spent: 'Costo finora',
+        remaining: 'Persone rimanenti',
+        eligible: 'Raggiungibili in questa categoria',
+        cost: 'Costo stimato',
+        remainingCost: 'Costo stimato rimanente',
+        noCost: 'non stimabile',
+        counting: 'Calcolo delle persone rimanenti e del costo…',
+        decide: 'La campagna aspetta la tua decisione. Riprenderla approva la nuova categoria; annullarla la termina senza inviare agli altri.',
+        unverified:
+            'Non è stato possibile chiedere a Meta la categoria del modello, quindi non è stato inviato nulla. Riprendi la campagna quando Meta risponde di nuovo oppure annullala.',
+        marketingRules:
+            'Se continua come marketing, il consenso marketing e l’İYS vengono ricontrollati per tutte le persone rimanenti; a chi non ha il consenso non si invia nulla.',
+        confirmTitle: 'Meta ha cambiato la categoria del modello',
+        confirmBody:
+            'Non è ancora stato inviato nulla. Controlla la nuova categoria e il costo stimato, poi conferma di nuovo l’invio.',
+        confirm: 'Invia come {category}',
+    },
     engine: {
         priority: 'Priorità',
         priorities: { high: 'Alta', normal: 'Normale', low: 'Bassa' },
@@ -303,6 +348,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'licenza limitata',
             offer_expired: 'l’offerta è terminata',
             channel_disconnected: 'WhatsApp è stato scollegato',
+            template_category_changed:
+                'Meta ha cambiato la categoria del modello; serve la tua approvazione',
+            template_category_unverified:
+                'non è stato possibile chiedere a Meta la categoria del modello',
             template_unavailable:
                 'WhatsApp è di nuovo collegato, ma lì il modello manca o non è approvato',
             offer_ended: 'la sua offerta è terminata',

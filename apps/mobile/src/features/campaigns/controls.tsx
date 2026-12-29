@@ -14,6 +14,12 @@ import {
     type Campaign,
     type CampaignAction,
 } from './model';
+import {
+    categoryLabel,
+    categoryRefusal,
+    changeText,
+    refusalText,
+} from './category';
 import { ruleText, stopSeverity } from './protection';
 import { StartSheet } from './start-sheet';
 
@@ -43,19 +49,39 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
     const stop = health.data?.stops[0]?.detail;
     const actions = allowedActions(c.status, can, readOnly);
     const [starting, setStarting] = useState(false);
-    const run = (a: CampaignAction) =>
+    const run = (a: CampaignAction, confirmedCategory?: string) =>
         action.mutate(
             a === 'start'
-                ? { action: 'start', seen: c.updated_at }
-                : { action: a },
+                ? { action: 'start', seen: c.updated_at, confirmedCategory }
+                : { action: a, confirmedCategory },
             {
                 onSuccess: () => {
                     toast.show(t(`campaigns.done.${a}`), 'success');
                     if (a === 'delete') onDeleted?.();
                 },
-                onError: (err) => toast.show(errorMessage(t, err), 'error'),
+                onError: (err) => {
+                    const moved = a === 'start' ? categoryRefusal(err) : null;
+                    if (moved)
+                        askCategory(
+                            a,
+                            moved.current,
+                            refusalText(t, moved, intl),
+                        );
+                    else toast.show(errorMessage(t, err), 'error');
+                },
             },
         );
+    /** Going on for another category than the approved one is a decision. */
+    const askCategory = (a: CampaignAction, category: string, text: string) =>
+        Alert.alert(t('campaigns.category.title'), text, [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+                text: t('campaigns.category.confirm', {
+                    category: categoryLabel(t, category),
+                }),
+                onPress: () => run(a, category),
+            },
+        ]);
     const ask = (a: CampaignAction) => {
         // A draft starts now or at a time: the sheet asks.
         if (a === 'start' && c.status === 'draft') return setStarting(true);
@@ -78,6 +104,13 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
             );
             return;
         }
+        const moved = c.category_change;
+        if (a === 'resume' && moved)
+            return askCategory(
+                a,
+                moved.current_category,
+                changeText(t, moved, intl),
+            );
         if (a === 'pause' || a === 'resume') return run(a);
         const k =
             a === 'start' ? 'start' : a === 'cancel' ? 'cancel' : 'delete';

@@ -89,6 +89,8 @@ const notifications: Messages['notifications'] = {
         campaign_failed: 'Eine Kampagne ist fehlgeschlagen',
         campaign_resumed:
             'Eine Kampagne geht weiter, nachdem WhatsApp wieder verbunden ist',
+        campaign_category_changed:
+            'Wenn eine Kampagne auf Bestätigung wartet, weil sich die Kategorie der Vorlage geändert hat',
         campaign_not_resumed:
             'Eine Kampagne geht nicht weiter, obwohl WhatsApp wieder verbunden ist',
         template_approved: 'Meta hat eine Vorlage genehmigt',

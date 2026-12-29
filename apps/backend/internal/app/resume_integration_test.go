@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
 
@@ -347,6 +348,7 @@ func TestResumeWithoutTemplate(t *testing.T) {
 	id := h.partlySent(token, 3, 1, nil)
 	h.partnerRemoved()
 	h.exec(`UPDATE message_templates SET status = 'PAUSED' WHERE name = 'order_update'`)
+	h.meta.ChangeTemplate(testWABA, "order_update", "en", func(x *whatsapp.TemplateInfo) { x.Status = "PAUSED" })
 	h.reconnected("")
 	// The templates were read since, so the campaign does not wait for them.
 	h.exec(`UPDATE whatsapp_accounts SET last_synced_at = now()`)
@@ -360,6 +362,7 @@ func TestResumeWithoutTemplate(t *testing.T) {
 	}
 	// Once it can be sent, a person resumes it.
 	h.exec(`UPDATE message_templates SET status = 'APPROVED' WHERE name = 'order_update'`)
+	h.meta.ChangeTemplate(testWABA, "order_update", "en", func(x *whatsapp.TemplateInfo) { x.Status = "APPROVED" })
 	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/resume", token: token}), 200, "")
 	if st := h.runCampaign(id, 20*time.Second); st != "completed" {
 		t.Fatalf("campaign: %s", st)

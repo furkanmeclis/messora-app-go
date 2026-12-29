@@ -85,6 +85,10 @@ const errors: Messages['errors'] = {
         'La campagna è già programmata o avviata. Per modificarla serve il permesso di avviare campagne.',
     CAMPAIGN_CHANGED:
         'Qualcun altro ha modificato questa campagna mentre la stava guardando. Ricarichi la pagina e la controlli di nuovo; non è stato inviato nulla.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta ha cambiato la categoria del modello. Controlla la nuova categoria e il costo stimato e conferma di nuovo; non è stato inviato nulla.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'Al momento non è possibile chiedere a Meta la categoria del modello, quindi l’invio non è partito. Riprova tra poco.',
     CAMPAIGN_STARTED: 'La campagna è già iniziata.',
     EXPORTS_UNAVAILABLE: 'Le esportazioni non sono disponibili.',
     EXPORT_NOT_READY: 'L’esportazione non è pronta o il link è scaduto.',

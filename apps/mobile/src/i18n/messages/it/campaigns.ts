@@ -123,6 +123,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'L’offerta collegata è terminata.',
         channel_disconnected:
             'WhatsApp è stato scollegato. Riprende da sola con le persone rimanenti quando l’account è di nuovo collegato.',
+        template_category_changed:
+            'Meta ha cambiato la categoria del modello; serve la tua approvazione.',
+        template_category_unverified:
+            'Non è stato possibile chiedere a Meta la categoria del modello.',
         template_unavailable:
             'WhatsApp è di nuovo collegato, ma lì il modello manca o non è approvato.',
         system: 'Messa in pausa da Messora.',
@@ -136,6 +140,41 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Messa in pausa dal precedente controllo del saldo messaggi; può riprenderla.',
         other: 'In pausa: {reason}',
+    },
+    buttons: {
+        title: 'Automazioni dei pulsanti',
+        question: 'Eseguirle in questa campagna?',
+        yes: 'Sì, eseguile',
+        no: 'No',
+        noneCanRun:
+            'Queste automazioni non possono essere eseguite. La campagna viene comunque inviata e le risposte arrivano nella posta in arrivo.',
+        unread: 'Impossibile leggere le automazioni dei pulsanti. Se avvii ora, non verranno eseguite in questa campagna.',
+        results: 'Pulsanti',
+        resultsOn:
+            'Il primo tocco su un pulsante avvia la sua automazione una volta per persona.',
+        resultsOff:
+            'Le automazioni dei pulsanti sono disattivate in questa campagna; i tocchi vengono comunque contati.',
+        missing: 'Scegli se eseguirle.',
+        started: '{name}: avviata {count} volte',
+        state: {
+            inactive:
+                'L’automazione è disattivata: non verrà eseguita finché non è attiva',
+            deleted: 'L’automazione è stata eliminata: non verrà eseguita',
+            button_missing: 'Il modello non ha più questo pulsante',
+        },
+    },
+    category: {
+        title: 'Meta ha cambiato la categoria del modello',
+        moved: 'Categoria: {from} → {to}',
+        cost: 'Costo stimato: {from} → {to}',
+        spent: 'Costo finora: {amount}',
+        remaining: 'Persone rimanenti: {count}',
+        eligible: 'Raggiungibili in questa categoria: {count}',
+        remainingCost: 'Costo stimato rimanente: {from} → {to}',
+        noCost: 'non stimabile',
+        confirm: 'Invia come {category}',
+        marketingRules:
+            'Se continua come marketing, il consenso marketing e l’İYS vengono ricontrollati per tutte le persone rimanenti; a chi non ha il consenso non si invia nulla.',
     },
     resumesAt: 'Riprende {when}',
     actions: {

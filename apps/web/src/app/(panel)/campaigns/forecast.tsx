@@ -11,6 +11,7 @@ import type { ActionResult, Schemas, Template } from '@/lib/types';
 import { forecastAction, type CampaignForecast } from './analytics-actions';
 import { SourceBadge } from './[id]/analysis';
 import { costText, formatDuration, formatRate } from './campaign-ui';
+import { categoryLabel } from './category';
 
 /** The quick reply button texts of a template (keys of a reaction map). */
 export function quickRepliesOf(t: Template): string[] {
@@ -52,6 +53,11 @@ export function useForecast(input: ForecastInput | null): ForecastResult {
     return key && result?.key === key ? result.r : undefined;
 }
 
+/** The template category a forecast was made for, as Meta writes it. */
+export function forecastCategory(r: ForecastResult): string | undefined {
+    return r?.ok ? r.data.category.toUpperCase() : undefined;
+}
+
 /** What starting or scheduling means: how many people, at what cost. */
 export function StartFacts({ result }: { result: ForecastResult }) {
     const t = useT();
@@ -68,6 +74,12 @@ export function StartFacts({ result }: { result: ForecastResult }) {
             </dt>
             <dd className="font-medium tabular-nums">
                 {f ? numbers.number(f.eligible) : none}
+            </dd>
+            <dt className="text-muted-foreground">
+                {t('campaigns.category.category')}
+            </dt>
+            <dd className="font-medium" data-testid="start-category">
+                {f ? categoryLabel(t, f.category) : none}
             </dd>
             <dt className="text-muted-foreground">
                 {t('analytics.forecast.cost')}

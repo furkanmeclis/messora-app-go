@@ -254,6 +254,51 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'por {name}',
         offer: 'Oferta: {title}',
     },
+    buttons: {
+        title: 'Automatizaciones de los botones',
+        question: '¿Ejecutarlas en esta campaña?',
+        yes: 'Sí, ejecutarlas',
+        no: 'No',
+        willRun: 'Se ejecutarán en esta campaña.',
+        willNotRun: 'No se ejecutarán en esta campaña.',
+        noneCanRun:
+            'Estas automatizaciones no pueden ejecutarse. La campaña se envía igualmente y las respuestas llegan a la bandeja de entrada.',
+        unread: 'No se pudieron leer las automatizaciones de los botones. Si inicia ahora, no se ejecutarán en esta campaña.',
+        results: 'Botones',
+        resultsOn:
+            'El primer toque en un botón inicia su automatización una vez por persona.',
+        resultsOff:
+            'Las automatizaciones de los botones están desactivadas en esta campaña; los toques se cuentan igualmente.',
+        button: 'Botón',
+        automation: 'Automatización',
+        pressed: 'Personas que tocaron',
+        started: 'Automatizaciones iniciadas',
+        state: {
+            inactive:
+                'La automatización está desactivada: no se ejecutará hasta que se active',
+            deleted: 'La automatización se eliminó: no se ejecutará',
+            button_missing: 'La plantilla ya no tiene este botón',
+        },
+    },
+    category: {
+        category: 'Categoría',
+        spent: 'Coste hasta ahora',
+        remaining: 'Personas restantes',
+        eligible: 'Se les puede enviar en esta categoría',
+        cost: 'Coste estimado',
+        remainingCost: 'Coste estimado restante',
+        noCost: 'no se puede estimar',
+        counting: 'Calculando las personas restantes y el coste…',
+        decide: 'La campaña espera su decisión. Reanudarla aprueba la nueva categoría; cancelarla la termina sin enviar al resto.',
+        unverified:
+            'No se ha podido consultar a Meta la categoría de la plantilla, así que no se ha enviado nada. Reanude la campaña cuando Meta vuelva a responder o cancélela.',
+        marketingRules:
+            'Si continúa como marketing, se vuelve a comprobar el consentimiento de marketing e İYS de todas las personas restantes; a quien no lo tenga no se le envía nada.',
+        confirmTitle: 'Meta ha cambiado la categoría de la plantilla',
+        confirmBody:
+            'Todavía no se ha enviado nada. Revise la nueva categoría y el coste estimado y confirme de nuevo el envío.',
+        confirm: 'Enviar como {category}',
+    },
     engine: {
         priority: 'Prioridad',
         priorities: { high: 'Alta', normal: 'Normal', low: 'Baja' },
@@ -303,6 +348,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'licencia restringida',
             offer_expired: 'la oferta ha terminado',
             channel_disconnected: 'WhatsApp se desconectó',
+            template_category_changed:
+                'Meta ha cambiado la categoría de la plantilla; falta su aprobación',
+            template_category_unverified:
+                'no se ha podido consultar a Meta la categoría de la plantilla',
             template_unavailable:
                 'WhatsApp está conectado de nuevo, pero allí falta la plantilla o no está aprobada',
             offer_ended: 'su oferta terminó',

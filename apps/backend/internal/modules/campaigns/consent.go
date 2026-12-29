@@ -76,6 +76,31 @@ func rulesOf(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name, 
 	return r, err
 }
 
+// rulesAs are the rules of a campaign sent from account in category.
+func rulesAs(ctx context.Context, q *db.Queries, account uuid.UUID, category string, a Audience) (sendRules, error) {
+	r := sendRules{category: consent.MessageCategory(category), needsPhone: messaging.NeedsPhone(category), account: account, consentedOnly: a.ConsentedOnly}
+	st, err := consent.CachedSettings(ctx, q)
+	if err != nil {
+		return r, err
+	}
+	r.company = st.Policy()
+	r.policy = r.company.ForSending(a.IncludeUnknownConsent)
+	if r.category == consent.Marketing {
+		r.turkey, err = consent.Guard().Rule(ctx, q)
+	}
+	return r, err
+}
+
+// rulesOfCampaign is rulesOf for c, whose messages Meta may charge in a
+// dearer category than its template says.
+func rulesOfCampaign(ctx context.Context, q *db.Queries, c db.Campaign, a Audience) (sendRules, error) {
+	r, err := rulesOf(ctx, q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage, a)
+	if b := deref(c.BilledCategory); err != nil || b == "" || categoryRank(b) <= categoryRank(r.category) {
+		return r, err
+	}
+	return rulesAs(ctx, q, r.account, *c.BilledCategory, a)
+}
+
 // turkeyBase is the part of the İYS rule that needs no answer from İYS, for
 // a contact Decide allowed; needsStatus: İYS's answer decides the rest.
 func (r sendRules) turkeyBase(st consent.State, turkey bool) (d consent.Decision, needsStatus bool) {

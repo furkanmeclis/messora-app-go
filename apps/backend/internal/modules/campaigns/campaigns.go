@@ -78,6 +78,8 @@ type Service struct {
 	sched *messaging.Throttle
 	// classifier labels free-text replies (nil: none).
 	classifier ReplyClassifier
+	// buttons starts the automation of a tapped template button.
+	buttons ButtonRunner
 	// exports keeps generated export files (nil: exports unavailable).
 	exports *ExportStore
 	// TickInterval is the dispatcher period (tests shorten it).
@@ -96,6 +98,8 @@ type Service struct {
 	lib Library
 	// quiet reports the workspace's quiet hours (nil: none).
 	quiet QuietHours
+	// readTemplate asks Meta for a template (nil: the stored one counts).
+	readTemplate TemplateReader
 	// unreadable remembers the messaging limits already logged as such.
 	unreadable sync.Map
 	// replyDepartment validates a reply department (Departments mode;
@@ -406,6 +410,9 @@ func (s *Service) Create(ctx context.Context, in Input) (db.Campaign, error) {
 		if c, err = setPlan(ctx, q, c, in); err != nil {
 			return err
 		}
+		if c, err = seeCategory(ctx, q, c); err != nil {
+			return err
+		}
 		if in.LabelIDs != nil {
 			if _, err := setLabels(ctx, q, c.ID, *in.LabelIDs); err != nil {
 				return err
@@ -569,7 +576,10 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 		if err := approvedByPerson(ctx, q, id); err != nil {
 			return err
 		}
-		var err error
+		was, err := q.GetCampaign(ctx, id)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 		c, err = q.UpdateCampaignDraft(ctx, p)
 		if errors.Is(err, pgx.ErrNoRows) {
 			if _, gerr := q.GetCampaign(ctx, id); errors.Is(gerr, pgx.ErrNoRows) {
@@ -579,6 +589,20 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 		}
 		if err != nil {
 			return err
+		}
+		// A draft is made for the category its editor sees; a scheduled
+		// campaign keeps the approved one unless it gets another template.
+		moved := (categoryCheck{c: was}).moved(c)
+		if moved || (c.Status == "draft" && in.TemplateName != nil) {
+			if c, err = seeCategory(ctx, q, c); err != nil {
+				return err
+			}
+		}
+		if moved && c.ButtonAutomations != nil {
+			// The answer was about another template's buttons.
+			if c, err = q.SetCampaignButtons(ctx, db.SetCampaignButtonsParams{ID: id}); err != nil {
+				return err
+			}
 		}
 		if err := audit.Record(ctx, q, audit.Entry{Action: "campaign.update", EntityType: "campaign", EntityID: &id}); err != nil {
 			return err
@@ -768,13 +792,51 @@ func unchanged(ctx context.Context, q *db.Queries, id uuid.UUID, since *time.Tim
 type StartOptions struct {
 	At             *time.Time
 	UnchangedSince *time.Time
+	// ConfirmedCategory is the template category the person saw and starts
+	// the campaign for; without it the one it was made for counts.
+	ConfirmedCategory *string
+	// RunButtonAutomations is the answer to whether taps on the template's
+	// buttons start their automations (see freezeButtons).
+	RunButtonAutomations *bool
 }
 
 // Start begins sending now, or schedules the campaign for later.
 func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor *uuid.UUID) (db.Campaign, error) {
+	if err := validCategory(o.ConfirmedCategory); err != nil {
+		return db.Campaign{}, err
+	}
 	at := o.At
+	draft, err := s.q.GetCampaign(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.Campaign{}, apperr.NotFound("Campaign not found.")
+	}
+	if err != nil {
+		return db.Campaign{}, err
+	}
+	var k categoryCheck
+	var before, after quote
+	if draft.Status == "draft" || draft.Status == "scheduled" {
+		// Meta is asked, and the cost estimated, before anything is locked.
+		if k, err = s.askCategory(ctx, draft); err != nil {
+			return db.Campaign{}, err
+		}
+		if k.template != "" && k.unread == nil {
+			sendAt := time.Now()
+			if at != nil && at.After(sendAt) {
+				sendAt = *at
+			}
+			was, now, same := k.startCategory(draft, o.ConfirmedCategory)
+			after = s.estimate(ctx, draft, now, sendAt)
+			if !same {
+				before = s.estimate(ctx, draft, was, sendAt)
+			}
+		}
+	} else {
+		k.c = draft
+	}
 	var c db.Campaign
-	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	var refusal error // told after what the person saw is kept
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if err := unchanged(ctx, q, id, o.UnchangedSince); err != nil {
 			return err
 		}
@@ -794,6 +856,17 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor
 		if err := s.checkRoom(ctx, tx, q, cur); err != nil {
 			return err
 		}
+		if k.moved(cur) {
+			return errChangedMeanwhile()
+		}
+		if k.unread != nil {
+			return errCategoryUnread()
+		}
+		was, now, same := k.startCategory(cur, o.ConfirmedCategory)
+		if k.template != "" && !same {
+			refusal = errCategoryChanged(was, now, before, after)
+			return q.KeepCampaignSeenCategory(ctx, db.KeepCampaignSeenCategoryParams{ID: id, Category: was})
+		}
 		if err := s.checkIYS(ctx, tx, q, cur); err != nil {
 			return err
 		}
@@ -804,22 +877,41 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor
 		if err := planOf(cur).checkStart(start); err != nil {
 			return err
 		}
+		detail := map[string]any{}
+		if k.template != "" && (cur.Status == "draft" || cur.Status == "scheduled") {
+			if _, err := approveCategory(ctx, q, cur, now, after); err != nil {
+				return err
+			}
+			detail = approvalDetail(now, after)
+		}
+		if cur.Status == "draft" || cur.Status == "scheduled" {
+			run, err := freezeButtons(ctx, q, cur, o.RunButtonAutomations)
+			if err != nil {
+				return err
+			}
+			if run {
+				detail["button_automations"] = true
+			}
+		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
-			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled",
-				map[string]any{"at": at.UTC()}, actor, at)
+			detail["at"] = at.UTC()
+			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled", detail, actor, at)
 			return err
 		}
 		// Scheduling is fine: the account may be connected again by then.
 		if err := checkConnected(ctx, q, cur.PhoneNumberID); err != nil {
 			return err
 		}
-		c, err = s.transition(ctx, q, tx, id, "preparing", []string{"draft", "scheduled"}, "started", nil, actor, nil)
+		c, err = s.transition(ctx, q, tx, id, "preparing", []string{"draft", "scheduled"}, "started", detail, actor, nil)
 		if err != nil {
 			return err
 		}
 		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeMaterialize), map[string]string{"campaign_id": id.String()}, 0)
 		return err
 	})
+	if err == nil {
+		err = refusal
+	}
 	return c, err
 }
 
@@ -918,6 +1010,12 @@ type ResumeOptions struct {
 	// At schedules the resume for later (the campaign stays paused until
 	// then); nil or a past time resumes now.
 	At *time.Time
+	// ConfirmedCategory is the template category it goes on for. Without it
+	// a person's resume accepts the one its pause named.
+	ConfirmedCategory *string
+	// Explicit refuses that: integrations and assistants have to name the
+	// category (no person read the pause).
+	Explicit bool
 	// due marks a resume nobody asked for just now: its time has come.
 	due bool
 }
@@ -935,8 +1033,30 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 	if err := o.validate(); err != nil {
 		return db.Campaign{}, err
 	}
+	if err := validCategory(o.ConfirmedCategory); err != nil {
+		return db.Campaign{}, err
+	}
+	paused, err := s.q.GetCampaign(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.Campaign{}, apperr.NotFound("Campaign not found.")
+	}
+	if err != nil {
+		return db.Campaign{}, err
+	}
+	k := categoryCheck{c: paused}
+	var before, after quote
+	if IsPaused(paused.Status) {
+		if k, err = s.askCategory(ctx, paused); err != nil {
+			return db.Campaign{}, err
+		}
+		if was, now := k.approvedOr(paused), k.now(paused); k.template != "" && k.unread == nil && !o.due &&
+			(was != now || deref(paused.PausedReason) == PauseReasonCategory || deref(o.ConfirmedCategory) != "") {
+			before, after = s.estimate(ctx, paused, was, time.Now()), s.estimate(ctx, paused, now, time.Now())
+		}
+	}
 	var c db.Campaign
-	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	var refusal error // told after the new pause is stored
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		cur, err := q.LockCampaign(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NotFound("Campaign not found.")
@@ -988,6 +1108,18 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 				return channels.ErrDisconnected()
 			}
 		}
+		kept, goes, approve, no, err := s.decideResume(ctx, tx, q, cur, k, o, before, after)
+		if err != nil || !goes {
+			c, refusal = kept, no
+			return err
+		}
+		detail := map[string]any{}
+		if approve {
+			if cur, err = approveCategory(ctx, q, cur, k.now(cur), after); err != nil {
+				return err
+			}
+			detail = approvalDetail(k.now(cur), after)
+		}
 		changes, err := s.applySettings(ctx, q, cur, o.Settings)
 		if err != nil {
 			return err
@@ -1014,13 +1146,15 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 				}
 			}
 		}
-		var detail map[string]any
 		if len(changes) > 0 {
-			detail = map[string]any{"changes": changes}
+			detail["changes"] = changes
 		}
 		c, err = s.goOn(ctx, tx, q, cur, detail, actor)
 		return err
 	})
+	if err == nil {
+		err = refusal
+	}
 	return c, err
 }
 
@@ -1061,6 +1195,11 @@ func (s *Service) Unschedule(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var err error
 		c, err = s.transition(ctx, q, tx, id, "draft", []string{"scheduled"}, "unscheduled", nil, actor, nil)
+		if err != nil {
+			return err
+		}
+		// Asked again at the next start.
+		c, err = q.SetCampaignButtons(ctx, db.SetCampaignButtonsParams{ID: id})
 		return err
 	})
 	return c, err
@@ -1226,6 +1365,10 @@ func (s *Service) fail(ctx context.Context, id uuid.UUID, msg string) error {
 // Dispatch is one dispatcher tick: it tops up the in-flight window and
 // schedules the next tick, or finishes the campaign.
 func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
+	resends, giveUp, err := s.resendsVerified(ctx, id)
+	if err != nil {
+		return err
+	}
 	statuses, missing, err := s.resendStatuses(ctx, id)
 	if err != nil {
 		return err
@@ -1271,6 +1414,9 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			_, err := s.pauseDisconnected(ctx, tx, q, c, detail)
 			return err
 		}
+		if stopped, err := s.stopIfCategoryChanged(ctx, tx, q, c); err != nil || stopped {
+			return err
+		}
 		// Quiet hours: wait for the window's end, then resume by itself
 		// (StartDue). Messages already queued are held by the send path
 		// (HoldIfCampaignStopped) and released on resume; a message whose
@@ -1281,6 +1427,10 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 					map[string]any{"reason": PauseReasonQuietHours, "resume_at": until.UTC()}, nil, nil)
 				return err
 			}
+		}
+		if giveUp {
+			_, err := s.pauseUnread(ctx, tx, q, c)
+			return err
 		}
 		if missing {
 			// As while collecting the recipients: resuming asks again.
@@ -1352,7 +1502,7 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			// Without room those who count already come first, wherever they
 			// stand; the new contacts are looked at once nobody else is left
 			// (some may count in this period already).
-			if err := claim(true, noRoom); err != nil {
+			if err := claim(resends, noRoom); err != nil {
 				return err
 			}
 			again := full != nil
@@ -1398,6 +1548,9 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			retries, err := q.CountRetries(ctx, id)
 			if err != nil {
 				return err
+			}
+			if retries.Due > 0 && !resends {
+				next = max(next, deferredTick) // Meta is asked for the category first
 			}
 			if pending == 0 && retries.Due == 0 {
 				// Recipients waiting for a resend (131049), and messages
@@ -1497,7 +1650,7 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 	_ = json.Unmarshal(c.TemplateParams, &params)
 	var aud Audience
 	_ = json.Unmarshal(c.Audience, &aud)
-	rules, err := rulesOf(ctx, q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage, aud)
+	rules, err := rulesOfCampaign(ctx, q, c, aud)
 	if err != nil {
 		return 0, false, err
 	}
@@ -1651,23 +1804,23 @@ func (s *Service) PublishProgress(ctx context.Context, tx pgx.Tx, q *db.Queries,
 // continues campaigns whose account is connected again.
 func (s *Service) StartDue(ctx context.Context) (int, error) {
 	n := 0
-	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		ids, err := q.DueScheduledCampaigns(ctx)
-		if err != nil {
-			return err
-		}
-		for _, id := range ids {
-			if err := q.InsertCampaignEvent(ctx, db.InsertCampaignEventParams{CampaignID: id, Kind: "started", Detail: []byte(`{"scheduled":true}`)}); err != nil {
-				return err
-			}
-			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMaterialize), map[string]string{"campaign_id": id.String()}, 0); err != nil {
-				return err
-			}
-		}
-		n = len(ids)
-		return nil
-	})
+	ids, err := s.q.DueScheduledCampaigns(ctx)
 	if err != nil {
+		return n, err
+	}
+	var errs []error
+	for _, id := range ids {
+		started, err := s.startScheduled(ctx, id)
+		if err != nil {
+			// The others start; this one is tried again in a minute.
+			errs = append(errs, fmt.Errorf("campaign %s: %w", id, err))
+			continue
+		}
+		if started {
+			n++
+		}
+	}
+	if err := errors.Join(errs...); err != nil {
 		return n, err
 	}
 	// Paused campaigns whose resume time has come: paused_limit once the

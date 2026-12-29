@@ -434,6 +434,23 @@ const templates: Messages['templates'] = {
             cards: 'ses cartes',
         },
     },
+    buttonAutomations: {
+        title: 'Automatisations des boutons',
+        hint: 'L’automatisation qui s’exécute quand un client touche le bouton dans un message de campagne. Elle ne lance rien d’elle-même : au démarrage de chaque campagne, on vous demande s’il faut les exécuter.',
+        none: 'Aucune automatisation',
+        choose: 'Automatisation du bouton « {button} »',
+        off: '{name} (désactivée)',
+        remove: 'Retirer l’attribution',
+        saved: 'Automatisation du bouton enregistrée.',
+        state: {
+            inactive:
+                'Cette automatisation est désactivée. Un appui ne la lancera qu’une fois activée.',
+            deleted:
+                '« {name} » a été supprimée. Un appui sur le bouton ne lance rien.',
+            button_missing:
+                'Le modèle n’a plus ce bouton ; l’attribution est sans effet.',
+        },
+    },
     tags: {
         label: 'Étiquettes',
         filter: 'Étiquette',

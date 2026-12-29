@@ -590,6 +590,8 @@ const PAUSE_REASONS = [
     'offer_expired',
     'channel_disconnected',
     'template_unavailable',
+    'template_category_changed',
+    'template_category_unverified',
     'spam_protection',
     'quiet_hours',
     'iys_unavailable',

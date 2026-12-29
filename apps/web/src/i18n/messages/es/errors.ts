@@ -23,6 +23,10 @@ const errors: Messages['errors'] = {
         'La campaña ya está programada o iniciada. Para cambiarla se necesita permiso para iniciar campañas.',
     CAMPAIGN_CHANGED:
         'Otra persona ha cambiado esta campaña mientras la consultaba. Recargue la página y revísela de nuevo; no se ha enviado nada.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta ha cambiado la categoría de la plantilla. Revise la nueva categoría y el coste estimado y confirme de nuevo; no se ha enviado nada.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'Ahora no se puede consultar a Meta la categoría de la plantilla, así que el envío no ha empezado. Inténtelo de nuevo en un momento.',
     CAMPAIGN_STARTED: 'La campaña ya ha empezado.',
     CAPTCHA_FAILED:
         'No se ha podido verificar que es usted una persona. Inténtelo de nuevo.',

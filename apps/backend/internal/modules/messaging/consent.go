@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -154,7 +155,20 @@ func (s *Service) recheckConsent(ctx context.Context, m db.Message) (consent.Dec
 			return consent.Decision{}, err
 		}
 	}
-	d := consent.Decide(st, category, set.Policy())
+	policy := set.Policy()
+	if category == consent.Marketing && m.CampaignID != nil {
+		// Queued while the template still was in another category, it goes by
+		// the audience's choices about marketing consent now.
+		a, err := s.campaignAudience(ctx, *m.CampaignID)
+		if err != nil {
+			return consent.Decision{}, err
+		}
+		policy = policy.ForSending(a.IncludeUnknownConsent)
+		if a.ConsentedOnly && consent.InTurkeyScope(c, category) && !consent.HasRecordedMarketingConsent(st) {
+			return consent.Decision{Verdict: consent.Block, Reason: consent.ReasonIYSNoConsent}, nil
+		}
+	}
+	d := consent.Decide(st, category, policy)
 	if d.Allowed() {
 		if d, err = turkeyDecision(ctx, s.q, consent.Guard(), c, category, st, true); err != nil {
 			return consent.Decision{}, err
@@ -164,6 +178,24 @@ func (s *Service) recheckConsent(ctx context.Context, m db.Message) (consent.Dec
 		return consent.Decision{}, nil
 	}
 	return d, nil
+}
+
+// audienceConsent is what a campaign's audience says about marketing consent
+// (campaigns.Audience).
+type audienceConsent struct {
+	ConsentedOnly         bool `json:"consented_only"`
+	IncludeUnknownConsent bool `json:"include_unknown_consent"`
+}
+
+func (s *Service) campaignAudience(ctx context.Context, id uuid.UUID) (a audienceConsent, err error) {
+	raw, err := s.q.CampaignAudience(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, nil
+	}
+	if err != nil {
+		return a, err
+	}
+	return a, json.Unmarshal(raw, &a)
 }
 
 // applyMetaRefusal records what a Meta error says about the recipient, in

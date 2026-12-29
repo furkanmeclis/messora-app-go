@@ -110,6 +110,7 @@ import {
     audienceEstimateAction,
     preflightAction,
     saveCampaignAction,
+    loadCampaignButtons,
     startCampaignAction,
     type CampaignInput,
     type Preflight,
@@ -131,7 +132,12 @@ import {
     quickRepliesOf,
     StartFacts,
     useForecast,
+    forecastCategory,
 } from './forecast';
+import { ButtonQuestion, needsAnswer, useButtons } from './buttons';
+import { loadTemplateButtons } from '../templates/actions';
+import { CategoryConfirm } from './category';
+import { categoryRefusal, type CategoryRefusal } from '@/lib/campaign-category';
 import { ReactionMapEditor } from './[id]/analysis';
 import type { PresetAudience } from '@/lib/campaign-audience';
 import { LabelPicker, useLabelList } from './labels';
@@ -524,6 +530,8 @@ function Wizard({
     }, [s, step, dirty, savedId, data.memberId]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<Failure | null>(null);
+    const [categoryChange, setCategoryChange] =
+        useState<CategoryRefusal | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -897,6 +905,42 @@ function Wizard({
         return { id: r.data.id, seen: r.data.updated_at };
     }
 
+    // Which automations the template's buttons start, and whether they do
+    // for this campaign. A planned one keeps its copy and answer until the
+    // question is answered again or another template is chosen.
+    const [answer, setAnswer] = useState<{ template: string; run: boolean }>();
+    const newAnswer =
+        answer && answer.template === s.template ? answer.run : null;
+    const review = step === STEPS.length - 1 && data.canStart && !!template;
+    const liveButtons = useButtons(review ? template.id : null, () =>
+        loadTemplateButtons(template?.id ?? ''),
+    );
+    const sameTemplate =
+        template?.name === campaign?.template_name &&
+        template?.language === campaign?.template_language;
+    const keptButtons = useButtons(
+        review && scheduled && sameTemplate && campaign
+            ? `kept:${campaign.id}`
+            : null,
+        () => loadCampaignButtons(campaign?.id ?? ''),
+    );
+    const plannedRun =
+        newAnswer === null && keptButtons?.ok && keptButtons.data.frozen
+            ? keptButtons.data
+            : null;
+    const buttons = plannedRun ? keptButtons : liveButtons;
+    const shownAnswer = plannedRun ? plannedRun.run : newAnswer;
+    const question = review && (
+        <ButtonQuestion
+            loaded={buttons}
+            value={shownAnswer}
+            onChange={(run) => setAnswer({ template: s.template, run })}
+        />
+    );
+
+    // What the review step priced, or else what the picker showed.
+    const seenCategory = () => forecastCategory(forecast) ?? template?.category;
+
     const saveDraft = () =>
         startTransition(async () => {
             setFailure(null);
@@ -912,16 +956,34 @@ function Wizard({
                     utcToZoned(campaign.scheduled_at, data.timezone)
                     ? zonedToUtc(s.scheduledAt, data.timezone)
                     : null;
-            if (done && moved) {
+            // A new answer is kept with the plan too.
+            const plan =
+                moved ??
+                (done &&
+                scheduled &&
+                data.canStart &&
+                s.when === 'schedule' &&
+                newAnswer !== null &&
+                campaign?.scheduled_at
+                    ? new Date(campaign.scheduled_at)
+                    : null);
+            if (done && plan) {
                 const r = await guard(() =>
                     startCampaignAction(
                         done.id,
-                        moved.toISOString(),
+                        plan.toISOString(),
                         newIdempotencyKey(),
                         done.seen,
+                        seenCategory(),
+                        newAnswer,
                     ),
                 );
                 if (!r.ok) {
+                    const change = categoryRefusal(r);
+                    if (change) {
+                        setCategoryChange(change);
+                        return;
+                    }
                     showFailure(r);
                     return;
                 }
@@ -942,7 +1004,7 @@ function Wizard({
             }
         });
 
-    const start = () =>
+    const start = (confirmedCategory = seenCategory()) =>
         startTransition(async () => {
             setFailure(null);
             const done = await save(true);
@@ -962,9 +1024,14 @@ function Wizard({
                     at ? at.toISOString() : null,
                     newIdempotencyKey(),
                     done.seen,
+                    confirmedCategory,
+                    newAnswer,
                 ),
             );
             setConfirmOpen(false);
+            const change = categoryRefusal(r);
+            setCategoryChange(change);
+            if (change) return;
             if (!r.ok) {
                 if (r.code === 'IYS_EXTENSION_REQUIRED') {
                     setGateOpen(true);
@@ -1783,6 +1850,8 @@ function Wizard({
                                     />
                                 </FieldSet>
                             )}
+                            {/* Saving a plan has no dialog that asks. */}
+                            {scheduled && s.when === 'schedule' && question}
                             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                                 <dl className="grid content-start gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
                                     <dt className="text-muted-foreground">
@@ -2136,6 +2205,13 @@ function Wizard({
                 }}
             />
 
+            <CategoryConfirm
+                refusal={categoryChange}
+                pending={pending}
+                onConfirm={(category) => start(category)}
+                onClose={() => setCategoryChange(null)}
+            />
+
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -2157,6 +2233,7 @@ function Wizard({
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <StartFacts result={forecast} />
+                    {question}
                     {s.includeUnknown && unknownCount > 0 && (
                         <Alert data-testid="start-unknown">
                             <AlertCircle />
@@ -2173,7 +2250,9 @@ function Wizard({
                             {t('campaigns.wizard.cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
-                            disabled={pending}
+                            disabled={
+                                pending || needsAnswer(buttons, shownAnswer)
+                            }
                             onClick={(e) => {
                                 e.preventDefault();
                                 start();

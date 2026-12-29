@@ -19,6 +19,10 @@ const errors = {
         'The campaign was already scheduled or started. Changing it needs the right to start campaigns.',
     CAMPAIGN_CHANGED:
         'Somebody else changed this campaign while you were looking at it. Reload the page and check it again; nothing was sent.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta changed the template’s category. Check the new category and the estimated cost and confirm again; nothing was sent.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'The template’s category cannot be read from Meta right now, so sending did not start. Try again in a moment.',
     CAMPAIGN_STARTED: 'The campaign has already started.',
     CAPTCHA_FAILED: 'Could not verify that you are human. Please try again.',
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
