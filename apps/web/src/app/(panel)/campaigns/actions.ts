@@ -76,6 +76,8 @@ export async function startCampaignAction(
     unchangedSince?: string,
     /** The template category the person saw; another one is not sent. */
     confirmedCategory?: string,
+    /** Whether taps on the template's buttons start their automations. */
+    runButtonAutomations?: boolean | null,
 ): Promise<ActionResult<Campaign>> {
     check(id);
     const t = await getT();
@@ -101,6 +103,9 @@ export async function startCampaignAction(
                         ...(confirmedCategory
                             ? { confirmed_category: confirmedCategory }
                             : {}),
+                        ...(runButtonAutomations != null
+                            ? { run_button_automations: runButtonAutomations }
+                            : {}),
                     },
                     idempotencyKey,
                 })
@@ -111,6 +116,21 @@ export async function startCampaignAction(
     );
     revalidatePath('/campaigns');
     return res;
+}
+
+/** The campaign's buttons: the copy it keeps, else its template's now. */
+export async function loadCampaignButtons(
+    id: string,
+): Promise<ActionResult<Schemas['CampaignButtons']>> {
+    check(id);
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['CampaignButtons']>(
+                    `/campaigns/${id}/button-automations`,
+                )
+            ).data,
+    );
 }
 
 const CONTROL_MESSAGES = {

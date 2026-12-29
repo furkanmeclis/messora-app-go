@@ -61,6 +61,7 @@ import {
     usePhoneNumbers,
 } from './api';
 import { useAudienceName } from './audience-name';
+import { ButtonResults } from './buttons';
 import { useCampaignControls } from './controls';
 import { ProtectionNotice, SendingHealth } from './health';
 import { failureReason, unreachedHint, unreachedLabel } from './failures';
@@ -203,6 +204,7 @@ function Loaded({
                             </SheetSection>
                         </>
                     ) : null}
+                    {started ? <ButtonResults campaign={c} /> : null}
                     {started ? <SendingHealth campaign={c} /> : null}
                     {started ? <NotReached campaign={c} /> : null}
                     <Message campaign={c} started={started} />

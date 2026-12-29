@@ -435,6 +435,23 @@ const templates: Messages['templates'] = {
             cards: 'den Karten',
         },
     },
+    buttonAutomations: {
+        title: 'Automatisierungen der Schaltflächen',
+        hint: 'Die Automatisierung, die läuft, wenn ein Kunde in einer Kampagnennachricht auf die Schaltfläche tippt. Von selbst startet nichts: Beim Start jeder Kampagne wird gefragt, ob sie laufen sollen.',
+        none: 'Keine Automatisierung',
+        choose: 'Automatisierung der Schaltfläche „{button}“',
+        off: '{name} (aus)',
+        remove: 'Zuweisung entfernen',
+        saved: 'Automatisierung der Schaltfläche gespeichert.',
+        state: {
+            inactive:
+                'Diese Automatisierung ist aus. Sie läuft beim Tippen erst, wenn sie eingeschaltet ist.',
+            deleted:
+                '„{name}“ wurde gelöscht. Ein Tippen auf die Schaltfläche startet nichts.',
+            button_missing:
+                'Die Vorlage hat diese Schaltfläche nicht mehr; die Zuweisung ist unwirksam.',
+        },
+    },
     tags: {
         label: 'Tags',
         filter: 'Tag',

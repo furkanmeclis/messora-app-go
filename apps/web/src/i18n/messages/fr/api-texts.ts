@@ -1632,6 +1632,8 @@ const apiTexts: ApiTexts = {
             'Extension accordée à une entreprise terminée',
         'user.owner_transferred': 'Propriété de l’espace de travail transférée',
         'conversation.transfer': 'Conversation transférée',
+        'template.button_automations':
+            'Automatisations des boutons du modèle modifiées',
         'template.departments': 'Modèle ouvert à des départements',
         'department.restore': 'Département restauré',
         'department.delete': 'Département supprimé',

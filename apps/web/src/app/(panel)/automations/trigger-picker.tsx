@@ -11,6 +11,7 @@ import {
     Megaphone,
     MessageSquare,
     MessageSquareDashed,
+    MousePointerClick,
     Search,
     SmilePlus,
     Store,
@@ -58,6 +59,7 @@ const TRIGGER_ICONS: Record<
     no_reply: MessageSquareDashed,
     campaign_reply: Megaphone,
     reaction: SmilePlus,
+    template_button: MousePointerClick,
     ai_escalation: Bot,
 };
 

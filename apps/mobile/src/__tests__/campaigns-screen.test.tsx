@@ -252,7 +252,11 @@ let suggestedAt = '';
 /** Meta moved the template of campaign c2 to marketing. */
 let moved = false;
 
+/** The template's buttons with their automations. */
+let buttons: object[] = [];
+
 function mockApi() {
+    buttons = [];
     calls = [];
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
@@ -268,6 +272,8 @@ function mockApi() {
         const action = /^\/campaigns\/(c\d)\/(start|pause|resume|cancel)$/.exec(
             p,
         );
+        if (p.endsWith('/button-automations'))
+            return json({ data: { run: false, frozen: false, buttons }, meta });
         if (
             p === '/campaigns/c2/start' &&
             moved &&
@@ -830,6 +836,45 @@ test('a draft starts after confirmation', async () => {
     await waitFor(() =>
         expect(startsOf('c2')).toEqual([
             { unchanged_since: '2026-11-20T10:00:00Z' },
+        ]),
+    );
+});
+
+test('a draft with button automations asks whether they run', async () => {
+    mockWidth = 390;
+    buttons = [
+        {
+            button_text: 'Yes',
+            state: 'ready',
+            automation_id: 'a1',
+            automation_name: 'Details',
+            pressed: 0,
+            started: 0,
+        },
+        {
+            button_text: 'No',
+            state: 'deleted',
+            automation_name: 'Goodbye',
+            pressed: 0,
+            started: 0,
+        },
+    ];
+    await render(wrap(<CampaignDetail id="c2" />));
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    expect(await screen.findByText('Yes → Details')).toBeTruthy();
+    expect(screen.getByText(/^No → Goodbye \(.*deleted/)).toBeTruthy();
+    // Nothing starts without an answer.
+    await tapInSheet('campaign-start-confirm');
+    expect(await screen.findByTestId('buttons-missing')).toBeTruthy();
+    expect(startsOf('c2')).toEqual([]);
+    await tapInSheet('buttons-yes');
+    await tapInSheet('campaign-start-confirm');
+    await waitFor(() =>
+        expect(startsOf('c2')).toEqual([
+            {
+                run_button_automations: true,
+                unchanged_since: '2026-11-20T10:00:00Z',
+            },
         ]),
     );
 });

@@ -249,6 +249,31 @@ const campaigns: Messages['campaigns'] = {
         byPerson: '{name} tarafından',
         offer: 'Teklif: {title}',
     },
+    buttons: {
+        title: 'Buton otomasyonları',
+        question: 'Bu kampanyada çalışsın mı?',
+        yes: 'Evet, çalışsın',
+        no: 'Hayır',
+        willRun: 'Bu kampanyada çalışacak.',
+        willNotRun: 'Bu kampanyada çalışmayacak.',
+        noneCanRun:
+            'Bu otomasyonlar çalışamaz. Kampanya gönderilir, basanların mesajı gelen kutusuna düşer.',
+        unread: 'Butonların otomasyonları okunamadı. Şimdi başlatırsanız bu kampanyada çalışmazlar.',
+        results: 'Butonlar',
+        resultsOn:
+            'Bir butona ilk basış, o butonun otomasyonunu kişi başına bir kez çalıştırır.',
+        resultsOff:
+            'Buton otomasyonları bu kampanyada kapalı; basışlar yine de sayılır.',
+        button: 'Buton',
+        automation: 'Otomasyon',
+        pressed: 'Basan kişi',
+        started: 'Çalışan otomasyon',
+        state: {
+            inactive: 'Otomasyon kapalı: açılana kadar çalışmaz',
+            deleted: 'Otomasyon silinmiş: çalışmaz',
+            button_missing: 'Bu buton şablonda artık yok',
+        },
+    },
     category: {
         category: 'Kategori',
         spent: 'Şu ana kadarki maliyet',

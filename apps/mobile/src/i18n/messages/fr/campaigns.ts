@@ -142,6 +142,29 @@ const campaigns: Messages['campaigns'] = {
             'Mise en pause par l’ancien contrôle du solde de messages ; vous pouvez la reprendre.',
         other: 'En pause : {reason}',
     },
+    buttons: {
+        title: 'Automatisations des boutons',
+        question: 'Les exécuter pour cette campagne ?',
+        yes: 'Oui, les exécuter',
+        no: 'Non',
+        noneCanRun:
+            'Ces automatisations ne peuvent pas s’exécuter. La campagne est tout de même envoyée et les réponses arrivent dans la boîte de réception.',
+        unread: 'Les automatisations des boutons n’ont pas pu être lues. Si vous démarrez maintenant, elles ne s’exécuteront pas pour cette campagne.',
+        results: 'Boutons',
+        resultsOn:
+            'Le premier appui sur un bouton lance son automatisation une fois par personne.',
+        resultsOff:
+            'Les automatisations des boutons sont désactivées pour cette campagne ; les appuis sont tout de même comptés.',
+        missing: 'Choisissez si elles doivent s’exécuter.',
+        started: '{name} : lancée {count} fois',
+        state: {
+            inactive:
+                'L’automatisation est désactivée : elle ne s’exécutera qu’une fois activée',
+            deleted:
+                'L’automatisation a été supprimée : elle ne s’exécutera pas',
+            button_missing: 'Le modèle n’a plus ce bouton',
+        },
+    },
     category: {
         title: 'Meta a changé la catégorie du modèle',
         moved: 'Catégorie : {from} → {to}',

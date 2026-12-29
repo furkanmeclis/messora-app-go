@@ -55,6 +55,12 @@ Burada şunları bulursunuz:
 - **Geçmiş**: gönderimler, düzenlemeler ve her durum, kalite ve kategori değişikliği;
 - şablonun etiketleri, değişkenleri ve önizlemesi.
 
+### Şablon butonuna otomasyon atama
+
+Şablonun ayrıntılarındaki **Buton otomasyonları** bölümünde her hızlı yanıt butonuna bir otomasyon seçebilir, değiştirebilir ya da **Otomasyon yok** ile kaldırabilirsiniz. Bunun için şablonları yönetme yetkisi gerekir.
+
+Atama tek başına hiçbir şey başlatmaz: kampanyayı başlatan kişiye her seferinde çalışıp çalışmayacağı sorulur, bkz. [Kampanyalar](/help/campaigns). Otomasyon kapalıysa ya da silinmişse burada uyarı görürsünüz. Şablonu düzenleyip butonun metnini değiştirirseniz eski atama geçersiz olarak gösterilir; kaldırıp yeni butona atayın.
+
 ### Şablon etiketleri
 
 Şablonları "Sezon" ya da "Kargo" gibi kendi etiketlerinizle düzenleyin. Sahip ve yöneticiler etiketleri **Etiketleri yönet** ile oluşturur, yeniden adlandırır, rengini değiştirir ve siler; bir şablonun etiketlerini ayrıntılarındaki **Etiketleri düzenle** ile seçer. Şablonları gören herkes etikete göre filtreleyebilir.

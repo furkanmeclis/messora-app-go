@@ -88,6 +88,8 @@ The last step shows everything together:
 
 Under **When** choose **Start now** or **Schedule**. When scheduling, the date and time are in the time zone of your profile. Then click **Save draft**, **Schedule campaign** or **Start campaign**. Before it starts or is scheduled, a confirmation shows how many people will receive the message and the estimated cost.
 
+When automations are assigned to the template's buttons, the confirmation says which button starts which automation and asks **Run them for this campaign?**; see [Automations started by buttons](#automations-started-by-buttons).
+
 ### Send yourself a test
 
 Click **Send me a test** on the review step, or on the page of a campaign that has not started. Enter your WhatsApp number and click **Send test**: the campaign's real message arrives, with its image, video or document, its buttons and the values of a person from the audience. Your number is remembered for next time.
@@ -113,6 +115,16 @@ The campaign's page shows the send live: recipients; sent, delivered, read, fail
 - **Resume:** consent is checked again for the remaining recipients and sending continues. You can also schedule the resume for later. Recipients already sent to are never sent to again.
 - **Cancel campaign:** recipients not sent to yet are cancelled; this cannot be undone.
 - **Back to draft:** takes the schedule off a campaign that has not started; you can edit it and schedule it again.
+
+### Automations started by buttons
+
+Each quick reply button of a template can have an automation: [Assigning an automation to a template button](/en/help/message-templates). If you choose **Yes, run them** when you start or schedule the campaign, that automation runs when a customer taps the button in this campaign's message.
+
+- Your answer and the assignments of that moment are kept with the campaign. Changing an assignment on the template later does not affect a campaign that has started or is scheduled.
+- Each button runs once per person. Tapping the same button again counts as an ordinary message.
+- When an automation is off or deleted, the confirmation warns you; the campaign is still sent and the customer's message arrives in the inbox.
+- When the automation writes to the customer, the AI does not answer that message as well. Your other automations, for example those with the **Message received** trigger, still run.
+- **Buttons** on the campaign's page shows how many people tapped each button and how many automations started.
 
 ### People Meta puts off
 

@@ -424,6 +424,21 @@ const templates: Messages['templates'] = {
             cards: 'kartlar',
         },
     },
+    buttonAutomations: {
+        title: 'Buton otomasyonları',
+        hint: 'Müşteri, bir kampanyanın mesajında butona basınca çalışacak otomasyon. Kendiliğinden bir şey başlatmaz: her kampanya başlatılırken çalışıp çalışmayacağı sorulur.',
+        none: 'Otomasyon yok',
+        choose: '“{button}” butonunun otomasyonu',
+        off: '{name} (kapalı)',
+        remove: 'Atamayı kaldır',
+        saved: 'Buton otomasyonu kaydedildi.',
+        state: {
+            inactive:
+                'Bu otomasyon kapalı. Açılana kadar butona basılınca çalışmaz.',
+            deleted: '“{name}” silinmiş. Butona basılınca hiçbir şey çalışmaz.',
+            button_missing: 'Şablonda bu buton artık yok; atama geçersiz.',
+        },
+    },
     tags: {
         label: 'Etiketler',
         filter: 'Etiket',

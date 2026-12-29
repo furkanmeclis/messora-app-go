@@ -46,6 +46,7 @@ export const campaignKeys = {
     analytics: (ws: string, id: string) =>
         wsKey(ws, 'campaigns', 'analytics', id),
     health: (ws: string, id: string) => wsKey(ws, 'campaigns', 'health', id),
+    buttons: (ws: string, id: string) => wsKey(ws, 'campaigns', 'buttons', id),
     breakdown: (ws: string, id: string, dim: string) =>
         wsKey(ws, 'campaigns', 'breakdown', id, dim),
     forecast: (ws: string, id: string) =>
@@ -229,11 +230,16 @@ function startBody(args: {
     scheduledAt?: string;
     confirmedCategory?: string;
     seen?: string;
+    /** Whether taps on the template's buttons start their automations. */
+    runButtons?: boolean | null;
 }) {
     return {
         ...(args.scheduledAt ? { scheduled_at: args.scheduledAt } : {}),
         ...(args.confirmedCategory
             ? { confirmed_category: args.confirmedCategory }
+            : {}),
+        ...(args.runButtons != null
+            ? { run_button_automations: args.runButtons }
             : {}),
         ...(args.seen ? { unchanged_since: args.seen } : {}),
     };
@@ -258,6 +264,7 @@ export function useCampaignAction(id: string) {
                       confirmedCategory?: string;
                       /** The state the person saw: a newer one is not sent. */
                       seen?: string;
+                      runButtons?: boolean | null;
                   }
                 | { action: 'delete' },
         ): Promise<Campaign | null> => {
@@ -320,6 +327,9 @@ export function useCampaignAction(id: string) {
         onSuccess: (c) => {
             if (c) qc.setQueryData(campaignKeys.one(ws.id, id), c);
             else qc.removeQueries({ queryKey: campaignKeys.one(ws.id, id) });
+            void qc.invalidateQueries({
+                queryKey: campaignKeys.buttons(ws.id, id),
+            });
             void qc.invalidateQueries({
                 queryKey: wsKey(ws.id, 'campaigns', 'list'),
             });
@@ -489,6 +499,7 @@ export function useCreateCampaign() {
             scheduledAt?: string;
             /** The new template category the person agreed to. */
             confirmedCategory?: string;
+            runButtons?: boolean | null;
             key: string;
         }) => {
             const created = (

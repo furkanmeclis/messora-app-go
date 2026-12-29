@@ -15,6 +15,7 @@ import {
 } from '@/ui/kit';
 
 import { useCampaignAction } from './api';
+import { asksToRun, ButtonQuestion, useCampaignButtons } from './buttons';
 import { categoryLabel, categoryRefusal, refusalText } from './category';
 import type { Campaign } from './model';
 import { Notice } from './pills';
@@ -47,15 +48,20 @@ export function StartSheet({
         suggested?.passed === false ? suggested.at : null,
     );
     const [tried, setTried] = useState(false);
+    // What the template's buttons start, and the answer for this campaign.
+    const buttons = useCampaignButtons(c.id);
+    const [run, setRun] = useState<boolean | null>(null);
+    const unanswered = run === null && asksToRun(buttons.data?.buttons);
     const submit = (confirmedCategory?: string) => {
         setTried(true);
-        if (later && !valid(when)) return;
+        if ((later && !valid(when)) || unanswered) return;
         action.mutate(
             {
                 action: 'start',
                 scheduledAt: later && when ? when : undefined,
                 seen,
                 confirmedCategory,
+                runButtons: run,
             },
             {
                 onSuccess: () => {
@@ -170,6 +176,12 @@ export function StartSheet({
                     />
                 </ChoiceCard>
             </View>
+            <ButtonQuestion
+                loaded={buttons}
+                value={run}
+                onChange={setRun}
+                missing={tried}
+            />
         </NativeSheet>
     );
 }

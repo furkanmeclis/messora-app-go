@@ -142,6 +142,28 @@ const campaigns: Messages['campaigns'] = {
             'Pausada por la antigua comprobación del saldo de mensajes; puede reanudarla.',
         other: 'En pausa: {reason}',
     },
+    buttons: {
+        title: 'Automatizaciones de los botones',
+        question: '¿Ejecutarlas en esta campaña?',
+        yes: 'Sí, ejecutarlas',
+        no: 'No',
+        noneCanRun:
+            'Estas automatizaciones no pueden ejecutarse. La campaña se envía igualmente y las respuestas llegan a la bandeja de entrada.',
+        unread: 'No se pudieron leer las automatizaciones de los botones. Si inicia ahora, no se ejecutarán en esta campaña.',
+        results: 'Botones',
+        resultsOn:
+            'El primer toque en un botón inicia su automatización una vez por persona.',
+        resultsOff:
+            'Las automatizaciones de los botones están desactivadas en esta campaña; los toques se cuentan igualmente.',
+        missing: 'Elija si deben ejecutarse.',
+        started: '{name}: iniciada {count} veces',
+        state: {
+            inactive:
+                'La automatización está desactivada: no se ejecutará hasta que se active',
+            deleted: 'La automatización se eliminó: no se ejecutará',
+            button_missing: 'La plantilla ya no tiene este botón',
+        },
+    },
     category: {
         title: 'Meta ha cambiado la categoría de la plantilla',
         moved: 'Categoría: {from} → {to}',

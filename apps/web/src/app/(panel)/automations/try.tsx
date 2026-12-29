@@ -56,6 +56,7 @@ const WITH_MESSAGE = [
     'message_received',
     'new_contact',
     'campaign_reply',
+    'template_button',
     'subscription_request',
     'ai_escalation',
 ];

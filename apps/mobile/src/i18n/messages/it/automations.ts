@@ -58,6 +58,7 @@ const automations: Messages['automations'] = {
         no_reply: 'Nessuna risposta',
         campaign_reply: 'Risposta alla campagna',
         reaction: 'Reazione',
+        template_button: 'Pulsante del modello',
         ai_escalation: 'Escalation dall’IA',
         extension_event: 'Evento di estensione',
     },

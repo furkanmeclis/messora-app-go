@@ -81,6 +81,7 @@ import {
     type WizardState,
     type WizardStep,
 } from './model';
+import { asksToRun, ButtonQuestion, useTemplateButtons } from './buttons';
 import { categoryLabel, categoryRefusal, refusalText } from './category';
 import { DEFAULT_PLAN, earliestTry } from './resend-plan';
 import { ResendPlanFields } from './resend-plan-parts';
@@ -234,10 +235,18 @@ export function CampaignWizard({
         check(first.step);
     };
 
+    // What the template's buttons start, and the answer for this campaign.
+    const buttons = useTemplateButtons(last ? s.template?.id : undefined);
+    const [answer, setAnswer] = useState<{ template: string; run: boolean }>();
+    const [asked, setAsked] = useState(false);
+    const runButtons =
+        answer && answer.template === s.template?.id ? answer.run : null;
+
     const save = (start: boolean, confirmedCategory?: string) =>
         create.mutate(
             {
                 confirmedCategory,
+                runButtons,
                 body: createBody(state),
                 start,
                 scheduledAt: scheduledAt?.toISOString(),
@@ -283,6 +292,8 @@ export function CampaignWizard({
         );
     const submit = (start: boolean) => {
         if (problems.length) return showProblem();
+        if (start && runButtons === null && asksToRun(buttons.data?.buttons))
+            return setAsked(true);
         if (!start || scheduledAt) return save(start);
         Alert.alert(
             t('campaigns.confirm.startTitle'),
@@ -664,6 +675,19 @@ export function CampaignWizard({
                                 />
                             ) : null}
                         </>
+                    ) : null}
+
+                    {last && canStart ? (
+                        <ButtonQuestion
+                            loaded={buttons}
+                            value={runButtons}
+                            onChange={(run) => {
+                                // Another answer is another request.
+                                keyRef.current = randomUUID();
+                                setAnswer({ template: s.template!.id, run });
+                            }}
+                            missing={asked}
+                        />
                     ) : null}
 
                     <View style={{ gap: spacing.sm }}>

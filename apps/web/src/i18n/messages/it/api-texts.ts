@@ -1611,6 +1611,8 @@ const apiTexts: ApiTexts = {
         'tenant.extension_revoke': 'Estensione concessa a un’azienda terminata',
         'user.owner_transferred': 'Proprietà dello spazio di lavoro trasferita',
         'conversation.transfer': 'Conversazione trasferita',
+        'template.button_automations':
+            'Automazioni dei pulsanti del modello modificate',
         'template.departments': 'Modello aperto ai reparti',
         'department.restore': 'Reparto ripristinato',
         'department.delete': 'Reparto eliminato',

@@ -191,6 +191,11 @@ const automations: Messages['automations'] = {
             label: 'Antwort auf Kampagne',
             description: 'Ein Kunde antwortet auf eine Kampagnennachricht.',
         },
+        template_button: {
+            label: 'Vorlagen-Schaltfläche',
+            description:
+                'Ein Kunde tippt in einer Kampagnennachricht auf eine Schaltfläche, der diese Automatisierung zugewiesen ist.',
+        },
         reaction: {
             label: 'Reaktion',
             description:
@@ -318,6 +323,8 @@ const automations: Messages['automations'] = {
         noReplyCustomer: 'Wenn der Kunde seit {duration} nicht geantwortet hat',
         noReplyAgent: 'Wenn das Team seit {duration} nicht geantwortet hat',
         campaignReply: 'Wenn ein Kunde auf eine Kampagnennachricht antwortet',
+        templateButton:
+            'Wenn ein Kunde in einer Kampagne auf ihre Vorlagen-Schaltfläche tippt',
         reaction: {
             any: 'Wenn ein Kunde auf eine Nachricht reagiert',
             positive: 'Wenn ein Kunde positiv reagiert',

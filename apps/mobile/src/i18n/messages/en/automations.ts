@@ -55,6 +55,7 @@ const automations = {
         no_reply: 'No reply',
         campaign_reply: 'Campaign reply',
         reaction: 'Reaction',
+        template_button: 'Template button',
         ai_escalation: 'AI escalation',
         extension_event: 'Extension event',
     },

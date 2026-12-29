@@ -13,6 +13,7 @@ import {
     Megaphone,
     MessageSquareText,
     MessagesSquare,
+    MousePointerClick,
     Newspaper,
     PencilLine,
     Puzzle,
@@ -45,6 +46,7 @@ const TRIGGERS: Record<string, LucideIcon> = {
     no_reply: AlarmClock,
     campaign_reply: Megaphone,
     reaction: SmilePlus,
+    template_button: MousePointerClick,
     ai_escalation: LifeBuoy,
     extension_event: Puzzle,
 };

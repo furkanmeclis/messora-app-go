@@ -20,6 +20,15 @@ All notable changes to this project are documented here. The format follows
   and `category_change`, `CampaignResumePreview.cost`; the errors
   `TEMPLATE_CATEGORY_CHANGED` and `TEMPLATE_CATEGORY_UNVERIFIED`. **API and MCP
   clients** must name the new category to go on after such a change.
+- **Template buttons start automations** (docs/AUTOMATIONS.md "Template
+  buttons"): each quick reply button of a template can have an automation. It
+  starts nothing by itself: starting or scheduling a campaign shows which button
+  starts which automation and asks whether they run for this campaign. The answer
+  and the assignments are kept with the campaign. A tap starts the automation once
+  per person and button; the campaign's page counts both. API:
+  `/templates/{id}/button-automations`, `/campaigns/{id}/button-automations`,
+  `run_button_automations` on start (**left out means no**, for MCP too) and the
+  trigger `template_button`.
 - **Campaign drafts from another system** (docs/CAMPAIGN_ANALYTICS.md "Drafts
   from another system"): with an API key a CRM adds or updates up to 1,000
   people at once by phone number (`POST /contacts/batch`), creates groups

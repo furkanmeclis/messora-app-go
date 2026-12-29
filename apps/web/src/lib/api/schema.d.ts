@@ -2653,6 +2653,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/templates/{templateId}/button-automations': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automations of a template's quick reply buttons
+         * @description Which automation each quick reply button starts when a customer taps it in a campaign message. An assignment alone starts nothing: a campaign runs them only when `run_button_automations` was true as it was started. An assignment whose button is gone from the template has the state button_missing. Callers who may manage templates also get the automations to choose from.
+         */
+        get: operations['getTemplateButtonAutomations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Assign automations to a template's quick reply buttons
+         * @description Changes the named buttons of this template (one language); the others stay. `automation_id` null removes an assignment, also one whose button is gone. Campaigns that were started or scheduled keep the automations they were started with.
+         */
+        patch: operations['setTemplateButtonAutomations'];
+        trace?: never;
+    };
     '/template-tags': {
         parameters: {
             query?: never;
@@ -5023,6 +5047,26 @@ export interface paths {
          * @description Metrics tagged by source (meta: what Meta reported — sent, delivered, read, failed, rejected and the 131048/131049/131050 errors; system: what Messora computed — audience, consent blocks, replies, reactions, opt-outs), rates as fractions 0–1 (null without a denominator), cost (the per-message estimate from Meta's pricing category × the imported rate card, with priced and unpriced counts, and Meta's reconciled daily totals for the number, which cover all its messages), AI cost attributed to the campaign, the spam and quality section (number quality, template status and quality, the account's quality timeline and why recipients were not reached) and hourly series. With `interval` (or `range`) the answer also has `series`: the activity in buckets of that width on the workspace's clock.
          */
         get: operations['getCampaignAnalytics'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/{campaignId}/button-automations': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The template buttons of a campaign, their automations and how often they were tapped
+         * @description For a campaign that is not started or scheduled yet: the template's assignments now (`frozen` false). Afterwards the copy the campaign keeps, with how many people tapped each button and how many automations that started. Each person counts once per button.
+         */
+        get: operations['getCampaignButtonAutomations'];
         put?: never;
         post?: never;
         delete?: never;
@@ -18133,6 +18177,121 @@ export interface components {
             color?: string;
         };
         /**
+         * @description unassigned: no automation. ready: the automation is on. inactive: it is switched off. deleted: it was deleted. button_missing: the template has no button with this text any more. Only ready ones start.
+         * @enum {string}
+         */
+        TemplateButtonState:
+            'unassigned' | 'ready' | 'inactive' | 'deleted' | 'button_missing';
+        /**
+         * @example {
+         *       "button_text": "Tell me more",
+         *       "state": "ready",
+         *       "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051",
+         *       "automation_name": "Send the details"
+         *     }
+         */
+        TemplateButton: {
+            /** @description The quick reply button's text; it identifies the button. */
+            button_text: string;
+            state: components['schemas']['TemplateButtonState'];
+            /** Format: uuid */
+            automation_id?: string;
+            /** @description The automation's name, also after it was deleted. */
+            automation_name?: string;
+        };
+        TemplateButtonChoice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+        };
+        /**
+         * @example {
+         *       "buttons": [
+         *         {
+         *           "button_text": "Tell me more",
+         *           "state": "ready",
+         *           "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051",
+         *           "automation_name": "Send the details"
+         *         },
+         *         {
+         *           "button_text": "Not now",
+         *           "state": "unassigned"
+         *         }
+         *       ]
+         *     }
+         */
+        TemplateButtons: {
+            buttons: components['schemas']['TemplateButton'][];
+            /** @description The workspace's automations to choose from; only for callers who may manage templates. */
+            automations?: components['schemas']['TemplateButtonChoice'][];
+        };
+        TemplateButtonsResponse: {
+            data: components['schemas']['TemplateButtons'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "assignments": [
+         *         {
+         *           "button_text": "Tell me more",
+         *           "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051"
+         *         }
+         *       ]
+         *     }
+         */
+        SetTemplateButtonsRequest: {
+            assignments: {
+                button_text: string;
+                /** Format: uuid */
+                automation_id: string | null;
+            }[];
+        };
+        CampaignButton: {
+            button_text: string;
+            state: components['schemas']['TemplateButtonState'];
+            /** Format: uuid */
+            automation_id?: string;
+            automation_name?: string;
+            /**
+             * Format: int64
+             * @description People who tapped it.
+             */
+            pressed: number;
+            /**
+             * Format: int64
+             * @description Automations those taps started.
+             */
+            started: number;
+        };
+        /**
+         * @example {
+         *       "run": true,
+         *       "frozen": true,
+         *       "buttons": [
+         *         {
+         *           "button_text": "Tell me more",
+         *           "state": "ready",
+         *           "automation_id": "019a8c2e-4f1b-7a0c-9c3d-5e7a10000051",
+         *           "automation_name": "Send the details",
+         *           "pressed": 84,
+         *           "started": 82
+         *         }
+         *       ]
+         *     }
+         */
+        CampaignButtons: {
+            /** @description Whether taps start the automations. */
+            run: boolean;
+            /** @description The campaign keeps its own copy: later changes to the template do not count. */
+            frozen: boolean;
+            buttons: components['schemas']['CampaignButton'][];
+        };
+        CampaignButtonsResponse: {
+            data: components['schemas']['CampaignButtons'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
          * @example {
          *       "tag_ids": [
          *         "019a8c2e-4f1b-7a0c-9c3d-5e7a1000003c"
@@ -27591,7 +27750,8 @@ export interface components {
             | 'campaign_reply'
             | 'reaction'
             | 'ai_escalation'
-            | 'extension_event';
+            | 'extension_event'
+            | 'template_button';
         /** @description Options for the trigger type; see docs/AUTOMATIONS.md. */
         AutomationTrigger: {
             /** @enum {string} */
@@ -40038,6 +40198,66 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getTemplateButtonAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The buttons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateButtonsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setTemplateButtonAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetTemplateButtonsRequest'];
+            };
+        };
+        responses: {
+            /** @description The buttons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateButtonsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listTemplateTags: {
         parameters: {
             query?: never;
@@ -44446,7 +44666,8 @@ export interface operations {
                 /**
                  * @example {
                  *       "scheduled_at": "2026-11-26T07:00:00Z",
-                 *       "confirmed_category": "MARKETING"
+                 *       "confirmed_category": "MARKETING",
+                 *       "run_button_automations": true
                  *     }
                  */
                 'application/json': {
@@ -44459,6 +44680,8 @@ export interface operations {
                     unchanged_since?: string;
                     /** @description The template category the campaign may be sent and charged for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
                     confirmed_category?: string;
+                    /** @description Whether a tap on a quick reply button of this campaign starts the automation assigned to it (see getCampaignButtonAutomations). Without it none starts; a scheduled campaign that is started keeps the answer it has. */
+                    run_button_automations?: boolean;
                 };
             };
         };
@@ -45005,6 +45228,34 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['CampaignAnalyticsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getCampaignButtonAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The buttons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignButtonsResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

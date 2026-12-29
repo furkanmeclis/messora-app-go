@@ -188,6 +188,11 @@ const automations: Messages['automations'] = {
             label: 'Kampanya cevabı',
             description: 'Bir müşteri bir kampanya mesajına cevap verir.',
         },
+        template_button: {
+            label: 'Şablon butonu',
+            description:
+                'Bir müşteri, kampanya mesajındaki butona basar ve o butona bu otomasyon atanmıştır.',
+        },
         reaction: {
             label: 'Tepki',
             description:
@@ -315,6 +320,7 @@ const automations: Messages['automations'] = {
         noReplyCustomer: 'Müşteri {duration} boyunca cevap vermediğinde',
         noReplyAgent: 'Ekip {duration} boyunca cevap vermediğinde',
         campaignReply: 'Bir müşteri bir kampanya mesajına cevap verdiğinde',
+        templateButton: 'Atandığı şablon butonuna bir kampanyada basıldığında',
         reaction: {
             any: 'Bir müşteri bir mesaja tepki verdiğinde',
             positive: 'Bir müşteri olumlu tepki verdiğinde',

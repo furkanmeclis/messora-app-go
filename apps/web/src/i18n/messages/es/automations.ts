@@ -188,6 +188,11 @@ const automations: Messages['automations'] = {
             label: 'Respuesta a campaña',
             description: 'Un cliente responde a un mensaje de campaña.',
         },
+        template_button: {
+            label: 'Botón de plantilla',
+            description:
+                'Un cliente toca, en un mensaje de campaña, un botón que tiene asignada esta automatización.',
+        },
         reaction: {
             label: 'Reacción',
             description:
@@ -311,6 +316,8 @@ const automations: Messages['automations'] = {
         noReplyCustomer: 'Cuando el cliente no ha respondido en {duration}',
         noReplyAgent: 'Cuando el equipo no ha respondido en {duration}',
         campaignReply: 'Cuando un cliente responde a un mensaje de campaña',
+        templateButton:
+            'Cuando un cliente toca su botón de plantilla en una campaña',
         reaction: {
             any: 'Cuando un cliente reacciona a un mensaje',
             positive: 'Cuando un cliente reacciona de forma positiva',

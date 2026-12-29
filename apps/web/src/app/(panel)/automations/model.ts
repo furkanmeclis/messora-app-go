@@ -41,6 +41,7 @@ export const TRIGGER_TYPES: AutomationTriggerType[] = [
     'no_reply',
     'campaign_reply',
     'reaction',
+    'template_button',
     'ai_escalation',
     'extension_event',
 ];
@@ -640,6 +641,9 @@ export function describeTrigger(
             }
             break;
         }
+        case 'template_button':
+            s = t('automations.summary.templateButton');
+            break;
         case 'ai_escalation':
             s = opts.reasons?.length
                 ? t('automations.summary.aiEscalationFor', {

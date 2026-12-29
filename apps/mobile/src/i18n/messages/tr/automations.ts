@@ -55,6 +55,7 @@ const automations: Messages['automations'] = {
         no_reply: 'Cevap yok',
         campaign_reply: 'Kampanya cevabı',
         reaction: 'Tepki',
+        template_button: 'Şablon butonu',
         ai_escalation: 'AI devri',
         extension_event: 'Eklenti olayı',
     },

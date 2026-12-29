@@ -255,6 +255,33 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'par {name}',
         offer: 'Offre : {title}',
     },
+    buttons: {
+        title: 'Automatisations des boutons',
+        question: 'Les exécuter pour cette campagne ?',
+        yes: 'Oui, les exécuter',
+        no: 'Non',
+        willRun: 'Elles s’exécuteront pour cette campagne.',
+        willNotRun: 'Elles ne s’exécuteront pas pour cette campagne.',
+        noneCanRun:
+            'Ces automatisations ne peuvent pas s’exécuter. La campagne est tout de même envoyée et les réponses arrivent dans la boîte de réception.',
+        unread: 'Les automatisations des boutons n’ont pas pu être lues. Si vous démarrez maintenant, elles ne s’exécuteront pas pour cette campagne.',
+        results: 'Boutons',
+        resultsOn:
+            'Le premier appui sur un bouton lance son automatisation une fois par personne.',
+        resultsOff:
+            'Les automatisations des boutons sont désactivées pour cette campagne ; les appuis sont tout de même comptés.',
+        button: 'Bouton',
+        automation: 'Automatisation',
+        pressed: 'Personnes ayant appuyé',
+        started: 'Automatisations lancées',
+        state: {
+            inactive:
+                'L’automatisation est désactivée : elle ne s’exécutera qu’une fois activée',
+            deleted:
+                'L’automatisation a été supprimée : elle ne s’exécutera pas',
+            button_missing: 'Le modèle n’a plus ce bouton',
+        },
+    },
     category: {
         category: 'Catégorie',
         spent: 'Coût à ce jour',

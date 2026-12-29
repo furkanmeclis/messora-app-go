@@ -141,6 +141,28 @@ const campaigns: Messages['campaigns'] = {
             'Messa in pausa dal precedente controllo del saldo messaggi; può riprenderla.',
         other: 'In pausa: {reason}',
     },
+    buttons: {
+        title: 'Automazioni dei pulsanti',
+        question: 'Eseguirle in questa campagna?',
+        yes: 'Sì, eseguile',
+        no: 'No',
+        noneCanRun:
+            'Queste automazioni non possono essere eseguite. La campagna viene comunque inviata e le risposte arrivano nella posta in arrivo.',
+        unread: 'Impossibile leggere le automazioni dei pulsanti. Se avvii ora, non verranno eseguite in questa campagna.',
+        results: 'Pulsanti',
+        resultsOn:
+            'Il primo tocco su un pulsante avvia la sua automazione una volta per persona.',
+        resultsOff:
+            'Le automazioni dei pulsanti sono disattivate in questa campagna; i tocchi vengono comunque contati.',
+        missing: 'Scegli se eseguirle.',
+        started: '{name}: avviata {count} volte',
+        state: {
+            inactive:
+                'L’automazione è disattivata: non verrà eseguita finché non è attiva',
+            deleted: 'L’automazione è stata eliminata: non verrà eseguita',
+            button_missing: 'Il modello non ha più questo pulsante',
+        },
+    },
     category: {
         title: 'Meta ha cambiato la categoria del modello',
         moved: 'Categoria: {from} → {to}',

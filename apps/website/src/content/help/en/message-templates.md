@@ -55,6 +55,12 @@ There you find:
 - **History**: submissions, edits and every change of status, quality and category;
 - the template's tags, variables and preview.
 
+### Assigning an automation to a template button
+
+Under **Button automations** in a template's details you choose an automation for each quick reply button, change it, or remove it with **No automation**. You need the permission to manage templates.
+
+An assignment starts nothing by itself: whoever starts a campaign is asked each time whether the automations run, see [Campaigns](/en/help/campaigns). A warning appears here when the automation is off or was deleted. If you edit the template and change a button's text, the old assignment is shown as having no effect; remove it and assign the new button.
+
 ### Tags for templates
 
 Sort templates with your own tags, for example "Season" or "Shipping". Owners and admins create, rename, recolour and delete them with **Manage tags** and choose a template's tags in its details with **Edit tags**. Everyone who sees templates can filter by them.

@@ -253,6 +253,32 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'da {name}',
         offer: 'Offerta: {title}',
     },
+    buttons: {
+        title: 'Automazioni dei pulsanti',
+        question: 'Eseguirle in questa campagna?',
+        yes: 'Sì, eseguile',
+        no: 'No',
+        willRun: 'Verranno eseguite in questa campagna.',
+        willNotRun: 'Non verranno eseguite in questa campagna.',
+        noneCanRun:
+            'Queste automazioni non possono essere eseguite. La campagna viene comunque inviata e le risposte arrivano nella posta in arrivo.',
+        unread: 'Impossibile leggere le automazioni dei pulsanti. Se avvii ora, non verranno eseguite in questa campagna.',
+        results: 'Pulsanti',
+        resultsOn:
+            'Il primo tocco su un pulsante avvia la sua automazione una volta per persona.',
+        resultsOff:
+            'Le automazioni dei pulsanti sono disattivate in questa campagna; i tocchi vengono comunque contati.',
+        button: 'Pulsante',
+        automation: 'Automazione',
+        pressed: 'Persone che hanno toccato',
+        started: 'Automazioni avviate',
+        state: {
+            inactive:
+                'L’automazione è disattivata: non verrà eseguita finché non è attiva',
+            deleted: 'L’automazione è stata eliminata: non verrà eseguita',
+            button_missing: 'Il modello non ha più questo pulsante',
+        },
+    },
     category: {
         category: 'Categoria',
         spent: 'Costo finora',

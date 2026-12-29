@@ -1633,6 +1633,8 @@ const apiTexts: ApiTexts = {
         'user.owner_transferred':
             'Propiedad del espacio de trabajo transferida',
         'conversation.transfer': 'Conversación transferida',
+        'template.button_automations':
+            'Automatizaciones de los botones de la plantilla cambiadas',
         'template.departments': 'Plantilla abierta a departamentos',
         'department.restore': 'Departamento restaurado',
         'department.delete': 'Departamento eliminado',

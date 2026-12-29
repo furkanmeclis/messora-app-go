@@ -435,6 +435,23 @@ const templates: Messages['templates'] = {
             cards: 'le schede',
         },
     },
+    buttonAutomations: {
+        title: 'Automazioni dei pulsanti',
+        hint: 'L’automazione che viene eseguita quando un cliente tocca il pulsante in un messaggio di campagna. Da sola non avvia nulla: all’avvio di ogni campagna viene chiesto se eseguirle.',
+        none: 'Nessuna automazione',
+        choose: 'Automazione del pulsante “{button}”',
+        off: '{name} (disattivata)',
+        remove: 'Rimuovi assegnazione',
+        saved: 'Automazione del pulsante salvata.',
+        state: {
+            inactive:
+                'Questa automazione è disattivata. Un tocco non la avvia finché non è attiva.',
+            deleted:
+                '“{name}” è stata eliminata. Un tocco sul pulsante non avvia nulla.',
+            button_missing:
+                'Il modello non ha più questo pulsante; l’assegnazione non ha effetto.',
+        },
+    },
     tags: {
         label: 'Etichette',
         filter: 'Etichetta',

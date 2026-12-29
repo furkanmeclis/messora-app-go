@@ -47,6 +47,7 @@ import {
     DeleteTemplate,
     type TemplateRights,
 } from './template-actions';
+import { TemplateButtons } from './template-buttons';
 import { TemplateDepartments } from './template-departments';
 import {
     TemplateStatusBadge,
@@ -125,6 +126,12 @@ export function TemplateDetail({
                     onChanged={onChanged}
                 />
             </Section>
+            <TemplateButtons
+                key={tpl.id}
+                template={tpl}
+                manage={rights.manage}
+                title={t('templates.buttonAutomations.title')}
+            />
             <Figures id={tpl.id} />
             <Variables tpl={tpl} />
             {failed ? (

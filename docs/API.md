@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-181 operations.
+184 operations.
 
 ## Messaging
 
@@ -41,6 +41,8 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/templates/{templateId}` | One message template | `templates.read` | 300/min per key |
 | PATCH | `/templates/{templateId}` | Edit a submitted template and send it to Meta's review again | `templates.manage` | 300/min per key |
 | DELETE | `/templates/{templateId}` | Delete one language version of a template on Meta and locally | `templates.manage` | 300/min per key |
+| GET | `/templates/{templateId}/button-automations` | The automations of a template's quick reply buttons | `templates.read` | 300/min per key |
+| PATCH | `/templates/{templateId}/button-automations` | Assign automations to a template's quick reply buttons | `templates.manage` | 300/min per key |
 | GET | `/templates/{templateId}/stats` | A template's figures for a period | `templates.read` | 300/min per key |
 | PUT | `/templates/{templateId}/tags` | Set the tags of a template | `templates.manage` | 300/min per key |
 | GET | `/templates/{templateId}/timeline` | What happened to a template, newest first | `templates.read` | 300/min per key |
@@ -141,6 +143,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | PATCH | `/campaigns/{campaignId}` | Edit a draft or scheduled campaign | `campaigns.create` | 300/min per key |
 | GET | `/campaigns/{campaignId}/analytics` | The campaign's analysis center | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/breakdown` | Figures per group, segment, tag, contact type or attribute value | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/{campaignId}/button-automations` | The template buttons of a campaign, their automations and how often they were tapped | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/{campaignId}/cancel` | Stop for good; unsent messages are cancelled | `campaigns.pause` | 300/min per key |
 | GET | `/campaigns/{campaignId}/events` | Lifecycle events (started, paused, resumed, completed …) | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/failures` | Why recipients did not get the message, by reason | `campaigns.read` | 300/min per key |

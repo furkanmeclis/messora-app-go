@@ -247,6 +247,31 @@ const campaigns = {
         byPerson: 'by {name}',
         offer: 'Offer: {title}',
     },
+    buttons: {
+        title: 'Button automations',
+        question: 'Run them for this campaign?',
+        yes: 'Yes, run them',
+        no: 'No',
+        willRun: 'They will run for this campaign.',
+        willNotRun: 'They will not run for this campaign.',
+        noneCanRun:
+            'These automations cannot run. The campaign is still sent, and taps arrive in the inbox.',
+        unread: 'The buttons’ automations could not be read. If you start now, they will not run for this campaign.',
+        results: 'Buttons',
+        resultsOn:
+            'The first tap on a button starts its automation once per person.',
+        resultsOff:
+            'Button automations are off for this campaign; taps are still counted.',
+        button: 'Button',
+        automation: 'Automation',
+        pressed: 'People who tapped',
+        started: 'Automations started',
+        state: {
+            inactive: 'The automation is off: it will not run until it is on',
+            deleted: 'The automation was deleted: it will not run',
+            button_missing: 'The template no longer has this button',
+        },
+    },
     category: {
         category: 'Category',
         spent: 'Cost so far',

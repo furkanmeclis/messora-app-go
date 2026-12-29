@@ -19,6 +19,7 @@ executed step is logged (`GET /api/v1/automations/{id}/runs`,
 | `no_reply` | nobody answered for `minutes`: `no_reply_from: customer` — our message is the thread's last one; `agent` — the customer's is | `no_reply_from` and `minutes` (5 min – 30 days) required; `include_campaigns` (customer: campaign messages count as ours); `phone_number_id` |
 | `campaign_reply` | a customer's first reply to a campaign, as the campaign analytics attribute it ([CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md)): the campaign that reached them last, on its number, within `attribution_days`; once per recipient (reactions and system notices are not replies) | optional `campaign_id` |
 | `reaction` | a customer's response turns positive or negative: a WhatsApp emoji reaction (👍 ❤️ 🙏 … / 👎 😡 😢 …) to a message, or a campaign recipient's reaction label — a mapped quick-reply button, the AI's classification of the reply or a person's label; neutral, cleared and removed reactions start nothing | optional `reaction` (`positive`/`negative`), `campaign_id` (of the message reacted to / the recipient's campaign) |
+| `template_button` | only a quick reply button of a template this automation is assigned to, tapped in a campaign that runs them ("Template buttons" below) | — |
 | `extension_event` | an installed extension reports an event ([EXTENSIONS.md](EXTENSIONS.md) §13.5: WooCommerce's order created, status changed, payment pending …) for a contact | `extension`, `event`; optional `connection_id` (one store, else any) and `params` (each must equal the event's value; `any` or empty matches all) |
 | `ai_escalation` | the AI hands a conversation to a person ([AI.md](AI.md), "Sohbet devri") | optional `reasons`: `customer_request`, `no_answer`, `low_confidence`, `critical_intent`, `unauthorized_action`, `window_closed`, `ai_error` |
 
@@ -82,6 +83,49 @@ it marks the recipient as replied (the first message on the campaign's
 number after the campaign reached the contact, before another campaign did
 and within the attribution window `attribution_days`, Campaign protection
 settings). Its key is `campaign_reply:<recipient>`.
+
+### Template buttons
+
+Whoever manages templates assigns an automation to a quick reply button
+(`PATCH /templates/{id}/button-automations`, table
+`template_button_automations`). An assignment starts nothing by itself. Any
+automation can be assigned, whatever its own trigger; `template_button` is the
+trigger of those that nothing else should start.
+
+- **A button is its text**, trimmed: it is what Meta reports for a tap. Equal
+  texts on several cards are one button. When an edit removes or renames a
+  button its assignment stays with the state `button_missing` until it is
+  removed; `inactive` and `deleted` are the states of an automation that is off
+  or gone. None of them stops a campaign.
+- **The campaign decides.** Starting or scheduling keeps a copy of the buttons
+  (`campaigns.button_automations`) and the answer `run_button_automations`;
+  left out means no. Later changes of the template do not touch it. Taking a
+  planned campaign back to a draft, or choosing another template, drops both.
+- **A tap** is matched by the message it answers (`context.id`): that message's
+  campaign, its recipient and the button's text in the copy. Words typed by hand
+  never match. `campaign_button_presses` holds one row per recipient and button,
+  written in the webhook's transaction; only the message that wrote it starts
+  the automation, so a redelivered webhook or a second tap starts nothing. Taps
+  are counted also when the automations are off.
+
+**Priority for one tap:**
+
+1. The button's automation starts first (event `template_button`, key
+   `button:<recipient>:<text>`).
+2. The same automation is not started again for this message by another trigger
+   (`message_received`, `new_contact`, `campaign_reply`, `reaction` …;
+   `trigger.Except`). Other automations with those triggers run as before, and
+   the reaction map labels the reply as before.
+3. The AI does not answer the message when the automation started and has a step
+   that writes to the customer. Otherwise it answers as before.
+
+Nothing starts, and the message is an ordinary one, when the automation is off or
+deleted, the contact is muted, the workspace is read-only or the number only
+notifies. The trigger's cooldown does not hold a tap back: once per person and
+button is its limit. While a conversation waits for its department the
+start waits too and happens when the message goes on. `GET
+/campaigns/{id}/button-automations` gives per button the people who tapped and
+the automations started.
 
 ## Steps
 

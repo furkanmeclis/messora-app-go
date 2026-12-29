@@ -88,6 +88,8 @@ Son adımda her şeyi birlikte görürsünüz:
 
 **Zaman** bölümünde **Hemen başlat** ya da **Zamanla**'yı seçin. Zamanlarken tarih ve saat profilinizdeki saat dilimine göre girilir. Ardından **Taslağı kaydet**, **Kampanyayı zamanla** ya da **Kampanyayı başlat**'a tıklayın. Başlatmadan ya da zamanlamadan önce bir onay penceresi kaç kişinin mesajı alacağını ve tahmini maliyeti gösterir.
 
+Şablonun butonlarına otomasyon atanmışsa pencere hangi butonun hangi otomasyonu çalıştıracağını yazar ve **Bu kampanyada çalışsın mı?** diye sorar; bkz. [Butonların çalıştırdığı otomasyonlar](#butonların-çalıştırdığı-otomasyonlar).
+
 ### Kendinize test gönderin
 
 Kontrol adımında ya da henüz başlamamış bir kampanyanın sayfasında **Bana test gönder**'e tıklayın. WhatsApp numaranızı yazıp **Testi gönder**'e tıklayın: kampanyanın gerçek mesajı; görseli, videosu ya da belgesi, butonları ve kitledeki bir kişinin değerleriyle gelir. Numaranız bir sonraki test için hatırlanır.
@@ -113,6 +115,16 @@ Kampanyanın sayfası gönderimi canlı gösterir: alıcı sayısı; gönderilen
 - **Devam ettir:** Kalan alıcılar izin açısından yeniden kontrol edilir ve gönderim sürer. Devamı ileri bir zamana da planlayabilirsiniz. Gönderim yapılmış alıcılara asla tekrar gönderilmez.
 - **Kampanyayı iptal et:** Henüz mesaj gönderilmemiş alıcılar iptal edilir; bu işlem geri alınamaz.
 - **Taslağa al:** Henüz başlamamış bir kampanyanın zamanlamasını kaldırır; kampanyayı düzenleyip yeniden zamanlayabilirsiniz.
+
+### Butonların çalıştırdığı otomasyonlar
+
+Şablonun hızlı yanıt butonlarına birer otomasyon atayabilirsiniz: [Şablon butonuna otomasyon atama](/help/message-templates). Kampanyayı başlatırken ya da zamanlarken **Evet, çalışsın** derseniz, müşteri bu kampanyanın mesajındaki butona bastığında o otomasyon çalışır.
+
+- Cevabınız ve o anki atamalar kampanyada saklanır. Şablondaki atamayı sonradan değiştirmeniz başlamış ya da zamanlanmış kampanyayı etkilemez.
+- Her buton kişi başına bir kez çalışır. Aynı butona yeniden basılması normal bir mesaj sayılır.
+- Otomasyon kapalıysa ya da silinmişse pencere uyarır; kampanya yine gönderilir, müşterinin mesajı gelen kutusuna düşer.
+- Çalışan otomasyon müşteriye yazıyorsa AI o mesaja ayrıca cevap vermez. **Mesaj alındı** gibi başka tetikleyicilerle çalışan diğer otomasyonlarınız yine çalışır.
+- Kampanyanın sayfasındaki **Butonlar** bölümü her butona kaç kişinin bastığını ve kaç otomasyonun çalıştığını gösterir.
 
 ### Meta'nın ertelediği kişiler
 

@@ -255,3 +255,48 @@ export async function setTemplateTagsAction(
     revalidatePath('/templates', 'layout');
     return res;
 }
+
+/** The template's quick reply buttons and the automations they start. */
+export async function loadTemplateButtons(
+    id: string,
+): Promise<ActionResult<Schemas['TemplateButtons']>> {
+    if (!UUID.test(id)) return invalid();
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['TemplateButtons']>(
+                    `/templates/${id}/button-automations`,
+                )
+            ).data,
+    );
+}
+
+/** Assigns an automation to a button; null removes it. */
+export async function setTemplateButtonAction(
+    id: string,
+    buttonText: string,
+    automationId: string | null,
+): Promise<ActionResult<Schemas['TemplateButtons']>> {
+    if (!UUID.test(id)) return invalid();
+    const t = await getT();
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['TemplateButtons']>(
+                    `/templates/${id}/button-automations`,
+                    {
+                        method: 'PATCH',
+                        body: {
+                            assignments: [
+                                {
+                                    button_text: buttonText,
+                                    automation_id: automationId,
+                                },
+                            ],
+                        },
+                    },
+                )
+            ).data,
+        t('templates.buttonAutomations.saved'),
+    );
+}

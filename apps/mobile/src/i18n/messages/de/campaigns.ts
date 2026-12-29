@@ -144,6 +144,28 @@ const campaigns: Messages['campaigns'] = {
             'Durch die frühere Prüfung des Nachrichtenguthabens pausiert; Sie können sie fortsetzen.',
         other: 'Pausiert: {reason}',
     },
+    buttons: {
+        title: 'Automatisierungen der Schaltflächen',
+        question: 'Für diese Kampagne ausführen?',
+        yes: 'Ja, ausführen',
+        no: 'Nein',
+        noneCanRun:
+            'Diese Automatisierungen können nicht laufen. Die Kampagne wird trotzdem gesendet, und Antworten landen im Posteingang.',
+        unread: 'Die Automatisierungen der Schaltflächen konnten nicht gelesen werden. Wenn Sie jetzt starten, laufen sie für diese Kampagne nicht.',
+        results: 'Schaltflächen',
+        resultsOn:
+            'Das erste Tippen auf eine Schaltfläche startet ihre Automatisierung einmal pro Person.',
+        resultsOff:
+            'Die Automatisierungen sind für diese Kampagne aus; das Tippen wird trotzdem gezählt.',
+        missing: 'Wählen Sie, ob sie laufen sollen.',
+        started: '{name}: {count}-mal gestartet',
+        state: {
+            inactive:
+                'Die Automatisierung ist aus und läuft erst, wenn sie eingeschaltet ist',
+            deleted: 'Die Automatisierung wurde gelöscht und läuft nicht',
+            button_missing: 'Die Vorlage hat diese Schaltfläche nicht mehr',
+        },
+    },
     category: {
         title: 'Meta hat die Kategorie der Vorlage geändert',
         moved: 'Kategorie: {from} → {to}',
