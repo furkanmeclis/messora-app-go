@@ -11,6 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -66,6 +67,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_trash_purge", Every: 6 * time.Hour, TaskType: contacts.TypeTrashPurge},
 		// Customers who wait too long, conversations nobody has taken.
 		{Name: "conversations_waiting", Every: time.Minute, TaskType: conversations.TypeWaitingTick},
+		// Customer messages whose decision (automatic or real) got lost.
+		{Name: "autoreply_sweep", Every: time.Minute, TaskType: autoreply.TypeSweep},
 		// Search: per tenant, rebuild old documents and expire old
 		// messages; once, index settings and deleted workspaces' purge.
 		{Name: "search_reconcile", Every: time.Hour, TaskType: search.TypeReconcile},

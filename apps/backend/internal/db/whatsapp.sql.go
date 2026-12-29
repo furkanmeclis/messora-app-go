@@ -49,7 +49,7 @@ UPDATE messages SET
     status_rank  = CASE WHEN $2::smallint > status_rank AND NOT ($3::text = 'failed' AND status_rank >= 4)
                         THEN $2::smallint ELSE status_rank END,
     sent_at      = CASE WHEN $3::text IN ('sent', 'delivered', 'read') THEN coalesce(sent_at, $4) ELSE sent_at END,
-    delivered_at = CASE WHEN $3::text IN ('delivered', 'read') THEN coalesce(delivered_at, $4) ELSE delivered_at END,
+    delivered_at = CASE $3::text WHEN 'delivered' THEN least(delivered_at, $4) WHEN 'read' THEN coalesce(delivered_at, $4) ELSE delivered_at END,
     read_at      = CASE WHEN $3::text = 'read' THEN coalesce(read_at, $4) ELSE read_at END,
     failed_at    = CASE WHEN $3::text = 'failed' AND status_rank < 4 THEN coalesce(failed_at, $4) ELSE failed_at END,
     error_code   = CASE WHEN $3::text = 'failed' AND status_rank < 4 THEN $5 ELSE error_code END,
@@ -72,6 +72,8 @@ type ApplyMessageStatusParams struct {
 }
 
 // Monotonic status transition from a webhook; see the messages table comment.
+// "read" implies a delivery; when the delivery's own report comes after it,
+// its earlier time is the delivery's.
 func (q *Queries) ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error) {
 	row := q.db.QueryRow(ctx, applyMessageStatus,
 		arg.Wamid,
@@ -228,7 +230,8 @@ func (q *Queries) ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsApp
 }
 
 const contactHasMessages = `-- name: ContactHasMessages :one
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND wamid IS DISTINCT FROM $2::text)
+SELECT EXISTS (SELECT 1 FROM messages m WHERE m.contact_id = $1 AND m.wamid IS DISTINCT FROM $2::text
+  AND NOT EXISTS (SELECT 1 FROM auto_reply_checks k WHERE k.message_id = m.id AND k.new_contact AND 'automation' = ANY (k.skipped)))
 `
 
 type ContactHasMessagesParams struct {
@@ -236,7 +239,9 @@ type ContactHasMessagesParams struct {
 	Wamid     string
 }
 
-// Whether there are messages with the contact besides @wamid.
+// Whether there are messages with the contact besides @wamid. A first
+// message that was an automatic reply and started nothing does not count:
+// the first real one is the new contact's.
 func (q *Queries) ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error) {
 	row := q.db.QueryRow(ctx, contactHasMessages, arg.ContactID, arg.Wamid)
 	var exists bool

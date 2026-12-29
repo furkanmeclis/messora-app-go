@@ -206,6 +206,7 @@ let assetStatus = 200;
 let engine = 'meilisearch';
 let requests: Request[] = [];
 let ops: object | null = null;
+let recognised: boolean | undefined;
 
 function mockApi() {
     requests = [];
@@ -263,7 +264,7 @@ function mockApi() {
                                               subtitle: 'Kargo ne zaman?',
                                               url: `/inbox/${CID}`,
                                               conversation_id: CID,
-                                              contact_id: null,
+                                              contrunid: null,
                                               highlights: {
                                                   title: [],
                                                   subtitle: [],
@@ -278,7 +279,13 @@ function mockApi() {
         if (p === '/conversations')
             return json({ data: [conversation(windowOpen)], meta });
         if (p === `/conversations/${CID}`)
-            return json({ data: conversation(windowOpen), meta });
+            return json({
+                data: {
+                    ...conversation(windowOpen),
+                    auto_reply_recognition: recognised,
+                },
+                meta,
+            });
         if (p === `/conversations/${CID}/read`)
             return json({
                 data: { ...conversation(windowOpen), unread_count: 0 },
@@ -409,8 +416,8 @@ test('the waiting strip counts what waits and opens the overview', async () => {
             awaiting_human: [
                 {
                     conversation_id: CID,
-                    contact_id: 'k1',
-                    contact_name: 'Ayşe Yılmaz',
+                    contrunid: 'k1',
+                    contrunname: 'Ayşe Yılmaz',
                     phone_e164: '+905321234567',
                     escalated_at: '2026-11-29T11:30:00Z',
                     reason: 'customer_request',
@@ -420,8 +427,8 @@ test('the waiting strip counts what waits and opens the overview', async () => {
             unassigned: [
                 {
                     conversation_id: 'c2',
-                    contact_id: 'k2',
-                    contact_name: 'Can',
+                    contrunid: 'k2',
+                    contrunname: 'Can',
                     phone_e164: '+905320000000',
                     waiting_since: '2026-11-29T11:00:00Z',
                     unread_count: 1,
@@ -920,6 +927,75 @@ test('messages from the phone are marked, edited and deleted ones say so', async
             (a: { name: string }) => a.name,
         ),
     ).toEqual(['menu', 'info']);
+});
+
+test('an automatic reply is labelled, explained and corrected', async () => {
+    extraMessages = [
+        message('m3', 'Mesajınız için teşekkürler.', {
+            wamid: 'wamid.m3',
+            auto_reply: {
+                automatic: true,
+                pending: false,
+                decided_by: 'signals',
+                signals: ['timing', 'phrase'],
+                phrase: 'mesajınız için teşekkür',
+                delay_seconds: 2,
+            },
+        }),
+    ];
+    recognised = true;
+    try {
+        await render(wrap(<ConversationView id={CID} native />));
+        await waitFor(() =>
+            expect(screen.getByTestId('auto-reply-label')).toBeTruthy(),
+        );
+        // Only the marked one carries the label.
+        expect(screen.getAllByTestId('auto-reply-label')).toHaveLength(1);
+        await fireEvent.press(screen.getByTestId('auto-reply-label'));
+        await waitFor(() =>
+            expect(screen.getByTestId('message-info')).toBeTruthy(),
+        );
+        expect(
+            screen.getByText('It came 2 s after your message was delivered'),
+        ).toBeTruthy();
+        expect(
+            screen.getByText('It contains “mesajınız için teşekkür”'),
+        ).toBeTruthy();
+        expect(await screen.findByTestId('auto-reply-real')).toBeTruthy();
+        const labelled = screen
+            .getAllByTestId('message-bubble')
+            .find((b) =>
+                String(b.props.accessibilityLabel).includes('Automatic reply'),
+            )!;
+        const run = (el: typeof labelled, actionName: string) =>
+            fireEvent(el, 'accessibilityAction', {
+                nativeEvent: { actionName },
+            });
+        await run(labelled, 'auto-reply');
+        await waitFor(() =>
+            expect(
+                requests.some(
+                    (r) =>
+                        r.method === 'PUT' &&
+                        r.url.endsWith('/messages/m3/auto-reply'),
+                ),
+            ).toBe(true),
+        );
+    } finally {
+        extraMessages = [];
+        recognised = undefined;
+    }
+});
+
+test('without the recognition nothing can be marked', async () => {
+    await render(wrap(<ConversationView id={CID} native />));
+    await waitFor(() =>
+        expect(screen.getAllByTestId('message-bubble').length).toBe(2),
+    );
+    for (const b of screen.getAllByTestId('message-bubble'))
+        expect(
+            b.props.accessibilityActions.map((a: { name: string }) => a.name),
+        ).not.toContain('auto-reply');
 });
 
 test('a photo is saved from its menu and from the full-screen view', async () => {

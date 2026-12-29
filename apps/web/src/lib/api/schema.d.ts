@@ -1336,6 +1336,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/auto-replies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recognition of automatic greeting and away messages
+         * @description Customers who use the WhatsApp Business app may answer every message with an automatic greeting or away message. Meta does not mark these messages, so Messora recognises them from signals (how soon the reply came, what it says, whether the same text came before, whether the message was read) and can be wrong. The mode decides what follows: nothing (off), only a label (label, the default) or also the chosen effects (apply). A number follows the workspace unless it has settings of its own; `overridden` says so.
+         */
+        get: operations['getAutoReplySettings'];
+        /**
+         * Change the recognition of automatic messages
+         * @description With `phone_number_id` the number gets settings of its own; the AI settings are always the workspace's and are ignored there.
+         */
+        put: operations['updateAutoReplySettings'];
+        post?: never;
+        /** Let a number follow the workspace's settings again */
+        delete: operations['resetAutoReplySettings'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/settings/auto-replies/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which messages of the last 7 days these settings would mark
+         * @description Reads only, with the settings sent, which need not be saved. The AI is not asked: `undecided_count` says how many messages it would be asked about. Message texts and names are only sent to members who may read every conversation. At most the newest 2,000 texts are looked at (`truncated`).
+         */
+        post: operations['previewAutoReplies'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/settings/auto-replies/recount': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take automatic replies out of past campaigns
+         * @description Looks at the replies counted for campaigns in the last 30 days with the saved settings. Automatic ones are marked and counted on their own; nobody is notified, no automation starts and the AI is not asked. A campaign whose messages mostly lack a delivery time cannot be judged and stays as it is (`unreliable`). One call handles at most 1,000 replies; `remaining` says that there are more. 409 `AUTO_REPLIES_NOT_APPLIED` when nothing leaves automatic replies out of the campaign replies.
+         */
+        post: operations['recountAutoReplies'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/template-defaults': {
         parameters: {
             query?: never;
@@ -5226,6 +5291,26 @@ export interface paths {
          * @description With `true` a conversation that waits for an answer (a "thank you" at the end) leaves the waiting list until the customer writes again; the response target of its department stops. With `false` the customer waits again, since when they did. 409 `NOT_WAITING` when nobody waits there.
          */
         put: operations['setNoReplyNeeded'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/messages/{messageId}/auto-reply': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether a customer message is an automatic reply
+         * @description Corrects the recognition of automatic greeting and away messages, in both directions. The same text of the same contact is then taken the same way. The unread and campaign counts follow; nobody is notified and no automation starts. A tag only the automatic reply had given is taken away again. 409 `AUTO_REPLIES_OFF` while the recognition is off; 409 `NOT_AN_AUTO_REPLY` for buttons, media, reactions, quoted messages and opt-outs, which never are automatic.
+         */
+        put: operations['setMessageAutoReply'];
         post?: never;
         delete?: never;
         options?: never;
@@ -20401,6 +20486,8 @@ export interface components {
             readonly cost_currency?: string | null;
             /** @description The reactions on this message, at most one per side (the customer's and the business's), as WhatsApp shows them under the bubble. Empty when none. */
             reactions: components['schemas']['MessageReaction'][];
+            /** @description Customer messages that may be an automatic greeting or away message; absent for every other message. */
+            auto_reply?: components['schemas']['MessageAutoReply'];
             /** @description Reaction messages (type reaction) only, null for other types. */
             reaction: components['schemas']['ReactionDetails'] | null;
         };
@@ -21673,6 +21760,209 @@ export interface components {
             data: components['schemas']['QuietHours'];
             meta: components['schemas']['Meta'];
         };
+        /**
+         * @description off: nothing is recognised; label: automatic messages only get a label; apply: they also have the chosen effects.
+         * @enum {string}
+         */
+        AutoReplyMode: 'off' | 'label' | 'apply';
+        AutoReplyDetection: {
+            /** @description The reply came this many seconds after the delivery of the workspace's message, both ends included. */
+            timing: {
+                enabled: boolean;
+                /** @example 0 */
+                min_seconds: number;
+                /** @example 5 */
+                max_seconds: number;
+            };
+            /** @description The message contains one of these texts. Case, accents and punctuation do not matter, and the last word may go on. */
+            phrases: {
+                enabled: boolean;
+                list: string[];
+            };
+            /** @description The person sent the same text (20 characters or more) after an earlier message. */
+            repeated: boolean;
+            /** @description The workspace's message was not read yet when the reply came, within two minutes. */
+            not_read: boolean;
+            /**
+             * @description How many of the signals that are on must agree.
+             * @example 2
+             */
+            min_signals: number;
+        };
+        /** @description What happens with an automatic message in the mode apply. */
+        AutoReplyEffects: {
+            /** @description It does not count as unread and does not wait for an answer. */
+            unread: boolean;
+            /** @description Nobody is notified of it. */
+            notifications: boolean;
+            /** @description It is no reply to the campaign; the campaign counts it on its own (a_auto_replied). */
+            campaign: boolean;
+            /** @description No automation starts and the AI does not answer. */
+            automation: boolean;
+            /**
+             * Format: uuid
+             * @description The contact gets this tag. It stops no send.
+             */
+            tag_id?: string | null;
+        };
+        /** @description The AI's second opinion on messages with some signals but not enough. The last few messages of the conversation go to the AI provider and each question uses AI credits. Anything but a clear answer counts as a real message. */
+        AutoReplyAI: {
+            enabled: boolean;
+            /**
+             * @description Messages the AI is asked about per month (UTC) at most.
+             * @example 500
+             */
+            monthly_limit: number;
+        };
+        AutoReplySettings: {
+            mode: components['schemas']['AutoReplyMode'];
+            detection: components['schemas']['AutoReplyDetection'];
+            effects: components['schemas']['AutoReplyEffects'];
+            /** @description The workspace's; left out it stays as it is, and with a phone_number_id it is ignored. */
+            ai?: components['schemas']['AutoReplyAI'];
+        };
+        AutoReplies: {
+            mode: components['schemas']['AutoReplyMode'];
+            detection: components['schemas']['AutoReplyDetection'];
+            effects: components['schemas']['AutoReplyEffects'];
+            ai: components['schemas']['AutoReplyAI'];
+            /** @description The number asked for has settings of its own. */
+            overridden: boolean;
+            /** @description Numbers with settings of their own. */
+            overridden_numbers: string[];
+            /** @description The ready lists by language, for restoring them. */
+            default_phrases: {
+                /** @example tr */
+                language: string;
+                phrases: string[];
+            }[];
+            /**
+             * Format: int64
+             * @description Messages the AI was asked about this month (UTC).
+             */
+            ai_used: number;
+            /** @description AI is on for the workspace. */
+            ai_available: boolean;
+        };
+        AutoRepliesResponse: {
+            data: components['schemas']['AutoReplies'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description timing: it came right after the delivery; phrase: it has a typical text; repeated: the same text came before; not_read: the message it answers was not read. More values can follow.
+         * @enum {string}
+         */
+        AutoReplySignal: 'timing' | 'phrase' | 'repeated' | 'not_read';
+        AutoReplyPreview: {
+            /** @description Customer texts looked at. */
+            checked_count: number;
+            marked_count: number;
+            /** @description Texts with some signals, not enough; the AI would be asked about them when it is on. */
+            undecided_count: number;
+            truncated: boolean;
+            /** @description The newest marked messages, at most 50. */
+            items: {
+                /** Format: uuid */
+                message_id: string;
+                /** Format: uuid */
+                contact_id: string;
+                /** Format: uuid */
+                conversation_id?: string;
+                /** @description Only with conversations.read_all. */
+                contact_name?: string;
+                /** @description Only with conversations.read_all; at most 300 characters. */
+                text?: string;
+                /** Format: date-time */
+                occurred_at: string;
+                signals: components['schemas']['AutoReplySignal'][];
+                phrase?: string;
+                /** Format: int64 */
+                delay_seconds?: number;
+            }[];
+        };
+        AutoReplyPreviewResponse: {
+            data: components['schemas']['AutoReplyPreview'];
+            meta: components['schemas']['Meta'];
+        };
+        AutoReplyRecount: {
+            /** @description Replies looked at. */
+            checked_count: number;
+            /** @description Replies that were automatic and count no more. */
+            changed_count: number;
+            /** @description Campaigns left as they are, since too few of their messages have a delivery time. */
+            unreliable: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            remaining: boolean;
+        };
+        AutoReplyRecountResponse: {
+            data: components['schemas']['AutoReplyRecount'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "automatic": false
+         *     }
+         */
+        SetMessageAutoReplyRequest: {
+            automatic: boolean;
+        };
+        /**
+         * @description What Messora decided about a customer message that may be an automatic greeting or away message of the WhatsApp Business app. A guess, unless a member decided.
+         * @example {
+         *       "automatic": true,
+         *       "pending": false,
+         *       "decided_by": "signals",
+         *       "signals": [
+         *         "timing",
+         *         "phrase"
+         *       ],
+         *       "phrase": "size dönüş yapacağız",
+         *       "delay_seconds": 2
+         *     }
+         */
+        MessageAutoReply: {
+            automatic: boolean;
+            /** @description Not decided yet (a delivery report or the AI's answer is awaited); it counts as a real message until then. */
+            pending: boolean;
+            /**
+             * @description agent: a member said so; same_text: a member said so about the same text of this contact before.
+             * @enum {string}
+             */
+            decided_by: 'signals' | 'ai' | 'agent' | 'same_text';
+            signals: components['schemas']['AutoReplySignal'][];
+            /** @description The phrase that was found. */
+            phrase?: string;
+            /**
+             * Format: int64
+             * @description Seconds between the delivery of the workspace's message and the reply.
+             */
+            delay_seconds?: number;
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "automatic": false,
+         *         "pending": false,
+         *         "decided_by": "agent",
+         *         "signals": [
+         *           "timing",
+         *           "phrase"
+         *         ],
+         *         "phrase": "size dönüş yapacağız",
+         *         "delay_seconds": 2
+         *       },
+         *       "meta": {
+         *         "request_id": "019a8c2e-4f1b-7a1f-9c3d-5e7a10000099"
+         *       }
+         *     }
+         */
+        MessageAutoReplyResponse: {
+            data: components['schemas']['MessageAutoReply'];
+            meta: components['schemas']['Meta'];
+        };
         TemplateDefaults: {
             /** @description Meta template language code, e.g. tr or en_US. */
             language: string;
@@ -22202,6 +22492,8 @@ export interface components {
          *     }
          */
         Conversation: {
+            /** @description Whether automatic greeting and away messages are recognised on this number, so that a message can be marked or corrected (PUT …/messages/{messageId}/auto-reply). Always in GET /conversations/{conversationId}; absent in lists and in some actions' answers. */
+            auto_reply_recognition?: boolean;
             /** Format: uuid */
             id: string;
             contact: components['schemas']['ConversationContact'];
@@ -22572,6 +22864,8 @@ export interface components {
             author?: components['schemas']['UserRef'];
             /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
             campaign_test?: boolean;
+            /** @description Customer messages that may be an automatic greeting or away message, in the conversation's history; absent for every other message. */
+            auto_reply?: components['schemas']['MessageAutoReply'];
             /**
              * @description The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
              * @enum {string}
@@ -23991,7 +24285,7 @@ export interface components {
             window_size: number;
             /** Format: int64 */
             total_recipients: number;
-            /** @description Recipients by state (recipients_pending, recipients_skipped …), messages by status (sent, delivered, read, failed, unknown, held …) and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending, a_blocked, a_rejected, a_replied, a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request. */
+            /** @description Recipients by state (recipients_pending, recipients_skipped …), messages by status (sent, delivered, read, failed, unknown, held …) and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending, a_blocked, a_rejected, a_replied, a_auto_replied (automatic greeting and away messages kept out of the replies), a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request. */
             counts: {
                 [key: string]: number;
             };
@@ -26085,6 +26379,7 @@ export interface components {
          *         "a_cancelled": 0,
          *         "a_rejected": 0,
          *         "a_replied": 301,
+         *         "a_auto_replied": 6,
          *         "a_positive": 188,
          *         "a_negative": 45,
          *         "a_neutral": 68,
@@ -27388,6 +27683,7 @@ export interface components {
          */
         WebhookEventType:
             | 'message.received'
+            | 'message.auto_reply'
             | 'message.status'
             | 'conversation.assigned'
             | 'conversation.closed'
@@ -36494,7 +36790,8 @@ export interface operations {
                     | 'automation'
                     | 'test'
                     | 'assistant'
-                    | 'route';
+                    | 'route'
+                    | 'auto_reply';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -37077,6 +37374,130 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['QuietHoursResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getAutoReplySettings: {
+        parameters: {
+            query?: {
+                /** @description The settings of one number; without it those of the workspace. */
+                phone_number_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automatic reply settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AutoRepliesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateAutoReplySettings: {
+        parameters: {
+            query?: {
+                /** @description The settings of one number; without it those of the workspace. */
+                phone_number_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AutoReplySettings'];
+            };
+        };
+        responses: {
+            /** @description Automatic reply settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AutoRepliesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    resetAutoReplySettings: {
+        parameters: {
+            query: {
+                phone_number_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automatic reply settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AutoRepliesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    previewAutoReplies: {
+        parameters: {
+            query?: {
+                /** @description The settings of one number; without it those of the workspace. */
+                phone_number_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AutoReplySettings'];
+            };
+        };
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AutoReplyPreviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    recountAutoReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AutoReplyRecountResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -44911,6 +45332,40 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setMessageAutoReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetMessageAutoReplyRequest'];
+            };
+        };
+        responses: {
+            /** @description The message's decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MessageAutoReplyResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

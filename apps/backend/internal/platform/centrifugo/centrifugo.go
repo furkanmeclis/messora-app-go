@@ -4,7 +4,9 @@ package centrifugo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/centrifugal/gocent/v4"
@@ -63,4 +65,39 @@ func (c *Client) Publish(ctx context.Context, channel string, data []byte, idemp
 	}
 	_, err := c.api.Publish(ctx, gocent.PublishRequest{Channel: channel, Data: data, IdempotencyKey: idempotencyKey})
 	return err
+}
+
+// Publication is one message to a channel (see Publish).
+type Publication struct {
+	Channel        string
+	Data           []byte
+	IdempotencyKey string
+}
+
+// ErrRefused means a batch was not carried out because of something in it:
+// sent one by one, the other publications go through.
+var ErrRefused = errors.New("centrifugo: batch refused")
+
+// PublishBatch sends ps in one request; Centrifugo publishes them one after
+// the other, in order. It returns each one's error, or one error when the
+// batch failed as a whole.
+func (c *Client) PublishBatch(ctx context.Context, ps []Publication) ([]error, error) {
+	b := c.api.NewBatch(gocent.BatchOptions{})
+	for _, p := range ps {
+		b.Publish(gocent.PublishRequest{Channel: p.Channel, Data: p.Data, IdempotencyKey: p.IdempotencyKey})
+	}
+	res, err := b.Send(ctx)
+	if !res.Replied {
+		var status *gocent.HTTPError
+		if errors.Is(err, gocent.ErrInvalidRequest) ||
+			errors.As(err, &status) && slices.Contains([]int{http.StatusBadRequest, http.StatusRequestEntityTooLarge, http.StatusUnprocessableEntity}, status.StatusCode) {
+			err = fmt.Errorf("%w: %w", ErrRefused, err)
+		}
+		return nil, err
+	}
+	errs := make([]error, len(ps))
+	for _, f := range res.Failed() {
+		errs[f.Index] = f.Err
+	}
+	return errs, nil
 }

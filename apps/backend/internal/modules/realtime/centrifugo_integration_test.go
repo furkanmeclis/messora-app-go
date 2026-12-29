@@ -370,6 +370,39 @@ func TestCentrifugoAcceptsIssuedTokensAndRefusesOthers(t *testing.T) {
 			t.Fatalf("publication %v, want n=%v (duplicates must be dropped)", p, want)
 		}
 	}
+	// Many in one request: in order, and those of a repeated request once.
+	var many []outbox.Event
+	for n := range 100 {
+		many = append(many, outbox.Event{ID: int64(1000 + n), TenantID: tA, Topic: realtime.TopicPrefix + realtime.UnassignedChannel,
+			Payload: fmt.Appendf(nil, `{"type":"message.created","v":1,"n":%d}`, 1000+n)})
+	}
+	if errs, err := pub.PublishBatch(ctx, many[:60]); err != nil || slices.ContainsFunc(errs, func(err error) bool { return err != nil }) {
+		t.Fatalf("batch: %v %v", errs, err)
+	}
+	if errs, err := pub.PublishBatch(ctx, many); err != nil || slices.ContainsFunc(errs, func(err error) bool { return err != nil }) {
+		t.Fatalf("repeated batch: %v %v", errs, err)
+	}
+	for n := range many {
+		if p := c.awaitPush(wa(realtime.UnassignedChannel)); p["data"].(map[string]any)["n"] != float64(1000+n) {
+			t.Fatalf("batch publication %v, want n=%d", p, 1000+n)
+		}
+	}
+	// A channel Centrifugo does not know fails alone; what is no JSON spoils
+	// the request, and the outbox sends its events one by one.
+	inboxA := wa(realtime.UnassignedChannel)
+	if errs, err := cf.PublishBatch(ctx, []centrifugo.Publication{{Channel: inboxA, Data: []byte(`{"n":2000}`)}, {Channel: "nowhere:x", Data: []byte(`{}`)},
+		{Channel: inboxA, Data: []byte(`{"n":2002}`)}}); err != nil || errs[0] != nil || errs[1] == nil || errs[2] != nil {
+		t.Fatalf("batch with an unknown channel: %v %v", errs, err)
+	}
+	for _, want := range []float64{2000, 2002} {
+		if p := c.awaitPush(wa(realtime.UnassignedChannel)); p["data"].(map[string]any)["n"] != want {
+			t.Fatalf("publication %v, want n=%v", p, want)
+		}
+	}
+	broken := outbox.Event{ID: 2001, TenantID: tA, Topic: realtime.TopicPrefix + realtime.UnassignedChannel, Payload: []byte(`{`)}
+	if _, err := pub.PublishBatch(ctx, []outbox.Event{many[0], broken}); !errors.Is(err, outbox.ErrOneByOne) {
+		t.Fatalf("batch with a broken event: %v", err)
+	}
 	if err := pub.Publish(ctx, outbox.Event{ID: 3, TenantID: tA, Topic: realtime.TopicPrefix + realtime.PersonalChannel(agent.ID), Payload: []byte(`{"type":"notice","v":1}`)}); err != nil {
 		t.Fatal(err)
 	}

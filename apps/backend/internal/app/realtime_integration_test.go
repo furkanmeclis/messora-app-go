@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
 )
@@ -181,6 +182,14 @@ func (p *recordingPublisher) Publish(_ context.Context, channel string, data []b
 	defer p.mu.Unlock()
 	p.events = append(p.events, outbox.Event{Topic: channel, Payload: data})
 	return nil
+}
+
+func (p *recordingPublisher) PublishBatch(ctx context.Context, ps []centrifugo.Publication) ([]error, error) {
+	errs := make([]error, len(ps))
+	for i, m := range ps {
+		errs[i] = p.Publish(ctx, m.Channel, m.Data, m.IdempotencyKey)
+	}
+	return errs, nil
 }
 
 func TestMessageActivityIsPublishedThroughTheOutbox(t *testing.T) {

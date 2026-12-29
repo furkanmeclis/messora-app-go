@@ -137,6 +137,12 @@ A message that was sent to try a campaign out carries the label **Campaign
 test** in the thread. The history marks it with `campaign_test: true`
 (absent on every other message); `campaign_tests` says which ones they are.
 
+## Automatic replies
+
+A customer's automatic greeting or away message carries the label **Automatic
+reply** with the reasons, and can be corrected with one click. What else follows
+is a setting: docs/AUTO_REPLIES.md.
+
 ## Waiting customers
 
 `conversations.waiting_since` is set by a customer's message and cleared by

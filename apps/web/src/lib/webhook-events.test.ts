@@ -20,6 +20,7 @@ import {
 
 const CATALOGUE = [
     'message.received',
+    'message.auto_reply',
     'message.status',
     'conversation.assigned',
     'conversation.closed',

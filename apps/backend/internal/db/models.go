@@ -259,6 +259,56 @@ type AuditLog struct {
 	ViaClient  *string
 }
 
+type AutoReplyAiMonth struct {
+	TenantID uuid.UUID
+	Month    pgtype.Date
+	Used     int64
+}
+
+type AutoReplyCheck struct {
+	MessageID          uuid.UUID
+	TenantID           uuid.UUID
+	ContactID          uuid.UUID
+	PhoneNumberID      uuid.UUID
+	Verdict            string
+	DecidedBy          string
+	Signals            []string
+	Phrase             *string
+	DelaySeconds       *int64
+	ReferenceMessageID *uuid.UUID
+	Awaiting           bool
+	Held               bool
+	DueAt              *time.Time
+	Skipped            []string
+	NewContact         bool
+	CampaignID         *uuid.UUID
+	RecipientID        *uuid.UUID
+	TagID              *uuid.UUID
+	AiState            string
+	AiUsageID          *uuid.UUID
+	TextHash           string
+	CorrectedBy        *uuid.UUID
+	CorrectedAt        *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type AutoReplyCorrection struct {
+	TenantID  uuid.UUID
+	ContactID uuid.UUID
+	TextHash  string
+	Automatic bool
+	CreatedBy *uuid.UUID
+	UpdatedAt time.Time
+}
+
+type AutoReplyTag struct {
+	TenantID  uuid.UUID
+	ContactID uuid.UUID
+	TagID     uuid.UUID
+	CreatedAt time.Time
+}
+
 type Automation struct {
 	ID            uuid.UUID
 	Name          string
@@ -669,38 +719,39 @@ type CampaignPause struct {
 }
 
 type CampaignRecipient struct {
-	ID             uuid.UUID
-	CampaignID     uuid.UUID
-	ContactID      *uuid.UUID
-	PhoneE164      *string
-	State          string
-	SkipReason     *string
-	MessageID      *uuid.UUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	NextAttemptAt  *time.Time
-	Resends        int32
-	MsgStatus      *string
-	AttemptedAt    *time.Time
-	SentAt         *time.Time
-	DeliveredAt    *time.Time
-	ReadAt         *time.Time
-	FailedAt       *time.Time
-	ErrorCode      *string
-	FailureClass   *string
-	CostAmount     pgtype.Numeric
-	CostCurrency   *string
-	RepliedAt      *time.Time
-	ReplyMessageID *uuid.UUID
-	ReplyPayload   *string
-	Reaction       *string
-	ReactionSource *string
-	ReactionAt     *time.Time
-	OptedOutAt     *time.Time
-	TenantID       uuid.UUID
-	DeferredAt     *time.Time
-	MarketingOffAt *time.Time
-	SpamLimitedAt  *time.Time
+	ID              uuid.UUID
+	CampaignID      uuid.UUID
+	ContactID       *uuid.UUID
+	PhoneE164       *string
+	State           string
+	SkipReason      *string
+	MessageID       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	NextAttemptAt   *time.Time
+	Resends         int32
+	MsgStatus       *string
+	AttemptedAt     *time.Time
+	SentAt          *time.Time
+	DeliveredAt     *time.Time
+	ReadAt          *time.Time
+	FailedAt        *time.Time
+	ErrorCode       *string
+	FailureClass    *string
+	CostAmount      pgtype.Numeric
+	CostCurrency    *string
+	RepliedAt       *time.Time
+	ReplyMessageID  *uuid.UUID
+	ReplyPayload    *string
+	Reaction        *string
+	ReactionSource  *string
+	ReactionAt      *time.Time
+	OptedOutAt      *time.Time
+	TenantID        uuid.UUID
+	DeferredAt      *time.Time
+	MarketingOffAt  *time.Time
+	SpamLimitedAt   *time.Time
+	ErasedAutoReply bool
 }
 
 type CampaignReplyClassification struct {

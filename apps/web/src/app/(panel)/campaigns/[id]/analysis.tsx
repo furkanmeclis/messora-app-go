@@ -25,6 +25,7 @@ import {
     ChartPie,
     CircleDollarSign,
     Download,
+    Bot,
     FileSpreadsheet,
     FileText,
     Gauge,
@@ -423,6 +424,7 @@ function Overview({
     canEdit: boolean;
     activity: ReactNode;
 }) {
+    const t = useT();
     const metrics = a.metrics
         .filter((m) => !m.key.startsWith('err_'))
         .flatMap((m) => {
@@ -438,6 +440,17 @@ function Overview({
     return (
         <div className="space-y-4">
             <Metrics metrics={metrics} rates={a.rates} />
+            {(counts.a_auto_replied ?? 0) > 0 && (
+                <p
+                    className="flex items-center gap-1.5 text-sm text-muted-foreground"
+                    data-testid="analysis-auto-replied"
+                >
+                    <Bot aria-hidden className="size-4 shrink-0" />
+                    {t('autoReplies.campaign', {
+                        count: counts.a_auto_replied!,
+                    })}
+                </p>
+            )}
             <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
                 <Funnel value={value} rates={a.rates} />
                 <Reactions value={value} />

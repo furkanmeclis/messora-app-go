@@ -102,6 +102,8 @@ const webhooks: Messages['webhooks'] = {
     },
     events: {
         message_received: 'Bir müşteri mesaj gönderdi.',
+        message_auto_reply:
+            'Bir müşteri mesajının otomatik yanıt olup olmadığı kararlaştırıldı ya da düzeltildi.',
         message_status:
             'Gönderdiğiniz bir mesajın durumu değişti: gönderildi, iletildi, okundu ya da başarısız.',
         conversation_assigned:

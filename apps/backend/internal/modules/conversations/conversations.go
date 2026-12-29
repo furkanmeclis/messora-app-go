@@ -81,6 +81,7 @@ type Service struct {
 	waitingAlerts func(ctx context.Context) (settings.WaitingAlerts, error)
 	slaActive     func(ctx context.Context) (bool, error)
 	noReplyHook   NoReplyHook
+	autoReplies   func(ctx context.Context, phone uuid.UUID) (bool, error)
 	// autoDepts is Departments mode for automation steps (nil: none).
 	autoDepts AutomationDepartments
 	// deptNotes is departments-notes (nil: none).
@@ -387,6 +388,9 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if x.CampaignTests, err = s.q.ListCampaignTestsAmong(ctx, ids); err != nil {
 		return nil, ThreadExtras{}, err
 	}
+	if x.AutoReplies, err = messaging.AutoReplies(ctx, s.q, rows); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
 }
@@ -476,6 +480,8 @@ type ThreadExtras struct {
 	Authors   map[uuid.UUID]api.UserRef
 	// CampaignTests are the messages sent to try a campaign out.
 	CampaignTests []uuid.UUID
+	// AutoReplies are the decisions about automatic customer messages.
+	AutoReplies map[uuid.UUID]*api.MessageAutoReply
 }
 
 // rebuildTemplates renders template messages stored without a snapshot

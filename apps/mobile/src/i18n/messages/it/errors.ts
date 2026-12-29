@@ -48,6 +48,10 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Esiste già un contatto con questo numero di telefono.',
     CONTACT_IN_TRASH:
         'Questo numero appartiene a un contatto eliminato. Prima lo ripristini dal cestino o lo elimini definitivamente.',
+    AUTO_REPLIES_OFF:
+        'Il riconoscimento delle risposte automatiche è disattivato per questo numero.',
+    NOT_AN_AUTO_REPLY:
+        'Questo messaggio non può essere una risposta automatica: risposte a pulsanti ed elenchi, reazioni, media, citazioni e disiscrizioni non lo sono mai.',
     NOT_WAITING: 'In questa conversazione nessuno attende una risposta.',
     channel_disconnected:
         'L’account WhatsApp è scollegato. Prima ricollegatelo.',

@@ -2323,6 +2323,224 @@ components:
         - data
         - meta
       type: object
+    AutoReplies:
+      properties:
+        ai:
+          $ref: '#/components/schemas/AutoReplyAI'
+        ai_available:
+          description: AI is on for the workspace.
+          type: boolean
+        ai_used:
+          description: Messages the AI was asked about this month (UTC).
+          format: int64
+          type: integer
+        default_phrases:
+          description: The ready lists by language, for restoring them.
+          items:
+            properties:
+              language:
+                example: tr
+                type: string
+              phrases:
+                items:
+                  type: string
+                type: array
+            required:
+              - language
+              - phrases
+            type: object
+          type: array
+        detection:
+          $ref: '#/components/schemas/AutoReplyDetection'
+        effects:
+          $ref: '#/components/schemas/AutoReplyEffects'
+        mode:
+          $ref: '#/components/schemas/AutoReplyMode'
+        overridden:
+          description: The number asked for has settings of its own.
+          type: boolean
+        overridden_numbers:
+          description: Numbers with settings of their own.
+          items:
+            format: uuid
+            type: string
+          type: array
+      required:
+        - mode
+        - detection
+        - effects
+        - ai
+        - overridden
+        - overridden_numbers
+        - default_phrases
+        - ai_used
+        - ai_available
+      type: object
+    AutoRepliesResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AutoReplies'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AutoReplyAI:
+      additionalProperties: false
+      description: The AI's second opinion on messages with some signals but not enough.
+        The last few messages of the conversation go to the AI provider and each question
+        uses AI credits. Anything but a clear answer counts as a real message.
+      properties:
+        enabled:
+          type: boolean
+        monthly_limit:
+          description: Messages the AI is asked about per month (UTC) at most.
+          example: 500
+          maximum: 100000
+          minimum: 0
+          type: integer
+      required:
+        - enabled
+        - monthly_limit
+      type: object
+    AutoReplyDetection:
+      additionalProperties: false
+      properties:
+        min_signals:
+          description: How many of the signals that are on must agree.
+          example: 2
+          maximum: 4
+          minimum: 1
+          type: integer
+        not_read:
+          description: The workspace's message was not read yet when the reply came,
+            within two minutes.
+          type: boolean
+        phrases:
+          additionalProperties: false
+          description: The message contains one of these texts. Case, accents and
+            punctuation do not matter, and the last word may go on.
+          properties:
+            enabled:
+              type: boolean
+            list:
+              items:
+                maxLength: 120
+                type: string
+              maxItems: 1000
+              type: array
+          required:
+            - enabled
+            - list
+          type: object
+        repeated:
+          description: The person sent the same text (20 characters or more) after
+            an earlier message.
+          type: boolean
+        timing:
+          additionalProperties: false
+          description: The reply came this many seconds after the delivery of the
+            workspace's message, both ends included.
+          properties:
+            enabled:
+              type: boolean
+            max_seconds:
+              example: 5
+              maximum: 60
+              minimum: 0
+              type: integer
+            min_seconds:
+              example: 0
+              maximum: 60
+              minimum: 0
+              type: integer
+          required:
+            - enabled
+            - min_seconds
+            - max_seconds
+          type: object
+      required:
+        - timing
+        - phrases
+        - repeated
+        - not_read
+        - min_signals
+      type: object
+    AutoReplyEffects:
+      additionalProperties: false
+      description: What happens with an automatic message in the mode apply.
+      properties:
+        automation:
+          description: No automation starts and the AI does not answer.
+          type: boolean
+        campaign:
+          description: It is no reply to the campaign; the campaign counts it on its
+            own (a_auto_replied).
+          type: boolean
+        notifications:
+          description: Nobody is notified of it.
+          type: boolean
+        tag_id:
+          description: The contact gets this tag. It stops no send.
+          format: uuid
+          type:
+            - string
+            - "null"
+        unread:
+          description: It does not count as unread and does not wait for an answer.
+          type: boolean
+      required:
+        - unread
+        - notifications
+        - campaign
+        - automation
+      type: object
+    AutoReplyMode:
+      description: 'off: nothing is recognised; label: automatic messages only get
+        a label; apply: they also have the chosen effects.'
+      enum:
+        - "off"
+        - label
+        - apply
+      type: string
+      x-enum-varnames:
+        - AutoReplyOff
+        - AutoReplyLabel
+        - AutoReplyApply
+    AutoReplySettings:
+      additionalProperties: false
+      properties:
+        ai:
+          $ref: '#/components/schemas/AutoReplyAI'
+          description: The workspace's; left out it stays as it is, and with a phone_number_id
+            it is ignored.
+        detection:
+          $ref: '#/components/schemas/AutoReplyDetection'
+        effects:
+          $ref: '#/components/schemas/AutoReplyEffects'
+        mode:
+          $ref: '#/components/schemas/AutoReplyMode'
+      required:
+        - mode
+        - detection
+        - effects
+      type: object
+    AutoReplySignal:
+      description: 'timing: it came right after the delivery; phrase: it has a typical
+        text; repeated: the same text came before; not_read: the message it answers
+        was not read. More values can follow.'
+      enum:
+        - timing
+        - phrase
+        - repeated
+        - not_read
+      type: string
+      x-enum-varnames:
+        - AutoReplySignalTiming
+        - AutoReplySignalPhrase
+        - AutoReplySignalRepeated
+        - AutoReplySignalNotRead
     Automation:
       example:
         active: true
@@ -2989,9 +3207,10 @@ components:
           description: Recipients by state (recipients_pending, recipients_skipped
             …), messages by status (sent, delivered, read, failed, unknown, held …)
             and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending,
-            a_blocked, a_rejected, a_replied, a_positive, a_negative, a_neutral, a_opted_out,
-            a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros). Read
-            from incremental counters, not counted per request.
+            a_blocked, a_rejected, a_replied, a_auto_replied (automatic greeting and
+            away messages kept out of the replies), a_positive, a_negative, a_neutral,
+            a_opted_out, a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros).
+            Read from incremental counters, not counted per request.
           type: object
         created_at:
           format: date-time
@@ -3159,6 +3378,7 @@ components:
             unpriced: 65
         cost_estimate: "44.308500"
         counts:
+          a_auto_replied: 6
           a_blocked: 35
           a_cancelled: 0
           a_cost_micros: 44308500
@@ -8464,6 +8684,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/UserRef'
             - type: "null"
+        auto_reply_recognition:
+          description: Whether automatic greeting and away messages are recognised
+            on this number, so that a message can be marked or corrected (PUT …/messages/{messageId}/auto-reply).
+            Always in GET /conversations/{conversationId}; absent in lists and in
+            some actions' answers.
+          type: boolean
         closed_at:
           format: date-time
           type:
@@ -11999,6 +12225,10 @@ components:
           description: The person of the workspace who wrote an outbound message,
             in the conversation's history; absent when a campaign, an automation,
             the AI, an API key or the phone sent it.
+        auto_reply:
+          $ref: '#/components/schemas/MessageAutoReply'
+          description: Customer messages that may be an automatic greeting or away
+            message, in the conversation's history; absent for every other message.
         body:
           type: string
         campaign_test:
@@ -13506,6 +13736,10 @@ components:
         type: text
         wamid: wamid.HBgMOTA1MzIxMjM0NTY3FQIAERgSMjU0RkJBQ0E4QjM3QzFGRTlGAA==
       properties:
+        auto_reply:
+          $ref: '#/components/schemas/MessageAutoReply'
+          description: Customer messages that may be an automatic greeting or away
+            message; absent for every other message.
         body:
           type: string
         contact_id:
@@ -13648,6 +13882,80 @@ components:
         - created_at
         - reactions
         - reaction
+      type: object
+    MessageAutoReply:
+      description: What Messora decided about a customer message that may be an automatic
+        greeting or away message of the WhatsApp Business app. A guess, unless a member
+        decided.
+      example:
+        automatic: true
+        decided_by: signals
+        delay_seconds: 2
+        pending: false
+        phrase: size dönüş yapacağız
+        signals:
+          - timing
+          - phrase
+      properties:
+        automatic:
+          type: boolean
+        decided_by:
+          description: 'agent: a member said so; same_text: a member said so about
+            the same text of this contact before.'
+          enum:
+            - signals
+            - ai
+            - agent
+            - same_text
+          type: string
+          x-enum-varnames:
+            - AutoReplyBySignals
+            - AutoReplyByAI
+            - AutoReplyByAgent
+            - AutoReplyBySameText
+        delay_seconds:
+          description: Seconds between the delivery of the workspace's message and
+            the reply.
+          format: int64
+          type: integer
+        pending:
+          description: Not decided yet (a delivery report or the AI's answer is awaited);
+            it counts as a real message until then.
+          type: boolean
+        phrase:
+          description: The phrase that was found.
+          type: string
+        signals:
+          items:
+            $ref: '#/components/schemas/AutoReplySignal'
+          type: array
+      required:
+        - automatic
+        - pending
+        - decided_by
+        - signals
+      type: object
+    MessageAutoReplyResponse:
+      example:
+        data:
+          automatic: false
+          decided_by: agent
+          delay_seconds: 2
+          pending: false
+          phrase: size dönüş yapacağız
+          signals:
+            - timing
+            - phrase
+        meta:
+          request_id: 019a8c2e-4f1b-7a1f-9c3d-5e7a10000099
+      properties:
+        data:
+          $ref: '#/components/schemas/MessageAutoReply'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
       type: object
     MessageReaction:
       description: A side's current reaction to a message. A newer reaction of the
@@ -18890,6 +19198,16 @@ components:
       required:
         - mode
       type: object
+    SetMessageAutoReplyRequest:
+      additionalProperties: false
+      example:
+        automatic: false
+      properties:
+        automatic:
+          type: boolean
+      required:
+        - automatic
+      type: object
     SetSLAPoliciesRequest:
       example:
         policies:
@@ -22613,6 +22931,7 @@ paths:
               - test
               - assistant
               - route
+              - auto_reply
             type: string
         - description: IANA time zone of the day groups (default UTC).
           in: query
@@ -27444,6 +27763,60 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /conversations/{conversationId}/messages/{messageId}/auto-reply:
+    put:
+      description: Corrects the recognition of automatic greeting and away messages,
+        in both directions. The same text of the same contact is then taken the same
+        way. The unread and campaign counts follow; nobody is notified and no automation
+        starts. A tag only the automatic reply had given is taken away again. 409
+        `AUTO_REPLIES_OFF` while the recognition is off; 409 `NOT_AN_AUTO_REPLY` for
+        buttons, media, reactions, quoted messages and opt-outs, which never are automatic.
+      operationId: setMessageAutoReply
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - in: path
+          name: messageId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMessageAutoReplyRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageAutoReplyResponse'
+          description: The message's decision
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+        - apiKey:
+            - conversations.reply
+      summary: Say whether a customer message is an automatic reply
+      tags:
+        - conversations
+      x-messora-read-only: allow
+      x-mobile: true
   /conversations/{conversationId}/no-reply-needed:
     put:
       description: With `true` a conversation that waits for an answer (a "thank you"
@@ -31963,6 +32336,97 @@ paths:
       tags:
         - settings
       x-messora-read-only: allow
+      x-mobile: true
+  /settings/auto-replies:
+    delete:
+      operationId: resetAutoReplySettings
+      parameters:
+        - in: query
+          name: phone_number_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutoRepliesResponse'
+          description: Automatic reply settings
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.update
+      summary: Let a number follow the workspace's settings again
+      tags:
+        - settings
+      x-mobile: true
+    get:
+      description: 'Customers who use the WhatsApp Business app may answer every message
+        with an automatic greeting or away message. Meta does not mark these messages,
+        so Messora recognises them from signals (how soon the reply came, what it
+        says, whether the same text came before, whether the message was read) and
+        can be wrong. The mode decides what follows: nothing (off), only a label (label,
+        the default) or also the chosen effects (apply). A number follows the workspace
+        unless it has settings of its own; `overridden` says so.'
+      operationId: getAutoReplySettings
+      parameters:
+        - description: The settings of one number; without it those of the workspace.
+          in: query
+          name: phone_number_id
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutoRepliesResponse'
+          description: Automatic reply settings
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+      summary: Recognition of automatic greeting and away messages
+      tags:
+        - settings
+      x-mobile: true
+    put:
+      description: With `phone_number_id` the number gets settings of its own; the
+        AI settings are always the workspace's and are ignored there.
+      operationId: updateAutoReplySettings
+      parameters:
+        - description: The settings of one number; without it those of the workspace.
+          in: query
+          name: phone_number_id
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutoReplySettings'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutoRepliesResponse'
+          description: Automatic reply settings
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.update
+      summary: Change the recognition of automatic messages
+      tags:
+        - settings
       x-mobile: true
   /settings/campaign-protection:
     get:

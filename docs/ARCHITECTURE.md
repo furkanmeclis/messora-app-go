@@ -283,7 +283,7 @@ worker webhook:process (idempotent):
 
 - `LISTEN outbox` ile uyanır, ayrıca 1 sn'lik yedek polling yapar.
 - `SELECT … WHERE published_at IS NULL AND available_at <= now() ORDER BY id LIMIT 200 FOR UPDATE SKIP LOCKED` ile kayıtları alır.
-- İki sıra ayrı ayrı boşaltılır: `task:*` olayları ve gerisi (realtime). Task Redis'e milisaniyenin altında yazılır, realtime olayı Centrifugo'ya bir HTTP isteğidir; yavaşlayan Centrifugo ya da kampanyanın olay yığını bir yanıtın kuyruğa girmesini bekletmez. Her sıra kendi içinde `id` sırasıyla ilerler.
+- İki sıra ayrı ayrı boşaltılır: `task:*` olayları ve gerisi (realtime). Task Redis'e milisaniyenin altında yazılır, realtime olayları Centrifugo'ya HTTP isteğiyle gider; yavaşlayan Centrifugo ya da kampanyanın olay yığını bir yanıtın kuyruğa girmesini bekletmez. Task sırası `id` sırasıyla ilerler. Olaylar `id` sırasıyla, bir istekte en çok 100 tanesi (toplam en çok 512 KB) birlikte gider (Centrifugo batch API; komutları sırayla işler, her komutun sonucu ayrı okunur, idempotency key her olayda kalır). İstek içindeki bir şey yüzünden bütünüyle reddedilirse olayları tek tek gönderilir. Gönderilemeyen olay kendi kanalının sonrakilerini yeniden denenene kadar (en çok 5 deneme, ~30 sn) bekletir, öteki kanalları bekletmez; `campaign:*` kanalları tek sıra sayılır, çünkü uygulamalar bir kampanyayı iki kanaldan dinler. Sınırı: Centrifugo batch'i ilk hatada durdurmaz, bu yüzden tek komutu düşen olayın aynı istekteki sonrakileri ondan önce gitmiş olur; bir kampanyanın alıcıları hep birden cevap verince yeni mesajın duyurusu diğer olayları beklemez.
 - Asynq'e `TaskID = outbox:<id>` ile basar (tekrar basılırsa `ErrTaskIDConflict` → zaten yayınlanmış sayılır) veya Centrifugo'ya publish eder, ardından `published_at` set edilir.
 - Teslim garantisi en az bir kezdir (at-least-once), tüm tüketiciler idempotent. Yayınlanmış kayıtlar 7 gün sonra silinir.
 
@@ -329,6 +329,10 @@ worker webhook:process (idempotent):
 | `contacts:import_retention` (eski içe aktarmaların dosyaları ve satırları, 30 gün) | `bulk` | 2 | Bir sonraki çalışmada kalanlara devam eder. |
 | `platform:tenant_fanout` (zamanlanmış işin bir dilimini aktif her kiracı için kuyruğa alır, §11) | `critical` | 5 | Kaybolursa bütün kiracılar o dilimi kaçırır; kiracı başına task ID'si tekrarda kimseyi iki kez kuyruğa almaz. |
 | `ai:reply` (sohbette bir AI turu, bkz. docs/AI.md "Sohbet devri") | `ai` | 3 | Gelen mesaj başına en fazla bir kez gönderir veya devreder (`ai_handled_message_id`); tekrar güvenlidir. |
+| `autoreply:recheck` (bekletilen müşteri mesajının süresi doldu, bkz. docs/AUTO_REPLIES.md) | `critical` | 10 | Mesaj hâlâ bekletiliyorsa karar verir; karar verilmişse hiçbir şey yapmaz. |
+| `autoreply:settle` (otomatik yanıt olabilecek mesaja yeniden bakış) | `default` | 10 | İletildi bilgisi gelince. Bekletilen mesajı erken bırakabilir, en geç `autoreply:recheck` bırakır; kampanya cevapları yığılınca müşteri mesajlarının `critical` yerlerini tutmaz. |
+| `autoreply:ai` (kararsız mesaj için AI görüşü) | `ai` | 3 | Mesaj başına AI'a en fazla bir kez sorar (`ai_state`); hata gerçek mesaj sayılır. |
+| `autoreply:sweep` (dakikada bir, çalışma alanı başına) | `default` | 2 | Görevi kaybolan bekleyen mesajları serbest bırakır. |
 | `ai:classify` (kampanya cevabının AI sınıflandırması, bkz. docs/AI.md "Maliyet ve kullanım") | `ai` | 5 | Kampanya ve kişi başına bir kayıt (`campaign_reply_classifications`, `pending` iken çalışır); sağlayıcı 429'u `Retry-After` ile tekrar denenir, diğer hatalar `failed` olarak saklanır. |
 | `ai:attribution_reconcile` (AI kullanımının kampanyaya atanması, saatlik) | `ai` | 2 | Yalnızca kampanyası boş satırları doldurur; bir sonraki saatte tekrar çalışır. |
 | `knowledge:read` (AI bilgi bankasının bir kaynağını okuma, docs/KNOWLEDGE.md) | `bulk` | 3 | Üç dakikalık parçalarla ilerler, okunmamış sayfalardan devam eder; okunamayan sayfa hata sayılmaz, kaynağa yazılır. |

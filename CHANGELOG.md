@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Automatic replies of customers are recognised** (docs/AUTO_REPLIES.md):
+  greeting and away messages of the WhatsApp Business app get a label in the
+  chat that says why and can be corrected with one click. Settings › Automatic
+  replies sets the signals, phrases and sensitivity, per number if needed, with
+  a preview of the last 7 days; optionally such messages do not count as unread
+  or as campaign replies, notify nobody, start no automation or AI answer, and
+  tag the contact. The AI can be asked in unclear cases (off by default, with a
+  monthly limit). Also in the API, webhooks (`message.auto_reply`), the MCP
+  server and the mobile app.
 - **Campaign labels and comparison** (docs/CAMPAIGN_ANALYTICS.md "Labels",
   "Comparison"): label campaigns in any status, filter by labels, and put
   campaigns or labels side by side over the same time after their start. The
@@ -340,6 +349,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **New messages show at once while a campaign's recipients answer**
+  (docs/ARCHITECTURE.md "Outbox"): live events go to Centrifugo up to 100 in
+  one request, in order, instead of one request each. While Centrifugo is
+  away the later events of a channel wait for the earlier ones; all campaign
+  channels count as one.
 - **The inbox stays fast while many replies come in** (docs/PERFORMANCE.md
   "Gelen kutusu"): opening a conversation, marking it read and every live event
   read the whole page again, until the member's request limit was used up and

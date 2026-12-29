@@ -75,6 +75,7 @@ import {
 } from '../media';
 import { snapshotView, TemplateMessage } from '../template-view';
 import { WaText } from '../wa-text';
+import { canCorrect } from './auto-reply';
 import { HOLD_MS, type Rect } from './hold-logic';
 import type { HoldAction, HoldRequest } from './hold-menu';
 import { LinkCard } from './link-card';
@@ -127,6 +128,8 @@ export type BubbleContext = {
     /** Opens who reacted (a tap on the badge). */
     onReactions: (m: InboxMessage) => void;
     onInfo: (m: InboxMessage) => void;
+    /** Set while automatic replies are recognised and the member may correct. */
+    onAutoReply?: (m: InboxMessage, automatic: boolean) => void;
     onCopy: (text: string) => void;
     /** Keeps a photo, video or document on the phone and says how it went. */
     onSave: (item: Saveable) => void;
@@ -1019,11 +1022,14 @@ function MessageBody({
     const content = useContent(m, ctx);
     const { palette } = ctx;
     const ai = m.sent_by === 'ai' || m.source === 'ai';
-    const who = ai
-        ? t('inbox.list.ai')
-        : fromPhone(m)
-          ? t('inbox.chat.fromPhone')
-          : '';
+    const automatic = Boolean(m.auto_reply?.automatic) && !m.revoked_at;
+    const who = automatic
+        ? t('inbox.autoReply.label')
+        : ai
+          ? t('inbox.list.ai')
+          : fromPhone(m)
+            ? t('inbox.chat.fromPhone')
+            : '';
     return (
         <Frame
             outbound={outbound}
@@ -1034,8 +1040,18 @@ function MessageBody({
             tight={content.tight}
         >
             {who ? (
-                <View
-                    testID={ai ? undefined : 'from-phone'}
+                <Pressable
+                    testID={
+                        automatic
+                            ? 'auto-reply-label'
+                            : ai
+                              ? undefined
+                              : 'from-phone'
+                    }
+                    // Why it is labelled; the menu's "info" for screen readers.
+                    disabled={!automatic}
+                    hitSlop={8}
+                    onPress={() => ctx.onInfo(m)}
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -1043,7 +1059,9 @@ function MessageBody({
                         paddingHorizontal: content.tight ? 5 : 0,
                     }}
                 >
-                    {ai ? (
+                    {automatic ? (
+                        <Bot color={palette.meta} size={13} />
+                    ) : ai ? (
                         <Bot color={colors.ai} size={13} />
                     ) : (
                         <Smartphone color={palette.meta} size={13} />
@@ -1056,7 +1074,7 @@ function MessageBody({
                     >
                         {who}
                     </Text>
-                </View>
+                </Pressable>
             ) : null}
             {bubble.quote && !m.revoked_at ? (
                 <QuoteBlock
@@ -1151,6 +1169,17 @@ export const MessageBubble = memo(function MessageBubble({
             icon: Download,
             onPress: () => ctx.onSave(saveable),
         });
+    const automatic = Boolean(m.auto_reply?.automatic) && !deleted;
+    const onAutoReply = ctx.onAutoReply;
+    if (onAutoReply && canCorrect(m))
+        actions.push({
+            id: 'auto-reply',
+            label: automatic
+                ? t('inbox.autoReply.markReal')
+                : t('inbox.autoReply.markAutomatic'),
+            icon: automatic ? UserRound : Bot,
+            onPress: () => onAutoReply(m, !automatic),
+        });
     actions.push({
         id: 'info',
         label: t('inbox.chat.info'),
@@ -1176,6 +1205,7 @@ export const MessageBubble = memo(function MessageBubble({
     const unsupported = unsupportedKind(m);
     const a11y = [
         outbound ? t('inbox.chat.you') : ctx.contactName,
+        automatic ? t('inbox.autoReply.label') : '',
         bubble.quote ? `${t('inbox.chat.reply')}: ${bubble.quote.text}` : '',
         fromPhone(m) ? t('inbox.chat.fromPhone') : '',
         deleted

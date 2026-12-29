@@ -3,6 +3,21 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in French (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'A phrase needs at least 3 letters or digits.':
+            'Une formule doit contenir au moins 3 lettres ou chiffres.',
+        'Use off, label or apply.': 'Utilisez off, label ou apply.',
+        'Use 0 to %d seconds.': 'Indiquez de 0 à {1} secondes.',
+        'Use at least the minimum and at most %d seconds.':
+            'Au moins la valeur minimale et au plus {1} secondes.',
+        'At most %d phrases of your own.': 'Au plus {1} formules personnelles.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Activez au moins un indice ou désactivez la détection.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Au moins 1 et au plus le nombre d’indices activés.',
+        'Choose at least one effect, or only label the messages.':
+            'Choisissez au moins un effet ou marquez seulement les messages.',
+        'Use 1 to %d messages a month.':
+            'Indiquez de 1 à {1} messages par mois.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Cette étape ne peut pas être exécutée ici : le flux ne l’atteint pas, ou elle ne peut pas fonctionner avec ce contact et ces données.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1353,6 +1368,12 @@ const apiTexts: ApiTexts = {
         'platform.support_settings_update': 'Paramètres d’assistance modifiés',
         'platform.tech_provider_update': 'Paramètres Tech Provider modifiés',
         'platform.web_push_update': 'Paramètres des notifications web modifiés',
+        'message.auto_reply_correct':
+            'Marquage « Réponse automatique » corrigé',
+        'settings.auto_replies_update':
+            'Réglages des réponses automatiques modifiés',
+        'settings.auto_replies_recount':
+            'Réponses automatiques des campagnes passées recomptées',
         'settings.campaign_protection_update':
             'Protection des campagnes modifiée',
         'settings.consent_update': 'Paramètres de consentement modifiés',

@@ -169,6 +169,8 @@ const assistant: Messages['assistant'] = {
         assign_conversation: 'Assegna una conversazione',
         close_conversation: 'Chiudi una conversazione',
         reopen_conversation: 'Riapri una conversazione',
+        set_message_auto_reply: 'Correggi un’etichetta di risposta automatica',
+        get_auto_reply_settings: 'Impostazioni delle risposte automatiche',
         list_conversation_notes: 'Leggi le note interne',
         add_conversation_note: 'Aggiungi una nota interna',
         list_quick_replies: 'Consulta le risposte rapide',

@@ -255,5 +255,10 @@ export async function loadThread(
         nextCursor: core?.nextCursor,
         canOpenSources: perms.includes('knowledge.read'),
         canManageTickets: perms.includes('tickets.manage'),
+        autoReplySettings: autoReplySettings(perms),
     };
 }
+
+/** Where the settings of automatic replies are, for who may open them. */
+export const autoReplySettings = (perms: string[]) =>
+    perms.includes('settings.read') ? '/settings/auto-replies' : undefined;

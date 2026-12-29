@@ -260,6 +260,18 @@ or a location's name and address (empty when there is none). `message_type` is W
 `button`, `interactive`, …). Media files are not included; read them through
 the API.
 
+When automatic replies are recognised (docs/AUTO_REPLIES.md), a message that
+was looked at also has
+`"auto_reply": {"automatic": false, "decided_by": "signals", "signals": ["timing"], "pending": true}`.
+`pending` means that it is not decided yet. `message.received` never waits
+for the decision.
+
+### `message.auto_reply`
+
+A customer's message turned out to be an automatic greeting or away message
+after `message.received` was sent, or somebody corrected the label. Same fields
+as `message.received`; `auto_reply.automatic` says what it is now.
+
 ### `message.status`
 
 A message's delivery state changed: `sent` (accepted by Meta), `delivered`,

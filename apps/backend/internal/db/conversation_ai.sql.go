@@ -356,10 +356,11 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 }
 
 const latestInboundMessage = `-- name: LatestInboundMessage :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages
-WHERE contact_id = $1 AND phone_number_id = $2 AND direction = 'inbound'
-  AND NOT message_is_notice(type, payload)
-ORDER BY id DESC
+SELECT m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at, m.department_id FROM messages m
+WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'inbound'
+  AND NOT message_is_notice(m.type, m.payload)
+  AND NOT EXISTS (SELECT 1 FROM auto_reply_checks k WHERE k.message_id = m.id AND k.verdict <> 'real' AND 'automation' = ANY (k.skipped))
+ORDER BY m.id DESC
 LIMIT 1
 `
 
@@ -369,7 +370,8 @@ type LatestInboundMessageParams struct {
 }
 
 // The customer's latest message in a thread (debounce: only the newest one
-// of a burst is answered).
+// of a burst is answered). An automatic reply the AI does not answer is no
+// such message: the real one before it still gets its answer.
 func (q *Queries) LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error) {
 	row := q.db.QueryRow(ctx, latestInboundMessage, arg.ContactID, arg.PhoneNumberID)
 	var i Message

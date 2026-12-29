@@ -3,7 +3,11 @@ import { redirect } from 'next/navigation';
 import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { can, requireMe } from '@/lib/server/auth';
-import { loadThread, partsWithout } from '@/lib/server/inbox';
+import {
+    loadThread,
+    partsWithout,
+    autoReplySettings,
+} from '@/lib/server/inbox';
 import type { Conversation } from '@/lib/types';
 import {
     activeFilters,
@@ -143,6 +147,7 @@ export default async function InboxPage({
                 can={{
                     canOpenSources: can(me, 'knowledge.read'),
                     canManageTickets: can(me, 'tickets.manage'),
+                    autoReplySettings: autoReplySettings(me.permissions),
                 }}
                 skip={partsWithout(me.permissions)}
             >

@@ -17,6 +17,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -270,6 +271,13 @@ type captureClient func(channel string)
 func (c captureClient) Publish(_ context.Context, channel string, _ []byte, _ string) error {
 	c(channel)
 	return nil
+}
+
+func (c captureClient) PublishBatch(_ context.Context, ps []centrifugo.Publication) ([]error, error) {
+	for _, p := range ps {
+		c(p.Channel)
+	}
+	return make([]error, len(ps)), nil
 }
 
 func TestWebhookKeyRotation(t *testing.T) {

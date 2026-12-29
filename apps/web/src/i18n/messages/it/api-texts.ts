@@ -3,6 +3,20 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Italian (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'A phrase needs at least 3 letters or digits.':
+            'Una frase deve avere almeno 3 lettere o cifre.',
+        'Use off, label or apply.': 'Usa off, label o apply.',
+        'Use 0 to %d seconds.': 'Indica da 0 a {1} secondi.',
+        'Use at least the minimum and at most %d seconds.':
+            'Almeno il valore minimo e al massimo {1} secondi.',
+        'At most %d phrases of your own.': 'Al massimo {1} frasi tue.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Attiva almeno un segnale o disattiva il riconoscimento.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Almeno 1 e al massimo il numero di segnali attivi.',
+        'Choose at least one effect, or only label the messages.':
+            'Scegli almeno un effetto o etichetta soltanto i messaggi.',
+        'Use 1 to %d messages a month.': 'Indica da 1 a {1} messaggi al mese.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Questo passaggio non può essere eseguito qui: il flusso non lo raggiunge oppure non può funzionare con questo contatto e questi dati.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1337,6 +1351,12 @@ const apiTexts: ApiTexts = {
             'Impostazioni del Tech Provider modificate',
         'platform.web_push_update':
             'Impostazioni delle notifiche web modificate',
+        'message.auto_reply_correct':
+            'Etichetta «Risposta automatica» corretta',
+        'settings.auto_replies_update':
+            'Impostazioni delle risposte automatiche modificate',
+        'settings.auto_replies_recount':
+            'Risposte automatiche delle campagne passate ricontate',
         'settings.campaign_protection_update':
             'Protezione delle campagne modificata',
         'settings.consent_update': 'Impostazioni del consenso modificate',

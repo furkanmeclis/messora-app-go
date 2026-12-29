@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n/i18n';
 import { WorkspaceAvatar } from '@/navigation/workspace-switcher';
 import { Form, FormItem, FormSection, StateView } from '@/ui/kit';
 
+import { AutoRepliesSection } from './auto-replies';
 import { InfoRow, openWeb, SettingsPage } from './common';
 import { countryName } from './region';
 
@@ -162,6 +163,7 @@ export function WorkspaceSettingsScreen() {
                     }
                 />
             </FormSection>
+            <AutoRepliesSection editable={editable} />
             {editable ? (
                 <FormSection>
                     <FormItem

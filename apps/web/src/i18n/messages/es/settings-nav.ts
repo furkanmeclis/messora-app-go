@@ -26,6 +26,7 @@ const settingsNav: Messages['settingsNav'] = {
         consent: 'Consentimiento y baja',
         'campaign-protection': 'Protección de campañas',
         'quiet-hours': 'Horas de silencio',
+        'auto-replies': 'Respuestas automáticas',
         'template-defaults': 'Valores predeterminados de plantillas',
         'quick-replies': 'Respuestas rápidas',
         'ai-settings': 'Configuración de IA',
@@ -92,6 +93,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Horas de silencio',
             description:
                 'Horas en las que las campañas y automatizaciones retienen sus mensajes hasta la mañana.',
+        },
+        'auto-replies': {
+            title: 'Respuestas automáticas',
+            description:
+                'Cómo se detectan los mensajes automáticos de bienvenida y ausencia de los clientes y qué se hace con ellos.',
         },
         'template-defaults': {
             title: 'Valores predeterminados de plantillas',

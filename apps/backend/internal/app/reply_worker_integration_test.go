@@ -39,6 +39,7 @@ func startTestWorker(t *testing.T, h *harness, cfg *config.Config, svc *services
 	registerAutomations(mux, svc.automation, log)
 	registerWebhooks(mux, svc.webhooks, log)
 	registerNotify(mux, svc.notify, log)
+	registerAutoReplies(mux, svc.autoReplies)
 	srv := queue.NewWorkers(h.rdb, slots)
 	if err := srv.Start(mux); err != nil {
 		t.Fatal(err)

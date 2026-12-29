@@ -12,6 +12,13 @@ type Querier interface {
 	// Rows stay locked until the surrounding transaction ends, so concurrent
 	// relays never publish the same event twice in parallel. tasks true claims
 	// queue tasks only, false everything else, null both.
+	//
+	// line names the events that must go out one after the other: those of a
+	// channel, and of all campaign channels together, since the apps hear about
+	// a campaign on two of them and show the last thing they heard. A realtime
+	// event that failed holds back the later ones of its line until it is tried
+	// again, but not for ever: one Centrifugo never takes (after five tries,
+	// about half a minute) lets the others pass.
 	ClaimOutboxBatch(ctx context.Context, arg ClaimOutboxBatchParams) ([]ClaimOutboxBatchRow, error)
 	CountUnpublishedOutbox(ctx context.Context) (int64, error)
 	DeletePublishedOutboxBefore(ctx context.Context, arg DeletePublishedOutboxBeforeParams) (int64, error)

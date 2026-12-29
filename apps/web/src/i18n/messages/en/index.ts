@@ -48,6 +48,7 @@ import acquisition from './acquisition';
 import google from './google';
 import library from './library';
 import quickReplies from './quick-replies';
+import autoReplies from './auto-replies';
 import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
@@ -119,6 +120,7 @@ export const en = {
     google,
     library,
     quickReplies,
+    autoReplies,
     mcp,
     assistant,
     support,

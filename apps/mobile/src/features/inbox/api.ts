@@ -183,7 +183,15 @@ export function applyConversation(
     ws: string,
     c: Conversation,
 ) {
-    queryClient.setQueryData(qk.conversation(ws, c.id), c);
+    // Some answers leave out whether automatic replies are recognised.
+    queryClient.setQueryData<Conversation>(
+        qk.conversation(ws, c.id),
+        (old) => ({
+            ...c,
+            auto_reply_recognition:
+                c.auto_reply_recognition ?? old?.auto_reply_recognition,
+        }),
+    );
     queryClient.setQueriesData<InfiniteData<Page<Conversation>>>(
         { queryKey: qk.conversations(ws) },
         (data) =>
@@ -533,6 +541,43 @@ export function useSendReaction(conversationId: string) {
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: key });
+        },
+    });
+}
+
+/** Says whether a message is an automatic reply (`inbox.autoReply`). */
+export function useSetAutoReply(conversationId: string) {
+    const { api, ws } = useApi();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (r: { messageId: string; automatic: boolean }) =>
+            (
+                await unwrap(
+                    api.PUT(
+                        '/conversations/{conversationId}/messages/{messageId}/auto-reply',
+                        {
+                            params: {
+                                path: {
+                                    conversationId,
+                                    messageId: r.messageId,
+                                },
+                            },
+                            body: { automatic: r.automatic },
+                        },
+                    ),
+                )
+            ).data,
+        // The same text of the person follows, and so do the counts.
+        onSettled: () => {
+            void queryClient.invalidateQueries({
+                queryKey: qk.messages(ws.id, conversationId),
+            });
+            void queryClient.invalidateQueries({
+                queryKey: qk.conversation(ws.id, conversationId),
+            });
+            void queryClient.invalidateQueries({
+                queryKey: qk.conversations(ws.id),
+            });
         },
     });
 }

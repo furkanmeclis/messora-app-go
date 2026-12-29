@@ -52,7 +52,15 @@ func emitCampaignReply(ctx context.Context, tx pgx.Tx, q *db.Queries, a attribut
 	if err != nil {
 		return err
 	}
-	return trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.CampaignReply, Key: "campaign_reply:" + a.RecipientID.String(),
+	key := "campaign_reply:" + a.RecipientID.String()
+	// An automatic reply may have started it before it was recognised: the
+	// first real one still does.
+	if auto, err := q.RecipientHadAutoReply(ctx, db.RecipientHadAutoReplyParams{RecipientID: &a.RecipientID, CampaignID: &a.CampaignID}); err != nil {
+		return err
+	} else if auto {
+		key += ":" + m.ID.String()
+	}
+	return trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.CampaignReply, Key: key,
 		ContactID: m.ContactID, ConversationID: t.ConversationID, PhoneNumberID: &m.PhoneNumberID, MessageID: &m.ID,
 		MessageType: m.Type, Body: m.Body, CampaignID: &a.CampaignID})
 }

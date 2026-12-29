@@ -43,6 +43,10 @@ const errors = {
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
     CONTACT_IN_TRASH:
         'This phone number belongs to a deleted contact. Restore that contact from the trash or delete it for good first.',
+    AUTO_REPLIES_OFF:
+        'Recognition of automatic replies is off for this number.',
+    NOT_AN_AUTO_REPLY:
+        'This message cannot be an automatic reply: answers to buttons and lists, reactions, media, quoted replies and opt-outs never are.',
     NOT_WAITING: 'Nobody is waiting for a reply in this conversation.',
     channel_disconnected:
         'The WhatsApp account is disconnected. Connect it again first.',

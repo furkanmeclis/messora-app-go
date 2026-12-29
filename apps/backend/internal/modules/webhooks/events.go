@@ -2,11 +2,13 @@ package webhooks
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -20,6 +22,7 @@ const EventVersion = 1
 // payload; keep both in sync with the WebhookEventType enum of the API spec.
 const (
 	TypeMessageReceived      = "message.received"
+	TypeMessageAutoReply     = "message.auto_reply"
 	TypeMessageStatus        = "message.status"
 	TypeConversationAssigned = "conversation.assigned"
 	TypeConversationClosed   = "conversation.closed"
@@ -76,6 +79,7 @@ const (
 // Catalogue lists every subscribable event type.
 var Catalogue = []EventType{
 	{TypeMessageReceived, "A customer sent a message (includes the text).", ""},
+	{TypeMessageAutoReply, "A customer message was marked as an automatic greeting or away message, or is one no longer, after message.received was sent.", ""},
 	{TypeMessageStatus, "A message's delivery state changed: sent, delivered, read, failed or unknown.", ""},
 	{TypeConversationAssigned, "A conversation was assigned to a user or unassigned.", ""},
 	{TypeConversationClosed, "A conversation was closed.", ""},
@@ -242,7 +246,32 @@ type MessageData struct {
 	Text          *string        `json:"text,omitempty"`
 	ReplyToWamid  *string        `json:"reply_to_wamid,omitempty"`
 	Error         *ErrorField    `json:"error,omitempty"`
-	OccurredAt    time.Time      `json:"occurred_at"`
+	// AutoReply: the message was looked at as a possible automatic
+	// greeting or away message (docs/AUTO_REPLIES.md).
+	AutoReply  *AutoReply `json:"auto_reply,omitempty"`
+	OccurredAt time.Time  `json:"occurred_at"`
+}
+
+// AutoReply is what Messora decided about a customer message: automatic is
+// a guess unless a team member decided (decided_by agent).
+type AutoReply struct {
+	Automatic bool     `json:"automatic"`
+	DecidedBy string   `json:"decided_by"`
+	Signals   []string `json:"signals"`
+	// Pending: not decided yet; message.auto_reply follows when it is
+	// automatic after all.
+	Pending bool `json:"pending"`
+}
+
+func autoReply(ctx context.Context, q *db.Queries, message uuid.UUID) (*AutoReply, error) {
+	k, err := q.GetAutoReplyCheck(ctx, message)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &AutoReply{Automatic: k.Verdict == "automatic", DecidedBy: k.DecidedBy, Signals: k.Signals, Pending: k.Verdict == "undecided"}, nil
 }
 
 // ErrorField describes why a message failed.
@@ -275,14 +304,24 @@ func messageData(ctx context.Context, q *db.Queries, m db.Message, conv *uuid.UU
 // The payload carries the message text: integrations need it, so receivers
 // must treat webhook bodies as customer data.
 func MessageReceived(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID uuid.UUID) error {
-	return emit(ctx, tx, TypeMessageReceived, func(q *db.Queries) (any, error) {
+	return received(ctx, tx, TypeMessageReceived, m, conversationID)
+}
+
+// MessageAutoReply emits message.auto_reply: the message's label changed.
+func MessageAutoReply(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID uuid.UUID) error {
+	return received(ctx, tx, TypeMessageAutoReply, m, conversationID)
+}
+
+func received(ctx context.Context, tx outbox.DBTX, typ string, m db.Message, conversationID uuid.UUID) error {
+	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
 		d, err := messageData(ctx, q, m, &conversationID)
 		if err != nil {
 			return nil, err
 		}
 		body := m.Body
 		d.Text, d.ReplyToWamid, d.OccurredAt = &body, m.ReplyToWamid, m.OccurredAt.UTC()
-		return d, nil
+		d.AutoReply, err = autoReply(ctx, q, m.ID)
+		return d, err
 	})
 }
 

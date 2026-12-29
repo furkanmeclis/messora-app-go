@@ -316,6 +316,11 @@ func (s *Service) BulkRecipients(ctx context.Context, id uuid.UUID, f RecipientF
 				if _, err := q.GetTag(ctx, *target); errors.Is(err, pgx.ErrNoRows) {
 					return apperr.Validation("target_id", "Unknown tag.")
 				}
+				// A tag an automatic reply had given is a person's from now on.
+				if _, err := tx.Exec(ctx, fmt.Sprintf("DELETE FROM auto_reply_tags WHERE tag_id = $%d AND contact_id IN (%s)", len(args)+1, sel),
+					append(args, *target)...); err != nil {
+					return err
+				}
 				sql = fmt.Sprintf("INSERT INTO contact_tags (contact_id, tag_id) SELECT x.contact_id, $%d FROM (%s) x ON CONFLICT DO NOTHING", len(args)+1, sel)
 			} else {
 				if _, err := q.GetContactGroup(ctx, *target); errors.Is(err, pgx.ErrNoRows) {

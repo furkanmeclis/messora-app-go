@@ -299,7 +299,7 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     await composer.press('Escape');
     await expect(bar).toBeHidden();
     await asked.getByText('Siparişim nerede?').click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Reply' }).click();
+    await page.getByRole('menuitem', { name: 'Reply', exact: true }).click();
     await expect(bar).toBeVisible();
     await composer.fill('Kargo takip numaranız 123.');
     await composer.press('Control+Enter');

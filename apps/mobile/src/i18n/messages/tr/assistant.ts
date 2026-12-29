@@ -164,6 +164,8 @@ const assistant: Messages['assistant'] = {
         assign_conversation: 'Konuşmayı atama',
         close_conversation: 'Konuşmayı kapatma',
         reopen_conversation: 'Konuşmayı yeniden açma',
+        set_message_auto_reply: 'Otomatik yanıt etiketini düzeltme',
+        get_auto_reply_settings: 'Otomatik yanıt ayarları',
         list_conversation_notes: 'İç notları okuma',
         add_conversation_note: 'İç not ekleme',
         list_quick_replies: 'Hazır yanıtlara bakma',

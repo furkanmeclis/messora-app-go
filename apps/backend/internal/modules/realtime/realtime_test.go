@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -362,11 +364,46 @@ type fakeCentrifugo struct {
 	channel, key string
 	data         []byte
 	err          error
+	batch        []centrifugo.Publication
 }
 
 func (f *fakeCentrifugo) Publish(_ context.Context, channel string, data []byte, key string) error {
 	f.channel, f.data, f.key = channel, data, key
 	return f.err
+}
+
+// PublishBatch fails the publications without data.
+func (f *fakeCentrifugo) PublishBatch(_ context.Context, ps []centrifugo.Publication) ([]error, error) {
+	f.batch = ps
+	errs := make([]error, len(ps))
+	for i, p := range ps {
+		if len(p.Data) == 0 {
+			errs[i] = errors.New("no data")
+		}
+	}
+	return errs, f.err
+}
+
+func TestPublishBatch(t *testing.T) {
+	f := &fakeCentrifugo{}
+	events := []outbox.Event{
+		{ID: 1, TenantID: tenantA, Topic: TopicPrefix + InboxChannel, Payload: []byte("{}")},
+		{ID: 2, Topic: TopicPrefix + InboxChannel, Payload: []byte("{}")}, // no tenant: never sent
+		{ID: 3, TenantID: tenantB, Topic: TopicPrefix + InboxChannel},
+		{ID: 4, TenantID: tenantB, Topic: TopicPrefix + InboxChannel, Payload: []byte("{}")},
+	}
+	errs, err := Publisher(f).PublishBatch(context.Background(), events)
+	if err != nil || errs[0] != nil || errs[1] == nil || errs[2] == nil || errs[3] != nil {
+		t.Fatalf("%v %v", errs, err)
+	}
+	if len(f.batch) != 3 || f.batch[0].Channel != w(InboxChannel) || f.batch[0].IdempotencyKey != "outbox:1" ||
+		f.batch[2].Channel != TenantChannel(tenantB, InboxChannel) || f.batch[2].IdempotencyKey != "outbox:4" {
+		t.Fatalf("sent %+v", f.batch)
+	}
+	f.err = fmt.Errorf("%w: too large", centrifugo.ErrRefused)
+	if _, err := Publisher(f).PublishBatch(context.Background(), events); !errors.Is(err, outbox.ErrOneByOne) {
+		t.Fatalf("refused batch: %v", err)
+	}
 }
 
 func TestPublisher(t *testing.T) {

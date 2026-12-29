@@ -26,6 +26,7 @@ const settingsNav: Messages['settingsNav'] = {
         consent: 'Einwilligung und Abmeldung',
         'campaign-protection': 'Kampagnenschutz',
         'quiet-hours': 'Ruhezeiten',
+        'auto-replies': 'Automatische Antworten',
         'template-defaults': 'Vorlagen-Standards',
         'quick-replies': 'Schnellantworten',
         'ai-settings': 'KI-Einstellungen',
@@ -94,6 +95,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Ruhezeiten',
             description:
                 'Zeiten, in denen Kampagnen und Automatisierungen ihre Nachrichten bis zum Morgen zurückhalten.',
+        },
+        'auto-replies': {
+            title: 'Automatische Antworten',
+            description:
+                'Wie automatische Begrüßungs- und Abwesenheitsnachrichten von Kunden erkannt werden und was damit geschieht.',
         },
         'template-defaults': {
             title: 'Vorlagen-Standards',

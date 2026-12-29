@@ -81,7 +81,7 @@ func countsPage(ctx context.Context, q *db.Queries, cs []db.Campaign) (map[uuid.
 			}
 		}
 	}
-	return out, nil
+	return out, autoRepliedCounts(ctx, q, out)
 }
 
 // countsOf turns the counters into the counts map of the API and realtime

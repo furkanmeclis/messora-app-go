@@ -33,7 +33,7 @@ func newRoutingEnv(t *testing.T) *routingEnv {
 	h.automation(owner, map[string]any{"name": "Price", "active": true, "trigger_type": "message_received",
 		"trigger": map[string]any{"match": "contains", "keywords": []string{"fiyat"}},
 		"steps":   []any{map[string]any{"type": "add_tag", "tag": "asked-price"}}})
-	h.svc.messaging.SetInboundHook(func(context.Context, pgx.Tx, *db.Queries, db.Conversation, db.Message) error {
+	h.svc.messaging.SetInboundHook(func(context.Context, pgx.Tx, *db.Queries, db.Conversation, db.Message, messaging.InboundParts) error {
 		env.aiCalls++
 		return nil
 	})

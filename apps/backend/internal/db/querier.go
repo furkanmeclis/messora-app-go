@@ -58,6 +58,9 @@ type Querier interface {
 	// cannot tell that a subquery's value is null).
 	// ── Activity per day (worker, system role) ──────────────────────────────────
 	ActivityLastDay(ctx context.Context) (pgtype.Date, error)
+	// Gives the contact the tag and remembers that nothing else did; a tag they
+	// have already, or one that was deleted, changes nothing.
+	AddAutoReplyTag(ctx context.Context, arg AddAutoReplyTagParams) error
 	AddCardRefund(ctx context.Context, arg AddCardRefundParams) (CardPayment, error)
 	// Records an identity of a contact. It returns the contact that owns the
 	// identity: the given one, or another contact that already has it (the
@@ -65,6 +68,7 @@ type Querier interface {
 	// it becomes the one shown and sent to; nothing is written when it is that
 	// one already.
 	AddContactIdentity(ctx context.Context, arg AddContactIdentityParams) (uuid.UUID, error)
+	// A tag an automatic reply had given is the giver's from now on.
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
@@ -84,6 +88,8 @@ type Querier interface {
 	// Run trace: the step a run just executed.
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
+	// "read" implies a delivery; when the delivery's own report comes after it,
+	// its earlier time is the delivery's.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
 	ApprovalPolicyMatches(ctx context.Context, arg ApprovalPolicyMatchesParams) (bool, error)
 	// When an approved template was edited in the last 30 days, newest first
@@ -107,9 +113,28 @@ type Querier interface {
 	// Tickets waiting for the customer (or resolved) without activity since
 	// @before are closed.
 	AutoCloseSupportTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
+	// Undecided messages whose time is up (their task was lost).
+	AutoRepliesDue(ctx context.Context, before time.Time) ([]uuid.UUID, error)
+	// Recent replies whose decision used (or still waits for) the delivery
+	// state of this message of ours.
+	AutoRepliesMeasuredBy(ctx context.Context, referenceMessageID *uuid.UUID) ([]uuid.UUID, error)
+	AutoReplyAIUsed(ctx context.Context, month pgtype.Date) (int64, error)
 	// RepliedFromPhone for an automatic answer to the message since: not for a
 	// run that got past a delay step, whose later messages are follow-ups.
 	AutoReplyAnswered(ctx context.Context, arg AutoReplyAnsweredParams) (bool, error)
+	// Customer texts of the last days, newest first.
+	AutoReplyPreviewMessages(ctx context.Context, arg AutoReplyPreviewMessagesParams) ([]AutoReplyPreviewMessagesRow, error)
+	// Campaigns with counted text replies since then that were never looked at,
+	// or were found automatic while the setting only labelled them,
+	// and in how many of them our message's delivery time is known.
+	AutoReplyRecountCampaigns(ctx context.Context, arg AutoReplyRecountCampaignsParams) ([]AutoReplyRecountCampaignsRow, error)
+	AutoReplyRecountReplies(ctx context.Context, arg AutoReplyRecountRepliesParams) ([]AutoReplyRecountRepliesRow, error)
+	// The workspace's settings and those of numbers that have their own.
+	AutoReplySettings(ctx context.Context) ([]AutoReplySettingsRow, error)
+	// Automatic greeting and away messages (docs/AUTO_REPLIES.md).
+	// The latest messages of contacts, newest first, as the detector reads them:
+	// times, text and whether an earlier message was itself taken as automatic.
+	AutoReplyThreads(ctx context.Context, arg AutoReplyThreadsParams) ([]AutoReplyThreadsRow, error)
 	// An answer of the AI, or of an automation a customer message started, that
 	// still has to be sent, and since when an answer from the phone takes its
 	// place: since the customer's last message before it, or for a follow-up
@@ -143,6 +168,9 @@ type Querier interface {
 	// Every attempt with the time of its signals (milliseconds, 0 = none), in
 	// order: the protection preview replays them.
 	CampaignAttempts(ctx context.Context, arg CampaignAttemptsParams) ([]CampaignAttemptsRow, error)
+	// Recipients whose automatic reply was kept out of the replies, by campaign.
+	// Erased people have no decisions left, only the note on the recipient.
+	CampaignAutoReplies(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignAutoRepliesRow, error)
 	// Recipients of a campaign by why they were not reached (unique contacts;
 	// class NULL = reached).
 	CampaignClassCounts(ctx context.Context, campaignID uuid.UUID) ([]CampaignClassCountsRow, error)
@@ -214,6 +242,8 @@ type Querier interface {
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CancelWorkspaceDeletion(ctx context.Context) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
+	// One question to the AI per message, however often its task runs.
+	ClaimAutoReplyAI(ctx context.Context, messageID uuid.UUID) (int64, error)
 	ClaimCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
 	// Returns the campaign when its progress may be published now; otherwise
 	// marks it dirty for the reaper and returns no row.
@@ -281,7 +311,6 @@ type Querier interface {
 	// The phone goes elsewhere (a merge or a number change): the phone trigger
 	// removes the contact's phone identity with it.
 	ClearContactPhone(ctx context.Context, id uuid.UUID) error
-	ClearContactTags(ctx context.Context, contactID uuid.UUID) error
 	ClearContactUndeliverable(ctx context.Context, id uuid.UUID) (int64, error)
 	ClearDefaultCard(ctx context.Context) error
 	// Run before SetDefaultDepartment in the same transaction (one default per
@@ -359,7 +388,9 @@ type Querier interface {
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	// Whether the contact ever came from the ad (any of its ad messages).
 	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
-	// Whether there are messages with the contact besides @wamid.
+	// Whether there are messages with the contact besides @wamid. A first
+	// message that was an automatic reply and started nothing does not count:
+	// the first real one is the new contact's.
 	ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error)
 	ContactHasOpenNumberChange(ctx context.Context, contactID uuid.UUID) (bool, error)
 	// Whether the contact is known in the portfolio by a user id other than
@@ -520,6 +551,7 @@ type Querier interface {
 	CountTrashedContacts(ctx context.Context, arg CountTrashedContactsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
 	CountUnplacedOpenConversations(ctx context.Context) (int64, error)
+	CountUnread(ctx context.Context, id uuid.UUID) error
 	// Open conversations with unread messages the viewer may read, the same
 	// rows as ListConversations with status open and only_unread. It stops at
 	// lim: the badge says 99+ from there.
@@ -767,6 +799,7 @@ type Querier interface {
 	// day is over) and no unfinished onboarding of the WABA is left whose
 	// cancelling may need it to unsubscribe Messora's app.
 	DropReplacedTokens(ctx context.Context) (int64, error)
+	DropReplyClassification(ctx context.Context, arg DropReplyClassificationParams) error
 	DueAccountDeletions(ctx context.Context, now time.Time) ([]AccountDeletion, error)
 	// Requests whose job may start: approved exports and anonymizations or
 	// deletions whose cooling-off period is over.
@@ -982,6 +1015,8 @@ type Querier interface {
 	GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssignableUserRow, error)
 	GetAssistantMessage(ctx context.Context, arg GetAssistantMessageParams) (AssistantMessage, error)
 	GetAssistantThread(ctx context.Context, arg GetAssistantThreadParams) (AssistantThread, error)
+	GetAutoReplyCheck(ctx context.Context, messageID uuid.UUID) (AutoReplyCheck, error)
+	GetAutoReplyCorrection(ctx context.Context, arg GetAutoReplyCorrectionParams) (bool, error)
 	GetAutomation(ctx context.Context, id uuid.UUID) (Automation, error)
 	GetAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	GetAutomationRunSummary(ctx context.Context, id uuid.UUID) (GetAutomationRunSummaryRow, error)
@@ -1288,6 +1323,7 @@ type Querier interface {
 	// Running campaigns whose dispatcher has not moved for a while.
 	IdleRunningCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	IgnoreBankTransfer(ctx context.Context, arg IgnoreBankTransferParams) (BankTransfer, error)
+	InboundDeferred(ctx context.Context, messageID uuid.UUID) (bool, error)
 	// The connection test's routing hint, per number of the account: how many
 	// outbound messages Meta reported delivered or read since @since_id (a
 	// UUIDv7 bound on the message id, so the primary key bounds the scan),
@@ -1315,6 +1351,7 @@ type Querier interface {
 	// the member, so nobody reads another member's threads.
 	InsertAssistantThread(ctx context.Context, arg InsertAssistantThreadParams) (AssistantThread, error)
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
+	InsertAutoReplyCheck(ctx context.Context, arg InsertAutoReplyCheckParams) (AutoReplyCheck, error)
 	InsertAutomation(ctx context.Context, arg InsertAutomationParams) (Automation, error)
 	// No row when this automation already ran for this event.
 	InsertAutomationRun(ctx context.Context, arg InsertAutomationRunParams) (uuid.UUID, error)
@@ -1597,6 +1634,11 @@ type Querier interface {
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Takes every label off a campaign but these.
 	KeepCampaignLabels(ctx context.Context, arg KeepCampaignLabelsParams) (int64, error)
+	// Takes away every tag but these.
+	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
+	// Before contacts are erased, and their decisions with them: the campaigns'
+	// number of automatic replies stays.
+	KeepErasedAutoReplies(ctx context.Context, ids []uuid.UUID) error
 	// What contacts about to be erased had refused stays, without the number
 	// (migration 00279). Contacts taken over from a phone refused nothing.
 	KeepErasedOptOuts(ctx context.Context, ids []uuid.UUID) error
@@ -1663,7 +1705,8 @@ type Querier interface {
 	// before the number was here.
 	LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error)
 	// The customer's latest message in a thread (debounce: only the newest one
-	// of a burst is answered).
+	// of a burst is answered). An automatic reply the AI does not answer is no
+	// such message: the real one before it still gets its answer.
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)
 	LatestMarketingConsentEvent(ctx context.Context, contactID uuid.UUID) (ConsentEvent, error)
 	// The newest recorded preference of a number for a category: webhooks may
@@ -1734,6 +1777,7 @@ type Querier interface {
 	// The member's threads, most recently used first (keyset on updated_at, id).
 	ListAssistantThreads(ctx context.Context, arg ListAssistantThreadsParams) ([]AssistantThread, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error)
+	ListAutoReplyChecks(ctx context.Context, messageIds []uuid.UUID) ([]AutoReplyCheck, error)
 	// The messages a run sent, by step, as they stand now.
 	ListAutomationRunMessages(ctx context.Context, runID uuid.UUID) ([]ListAutomationRunMessagesRow, error)
 	ListAutomationRunSteps(ctx context.Context, runID uuid.UUID) ([]AutomationRunStep, error)
@@ -2236,6 +2280,7 @@ type Querier interface {
 	// check of a revocation: two revocations at once cannot both pass it.
 	LockActivePlatformAdmins(ctx context.Context) ([]uuid.UUID, error)
 	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
+	LockAutoReplyCheck(ctx context.Context, messageID uuid.UUID) (AutoReplyCheck, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	// NO KEY: whoever writes a row that refers to the campaign (a message) does
 	// not wait for it.
@@ -2459,6 +2504,8 @@ type Querier interface {
 	// address book (so that people have their names), then the history in
 	// Meta's order (phase, chunk_order).
 	NextCoexistenceEvent(ctx context.Context, phoneNumberID string) (CoexistenceEvent, error)
+	// The contact's first message after @message_id that counts as a reply.
+	NextCountedReply(ctx context.Context, arg NextCountedReplyParams) (Message, error)
 	NextKnowledgePage(ctx context.Context, arg NextKnowledgePageParams) (KnowledgeDocument, error)
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
@@ -2712,6 +2759,8 @@ type Querier interface {
 	QualityChanges(ctx context.Context, arg QualityChangesParams) ([]QualityChangesRow, error)
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
 	QueuedPurgeRuns(ctx context.Context) ([]uuid.UUID, error)
+	// Whether the conversation's last message is one nobody is notified of.
+	QuietLastMessage(ctx context.Context, id uuid.UUID) (bool, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
 	// Whether a customer already counts against the limit (another template to
 	// them within the day costs no extra capacity).
@@ -2729,6 +2778,7 @@ type Querier interface {
 	// (reaction, campaign_reply): contact, the campaign's number and the
 	// conversation of that thread.
 	RecipientAutomationTarget(ctx context.Context, id uuid.UUID) (RecipientAutomationTargetRow, error)
+	RecipientHadAutoReply(ctx context.Context, arg RecipientHadAutoReplyParams) (bool, error)
 	// Whether a recipient about to be queued is in the campaign twice (its
 	// contact was merged) and the other row's message was or will be sent, or
 	// the other row waits for a resend and this one was never tried. Found
@@ -2787,6 +2837,10 @@ type Querier interface {
 	// The WhatsApp profile name of a contact found by its BSUID (the phone
 	// path does this in UpsertInboundContact).
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
+	// Since when the customer waits, after a message began or stopped to count:
+	// since their first counted message after our last one and after a member
+	// said that no answer is needed.
+	RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Card refunds made in the period (from @since) and in the one before it.
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
 	// The same password with newer hash parameters.
@@ -2814,6 +2868,9 @@ type Querier interface {
 	// After the mapping changed: recipients who tapped a quick reply take its
 	// label (none when unmapped); AI labels give way, manual ones stay.
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
+	// Takes back a tag only automatic replies gave, when no other automatic
+	// reply of the contact stands for it.
+	RemoveAutoReplyTag(ctx context.Context, arg RemoveAutoReplyTagParams) (int64, error)
 	RemoveContactTagByName(ctx context.Context, arg RemoveContactTagByNameParams) (int64, error)
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
 	// Those not in @keep (every one with an empty list).
@@ -2927,6 +2984,7 @@ type Querier interface {
 	// the answer may have been lost; a history that was declined since is none
 	// (CopySMBSyncs). Asked before the next attempt is stored.
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
+	SaveAutoReplyCheck(ctx context.Context, arg SaveAutoReplyCheckParams) (AutoReplyCheck, error)
 	// The caller holds the row's lock.
 	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
 	// Which contract texts a buyer accepted for which order
@@ -3241,6 +3299,8 @@ type Querier interface {
 	// it still fits.
 	SyncTemplate(ctx context.Context, arg SyncTemplateParams) (MessageTemplate, error)
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
+	// Counts one question of the month unless the cap is reached.
+	TakeAutoReplyAIUse(ctx context.Context, arg TakeAutoReplyAIUseParams) (int64, error)
 	// The conversation's waiting messages, oldest first, removed as they are
 	// taken (a second call in another transaction waits and finds none).
 	TakeDeferredInbound(ctx context.Context, conversationID uuid.UUID) ([]TakeDeferredInboundRow, error)
@@ -3326,7 +3386,7 @@ type Querier interface {
 	TouchCampaign(ctx context.Context, id uuid.UUID) error
 	TouchContactInbound(ctx context.Context, arg TouchContactInboundParams) error
 	// Records a new message in its thread. A customer message (inbound) counts
-	// as unread and reopens a closed conversation; opens_window extends the
+	// as unread (unread) and reopens a closed conversation; opens_window extends the
 	// 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 	// the recency backwards. The contact counts towards the plan's contacts from
 	// now on, unless uncounted (a message that did not go through Messora).
@@ -3366,8 +3426,14 @@ type Querier interface {
 	// arriving, is left out: waiting for it with others locked is how deadlocks
 	// come about.
 	TryLockUnreadConversations(ctx context.Context, arg TryLockUnreadConversationsParams) ([]Conversation, error)
+	// Takes one message back from the unread count, unless somebody read the
+	// conversation since: it is among the last unread_count counted ones.
+	UncountUnread(ctx context.Context, arg UncountUnreadParams) (int64, error)
 	// Those of ids that do not count towards the plan's contacts yet.
 	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
+	// The reply that counted was automatic: it counts no more, nor does what
+	// the AI read from it. A label a person or a tapped button gave stays.
+	UndoRecipientReplied(ctx context.Context, arg UndoRecipientRepliedParams) (int64, error)
 	// Campaigns whose counters have changes that are not in their row yet.
 	UnfoldedCampaigns(ctx context.Context) ([]uuid.UUID, error)
 	UnlinkCampaignLabels(ctx context.Context, arg UnlinkCampaignLabelsParams) (int64, error)
@@ -3434,6 +3500,7 @@ type Querier interface {
 	UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEndpointParams) (WebhookEndpoint, error)
 	UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppAccountParams) (WhatsappAccount, error)
 	UpsertAIPrice(ctx context.Context, arg UpsertAIPriceParams) (UpsertAIPriceRow, error)
+	UpsertAutoReplyCorrection(ctx context.Context, arg UpsertAutoReplyCorrectionParams) error
 	UpsertBillingProfile(ctx context.Context, arg UpsertBillingProfileParams) (BillingProfile, error)
 	UpsertClassifier(ctx context.Context, arg UpsertClassifierParams) (DepartmentClassifier, error)
 	// ── Contacts ────────────────────────────────────────────────────────────────

@@ -29,6 +29,23 @@ export const validationMessages: Record<string, string> = {
         'Yer tutucu olarak yalnızca {{contact.name}} ve {{agent.name}} kullanılabilir.',
     'Set the working hours: at least one day, each opening ending after it starts.':
         'Çalışma saatlerini ayarlayın: en az bir gün, her aralık başladıktan sonra bitmeli.',
+    // Otomatik yanıtlar
+    'A phrase needs at least 3 letters or digits.':
+        'Bir ifadede en az 3 harf ya da rakam olmalı.',
+    'Use off, label or apply.': 'off, label ya da apply kullanın.',
+    'Use 0 to %d seconds.': '0 ile {1} saniye arasında bir değer girin.',
+    'Use at least the minimum and at most %d seconds.':
+        'En az alt sınır kadar, en çok {1} saniye girin.',
+    'At most %d phrases of your own.':
+        'Kendi ifadelerinizden en fazla {1} tane olabilir.',
+    'Turn on at least one signal, or turn the recognition off.':
+        'En az bir işareti açın ya da tanımayı kapatın.',
+    'Use at least 1 and at most the number of signals that are on.':
+        'En az 1, en çok açık işaret sayısı kadar girin.',
+    'Choose at least one effect, or only label the messages.':
+        'En az bir etki seçin ya da mesajları yalnız işaretleyin.',
+    'Use 1 to %d messages a month.':
+        'Ayda 1 ile {1} mesaj arasında bir sınır girin.',
     // İYS
     'Choose İleti Merkezi, NetGSM or direct İYS access':
         'İleti Merkezi, NetGSM ya da doğrudan İYS erişimini seçin',

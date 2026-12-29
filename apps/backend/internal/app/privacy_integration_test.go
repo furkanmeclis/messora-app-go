@@ -482,6 +482,9 @@ func TestDataRequestAnonymize(t *testing.T) {
 		`UPDATE whatsapp_accounts SET app_secret_enc = 'sealed'`,
 		`INSERT INTO ai_providers (kind, name, api_key_enc) VALUES ('openai', 'Own key', 'sealed')`,
 		`INSERT INTO webhook_endpoints (url, secret_enc, secret_last4) VALUES ('https://shop.example/hook', 'sealed', 'aled')`,
+		`INSERT INTO auto_reply_checks (message_id, contact_id, phone_number_id, verdict, decided_by, phrase, held, due_at, text_hash)
+			SELECT id, contact_id, phone_number_id, 'automatic', 'signals', 'gizli', true, now(), 'gizli' FROM messages`,
+		`INSERT INTO auto_reply_corrections (contact_id, text_hash, automatic) SELECT id, 'gizli', true FROM contacts`,
 	} {
 		if _, err := h.pool.Exec(h.ctx(), q); err != nil {
 			t.Fatal(err)
@@ -538,6 +541,10 @@ func TestDataRequestAnonymize(t *testing.T) {
 	// No personal data is left in contacts and messages; the counts stay.
 	if h.countRows(`SELECT count(*) FROM contacts WHERE tenant_id = $1`, h.tenantID) != 1 || h.countRows(`SELECT count(*) FROM messages WHERE tenant_id = $1`, h.tenantID) != 1 {
 		t.Fatal("statistics rows removed")
+	}
+	if h.countRows(`SELECT count(*) FROM auto_reply_checks WHERE tenant_id = $1 AND verdict = 'automatic' AND phrase IS NULL AND text_hash = '' AND NOT held`, h.tenantID) != 1 ||
+		h.countRows(`SELECT count(*) FROM auto_reply_corrections WHERE tenant_id = $1`, h.tenantID) != 0 {
+		t.Fatal("traces of a customer's text left, or the decision gone")
 	}
 	if n := h.countRows(`SELECT count(*) FROM contacts WHERE tenant_id = $1 AND (name <> '' OR email IS NOT NULL OR var1 IS NOT NULL
 		OR phone_e164 = $2 OR phone_e164 NOT LIKE '+999%' OR wa_id IS NOT NULL OR attributes <> '{}'::jsonb)`, h.tenantID, "+"+testCustomer); n != 0 {
@@ -610,6 +617,7 @@ func TestEveryContactTableIsAnonymized(t *testing.T) {
 	h := newHarness(t)
 	nothingPersonal := map[string]string{
 		"ai_usage":                   "tokens and cost",
+		"auto_reply_tags":            "a tag of the company",
 		"campaign_tests":             "a message, a campaign and who sent the test",
 		"contact_group_members":      "a group of the company",
 		"contact_identity_conflicts": "two contacts, a reason and what became of it",

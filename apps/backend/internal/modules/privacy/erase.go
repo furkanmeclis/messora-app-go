@@ -67,6 +67,8 @@ var personalTables = []string{
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
+	// The team's word on texts of a customer, by a digest of the text.
+	"auto_reply_corrections",
 	// What erased contacts had refused, by a digest of their number.
 	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and
@@ -113,6 +115,9 @@ var anonymizeStatements = []string{
 		FROM campaign_recipients WHERE tenant_id = $1) x
 	 WHERE r.id = x.id AND r.tenant_id = $1`,
 	`UPDATE campaign_reply_classifications SET reason = CASE WHEN reason IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
+	// Which messages were automatic stays, for the campaigns' figures; the
+	// words found and the text's digest go, and nothing is started any more.
+	`UPDATE auto_reply_checks SET phrase = NULL, text_hash = '', held = false, due_at = NULL WHERE tenant_id = $1`,
 	`UPDATE consent_events SET note = CASE WHEN note IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
 	// Messages keep their type, direction, status, times and cost.
 	`UPDATE messages SET body = '', payload = '{}'::jsonb, wamid = NULL, reply_to_wamid = NULL, template_snapshot = NULL,

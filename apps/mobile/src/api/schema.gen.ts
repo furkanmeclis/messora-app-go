@@ -2114,6 +2114,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{conversationId}/messages/{messageId}/auto-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether a customer message is an automatic reply
+         * @description Corrects the recognition of automatic greeting and away messages, in both directions. The same text of the same contact is then taken the same way. The unread and campaign counts follow; nobody is notified and no automation starts. A tag only the automatic reply had given is taken away again. 409 `AUTO_REPLIES_OFF` while the recognition is off; 409 `NOT_AN_AUTO_REPLY` for buttons, media, reactions, quoted messages and opt-outs, which never are automatic.
+         */
+        put: operations["setMessageAutoReply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{conversationId}/no-reply-needed": {
         parameters: {
             query?: never;
@@ -4386,6 +4406,31 @@ export interface paths {
         patch: operations["updateSettings"];
         trace?: never;
     };
+    "/settings/auto-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recognition of automatic greeting and away messages
+         * @description Customers who use the WhatsApp Business app may answer every message with an automatic greeting or away message. Meta does not mark these messages, so Messora recognises them from signals (how soon the reply came, what it says, whether the same text came before, whether the message was read) and can be wrong. The mode decides what follows: nothing (off), only a label (label, the default) or also the chosen effects (apply). A number follows the workspace unless it has settings of its own; `overridden` says so.
+         */
+        get: operations["getAutoReplySettings"];
+        /**
+         * Change the recognition of automatic messages
+         * @description With `phone_number_id` the number gets settings of its own; the AI settings are always the workspace's and are ignored there.
+         */
+        put: operations["updateAutoReplySettings"];
+        post?: never;
+        /** Let a number follow the workspace's settings again */
+        delete: operations["resetAutoReplySettings"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/campaign-protection": {
         parameters: {
             query?: never;
@@ -6367,6 +6412,99 @@ export interface components {
             data: components["schemas"]["AuditLog"][];
             meta: components["schemas"]["Meta"];
         };
+        AutoReplies: {
+            ai: components["schemas"]["AutoReplyAI"];
+            /** @description AI is on for the workspace. */
+            ai_available: boolean;
+            /**
+             * Format: int64
+             * @description Messages the AI was asked about this month (UTC).
+             */
+            ai_used: number;
+            /** @description The ready lists by language, for restoring them. */
+            default_phrases: {
+                /** @example tr */
+                language: string;
+                phrases: string[];
+            }[];
+            detection: components["schemas"]["AutoReplyDetection"];
+            effects: components["schemas"]["AutoReplyEffects"];
+            mode: components["schemas"]["AutoReplyMode"];
+            /** @description The number asked for has settings of its own. */
+            overridden: boolean;
+            /** @description Numbers with settings of their own. */
+            overridden_numbers: string[];
+        };
+        AutoRepliesResponse: {
+            data: components["schemas"]["AutoReplies"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description The AI's second opinion on messages with some signals but not enough. The last few messages of the conversation go to the AI provider and each question uses AI credits. Anything but a clear answer counts as a real message. */
+        AutoReplyAI: {
+            enabled: boolean;
+            /**
+             * @description Messages the AI is asked about per month (UTC) at most.
+             * @example 500
+             */
+            monthly_limit: number;
+        };
+        AutoReplyDetection: {
+            /**
+             * @description How many of the signals that are on must agree.
+             * @example 2
+             */
+            min_signals: number;
+            /** @description The workspace's message was not read yet when the reply came, within two minutes. */
+            not_read: boolean;
+            /** @description The message contains one of these texts. Case, accents and punctuation do not matter, and the last word may go on. */
+            phrases: {
+                enabled: boolean;
+                list: string[];
+            };
+            /** @description The person sent the same text (20 characters or more) after an earlier message. */
+            repeated: boolean;
+            /** @description The reply came this many seconds after the delivery of the workspace's message, both ends included. */
+            timing: {
+                enabled: boolean;
+                /** @example 5 */
+                max_seconds: number;
+                /** @example 0 */
+                min_seconds: number;
+            };
+        };
+        /** @description What happens with an automatic message in the mode apply. */
+        AutoReplyEffects: {
+            /** @description No automation starts and the AI does not answer. */
+            automation: boolean;
+            /** @description It is no reply to the campaign; the campaign counts it on its own (a_auto_replied). */
+            campaign: boolean;
+            /** @description Nobody is notified of it. */
+            notifications: boolean;
+            /**
+             * Format: uuid
+             * @description The contact gets this tag. It stops no send.
+             */
+            tag_id?: string | null;
+            /** @description It does not count as unread and does not wait for an answer. */
+            unread: boolean;
+        };
+        /**
+         * @description off: nothing is recognised; label: automatic messages only get a label; apply: they also have the chosen effects.
+         * @enum {string}
+         */
+        AutoReplyMode: "off" | "label" | "apply";
+        AutoReplySettings: {
+            /** @description The workspace's; left out it stays as it is, and with a phone_number_id it is ignored. */
+            ai?: components["schemas"]["AutoReplyAI"];
+            detection: components["schemas"]["AutoReplyDetection"];
+            effects: components["schemas"]["AutoReplyEffects"];
+            mode: components["schemas"]["AutoReplyMode"];
+        };
+        /**
+         * @description timing: it came right after the delivery; phrase: it has a typical text; repeated: the same text came before; not_read: the message it answers was not read. More values can follow.
+         * @enum {string}
+         */
+        AutoReplySignal: "timing" | "phrase" | "repeated" | "not_read";
         /**
          * @example {
          *       "active": true,
@@ -6705,7 +6843,7 @@ export interface components {
          */
         Campaign: {
             audience: components["schemas"]["CampaignAudience"];
-            /** @description Recipients by state (recipients_pending, recipients_skipped …), messages by status (sent, delivered, read, failed, unknown, held …) and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending, a_blocked, a_rejected, a_replied, a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request. */
+            /** @description Recipients by state (recipients_pending, recipients_skipped …), messages by status (sent, delivered, read, failed, unknown, held …) and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending, a_blocked, a_rejected, a_replied, a_auto_replied (automatic greeting and away messages kept out of the replies), a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request. */
             counts: {
                 [key: string]: number;
             };
@@ -6801,6 +6939,7 @@ export interface components {
          *       ],
          *       "cost_estimate": "44.308500",
          *       "counts": {
+         *         "a_auto_replied": 6,
          *         "a_blocked": 35,
          *         "a_cancelled": 0,
          *         "a_cost_micros": 44308500,
@@ -9923,6 +10062,8 @@ export interface components {
             /** @description Why the AI stopped (with error), e.g. disabled or rate_limited. */
             ai_status_detail: string | null;
             assignee: components["schemas"]["UserRef"] | null;
+            /** @description Whether automatic greeting and away messages are recognised on this number, so that a message can be marked or corrected (PUT …/messages/{messageId}/auto-reply). Always in GET /conversations/{conversationId}; absent in lists and in some actions' answers. */
+            auto_reply_recognition?: boolean;
             /** Format: date-time */
             closed_at: string | null;
             contact: components["schemas"]["ConversationContact"];
@@ -11607,6 +11748,8 @@ export interface components {
             ai_usage_id: string | null;
             /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
             author?: components["schemas"]["UserRef"];
+            /** @description Customer messages that may be an automatic greeting or away message, in the conversation's history; absent for every other message. */
+            auto_reply?: components["schemas"]["MessageAutoReply"];
             body: string;
             /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
             campaign_test?: boolean;
@@ -12289,6 +12432,8 @@ export interface components {
          *     }
          */
         Message: {
+            /** @description Customer messages that may be an automatic greeting or away message; absent for every other message. */
+            auto_reply?: components["schemas"]["MessageAutoReply"];
             body: string;
             /** Format: uuid */
             contact_id: string;
@@ -12337,6 +12482,60 @@ export interface components {
             /** @description The contact's WhatsApp username without "@", an empty string when there is none. */
             wa_username?: string;
             wamid?: string | null;
+        };
+        /**
+         * @description What Messora decided about a customer message that may be an automatic greeting or away message of the WhatsApp Business app. A guess, unless a member decided.
+         * @example {
+         *       "automatic": true,
+         *       "decided_by": "signals",
+         *       "delay_seconds": 2,
+         *       "pending": false,
+         *       "phrase": "size dönüş yapacağız",
+         *       "signals": [
+         *         "timing",
+         *         "phrase"
+         *       ]
+         *     }
+         */
+        MessageAutoReply: {
+            automatic: boolean;
+            /**
+             * @description agent: a member said so; same_text: a member said so about the same text of this contact before.
+             * @enum {string}
+             */
+            decided_by: "signals" | "ai" | "agent" | "same_text";
+            /**
+             * Format: int64
+             * @description Seconds between the delivery of the workspace's message and the reply.
+             */
+            delay_seconds?: number;
+            /** @description Not decided yet (a delivery report or the AI's answer is awaited); it counts as a real message until then. */
+            pending: boolean;
+            /** @description The phrase that was found. */
+            phrase?: string;
+            signals: components["schemas"]["AutoReplySignal"][];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "automatic": false,
+         *         "decided_by": "agent",
+         *         "delay_seconds": 2,
+         *         "pending": false,
+         *         "phrase": "size dönüş yapacağız",
+         *         "signals": [
+         *           "timing",
+         *           "phrase"
+         *         ]
+         *       },
+         *       "meta": {
+         *         "request_id": "019a8c2e-4f1b-7a1f-9c3d-5e7a10000099"
+         *       }
+         *     }
+         */
+        MessageAutoReplyResponse: {
+            data: components["schemas"]["MessageAutoReply"];
+            meta: components["schemas"]["Meta"];
         };
         /**
          * @description A side's current reaction to a message. A newer reaction of the same side replaces it; a removal (empty emoji) clears it. Reactions that failed to send do not count.
@@ -14939,6 +15138,14 @@ export interface components {
         };
         /**
          * @example {
+         *       "automatic": false
+         *     }
+         */
+        SetMessageAutoReplyRequest: {
+            automatic: boolean;
+        };
+        /**
+         * @example {
          *       "policies": [
          *         {
          *           "first_response_minutes": 30,
@@ -17033,7 +17240,7 @@ export interface operations {
                 to: string;
                 group_by?: "purpose" | "campaign" | "department" | "day";
                 /** @description Only the requests of this purpose. */
-                purpose?: "reply" | "suggest" | "classify" | "extract" | "summarize" | "automation" | "test" | "assistant" | "route";
+                purpose?: "reply" | "suggest" | "classify" | "extract" | "summarize" | "automation" | "test" | "assistant" | "route" | "auto_reply";
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -20763,6 +20970,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxMessageResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setMessageAutoReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMessageAutoReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description The message's decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageAutoReplyResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -24552,6 +24793,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoReplySettings: {
+        parameters: {
+            query?: {
+                /** @description The settings of one number; without it those of the workspace. */
+                phone_number_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automatic reply settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoRepliesResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateAutoReplySettings: {
+        parameters: {
+            query?: {
+                /** @description The settings of one number; without it those of the workspace. */
+                phone_number_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoReplySettings"];
+            };
+        };
+        responses: {
+            /** @description Automatic reply settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoRepliesResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resetAutoReplySettings: {
+        parameters: {
+            query: {
+                phone_number_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automatic reply settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoRepliesResponse"];
                 };
             };
             default: components["responses"]["Error"];

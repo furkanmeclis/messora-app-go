@@ -60,14 +60,14 @@ func PublishSupportTicket(ctx context.Context, tx outbox.DBTX, company *uuid.UUI
 
 // PlatformPublisher relays "platform-rt:<channel>" outbox events to the
 // platform's channels.
-func PlatformPublisher(c publishClient) outbox.Publisher {
-	return outbox.PublisherFunc(func(ctx context.Context, e outbox.Event) error {
+func PlatformPublisher(c publishClient) outbox.BatchPublisher {
+	return publisher{c, func(e outbox.Event) (string, error) {
 		channel := strings.TrimPrefix(e.Topic, PlatformTopicPrefix)
 		if channel == "" {
-			return fmt.Errorf("realtime: outbox event %d has no channel", e.ID)
+			return "", fmt.Errorf("realtime: outbox event %d has no channel", e.ID)
 		}
-		return c.Publish(ctx, PlatformChannelPrefix+channel, e.Payload, fmt.Sprintf("outbox:%d", e.ID))
-	})
+		return PlatformChannelPrefix + channel, nil
+	}}
 }
 
 // PlatformConnection issues a connection token for a platform admin of the

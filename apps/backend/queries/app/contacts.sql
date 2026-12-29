@@ -257,10 +257,15 @@ SELECT id, coalesce(phone_e164, '')::text AS phone_e164, coalesce(nullif(name, '
 FROM contacts WHERE phone_e164 = ANY(@phones::text[]);
 
 -- name: AddContactTag :exec
+-- A tag an automatic reply had given is the giver's from now on.
+WITH theirs AS (
+    DELETE FROM auto_reply_tags WHERE contact_id = @contact_id AND tag_id = @tag_id
+)
 INSERT INTO contact_tags (contact_id, tag_id) VALUES (@contact_id, @tag_id) ON CONFLICT DO NOTHING;
 
--- name: ClearContactTags :exec
-DELETE FROM contact_tags WHERE contact_id = @contact_id;
+-- name: KeepContactTags :exec
+-- Takes away every tag but these.
+DELETE FROM contact_tags WHERE contact_id = @contact_id AND NOT (tag_id = ANY (@tag_ids::uuid[]));
 
 -- ── Groups ──────────────────────────────────────────────────────────────────
 

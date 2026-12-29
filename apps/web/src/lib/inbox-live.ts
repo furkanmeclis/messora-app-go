@@ -59,6 +59,8 @@ export type ThreadData = {
     /** null without the tickets extension or the right to see them. */
     tickets: Schemas['Ticket'][] | null;
     canManageTickets: boolean;
+    /** Set for members who may open the settings of automatic replies. */
+    autoReplySettings?: string;
     /** null without a connected store or the right to see orders. */
     orders: Schemas['StoreOrder'][] | null;
     /** null while SLA is not active. */
@@ -434,7 +436,10 @@ const MARK_MS = 10_000;
 
 export type InboxOptions = {
     api: InboxApi;
-    can: Pick<ThreadData, 'canOpenSources' | 'canManageTickets'>;
+    can: Pick<
+        ThreadData,
+        'canOpenSources' | 'canManageTickets' | 'autoReplySettings'
+    >;
     /** What this member may not read is never asked for. */
     skip?: readonly Part[];
     hidden?: () => boolean;
@@ -676,6 +681,7 @@ export class InboxStore {
             ...EMPTY,
             canOpenSources: this.o.can.canOpenSources,
             canManageTickets: this.o.can.canManageTickets,
+            autoReplySettings: this.o.can.autoReplySettings,
             conversation: patch.conversation,
             messages: patch.messages,
             nextCursor: patch.nextCursor,

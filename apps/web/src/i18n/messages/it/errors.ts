@@ -28,6 +28,12 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Esiste già un contatto con questo numero di telefono.',
     CONTACT_IN_TRASH:
         'Questo numero appartiene a un contatto eliminato. Prima lo ripristini dal cestino o lo elimini definitivamente.',
+    AUTO_REPLIES_OFF:
+        'Il riconoscimento delle risposte automatiche è disattivato per questo numero.',
+    NOT_AN_AUTO_REPLY:
+        'Questo messaggio non può essere una risposta automatica: risposte a pulsanti ed elenchi, reazioni, media, citazioni e disiscrizioni non lo sono mai.',
+    AUTO_REPLIES_NOT_APPLIED:
+        'Le risposte automatiche contano come risposte alle campagne. Attiva prima l’effetto.',
     NOT_WAITING: 'In questa conversazione nessuno attende una risposta.',
     CONTACT_NOT_REACHABLE:
         'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',

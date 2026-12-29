@@ -3,6 +3,22 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'A phrase needs at least 3 letters or digits.':
+            'Eine Formulierung braucht mindestens 3 Buchstaben oder Ziffern.',
+        'Use off, label or apply.': 'Verwenden Sie off, label oder apply.',
+        'Use 0 to %d seconds.': 'Geben Sie 0 bis {1} Sekunden ein.',
+        'Use at least the minimum and at most %d seconds.':
+            'Mindestens so viel wie der untere Wert, höchstens {1} Sekunden.',
+        'At most %d phrases of your own.':
+            'Höchstens {1} eigene Formulierungen.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Schalten Sie mindestens ein Anzeichen ein oder die Erkennung aus.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Mindestens 1 und höchstens so viele, wie Anzeichen eingeschaltet sind.',
+        'Choose at least one effect, or only label the messages.':
+            'Wählen Sie mindestens eine Wirkung oder markieren Sie nur.',
+        'Use 1 to %d messages a month.':
+            'Geben Sie 1 bis {1} Nachrichten im Monat ein.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Dieser Schritt kann hier nicht ausgeführt werden: Der Ablauf erreicht ihn nicht, oder er kann mit diesem Kontakt und diesen Daten nicht laufen.',
         'This number belongs to one of your contacts: choose the contact instead.':
@@ -1343,6 +1359,12 @@ const apiTexts: ApiTexts = {
         'platform.tech_provider_update': 'Tech-Provider-Einstellungen geändert',
         'platform.web_push_update':
             'Einstellungen für Web-Benachrichtigungen geändert',
+        'message.auto_reply_correct':
+            'Markierung „Automatische Antwort“ korrigiert',
+        'settings.auto_replies_update':
+            'Einstellungen für automatische Antworten geändert',
+        'settings.auto_replies_recount':
+            'Automatische Antworten in früheren Kampagnen neu gezählt',
         'settings.campaign_protection_update': 'Kampagnenschutz geändert',
         'settings.consent_update': 'Einwilligungseinstellungen geändert',
         'settings.email_update': 'E-Mail-Einstellungen geändert',

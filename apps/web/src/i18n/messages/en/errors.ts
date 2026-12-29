@@ -24,6 +24,12 @@ const errors = {
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
     CONTACT_IN_TRASH:
         'This phone number belongs to a deleted contact. Restore that contact from the trash or delete it for good first.',
+    AUTO_REPLIES_OFF:
+        'Recognition of automatic replies is off for this number.',
+    NOT_AN_AUTO_REPLY:
+        'This message cannot be an automatic reply: answers to buttons and lists, reactions, media, quoted replies and opt-outs never are.',
+    AUTO_REPLIES_NOT_APPLIED:
+        'Automatic replies count as campaign replies. Turn the effect on first.',
     NOT_WAITING: 'Nobody is waiting for a reply in this conversation.',
     CONTACT_NOT_REACHABLE:
         'This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to.',

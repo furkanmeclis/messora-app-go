@@ -170,6 +170,8 @@ const assistant: Messages['assistant'] = {
         assign_conversation: 'Asignar una conversación',
         close_conversation: 'Cerrar una conversación',
         reopen_conversation: 'Reabrir una conversación',
+        set_message_auto_reply: 'Corregir una marca de respuesta automática',
+        get_auto_reply_settings: 'Ajustes de respuestas automáticas',
         list_conversation_notes: 'Leer las notas internas',
         add_conversation_note: 'Añadir una nota interna',
         list_quick_replies: 'Consultar las respuestas rápidas',

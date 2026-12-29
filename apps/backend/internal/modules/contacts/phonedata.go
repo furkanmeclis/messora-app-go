@@ -148,7 +148,7 @@ func (s *Service) erasePeople(ctx context.Context, q *db.Queries, ids []uuid.UUI
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, step := range []func(context.Context, []uuid.UUID) error{q.KeepErasedOptOuts, q.ForgetMetaUserPreferences, q.ForgetCampaignRecipients} {
+	for _, step := range []func(context.Context, []uuid.UUID) error{q.KeepErasedOptOuts, q.ForgetMetaUserPreferences, q.KeepErasedAutoReplies, q.ForgetCampaignRecipients} {
 		if err := step(ctx, ids); err != nil {
 			return err
 		}

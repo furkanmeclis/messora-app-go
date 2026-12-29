@@ -694,7 +694,15 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		}
 		return uuid.Nil, recordNotice(ctx, tx, q, row)
 	}
-	conv, thread, err := recordNew(ctx, tx, q, row, quiet)
+	// An automatic greeting or away message may start less than a message
+	// a person wrote (docs/AUTO_REPLIES.md).
+	var check *db.AutoReplyCheck
+	if !quiet && s.autoReplyHook != nil && row.Type == "text" {
+		if check, err = s.autoReplyHook(ctx, tx, q, row, !known); err != nil {
+			return uuid.Nil, fmt.Errorf("auto reply: %w", err)
+		}
+	}
+	conv, thread, err := recordNew(ctx, tx, q, row, quiet, check)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -717,7 +725,7 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 			}
 		}
 	}
-	if !quiet && !deferred {
+	if !quiet && !deferred && !skipped(check, SkipAutomation) {
 		if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, m, !known); err != nil {
 			return uuid.Nil, err
 		}
@@ -731,15 +739,15 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("consent: %w", err)
 	}
-	if s.hooks.Inbound != nil {
+	if s.hooks.Inbound != nil && !skipped(check, SkipCampaign) {
 		// After consent: an opt-out keyword is already attributed.
 		if err := s.hooks.Inbound(ctx, tx, q, row); err != nil {
 			return uuid.Nil, fmt.Errorf("campaign reply: %w", err)
 		}
 	}
-	if s.inboundHook != nil && !quiet && !deferred {
-		if err := s.inboundHook(ctx, tx, q, conv, row); err != nil {
-			return uuid.Nil, fmt.Errorf("inbound hook: %w", err)
+	if !quiet && !deferred {
+		if err := s.callInboundHook(ctx, tx, q, conv, row, partsOf(check)); err != nil {
+			return uuid.Nil, err
 		}
 	}
 	var media uuid.UUID
@@ -836,20 +844,19 @@ func (s *Service) ResumeInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, c
 		if err != nil {
 			return 0, err
 		}
-		var m whatsapp.InboundMessage
-		if err := json.Unmarshal(row.Payload, &m); err != nil || m.ID == "" {
-			m = whatsapp.InboundMessage{Type: row.Type}
-			if row.Wamid != nil {
-				m.ID = *row.Wamid
-			}
-		}
-		if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, &m, h.NewContact); err != nil {
+		// What the autoreply module holds back or leaves out stays so.
+		check, err := checkOf(ctx, q, row.ID)
+		if err != nil {
 			return 0, err
 		}
-		if s.inboundHook != nil {
-			if err := s.inboundHook(ctx, tx, q, conv, row); err != nil {
-				return 0, fmt.Errorf("inbound hook: %w", err)
+		if !skipped(check, SkipAutomation) {
+			m := RawInbound(row)
+			if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, &m, h.NewContact); err != nil {
+				return 0, err
 			}
+		}
+		if err := s.callInboundHook(ctx, tx, q, conv, row, partsOf(check)); err != nil {
+			return 0, err
 		}
 	}
 	return len(held), nil
@@ -877,7 +884,7 @@ type CampaignNews func(ctx context.Context, tx pgx.Tx, q *db.Queries) error
 type campaignNewsKey struct{}
 
 // TellCampaign runs tell, which may lock the campaign's row: inside a
-// webhook's transaction at its end (tellCampaigns), otherwise at once.
+// webhook's transaction (or InTxLikeWebhook) at its end, otherwise at once.
 func TellCampaign(ctx context.Context, tx pgx.Tx, q *db.Queries, campaign uuid.UUID, tell CampaignNews) error {
 	if news, ok := ctx.Value(campaignNewsKey{}).(campaignNews); ok {
 		news[campaign] = append(news[campaign], tell)
@@ -909,6 +916,20 @@ func (s *Service) tellCampaigns(ctx context.Context, tx pgx.Tx, q *db.Queries, n
 			}
 		}
 		return nil
+	})
+}
+
+// InTxLikeWebhook runs work outside a webhook that sets off what a customer
+// message sets off, with a webhook's lock order: fn takes the person first
+// (contacts.LockPerson), and what it tells campaigns (TellCampaign) comes
+// last. A deadlock runs it again, so fn must start from scratch.
+func (s *Service) InTxLikeWebhook(ctx context.Context, what string, fn func(ctx context.Context, tx pgx.Tx, q *db.Queries) error) error {
+	return s.retryTx(ctx, what, func(tx pgx.Tx, q *db.Queries) error {
+		news := campaignNews{}
+		if err := fn(context.WithValue(ctx, campaignNewsKey{}, news), tx, q); err != nil {
+			return err
+		}
+		return s.tellCampaigns(ctx, tx, q, news)
 	})
 }
 
@@ -1043,6 +1064,12 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 		return false, err
 	}
 	updated.ContactID, m.ContactID = contact, contact
+	// A reply that came with, or before, this news is looked at again.
+	if s.deliveryHook != nil && (!sameTime(m.DeliveredAt, updated.DeliveredAt) || !sameTime(m.ReadAt, updated.ReadAt)) {
+		if err := s.deliveryHook(ctx, tx, q, updated); err != nil {
+			return false, fmt.Errorf("auto reply: %w", err)
+		}
+	}
 	if !ThroughMessora(m.Source) {
 		// Written on the phone: only its ticks change. It has no cost here
 		// and starts nothing.

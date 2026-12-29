@@ -15,6 +15,7 @@ import {
     AlertCircle,
     ArrowDown,
     Ban,
+    Bot,
     Check,
     CheckCheck,
     Clock,
@@ -32,6 +33,7 @@ import {
     PauseCircle,
     Plus,
     Reply as ReplyIcon,
+    UserRoundCheck,
     Send,
     Smile,
     SmilePlus,
@@ -98,6 +100,12 @@ import type { SampleContact } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
 import { waited } from '@/lib/waiting';
+import { canCorrect } from '@/lib/auto-replies';
+import {
+    AutoReplyButton,
+    AutoReplyLabel,
+    useAutoReplyCorrection,
+} from './auto-reply';
 import {
     draftedConversations,
     onDrafts,
@@ -1217,6 +1225,8 @@ function Bubble({
     highlighted,
     sources,
     canOpenSources,
+    correctable,
+    autoReplySettings,
     tabStop,
 }: {
     conversationId: string;
@@ -1240,24 +1250,47 @@ function Bubble({
     /** What the AI's answer rests on. */
     sources: Schemas['AIAnswerSource'][];
     canOpenSources: boolean;
+    /** We may say whether it is an automatic reply. */
+    correctable: boolean;
+    autoReplySettings?: string;
     /** Its buttons are in the Tab order (moveBetweenMessages). */
     tabStop?: boolean;
 }) {
     const t = useT();
-    const menu = useContextMenu(() =>
-        onQuote
-            ? [
-                  [
+    const { busy: correcting, correct } = useAutoReplyCorrection(
+        conversationId,
+        m,
+    );
+    const automatic = !!m.auto_reply?.automatic;
+    const menu = useContextMenu(() => {
+        const items = [
+            ...(onQuote
+                ? [
                       {
                           id: 'quote-reply',
                           label: t('inbox.quote.reply'),
                           icon: ReplyIcon,
                           run: onQuote,
                       },
-                  ],
-              ]
-            : null,
-    );
+                  ]
+                : []),
+            ...(correctable
+                ? [
+                      {
+                          id: 'auto-reply',
+                          label: t(
+                              automatic
+                                  ? 'autoReplies.chat.markReal'
+                                  : 'autoReplies.chat.markAutomatic',
+                          ),
+                          icon: automatic ? UserRoundCheck : Bot,
+                          run: () => correct(!automatic),
+                      },
+                  ]
+                : []),
+        ];
+        return items.length > 0 ? [items] : null;
+    });
     const prefs = useDisplayPrefs();
     const formatDateTime = useFormatDateTime();
     const out = m.direction === 'outbound';
@@ -1287,7 +1320,14 @@ function Bubble({
         )
     );
     // Marked on my own too: the text alone reads like the campaign itself.
-    const top = m.campaign_test ? (
+    const top = automatic ? (
+        <AutoReplyLabel
+            m={m}
+            settingsHref={autoReplySettings}
+            busy={correcting}
+            onReal={correctable ? () => correct(false) : undefined}
+        />
+    ) : m.campaign_test ? (
         <>
             {by}
             <p
@@ -1458,7 +1498,7 @@ function Bubble({
                     </div>
                     <ReactionBadge reactions={reactions} out={out} me={me} />
                 </div>
-                {(onReact || onQuote) && (
+                {(onReact || onQuote || correctable) && (
                     <div
                         className={cn(
                             'flex shrink-0 items-center',
@@ -1474,6 +1514,15 @@ function Bubble({
                         )}
                         {onQuote && (
                             <ReplyButton tabStop={tabStop} onClick={onQuote} />
+                        )}
+                        {correctable && (
+                            <AutoReplyButton
+                                automatic={automatic}
+                                busy={correcting}
+                                className={HOVER_ACTION}
+                                tabStop={tabStop}
+                                onClick={() => correct(!automatic)}
+                            />
                         )}
                     </div>
                 )}
@@ -2081,6 +2130,14 @@ function ThreadMain({
                                             highlighted={highlight === e.m.id}
                                             sources={sourcesOf(e.m.ai_usage_id)}
                                             canOpenSources={data.canOpenSources}
+                                            correctable={
+                                                canReply &&
+                                                !!c.auto_reply_recognition &&
+                                                canCorrect(e.m)
+                                            }
+                                            autoReplySettings={
+                                                data.autoReplySettings
+                                            }
                                             tabStop={e.m.id === lastUsable}
                                         />
                                     ) : (

@@ -8,7 +8,7 @@ SELECT * FROM conversations WHERE contact_id = @contact_id AND phone_number_id =
 
 -- name: TouchConversation :one
 -- Records a new message in its thread. A customer message (inbound) counts
--- as unread and reopens a closed conversation; opens_window extends the
+-- as unread (unread) and reopens a closed conversation; opens_window extends the
 -- 24-hour customer service window, awaits starts the wait for an answer. Late (out of order) messages never move
 -- the recency backwards. The contact counts towards the plan's contacts from
 -- now on, unless uncounted (a message that did not go through Messora).
@@ -18,7 +18,7 @@ WITH c AS (
 INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count, waiting_since)
 VALUES (@contact_id, @phone_number_id, @message_id, @at,
         CASE WHEN @opens_window::bool THEN @at::timestamptz END,
-        CASE WHEN @inbound::bool THEN 1 ELSE 0 END,
+        CASE WHEN @unread::bool THEN 1 ELSE 0 END,
         CASE WHEN @awaits::bool THEN @at::timestamptz END)
 ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_message_id = CASE WHEN excluded.last_message_at >= conversations.last_message_at

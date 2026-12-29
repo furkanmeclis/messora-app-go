@@ -648,3 +648,27 @@ timed('a message whose own event was missed is read all the same', async () => {
     await pass(1000);
     assert.deepEqual(log.thread[3]!.parts, ['messages']);
 });
+
+timed(
+    'a label that comes later, or is corrected, is read with the messages',
+    async () => {
+        const c = row('a', 1);
+        const { store, log } = open({
+            rows: [c],
+            selected: 'a',
+            thread: { conversation: c, messages: [msg('m1')] },
+        });
+        const asked = log.thread.length;
+        store.event({
+            type: 'message.updated',
+            conversation_id: 'a',
+            message_id: 'm1',
+            changed: 'auto_reply',
+        });
+        await pass(1000);
+        assert.ok(
+            log.thread.slice(asked).some((r) => r.parts.includes('messages')),
+        );
+        store.stop();
+    },
+);

@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/testcontainers/testcontainers-go"
 	tcminio "github.com/testcontainers/testcontainers-go/modules/minio"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 // MinIO no longer publishes community images on Docker Hub or Quay; the
@@ -36,7 +37,9 @@ func startMinIO(t *testing.T) (endpoint string) {
 	t.Helper()
 	ctx := context.Background()
 	c, err := tcminio.Run(ctx, minioImage, tcminio.WithUsername(minioUser), tcminio.WithPassword(minioPass),
-		testcontainers.WithEnv(map[string]string{"MINIO_KMS_SECRET_KEY": minioKMS}))
+		testcontainers.WithEnv(map[string]string{"MINIO_KMS_SECRET_KEY": minioKMS}),
+		// "live" (the module's own check) answers before buckets can be made.
+		testcontainers.WithAdditionalWaitStrategy(wait.ForHTTP("/minio/health/cluster").WithPort("9000/tcp")))
 	if err != nil {
 		t.Fatalf("start minio: %v", err)
 	}

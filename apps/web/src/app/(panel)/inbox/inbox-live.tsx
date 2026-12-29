@@ -21,6 +21,7 @@ import { useT } from '@/i18n/client';
 import {
     InboxStore,
     type InboxApi,
+    type InboxOptions,
     type InboxPage,
     type InboxState,
     type Part,
@@ -155,7 +156,7 @@ export function InboxLive({
     /** What stands around the list and the conversation is incomplete: the
      * request limit refused a read while the server rendered. */
     refused: boolean;
-    can: { canOpenSources: boolean; canManageTickets: boolean };
+    can: InboxOptions['can'];
     skip: Part[];
     children: React.ReactNode;
 }) {
