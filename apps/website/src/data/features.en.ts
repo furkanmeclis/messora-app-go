@@ -518,6 +518,7 @@ export const features: Feature[] = [
         points: [
           "message.received, message.status",
           "conversation.assigned, conversation.closed, conversation.reopened",
+          "campaign.scheduled, campaign.unscheduled, campaign.started",
           "campaign.completed, campaign.failed, campaign.cancelled",
           "contact.created, contact.updated, contact.opted_out, contact.opted_in",
           "template.status",

@@ -85,6 +85,8 @@ const errors: Messages['errors'] = {
     ASSISTANT_NOT_PENDING: 'Ya se decidió sobre esta acción.',
     CAMPAIGN_ACTIVE: 'La campaña está en curso. Páusela primero.',
     CAMPAIGN_FINISHED: 'Una campaña finalizada no se puede modificar.',
+    CAMPAIGN_APPROVED:
+        'La campaña ya está programada o iniciada. Para cambiarla se necesita permiso para iniciar campañas.',
     CAMPAIGN_CHANGED:
         'Otra persona ha cambiado esta campaña mientras la consultaba. Recargue la página y revísela de nuevo; no se ha enviado nada.',
     CAMPAIGN_STARTED: 'La campaña ya ha comenzado.',

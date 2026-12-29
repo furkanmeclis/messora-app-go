@@ -27,6 +27,9 @@ const (
 	TypeConversationAssigned = "conversation.assigned"
 	TypeConversationClosed   = "conversation.closed"
 	TypeConversationReopened = "conversation.reopened"
+	TypeCampaignScheduled    = "campaign.scheduled"
+	TypeCampaignUnscheduled  = "campaign.unscheduled"
+	TypeCampaignStarted      = "campaign.started"
 	TypeCampaignCompleted    = "campaign.completed"
 	TypeCampaignFailed       = "campaign.failed"
 	TypeCampaignCancelled    = "campaign.cancelled"
@@ -84,6 +87,9 @@ var Catalogue = []EventType{
 	{TypeConversationAssigned, "A conversation was assigned to a user or unassigned.", ""},
 	{TypeConversationClosed, "A conversation was closed.", ""},
 	{TypeConversationReopened, "A conversation was reopened by a user or by a new customer message.", ""},
+	{TypeCampaignScheduled, "A campaign was scheduled, or its scheduled time was changed.", ""},
+	{TypeCampaignUnscheduled, "A scheduled campaign was taken back to draft.", ""},
+	{TypeCampaignStarted, "A campaign began sending: its first messages are on their way. Sent once per campaign.", ""},
 	{TypeCampaignCompleted, "A campaign finished sending.", ""},
 	{TypeCampaignFailed, "A campaign stopped because of an error.", ""},
 	{TypeCampaignCancelled, "A campaign was cancelled.", ""},
@@ -424,9 +430,11 @@ type CampaignData struct {
 	LastError       *string          `json:"last_error"`
 	// EndReason says why a cancelled campaign ended when no person
 	// cancelled it (ended_while_disconnected, offer_ended).
-	EndReason  *string    `json:"end_reason"`
-	StartedAt  *time.Time `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at"`
+	EndReason *string `json:"end_reason"`
+	// ScheduledAt is the time the campaign is (or was) scheduled for.
+	ScheduledAt *time.Time `json:"scheduled_at"`
+	StartedAt   *time.Time `json:"started_at"`
+	FinishedAt  *time.Time `json:"finished_at"`
 	// Labels are the workspace's own labels of the campaign.
 	Labels []CampaignLabel `json:"labels"`
 }
@@ -446,6 +454,12 @@ func CampaignFinished(ctx context.Context, tx outbox.DBTX, c db.Campaign) error 
 	if typ == "" {
 		return nil
 	}
+	return CampaignChanged(ctx, tx, typ, c)
+}
+
+// CampaignChanged emits typ (one of the campaign.* types) for c with its
+// counts in the caller's transaction.
+func CampaignChanged(ctx context.Context, tx outbox.DBTX, typ string, c db.Campaign) error {
 	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
 		counts := map[string]int64{}
 		ms, err := q.CampaignMessageStats(ctx, &c.ID)
@@ -471,7 +485,7 @@ func CampaignFinished(ctx context.Context, tx outbox.DBTX, c db.Campaign) error 
 			labels[i] = CampaignLabel{ID: l.ID, Name: l.Name, Color: l.Color, Group: l.GroupName}
 		}
 		return CampaignData{CampaignID: c.ID, Name: c.Name, Status: c.Status, TotalRecipients: c.TotalRecipients, Counts: counts,
-			LastError: c.LastError, EndReason: c.EndReason, StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, Labels: labels}, nil
+			LastError: c.LastError, EndReason: c.EndReason, ScheduledAt: c.ScheduledAt, StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, Labels: labels}, nil
 	})
 }
 

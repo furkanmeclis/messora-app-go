@@ -491,6 +491,8 @@ type Campaign struct {
 	ResendAt            *time.Time
 	ResendAttempts      int32
 	ResendUntil         *time.Time
+	CreatedByApiKey     *uuid.UUID
+	SuggestedStartAt    *time.Time
 }
 
 type CampaignComparisonExport struct {

@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-28
+updated: 2026-12-29
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -98,6 +98,12 @@ Kontrol adımında ya da henüz başlamamış bir kampanyanın sayfasında **Ban
 - Kampanya başlatma yetkiniz olmalıdır; saatte en çok 20 test gönderebilirsiniz.
 
 > **Not:** Kampanya başlatma yetkisi olmayan kullanıcılar taslağı kaydedebilir; kampanyayı başlatma yetkisi olan biri gönderir. Kişi kotanız aşılmışsa kampanya başlatılamaz; bkz. [Kişiler ve içe aktarma](/help/contacts-and-import).
+
+### API ile gelen taslaklar
+
+CRM'iniz ya da başka bir yazılım API anahtarıyla taslak kampanya bırakabilir. Kampanya başlatma yetkisi olanlara bildirim gider; listede ve kampanyanın sayfasında **API ile oluşturuldu** yazısı, sayfada ayrıca anahtarın adı görünür.
+
+Taslakta **önerilen gönderim saati** olabilir. Kampanya bu saatte kendiliğinden başlamaz: taslağı kontrol edip **Zamanla**'ya tıkladığınızda (mobil uygulamada **Başlat**) önerilen saat seçili gelir, değiştirebilirsiniz. Saat geçmişse bu açıkça yazar ve seçili gelmez. Kurulum için bkz. [API anahtarları ve webhook'lar](/help/api-keys-and-webhooks).
 
 ## Gönderimi yönetme
 

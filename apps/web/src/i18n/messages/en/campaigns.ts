@@ -95,6 +95,15 @@ const campaigns = {
         tag: 'Tag: {name}',
         someTag: 'tag',
     },
+    suggested: {
+        viaApi: 'Created via the API',
+        viaKey: 'Created via the API: {key}',
+        at: 'Suggested start: {date}',
+        hint: 'The campaign does not start by itself at this time. Check it, then schedule it or start it now.',
+        passed: 'The suggested start has passed: {date}',
+        passedHint: 'Choose a new time or start it now.',
+        chosen: 'The suggested time is chosen ({date}). You can change it.',
+    },
     list: {
         filterByStatus: 'Filter by status',
         all: 'All',

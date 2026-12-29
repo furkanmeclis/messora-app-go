@@ -98,6 +98,15 @@ const campaigns: Messages['campaigns'] = {
         tag: 'Tag: {name}',
         someTag: 'tag',
     },
+    suggested: {
+        viaApi: 'Creata tramite l’API',
+        viaKey: 'Creata tramite l’API: {key}',
+        at: 'Avvio suggerito: {date}',
+        hint: 'La campagna non si avvia da sola a quest’ora. La controlli, poi la programmi o la avvii ora.',
+        passed: 'L’orario di avvio suggerito è passato: {date}',
+        passedHint: 'Scelga un nuovo orario o avvii ora.',
+        chosen: 'L’orario suggerito è selezionato ({date}). Può cambiarlo.',
+    },
     list: {
         filterByStatus: 'Filtra per stato',
         all: 'Tutte',

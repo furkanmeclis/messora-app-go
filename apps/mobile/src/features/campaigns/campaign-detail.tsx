@@ -7,6 +7,7 @@ import {
     CirclePlay,
     Ellipsis,
     Hash,
+    KeyRound,
     LayoutTemplate,
     Megaphone,
     Play,
@@ -79,6 +80,7 @@ import {
 } from './model';
 import { Notice, StatusPill } from './pills';
 import { ResendPlanBlock } from './resend-plan-parts';
+import { suggestedStart } from './schedule';
 import { CampaignLabelsSheet, LabelsRow } from './labels';
 import { useCampaignLabels } from './labels-api';
 import { AmountRow, ProgressBar, ResultRows } from './results';
@@ -167,6 +169,7 @@ function Loaded({
                     }}
                 />
             ) : null}
+            {controls.sheet}
             <View testID="campaign-detail" style={{ flex: 1 }}>
                 <ScrollBody grouped>
                     <StatusCard
@@ -277,6 +280,16 @@ function StatusCard({
     const over = ['completed', 'cancelled', 'failed'].includes(c.status);
     const lines: string[] = [];
     if (c.status === 'draft') lines.push(t('campaigns.draftHint'));
+    const suggested = suggestedStart(c);
+    if (suggested)
+        lines.push(
+            t(
+                suggested.passed
+                    ? 'campaigns.suggested.passed'
+                    : 'campaigns.suggested.at',
+                { date: tz.format(suggested.at) },
+            ),
+        );
     if (c.status === 'scheduled' && c.scheduled_at)
         lines.push(
             t('campaigns.scheduledFor', {
@@ -571,6 +584,13 @@ function Facts({ campaign: c }: { campaign: Campaign }) {
                 label={t('campaigns.createdAt')}
                 value={tz.format(c.created_at)}
             />
+            {c.created_by_api_key ? (
+                <SheetInfo
+                    icon={KeyRound}
+                    label={t('campaigns.suggested.viaApi')}
+                    value={c.created_by_api_key.name}
+                />
+            ) : null}
             {c.started_at ? (
                 <SheetInfo
                     icon={CalendarClock}

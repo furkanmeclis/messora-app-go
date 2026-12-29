@@ -365,7 +365,7 @@ read-only mode (docs/BILLING.md).
 | Hook | Where | Answer |
 |---|---|---|
 | users | `identity.invite` (seats = active members + open invitations; the platform's owner invitation is not capped) and `AcceptInvitation` (active members) | 409 `users` |
-| contacts | the period's unique contacts (Phase 18 P1, "Contact tiers and quota"): `contacts.Create`, imports (rows past the quota fail; existing ones still update), sends creating a contact for a new number, campaign starts over the quota | 409 `contacts` |
+| contacts | the period's unique contacts (Phase 18 P1, "Contact tiers and quota"): `contacts.Create`, `contacts.UpsertBatch` and imports (rows past the quota fail; existing ones still update), sends creating a contact for a new number, campaign starts over the quota | 409 `contacts` |
 | phone numbers | `channels.Connect` (all numbers of the WABA, numbers of disabled accounts do not count) and Tech Provider `StartOnboarding` (one number) | 409 `phone_numbers` |
 | AI agents | `ai.CreateProfile` (also needs `ai_agents`) | 409 `ai_agents` / 403 |
 | active flows | creating a flow switched on, switching a flow on (`PATCH active: true`); presets install switched off | 409 `automation_flows` |

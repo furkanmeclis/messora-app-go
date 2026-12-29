@@ -446,6 +446,58 @@ test('the later tries of people Meta put off are planned', async ({ page }) => {
     noErrors();
 });
 
+test('a draft from the API says so and opens with its suggested start', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    // What POST /campaigns stores for an API key's draft.
+    const seed = (name: string, at: string) =>
+        sql(`
+        WITH k AS (INSERT INTO api_keys (name, prefix, key_hash, scopes, revoked_at)
+                   VALUES ('E2E CRM ${TAG}', '${name}', sha256('${name}'::bytea), '{campaigns.create}', now()) RETURNING id)
+        INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, template_params, audience,
+                               created_by_api_key, suggested_start_at)
+        SELECT '${name}', 'draft', p.id, 'e2e_promo', 'en_US', '{"body":["{{name}}"]}', '{"all":true}', k.id, ${at}
+        FROM phone_numbers p, k WHERE p.phone_number_id = '9002${TAG}' RETURNING id;`);
+    const ahead = seed(`crm-ahead-${TAG}`, "now() + interval '2 days'");
+    const over = seed(`crm-over-${TAG}`, "now() - interval '1 hour'");
+    await signIn(page);
+    await page.goto('/campaigns');
+    await expect(
+        page
+            .getByTestId('campaign-row')
+            .filter({ hasText: `crm-ahead-${TAG}` })
+            .getByTestId('campaign-via-api'),
+    ).toHaveText('Created via the API');
+
+    await page.goto(`/campaigns/${ahead}`);
+    await expect(page.getByTestId('campaign-via-api')).toHaveText(
+        `Created via the API: E2E CRM ${TAG}`,
+    );
+    const note = page.getByTestId('suggested-start');
+    await expect(note).toContainText('Suggested start: ');
+    await page.getByRole('link', { name: 'Schedule', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'Schedule' })).toBeChecked();
+    await expect(note).toContainText('The suggested time is chosen');
+    await expect(
+        page.getByRole('button', { name: 'Schedule campaign' }),
+    ).toBeVisible();
+    // Nothing is scheduled until somebody does it.
+    expect(sql(`SELECT status FROM campaigns WHERE id = '${ahead}'`)).toBe(
+        'draft',
+    );
+
+    // One that is over is said and not chosen.
+    await page.goto(`/campaigns/${over}`);
+    await expect(note).toContainText('The suggested start has passed');
+    await page.goto(`/campaigns/${over}/edit`);
+    for (let i = 0; i < 4; i++)
+        await page.getByRole('button', { name: 'Next' }).click();
+    await expect(note).toContainText('The suggested start has passed');
+    await expect(page.getByRole('radio', { name: 'Start now' })).toBeChecked();
+    noErrors();
+});
+
 test('image-header templates: the wizard takes the image and keeps it on edit', async ({
     page,
 }) => {

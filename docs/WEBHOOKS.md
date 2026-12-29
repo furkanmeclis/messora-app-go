@@ -297,17 +297,35 @@ Meta that do not advance the state are not.
 closed conversation reopened by a new customer message has the `system`
 actor.
 
-### `campaign.completed`, `campaign.failed`, `campaign.cancelled`
+### `campaign.scheduled`, `campaign.unscheduled`, `campaign.started`, `campaign.completed`, `campaign.failed`, `campaign.cancelled`
+
+All six carry the same fields:
+
 
 ```json
 {
   "campaign_id": "01a2…", "name": "November launch", "status": "completed",
   "total_recipients": 1200,
   "counts": {"recipients_queued": 1180, "recipients_skipped": 20, "sent": 300, "delivered": 850, "read": 20, "failed": 10},
-  "last_error": null, "end_reason": null, "started_at": "…", "finished_at": "…",
+  "last_error": null, "end_reason": null, "scheduled_at": null, "started_at": "…", "finished_at": "…",
   "labels": [{"id": "01a2…", "name": "With price", "color": "blue", "group": "Price"}]
 }
 ```
+
+- `campaign.scheduled`: somebody chose when the campaign starts
+  (`scheduled_at`), or changed that time; `status` is `scheduled`.
+- `campaign.unscheduled`: the schedule was removed; `status` is `draft` again
+  and `scheduled_at` is `null`.
+- `campaign.started`: the campaign's first message is on its way. Sent **once**
+  per campaign: not when it goes on after a pause and not when people are tried
+  again. A scheduled campaign announces it when its time comes, one that has to
+  wait for quiet hours when they are over. A campaign that ends without writing
+  to anybody (nobody in its audience may be sent to) has no `campaign.started`,
+  only the event of its end.
+
+A campaign started without a schedule, or earlier than planned, goes straight to
+`campaign.started`. Before a campaign has started, `total_recipients` is 0 and
+`counts` is empty: recipients are collected at the start.
 
 `end_reason` says why a campaign was cancelled when no person did it:
 `ended_while_disconnected` (its offer ended while the WhatsApp account was
@@ -317,8 +335,8 @@ campaign could go on). More may be added.
 `labels` are the workspace's labels of the campaign when the event is built
 (an empty list without any; `group` is `""` for a label without one).
 
-`counts` are the counts at the moment the campaign finished; statuses keep
-arriving afterwards as `message.status`.
+`counts` are the counts at the moment of the event; after a campaign finished,
+statuses keep arriving as `message.status`.
 
 ### `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in`
 

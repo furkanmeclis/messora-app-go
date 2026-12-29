@@ -89,7 +89,7 @@ func (h *Handler) CreateCampaignLabel(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	l, err := h.svc.CreateLabel(r.Context(), LabelInput{Name: &req.Name, Color: req.Color, Group: req.Group}, actor(r))
+	l, err := h.svc.CreateLabel(r.Context(), LabelInput{Name: &req.Name, Color: req.Color, Group: req.Group})
 	h.writeLabel(w, r, http.StatusCreated, l, err)
 }
 
