@@ -408,6 +408,77 @@ test('a campaign whose template moved waits for a decision', async ({
     noErrors();
 });
 
+test('template buttons get automations and a start asks whether they run', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    // The channel was seeded above; its account gets a template with buttons,
+    // one of them assigned to an automation that is gone.
+    const tpl = sql(`
+        WITH t AS (INSERT INTO message_templates (account_id, meta_template_id, name, language, category, status, components)
+                   SELECT account_id, 'e2e-buttons-${TAG}', 'e2e_buttons', 'en_US', 'MARKETING', 'APPROVED',
+                          '[{"type":"BODY","text":"Shall we send the details?"},{"type":"BUTTONS","buttons":[
+                             {"type":"QUICK_REPLY","text":"Yes"},{"type":"QUICK_REPLY","text":"No"}]}]'::jsonb
+                   FROM phone_numbers WHERE phone_number_id = '9002${TAG}' RETURNING id, account_id),
+             g AS (INSERT INTO template_button_automations (account_id, template_name, template_language, button_text, automation_name)
+                   SELECT account_id, 'e2e_buttons', 'en_US', 'No', 'Goodbye ${TAG}' FROM t),
+             a AS (INSERT INTO automations (name, active, trigger_type, trigger, steps, program)
+                   VALUES ('Details ${TAG}', true, 'template_button', '{}', '[{"type":"add_tag","tag":"details"}]', '[]'))
+        SELECT id FROM t;`);
+    await signIn(page);
+    await page.goto(`/templates/${tpl}`);
+    const buttons = page.getByTestId('template-buttons');
+    await expect(buttons.getByTestId('template-button-warning')).toContainText(
+        `“Goodbye ${TAG}” was deleted`,
+    );
+    await buttons
+        .getByRole('combobox', { name: 'Automation of the “Yes” button' })
+        .click();
+    await page.getByRole('option', { name: `Details ${TAG}` }).click();
+    await expect(page.getByText('Button automation saved.')).toBeVisible();
+
+    // Starting a draft shows both and waits for the answer.
+    const draft = sql(`
+        INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, template_params, audience)
+        SELECT 'E2E buttons ${TAG}', 'draft', id, 'e2e_buttons', 'en_US', '{}', '{"all":true}'
+        FROM phone_numbers WHERE phone_number_id = '9002${TAG}' RETURNING id;`);
+    await page.goto(`/campaigns/${draft}`);
+    await page.getByRole('button', { name: 'Start now' }).click();
+    const dialog = page.getByRole('alertdialog');
+    const question = dialog.getByTestId('button-question');
+    await expect(question.getByTestId('button-automation')).toHaveText([
+        new RegExp(`Yes.*Details ${TAG}`),
+        new RegExp(`No.*Goodbye ${TAG}.*deleted`),
+    ]);
+    const start = dialog.getByRole('button', { name: 'Start now' });
+    await expect(start).toBeDisabled();
+    await question.getByRole('radio', { name: 'Yes, run them' }).click();
+    await expect(start).toBeEnabled();
+    await page.keyboard.press('Escape');
+
+    // A campaign that was sent shows who tapped what.
+    const sent = sql(`
+        WITH k AS (INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, template_params,
+                                          audience, total_recipients, started_at, finished_at, run_button_automations, button_automations)
+                   SELECT 'E2E tapped ${TAG}', 'completed', id, 'e2e_buttons', 'en_US', '{}', '{"all":true}', 1, now(), now(), true,
+                          '[{"text":"Yes","automation_name":"Details ${TAG}"},{"text":"No"}]'
+                   FROM phone_numbers WHERE phone_number_id = '9002${TAG}' RETURNING id, phone_number_id),
+             r AS (INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164)
+                   SELECT k.id, c.id, c.phone_e164 FROM k, contacts c WHERE c.phone_e164 = '+90555${TAG}1'
+                   RETURNING id, campaign_id, contact_id),
+             m AS (INSERT INTO messages (phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source)
+                   SELECT k.phone_number_id, r.contact_id, 'inbound', 'button', 'Yes', '{}', 'received', 0, 'webhook' FROM k, r
+                   RETURNING id),
+             p AS (INSERT INTO campaign_button_presses (campaign_id, recipient_id, button_text, message_id, pressed_at)
+                   SELECT r.campaign_id, r.id, 'Yes', m.id, now() FROM r, m)
+        SELECT id FROM k;`);
+    await page.goto(`/campaigns/${sent}`);
+    const results = page.getByTestId('button-results');
+    await expect(results.getByTestId('button-pressed')).toHaveText(['1', '0']);
+    await expect(results.getByTestId('button-started')).toHaveText(['0', '0']);
+    noErrors();
+});
+
 test('the later tries of people Meta put off are planned', async ({ page }) => {
     const noErrors = watchErrors(page);
     // The channel was seeded above. Everybody was written to; Meta put one
