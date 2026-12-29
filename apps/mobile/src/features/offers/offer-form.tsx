@@ -20,6 +20,7 @@ import {
     HeaderTextButton,
     StateView,
     useFormErrors,
+    useLeaveForm,
     useToast,
 } from '@/ui/kit';
 
@@ -109,6 +110,7 @@ function OfferFormBody({
     const [choosing, setChoosing] = useState(false);
     const templates = useOfferTemplates();
     const save = useSaveOffer(id);
+    const leave = useLeaveForm();
     const set = <K extends keyof OfferForm>(k: K, v: OfferForm[K]) =>
         setF((p) => ({ ...p, [k]: v }));
     const errors = useFormErrors<OfferField>();
@@ -127,7 +129,7 @@ function OfferFormBody({
                     t(id ? 'offers.saved' : 'offers.created'),
                     'success',
                 );
-                onDone(o);
+                void leave(() => onDone(o));
             },
             onError: (err) => errors.fromApi(err, OFFER_FIELDS),
         });
@@ -143,7 +145,7 @@ function OfferFormBody({
                               <HeaderTextButton
                                   testID="offer-cancel"
                                   label={t('common.cancel')}
-                                  onPress={onCancel}
+                                  onPress={() => void leave(onCancel)}
                               />
                           )
                         : undefined,

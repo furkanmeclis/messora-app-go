@@ -6,9 +6,20 @@ import {
     TextInput,
     type TextInputRef,
 } from '@expo/ui';
-import { background, padding, shapes } from '@expo/ui/swift-ui/modifiers';
+import {
+    background,
+    frame,
+    padding,
+    shapes,
+} from '@expo/ui/swift-ui/modifiers';
 import { CircleAlert } from 'lucide-react-native';
-import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import {
+    useImperativeHandle,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type Ref,
+} from 'react';
 import {
     Platform,
     View,
@@ -20,6 +31,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
 import type { FieldHandle } from './form-errors';
+import { closeKeyboard } from './keyboard';
 import { FIELD_RADIUS } from './text-field';
 
 /** The line under a native field: an icon with the error, or a hint. */
@@ -71,6 +83,10 @@ function FieldNote({
  * line's colour in a larger one behind it. (`border` draws a square that a
  * clip would cut off at the corners.) The outer padding makes up for the
  * thicker line, so nothing moves with focus.
+ *
+ * The frame makes the box as wide as the row. A `width: '100%'` style does the
+ * opposite there: Expo UI resolves a percentage only inside its own stacks, and
+ * in a row of a SwiftUI `Form` the field shrinks to its text.
  */
 function ring(fill: string, edge: string, line: number) {
     const shape = (cornerRadius: number) =>
@@ -79,6 +95,7 @@ function ring(fill: string, edge: string, line: number) {
             roundedCornerStyle: 'continuous',
         });
     return [
+        frame({ maxWidth: Infinity, alignment: 'leading' }),
         padding({ horizontal: 12, vertical: 11 }),
         background(fill, shape(FIELD_RADIUS - line)),
         padding({ all: line }),
@@ -167,6 +184,15 @@ export function FormTextField({
         }),
         [],
     );
+    // A row that goes away with the keyboard still open ends the app on iOS:
+    // UIKit throws when the list drops the row of the active field.
+    const active = useRef(false);
+    useLayoutEffect(
+        () => () => {
+            if (active.current) void closeKeyboard();
+        },
+        [],
+    );
     const line = focused || error ? 2 : 1;
     const edge = error
         ? colors.danger
@@ -206,8 +232,14 @@ export function FormTextField({
                     onEdited?.();
                     onChangeText(v);
                 }}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
+                onFocus={() => {
+                    active.current = true;
+                    setFocused(true);
+                }}
+                onBlur={() => {
+                    active.current = false;
+                    setFocused(false);
+                }}
                 placeholder={placeholder === label ? undefined : placeholder}
                 placeholderTextColor={colors.placeholder}
                 accessibilityLabel={error ? `${label}. ${error}` : label}
@@ -229,11 +261,11 @@ export function FormTextField({
                     color: colors.text,
                 }}
                 style={{
-                    width: '100%',
                     opacity: editable ? 1 : 0.6,
                     ...(Platform.OS === 'ios'
                         ? null
                         : {
+                              width: '100%',
                               paddingHorizontal: 12,
                               paddingVertical: 12,
                               borderRadius: FIELD_RADIUS,

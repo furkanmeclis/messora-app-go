@@ -45,6 +45,7 @@ export {
 export { SidebarInset, sidebarInsetLayout } from './sidebar-inset';
 export { useBrandRefresh, type BrandRefresh } from './brand-refresh';
 export { FormTextField } from './fields';
+export { closeKeyboard, useLeaveForm } from './keyboard';
 export { ChipBar, FilterChip, MenuChip } from './chips';
 export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
 export {
