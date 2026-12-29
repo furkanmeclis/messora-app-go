@@ -20,6 +20,9 @@ import type { Campaign } from './model';
 import { Notice } from './pills';
 import { presets, suggestedStart } from './schedule';
 
+/** A chosen time that is still ahead. */
+const valid = (at: string | null) => at !== null && Date.parse(at) > Date.now();
+
 /**
  * Starts a draft: now or at a time. A time its creator suggested is chosen
  * already while it is ahead; once it is over the sheet says so.
@@ -44,8 +47,6 @@ export function StartSheet({
         suggested?.passed === false ? suggested.at : null,
     );
     const [tried, setTried] = useState(false);
-    const valid = (at: string | null) =>
-        at !== null && Date.parse(at) > Date.now();
     const submit = (confirmedCategory?: string) => {
         setTried(true);
         if (later && !valid(when)) return;
