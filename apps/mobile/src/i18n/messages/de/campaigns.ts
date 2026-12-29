@@ -460,7 +460,7 @@ const campaigns: Messages['campaigns'] = {
         '131047':
             'Das 24-Stunden-Antwortfenster ist geschlossen. Senden Sie eine Vorlage, um erneut zu schreiben.',
         '131048':
-            'Meta hat den Versand eingeschränkt, weil Ihre Nachrichten als Spam gemeldet wurden.',
+            'Meta hat den Versand dieser Nummer begrenzt. Laut Meta kann das passieren, wenn frühere Nachrichten blockiert oder als Spam markiert wurden.',
         '131049':
             'Meta hat dies nicht zugestellt, weil die Person viele Marketingnachrichten erhalten hat.',
         '131050':
@@ -516,5 +516,77 @@ const campaigns: Messages['campaigns'] = {
     unreachedTitle: 'Nicht erreicht: {count}',
     unreachedOther: 'Nicht zugestellt',
     failedPeople: 'Fehlgeschlagene Nachrichten',
+    health: {
+        title: 'Versandzustand',
+        footer: 'Meta sagt nicht, welcher Kunde das Unternehmen blockiert oder gemeldet hat. Dies sind die Signale, die Meta liefert.',
+        stoppedTitle: 'Ein Gefahrenzeichen hat diese Kampagne gestoppt',
+        stoppedWarning: 'Gestoppt, weil Meta viele Nachrichten verschoben hat',
+        runningTitle: 'Meta verschiebt viele Nachrichten',
+        running: 'Die Kampagne läuft weiter; dies ist nur eine Warnung.',
+        rules: {
+            error_131048:
+                'Meta hat den Versand dieser Nummer begrenzt (131048). Laut Meta kann das passieren, wenn frühere Nachrichten blockiert oder als Spam markiert wurden.',
+            account_restriction: 'Meta hat das Konto eingeschränkt ({event}).',
+            deferred_rate:
+                'Meta hat {count} der letzten {attempts} Personen auf einen späteren Tag verschoben (131049): {rate}, Schwelle {threshold}.',
+            deferred_rate_all:
+                'Meta hat {count} der {attempts} Personen seit Beginn oder Fortsetzung des Versands auf einen späteren Tag verschoben (131049): {rate}, Schwelle {threshold}.',
+            ecosystem_rate:
+                '{rate} der letzten {attempts} Nachrichten wurden von Meta verschoben oder gingen an Personen, die Marketing abgestellt hatten (131049 und 131050 zusammen, eine frühere Regel; Schwelle {threshold}).',
+            opt_out_rate:
+                '{count} der letzten {attempts} Personen haben sich nach dieser Kampagne abgemeldet: {rate}, Schwelle {threshold}.',
+            opt_out_rate_all:
+                '{count} der {attempts} Personen seit Beginn oder Fortsetzung des Versands haben sich nach dieser Kampagne abgemeldet: {rate}, Schwelle {threshold}.',
+            number_quality: 'Die Qualität der Nummer ist {quality}.',
+            number_quality_fell:
+                'Die Qualität der Nummer ist während der Kampagne von {from} auf {quality} gefallen.',
+            template_paused:
+                'Meta hat die Vorlage gestoppt (Status: {status}).',
+            template_quality: 'Die Qualität der Vorlage ist {quality}.',
+            template_quality_fell:
+                'Die Qualität der Vorlage ist während der Kampagne von {from} auf {quality} gefallen.',
+        },
+        advice: {
+            error_131048:
+                'Setzen Sie nicht sofort fort. Prüfen Sie Zielgruppe und Text, schreiben Sie nur Personen, die Ihre Nachrichten erwarten, und beginnen Sie mit einer kleinen Gruppe neu.',
+            account_restriction:
+                'Öffnen Sie zuerst den WhatsApp Manager, sehen Sie nach, was eingeschränkt ist, und klären Sie es dort.',
+            deferred_rate:
+                'Das ist keine Strafe: Meta begrenzt, wie viel Werbung eine Person bekommt, und der Anteil ist von Liste zu Liste verschieden. Messora versucht es bei diesen Personen nach frühestens 24 Stunden erneut.',
+            opt_out_rate:
+                'Prüfen Sie vor dem Fortsetzen, wem Sie wie oft und mit welchem Text schreiben.',
+            number_quality:
+                'Warten Sie, bis sich die Qualität erholt. Meta betrachtet die letzten 7 Tage, die neuesten am stärksten.',
+            template_paused:
+                'Meta sendet diese Vorlage derzeit nicht. Warten Sie, bis sie wieder aktiv ist, oder erstellen Sie eine neue Kampagne mit einer anderen Vorlage.',
+            template_quality:
+                'Verbessern Sie den Text oder wählen Sie eine andere Vorlage, bevor Sie fortsetzen.',
+        },
+        resumeTitle: 'Trotz Gefahrenzeichen fortsetzen?',
+        resumeBody:
+            'Ein Gefahrenzeichen hat diese Kampagne gestoppt. Wenn Sie fortsetzen, ohne die Ursache zu beheben, kann die Qualität der Nummer sinken oder das Konto eingeschränkt werden.',
+        signals: {
+            spam_limit: 'Versand von Meta begrenzt (131048)',
+            account_restriction: 'Kontoeinschränkung',
+            template_status: 'Vorlagenstatus',
+            number_quality: 'Nummernqualität',
+            template_quality: 'Vorlagenqualität',
+            opt_out: 'Nach dieser Kampagne abgemeldet',
+            deferred: 'Von Meta verschoben (131049)',
+            marketing_off: 'Marketing schon vorher abgestellt (131050)',
+        },
+        levels: {
+            ok: 'In Ordnung',
+            warning: 'Warnung',
+            danger: 'Gefahr',
+            unknown: 'Unbekannt',
+        },
+        ofPeople: '{count} von {attempts} Personen',
+        none: 'Keine',
+        history:
+            'Diese Kampagne {rate}, Ihre {campaigns} früheren Kampagnen zusammen {average}.',
+        noHistory:
+            'Nicht genug frühere Kampagnen zum Vergleich: Nötig sind {needed} beendete dieser Vorlagenkategorie mit je mindestens 50 Personen; vorhanden: {campaigns}.',
+    },
 };
 export default campaigns;

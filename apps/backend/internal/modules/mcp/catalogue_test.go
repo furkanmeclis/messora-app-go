@@ -73,7 +73,7 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 	// ("why does the campaign wait?", "what does a message cost?") and hold
 	// nothing private. They may be read, by their exact path; changing them
 	// stays in the panel, and any other settings path stays forbidden.
-	readable := []string{"/settings/quiet-hours", "/settings/meta-rates"}
+	readable := []string{"/settings/quiet-hours", "/settings/auto-replies", "/settings/meta-rates"}
 	// A member's own presence in Departments mode (available, on a break)
 	// is theirs to read and set, like in the panel's header.
 	own := "/me/status"
@@ -142,6 +142,8 @@ func TestPackTools(t *testing.T) {
 		{"update_template_draft", "templates", "updateTemplateDraft", false},
 		{"get_group_insights", "insights", "getGroupInsights", true},
 		{"get_quiet_hours", "insights", "getQuietHours", true},
+		{"get_auto_reply_settings", "insights", "getAutoReplySettings", true},
+		{"set_message_auto_reply", "inbox", "setMessageAutoReply", false},
 		{"list_meta_rates", "insights", "listMetaRates", true},
 		{"list_notifications", "insights", "listNotifications", true},
 	} {
@@ -203,7 +205,7 @@ func TestPackToolsFollowTheRole(t *testing.T) {
 		"get_segment": {"segments.read"}, "preview_segment": {"segments.read"}, "create_segment": {"segments.manage"},
 		"list_quick_replies": {"quick_replies.read"}, "create_quick_reply": {"quick_replies.manage"}, "update_quick_reply": {"quick_replies.manage"},
 		"get_template_draft": {"templates.read"}, "update_template_draft": {"templates.manage"},
-		"get_group_insights": {"contacts.read", "campaigns.read"}, "get_quiet_hours": {"settings.read"}, "list_meta_rates": {"settings.read"},
+		"get_group_insights": {"contacts.read", "campaigns.read"}, "get_quiet_hours": {"settings.read"}, "get_auto_reply_settings": {"settings.read"}, "list_meta_rates": {"settings.read"},
 	} {
 		if !can(tool, all, perms...) {
 			t.Errorf("%s is missing with %v", tool, perms)

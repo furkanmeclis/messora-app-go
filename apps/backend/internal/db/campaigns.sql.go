@@ -1009,7 +1009,7 @@ func (q *Queries) HoldIfCampaignStopped(ctx context.Context, id uuid.UUID) (stri
 }
 
 const idleRunningCampaigns = `-- name: IdleRunningCampaigns :many
-SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => $1::double precision)
+SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => $1::double precision) ORDER BY id
 `
 
 // Running campaigns whose dispatcher has not moved for a while.
@@ -1293,6 +1293,8 @@ func (q *Queries) InsertRecipient(ctx context.Context, arg InsertRecipientParams
 const lastAccountEvent = `-- name: LastAccountEvent :one
 SELECT kind FROM whatsapp_account_events
 WHERE account_id = $1 AND kind = ANY($2::text[]) AND received_at >= $3
+  -- account_update.disabled_update also reports that a ban was lifted.
+  AND coalesce(payload -> 'ban_info' ->> 'waba_ban_state', '') <> 'REINSTATE'
 ORDER BY received_at DESC LIMIT 1
 `
 
@@ -1407,17 +1409,36 @@ const listCampaigns = `-- name: ListCampaigns :many
 SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until FROM campaigns
 WHERE ($1::text IS NULL OR status = $1::text)
   AND ($2::uuid IS NULL OR id < $2::uuid)
-ORDER BY id DESC LIMIT $3
+  AND (coalesce(cardinality($3::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = campaigns.id AND k.label_id = ANY($3::uuid[]))
+       >= CASE WHEN $4::boolean THEN cardinality($3::uuid[]) ELSE 1 END)
+  AND (NOT $5::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = campaigns.id))
+  AND ($6::text IS NULL OR fold_text(campaigns.name) LIKE $6::text OR fold_text(campaigns.template_name) LIKE $6::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = campaigns.id AND fold_text(l.name || ' ' || l.group_name) LIKE $6::text))
+ORDER BY id DESC LIMIT $7
 `
 
 type ListCampaignsParams struct {
-	Status   *string
-	BeforeID *uuid.UUID
-	Lim      int32
+	Status     *string
+	BeforeID   *uuid.UUID
+	LabelIds   []uuid.UUID
+	AllLabels  bool
+	Unlabelled bool
+	Query      *string
+	Lim        int32
 }
 
 func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error) {
-	rows, err := q.db.Query(ctx, listCampaigns, arg.Status, arg.BeforeID, arg.Lim)
+	rows, err := q.db.Query(ctx, listCampaigns,
+		arg.Status,
+		arg.BeforeID,
+		arg.LabelIds,
+		arg.AllLabels,
+		arg.Unlabelled,
+		arg.Query,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1486,20 +1507,39 @@ WHERE ($1::text IS NULL OR c.status = $1::text)
           < (SELECT CASE WHEN b.status IN ('preparing', 'running') OR b.status LIKE 'paused%' THEN 1 ELSE 0 END,
                     coalesce(b.finished_at, b.started_at, b.created_at), b.id
              FROM campaigns b WHERE b.id = $2::uuid))
+  AND (coalesce(cardinality($3::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = c.id AND k.label_id = ANY($3::uuid[]))
+       >= CASE WHEN $4::boolean THEN cardinality($3::uuid[]) ELSE 1 END)
+  AND (NOT $5::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = c.id))
+  AND ($6::text IS NULL OR fold_text(c.name) LIKE $6::text OR fold_text(c.template_name) LIKE $6::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = c.id AND fold_text(l.name || ' ' || l.group_name) LIKE $6::text))
 ORDER BY CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END DESC,
-    coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT $3
+    coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT $7
 `
 
 type ListCampaignsByActivityParams struct {
-	Status   *string
-	BeforeID *uuid.UUID
-	Lim      int32
+	Status     *string
+	BeforeID   *uuid.UUID
+	LabelIds   []uuid.UUID
+	AllLabels  bool
+	Unlabelled bool
+	Query      *string
+	Lim        int32
 }
 
 // The panel's list: what is going on first (sending or paused), then by the
 // campaign's own date: when it finished, else started, else was created.
 func (q *Queries) ListCampaignsByActivity(ctx context.Context, arg ListCampaignsByActivityParams) ([]Campaign, error) {
-	rows, err := q.db.Query(ctx, listCampaignsByActivity, arg.Status, arg.BeforeID, arg.Lim)
+	rows, err := q.db.Query(ctx, listCampaignsByActivity,
+		arg.Status,
+		arg.BeforeID,
+		arg.LabelIds,
+		arg.AllLabels,
+		arg.Unlabelled,
+		arg.Query,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1637,7 +1677,7 @@ func (q *Queries) ListCampaignsChangedSince(ctx context.Context, arg ListCampaig
 }
 
 const listRecipients = `-- name: ListRecipients :many
-SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
+SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, r.deferred_at, r.marketing_off_at, r.spam_limited_at, r.erased_auto_reply, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
     coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class,
     coalesce(contact_wa_user_id(r.contact_id), '')::text AS wa_user_id, coalesce(contact_wa_username(r.contact_id), '')::text AS wa_username
 FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
@@ -1657,42 +1697,46 @@ type ListRecipientsParams struct {
 }
 
 type ListRecipientsRow struct {
-	ID             uuid.UUID
-	CampaignID     uuid.UUID
-	ContactID      *uuid.UUID
-	PhoneE164      *string
-	State          string
-	SkipReason     *string
-	MessageID      *uuid.UUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	NextAttemptAt  *time.Time
-	Resends        int32
-	MsgStatus      *string
-	AttemptedAt    *time.Time
-	SentAt         *time.Time
-	DeliveredAt    *time.Time
-	ReadAt         *time.Time
-	FailedAt       *time.Time
-	ErrorCode      *string
-	FailureClass   *string
-	CostAmount     pgtype.Numeric
-	CostCurrency   *string
-	RepliedAt      *time.Time
-	ReplyMessageID *uuid.UUID
-	ReplyPayload   *string
-	Reaction       *string
-	ReactionSource *string
-	ReactionAt     *time.Time
-	OptedOutAt     *time.Time
-	TenantID       uuid.UUID
-	MessageStatus  *string
-	ErrorCode_2    *string
-	ErrorTitle     *string
-	FailureClass_2 *string
-	UnreachedClass string
-	WaUserID       string
-	WaUsername     string
+	ID              uuid.UUID
+	CampaignID      uuid.UUID
+	ContactID       *uuid.UUID
+	PhoneE164       *string
+	State           string
+	SkipReason      *string
+	MessageID       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	NextAttemptAt   *time.Time
+	Resends         int32
+	MsgStatus       *string
+	AttemptedAt     *time.Time
+	SentAt          *time.Time
+	DeliveredAt     *time.Time
+	ReadAt          *time.Time
+	FailedAt        *time.Time
+	ErrorCode       *string
+	FailureClass    *string
+	CostAmount      pgtype.Numeric
+	CostCurrency    *string
+	RepliedAt       *time.Time
+	ReplyMessageID  *uuid.UUID
+	ReplyPayload    *string
+	Reaction        *string
+	ReactionSource  *string
+	ReactionAt      *time.Time
+	OptedOutAt      *time.Time
+	TenantID        uuid.UUID
+	DeferredAt      *time.Time
+	MarketingOffAt  *time.Time
+	SpamLimitedAt   *time.Time
+	ErasedAutoReply bool
+	MessageStatus   *string
+	ErrorCode_2     *string
+	ErrorTitle      *string
+	FailureClass_2  *string
+	UnreachedClass  string
+	WaUserID        string
+	WaUsername      string
 }
 
 func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error) {
@@ -1740,6 +1784,10 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 			&i.ReactionAt,
 			&i.OptedOutAt,
 			&i.TenantID,
+			&i.DeferredAt,
+			&i.MarketingOffAt,
+			&i.SpamLimitedAt,
+			&i.ErasedAutoReply,
 			&i.MessageStatus,
 			&i.ErrorCode_2,
 			&i.ErrorTitle,
@@ -2421,7 +2469,7 @@ func (q *Queries) StalePendingMessages(ctx context.Context, olderThanSeconds flo
 }
 
 const stalePreparingCampaigns = `-- name: StalePreparingCampaigns :many
-SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => $1::double precision)
+SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => $1::double precision) ORDER BY id
 `
 
 func (q *Queries) StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error) {
@@ -2472,10 +2520,11 @@ func (q *Queries) StuckSendingMessages(ctx context.Context, olderThanSeconds flo
 
 const takeDirtyCampaigns = `-- name: TakeDirtyCampaigns :many
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
-WHERE progress_dirty
+WHERE id IN (SELECT d.id FROM campaigns d WHERE d.progress_dirty ORDER BY d.id FOR NO KEY UPDATE SKIP LOCKED)
 RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until
 `
 
+// One that somebody is changing stays for the next time.
 func (q *Queries) TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error) {
 	rows, err := q.db.Query(ctx, takeDirtyCampaigns)
 	if err != nil {

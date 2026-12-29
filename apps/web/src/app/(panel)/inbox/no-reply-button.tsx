@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import type { Conversation } from '@/lib/types';
 import { noReplyAction } from './actions';
+import { useInbox } from './inbox-live';
 
 /** The customer waits, and a person would have to answer. */
 export const waitsForUs = (c: Conversation) =>
@@ -19,6 +20,7 @@ export const waitsForUs = (c: Conversation) =>
  * list, and puts it back. */
 export function NoReplyButton({ c }: { c: Conversation }) {
     const t = useT();
+    const { store } = useInbox();
     const [busy, start] = useTransition();
     if (!c.no_reply_needed && !waitsForUs(c)) return null;
     if (c.access === 'read_only') return null;
@@ -35,9 +37,10 @@ export function NoReplyButton({ c }: { c: Conversation }) {
             )}
             data-testid="no-reply"
             onClick={() =>
-                start(
-                    async () => void notify(await noReplyAction(c.id, needed)),
-                )
+                start(async () => {
+                    notify(await noReplyAction(c.id, needed));
+                    store.changed(c.id);
+                })
             }
         >
             {needed ? <MailQuestion /> : <MailCheck />}
@@ -55,6 +58,7 @@ export function ListNoReplyButton({
     name: string;
 }) {
     const t = useT();
+    const { store } = useInbox();
     const [busy, start] = useTransition();
     return (
         <Button
@@ -66,7 +70,10 @@ export function ListNoReplyButton({
             title={t('inbox.noReply.set')}
             data-testid="list-no-reply"
             onClick={() =>
-                start(async () => void notify(await noReplyAction(c.id, false)))
+                start(async () => {
+                    notify(await noReplyAction(c.id, false));
+                    store.changed(c.id);
+                })
             }
         >
             <MailCheck className="size-3.5" />

@@ -1,5 +1,6 @@
 import {
     CalendarClock,
+    ChevronDown,
     CircleCheck,
     CirclePause,
     CircleSlash,
@@ -17,21 +18,25 @@ import { memo, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+import { useCan } from '@/api/use-api';
 import { useI18n } from '@/i18n/i18n';
+import { fold } from '@/i18n/text';
 import type { Translate } from '@/i18n/translate';
 import { useTimeZone } from '@/ui/date';
 import {
     Cell,
     ChipBar,
+    ChoiceMark,
     ContextMenu,
     FilterChip,
+    FLOATING_BAR_SPACE,
     MAX_FONT_SCALE,
     NativeList,
     systemType,
     type MenuItem,
 } from '@/ui/kit';
 
-import { useCampaignList, useCampaignsLive } from './api';
+import { useCampaignList, useCampaignsLive, type ListNarrow } from './api';
 import { useAudienceName } from './audience-name';
 import { useCampaignControls } from './controls';
 import {
@@ -47,6 +52,16 @@ import {
     type CampaignFilter,
     type CampaignStatus,
 } from './model';
+import {
+    isFiltered,
+    LabelChips,
+    LabelFilterSheet,
+    ManageLabelsSheet,
+    NO_LABEL_FILTER,
+    CampaignLabelsSheet,
+    type LabelFilterValue,
+} from './labels';
+import { useCampaignLabels } from './labels-api';
 import { StatusPill } from './pills';
 import { ProgressBar } from './results';
 
@@ -144,11 +159,14 @@ const SHORT: Intl.DateTimeFormatOptions = {
 export const CampaignRow = memo(function CampaignRow({
     campaign: c,
     selected,
+    selecting,
     onPress,
     onLongPress,
 }: {
     campaign: Campaign;
+    /** The open one, or ticked while `selecting`. */
     selected?: boolean;
+    selecting?: boolean;
     onPress: () => void;
     /** Android: opens the row's context menu. */
     onLongPress?: () => void;
@@ -195,11 +213,34 @@ export const CampaignRow = memo(function CampaignRow({
     return (
         <Cell
             testID={`campaign-row-${c.id}`}
-            leading={<CampaignMark status={c.status} />}
+            leading={
+                selecting ? (
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 12,
+                        }}
+                    >
+                        <ChoiceMark kind="checkbox" on={Boolean(selected)} />
+                        <CampaignMark status={c.status} />
+                    </View>
+                ) : (
+                    <CampaignMark status={c.status} />
+                )
+            }
             title={c.name}
             accessibilityLabel={[
                 c.name,
+                ...(selecting
+                    ? [t(selected ? 'contacts.checked' : 'contacts.notChecked')]
+                    : []),
                 status,
+                ...(c.labels?.length
+                    ? [
+                          `${t('compare.x.labels')}: ${c.labels.map((l) => l.name).join(', ')}`,
+                      ]
+                    : []),
                 who,
                 when,
                 progress,
@@ -218,6 +259,7 @@ export const CampaignRow = memo(function CampaignRow({
                 <View style={{ gap: 4, paddingTop: 2 }}>
                     <Fact icon={UsersRound}>{who}</Fact>
                     <Fact icon={Clock}>{when}</Fact>
+                    <LabelChips labels={c.labels} max={3} />
                     {progress ? (
                         <View style={{ gap: 4, paddingTop: 4 }}>
                             <ProgressBar
@@ -308,11 +350,15 @@ function MenuRow({
     selected,
     onSelect,
     onAnalytics,
+    onLabels,
+    onStartSelect,
 }: {
     campaign: Campaign;
     selected: boolean;
     onSelect: (c: Campaign) => void;
     onAnalytics: (c: Campaign) => void;
+    onLabels?: (c: Campaign) => void;
+    onStartSelect?: (c: Campaign) => void;
 }) {
     const { t } = useI18n();
     const controls = useCampaignControls(c);
@@ -328,6 +374,18 @@ function MenuRow({
             icon: 'chart.bar',
             hidden: c.status === 'draft',
         },
+        {
+            id: 'labels',
+            title: t('compare.labels.edit'),
+            icon: 'tag',
+            hidden: !onLabels,
+        },
+        {
+            id: 'select',
+            title: t('compare.app.select'),
+            icon: 'checkmark.circle',
+            hidden: !onStartSelect,
+        },
         ...controls.menu,
     ];
     return (
@@ -337,6 +395,8 @@ function MenuRow({
             onSelect={(id) => {
                 if (id === 'open') onSelect(c);
                 else if (id === 'analytics') onAnalytics(c);
+                else if (id === 'labels') onLabels?.(c);
+                else if (id === 'select') onStartSelect?.(c);
                 else controls.select(id);
             }}
         >
@@ -353,37 +413,90 @@ function MenuRow({
 }
 
 /**
- * Status-filtered campaigns, live, page by page, pull to refresh. The
- * screen's header search narrows the loaded campaigns by name.
+ * The campaigns of a status, labels and the header's search, live, page by
+ * page, pull to refresh. The server searches names, templates and labels; one
+ * that is older than labels cannot, so then the loaded campaigns are narrowed
+ * here and everything about labels stays away. With `ticked` the rows are
+ * being selected: they show a check and a tap ticks them.
  */
 export function CampaignList({
     selectedId,
     onSelect,
     onAnalytics,
+    ticked,
+    onTick,
+    onStartSelect,
     query = '',
 }: {
     selectedId?: string;
     onSelect: (c: Campaign) => void;
     onAnalytics?: (c: Campaign) => void;
+    /** The selected campaigns while selecting. */
+    ticked?: readonly string[];
+    onTick?: (c: Campaign) => void;
+    onStartSelect?: (c: Campaign) => void;
     query?: string;
 }) {
-    const { t, intl } = useI18n();
+    const { t } = useI18n();
+    const { colors } = useTheme();
     const [filter, setFilter] = useState<CampaignFilter>('all');
-    const list = useCampaignList(filter);
+    const [byLabel, setByLabel] = useState<LabelFilterValue>(NO_LABEL_FILTER);
+    const [sheet, setSheet] = useState<'filter' | 'manage'>();
+    const [labelling, setLabelling] = useState<Campaign>();
+    const can = useCan();
+    const labels = useCampaignLabels();
+    const server = labels.supported;
+    const q = fold(query.trim());
+    const narrow = useMemo(() => {
+        const text = query.trim().slice(0, 100);
+        const n: ListNarrow = {
+            ...(text ? { q: text } : {}),
+            ...(byLabel.match === 'none' ? { label_match: 'none' } : {}),
+            ...(byLabel.ids.length
+                ? { label_ids: byLabel.ids, label_match: byLabel.match }
+                : {}),
+        };
+        return server && Object.keys(n).length ? n : undefined;
+    }, [server, query, byLabel]);
+    const list = useCampaignList(filter, narrow);
     useCampaignsLive();
-    const q = query.trim().toLocaleLowerCase(intl);
     const items = useMemo(() => {
         const all = list.data?.pages.flatMap((p) => p.data) ?? [];
-        return q
-            ? all.filter(
-                  (c) =>
-                      c.name.toLocaleLowerCase(intl).includes(q) ||
-                      c.template_name.toLocaleLowerCase(intl).includes(q),
+        return q && !server
+            ? all.filter((c) =>
+                  fold(`${c.name} ${c.template_name}`).includes(q),
               )
             : all;
-    }, [list.data, q, intl]);
+    }, [list.data, q, server]);
+    const filtered = isFiltered(byLabel);
+    const chosen = labels.labels.filter((l) => byLabel.ids.includes(l.id));
+    const canLabel = server && can('campaigns.create');
     const header = (
         <ChipBar label={t('campaigns.filter')}>
+            {server ? (
+                <FilterChip
+                    testID="campaigns-labels"
+                    label={
+                        byLabel.match === 'none'
+                            ? t('compare.labels.unlabelled')
+                            : chosen.length
+                              ? chosen.map((l) => l.name).join(', ')
+                              : t('compare.x.labels')
+                    }
+                    selected={filtered}
+                    trailing={
+                        <ChevronDown
+                            color={
+                                filtered
+                                    ? colors.onPrimarySoft
+                                    : colors.textMuted
+                            }
+                            size={14}
+                        />
+                    }
+                    onPress={() => setSheet('filter')}
+                />
+            ) : null}
             {CAMPAIGN_FILTERS.map((f) => (
                 <FilterChip
                     key={f}
@@ -396,38 +509,78 @@ export function CampaignList({
         </ChipBar>
     );
     return (
-        <NativeList
-            testID="campaigns-list"
-            query={list}
-            data={items}
-            keyExtractor={(c) => c.id}
-            extraData={selectedId}
-            header={header}
-            separatorInset={16 + 44 + 12}
-            empty={
-                q
-                    ? { icon: SearchX, title: t('campaigns.noResults') }
-                    : {
-                          icon: Megaphone,
-                          title: t(
-                              filter === 'all'
-                                  ? 'campaigns.emptyTitle'
-                                  : 'campaigns.emptyFiltered',
-                          ),
-                          body:
-                              filter === 'all'
-                                  ? t('campaigns.emptyBody')
-                                  : undefined,
-                      }
-            }
-            renderItem={({ item }) => (
-                <MenuRow
-                    campaign={item}
-                    selected={item.id === selectedId}
-                    onSelect={onSelect}
-                    onAnalytics={onAnalytics ?? onSelect}
+        <>
+            <NativeList
+                testID="campaigns-list"
+                query={list}
+                data={items}
+                keyExtractor={(c) => c.id}
+                extraData={`${selectedId}|${ticked?.join(',')}`}
+                bottomExtra={ticked ? FLOATING_BAR_SPACE : 0}
+                header={header}
+                separatorInset={16 + 44 + 12 + (ticked ? 36 : 0)}
+                empty={
+                    q
+                        ? { icon: SearchX, title: t('campaigns.noResults') }
+                        : filtered
+                          ? {
+                                icon: SearchX,
+                                title: t('compare.labels.noMatch'),
+                                action: {
+                                    label: t('compare.labels.clear'),
+                                    onPress: () => setByLabel(NO_LABEL_FILTER),
+                                },
+                            }
+                          : {
+                                icon: Megaphone,
+                                title: t(
+                                    filter === 'all'
+                                        ? 'campaigns.emptyTitle'
+                                        : 'campaigns.emptyFiltered',
+                                ),
+                                body:
+                                    filter === 'all'
+                                        ? t('campaigns.emptyBody')
+                                        : undefined,
+                            }
+                }
+                renderItem={({ item }) =>
+                    ticked ? (
+                        <CampaignRow
+                            campaign={item}
+                            selecting
+                            selected={ticked.includes(item.id)}
+                            onPress={() => onTick?.(item)}
+                        />
+                    ) : (
+                        <MenuRow
+                            campaign={item}
+                            selected={item.id === selectedId}
+                            onSelect={onSelect}
+                            onAnalytics={onAnalytics ?? onSelect}
+                            onLabels={canLabel ? setLabelling : undefined}
+                            onStartSelect={server ? onStartSelect : undefined}
+                        />
+                    )
+                }
+            />
+            {sheet === 'filter' ? (
+                <LabelFilterSheet
+                    value={byLabel}
+                    onChange={setByLabel}
+                    onClose={() => setSheet(undefined)}
+                    onManage={canLabel ? () => setSheet('manage') : undefined}
                 />
-            )}
-        />
+            ) : null}
+            {sheet === 'manage' ? (
+                <ManageLabelsSheet onClose={() => setSheet(undefined)} />
+            ) : null}
+            {labelling ? (
+                <CampaignLabelsSheet
+                    campaign={labelling}
+                    onClose={() => setLabelling(undefined)}
+                />
+            ) : null}
+        </>
     );
 }

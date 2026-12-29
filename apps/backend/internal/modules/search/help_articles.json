@@ -55,6 +55,17 @@
     }
   },
   {
+    "slug": "automatic-replies",
+    "tr": {
+      "title": "Otomatik yanıtlar: karşılama ve uzakta mesajlarını tanıma",
+      "description": "Müşterilerin otomatik karşılama ve uzakta mesajlarını işaretleyin, okunmamış ve kampanya cevabı saymayın, yanlışları tek tıkla düzeltin."
+    },
+    "en": {
+      "title": "Automatic replies: recognise customers' greeting and away messages",
+      "description": "Label customers' automatic WhatsApp greeting and away messages, keep them out of unread and campaign replies, and correct mistakes with one click."
+    }
+  },
+  {
     "slug": "automations",
     "tr": {
       "title": "Otomasyonlar: akış tuvaliyle otomatik yanıt ve takip",
@@ -96,6 +107,17 @@
     "en": {
       "title": "Exporting, anonymizing or deleting your company's data",
       "description": "How a workspace owner exports all of the company's data as an encrypted ZIP file, or asks for it to be anonymized or deleted, and what happens at each step."
+    }
+  },
+  {
+    "slug": "compare-campaigns",
+    "tr": {
+      "title": "Kampanyaları etiketleme ve karşılaştırma",
+      "description": "Kampanyaları etiketleyin, fiyatlı ve fiyatsız mesajları aynı süre içinde karşılaştırın, farkın gerçek mi şans mı olduğunu görün ve PDF, Excel ya da CSV alın."
+    },
+    "en": {
+      "title": "Labelling and comparing campaigns",
+      "description": "Label your campaigns, compare messages with and without a price over the same time, see whether a difference is real or chance, and export a PDF, Excel or CSV."
     }
   },
   {

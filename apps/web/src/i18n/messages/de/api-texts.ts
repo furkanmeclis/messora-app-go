@@ -19,12 +19,32 @@ const apiTexts: ApiTexts = {
             'Das letzte Datum muss nach dem nächsten Versuch liegen.',
         'The last date is at most 31 days away.':
             'Das letzte Datum darf höchstens 31 Tage entfernt sein.',
+        'A phrase needs at least 3 letters or digits.':
+            'Eine Formulierung braucht mindestens 3 Buchstaben oder Ziffern.',
+        'Use off, label or apply.': 'Verwenden Sie off, label oder apply.',
+        'Use 0 to %d seconds.': 'Geben Sie 0 bis {1} Sekunden ein.',
+        'Use at least the minimum and at most %d seconds.':
+            'Mindestens so viel wie der untere Wert, höchstens {1} Sekunden.',
+        'At most %d phrases of your own.':
+            'Höchstens {1} eigene Formulierungen.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Schalten Sie mindestens ein Anzeichen ein oder die Erkennung aus.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Mindestens 1 und höchstens so viele, wie Anzeichen eingeschaltet sind.',
+        'Choose at least one effect, or only label the messages.':
+            'Wählen Sie mindestens eine Wirkung oder markieren Sie nur.',
+        'Use 1 to %d messages a month.':
+            'Geben Sie 1 bis {1} Nachrichten im Monat ein.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Dieser Schritt kann hier nicht ausgeführt werden: Der Ablauf erreicht ihn nicht, oder er kann mit diesem Kontakt und diesen Daten nicht laufen.',
         'This number belongs to one of your contacts: choose the contact instead.':
             'Diese Nummer gehört zu einem Ihrer Kontakte: Wählen Sie stattdessen den Kontakt.',
         'Enter a phone number for the sample contact.':
             'Geben Sie eine Telefonnummer für den Beispielkontakt ein.',
+        'A campaign has at most 20 labels.':
+            'Eine Kampagne hat höchstens 20 Labels.',
+        'Unknown label.': 'Dieses Label gibt es nicht mehr.',
+        'Choose 1 to 500 campaigns.': 'Wählen Sie 1 bis 500 Kampagnen.',
         'Choose a contact or sample data, not both.':
             'Wählen Sie einen Kontakt oder Beispieldaten, nicht beides.',
         'Name a campaign, or a template and its language.':
@@ -1156,6 +1176,13 @@ const apiTexts: ApiTexts = {
         'campaign.cancelled': 'Kampagne abgebrochen',
         'campaign.create': 'Kampagne erstellt',
         'campaign.export_download': 'Kampagnenbericht heruntergeladen',
+        'campaign.comparison_export': 'Vergleichsdatei angefordert',
+        'campaign.labels_assign': 'Labels mehrerer Kampagnen geändert',
+        'campaign.labels_set': 'Labels der Kampagne geändert',
+        'campaign_label.create': 'Kampagnenlabel erstellt',
+        'campaign_label.delete': 'Kampagnenlabel gelöscht',
+        'campaign_label.merge': 'Kampagnenlabels zusammengeführt',
+        'campaign_label.update': 'Kampagnenlabel geändert',
         'campaign.export_requested': 'Kampagnenbericht angefordert',
         'campaign.paused': 'Kampagne pausiert',
         'campaign.paused_limit': 'Kampagne bei einem Limit pausiert',
@@ -1208,6 +1235,8 @@ const apiTexts: ApiTexts = {
         'contact.erase': 'Kontakt endgültig gelöscht',
         'contact.trash_purge': 'Abgelaufene gelöschte Kontakte entfernt',
         'conversation.bulk_handover': 'Unterhaltungen gesammelt übergeben',
+        'conversation.bulk_read':
+            'Unterhaltungen gesammelt als gelesen markiert',
         'contact.export': 'Kontakte exportiert',
         'contact.import_upload': 'Kontaktdatei hochgeladen',
         'contact.opt_in': 'Einwilligung eines Kontakts erfasst',
@@ -1348,6 +1377,12 @@ const apiTexts: ApiTexts = {
         'platform.tech_provider_update': 'Tech-Provider-Einstellungen geändert',
         'platform.web_push_update':
             'Einstellungen für Web-Benachrichtigungen geändert',
+        'message.auto_reply_correct':
+            'Markierung „Automatische Antwort“ korrigiert',
+        'settings.auto_replies_update':
+            'Einstellungen für automatische Antworten geändert',
+        'settings.auto_replies_recount':
+            'Automatische Antworten in früheren Kampagnen neu gezählt',
         'settings.campaign_protection_update': 'Kampagnenschutz geändert',
         'settings.consent_update': 'Einwilligungseinstellungen geändert',
         'settings.email_update': 'E-Mail-Einstellungen geändert',

@@ -16,6 +16,43 @@ All notable changes to this project are documented here. The format follows
   (`PUT /campaigns/{id}/resend-plan`, `Campaign.resend_plan`), once the sending
   is over or already while creating the campaign. Quiet hours, consent, İYS,
   limits, spam protection and pauses apply to the later tries as well.
+- **Automatic replies of customers are recognised** (docs/AUTO_REPLIES.md):
+  greeting and away messages of the WhatsApp Business app get a label in the
+  chat that says why and can be corrected with one click. Settings › Automatic
+  replies sets the signals, phrases and sensitivity, per number if needed, with
+  a preview of the last 7 days; optionally such messages do not count as unread
+  or as campaign replies, notify nobody, start no automation or AI answer, and
+  tag the contact. The AI can be asked in unclear cases (off by default, with a
+  monthly limit). Also in the API, webhooks (`message.auto_reply`), the MCP
+  server and the mobile app.
+- **Campaign labels and comparison** (docs/CAMPAIGN_ANALYTICS.md "Labels",
+  "Comparison"): label campaigns in any status, filter by labels, and put
+  campaigns or labels side by side over the same time after their start. The
+  page says what else differs and whether a difference may be chance. The
+  comparison and a single campaign's analysis can be exported as PDF, Excel
+  and CSV. In the panel, the app, the API, webhooks and MCP.
+- **Mark conversations as read in bulk** (docs/INBOX.md): choose several in the
+  inbox, or all that match the current filters after seeing how many they are.
+  One request (`POST /conversations/read`), the member's own access, live for
+  the whole team; customers are sent no read receipts for it.
+- **Pictures in the panel load fast** (docs/STORAGE.md "Image previews",
+  "Browser caching"): conversations, template previews and forms show a small
+  copy (640 px) instead of the original, made the first time it is needed, also
+  for older files. The original opens with a click on a customer's photo or in
+  the library. The browser keeps a picture for a day, whichever conversation
+  shows it, and drops it at sign-out; downloads and exports are never kept.
+  Video and audio load when they are scrolled into view and played, library
+  videos can be sought, and what a conversation still loads stops when it is
+  left. The API's file routes take `preview`.
+- **Campaign protection acts on real danger signs** (docs/CAMPAIGN_ANALYTICS.md
+  "Spam protection"): Meta's sending limit, account restrictions, a stopped
+  template, falling quality and opt-outs after the campaign stop it; messages
+  Meta puts off (131049) are a warning unless the company wants them to stop,
+  and people who had turned marketing off before (131050) are only counted.
+  Stops say the rule, the numbers, the threshold and what to do, compare with
+  earlier campaigns, and going on after a danger sign asks for a confirmation.
+  New: "Sending health" on the campaign (panel and app) and a preview of the
+  settings on the latest campaigns.
 - **A campaign's activity in intervals you choose** (docs/CAMPAIGN_ANALYTICS.md
   "Activity over time"): 1, 5, 10 or 30 minutes, hourly, daily or automatic, for
   the first hour, the first 24 hours, everything or a period of your own, per
@@ -325,6 +362,22 @@ All notable changes to this project are documented here. The format follows
   whoever was put off in that moment was not tried again. A message Meta put
   off in its answer to the request follows the same rules as one put off
   later, the messaging limit included.
+- **New messages show at once while a campaign's recipients answer**
+  (docs/ARCHITECTURE.md "Outbox"): live events go to Centrifugo up to 100 in
+  one request, in order, instead of one request each. While Centrifugo is
+  away the later events of a channel wait for the earlier ones; all campaign
+  channels count as one.
+- **The inbox stays fast while many replies come in** (docs/PERFORMANCE.md
+  "Gelen kutusu"): opening a conversation, marking it read and every live event
+  read the whole page again, until the member's request limit was used up and
+  the panel waited for seconds. Now only the changed row and the open
+  conversation are read, a conversation opens without loading the page, and
+  the newest click wins. When the limit is reached all the same, what is on
+  the screen stays and the panel goes on by itself instead of an error page.
+- **A page that is still starting no longer misses a live change**
+  (docs/ARCHITECTURE.md §12): on a slow device a support reply that came
+  while the ticket list opened showed in the menu but not in the list until the
+  next change or a reload.
 - **The analysis center follows a campaign while it sends**: with a new counter
   every two seconds it was never read again until the campaign paused.
 - **A large campaign no longer delays replies and customers' messages**

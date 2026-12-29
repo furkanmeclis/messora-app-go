@@ -85,6 +85,9 @@ type Service struct {
 	// SettleWait is how long the end waits for Meta's word on the last
 	// messages (settleWait; tests shorten it).
 	SettleWait time.Duration
+	// CompareLimit is how long the queries of a comparison may take (tests
+	// shorten it).
+	CompareLimit time.Duration
 	// sendGate is billing's say on sending (nil: always allowed).
 	sendGate SendGate
 	// messages sends campaign tests (nil: refused).
@@ -175,7 +178,7 @@ func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (strin
 
 // New returns the service.
 func New(pool *pgxpool.Pool, c *contacts.Service, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval, SettleWait: settleWait}
+	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval, SettleWait: settleWait, CompareLimit: 20 * time.Second}
 }
 
 // SetScheduler makes the dispatcher size campaigns by the number's
@@ -331,6 +334,8 @@ type Input struct {
 	// ResendPlan says when the people Meta puts off are tried again (nil:
 	// the default, or unchanged).
 	ResendPlan *ResendPlan
+	// LabelIDs are the campaign's labels (labels.go); nil leaves them alone.
+	LabelIDs *[]uuid.UUID
 }
 
 // Create stores a draft.
@@ -394,6 +399,11 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 		}
 		if c, err = setPlan(ctx, q, c, in); err != nil {
 			return err
+		}
+		if in.LabelIDs != nil {
+			if _, err := setLabels(ctx, q, c.ID, *in.LabelIDs); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "campaign.create", EntityType: "campaign", EntityID: &c.ID})
 	})
@@ -565,6 +575,11 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 		}
 		if c, err = setPlan(ctx, q, c, in); err != nil {
 			return err
+		}
+		if in.LabelIDs != nil {
+			if _, err := setLabels(ctx, q, id, *in.LabelIDs); err != nil {
+				return err
+			}
 		}
 		if in.OfferID == nil && !in.ClearOffer {
 			return nil
@@ -1713,6 +1728,14 @@ func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID
 			}
 			fixed++
 		}
+		return nil
+	})
+	if err != nil {
+		return fixed, err
+	}
+	// The campaigns on their own: a resume locks its campaign and then its
+	// held messages, which the steps above have.
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		idle, err := q.IdleRunningCampaigns(ctx, 120)
 		if err != nil {
 			return err
@@ -1727,6 +1750,12 @@ func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID
 			}
 			fixed++
 		}
+		return nil
+	})
+	if err != nil {
+		return fixed, err
+	}
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		dirty, err := q.TakeDirtyCampaigns(ctx)
 		if err != nil {
 			return err
@@ -1767,7 +1796,8 @@ func stats(ctx context.Context, q *db.Queries, id uuid.UUID) (map[string]int64, 
 	if err != nil {
 		return nil, err
 	}
-	return countsOf(k), nil
+	out := countsOf(k)
+	return out, autoRepliedCounts(ctx, q, map[uuid.UUID]map[string]int64{id: out})
 }
 
 func (s *Service) tx(ctx context.Context, fn func(pgx.Tx, *db.Queries) error) error {

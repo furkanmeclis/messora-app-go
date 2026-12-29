@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-168 operations.
+179 operations.
 
 ## Messaging
 
@@ -76,6 +76,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/conversations/{conversationId}/media/{mediaId}` | Download a stored media file of a message in the conversation | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/{conversationId}/messages` | Message history, newest first | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/messages` | Send a message in the conversation | `conversations.reply` | 300/min per key |
+| PUT | `/conversations/{conversationId}/messages/{messageId}/auto-reply` | Say whether a customer message is an automatic reply | `conversations.reply` | 300/min per key |
 | PUT | `/conversations/{conversationId}/no-reply-needed` | Mark that the customer needs no answer, or take it back | `conversations.reply` | 300/min per key |
 | GET | `/conversations/{conversationId}/notes` | Internal notes, newest first (last 100) | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/notes` | Add an internal note | `conversations.reply` | 300/min per key |
@@ -119,11 +120,19 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
+| GET | `/campaign-labels` | Campaign labels with how many campaigns carry them | `campaigns.read` | 300/min per key |
+| POST | `/campaign-labels` | Create a campaign label (returns the existing one for a duplicate name) | `campaigns.create` | 300/min per key |
+| POST | `/campaign-labels/assign` | Add and remove labels on many campaigns | `campaigns.create` | 300/min per key |
+| PATCH | `/campaign-labels/{campaignLabelId}` | Rename, recolour or regroup a campaign label | `campaigns.create` | 300/min per key |
+| DELETE | `/campaign-labels/{campaignLabelId}` | Delete a campaign label | `campaigns.create` | 300/min per key |
+| POST | `/campaign-labels/{campaignLabelId}/merge` | Merge a campaign label into another one | `campaigns.create` | 300/min per key |
 | GET | `/campaigns` | Campaigns, newest first | `campaigns.read` | 300/min per key |
 | POST | `/campaigns` | Create a draft campaign | `campaigns.create` | 300/min per key |
+| GET | `/campaigns/compare` | Compare campaigns or groups of labelled campaigns | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/forecast` | Pre-launch analysis of a campaign | `campaigns.create` | 300/min per key |
 | POST | `/campaigns/preflight` | How many recipients of an audience may receive a template | `campaigns.create` | 300/min per key |
 | GET | `/campaigns/queue` | The send queue per phone number | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/signal-totals` | Protection signals of several campaigns, for comparisons | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/test-messages` | Test messages of a campaign, and the number tests went to last | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/test-messages` | Send a campaign's message to one number as a test | `campaigns.start` | 300/min per key |
 | GET | `/campaigns/{campaignId}` | A campaign with live counts | `campaigns.read` | 300/min per key |
@@ -134,6 +143,8 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/campaigns/{campaignId}/events` | Lifecycle events (started, paused, resumed, completed …) | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/failures` | Why recipients did not get the message, by reason | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/forecast` | The forecast fixed at start, compared with the actual figures | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/{campaignId}/health` | Sending health: the protection signals of a campaign, one by one | `campaigns.read` | 300/min per key |
+| PUT | `/campaigns/{campaignId}/labels` | Set the labels of a campaign | `campaigns.create` | 300/min per key |
 | POST | `/campaigns/{campaignId}/pause` | Pause sending; unsent messages are held | `campaigns.pause` | 300/min per key |
 | GET | `/campaigns/{campaignId}/pauses` | Pause history with the counts at each pause | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/recipients` | Recipients with their message state | `campaigns.read` | 300/min per key |

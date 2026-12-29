@@ -76,6 +76,10 @@ status) and add the analytics counters (`a_*`), so the realtime events
 `campaign.progress`/`campaign.updated` carry them: the detail page updates
 without polling.
 
+`a_auto_replied` is the number of recipients whose automatic greeting or away
+message was not counted as a reply (docs/AUTO_REPLIES.md). It is read from the
+decisions, not kept in `campaign_counters`.
+
 ### Progress and people tried again later
 
 A person Meta puts off because of its limit on marketing messages per person
@@ -364,34 +368,191 @@ The report export, in the workspace's language: XLSX with the sheets
 Gerçek), or a one-page PDF summary
 (go-pdf/fpdf, MIT; Go fonts, BSD, embedded for Turkish characters).
 
+## Labels
+
+Workspace-wide labels on campaigns (`campaign_labels`, `campaign_label_links`,
+migration 00340, `labels.go`), apart from contact tags and template tags. They
+are for the team: they never touch what is sent, so they can change in every
+status. Every tenant table is under row-level security.
+
+- A label has a name (unique per workspace whatever the case and accents,
+  `fold_text`), one of the twelve tag colours and an optional **group**, which
+  is a short text on the label ("Price": with price, without price) and not an
+  entity: there is nothing to create first, and a group is gone with its last
+  label.
+- Limits: 20 labels per campaign, 500 per workspace.
+- Creating a label that exists returns it. Merging moves the campaigns and
+  deletes the source; deleting removes the label only. The list says how many
+  campaigns carry each label.
+- `PUT /campaigns/{id}/labels` replaces one campaign's labels,
+  `POST /campaign-labels/assign` adds and removes them on many. A follow-up
+  campaign takes over the labels of its source.
+- `GET /campaigns` filters with `label_ids` and `label_match` (`any`, `all`,
+  `none`); `q` also finds label names, as does the workspace search.
+- Seeing them needs `campaigns.read`, changing them `campaigns.create`. Every
+  change is in the audit log.
+
+## Comparison
+
+`GET /campaigns/compare` (`compare.go`) puts 2–8 campaigns (`campaign_ids`) or
+labels (`label_ids`) side by side; one campaign is allowed too, for the export
+of a single analysis. With labels, `within` keeps the campaigns that also have
+these labels, `from` and `to` the ones started then.
+
+- **The same time for all.** `window_hours` is 1, 24 or 72 hours after each
+  campaign's own start, or 0 for everything until now. A campaign that has not
+  been running for that long is in `waiting_ids`: it is shown, but not in its
+  label's total.
+- **Rates come from the summed counts**, never from averaged rates, and always
+  carry `count` and `of`. The definitions are the ones above: delivery of sent;
+  read, reply, reactions, taps and opt-outs of delivered; failed of audience
+  less blocked.
+- The numbers are counted from the recipients' timestamps in one query over the
+  campaigns and kept in `campaign_result_stats`. A campaign is counted again
+  only when somebody looks and its counters have other numbers than the ones
+  counted with (`source_key`, a hash of the numbers without their times), so
+  nothing is computed while messages are being sent. While replies can still
+  come a kept result is at most an hour old. Messages without a stored time cannot be placed;
+  `untimed` says how many.
+- The queries of one comparison may take 20 seconds (`COMPARE_TOO_SLOW`). What
+  was counted until then stays kept, so trying again goes on from there.
+  Measured on a 4-core test machine: 8 campaigns with 100,000 recipients each
+  2–3 s the first time and 0.5–0.7 s after; two labels with 500 campaigns and
+  1,000,000 recipients 3–4 s and 0.6–0.7 s.
+- Messages to be retried are `retrying`, not failed. Recipients, pending and
+  retrying are always the current state.
+- `people` and `in_several`: how many people got a message, and how many from
+  more than one column. `shared_ids`: campaigns in more than one column.
+- `differences` lists what else is not the same: audience, number, category,
+  language, header, buttons, weekday, start time, period, sending time, and
+  the age when everything is counted.
+- Costs stay apart by currency.
+- Orders are not linked to campaigns and WhatsApp does not report taps on link
+  buttons. Neither is estimated; the notes say so.
+
+Campaigns are not restricted by department: whoever has `campaigns.read` sees
+all of them, in the list and in the comparison. The Agent role has no
+`campaigns.read` and therefore neither labels nor the comparison.
+
+### Real or chance
+
+`chance.go`, for the delivery, read, reply, positive and opt-out rates:
+
+- One campaign on each side: Pearson's chi-square test of the k × 2 table.
+- Several campaigns on a side: they also differ among themselves, so the test
+  is the F test of a quasi-binomial model. A difference has to stand out from
+  that spread, not only from the luck of single people.
+- The metrics tested together, and the search for the side that stands out,
+  are corrected with Holm's method.
+- Nothing is said below 100 people on a side or 10 expected yes or no answers,
+  nor when a campaign is on both sides.
+
+| Verdict | When |
+| --- | --- |
+| `likely` | corrected p below 0.01 |
+| `maybe` | below 0.05 |
+| `few_campaigns` | people alone would make it clear, but there are too few campaigns to know their spread |
+| `chance` | otherwise |
+| `too_few`, `shared` | not tested |
+
+Clients treat a verdict they do not know as `chance`.
+
+### Comparison files
+
+`POST /campaigns/compare/exports` takes the same selection with `format`
+(`pdf`, `xlsx`, `csv`), `locale` and `timezone`; the worker makes the file and
+`GET /campaigns/compare/exports` lists the member's own files until they
+expire. The files hold the screen's numbers and sentences (`compare_texts.json`)
+and totals only, no recipient's data.
+
+- XLSX: typed cells, frozen headers, filters; a user's text is always written
+  as text, never as a formula. CSV neutralises such texts.
+- PDF: A4, light, with the name and logo of the workspace's branding, page
+  numbers and rows that do not break.
+
 ## Spam protection
+
+Real danger signs stop a campaign; messages Meta only puts off are a warning.
+Every signal is judged on its own: there is no combined "spam score". Meta
+never tells which customer blocked or reported the business, so neither the
+API nor the screens speak of blocks or complaints.
+
+| Signal | Source | Rule (`detail.rule`) | By default |
+|---|---|---|---|
+| Meta limits the number's sending | error 131048 | `error_131048` | stops |
+| Account restriction | `account_update`: ACCOUNT_RESTRICTION, ACCOUNT_VIOLATION, DISABLED_UPDATE (not REINSTATE), ACCOUNT_DELETED; errors 368 and 131031. ACCOUNT_OFFBOARDED disconnects the account instead, see [WHATSAPP.md](WHATSAPP.md#disconnected-accounts) | `account_restriction` | stops |
+| Template paused or disabled | `message_template_status_update`, the hourly sync, errors 132015 and 132016 | `template_paused` | stops |
+| Number quality, template quality | the hourly sync, `message_template_quality_update` (a FLAGGED `phone_number_quality_update` carries no rating and only starts a sync) | `number_quality`, `template_quality` | stops at red, or when it fell since the campaign started |
+| Opt-outs after the campaign | the panel, stop words, `user_preferences` "stop" | `opt_out_rate` | stops above 2 % |
+| Put off by Meta | error 131049 | `deferred_rate` | warns above 10 % |
+| Marketing turned off before | error 131050 | none | only counted |
+
+A 131050 reveals a Stop from before the campaign: the person is marked and
+skipped by later marketing as always, and never counts towards a rate that
+stops. Pauses from before this split keep the rule `ecosystem_rate`
+(131049 + 131050 together) and are still explained.
 
 Settings → **Campaign protection** (`/settings/campaign-protection`,
 key `campaign_protection`):
 
 | Setting | Default |
 |---|---|
-| enabled | on |
-| stop at once on 131048 | on |
-| stop on account restriction (`account_update` ACCOUNT_RESTRICTION, ACCOUNT_VIOLATION, DISABLED_UPDATE, ACCOUNT_DELETED; ACCOUNT_OFFBOARDED disconnects the account instead, see [WHATSAPP.md](WHATSAPP.md#disconnected-accounts)) | on |
-| window / minimum attempts | 200 / 50 |
-| 131049 + 131050 above | 10 % of the window's attempts |
-| opt-outs above | 2 % of the window's attempts |
-| quality stop (number, and template quality) | red (yellow: yellow or red; off) |
-| stop when Meta pauses or disables the template | on |
-| attribution window | 7 days |
+| `enabled` | on |
+| `stop_on_131048`, `stop_on_account_restriction`, `stop_on_template_paused` | on |
+| `quality_stop` (number and template) | red (yellow: yellow or red; off) |
+| `stop_on_quality_drop` | on; without effect while `quality_stop` is off |
+| `opt_out_rate_pct` | 2 |
+| `ecosystem_rate_pct` (131049 alone) | 10 |
+| `stop_on_deferred` (stop instead of only warn) | off |
+| `window` / `min_attempts` | 200 / 50 |
+| `attribution_days` | 7 |
 
-Evaluation is incremental: on campaign messages failing or deferred with
-131048/131049/131050 (send path and status webhooks), on attributed replies
-and opt-outs, on account webhooks (`account_update`, a FLAGGED
-`phone_number_quality_update`, `message_template_status_update`,
-`message_template_quality_update`), after the hourly signal sync, and every
-5 minutes by the reconciler. A tripped rule pauses the campaign through
-P2's pause transition with reason `spam_protection` and the detail (`rule`,
-values, thresholds) in `campaign_pauses`. After an operator resumes such a
-campaign, the rates count only attempts after the resume, and the state
-rules (quality, template) trip again only on a new event, not on the
-unchanged state. The UI explains the rule and the resume dialog warns.
+`stop_on_deferred` and `stop_on_quality_drop` are optional in a PUT: left out,
+the stored value stays (older clients). Settings stored before they existed
+keep their values: a hand-set `ecosystem_rate_pct` (not 10) goes on stopping,
+the former default of 10 becomes a warning.
+
+A rate trips when it is above its threshold over the last `window` people
+**or** over everybody since the campaign started or was resumed, once
+`min_attempts` were tried. `detail` holds the numbers: `rate_pct`,
+`threshold_pct`, `count`, `attempts`, `window`, `scope`
+(`window` or `campaign`); the quality rules `quality`, `threshold`, `from`; and always
+`severity` (`danger` or `warning`) and `totals` of every signal.
+
+Evaluation is incremental: on campaign messages failing or deferred with one
+of the codes above (send path and status webhooks), on opt-outs, on account
+and template webhooks, after the hourly signal sync, and every 5 minutes by
+the reconciler. It reads timestamps on the recipients (`deferred_at`,
+`marketing_off_at`, `spam_limited_at`, set by a trigger with the status
+change itself) and updates no shared row while sending. A tripped rule pauses
+the campaign with reason `spam_protection`. After an operator resumes it,
+counting starts again: only attempts after the resume count, late errors for
+earlier messages are ignored, and an unchanged quality or template state does
+not stop it a second time. The panel and the app ask for a confirmation
+before going on after a danger sign; the API itself does not (older apps).
+
+### Sending health
+
+`GET /campaigns/{campaignId}/health` is the campaign's **Sending health**
+(analysis center, and the app's campaign page): each signal with its level
+(`ok`, `warning`, `danger`, `unknown`), whether it stops, its rate over the
+whole campaign and the one the rule judged, the values over time (by hour, by
+day for long campaigns) and every stop. `GET /campaigns/signal-totals?ids=`
+gives the same totals for up to 20 campaigns, for comparisons and exports.
+
+`history` compares with the last 10 ended campaigns of the same template
+category that tried at least 50 people. Rates come from the added counts, not
+from averaged percentages. With fewer than 2 such campaigns `enough` is false
+and no number is given.
+
+### Preview
+
+`POST /settings/campaign-protection/preview` replays the latest marketing
+campaigns against the settings in the body, from stored records: where each
+would have stopped or only warned, its highest rates, and thresholds suggested
+from the earlier campaigns. It writes nothing, and thresholds never change on
+their own. At most the first 200,000 people of a campaign are read
+(`partial`).
 
 Number quality and template status/quality changes are also recorded as
 account events (`quality_rating_change`, `template_change`), the campaign's

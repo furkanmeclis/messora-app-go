@@ -259,6 +259,56 @@ type AuditLog struct {
 	ViaClient  *string
 }
 
+type AutoReplyAiMonth struct {
+	TenantID uuid.UUID
+	Month    pgtype.Date
+	Used     int64
+}
+
+type AutoReplyCheck struct {
+	MessageID          uuid.UUID
+	TenantID           uuid.UUID
+	ContactID          uuid.UUID
+	PhoneNumberID      uuid.UUID
+	Verdict            string
+	DecidedBy          string
+	Signals            []string
+	Phrase             *string
+	DelaySeconds       *int64
+	ReferenceMessageID *uuid.UUID
+	Awaiting           bool
+	Held               bool
+	DueAt              *time.Time
+	Skipped            []string
+	NewContact         bool
+	CampaignID         *uuid.UUID
+	RecipientID        *uuid.UUID
+	TagID              *uuid.UUID
+	AiState            string
+	AiUsageID          *uuid.UUID
+	TextHash           string
+	CorrectedBy        *uuid.UUID
+	CorrectedAt        *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type AutoReplyCorrection struct {
+	TenantID  uuid.UUID
+	ContactID uuid.UUID
+	TextHash  string
+	Automatic bool
+	CreatedBy *uuid.UUID
+	UpdatedAt time.Time
+}
+
+type AutoReplyTag struct {
+	TenantID  uuid.UUID
+	ContactID uuid.UUID
+	TagID     uuid.UUID
+	CreatedAt time.Time
+}
+
 type Automation struct {
 	ID            uuid.UUID
 	Name          string
@@ -443,6 +493,25 @@ type Campaign struct {
 	ResendUntil         *time.Time
 }
 
+type CampaignComparisonExport struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	Format      string
+	Selection   []byte
+	Content     []byte
+	Locale      string
+	Timezone    string
+	Status      string
+	FileKey     *string
+	Filename    *string
+	SizeBytes   *int64
+	Error       *string
+	RequestedBy *uuid.UUID
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+	ExpiresAt   *time.Time
+}
+
 type CampaignCounter struct {
 	CampaignID   uuid.UUID
 	Recipients   int64
@@ -620,6 +689,23 @@ type CampaignForecast struct {
 	TenantID   uuid.UUID
 }
 
+type CampaignLabel struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	Color     string
+	GroupName string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type CampaignLabelLink struct {
+	TenantID   uuid.UUID
+	CampaignID uuid.UUID
+	LabelID    uuid.UUID
+	CreatedAt  time.Time
+}
+
 type CampaignPause struct {
 	ID         uuid.UUID
 	CampaignID uuid.UUID
@@ -637,35 +723,39 @@ type CampaignPause struct {
 }
 
 type CampaignRecipient struct {
-	ID             uuid.UUID
-	CampaignID     uuid.UUID
-	ContactID      *uuid.UUID
-	PhoneE164      *string
-	State          string
-	SkipReason     *string
-	MessageID      *uuid.UUID
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	NextAttemptAt  *time.Time
-	Resends        int32
-	MsgStatus      *string
-	AttemptedAt    *time.Time
-	SentAt         *time.Time
-	DeliveredAt    *time.Time
-	ReadAt         *time.Time
-	FailedAt       *time.Time
-	ErrorCode      *string
-	FailureClass   *string
-	CostAmount     pgtype.Numeric
-	CostCurrency   *string
-	RepliedAt      *time.Time
-	ReplyMessageID *uuid.UUID
-	ReplyPayload   *string
-	Reaction       *string
-	ReactionSource *string
-	ReactionAt     *time.Time
-	OptedOutAt     *time.Time
-	TenantID       uuid.UUID
+	ID              uuid.UUID
+	CampaignID      uuid.UUID
+	ContactID       *uuid.UUID
+	PhoneE164       *string
+	State           string
+	SkipReason      *string
+	MessageID       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	NextAttemptAt   *time.Time
+	Resends         int32
+	MsgStatus       *string
+	AttemptedAt     *time.Time
+	SentAt          *time.Time
+	DeliveredAt     *time.Time
+	ReadAt          *time.Time
+	FailedAt        *time.Time
+	ErrorCode       *string
+	FailureClass    *string
+	CostAmount      pgtype.Numeric
+	CostCurrency    *string
+	RepliedAt       *time.Time
+	ReplyMessageID  *uuid.UUID
+	ReplyPayload    *string
+	Reaction        *string
+	ReactionSource  *string
+	ReactionAt      *time.Time
+	OptedOutAt      *time.Time
+	TenantID        uuid.UUID
+	DeferredAt      *time.Time
+	MarketingOffAt  *time.Time
+	SpamLimitedAt   *time.Time
+	ErasedAutoReply bool
 }
 
 type CampaignReplyClassification struct {
@@ -684,6 +774,15 @@ type CampaignReplyClassification struct {
 	CreatedAt      time.Time
 	ClassifiedAt   *time.Time
 	TenantID       uuid.UUID
+}
+
+type CampaignResultStat struct {
+	TenantID    uuid.UUID
+	CampaignID  uuid.UUID
+	WindowHours int32
+	SourceKey   string
+	Stats       []byte
+	ComputedAt  time.Time
 }
 
 type CampaignTest struct {

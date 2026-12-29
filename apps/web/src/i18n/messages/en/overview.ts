@@ -30,7 +30,7 @@ const overview = {
         campaigns: {
             empty: 'No campaign is sending, paused or scheduled.',
             all: 'All campaigns',
-            spam: '{count} spam/quality error|{count} spam/quality errors',
+            spam: '{count} message hit Meta’s sending limit (131048)|{count} messages hit Meta’s sending limit (131048)',
             pause: 'Pause',
             scheduledFor: 'Starts {at}',
         },
@@ -195,6 +195,9 @@ const overview = {
     error: {
         title: 'This page could not be loaded',
         body: 'Try again in a moment. If it keeps happening, contact support.',
+        busyTitle: 'One moment, please',
+        busyBody:
+            'The panel asked for a lot at once. It continues by itself in a few seconds.',
         reference: '(reference {digest})',
     },
 };

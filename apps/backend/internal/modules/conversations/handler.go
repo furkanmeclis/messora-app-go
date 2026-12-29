@@ -26,6 +26,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
+// Most conversations one request may name (the same as in the spec).
+const (
+	maxListIDs = 100
+	maxBulkIDs = 500
+)
+
 // Handler serves the inbox operations.
 type Handler struct {
 	svc *Service
@@ -140,6 +146,10 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 		f := files[len(files)-1]
 		out.Media = &api.InboxMedia{Id: f.ID, MimeType: f.MimeType, Filename: f.Filename, SizeBytes: f.SizeBytes,
 			Status: api.InboxMediaStatus(f.Status)}
+		if f.MessageID == nil { // assetFile
+			yes := true
+			out.Media.LibraryAsset = &yes
+		}
 	}
 	return out
 }
@@ -244,6 +254,13 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	f.Waiting = p.Waiting != nil && *p.Waiting
 	f.Overdue = p.Overdue != nil && *p.Overdue
 	f.Routing = p.Routing != nil && *p.Routing
+	if p.Ids != nil {
+		if len(*p.Ids) > maxListIDs {
+			h.fail(w, r, apperr.Validation("ids", "Ask for at most 100 conversations at once."))
+			return
+		}
+		f.IDs = *p.Ids
+	}
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
 		h.fail(w, r, err)
@@ -305,7 +322,16 @@ func (h *Handler) writeConversation(w http.ResponseWriter, r *http.Request, id u
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, a))
+	out := conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, a)
+	if h.svc.autoReplies != nil {
+		on, err := h.svc.autoReplies(ctx, c.PhoneNumberID)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		out.AutoReplyRecognition = &on
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // writeAssigned answers an assignment: who hands a conversation over may
@@ -373,6 +399,7 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 			test := true
 			out[i].CampaignTest = &test
 		}
+		out[i].AutoReply = extras.AutoReplies[m.ID]
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -478,6 +505,36 @@ func (h *Handler) HandOverConversations(w http.ResponseWriter, r *http.Request) 
 	httpx.JSON(w, r, http.StatusOK, api.HandOverConversationsResult{Moved: n})
 }
 
+// MarkConversationsRead implements api.ServerInterface.
+func (h *Handler) MarkConversationsRead(w http.ResponseWriter, r *http.Request) {
+	var req api.MarkConversationsReadRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	in := BulkReadInput{DryRun: isTrue(req.DryRun), AsOf: req.AsOf}
+	if req.ConversationIds != nil {
+		in.IDs = *req.ConversationIds
+	}
+	if len(in.IDs) > maxBulkIDs {
+		h.fail(w, r, apperr.Validation("conversation_ids", "Choose at most 500 conversations at once."))
+		return
+	}
+	if f := req.Filter; f != nil {
+		in.Filter = &Filter{Status: (*string)(f.Status), Assignee: deref(f.Assignee), Waiting: isTrue(f.Waiting), Overdue: isTrue(f.Overdue),
+			PhoneNumberID: f.PhoneNumberId, ContactID: f.ContactId, Query: deref(f.Q), AI: deref((*string)(f.Ai)), Window: deref((*string)(f.Window)),
+			Now: h.now(), DepartmentID: f.DepartmentId, Routing: isTrue(f.Routing)}
+	}
+	n, asOf, err := h.svc.MarkManyRead(r.Context(), principal.From(r.Context()), in)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.MarkConversationsReadResult{Count: n, AsOf: asOf})
+}
+
+func isTrue(b *bool) bool { return b != nil && *b }
+
 // SetNoReplyNeeded implements api.ServerInterface.
 func (h *Handler) SetNoReplyNeeded(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
 	var req api.NoReplyNeededRequest
@@ -554,7 +611,7 @@ func (h *Handler) ListConversationEvents(w http.ResponseWriter, r *http.Request,
 }
 
 // DownloadConversationMedia implements api.ServerInterface.
-func (h *Handler) DownloadConversationMedia(w http.ResponseWriter, r *http.Request, id api.ConversationId, mediaID api.MediaId) {
+func (h *Handler) DownloadConversationMedia(w http.ResponseWriter, r *http.Request, id api.ConversationId, mediaID api.MediaId, p api.DownloadConversationMediaParams) {
 	f, key, err := h.svc.OpenMedia(r.Context(), principal.From(r.Context()), id, mediaID)
 	if err != nil {
 		h.fail(w, r, err)
@@ -564,8 +621,17 @@ func (h *Handler) DownloadConversationMedia(w http.ResponseWriter, r *http.Reque
 	// Local files are served here with Content-Length and range support
 	// (audio and video seeking); S3 objects redirect to a short-lived
 	// presigned URL carrying the same type and disposition.
-	err = storage.Serve(w, r, h.svc.MediaStore().Store(), key, storage.ServeOptions{ContentType: ctype, ContentDisposition: disp,
-		CacheControl: "private, max-age=300"})
+	o := storage.ServeOptions{ContentType: ctype, ContentDisposition: disp}
+	switch {
+	case !strings.HasPrefix(disp, "inline"):
+		o.CacheControl = storage.CacheNone
+		err = storage.Serve(w, r, h.svc.MediaStore().Store(), key, o)
+	case p.Preview != nil && *p.Preview:
+		err = h.svc.previews.Serve(w, r, key, f.MimeType, o)
+	default:
+		o.CacheControl, o.ETag = storage.CacheImmutable, storage.KeyETag(key, "")
+		err = storage.Serve(w, r, h.svc.MediaStore().Store(), key, o)
+	}
 	if errors.Is(err, storage.ErrNotFound) {
 		h.svc.MediaMissing(r.Context(), mediaID)
 		h.fail(w, r, apperr.NotFound("Media not found."))

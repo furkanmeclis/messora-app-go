@@ -19,12 +19,31 @@ const apiTexts: ApiTexts = {
             'La date limite doit être postérieure au prochain essai.',
         'The last date is at most 31 days away.':
             'La date limite est dans 31 jours au plus tard.',
+        'A phrase needs at least 3 letters or digits.':
+            'Une formule doit contenir au moins 3 lettres ou chiffres.',
+        'Use off, label or apply.': 'Utilisez off, label ou apply.',
+        'Use 0 to %d seconds.': 'Indiquez de 0 à {1} secondes.',
+        'Use at least the minimum and at most %d seconds.':
+            'Au moins la valeur minimale et au plus {1} secondes.',
+        'At most %d phrases of your own.': 'Au plus {1} formules personnelles.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Activez au moins un indice ou désactivez la détection.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Au moins 1 et au plus le nombre d’indices activés.',
+        'Choose at least one effect, or only label the messages.':
+            'Choisissez au moins un effet ou marquez seulement les messages.',
+        'Use 1 to %d messages a month.':
+            'Indiquez de 1 à {1} messages par mois.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Cette étape ne peut pas être exécutée ici : le flux ne l’atteint pas, ou elle ne peut pas fonctionner avec ce contact et ces données.',
         'This number belongs to one of your contacts: choose the contact instead.':
             'Ce numéro appartient à l’un de vos contacts : choisissez plutôt ce contact.',
         'Enter a phone number for the sample contact.':
             'Saisissez un numéro de téléphone pour le contact d’exemple.',
+        'A campaign has at most 20 labels.':
+            'Une campagne a au plus 20 libellés.',
+        'Unknown label.': 'Ce libellé n’existe plus.',
+        'Choose 1 to 500 campaigns.': 'Choisissez de 1 à 500 campagnes.',
         'Choose a contact or sample data, not both.':
             'Choisissez un contact ou des données d’exemple, pas les deux.',
         'Name a campaign, or a template and its language.':
@@ -1156,6 +1175,13 @@ const apiTexts: ApiTexts = {
         'campaign.cancelled': 'Campagne annulée',
         'campaign.create': 'Campagne créée',
         'campaign.export_download': 'Rapport de campagne téléchargé',
+        'campaign.comparison_export': 'Fichier de comparaison demandé',
+        'campaign.labels_assign': 'Libellés de campagnes modifiés',
+        'campaign.labels_set': 'Libellés de la campagne modifiés',
+        'campaign_label.create': 'Libellé de campagne créé',
+        'campaign_label.delete': 'Libellé de campagne supprimé',
+        'campaign_label.merge': 'Libellés de campagne fusionnés',
+        'campaign_label.update': 'Libellé de campagne modifié',
         'campaign.export_requested': 'Rapport de campagne demandé',
         'campaign.paused': 'Campagne mise en pause',
         'campaign.paused_limit': 'Campagne mise en pause à une limite',
@@ -1209,6 +1235,7 @@ const apiTexts: ApiTexts = {
         'contact.erase': 'Contact effacé définitivement',
         'contact.trash_purge': 'Contacts supprimés expirés effacés',
         'conversation.bulk_handover': 'Conversations transférées en lot',
+        'conversation.bulk_read': 'Conversations marquées comme lues en lot',
         'contact.export': 'Contacts exportés',
         'contact.import_upload': 'Fichier de contacts importé',
         'contact.opt_in': 'Consentement d’un contact enregistré',
@@ -1359,6 +1386,12 @@ const apiTexts: ApiTexts = {
         'platform.support_settings_update': 'Paramètres d’assistance modifiés',
         'platform.tech_provider_update': 'Paramètres Tech Provider modifiés',
         'platform.web_push_update': 'Paramètres des notifications web modifiés',
+        'message.auto_reply_correct':
+            'Marquage « Réponse automatique » corrigé',
+        'settings.auto_replies_update':
+            'Réglages des réponses automatiques modifiés',
+        'settings.auto_replies_recount':
+            'Réponses automatiques des campagnes passées recomptées',
         'settings.campaign_protection_update':
             'Protection des campagnes modifiée',
         'settings.consent_update': 'Paramètres de consentement modifiés',

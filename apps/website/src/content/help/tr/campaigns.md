@@ -124,24 +124,36 @@ Duraklatma geçmişi, her duraklatmanın sebebini ve o andaki sayıları göster
 
 ## Kampanya koruması
 
-**Ayarlar → Mesajlaşma → Kampanya koruması**, Meta'nın toplu spam ve kalite sinyalleri belirli eşikleri aştığında çalışan kampanyaları kendiliğinden duraklatır. Ayarlar:
+**Ayarlar → Mesajlaşma → Kampanya koruması**, kampanya gönderilirken Meta'nın verdiği işaretleri izler. Gerçek tehlike işaretleri kampanyayı durdurur. Meta'nın yalnızca sonraya bıraktığı mesajlar ise uyarıdır. Meta hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez; bu yüzden ekranda böyle bir sayı görmezsiniz.
+
+**Tehlike işaretleri.** Her biri kampanyayı tek başına durdurur:
 
 | Ayar | Ne yapar |
 |---|---|
-| **Çalışan kampanyaları koru** | Korumayı açar ya da kapatır. |
-| **Meta gönderimi istenmeyen mesaj bildirimi yüzünden sınırlarsa hemen durdur (131048)** | Meta bu sınırı bildirdiği anda durdurur. |
+| **Meta numaranın gönderimini sınırlarsa hemen durdur (kod 131048)** | Meta bu sınırı bildirdiği anda durdurur. |
 | **Meta hesabı kısıtlarsa durdur** | Hesap kısıtlaması bildirildiğinde durdurur. |
-| **Pencere** ve **Oranlar için en az gönderim** | Oranların hangi son gönderimler üzerinden hesaplanacağı. |
-| **Çok mesaj aldığı ya da pazarlamayı kapattığı için ulaşılamayanların oranı üstünde (%)** ve **Çıkış oranı üstünde (%)** | Bu oranlar aşıldığında durdurur. |
-| **Kalite şu seviyeye düşerse durdur** | **Kırmızı**, **Sarı veya kırmızı** ya da **Hiçbir zaman**. |
-| **Meta şablonu duraklatır veya kapatırsa durdur** | Şablon durumu değişince durdurur. |
-| **Atama penceresi (gün)** | Yanıt ve çıkışların hangi kampanyaya yazılacağını belirler. |
+| **Meta şablonu duraklatır veya kapatırsa durdur** | Şablonun durumu değişince durdurur. |
+| **Numaranın ya da şablonun kalitesi şu seviyedeyse durdur** | **Kırmızı**, **Sarı veya kırmızı** ya da **Hiçbir zaman**. |
+| **Kalite, kampanyanın başındakinden aşağı düşerse de durdur** | Örneğin yeşilden sarıya düşünce durdurur. |
+| **Kampanyadan sonra abonelikten çıkanların oranı bunu aşarsa durdur (%)** | Panelden, çıkış kelimesiyle ya da WhatsApp'tan çıkanları sayar. |
 
-Koruma bir kampanyayı duraklattığında kampanyanın sayfası hangi kuralın tetiklendiğini gösterir. Sebebi giderdikten sonra kampanyayı devam ettirebilirsiniz.
+**Meta'nın sonraya bıraktığı mesajlar (131049).** Meta, bir kişi çok fazla pazarlama mesajı almasın diye bazı mesajları bekletir. Bu bir ceza değildir ve oran listeden listeye çok değişir. Belirlediğiniz oran aşılınca kampanyanın sayfasında bir uyarı görürsünüz. **Bu oran aşılınca kampanyayı da durdur** ayarını açarsanız kampanya durur.
+
+Pazarlamayı WhatsApp'ta daha önce kapatmış kişiler (131050) ayrı sayılır ve kampanyayı hiç durdurmaz. Bu kişiler işaretlenir, sonraki pazarlama kampanyalarında atlanır.
+
+**Önceki kampanyalarınız.** Ayar sayfası, bitmiş kampanyalarınızın ortalama oranlarını ve bunlara göre bir öneri gösterir. Eşikler kendiliğinden değişmez. Yeterli kampanya yoksa bunu açıkça yazar.
+
+**Önizleme.** **Önizle** düğmesi, ekrandaki ayarlarla son kampanyalarınızın nerede duracağını gösterir. Hiçbir şeyi değiştirmez.
+
+### Kampanya durduğunda
+
+Kampanyanın sayfası hangi kuralın durdurduğunu, kaç kişide kaç kişi olduğunu, eşiği ve ne yapmanız gerektiğini yazar. Kırmızı kutu tehlike işareti, sarı kutu uyarıdır. Tehlike işaretinden sonra devam ettirmek için sebebe baktığınızı onaylamanız gerekir. Devam ettirince sayım yeniden başlar.
+
+Bütün işaretleri ve zaman içindeki değişimlerini **Analiz merkezi → Gönderim sağlığı** sekmesinde görürsünüz.
 
 ## Analiz merkezi
 
-Kampanyanın sayfasındaki **Analiz merkezi**, Meta'nın bildirdikleriyle Messora'nın hesapladıklarını yan yana gösterir. Sekmeler: **Genel**, **Maliyet**, **Spam ve kalite**, **Kırılımlar**, **Tahmin vs gerçek** ve **Raporlar**.
+Kampanyanın sayfasındaki **Analiz merkezi**, Meta'nın bildirdikleriyle Messora'nın hesapladıklarını yan yana gösterir. Sekmeler: **Genel**, **Maliyet**, **Gönderim sağlığı**, **Kırılımlar**, **Tahmin vs gerçek** ve **Raporlar**.
 
 - **Genel** sekmesi, mesajların gönderimden yanıta kadar hangi adımda azaldığını gösterir.
 - Aynı sekmedeki zaman grafiği gönderilen, teslim edilen, okunan, yanıtlanan ve başarısız mesajları gösterir. Dönemi (**İlk saat**, **İlk 24 saat**, **Hepsi**, **Özel**) ve aralığı (1 dakikadan 1 güne kadar ya da **Otomatik**) siz seçersiniz; **Birikimli** görünüm toplamın nasıl büyüdüğünü gösterir. Bir ölçüyü adına tıklayarak gizleyebilir, aynı sayıları **Tablo olarak göster** ile okuyabilirsiniz. Saatler çalışma alanınızın saat dilimindedir. Mobil uygulamada grafik **Analitik** ekranındadır.
@@ -150,7 +162,7 @@ Kampanyanın sayfasındaki **Analiz merkezi**, Meta'nın bildirdikleriyle Messor
 - Alıcılar tablosunu duruma, etikete ya da gruba göre süzebilir, seçtiğiniz alıcıları etiketleyebilir ya da onlarla bir takip kampanyası taslağı açabilirsiniz.
 - Alıcı listesini CSV ya da Excel olarak dışa aktarabilir, kampanya raporunu Excel ya da yazdırmaya ve paylaşmaya hazır bir PDF olarak alabilirsiniz. Büyük dışa aktarımlar hazır olunca **Raporlar** sekmesinden indirilir.
 
-Meta, hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez; **Spam ve kalite** sekmesi bu yüzden yalnızca toplu sinyalleri gösterir.
+Meta, hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez; **Gönderim sağlığı** sekmesi bu yüzden yalnızca toplu sinyalleri gösterir.
 
 ## Meta ücretleri
 
@@ -160,6 +172,7 @@ Hangi yöntemle bağlanmış olursanız olun Meta mesaj ücretlerini doğrudan s
 
 ## İlgili rehberler
 
+- [Kampanyaları etiketleme ve karşılaştırma](/help/compare-campaigns)
 - [Mesaj şablonları](/help/message-templates)
 - [Telefon numaraları ve görünen ad](/help/phone-numbers-and-display-name)
 - [Otomasyonlar](/help/automations)

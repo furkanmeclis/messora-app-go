@@ -20,6 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
@@ -96,6 +97,12 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.automation.Run(ctx, id("run_id"))
 		case "task:" + conversations.TypeAIReply:
 			err = h.svc.inbox.HandleAIReply(ctx, id("conversation_id"), id("message_id"))
+		case "task:" + autoreply.TypeRecheck:
+			err = h.svc.autoReplies.Release(ctx, id("message_id"))
+		case "task:" + autoreply.TypeSettle:
+			err = h.svc.autoReplies.Recheck(ctx, id("message_id"))
+		case "task:" + autoreply.TypeAI:
+			err = h.svc.autoReplies.AskAI(ctx, id("message_id"))
 		case "task:" + ai.TypeClassifyReply:
 			err = h.svc.ai.RunClassification(ctx, id("classification_id"))
 		case "task:" + knowledge.TypeRead:
@@ -500,6 +507,72 @@ func TestCampaignReaperRecoversCrashedWork(t *testing.T) {
 	}
 	if got := h.count("SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id); got != 35 {
 		t.Fatalf("sent: %d", got)
+	}
+}
+
+// The reaper repairs in steps with a transaction each. Whichever of them
+// ends halfway, the next run does the rest: nobody is left out, nobody gets
+// the message twice and no campaign is stuck.
+func TestCampaignReaperInterruptedBetweenSteps(t *testing.T) {
+	for step, cut := range map[string]string{
+		"messages":             "BEFORE UPDATE ON messages FOR EACH ROW WHEN (OLD.status = 'held' AND NEW.status = 'pending')",
+		"idle campaigns":       "BEFORE UPDATE ON campaigns FOR EACH ROW WHEN (NEW.dispatch_gen <> OLD.dispatch_gen)",
+		"dirty campaigns":      "BEFORE UPDATE ON campaigns FOR EACH ROW WHEN (OLD.progress_dirty AND NOT NEW.progress_dirty)",
+		"unprepared campaigns": "BEFORE UPDATE ON campaigns FOR EACH ROW WHEN (OLD.status = 'preparing' AND NEW.status = 'preparing')",
+	} {
+		t.Run(step, func(t *testing.T) {
+			h := newHarness(t)
+			ctx := h.ctx()
+			token, _ := h.connect()
+			h.svc.campaigns.TickInterval = 0
+			exec := func(q string, args ...any) {
+				t.Helper()
+				if _, err := h.owner.Exec(ctx, q, args...); err != nil {
+					t.Fatal(err)
+				}
+			}
+			tag := h.seedContacts(40, "+90554")
+			start := func() string {
+				id := h.createCampaign(token, tag, 20, nil)
+				h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token}), 200, "")
+				return id
+			}
+			running := start()
+			h.pump(ctx, 1) // materialise
+			h.pump(ctx, 1) // the first 20 messages are queued
+			unprepared := start()
+			// Every task is lost, and five messages were held just as their
+			// campaign went on.
+			exec("DELETE FROM outbox_events WHERE published_at IS NULL")
+			exec("UPDATE messages SET status = 'held' WHERE id IN (SELECT id FROM messages WHERE campaign_id = $1 ORDER BY id LIMIT 5)", running)
+			exec("UPDATE messages SET updated_at = now() - interval '1 hour'")
+			exec("UPDATE campaigns SET updated_at = now() - interval '1 hour', progress_dirty = true")
+			if a, b := h.status(running), h.status(unprepared); a != "running" || b != "preparing" {
+				t.Fatalf("campaigns are %s and %s", a, b)
+			}
+
+			exec(`CREATE FUNCTION cut_reaper() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'cut'; END $$`)
+			exec("CREATE TRIGGER cut_reaper " + cut + " EXECUTE FUNCTION cut_reaper()")
+			if _, err := h.svc.campaigns.Reap(ctx, h.svc.messaging.Send); err == nil || !strings.Contains(err.Error(), "cut") {
+				t.Fatalf("the reaper was not interrupted: %v", err)
+			}
+			exec("DROP FUNCTION cut_reaper() CASCADE")
+			// What was repaired already goes on before the next run.
+			h.pump(ctx, 4)
+			if _, err := h.svc.campaigns.Reap(ctx, h.svc.messaging.Send); err != nil {
+				t.Fatal(err)
+			}
+			for _, id := range []string{running, unprepared} {
+				if st := h.runCampaign(id, time.Minute); st != "completed" {
+					t.Fatalf("status %s", st)
+				}
+				h.assertExactlyOnce(id, 40)
+				h.countersMatchRecompute(id)
+			}
+			if n := h.count("SELECT count(*) FROM messages WHERE status <> 'sent'"); n != 0 {
+				t.Fatalf("%d messages not sent", n)
+			}
+		})
 	}
 }
 

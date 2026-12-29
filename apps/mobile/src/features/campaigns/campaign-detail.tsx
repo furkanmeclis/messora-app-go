@@ -61,6 +61,7 @@ import {
 } from './api';
 import { useAudienceName } from './audience-name';
 import { useCampaignControls } from './controls';
+import { ProtectionNotice, SendingHealth } from './health';
 import { failureReason, unreachedHint, unreachedLabel } from './failures';
 import {
     count,
@@ -78,6 +79,8 @@ import {
 } from './model';
 import { Notice, StatusPill } from './pills';
 import { ResendPlanBlock } from './resend-plan-parts';
+import { CampaignLabelsSheet, LabelsRow } from './labels';
+import { useCampaignLabels } from './labels-api';
 import { AmountRow, ProgressBar, ResultRows } from './results';
 
 export function NoCampaignSelected() {
@@ -171,6 +174,7 @@ function Loaded({
                         controls={controls}
                         showName={!header}
                     />
+                    <Labels campaign={c} />
                     {started && results.sent + results.failed > 0 ? (
                         <>
                             <GroupBox
@@ -195,6 +199,7 @@ function Loaded({
                             </SheetSection>
                         </>
                     ) : null}
+                    {started ? <SendingHealth campaign={c} /> : null}
                     {started ? <NotReached campaign={c} /> : null}
                     <Message campaign={c} started={started} />
                     <Facts campaign={c} />
@@ -212,6 +217,32 @@ function Loaded({
                     ) : null}
                 </ScrollBody>
             </View>
+        </>
+    );
+}
+
+/** Its labels, and the sheet that changes them, whatever its status. */
+function Labels({ campaign: c }: { campaign: Campaign }) {
+    const { t } = useI18n();
+    const can = useCan();
+    const { supported } = useCampaignLabels();
+    const [open, setOpen] = useState(false);
+    const edit = supported && can('campaigns.create');
+    if (!edit && !c.labels?.length) return null;
+    return (
+        <>
+            <SheetSection title={t('compare.x.labels')}>
+                <LabelsRow
+                    labels={c.labels}
+                    onPress={edit ? () => setOpen(true) : undefined}
+                />
+            </SheetSection>
+            {open ? (
+                <CampaignLabelsSheet
+                    campaign={c}
+                    onClose={() => setOpen(false)}
+                />
+            ) : null}
         </>
     );
 }
@@ -253,7 +284,9 @@ function StatusCard({
             }),
         );
     if (c.status === 'paused' || c.status === 'paused_limit') {
-        if (c.paused_reason) lines.push(pausedReason(t, c.paused_reason));
+        // Campaign protection says why in a notice of its own.
+        if (c.paused_reason && c.paused_reason !== 'spam_protection')
+            lines.push(pausedReason(t, c.paused_reason));
         if (c.resume_at)
             lines.push(
                 t('campaigns.resumesAt', { when: tz.format(c.resume_at) }),
@@ -369,6 +402,7 @@ function StatusCard({
                         />
                     </View>
                 ) : null}
+                <ProtectionNotice campaign={c} />
                 {resends ? (
                     <View testID="campaign-resends" style={{ gap: 2 }}>
                         <Text

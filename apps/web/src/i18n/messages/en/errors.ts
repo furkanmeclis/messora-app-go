@@ -24,6 +24,12 @@ const errors = {
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
     CONTACT_IN_TRASH:
         'This phone number belongs to a deleted contact. Restore that contact from the trash or delete it for good first.',
+    AUTO_REPLIES_OFF:
+        'Recognition of automatic replies is off for this number.',
+    NOT_AN_AUTO_REPLY:
+        'This message cannot be an automatic reply: answers to buttons and lists, reactions, media, quoted replies and opt-outs never are.',
+    AUTO_REPLIES_NOT_APPLIED:
+        'Automatic replies count as campaign replies. Turn the effect on first.',
     NOT_WAITING: 'Nobody is waiting for a reply in this conversation.',
     CONTACT_NOT_REACHABLE:
         'This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to.',
@@ -118,6 +124,13 @@ const errors = {
     SETUP_COMPLETE: 'Setup is already complete.',
     SETUP_TOKEN_INVALID: 'The setup token is invalid or has expired.',
     SMTP_MANAGED_BY_ENV: 'E-mail is configured by environment variables.',
+    LABEL_LIMIT: 'A workspace has at most 500 campaign labels.',
+    LABEL_EXISTS: 'Another label already has this name.',
+    COMPARE_TOO_SLOW:
+        'This comparison takes too long. Try again in a moment, or choose fewer campaigns or a shorter period.',
+    COMPARE_TOO_LARGE:
+        'More than 500 campaigns carry these labels. Choose a shorter period.',
+    COMPARE_EMPTY: 'None of the chosen campaigns has started yet.',
     TAG_EXISTS: 'A tag with this name already exists.',
     UNAUTHORIZED: 'Sign in to continue.',
     USER_EXISTS: 'A user with this e-mail address already exists.',

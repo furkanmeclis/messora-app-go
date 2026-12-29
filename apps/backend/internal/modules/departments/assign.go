@@ -96,6 +96,11 @@ func (s *Service) assignTo(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.C
 	if err != nil || (actor.ID != nil && *actor.ID == user) {
 		return updated, err
 	}
+	// Placed because of an automatic reply nobody is notified of
+	// (docs/AUTO_REPLIES.md): the next real message tells them.
+	if quiet, err := q.QuietLastMessage(ctx, c.ID); err != nil || quiet {
+		return updated, err
+	}
 	contact := ""
 	if ct, err := q.GetContact(ctx, c.ContactID); err == nil {
 		contact = messaging.ContactLabel(ctx, q, ct)

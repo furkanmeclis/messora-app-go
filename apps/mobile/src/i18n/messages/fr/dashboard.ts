@@ -66,7 +66,7 @@ const dashboard: Messages['dashboard'] = {
         progress: '{percent} % · {done} sur {total}',
         rate: '{rate}/s',
         eta: '{time} restant',
-        spam: '{count} erreur de spam/qualité|{count} erreurs de spam/qualité',
+        spam: '{count} message bloqué par la limite d’envoi de Meta (131048)|{count} messages bloqués par la limite d’envoi de Meta (131048)',
         pause: 'Pause',
         pausing: 'Mise en pause…',
         paused: 'Campagne mise en pause',

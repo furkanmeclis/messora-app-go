@@ -47,7 +47,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'Nicht gesendet: Meta hat den Anzeigenamen der Nummer nicht genehmigt. Den Status sehen Sie im WhatsApp Manager unter Konto-Tools, Telefonnummern.',
         131047: 'Das 24-Stunden-Antwortfenster ist geschlossen. Senden Sie eine Vorlage, um erneut zu schreiben.',
-        131048: 'Meta hat den Versand eingeschränkt, weil Ihre Nachrichten als Spam gemeldet wurden.',
+        131048: 'Meta hat den Versand dieser Nummer begrenzt. Laut Meta kann das passieren, wenn frühere Nachrichten blockiert oder als Spam markiert wurden.',
         131049: 'Meta hat dies nicht zugestellt, weil die Person viele Marketingnachrichten erhalten hat.',
         131050: 'Die Person hat Marketingnachrichten in WhatsApp deaktiviert.',
         131051: 'Dieser Nachrichtentyp wird nicht unterstützt.',
@@ -116,6 +116,26 @@ const inbox: Messages['inbox'] = {
             hours: 'wartet {count} Std.',
             days: 'wartet {count} T.',
         },
+    },
+    bulk: {
+        button: 'Unterhaltungen auswählen',
+        chosen: '{count} ausgewählt|{count} ausgewählt',
+        shown: 'Alle angezeigten auswählen',
+        clear: 'Auswahl aufheben',
+        read: 'Als gelesen markieren',
+        readAll: 'Alle ungelesenen als gelesen markieren',
+        readFiltered: 'Alle passenden als gelesen markieren',
+        none: 'Hier gibt es keine ungelesenen Unterhaltungen.',
+        confirmTitle:
+            '{count} Unterhaltung als gelesen markieren?|{count} Unterhaltungen als gelesen markieren?',
+        confirmAll:
+            'Alle ungelesenen Unterhaltungen, die Sie sehen können, werden für das ganze Team als gelesen markiert, auch die weiter unten in der Liste. Kunden erhalten dafür keine Lesebestätigung.',
+        confirmFiltered:
+            'Alle ungelesenen Unterhaltungen, die zu den aktuellen Filtern passen, werden für das ganze Team als gelesen markiert, auch die weiter unten in der Liste. Kunden erhalten dafür keine Lesebestätigung.',
+        confirm: '{count} als gelesen markieren|{count} als gelesen markieren',
+        done: '{count} Unterhaltung als gelesen markiert.|{count} Unterhaltungen als gelesen markiert.',
+        failed: 'Die Unterhaltungen konnten nicht als gelesen markiert werden.',
+        failedOne: 'Die Unterhaltung konnte nicht als gelesen markiert werden.',
     },
     disconnected: {
         title: 'WhatsApp ist getrennt',

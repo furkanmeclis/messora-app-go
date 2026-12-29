@@ -13,6 +13,9 @@ import (
 )
 
 const addContactTag = `-- name: AddContactTag :exec
+WITH theirs AS (
+    DELETE FROM auto_reply_tags WHERE contact_id = $1 AND tag_id = $2
+)
 INSERT INTO contact_tags (contact_id, tag_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 `
 
@@ -21,6 +24,7 @@ type AddContactTagParams struct {
 	TagID     uuid.UUID
 }
 
+// A tag an automatic reply had given is the giver's from now on.
 func (q *Queries) AddContactTag(ctx context.Context, arg AddContactTagParams) error {
 	_, err := q.db.Exec(ctx, addContactTag, arg.ContactID, arg.TagID)
 	return err
@@ -92,15 +96,6 @@ func (q *Queries) CancelRunsOfContacts(ctx context.Context, contactIds []uuid.UU
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const clearContactTags = `-- name: ClearContactTags :exec
-DELETE FROM contact_tags WHERE contact_id = $1
-`
-
-func (q *Queries) ClearContactTags(ctx context.Context, contactID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearContactTags, contactID)
-	return err
 }
 
 const clearContactUndeliverable = `-- name: ClearContactUndeliverable :execrows
@@ -886,6 +881,21 @@ func (q *Queries) InsertSegment(ctx context.Context, arg InsertSegmentParams) (S
 		&i.TenantID,
 	)
 	return i, err
+}
+
+const keepContactTags = `-- name: KeepContactTags :exec
+DELETE FROM contact_tags WHERE contact_id = $1 AND NOT (tag_id = ANY ($2::uuid[]))
+`
+
+type KeepContactTagsParams struct {
+	ContactID uuid.UUID
+	TagIds    []uuid.UUID
+}
+
+// Takes away every tag but these.
+func (q *Queries) KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error {
+	_, err := q.db.Exec(ctx, keepContactTags, arg.ContactID, arg.TagIds)
+	return err
 }
 
 const keepErasedOptOuts = `-- name: KeepErasedOptOuts :exec

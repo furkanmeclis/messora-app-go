@@ -39,6 +39,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mediapreview"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -57,6 +58,7 @@ type Service struct {
 	q        *db.Queries
 	msg      *messaging.Service
 	media    *messaging.MediaStore
+	previews *mediapreview.Maker
 	ai       *ai.Service // nil: no AI reply loop
 	citer    Citer       // nil without the knowledge base
 	debounce time.Duration
@@ -79,6 +81,7 @@ type Service struct {
 	waitingAlerts func(ctx context.Context) (settings.WaitingAlerts, error)
 	slaActive     func(ctx context.Context) (bool, error)
 	noReplyHook   NoReplyHook
+	autoReplies   func(ctx context.Context, phone uuid.UUID) (bool, error)
 	// autoDepts is Departments mode for automation steps (nil: none).
 	autoDepts AutomationDepartments
 	// deptNotes is departments-notes (nil: none).
@@ -94,7 +97,11 @@ func (s *Service) SetReadOnly(fn func(ctx context.Context) bool) { s.readOnly = 
 
 // New returns the service.
 func New(pool *pgxpool.Pool, msg *messaging.Service, media *messaging.MediaStore, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), msg: msg, media: media, log: log, debounce: DefaultDebounce}
+	s := &Service{pool: pool, q: db.New(pool), msg: msg, media: media, log: log, debounce: DefaultDebounce}
+	if media != nil {
+		s.previews = mediapreview.New(media.Store(), log)
+	}
+	return s
 }
 
 var errNotFound = apperr.NotFound("Conversation not found.")
@@ -146,12 +153,14 @@ type Filter struct {
 	DepartmentID  *uuid.UUID
 	// Routing lists only conversations whose routing runs (read_all).
 	Routing bool
+	// IDs lists only those of these conversations (nil: any).
+	IDs []uuid.UUID
 }
 
 // params turns f into query parameters for p.
 func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsParams, error) {
 	out := db.ListConversationsParams{SeeAll: v.SeesAll, ViewerID: p.ID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
-		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, OnlyOverdue: f.Overdue, DepartmentID: f.DepartmentID,
+		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, OnlyOverdue: f.Overdue, DepartmentID: f.DepartmentID, Ids: f.IDs,
 		OnlyRouting: f.Routing && v.SeesAll,
 		// Threads with only campaign messages show where someone looks for them.
 		WithCampaignOnly: strings.TrimSpace(f.Query) != "" || f.ContactID != nil || f.Window == "closed"}
@@ -379,6 +388,9 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if x.CampaignTests, err = s.q.ListCampaignTestsAmong(ctx, ids); err != nil {
 		return nil, ThreadExtras{}, err
 	}
+	if x.AutoReplies, err = messaging.AutoReplies(ctx, s.q, rows); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
 }
@@ -468,6 +480,8 @@ type ThreadExtras struct {
 	Authors   map[uuid.UUID]api.UserRef
 	// CampaignTests are the messages sent to try a campaign out.
 	CampaignTests []uuid.UUID
+	// AutoReplies are the decisions about automatic customer messages.
+	AutoReplies map[uuid.UUID]*api.MessageAutoReply
 }
 
 // rebuildTemplates renders template messages stored without a snapshot

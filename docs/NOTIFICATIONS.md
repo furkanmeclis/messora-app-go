@@ -44,6 +44,10 @@ it), and for each one, in one transaction:
 When the in-app channel is off the row is still written (it carries the
 push or e-mail) but the notification center does not list it.
 
+A new message's notification can wait up to 5 seconds (25 with the AI's opinion)
+while Messora checks whether it is an automatic reply, and is left out when it
+is and the setting says so (docs/AUTO_REPLIES.md).
+
 ## Catalogue
 
 | Kind | Category | In-app / push / e-mail | Coalesces | Sent by |

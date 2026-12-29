@@ -18,12 +18,30 @@ const apiTexts: ApiTexts = {
             'La fecha límite debe ser posterior al próximo intento.',
         'The last date is at most 31 days away.':
             'La fecha límite es como máximo dentro de 31 días.',
+        'A phrase needs at least 3 letters or digits.':
+            'Una frase necesita al menos 3 letras o cifras.',
+        'Use off, label or apply.': 'Use off, label o apply.',
+        'Use 0 to %d seconds.': 'Indique de 0 a {1} segundos.',
+        'Use at least the minimum and at most %d seconds.':
+            'Al menos el valor mínimo y como máximo {1} segundos.',
+        'At most %d phrases of your own.': 'Como máximo {1} frases propias.',
+        'Turn on at least one signal, or turn the recognition off.':
+            'Active al menos una señal o desactive la detección.',
+        'Use at least 1 and at most the number of signals that are on.':
+            'Al menos 1 y como máximo el número de señales activas.',
+        'Choose at least one effect, or only label the messages.':
+            'Elija al menos un efecto o solo marque los mensajes.',
+        'Use 1 to %d messages a month.': 'Indique de 1 a {1} mensajes al mes.',
         'This step cannot be carried out here: the flow does not reach it, or it cannot run with this contact and data.':
             'Este paso no puede realizarse aquí: el flujo no llega a él o no puede ejecutarse con este contacto y estos datos.',
         'This number belongs to one of your contacts: choose the contact instead.':
             'Este número pertenece a uno de sus contactos: elija el contacto en su lugar.',
         'Enter a phone number for the sample contact.':
             'Introduzca un número de teléfono para el contacto de ejemplo.',
+        'A campaign has at most 20 labels.':
+            'Una campaña tiene como máximo 20 etiquetas.',
+        'Unknown label.': 'Esta etiqueta ya no existe.',
+        'Choose 1 to 500 campaigns.': 'Elija de 1 a 500 campañas.',
         'Choose a contact or sample data, not both.':
             'Elija un contacto o datos de ejemplo, no ambos.',
         'Name a campaign, or a template and its language.':
@@ -1149,6 +1167,13 @@ const apiTexts: ApiTexts = {
         'campaign.cancelled': 'Campaña cancelada',
         'campaign.create': 'Campaña creada',
         'campaign.export_download': 'Informe de campaña descargado',
+        'campaign.comparison_export': 'Archivo de comparación solicitado',
+        'campaign.labels_assign': 'Etiquetas de varias campañas modificadas',
+        'campaign.labels_set': 'Etiquetas de la campaña modificadas',
+        'campaign_label.create': 'Etiqueta de campaña creada',
+        'campaign_label.delete': 'Etiqueta de campaña eliminada',
+        'campaign_label.merge': 'Etiquetas de campaña combinadas',
+        'campaign_label.update': 'Etiqueta de campaña modificada',
         'campaign.export_requested': 'Informe de campaña solicitado',
         'campaign.paused': 'Campaña pausada',
         'campaign.paused_limit': 'Campaña pausada al alcanzar un límite',
@@ -1203,6 +1228,8 @@ const apiTexts: ApiTexts = {
         'contact.erase': 'Contacto borrado definitivamente',
         'contact.trash_purge': 'Contactos eliminados caducados borrados',
         'conversation.bulk_handover': 'Conversaciones traspasadas en bloque',
+        'conversation.bulk_read':
+            'Conversaciones marcadas como leídas en bloque',
         'contact.export': 'Contactos exportados',
         'contact.import_upload': 'Archivo de contactos subido',
         'contact.opt_in': 'Consentimiento del contacto registrado',
@@ -1361,6 +1388,11 @@ const apiTexts: ApiTexts = {
             'Configuración de Tech Provider modificada',
         'platform.web_push_update':
             'Configuración de notificaciones web modificada',
+        'message.auto_reply_correct': 'Marca «Respuesta automática» corregida',
+        'settings.auto_replies_update':
+            'Ajustes de respuestas automáticas modificados',
+        'settings.auto_replies_recount':
+            'Respuestas automáticas de campañas anteriores contadas de nuevo',
         'settings.campaign_protection_update':
             'Protección de campañas modificada',
         'settings.consent_update': 'Configuración de consentimiento modificada',

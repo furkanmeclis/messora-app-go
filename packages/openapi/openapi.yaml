@@ -1442,7 +1442,7 @@ paths:
         - name: purpose
           in: query
           description: Only the requests of this purpose.
-          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route] }
+          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route, auto_reply] }
         - name: tz
           in: query
           description: IANA time zone of the day groups (default UTC).
@@ -1922,6 +1922,129 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/QuietHoursResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /settings/auto-replies:
+    get:
+      operationId: getAutoReplySettings
+      x-mobile: true
+      tags: [settings]
+      summary: Recognition of automatic greeting and away messages
+      description: >-
+        Customers who use the WhatsApp Business app may answer every message with
+        an automatic greeting or away message. Meta does not mark these messages,
+        so Messora recognises them from signals (how soon the reply came, what it
+        says, whether the same text came before, whether the message was read) and
+        can be wrong. The mode decides what follows: nothing (off), only a label
+        (label, the default) or also the chosen effects (apply). A number follows
+        the workspace unless it has settings of its own; `overridden` says so.
+      security: [{ session: [settings.read] }]
+      parameters:
+        - name: phone_number_id
+          in: query
+          description: The settings of one number; without it those of the workspace.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Automatic reply settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutoRepliesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateAutoReplySettings
+      x-mobile: true
+      tags: [settings]
+      summary: Change the recognition of automatic messages
+      description: >-
+        With `phone_number_id` the number gets settings of its own; the AI settings
+        are always the workspace's and are ignored there.
+      security: [{ session: [settings.update] }]
+      parameters:
+        - name: phone_number_id
+          in: query
+          description: The settings of one number; without it those of the workspace.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AutoReplySettings" }
+      responses:
+        "200":
+          description: Automatic reply settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutoRepliesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: resetAutoReplySettings
+      x-mobile: true
+      tags: [settings]
+      summary: Let a number follow the workspace's settings again
+      security: [{ session: [settings.update] }]
+      parameters:
+        - name: phone_number_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Automatic reply settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutoRepliesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /settings/auto-replies/preview:
+    post:
+      operationId: previewAutoReplies
+      tags: [settings]
+      summary: Which messages of the last 7 days these settings would mark
+      description: >-
+        Reads only, with the settings sent, which need not be saved. The AI is not
+        asked: `undecided_count` says how many messages it would be asked about.
+        Message texts and names are only sent to members who may read every
+        conversation. At most the newest 2,000 texts are looked at (`truncated`).
+      security: [{ session: [settings.read] }]
+      parameters:
+        - name: phone_number_id
+          in: query
+          description: The settings of one number; without it those of the workspace.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AutoReplySettings" }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutoReplyPreviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /settings/auto-replies/recount:
+    post:
+      operationId: recountAutoReplies
+      tags: [settings]
+      summary: Take automatic replies out of past campaigns
+      description: >-
+        Looks at the replies counted for campaigns in the last 30 days with the saved
+        settings. Automatic ones are marked and counted on their own; nobody is
+        notified, no automation starts and the AI is not asked. A campaign whose
+        messages mostly lack a delivery time cannot be judged and stays as it is
+        (`unreliable`). One call handles at most 1,000 replies; `remaining` says that
+        there are more. 409 `AUTO_REPLIES_NOT_APPLIED` when nothing leaves automatic
+        replies out of the campaign replies.
+      security: [{ session: [settings.update] }]
+      responses:
+        "200":
+          description: What changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AutoReplyRecountResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /settings/template-defaults:
@@ -5148,6 +5271,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/AssetId" }
         - { name: thumbnail, in: query, schema: { type: boolean }, description: The image preview (JPEG) instead of the file. }
+        - name: preview
+          in: query
+          schema: { type: boolean }
+          description: >-
+            An image scaled to fit 640 × 960 pixels (JPEG, or PNG when it has
+            transparent parts), made the first time it is asked for. A file
+            without one (animated, small already, unreadable, not an image)
+            is served as it is. Ignored with `thumbnail` or `download`.
         - { name: download, in: query, schema: { type: boolean }, description: As an attachment. }
         - name: conversation_id
           in: query
@@ -6631,6 +6762,160 @@ paths:
               schema: { $ref: "#/components/schemas/RealtimeSyncResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Campaign labels and comparison ───────────────────────────────────────
+  /campaign-labels:
+    get:
+      operationId: listCampaignLabels
+      x-mobile: true
+      tags: [campaigns]
+      summary: Campaign labels with how many campaigns carry them
+      description: >-
+        The workspace's own labels for campaigns, by group and name. They are not the tags of contacts
+        (GET /tags) and never change what a campaign sends.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      responses:
+        "200":
+          description: Labels
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignLabelListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createCampaignLabel
+      x-mobile: true
+      tags: [campaigns]
+      summary: Create a campaign label (returns the existing one for a duplicate name)
+      description: >-
+        A name that differs from an existing label's only in upper and lower case or accents returns that
+        label. `group` is optional: labels with the same group ("Price": with price, without price) are
+        offered together for a comparison. A workspace has at most 500 labels.
+      security: [{ session: [campaigns.create] }, { apiKey: [campaigns.create] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCampaignLabelRequest" }
+      responses:
+        "201":
+          description: Label
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignLabelResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaign-labels/assign:
+    post:
+      operationId: assignCampaignLabels
+      x-mobile: true
+      tags: [campaigns]
+      summary: Add and remove labels on many campaigns
+      description: >-
+        Works for campaigns in every status, finished, cancelled and failed ones included, and changes
+        nothing that was sent. A campaign has at most 20 labels; if one would have more, nothing changes.
+      security: [{ session: [campaigns.create] }, { apiKey: [campaigns.create] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignCampaignLabelsRequest" }
+      responses:
+        "200":
+          description: How many labels were added or removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssignCampaignLabelsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaign-labels/{campaignLabelId}:
+    patch:
+      operationId: updateCampaignLabel
+      x-mobile: true
+      tags: [campaigns]
+      summary: Rename, recolour or regroup a campaign label
+      description: >-
+        A name another label has already is refused (`LABEL_EXISTS`).
+      security: [{ session: [campaigns.create] }, { apiKey: [campaigns.create] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignLabelId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCampaignLabelRequest" }
+      responses:
+        "200":
+          description: Label
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignLabelResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteCampaignLabel
+      x-mobile: true
+      tags: [campaigns]
+      summary: Delete a campaign label
+      description: >-
+        Takes the label off every campaign; the campaigns stay. This cannot be undone.
+      security: [{ session: [campaigns.create] }, { apiKey: [campaigns.create] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignLabelId" }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaign-labels/{campaignLabelId}/merge:
+    post:
+      operationId: mergeCampaignLabel
+      x-mobile: true
+      tags: [campaigns]
+      summary: Merge a campaign label into another one
+      description: >-
+        Moves the label's campaigns to `into_label_id` and deletes the label. This cannot be undone.
+      security: [{ session: [campaigns.create] }, { apiKey: [campaigns.create] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignLabelId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MergeCampaignLabelRequest" }
+      responses:
+        "200":
+          description: The label that is left
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignLabelResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Campaigns ────────────────────────────────────────────────────────────
   /campaigns:
     get:
@@ -6639,8 +6924,8 @@ paths:
       tags: [campaigns]
       summary: Campaigns, newest first
       description: >-
-        Campaigns of every status, newest first; filter with `status`. `counts` holds live
-        recipient and message counts. Paged with `cursor`.
+        Campaigns of every status, newest first; filter with `status`, `label_ids` and `q`. `counts` holds live
+        recipient and message counts. Paged with `cursor`; keep the filters the same while paging.
       security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/CampaignStatus" } }
@@ -6650,6 +6935,22 @@ paths:
             created (default): newest first. activity: campaigns that are sending or paused first, then by when
             they finished, else started, else were created. Keep it the same while paging.
           schema: { type: string, enum: [created, activity], default: created }
+        - name: label_ids
+          in: query
+          description: Only campaigns with these labels (comma-separated; see label_match).
+          style: form
+          explode: false
+          schema: { type: array, maxItems: 20, items: { type: string, format: uuid } }
+        - name: label_match
+          in: query
+          description: >-
+            any (default): with at least one of label_ids. all: with every one of them. none: only campaigns without
+            any label (label_ids is ignored).
+          schema: { type: string, enum: [any, all, none], default: any }
+        - name: q
+          in: query
+          description: Only campaigns whose name, template name or label contains this text, whatever its case and accents.
+          schema: { type: string, maxLength: 100 }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -6693,6 +6994,129 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/compare:
+    get:
+      operationId: compareCampaigns
+      x-mobile: true
+      tags: [campaigns]
+      summary: Compare campaigns or groups of labelled campaigns
+      description: >-
+        Up to 8 campaigns side by side, or up to 8 labels with the campaigns behind each of them (at most
+        500 in all; `COMPARE_TOO_LARGE` asks for a shorter period, `COMPARE_TOO_SLOW` too when it takes over 20 seconds;
+        what was counted until then is kept, so trying again goes on from there). Every rate comes with its count and what
+        it was taken from; the rates of a group come from its summed counts, not from an average of rates.
+        Campaigns that started too recently for `window_hours` are listed in `waiting_ids` and left out of
+        a group's figures. `chances` says whether a difference can be chance and stays silent for small
+        numbers; `differences` lists what else is not the same (audience, number, category, weekday, hour …).
+        Only totals are returned, never a recipient. One campaign alone is allowed too.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - name: campaign_ids
+          in: query
+          description: The campaigns to compare side by side (comma-separated). Give either these or label_ids.
+          style: form
+          explode: false
+          schema: { type: array, maxItems: 8, items: { type: string, format: uuid } }
+        - name: label_ids
+          in: query
+          description: The labels to compare; each one is the group of the campaigns that carry it.
+          style: form
+          explode: false
+          schema: { type: array, maxItems: 8, items: { type: string, format: uuid } }
+        - name: within
+          in: query
+          description: With label_ids - only campaigns that also carry every one of these labels.
+          style: form
+          explode: false
+          schema: { type: array, maxItems: 8, items: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: With label_ids - campaigns started at or after this moment. }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: With label_ids - campaigns started before this moment. }
+        - name: window_hours
+          in: query
+          description: >-
+            Counts only what happened within this many hours of each campaign's start, so that an old and a new
+            campaign had the same time: 1, 24, 72, or 0 (default) for everything until now.
+          schema: { type: integer, enum: [0, 1, 24, 72], default: 0 }
+        - { name: tz, in: query, schema: { type: string, maxLength: 64 }, description: IANA time zone for the weekday and hour of the starts (default UTC). }
+      responses:
+        "200":
+          description: The comparison
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignComparisonResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/compare/exports:
+    get:
+      operationId: listCampaignComparisonExports
+      x-mobile: true
+      tags: [campaigns]
+      summary: The caller's recent comparison files
+      security: [{ session: [campaigns.read] }]
+      responses:
+        "200":
+          description: Files, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignComparisonExportListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createCampaignComparisonExport
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [campaigns]
+      summary: Make a CSV, Excel or PDF file of a comparison
+      description: >-
+        The file says what GET /campaigns/compare answers at this moment, in the caller's language, time zone
+        and number format, and holds totals only. It is made in the background (poll the list until its status is
+        done) and kept for 7 days. With one campaign it is that campaign's analysis.
+      security: [{ session: [campaigns.read] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignComparisonExportRequest" }
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignComparisonExportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/compare/exports/{exportId}/download:
+    get:
+      operationId: downloadCampaignComparisonExport
+      x-mobile: true
+      tags: [campaigns]
+      summary: Download a finished comparison file
+      security: [{ session: [campaigns.read] }]
+      parameters:
+        - { name: exportId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/queue:
     get:
       operationId: getCampaignQueue
@@ -6715,6 +7139,38 @@ paths:
               schema: { $ref: "#/components/schemas/CampaignQueueResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/signal-totals:
+    get:
+      operationId: listCampaignSignalTotals
+      x-mobile: true
+      tags: [campaigns]
+      summary: Protection signals of several campaigns, for comparisons
+      description: >-
+        For each campaign in `ids` (at most 20, in the order given): how many people were attempted and
+        how many of them Meta put off (131049), had turned marketing off before (131050), hit the
+        number's spam limit (131048) or opted out after the campaign, each with its share in percent
+        (null when nothing was sent). To combine campaigns add the counts; do not average the shares.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          explode: false
+          description: Campaign IDs, separated by commas.
+          schema: { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Totals per campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignSignalTotalsListResponse" }
+              example: {"data": [{"campaign_id": "019a8c2e-4f1b-7a21-9c3d-5e7a10000b01", "attempts": 1200, "deferred": {"attempts": 1200, "count": 168, "rate_pct": 14.0}, "marketing_off": {"attempts": 1200, "count": 12, "rate_pct": 1.0}, "spam_limited": {"attempts": 1200, "count": 0, "rate_pct": 0.0}, "opted_out": {"attempts": 1200, "count": 6, "rate_pct": 0.5}}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
@@ -6910,6 +7366,36 @@ paths:
         - { $ref: "#/components/parameters/CampaignId" }
       responses:
         "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/{campaignId}/labels:
+    put:
+      operationId: setCampaignLabels
+      x-mobile: true
+      tags: [campaigns]
+      summary: Set the labels of a campaign
+      description: >-
+        Replaces the campaign's labels, whatever its status; what it sent or will send stays the same. An empty
+        list takes every label off.
+      security: [{ session: [campaigns.create] }, { apiKey: [campaigns.create] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetCampaignLabelsRequest" }
+      responses:
+        "200":
+          description: The campaign with its labels
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
   /campaigns/{campaignId}/start:
@@ -7496,6 +7982,36 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/{campaignId}/health:
+    get:
+      operationId: getCampaignHealth
+      x-mobile: true
+      tags: [campaigns]
+      summary: "Sending health: the protection signals of a campaign, one by one"
+      description: >-
+        What campaign protection watches, each signal on its own (there is no combined score): 131048,
+        account restrictions, the template's status, the number's and the template's quality now and at
+        the start, people who opted out after the campaign, messages Meta put off (131049) and people
+        who had turned marketing off before (131050). With the company's earlier campaigns of the same
+        category to compare with, a timeline (hours, or days for campaigns longer than a week) and the
+        stops by campaign protection. Meta reports no individual blocks or spam complaints.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      responses:
+        "200":
+          description: Sending health
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignHealthResponse" }
+              example: {"data": {"enabled": true, "window": 200, "min_attempts": 50, "since": "2026-12-20T09:00:00Z", "totals": {"attempts": 1200, "deferred": {"attempts": 1200, "count": 168, "rate_pct": 14.0}, "marketing_off": {"attempts": 1200, "count": 12, "rate_pct": 1.0}, "spam_limited": {"attempts": 1200, "count": 0, "rate_pct": 0.0}, "opted_out": {"attempts": 1200, "count": 6, "rate_pct": 0.5}}, "signals": [{"key": "spam_limit", "level": "ok", "stops": true, "rate": {"attempts": 1200, "count": 0, "rate_pct": 0.0}, "judged": null, "threshold_pct": null, "value": null, "start_value": null}, {"key": "account_restriction", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": null, "start_value": null}, {"key": "template_status", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": "APPROVED", "start_value": "APPROVED"}, {"key": "number_quality", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": "GREEN", "start_value": "GREEN"}, {"key": "template_quality", "level": "ok", "stops": true, "rate": null, "judged": null, "threshold_pct": null, "value": "GREEN", "start_value": "GREEN"}, {"key": "opt_out", "level": "ok", "stops": true, "rate": {"attempts": 1200, "count": 6, "rate_pct": 0.5}, "judged": {"attempts": 200, "count": 1, "rate_pct": 0.5}, "threshold_pct": 2, "value": null, "start_value": null}, {"key": "deferred", "level": "warning", "stops": false, "rate": {"attempts": 1200, "count": 168, "rate_pct": 14.0}, "judged": {"attempts": 200, "count": 29, "rate_pct": 14.5}, "threshold_pct": 10, "value": null, "start_value": null}, {"key": "marketing_off", "level": "ok", "stops": false, "rate": {"attempts": 1200, "count": 12, "rate_pct": 1.0}, "judged": null, "threshold_pct": null, "value": null, "start_value": null}], "history": {"enough": true, "campaigns": 4, "needed": 2, "totals": {"attempts": 5200, "deferred": {"attempts": 5200, "count": 104, "rate_pct": 2.0}, "marketing_off": {"attempts": 5200, "count": 40, "rate_pct": 0.77}, "spam_limited": {"attempts": 5200, "count": 0, "rate_pct": 0.0}, "opted_out": {"attempts": 5200, "count": 21, "rate_pct": 0.4}}}, "timeline_unit": "hour", "timeline": [{"at": "2026-12-20T09:00:00Z", "attempts": 1200, "deferred": 168, "marketing_off": 12, "spam_limited": 0, "opted_out": 6}], "stops": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/{campaignId}/breakdown:
     get:
       operationId: getCampaignBreakdown
@@ -7654,6 +8170,31 @@ paths:
               schema: { $ref: "#/components/schemas/CampaignProtectionSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/campaign-protection/preview:
+    post:
+      operationId: previewCampaignProtection
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [settings]
+      summary: What protection settings would have done to the latest campaigns
+      description: >-
+        Replays the company's latest marketing campaigns (at most 10) from their stored records with the
+        settings in the body and tells for each whether a rule would have stopped it, where and why. Also
+        returns the earlier campaigns' rates and suggested thresholds. Nothing is stored or changed.
+      security: [{ session: [settings.read, campaigns.read] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignProtectionSettings" }
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignProtectionPreviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Inbox ───────────────────────────────────────────────────────────────────
   # Visibility: conversations.read_all sees every conversation; with only
   # conversations.read, a caller sees conversations assigned to them or to
@@ -7715,6 +8256,18 @@ paths:
             Only conversations whose department routing is running (Departmanlar extension; needs
             conversations.read_all, ignored otherwise).
           schema: { type: boolean }
+        - name: ids
+          in: query
+          description: >-
+            Only these conversations (comma-separated). One that is missing from the answer does not match
+            the other filters or is not visible to the caller: a client that follows the realtime events
+            asks for the conversations they name instead of reading the whole list again.
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 100
+            items: { type: string, format: uuid }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -7808,6 +8361,41 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/read:
+    post:
+      operationId: markConversationsRead
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Mark many conversations as read for the team
+      description: >-
+        Resets the unread counter of the chosen conversations (`conversation_ids`) or of every
+        conversation that matches a filter (`filter`, the same as `GET /conversations`): exactly one of
+        them. Only conversations the caller may see and act on count; others are left alone without an
+        error. One that got a message after `as_of` stays unread. With `dry_run` nothing changes and the
+        answer says how many it would be: show that number first, then send its `as_of` back. The
+        caller's own notifications about these conversations are read, too. Customers get no read
+        receipt (blue ticks), whatever the workspace setting says: nobody opened their messages. The
+        audit log gets one entry with the count.
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarkConversationsReadRequest" }
+      responses:
+        "200":
+          description: Done, or with `dry_run` what would be done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkConversationsReadResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -7973,6 +8561,50 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/messages/{messageId}/auto-reply:
+    put:
+      operationId: setMessageAutoReply
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Say whether a customer message is an automatic reply
+      description: >-
+        Corrects the recognition of automatic greeting and away messages, in both
+        directions. The same text of the same contact is then taken the same way. The
+        unread and campaign counts follow; nobody is notified and no automation starts.
+        A tag only the automatic reply had given is taken away again. 409
+        `AUTO_REPLIES_OFF` while the recognition is off; 409 `NOT_AN_AUTO_REPLY` for
+        buttons, media, reactions, quoted messages and opt-outs, which never are
+        automatic.
+      security:
+        - { session: [conversations.reply] }
+        - { apiKey: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetMessageAutoReplyRequest"
+      responses:
+        "200":
+          description: The message's decision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageAutoReplyResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -8696,6 +9328,13 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/ConversationId" }
         - { $ref: "#/components/parameters/MediaId" }
+        - name: preview
+          in: query
+          schema: { type: boolean }
+          description: >-
+            An image scaled to fit 640 × 960 pixels (JPEG, or PNG when it has
+            transparent parts), made the first time it is asked for. A file
+            without one is served as it is.
       responses:
         "200":
           description: The file
@@ -18842,6 +19481,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    CampaignLabelId:
+      name: campaignLabelId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     CampaignId:
       name: campaignId
       in: path
@@ -22638,7 +23282,7 @@ components:
         last_error: { type: [string, "null"] }
         cost_micros: { type: integer, format: int64, description: "Meta cost of the messages so far, in millionths of the currency." }
         currency: { type: string, description: The sending account's currency; empty when unknown. }
-        spam_errors: { type: integer, format: int64, description: "Messages that failed with 131048, 131049 or 131050 (spam and quality signals)." }
+        spam_errors: { type: integer, format: int64, description: "Messages that failed with 131048 (Meta limited the number's sending)." }
 
     OpsConversations:
       type: object
@@ -25373,6 +26017,9 @@ components:
           description: >-
             The reactions on this message, at most one per side (the customer's and the
             business's), as WhatsApp shows them under the bubble. Empty when none.
+        auto_reply:
+          $ref: "#/components/schemas/MessageAutoReply"
+          description: Customer messages that may be an automatic greeting or away message; absent for every other message.
         reaction:
           description: Reaction messages (type reaction) only, null for other types.
           oneOf:
@@ -26643,6 +27290,200 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/QuietHours" }, meta: { $ref: "#/components/schemas/Meta" } }
 
+    AutoReplyMode:
+      type: string
+      enum: ["off", label, apply]
+      x-enum-varnames: [AutoReplyOff, AutoReplyLabel, AutoReplyApply]
+      description: "off: nothing is recognised; label: automatic messages only get a label; apply: they also have the chosen effects."
+
+    AutoReplyDetection:
+      type: object
+      additionalProperties: false
+      required: [timing, phrases, repeated, not_read, min_signals]
+      properties:
+        timing:
+          type: object
+          additionalProperties: false
+          required: [enabled, min_seconds, max_seconds]
+          description: The reply came this many seconds after the delivery of the workspace's message, both ends included.
+          properties:
+            enabled: { type: boolean }
+            min_seconds: { type: integer, minimum: 0, maximum: 60, example: 0 }
+            max_seconds: { type: integer, minimum: 0, maximum: 60, example: 5 }
+        phrases:
+          type: object
+          additionalProperties: false
+          required: [enabled, list]
+          description: The message contains one of these texts. Case, accents and punctuation do not matter, and the last word may go on.
+          properties:
+            enabled: { type: boolean }
+            list:
+              type: array
+              maxItems: 1000
+              items: { type: string, maxLength: 120 }
+        repeated: { type: boolean, description: "The person sent the same text (20 characters or more) after an earlier message." }
+        not_read: { type: boolean, description: "The workspace's message was not read yet when the reply came, within two minutes." }
+        min_signals: { type: integer, minimum: 1, maximum: 4, example: 2, description: How many of the signals that are on must agree. }
+
+    AutoReplyEffects:
+      type: object
+      additionalProperties: false
+      required: [unread, notifications, campaign, automation]
+      description: What happens with an automatic message in the mode apply.
+      properties:
+        unread: { type: boolean, description: It does not count as unread and does not wait for an answer. }
+        notifications: { type: boolean, description: Nobody is notified of it. }
+        campaign: { type: boolean, description: "It is no reply to the campaign; the campaign counts it on its own (a_auto_replied)." }
+        automation: { type: boolean, description: No automation starts and the AI does not answer. }
+        tag_id: { type: [string, "null"], format: uuid, description: The contact gets this tag. It stops no send. }
+
+    AutoReplyAI:
+      type: object
+      additionalProperties: false
+      required: [enabled, monthly_limit]
+      description: >-
+        The AI's second opinion on messages with some signals but not enough. The last few
+        messages of the conversation go to the AI provider and each question uses AI credits.
+        Anything but a clear answer counts as a real message.
+      properties:
+        enabled: { type: boolean }
+        monthly_limit: { type: integer, minimum: 0, maximum: 100000, example: 500, description: Messages the AI is asked about per month (UTC) at most. }
+
+    AutoReplySettings:
+      type: object
+      additionalProperties: false
+      required: [mode, detection, effects]
+      properties:
+        mode: { $ref: "#/components/schemas/AutoReplyMode" }
+        detection: { $ref: "#/components/schemas/AutoReplyDetection" }
+        effects: { $ref: "#/components/schemas/AutoReplyEffects" }
+        ai:
+          $ref: "#/components/schemas/AutoReplyAI"
+          description: The workspace's; left out it stays as it is, and with a phone_number_id it is ignored.
+
+    AutoReplies:
+      type: object
+      required: [mode, detection, effects, ai, overridden, overridden_numbers, default_phrases, ai_used, ai_available]
+      properties:
+        mode: { $ref: "#/components/schemas/AutoReplyMode" }
+        detection: { $ref: "#/components/schemas/AutoReplyDetection" }
+        effects: { $ref: "#/components/schemas/AutoReplyEffects" }
+        ai: { $ref: "#/components/schemas/AutoReplyAI" }
+        overridden: { type: boolean, description: The number asked for has settings of its own. }
+        overridden_numbers:
+          type: array
+          description: Numbers with settings of their own.
+          items: { type: string, format: uuid }
+        default_phrases:
+          type: array
+          description: The ready lists by language, for restoring them.
+          items:
+            type: object
+            required: [language, phrases]
+            properties:
+              language: { type: string, example: tr }
+              phrases: { type: array, items: { type: string } }
+        ai_used: { type: integer, format: int64, description: Messages the AI was asked about this month (UTC). }
+        ai_available: { type: boolean, description: AI is on for the workspace. }
+
+    AutoRepliesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AutoReplies" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    AutoReplySignal:
+      type: string
+      enum: [timing, phrase, repeated, not_read]
+      x-enum-varnames: [AutoReplySignalTiming, AutoReplySignalPhrase, AutoReplySignalRepeated, AutoReplySignalNotRead]
+      description: "timing: it came right after the delivery; phrase: it has a typical text; repeated: the same text came before; not_read: the message it answers was not read. More values can follow."
+
+    AutoReplyPreview:
+      type: object
+      required: [checked_count, marked_count, undecided_count, truncated, items]
+      properties:
+        checked_count: { type: integer, description: Customer texts looked at. }
+        marked_count: { type: integer }
+        undecided_count: { type: integer, description: "Texts with some signals, not enough; the AI would be asked about them when it is on." }
+        truncated: { type: boolean }
+        items:
+          type: array
+          description: The newest marked messages, at most 50.
+          items:
+            type: object
+            required: [message_id, contact_id, occurred_at, signals]
+            properties:
+              message_id: { type: string, format: uuid }
+              contact_id: { type: string, format: uuid }
+              conversation_id: { type: string, format: uuid }
+              contact_name: { type: string, description: Only with conversations.read_all. }
+              text: { type: string, description: Only with conversations.read_all; at most 300 characters. }
+              occurred_at: { type: string, format: date-time }
+              signals: { type: array, items: { $ref: "#/components/schemas/AutoReplySignal" } }
+              phrase: { type: string }
+              delay_seconds: { type: integer, format: int64 }
+
+    AutoReplyPreviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AutoReplyPreview" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    AutoReplyRecount:
+      type: object
+      required: [checked_count, changed_count, unreliable, remaining]
+      properties:
+        checked_count: { type: integer, description: Replies looked at. }
+        changed_count: { type: integer, description: Replies that were automatic and count no more. }
+        unreliable:
+          type: array
+          description: Campaigns left as they are, since too few of their messages have a delivery time.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+        remaining: { type: boolean }
+
+    AutoReplyRecountResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AutoReplyRecount" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    SetMessageAutoReplyRequest:
+      example: {automatic: false}
+      type: object
+      additionalProperties: false
+      required: [automatic]
+      properties:
+        automatic: { type: boolean }
+
+    MessageAutoReply:
+      example: {automatic: true, pending: false, decided_by: signals, signals: [timing, phrase], phrase: size dönüş yapacağız, delay_seconds: 2}
+      type: object
+      description: >-
+        What Messora decided about a customer message that may be an automatic greeting or away
+        message of the WhatsApp Business app. A guess, unless a member decided.
+      required: [automatic, pending, decided_by, signals]
+      properties:
+        automatic: { type: boolean }
+        pending: { type: boolean, description: "Not decided yet (a delivery report or the AI's answer is awaited); it counts as a real message until then." }
+        decided_by:
+          type: string
+          enum: [signals, ai, agent, same_text]
+          x-enum-varnames: [AutoReplyBySignals, AutoReplyByAI, AutoReplyByAgent, AutoReplyBySameText]
+          description: "agent: a member said so; same_text: a member said so about the same text of this contact before."
+        signals: { type: array, items: { $ref: "#/components/schemas/AutoReplySignal" } }
+        phrase: { type: string, description: The phrase that was found. }
+        delay_seconds: { type: integer, format: int64, description: Seconds between the delivery of the workspace's message and the reply. }
+
+    MessageAutoReplyResponse:
+      example:
+        data: {automatic: false, pending: false, decided_by: agent, signals: [timing, phrase], phrase: size dönüş yapacağız, delay_seconds: 2}
+        meta: {request_id: 019a8c2e-4f1b-7a1f-9c3d-5e7a10000099}
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MessageAutoReply" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     TemplateDefaults:
       type: object
       additionalProperties: false
@@ -27132,6 +27973,12 @@ components:
                  window_open, window_expires_at, last_message, closed_at, created_at, owner_type, ai_mode, ai_status,
                  ai_status_detail, ai_profile_id, pending_handoff_id]
       properties:
+        auto_reply_recognition:
+          type: boolean
+          description: >-
+            Whether automatic greeting and away messages are recognised on this number, so that a
+            message can be marked or corrected (PUT …/messages/{messageId}/auto-reply). Always in
+            GET /conversations/{conversationId}; absent in lists and in some actions' answers.
         id: { type: string, format: uuid }
         contact: { $ref: "#/components/schemas/ConversationContact" }
         phone_number: { $ref: "#/components/schemas/ConversationPhoneNumber" }
@@ -27234,6 +28081,12 @@ components:
         filename: { type: string }
         size_bytes: { type: [integer, "null"], format: int64 }
         status: { type: string, enum: [pending, stored, failed] }
+        library_asset:
+          type: boolean
+          description: >-
+            Present and true when `id` is a media library file the message was
+            sent with (also served by GET /library/assets/{assetId}/content to
+            who sees it in the library).
     LinkPreview:
       description: >-
         What a page says about itself, for the first link of a text message. Messora reads
@@ -27420,6 +28273,11 @@ components:
           description: >-
             True for a message that was sent to try a campaign out
             (POST /campaigns/test-messages), in the conversation's history; absent otherwise.
+        auto_reply:
+          $ref: "#/components/schemas/MessageAutoReply"
+          description: >-
+            Customer messages that may be an automatic greeting or away message, in the
+            conversation's history; absent for every other message.
         placeholder:
           type: string
           enum: [view_in_app]
@@ -27574,6 +28432,50 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/HandOverConversationsResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MarkConversationsReadRequest:
+      example:
+        filter: { status: open, assignee: me }
+        as_of: "2026-12-01T09:30:00Z"
+      type: object
+      additionalProperties: false
+      properties:
+        conversation_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: string, format: uuid }
+          description: These conversations. Not together with `filter`.
+        filter: { $ref: "#/components/schemas/ConversationFilter" }
+        dry_run: { type: boolean, description: Only count; nothing changes. }
+        as_of: { type: string, format: date-time, description: "Conversations with a message newer than this stay unread. Default: now." }
+    ConversationFilter:
+      description: The filters of `GET /conversations`; an empty object is every conversation the caller sees.
+      example: { status: open, assignee: me }
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [open, closed] }
+        assignee: { type: string, maxLength: 36, description: "`me`, `unassigned` or a user ID." }
+        waiting: { type: boolean }
+        overdue: { type: boolean }
+        phone_number_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid }
+        q: { type: string, maxLength: 100 }
+        ai: { type: string, enum: [ai, waiting_human] }
+        window: { type: string, enum: [open, closing, closed] }
+        department_id: { type: string, format: uuid }
+        routing: { type: boolean }
+    MarkConversationsReadResult:
+      example: { count: 128, as_of: "2026-12-01T09:30:00Z" }
+      type: object
+      required: [count, as_of]
+      properties:
+        count: { type: integer, format: int64, description: Conversations marked read (with `dry_run` the ones that would be). }
+        as_of: { type: string, format: date-time }
+    MarkConversationsReadResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MarkConversationsReadResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     AssignConversationRequest:
       example:
         assignee_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
@@ -28529,6 +29431,7 @@ components:
         send_rate: 18.5
         eta_seconds: 97
         created_at: "2026-11-24T15:20:00Z"
+        labels: [{id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000021, name: With price, color: teal, group: Price}]
         updated_at: "2026-11-25T09:00:00Z"
       type: object
       required: [id, name, status, phone_number_id, template_name, template_language, template_params, audience,
@@ -28549,7 +29452,7 @@ components:
           description: >-
             Recipients by state (recipients_pending, recipients_skipped …), messages by status (sent, delivered, read,
             failed, unknown, held …) and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending,
-            a_blocked, a_rejected, a_replied, a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050,
+            a_blocked, a_rejected, a_replied, a_auto_replied (automatic greeting and away messages kept out of the replies), a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050,
             a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request.
           additionalProperties: { type: integer, format: int64 }
         progress: { $ref: "#/components/schemas/CampaignProgress" }
@@ -28577,8 +29480,361 @@ components:
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
         reply_department_id: { type: [string, "null"], format: uuid, description: "Departments mode: replies to the campaign go to this department while the reply window runs." }
         reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id." }
+        labels:
+          type: array
+          items: { $ref: "#/components/schemas/CampaignLabelRef" }
+          description: The workspace's own labels of the campaign (PUT /campaigns/{campaignId}/labels).
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    CampaignLabelRef:
+      type: object
+      required: [id, name, color, group]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string }
+        group: { type: string, description: The label's group; empty without one. }
+
+    CampaignLabel:
+      example: { id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000021, name: With price, color: teal, group: Price, campaigns: 12 }
+      type: object
+      required: [id, name, color, group, campaigns]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string }
+        group: { type: string, description: The label's group; empty without one. }
+        campaigns: { type: integer, format: int64, description: "How many campaigns carry the label." }
+
+    CreateCampaignLabelRequest:
+      example: { name: With price, color: teal, group: Price }
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        color: { type: string, pattern: "^[a-z]{3,12}$", description: "A colour name: gray, red, orange, amber, yellow, green, teal, cyan, blue, indigo, violet or pink." }
+        group: { type: string, maxLength: 40 }
+
+    UpdateCampaignLabelRequest:
+      example: { name: Price shown }
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        color: { type: string, pattern: "^[a-z]{3,12}$", description: "A colour name: gray, red, orange, amber, yellow, green, teal, cyan, blue, indigo, violet or pink." }
+        group: { type: string, maxLength: 40, description: Empty takes the label out of its group. }
+
+    MergeCampaignLabelRequest:
+      example: { into_label_id: 019a8c2e-4f1b-7a22-9c3d-5e7a10000022 }
+      type: object
+      additionalProperties: false
+      required: [into_label_id]
+      properties:
+        into_label_id: { type: string, format: uuid, description: The label that is kept. }
+
+    SetCampaignLabelsRequest:
+      example: { label_ids: [019a8c2e-4f1b-7a21-9c3d-5e7a10000021] }
+      type: object
+      additionalProperties: false
+      required: [label_ids]
+      properties:
+        label_ids: { type: array, maxItems: 20, items: { type: string, format: uuid } }
+
+    AssignCampaignLabelsRequest:
+      example: { campaign_ids: [019a8c2e-4f1b-7a03-9c3d-5e7a10000003], add: [019a8c2e-4f1b-7a21-9c3d-5e7a10000021] }
+      type: object
+      additionalProperties: false
+      required: [campaign_ids]
+      properties:
+        campaign_ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid } }
+        add: { type: array, maxItems: 20, items: { type: string, format: uuid } }
+        remove: { type: array, maxItems: 500, items: { type: string, format: uuid } }
+
+    CampaignRate:
+      type: object
+      required: [key, count, of, value]
+      properties:
+        key:
+          type: string
+          description: >-
+            delivery (of sent), read, reply, positive, negative, neutral, tap, opt_out (of delivered), failed (of the
+            audience without the blocked). More may be added.
+        count: { type: integer, format: int64 }
+        of: { type: integer, format: int64, description: "What the count was taken from." }
+        value: { type: [number, "null"], format: double, description: "count / of; null when of is 0." }
+
+    CampaignMoney:
+      type: object
+      required: [currency, amount, per_delivered, per_read, per_reply]
+      properties:
+        currency: { type: string }
+        amount: { type: string, description: Decimal amount. }
+        per_delivered: { type: [number, "null"], format: double }
+        per_read: { type: [number, "null"], format: double }
+        per_reply: { type: [number, "null"], format: double }
+
+    CampaignFigures:
+      description: >-
+        Results within the compared time. audience, blocked, cancelled, pending, retrying and unknown are as of now.
+      type: object
+      required: [audience, blocked, cancelled, pending, retrying, unknown, sent, delivered, read, replied, positive, negative, neutral,
+                 opted_out, tapped, failed, rates, failures, buttons, costs, unpriced, read_minutes, reply_minutes, reply_hours, untimed]
+      properties:
+        audience: { type: integer, format: int64 }
+        blocked: { type: integer, format: int64, description: "Not written to because of consent or company rules." }
+        cancelled: { type: integer, format: int64 }
+        pending: { type: integer, format: int64, description: "Not sent yet." }
+        retrying: { type: integer, format: int64, description: "Will be tried again; not counted as failed." }
+        unknown: { type: integer, format: int64 }
+        sent: { type: integer, format: int64 }
+        delivered: { type: integer, format: int64 }
+        read: { type: integer, format: int64 }
+        replied: { type: integer, format: int64 }
+        positive: { type: integer, format: int64 }
+        negative: { type: integer, format: int64 }
+        neutral: { type: integer, format: int64 }
+        opted_out: { type: integer, format: int64 }
+        tapped: { type: integer, format: int64, description: "People whose first reply was a quick reply button. Taps on link buttons are not known." }
+        failed: { type: integer, format: int64 }
+        rates: { type: array, items: { $ref: "#/components/schemas/CampaignRate" } }
+        failures:
+          type: array
+          items:
+            type: object
+            required: [code, class, count]
+            properties: { code: { type: string, description: Meta's error code. }, class: { type: string }, count: { type: integer, format: int64 } }
+        buttons:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties: { name: { type: string }, count: { type: integer, format: int64 } }
+        costs: { type: array, items: { $ref: "#/components/schemas/CampaignMoney" }, description: One entry per currency; currencies are never added together. }
+        unpriced: { type: integer, format: int64, description: "Messages without a known price: the cost is at least the amount." }
+        read_minutes: { type: [number, "null"], format: double, description: Median minutes from sending to the first reading. }
+        reply_minutes: { type: [number, "null"], format: double, description: Median minutes from sending to the first reply. }
+        reply_hours:
+          type: array
+          description: First replies by hour after the start (0 = the first hour); hours without a reply are left out.
+          items:
+            type: object
+            required: [hour, count]
+            properties: { hour: { type: integer }, count: { type: integer, format: int64 } }
+        untimed: { type: integer, format: int64, description: "Messages that reached somebody but have no kept times; they are missing from the counts." }
+
+    ComparedCampaign:
+      type: object
+      required: [id, name, status, started_at, finished_at, duration_seconds, window_reached, template, audience, phone_number_id,
+                 phone_number, labels, figures]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/CampaignStatus" }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        duration_seconds: { type: integer, format: int64, description: "From the start to the end, or until now." }
+        window_reached: { type: boolean, description: False when it started less than window_hours ago. }
+        template:
+          type: object
+          required: [name, language, category, header, body, footer, buttons, components, params, missing]
+          properties:
+            name: { type: string }
+            language: { type: string }
+            category: { type: string }
+            header: { type: string, description: "none, text, image, video, document or location" }
+            body: { type: string }
+            footer: { type: string }
+            buttons: { type: array, items: { type: string } }
+            components: { type: array, items: { type: object, additionalProperties: true }, description: The template's components as they are now. }
+            params: { $ref: "#/components/schemas/CampaignParams" }
+            missing: { type: boolean, description: The template no longer exists. }
+        audience:
+          type: object
+          required: [kind, name]
+          properties:
+            kind: { type: string, description: "segment, group, tag, all, contacts or previous_campaign" }
+            name: { type: string, description: Empty when it has none or no longer exists. }
+        phone_number_id: { type: string, format: uuid }
+        phone_number: { type: string }
+        labels: { type: array, items: { $ref: "#/components/schemas/CampaignLabelRef" } }
+        figures: { $ref: "#/components/schemas/CampaignFigures" }
+
+    ComparisonColumn:
+      type: object
+      required: [id, name, color, group, campaign_ids, waiting_ids, figures]
+      properties:
+        id: { type: string, format: uuid, description: The campaign's or the label's id. }
+        name: { type: string }
+        color: { type: string }
+        group: { type: string }
+        campaign_ids: { type: array, items: { type: string, format: uuid }, description: The campaigns counted in figures. }
+        waiting_ids: { type: array, items: { type: string, format: uuid }, description: Campaigns that started less than window_hours ago; not counted in a label's figures. }
+        figures: { $ref: "#/components/schemas/CampaignFigures" }
+
+    ComparisonChance:
+      type: object
+      required: [metric, verdict, several]
+      properties:
+        metric: { type: string, description: "delivery, read, reply, positive or opt_out" }
+        verdict:
+          type: string
+          description: >-
+            too_few: not enough people to say anything. shared: a campaign is on both sides. chance: the difference may
+            well be chance. few_campaigns: more than the luck of people, but too few
+            campaigns to be sure. maybe: hints at a real difference. likely: hardly chance.
+          enum: [too_few, shared, chance, few_campaigns, maybe, likely]
+        p: { type: number, format: double, description: The p value after correction for the metrics tested together. }
+        leader: { type: string, format: uuid, description: The column whose rate is above every other one's beyond chance. }
+        several: { type: boolean, description: The campaigns of a side were weighed against each other too. }
+
+    ComparisonDifference:
+      type: object
+      required: [kind, values]
+      properties:
+        kind:
+          type: string
+          description: >-
+            audience (kind:name), phone_number, category, language, header, buttons, weekday (1 = Monday), hour, period
+            (dates), duration (seconds) or age (hours since the start). More may be added.
+        values: { type: array, items: { type: array, items: { type: string } }, description: One list per column (at most 6 values each). }
+
+    CampaignComparison:
+      example:
+        kind: labels
+        window_hours: 24
+        timezone: Europe/Istanbul
+        generated_at: "2026-11-25T09:00:00Z"
+        from: null
+        to: null
+        within: []
+        columns:
+          - id: 019a8c2e-4f1b-7a21-9c3d-5e7a10000021
+            name: With price
+            color: teal
+            group: Price
+            campaign_ids: [019a8c2e-4f1b-7a03-9c3d-5e7a10000003]
+            waiting_ids: []
+            figures: {audience: 1000, blocked: 0, cancelled: 0, pending: 0, retrying: 0, unknown: 0, sent: 1000, delivered: 980, read: 640,
+              replied: 50, positive: 0, negative: 0, neutral: 50, opted_out: 3, tapped: 0, failed: 20,
+              rates: [{key: delivery, count: 980, of: 1000, value: 0.9800}, {key: read, count: 640, of: 980, value: 0.6531}, {key: reply, count: 50, of: 980, value: 0.0510}],
+              failures: [{code: "131026", class: undeliverable, count: 20}], buttons: [],
+              costs: [{currency: USD, amount: "10.50", per_delivered: 0.0107, per_read: 0.0164, per_reply: 0.21}], unpriced: 0,
+              read_minutes: 14, reply_minutes: 32, reply_hours: [{hour: 0, count: 50}], untimed: 0}
+          - id: 019a8c2e-4f1b-7a22-9c3d-5e7a10000022
+            name: Without price
+            color: amber
+            group: Price
+            campaign_ids: [019a8c2e-4f1b-7a04-9c3d-5e7a10000013]
+            waiting_ids: []
+            figures: {audience: 1000, blocked: 0, cancelled: 0, pending: 0, retrying: 0, unknown: 0, sent: 1000, delivered: 975, read: 652,
+              replied: 91, positive: 0, negative: 0, neutral: 91, opted_out: 3, tapped: 0, failed: 25,
+              rates: [{key: delivery, count: 975, of: 1000, value: 0.9750}, {key: read, count: 652, of: 975, value: 0.6687}, {key: reply, count: 91, of: 975, value: 0.0933}],
+              failures: [{code: "131026", class: undeliverable, count: 25}], buttons: [],
+              costs: [{currency: USD, amount: "10.50", per_delivered: 0.0107, per_read: 0.0164, per_reply: 0.21}], unpriced: 0,
+              read_minutes: 14, reply_minutes: 32, reply_hours: [{hour: 0, count: 91}], untimed: 0}
+        campaigns: []
+        chances:
+          - {metric: read, verdict: chance, p: 0.62, several: false}
+          - {metric: reply, verdict: likely, p: 0.0009, leader: 019a8c2e-4f1b-7a22-9c3d-5e7a10000022, several: false}
+        differences: [{kind: weekday, values: [["1"], ["4"]]}]
+        people: 1810
+        in_several: 190
+        shared_ids: []
+        left_out: 0
+      type: object
+      required: [kind, window_hours, timezone, generated_at, from, to, within, columns, campaigns, chances, differences, people, in_several,
+                 shared_ids, left_out]
+      properties:
+        kind: { type: string, enum: [campaigns, labels] }
+        window_hours: { type: integer }
+        timezone: { type: string }
+        generated_at: { type: string, format: date-time }
+        from: { type: [string, "null"], format: date-time }
+        to: { type: [string, "null"], format: date-time }
+        within: { type: array, items: { $ref: "#/components/schemas/CampaignLabelRef" } }
+        columns: { type: array, items: { $ref: "#/components/schemas/ComparisonColumn" } }
+        campaigns: { type: array, items: { $ref: "#/components/schemas/ComparedCampaign" }, description: "Every campaign behind the columns, once." }
+        chances: { type: array, items: { $ref: "#/components/schemas/ComparisonChance" } }
+        differences: { type: array, items: { $ref: "#/components/schemas/ComparisonDifference" } }
+        people: { type: integer, format: int64, description: "How many people the compared campaigns sent a message to." }
+        in_several: { type: integer, format: int64, description: "How many of them got one from more than one column." }
+        shared_ids: { type: array, items: { type: string, format: uuid }, description: Campaigns that are in more than one column. }
+        left_out: { type: integer, description: Chosen campaigns that have not started or no longer exist. }
+
+    CampaignComparisonExportRequest:
+      example: { format: pdf, label_ids: [019a8c2e-4f1b-7a21-9c3d-5e7a10000021, 019a8c2e-4f1b-7a22-9c3d-5e7a10000022], window_hours: 24 }
+      type: object
+      additionalProperties: false
+      required: [format]
+      properties:
+        format: { type: string, enum: [csv, xlsx, pdf] }
+        campaign_ids: { type: array, maxItems: 8, items: { type: string, format: uuid } }
+        label_ids: { type: array, maxItems: 8, items: { type: string, format: uuid } }
+        within: { type: array, maxItems: 8, items: { type: string, format: uuid } }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        window_hours: { type: integer, enum: [0, 1, 24, 72], default: 0 }
+        locale: { type: string, enum: [tr, en, de, fr, it, es], description: Default the member's language. }
+        timezone: { type: string, maxLength: 64, description: Default the member's time zone. }
+
+    CampaignComparisonExport:
+      type: object
+      required: [id, format, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        format: { type: string, enum: [csv, xlsx, pdf] }
+        status: { type: string, enum: [queued, running, done, failed, expired] }
+        filename: { type: [string, "null"] }
+        size_bytes: { type: [integer, "null"], format: int64 }
+        error: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        expires_at: { type: [string, "null"], format: date-time }
+
+    CampaignLabelResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CampaignLabel" }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignLabelListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CampaignLabel" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    AssignCampaignLabelsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: object, required: [changed], properties: { changed: { type: integer, format: int64, example: 12 } }, example: { changed: 12 } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignComparisonResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CampaignComparison" }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignComparisonExportResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CampaignComparisonExport" }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignComparisonExportListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CampaignComparisonExport" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     CreateCampaignRequest:
       example:
@@ -28614,6 +29870,7 @@ components:
         reply_department_id: { type: string, format: uuid, description: "Departments mode only (422 otherwise): replies go to this active department." }
         reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "How long replies go to reply_department_id (default 72)." }
         resend_plan: { $ref: "#/components/schemas/CampaignResendPlan" }
+        label_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: "Labels of the campaign (GET /campaign-labels)." }
 
     UpdateCampaignRequest:
       example:
@@ -28646,6 +29903,7 @@ components:
         clear_reply_department: { type: boolean, description: Replies follow the normal routing again. }
         reply_window_hours: { type: integer, minimum: 1, maximum: 720 }
         resend_plan: { $ref: "#/components/schemas/CampaignResendPlan" }
+        label_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: "Replaces the campaign's labels. PUT /campaigns/{campaignId}/labels also works after the start." }
 
     CampaignEventItem:
       example:
@@ -28953,7 +30211,7 @@ components:
         status: { $ref: "#/components/schemas/CampaignStatus" }
         reason:
           type: string
-          description: manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check).
+          description: manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check).
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
@@ -29417,7 +30675,7 @@ components:
       example:
         counts: {recipients: 4200, recipients_queued: 4165, recipients_skipped: 35, sent: 120, delivered: 1408, read: 2602,
           failed: 35, a_sent: 4130, a_delivered: 4010, a_read: 2602, a_failed: 35, a_blocked: 35, a_pending: 0, a_unknown: 0,
-          a_cancelled: 0, a_rejected: 0, a_replied: 301, a_positive: 188, a_negative: 45, a_neutral: 68, a_opted_out: 14,
+          a_cancelled: 0, a_rejected: 0, a_replied: 301, a_auto_replied: 6, a_positive: 188, a_negative: 45, a_neutral: 68, a_opted_out: 14,
           a_err_131048: 0, a_err_131049: 5, a_err_131050: 0, a_priced: 4065, a_unpriced: 65, a_cost_micros: 44308500}
         progress: {total: 4200, done: 4200, pending: 0, retry_waiting: 0, percent: 100, resends_only: false, next_retry_at: null}
         metrics:
@@ -29828,9 +31086,11 @@ components:
         stop_on_account_restriction: { type: boolean }
         window: { type: integer, minimum: 20, maximum: 10000, description: Latest attempts the rates are computed over. }
         min_attempts: { type: integer, minimum: 1, maximum: 10000 }
-        ecosystem_rate_pct: { type: number, format: double, exclusiveMinimum: 0, maximum: 100, description: Pause when 131049+131050 exceed this share. }
+        ecosystem_rate_pct: { type: number, format: double, exclusiveMinimum: 0, maximum: 100, description: "Share of messages Meta may put off (131049) before a warning, or a pause with stop_on_deferred. 131050 does not count." }
+        stop_on_deferred: { type: boolean, description: "Pause (instead of only warning) when ecosystem_rate_pct is exceeded. Left as it is when omitted." }
         opt_out_rate_pct: { type: number, format: double, exclusiveMinimum: 0, maximum: 100 }
         quality_stop: { type: string, enum: [red, yellow, off] }
+        stop_on_quality_drop: { type: boolean, description: "Also pause when the number's or the template's quality fell since the campaign started (never with quality_stop off). Left as it is when omitted." }
         stop_on_template_paused: { type: boolean }
         attribution_days: { type: integer, minimum: 1, maximum: 30 }
 
@@ -29838,6 +31098,149 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/CampaignProtectionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    CampaignSignalRate:
+      type: object
+      required: [attempts, count, rate_pct]
+      properties:
+        attempts: { type: integer, format: int64, description: People whose message reached Meta. }
+        count: { type: integer, format: int64, description: How many of them the signal is about. }
+        rate_pct: { type: [number, "null"], format: double, description: Share in percent; null without attempts. }
+
+    CampaignSignalSums:
+      type: object
+      required: [attempts, deferred, marketing_off, spam_limited, opted_out]
+      properties:
+        attempts: { type: integer, format: int64 }
+        deferred: { $ref: "#/components/schemas/CampaignSignalRate" }
+        marketing_off: { $ref: "#/components/schemas/CampaignSignalRate" }
+        spam_limited: { $ref: "#/components/schemas/CampaignSignalRate" }
+        opted_out: { $ref: "#/components/schemas/CampaignSignalRate" }
+
+    CampaignSignalTotals:
+      type: object
+      required: [campaign_id, attempts, deferred, marketing_off, spam_limited, opted_out]
+      properties:
+        campaign_id: { type: string, format: uuid }
+        attempts: { type: integer, format: int64, description: People whose message reached Meta. }
+        deferred: { $ref: "#/components/schemas/CampaignSignalRate" }
+        marketing_off: { $ref: "#/components/schemas/CampaignSignalRate" }
+        spam_limited: { $ref: "#/components/schemas/CampaignSignalRate" }
+        opted_out: { $ref: "#/components/schemas/CampaignSignalRate" }
+
+    CampaignSignalTotalsListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CampaignSignalTotals" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignSignalHistory:
+      type: object
+      description: The company's earlier campaigns added up (rates from the added counts).
+      required: [enough, campaigns, needed, totals]
+      properties:
+        enough: { type: boolean, description: False when there are too few campaigns to compare with; totals is null then. }
+        campaigns: { type: integer }
+        needed: { type: integer, description: Campaigns with at least 50 attempts a comparison needs. }
+        totals:
+          oneOf: [{ $ref: "#/components/schemas/CampaignSignalSums" }, { type: "null" }]
+
+    CampaignHealthSignal:
+      type: object
+      required: [key, level, stops, rate, judged, threshold_pct, value, start_value]
+      properties:
+        key: { type: string, enum: [spam_limit, account_restriction, template_status, number_quality, template_quality, opt_out, deferred, marketing_off] }
+        level: { type: string, enum: [ok, warning, danger, unknown] }
+        stops: { type: boolean, description: The settings pause a campaign for this signal. }
+        rate:
+          description: Over the whole campaign.
+          oneOf: [{ $ref: "#/components/schemas/CampaignSignalRate" }, { type: "null" }]
+        judged:
+          description: The numbers the level comes from (the latest attempts, or all since the campaign started or was resumed).
+          oneOf: [{ $ref: "#/components/schemas/CampaignSignalRate" }, { type: "null" }]
+        threshold_pct: { type: [number, "null"], format: double }
+        value: { type: [string, "null"], description: "The state now, or when the campaign ended (Meta's word)." }
+        start_value: { type: [string, "null"], description: The state when the campaign started. }
+
+    CampaignHealthPoint:
+      type: object
+      required: [at, attempts, deferred, marketing_off, spam_limited, opted_out]
+      properties:
+        at: { type: string, format: date-time }
+        attempts: { type: integer, format: int64 }
+        deferred: { type: integer, format: int64 }
+        marketing_off: { type: integer, format: int64 }
+        spam_limited: { type: integer, format: int64 }
+        opted_out: { type: integer, format: int64 }
+
+    CampaignHealthStop:
+      type: object
+      required: [rule, severity, detail, paused_at, resumed_at]
+      properties:
+        rule:
+          type: string
+          description: "error_131048, account_restriction, template_paused, number_quality, template_quality, opt_out_rate or deferred_rate; ecosystem_rate on older pauses (131049 and 131050 together)."
+        severity: { type: string, enum: [danger, warning], description: Resuming after a danger should ask for a confirmation. }
+        detail: { type: object, additionalProperties: true, description: "What tripped the rule: rate_pct, threshold_pct, count, attempts and scope (window or campaign); quality and from; status; event; totals of every signal." }
+        paused_at: { type: string, format: date-time }
+        resumed_at: { type: [string, "null"], format: date-time }
+
+    CampaignHealth:
+      type: object
+      required: [enabled, window, min_attempts, since, totals, signals, history, timeline_unit, timeline, stops]
+      properties:
+        enabled: { type: boolean, description: Campaign protection is on. }
+        window: { type: integer }
+        min_attempts: { type: integer }
+        since: { type: [string, "null"], format: date-time, description: "Counting for the rules began here: the start, or the last resume after a stop." }
+        totals: { $ref: "#/components/schemas/CampaignSignalSums" }
+        signals: { type: array, items: { $ref: "#/components/schemas/CampaignHealthSignal" } }
+        history: { $ref: "#/components/schemas/CampaignSignalHistory" }
+        timeline_unit: { type: string, enum: [hour, day] }
+        timeline: { type: array, items: { $ref: "#/components/schemas/CampaignHealthPoint" } }
+        stops: { type: array, items: { $ref: "#/components/schemas/CampaignHealthStop" }, description: "Stops by campaign protection, newest first." }
+
+    CampaignHealthResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CampaignHealth" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    CampaignProtectionPreview:
+      type: object
+      required: [campaigns, history, suggested_deferred_pct, suggested_opt_out_pct]
+      properties:
+        campaigns:
+          type: array
+          items:
+            type: object
+            required: [campaign_id, name, status, started_at, attempts, would_stop, would_warn, rule, severity, detail, stop_at, after_attempts,
+                       peak_deferred_pct, peak_opt_out_pct, real_stops, partial]
+            properties:
+              campaign_id: { type: string, format: uuid }
+              name: { type: string }
+              status: { $ref: "#/components/schemas/CampaignStatus" }
+              started_at: { type: [string, "null"], format: date-time }
+              attempts: { type: integer, format: int64 }
+              would_stop: { type: boolean }
+              would_warn: { type: boolean, description: The 131049 share passed its threshold at some moment. }
+              rule: { type: [string, "null"] }
+              severity: { type: [string, "null"] }
+              detail: { type: [object, "null"], additionalProperties: true }
+              stop_at: { type: [string, "null"], format: date-time }
+              after_attempts: { type: [integer, "null"], format: int64 }
+              peak_deferred_pct: { type: number, format: double }
+              peak_opt_out_pct: { type: number, format: double }
+              real_stops: { type: integer, format: int64, description: How often campaign protection really stopped it. }
+              partial: { type: boolean, description: Only the first 200000 attempts were read. }
+        history: { $ref: "#/components/schemas/CampaignSignalHistory" }
+        suggested_deferred_pct: { type: [number, "null"], format: double, description: A suggestion only; null with too few campaigns. }
+        suggested_opt_out_pct: { type: [number, "null"], format: double, description: A suggestion only; null with too few campaigns. }
+
+    CampaignProtectionPreviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/CampaignProtectionPreview" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     # ── Automations ────────────────────────────────────────────────────────
     AutomationTriggerType:
@@ -30298,13 +31701,13 @@ components:
     WebhookEventType:
       type: string
       description: See docs/WEBHOOKS.md for each payload.
-      enum: [message.received, message.status, conversation.assigned, conversation.closed, conversation.reopened,
+      enum: [message.received, message.auto_reply, message.status, conversation.assigned, conversation.closed, conversation.reopened,
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
              department.created, department.updated, department.archived, conversation.routed,
              conversation.routing_requested, conversation.transferred, ticket.created, ticket.updated,
              ticket.status_changed, sla.warning, sla.breached]
-      x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
+      x-enum-varnames: [WebhookMessageReceived, WebhookMessageAutoReply, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,

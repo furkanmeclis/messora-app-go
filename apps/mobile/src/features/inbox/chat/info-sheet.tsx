@@ -1,4 +1,12 @@
-import { Check, CheckCheck, Eye, Send, XCircle } from 'lucide-react-native';
+import {
+    Bot,
+    Check,
+    CheckCheck,
+    Eye,
+    Send,
+    UserRound,
+    XCircle,
+} from 'lucide-react-native';
 import { Text } from 'react-native';
 
 import type { Schemas } from '@/api/client';
@@ -7,11 +15,14 @@ import { useI18n } from '@/i18n/i18n';
 import {
     ErrorNotice,
     NativeSheet,
+    SheetButton,
     SheetInfo,
     SheetSection,
+    SheetText,
     systemType,
 } from '@/ui/kit';
 
+import { autoReplyReasons } from './auto-reply';
 import type { ChatPalette } from './palette';
 import { messageSnippet, messageTimes, senderKey } from './thread';
 
@@ -22,10 +33,16 @@ export function MessageInfoSheet({
     message,
     onClose,
     palette,
+    onReal,
+    onSettings,
 }: {
     message: InboxMessage | null;
     onClose: () => void;
     palette: ChatPalette;
+    /** Set for members who may say it is no automatic reply. */
+    onReal?: (m: InboxMessage) => void;
+    /** Set for members who may see the settings of automatic replies. */
+    onSettings?: () => void;
 }) {
     const { t, intl } = useI18n();
     const m = message;
@@ -38,6 +55,10 @@ export function MessageInfoSheet({
             : t('inbox.infoSheet.notYet');
     const times = m ? messageTimes(m) : {};
     const outbound = m?.direction === 'outbound';
+    const reasons = m ? autoReplyReasons(t, m) : [];
+    const byTeam =
+        m?.auto_reply?.decided_by === 'agent' ||
+        m?.auto_reply?.decided_by === 'same_text';
     const by = m ? t(`inbox.infoSheet.${senderKey(m)}`) : '';
     return (
         <NativeSheet
@@ -104,6 +125,45 @@ export function MessageInfoSheet({
                             />
                         </SheetSection>
                     )}
+                    {reasons.length > 0 ? (
+                        <>
+                            <SheetSection>
+                                {reasons.map((r, i) => (
+                                    <SheetInfo
+                                        key={r}
+                                        testID={`auto-reply-reason-${i}`}
+                                        icon={Bot}
+                                        label={t('inbox.autoReply.label')}
+                                        value={r}
+                                    />
+                                ))}
+                            </SheetSection>
+                            {byTeam ? null : (
+                                <SheetText kind="note">
+                                    {t('inbox.autoReply.guess')}
+                                </SheetText>
+                            )}
+                            {onReal ? (
+                                <SheetButton
+                                    testID="auto-reply-real"
+                                    icon={UserRound}
+                                    label={t('inbox.autoReply.markReal')}
+                                    onPress={() => {
+                                        onReal(m);
+                                        onClose();
+                                    }}
+                                />
+                            ) : null}
+                            {onSettings ? (
+                                <SheetButton
+                                    plain
+                                    testID="auto-reply-settings"
+                                    label={t('inbox.autoReply.settings')}
+                                    onPress={onSettings}
+                                />
+                            ) : null}
+                        </>
+                    ) : null}
                     {outbound && (m.error_title || m.error_code) ? (
                         <ErrorNotice
                             title={t('inbox.infoSheet.error')}

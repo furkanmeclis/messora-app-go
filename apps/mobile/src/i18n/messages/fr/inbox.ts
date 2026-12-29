@@ -498,5 +498,25 @@ const inbox: Messages['inbox'] = {
         call: 'Appeler',
         copyPhone: 'Copier le numéro',
     },
+    autoReply: {
+        label: 'Réponse automatique',
+        guess: 'C’est une supposition, elle peut être fausse.',
+        settings: 'Réglages des réponses automatiques',
+        markReal: 'Vrai message',
+        markAutomatic: 'Marquer comme réponse automatique',
+        markedReal: 'Corrigé en vrai message',
+        markedAutomatic: 'Marqué comme réponse automatique',
+        reasons: {
+            timing: 'Arrivé {count} s après la remise de votre message',
+            timingPlain: 'Arrivé juste après la remise de votre message',
+            phrase: 'Contient « {phrase} »',
+            phrasePlain: 'Contient une formule typique',
+            repeated: 'Cette personne a déjà envoyé le même texte',
+            not_read: 'Votre message n’avait pas encore été lu',
+            ai: 'L’IA l’a jugé automatique',
+            agent: 'Un membre de l’équipe l’a indiqué',
+            same_text: 'L’équipe a déjà marqué ce même texte de cette personne',
+        },
+    },
 };
 export default inbox;

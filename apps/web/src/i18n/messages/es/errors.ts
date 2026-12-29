@@ -30,6 +30,12 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Ya existe un contacto con este número de teléfono.',
     CONTACT_IN_TRASH:
         'Este número pertenece a un contacto eliminado. Restáurelo antes desde la papelera o bórrelo definitivamente.',
+    AUTO_REPLIES_OFF:
+        'La detección de respuestas automáticas está desactivada para este número.',
+    NOT_AN_AUTO_REPLY:
+        'Este mensaje no puede ser una respuesta automática: las respuestas a botones y listas, las reacciones, los archivos, las citas y las bajas nunca lo son.',
+    AUTO_REPLIES_NOT_APPLIED:
+        'Las respuestas automáticas cuentan como respuestas a campañas. Active primero el efecto.',
     NOT_WAITING: 'Nadie espera una respuesta en esta conversación.',
     CONTACT_NOT_REACHABLE:
         'Esta persona oculta su número de teléfono y todavía no se le puede escribir desde este número de WhatsApp. Espere a que escriba a este número o envíe desde el número al que escribió.',
@@ -143,6 +149,14 @@ const errors: Messages['errors'] = {
         'El token de configuración no es válido o ha caducado.',
     SMTP_MANAGED_BY_ENV:
         'El correo electrónico se configura mediante variables de entorno.',
+    LABEL_LIMIT:
+        'Un espacio de trabajo tiene como máximo 500 etiquetas de campaña.',
+    LABEL_EXISTS: 'Otra etiqueta ya tiene este nombre.',
+    COMPARE_TOO_SLOW:
+        'Esta comparación tarda demasiado. Vuelve a intentarlo en un momento o elige menos campañas o un periodo más corto.',
+    COMPARE_TOO_LARGE:
+        'Más de 500 campañas llevan estas etiquetas. Elija un periodo más corto.',
+    COMPARE_EMPTY: 'Ninguna de las campañas elegidas ha comenzado aún.',
     TAG_EXISTS: 'Ya existe una etiqueta con este nombre.',
     UNAUTHORIZED: 'Inicie sesión para continuar.',
     USER_EXISTS:

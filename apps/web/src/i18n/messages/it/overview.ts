@@ -32,7 +32,7 @@ const overview: Messages['overview'] = {
         campaigns: {
             empty: 'Nessuna campagna in invio, in pausa o programmata.',
             all: 'Tutte le campagne',
-            spam: '{count} errore di spam/qualità|{count} errori di spam/qualità',
+            spam: '{count} messaggio con invio limitato da Meta (131048)|{count} messaggi con invio limitato da Meta (131048)',
             pause: 'Metti in pausa',
             scheduledFor: 'Inizia {at}',
         },
@@ -199,6 +199,9 @@ const overview: Messages['overview'] = {
     error: {
         title: 'Impossibile caricare questa pagina',
         body: 'Riprovi tra un momento. Se il problema persiste, contatti l’assistenza.',
+        busyTitle: 'Un momento, per favore',
+        busyBody:
+            'Il pannello ha inviato troppe richieste insieme. Riprenderà da solo tra pochi secondi.',
         reference: '(riferimento {digest})',
     },
 };

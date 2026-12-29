@@ -25,6 +25,7 @@ export default async function CampaignProtectionPage() {
                 <ProtectionForm
                     settings={settings}
                     readOnly={!can(me, 'settings.update')}
+                    canPreview={can(me, 'campaigns.read')}
                 />
             </div>
         </>

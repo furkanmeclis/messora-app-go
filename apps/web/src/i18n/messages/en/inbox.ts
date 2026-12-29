@@ -45,7 +45,7 @@ const inbox = {
 
         131037: 'Not sent: Meta has not approved the number’s display name. See its status in WhatsApp Manager under Account tools, Phone numbers.',
         131047: 'The 24-hour reply window has closed. Send a template to write again.',
-        131048: 'Meta limited sending because your messages were reported as spam.',
+        131048: 'Meta limited how much this number may send. Meta says this can happen when earlier messages were blocked or flagged as spam.',
         131049: 'Meta did not deliver this because the person received many marketing messages.',
         131050: 'The person turned off marketing messages in WhatsApp.',
         131051: 'This message type is not supported.',
@@ -114,6 +114,26 @@ const inbox = {
             hours: 'waiting {count} h',
             days: 'waiting {count} d',
         },
+    },
+    bulk: {
+        button: 'Choose conversations',
+        chosen: '{count} chosen|{count} chosen',
+        shown: 'Choose all shown',
+        clear: 'Choose none',
+        read: 'Mark as read',
+        readAll: 'Mark all unread as read',
+        readFiltered: 'Mark all matching as read',
+        none: 'There are no unread conversations here.',
+        confirmTitle:
+            'Mark {count} conversation as read?|Mark {count} conversations as read?',
+        confirmAll:
+            'All unread conversations you can see are marked as read for the whole team, also those further down the list. Customers are not sent read receipts for this.',
+        confirmFiltered:
+            'All unread conversations that match the current filters are marked as read for the whole team, also those further down the list. Customers are not sent read receipts for this.',
+        confirm: 'Mark {count} as read|Mark {count} as read',
+        done: '{count} conversation marked as read.|{count} conversations marked as read.',
+        failed: 'The conversations could not be marked as read.',
+        failedOne: 'The conversation could not be marked as read.',
     },
     disconnected: {
         title: 'WhatsApp is disconnected',

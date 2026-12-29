@@ -7,7 +7,7 @@ const analytics: Messages['analytics'] = {
     tabs: {
         overview: 'Resumen',
         cost: 'Coste',
-        quality: 'Spam y calidad',
+        quality: 'Salud del envío',
         breakdowns: 'Desgloses',
         forecast: 'Previsión y realidad',
         reports: 'Informes',
@@ -37,10 +37,9 @@ const analytics: Messages['analytics'] = {
         negative: 'Negativos',
         neutral: 'Neutros',
         opted_out: 'Bajas',
-        err_131048: 'Envío limitado por Meta: denunciado como spam (131048)',
-        err_131049:
-            'No entregado por Meta: demasiados mensajes de marketing (131049)',
-        err_131050: 'Marketing detenido en WhatsApp (131050)',
+        err_131048: 'Meta limitó los envíos del número (131048)',
+        err_131049: 'Meta lo aplazó a otro día (131049)',
+        err_131050: 'Ya había desactivado el marketing en WhatsApp (131050)',
     },
     rates: {
         title: 'Tasas',
@@ -168,12 +167,8 @@ const analytics: Messages['analytics'] = {
         atLeast: 'Al menos {amount}',
     },
     quality: {
-        numberQuality: 'Calidad del número',
-        templateStatus: 'Estado de la plantilla',
-        templateQuality: 'Calidad de la plantilla',
         noSpamReports:
-            'Meta no indica qué cliente bloqueó o denunció a la empresa. Son señales agregadas.',
-        optOutRate: 'Tasa de bajas',
+            'Meta no indica qué cliente bloqueó o denunció a la empresa. Estas son las señales que ofrece.',
         timeline: 'Cronología de calidad',
         noEvents: 'No hubo eventos de calidad ni de cuenta durante la campaña.',
         kinds: {
@@ -360,38 +355,127 @@ const analytics: Messages['analytics'] = {
         kind: { recipients: 'Destinatarios', report: 'Informe' },
         refresh: 'Actualizar',
     },
+    health: {
+        description:
+            'Las señales que vigila la protección de campañas, cada una por separado. No hay una puntuación conjunta.',
+        protectionOff:
+            'La protección de campañas está desactivada: estas señales no detienen campañas.',
+        failed: 'No se pudo cargar la salud del envío.',
+        since: 'Las reglas cuentan a las personas intentadas desde el {date}.',
+        levels: {
+            ok: 'Bien',
+            warning: 'Aviso',
+            danger: 'Peligro',
+            unknown: 'Desconocido',
+        },
+        stops: 'Puede detener la campaña',
+        warns: 'Solo avisa por encima del umbral',
+        never: 'Nunca detiene',
+        signals: {
+            spam_limit: 'Envíos limitados por Meta (131048)',
+            account_restriction: 'Restricción de la cuenta',
+            template_status: 'Estado de la plantilla',
+            number_quality: 'Calidad del número',
+            template_quality: 'Calidad de la plantilla',
+            opt_out: 'Bajas después de esta campaña',
+            deferred: 'Aplazados por Meta (131049)',
+            marketing_off: 'Ya habían desactivado el marketing (131050)',
+        },
+        hints: {
+            deferred:
+                'Meta retuvo el mensaje por ahora. A estas personas se les vuelve a intentar más tarde.',
+            marketing_off:
+                'Habían detenido los mensajes de marketing en WhatsApp antes de esta campaña. Se marcan y se omiten a partir de ahora.',
+            opt_out:
+                'En el panel, con una palabra de baja o con la opción de detener de WhatsApp.',
+        },
+        ofPeople: '{count} de {attempts} personas',
+        none: 'Ninguna',
+        judged: 'Evaluado: {count} de {attempts} personas, {rate}, umbral {threshold}',
+        atStart: 'Al empezar: {value}',
+        history:
+            'Esta campaña {rate}, sus {campaigns} campañas anteriores en conjunto {average}.',
+        noHistory:
+            'No hay suficientes campañas anteriores para comparar: hacen falta {needed} terminadas de esta categoría de plantilla con al menos 50 personas cada una; hay {campaigns}.',
+        timeline: 'A lo largo del tiempo',
+        timelineEmpty: 'Aún no se ha enviado nada.',
+        time: 'Hora',
+        series: {
+            attempts: 'Intentadas',
+            deferred: 'Aplazadas',
+            marketing_off: 'Marketing ya desactivado',
+            spam_limited: 'Envío limitado',
+            opted_out: 'Bajas',
+        },
+        stopsTitle: 'Paradas de la protección de campañas',
+        noStops: 'La protección de campañas no ha detenido esta campaña.',
+        resumedAt: 'Reanudada: {date}',
+    },
     spam: {
-        title: 'Pausada por la protección de campañas',
-        resumeWarning:
-            'La protección de campañas ha pausado esta campaña. Reanudarla sin corregir la causa puede reducir la calidad del número o provocar restricciones en la cuenta.',
+        title: 'Una señal de peligro detuvo esta campaña',
+        titleWarning: 'Detenida porque Meta aplazó muchos mensajes',
+        titleRunning: 'Meta está aplazando muchos mensajes',
+        running: 'La campaña continúa; es solo un aviso.',
         rules: {
             error_131048:
-                'Meta ha limitado el envío porque sus mensajes se han denunciado como spam (131048).',
+                'Meta limitó los envíos de este número (131048). Según Meta, puede ocurrir cuando mensajes anteriores se bloquearon o se marcaron como spam.',
             account_restriction: 'Meta restringió la cuenta ({event}).',
+            deferred_rate:
+                'Meta aplazó a otro día a {count} de las últimas {attempts} personas (131049): {rate}, umbral {threshold}.',
+            deferred_rate_all:
+                'Meta aplazó a otro día a {count} de las {attempts} personas desde que empezó o se reanudó el envío (131049): {rate}, umbral {threshold}.',
             ecosystem_rate:
-                'El {rate} % de los últimos {attempts} envíos no llegó: demasiados mensajes de marketing o marketing detenido (131049/131050, umbral: {threshold} %).',
+                'El {rate} de los últimos {attempts} mensajes fue aplazado por Meta o iba a personas que habían desactivado el marketing (131049 y 131050 juntos, una regla anterior; umbral {threshold}).',
             opt_out_rate:
-                'El {rate} % de los últimos {attempts} envíos se dio de baja (umbral: {threshold} %).',
+                '{count} de las últimas {attempts} personas se dieron de baja después de esta campaña: {rate}, umbral {threshold}.',
+            opt_out_rate_all:
+                '{count} de las {attempts} personas desde que empezó o se reanudó el envío se dieron de baja después de esta campaña: {rate}, umbral {threshold}.',
             number_quality: 'La calidad del número es {quality}.',
-            template_paused: 'Meta ha cambiado la plantilla a {status}.',
+            number_quality_fell:
+                'La calidad del número bajó de {from} a {quality} durante la campaña.',
+            template_paused: 'Meta detuvo la plantilla (estado: {status}).',
             template_quality: 'La calidad de la plantilla es {quality}.',
+            template_quality_fell:
+                'La calidad de la plantilla bajó de {from} a {quality} durante la campaña.',
         },
+        advice: {
+            error_131048:
+                'No continúe de inmediato. Revise el público y el texto, escriba solo a quienes esperan sus mensajes y vuelva a empezar con un grupo pequeño.',
+            account_restriction:
+                'Abra primero WhatsApp Manager, vea qué está restringido y resuélvalo allí.',
+            deferred_rate:
+                'No es una penalización: Meta limita cuánto marketing recibe cada persona y la proporción cambia de una lista a otra. Messora vuelve a intentarlo con estas personas al cabo de 24 horas como mínimo.',
+            opt_out_rate:
+                'Antes de continuar, revise a quién escribe, con qué frecuencia y con qué texto.',
+            number_quality:
+                'Espere a que la calidad se recupere. Meta tiene en cuenta los últimos 7 días, sobre todo los más recientes.',
+            template_paused:
+                'Meta no envía esta plantilla ahora. Espere a que vuelva a estar activa o cree una campaña nueva con otra plantilla.',
+            template_quality:
+                'Mejore el texto o elija otra plantilla antes de continuar.',
+        },
+        totals: 'Al detenerse: {attempts} personas intentadas · {deferred} aplazadas por Meta · {marketingOff} ya habían desactivado el marketing · {optedOut} se dieron de baja después de la campaña',
+        resumeWarning:
+            'Una señal de peligro detuvo esta campaña. Continuar sin corregir la causa puede reducir la calidad del número o provocar restricciones en la cuenta.',
+        resumeNote:
+            'Esta parada es un aviso, no una señal de peligro. Al continuar, el recuento empieza de nuevo.',
+        confirm: 'He revisado la causa y quiero seguir enviando.',
     },
     settings: {
         title: 'Protección de campañas',
         description:
-            'Pausa automáticamente una campaña en curso cuando Meta informa de spam o de una bajada de calidad, para que su número no quede restringido.',
+            'Vigila las señales de Meta mientras se envía una campaña. Las señales de peligro reales la detienen; los mensajes que Meta solo aplaza son un aviso.',
         enabled: 'Proteger las campañas en curso',
         stop131048:
-            'Detener de inmediato cuando Meta limite los envíos por denuncias de spam (código 131048)',
+            'Detener de inmediato cuando Meta limite los envíos del número (código 131048)',
         stopRestriction: 'Detener cuando Meta restrinja la cuenta',
         window: 'Número de últimos mensajes que se revisan',
-        minAttempts:
-            'Mensajes enviados antes de que cuenten las tasas siguientes',
-        ecosystemRate:
-            'Detener cuando Meta retenga más de esta proporción como marketing no deseado (%, códigos 131049 y 131050)',
-        optOutRate: 'Detener cuando se dé de baja más de esta proporción (%)',
-        qualityStop: 'Detener cuando la calidad baje a',
+        minAttempts: 'Mensajes enviados antes de que cuenten las proporciones',
+        ecosystemRate: 'Avisar cuando Meta aplace más de esta proporción (%)',
+        optOutRate:
+            'Detener cuando se dé de baja más de esta proporción después de la campaña (%)',
+        qualityStop:
+            'Detener cuando la calidad del número o de la plantilla sea',
         quality: { red: 'Roja', yellow: 'Amarilla o roja', off: 'Nunca' },
         templatePaused: 'Detener cuando Meta pause o desactive la plantilla',
         attribution: 'Días en que una respuesta aún cuenta para la campaña',
@@ -399,6 +483,35 @@ const analytics: Messages['analytics'] = {
             'Las respuestas y bajas cuentan para la última campaña que llegó al cliente, hasta que lo alcance la siguiente campaña o pasen estos días.',
         save: 'Guardar',
         saved: 'Protección de campañas guardada.',
+        dangerTitle: 'Señales de peligro',
+        dangerHint: 'Cada una de ellas detiene la campaña por sí sola.',
+        qualityDrop:
+            'Detener también cuando la calidad baje respecto al inicio',
+        deferredTitle: 'Mensajes que Meta aplaza (131049)',
+        deferredHint:
+            'Meta retiene algunos mensajes de marketing para que nadie reciba demasiados. La proporción depende de la lista y no es una penalización. Quienes ya habían desactivado el marketing (131050) se cuentan aparte y nunca detienen una campaña.',
+        stopOnDeferred:
+            'Detener también la campaña por encima de esta proporción',
+        countingTitle: 'Cómo se calculan las proporciones',
+        history:
+            'Sus últimas {campaigns} campañas de marketing terminadas, en conjunto: {deferred} aplazados, {optOut} bajas.',
+        suggestion: 'Sugerencia según sus campañas: {value}',
+        useSuggestion: 'Usar {value}',
+        preview: {
+            title: 'Probar estos ajustes en sus últimas campañas',
+            hint: 'Se calcula con los registros guardados. No cambia nada ni se detiene ninguna campaña.',
+            run: 'Vista previa',
+            changed:
+                'Ha cambiado los ajustes. Vuelva a abrir la vista previa para ver su efecto.',
+            empty: 'Aún no hay ninguna campaña de marketing con la que probar.',
+            wouldStop: 'Se habría detenido',
+            wouldWarn: 'Solo habría avisado',
+            wouldNot: 'No se habría detenido',
+            stopAt: 'Después de {attempts} personas, {date}',
+            peaks: 'Proporción más alta en algún momento: {deferred} aplazados, {optOut} bajas',
+            real: 'Se detuvo realmente {count} vez|Se detuvo realmente {count} veces',
+            partial: 'Solo se revisaron las primeras 200.000 personas.',
+        },
     },
 };
 

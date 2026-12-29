@@ -48,7 +48,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'Non inviato: Meta non ha approvato il nome visualizzato del numero. Lo stato si trova in WhatsApp Manager, in Strumenti dell’account, Numeri di telefono.',
         131047: 'La finestra di risposta di 24 ore è chiusa. Invii un modello per scrivere di nuovo.',
-        131048: 'Meta ha limitato l’invio perché i Suoi messaggi sono stati segnalati come spam.',
+        131048: 'Meta ha limitato gli invii di questo numero. Secondo Meta può accadere quando messaggi precedenti sono stati bloccati o segnalati come spam.',
         131049: 'Meta non ha consegnato il messaggio perché la persona ha ricevuto molti messaggi di marketing.',
         131050: 'La persona ha disattivato i messaggi di marketing in WhatsApp.',
         131051: 'Questo tipo di messaggio non è supportato.',
@@ -117,6 +117,26 @@ const inbox: Messages['inbox'] = {
             hours: 'attende da {count} h',
             days: 'attende da {count} g',
         },
+    },
+    bulk: {
+        button: 'Scegli conversazioni',
+        chosen: '{count} scelta|{count} scelte',
+        shown: 'Scegli tutte quelle mostrate',
+        clear: 'Annulla la selezione',
+        read: 'Segna come letto',
+        readAll: 'Segna tutte le non lette come lette',
+        readFiltered: 'Segna tutte le corrispondenti come lette',
+        none: 'Qui non ci sono conversazioni non lette.',
+        confirmTitle:
+            'Segnare {count} conversazione come letta?|Segnare {count} conversazioni come lette?',
+        confirmAll:
+            'Tutte le conversazioni non lette che può vedere vengono segnate come lette per tutto il team, anche quelle più in basso nell’elenco. Ai clienti non viene inviata alcuna conferma di lettura.',
+        confirmFiltered:
+            'Tutte le conversazioni non lette che corrispondono ai filtri attuali vengono segnate come lette per tutto il team, anche quelle più in basso nell’elenco. Ai clienti non viene inviata alcuna conferma di lettura.',
+        confirm: 'Segna {count} come letta|Segna {count} come lette',
+        done: '{count} conversazione segnata come letta.|{count} conversazioni segnate come lette.',
+        failed: 'Non è stato possibile segnare le conversazioni come lette.',
+        failedOne: 'Non è stato possibile segnare la conversazione come letta.',
     },
     disconnected: {
         title: 'WhatsApp è scollegato',

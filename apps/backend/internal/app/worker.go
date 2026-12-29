@@ -20,6 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -175,6 +176,7 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleAIReply(ctx, p.ConversationID, p.MessageID)
 	})
+	registerAutoReplies(mux, svc.autoReplies)
 	mux.HandleFunc(ai.TypeClassifyReply, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ClassificationID uuid.UUID `json:"classification_id"`
@@ -567,6 +569,7 @@ type campaignEngine interface {
 	StartDue(ctx context.Context) (int, error)
 	ReconcileCounters(ctx context.Context) (int, error)
 	RunExport(ctx context.Context, exportID uuid.UUID) error
+	RunComparisonExport(ctx context.Context, id uuid.UUID) error
 	Reap(ctx context.Context, send func(context.Context, uuid.UUID) error) (int, error)
 }
 
@@ -628,6 +631,15 @@ func registerCampaigns(mux *asynq.ServeMux, c campaignEngine, m *messaging.Servi
 			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
 		}
 		return c.RunExport(ctx, e.ExportID)
+	})
+	mux.HandleFunc(campaigns.TypeComparisonExport, func(ctx context.Context, t *asynq.Task) error {
+		var e struct {
+			ExportID uuid.UUID `json:"export_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &e); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return c.RunComparisonExport(ctx, e.ExportID)
 	})
 	mux.HandleFunc(campaigns.TypeReaper, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := c.Reap(ctx, m.Send)
@@ -937,20 +949,47 @@ func purgeEnqueuer(client *asynq.Client) func(ctx context.Context, runID uuid.UU
 // change of a conversation, queues the workspace's widget refresh push
 // (notify.TypeWidgetRefresh), one task per workspace and minute. Queueing
 // is best effort: it never holds up the realtime event.
-func widgetRefreshTrigger(next outbox.Publisher, client *asynq.Client, log *slog.Logger) outbox.Publisher {
-	return outbox.PublisherFunc(func(ctx context.Context, e outbox.Event) error {
-		if err := next.Publish(ctx, e); err != nil {
-			return err
+func widgetRefreshTrigger(next outbox.BatchPublisher, client *asynq.Client, log *slog.Logger) outbox.BatchPublisher {
+	return widgetRefresher{next, client, log}
+}
+
+type widgetRefresher struct {
+	next   outbox.BatchPublisher
+	client *asynq.Client
+	log    *slog.Logger
+}
+
+func (w widgetRefresher) Publish(ctx context.Context, e outbox.Event) error {
+	if err := w.next.Publish(ctx, e); err != nil {
+		return err
+	}
+	if notify.IsWidgetChange(e) {
+		w.refresh(ctx, e.TenantID)
+	}
+	return nil
+}
+
+func (w widgetRefresher) PublishBatch(ctx context.Context, events []outbox.Event) ([]error, error) {
+	errs, err := w.next.PublishBatch(ctx, events)
+	if err != nil {
+		return nil, err
+	}
+	told := map[uuid.UUID]bool{}
+	for i, e := range events {
+		if errs[i] == nil && !told[e.TenantID] && notify.IsWidgetChange(e) {
+			told[e.TenantID] = true
+			w.refresh(ctx, e.TenantID)
 		}
-		if notify.IsWidgetChange(e) {
-			err := queue.EnqueueFor(ctx, client, e.TenantID, notify.TypeWidgetRefresh, []byte("{}"),
-				asynq.TaskID(notify.WidgetRefreshTaskID(e.TenantID, time.Now())), asynq.ProcessIn(notify.WidgetRefreshDelay))
-			if err != nil && !errors.Is(err, queue.ErrDuplicate) {
-				log.WarnContext(ctx, "widget refresh not queued", "tenant_id", e.TenantID, "error", err)
-			}
-		}
-		return nil
-	})
+	}
+	return errs, nil
+}
+
+func (w widgetRefresher) refresh(ctx context.Context, tenantID uuid.UUID) {
+	err := queue.EnqueueFor(ctx, w.client, tenantID, notify.TypeWidgetRefresh, []byte("{}"),
+		asynq.TaskID(notify.WidgetRefreshTaskID(tenantID, time.Now())), asynq.ProcessIn(notify.WidgetRefreshDelay))
+	if err != nil && !errors.Is(err, queue.ErrDuplicate) {
+		w.log.WarnContext(ctx, "widget refresh not queued", "tenant_id", tenantID, "error", err)
+	}
 }
 
 // registerKnowledge handles the AI knowledge base's reads (docs/KNOWLEDGE.md).
@@ -970,4 +1009,23 @@ func registerKnowledge(mux *asynq.ServeMux, svc *knowledge.Service) {
 		}
 		return svc.DeleteFiles(ctx, p)
 	})
+}
+
+// registerAutoReplies registers what decides about customers' automatic
+// messages after their arrival (docs/AUTO_REPLIES.md).
+func registerAutoReplies(mux *asynq.ServeMux, svc *autoreply.Service) {
+	for typ, run := range map[string]func(context.Context, uuid.UUID) error{
+		autoreply.TypeRecheck: svc.Release,
+		autoreply.TypeSettle:  svc.Recheck,
+		autoreply.TypeAI:      svc.AskAI,
+	} {
+		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {
+			var p autoreply.TaskPayload
+			if err := json.Unmarshal(t.Payload(), &p); err != nil {
+				return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+			}
+			return run(ctx, p.MessageID)
+		})
+	}
+	mux.HandleFunc(autoreply.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.Sweep(ctx) })
 }

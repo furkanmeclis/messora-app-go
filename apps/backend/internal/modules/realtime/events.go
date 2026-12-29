@@ -2,6 +2,7 @@ package realtime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 )
 
@@ -221,6 +223,8 @@ const (
 	ChangedMedia       = "media"
 	ChangedLinkPreview = "link_preview"
 	ChangedContent     = "content"
+	// ChangedAutoReply: marked as an automatic reply, or no longer.
+	ChangedAutoReply = "auto_reply"
 )
 
 // NewMessageEvent describes m for an event of type typ.
@@ -265,6 +269,11 @@ type ConversationEvent struct {
 	DepartmentID *uuid.UUID `json:"department_id"`
 	RoutingState string     `json:"routing_state"`
 }
+
+// ConversationsEvent is a conversation.updated without a conversation_id:
+// many conversations of the channel changed at once (marked read in bulk),
+// so clients read their list again. It names none and carries no count.
+type ConversationsEvent struct{ Envelope }
 
 // NewConversationEvent describes c.
 func NewConversationEvent(c db.Conversation) ConversationEvent {
@@ -459,6 +468,7 @@ func PublishCampaign(ctx context.Context, tx outbox.DBTX, ev CampaignEvent) erro
 // publishClient is the part of the Centrifugo client the publisher needs.
 type publishClient interface {
 	Publish(ctx context.Context, channel string, data []byte, idempotencyKey string) error
+	PublishBatch(ctx context.Context, ps []centrifugo.Publication) ([]error, error)
 }
 
 // Publisher relays "rt:<channel>" outbox events to Centrifugo, on the
@@ -467,15 +477,63 @@ type publishClient interface {
 // reach another tenant's channel. An event without a tenant is refused.
 // The outbox ID is the idempotency key, so a publication repeated after a
 // lost reply is dropped by Centrifugo instead of reaching clients twice.
-func Publisher(c publishClient) outbox.Publisher {
-	return outbox.PublisherFunc(func(ctx context.Context, e outbox.Event) error {
+func Publisher(c publishClient) outbox.BatchPublisher {
+	return publisher{c, func(e outbox.Event) (string, error) {
 		channel := strings.TrimPrefix(e.Topic, TopicPrefix)
 		if channel == "" {
-			return fmt.Errorf("realtime: outbox event %d has no channel", e.ID)
+			return "", fmt.Errorf("realtime: outbox event %d has no channel", e.ID)
 		}
 		if e.TenantID == uuid.Nil {
-			return fmt.Errorf("realtime: outbox event %d has no tenant", e.ID)
+			return "", fmt.Errorf("realtime: outbox event %d has no tenant", e.ID)
 		}
-		return c.Publish(ctx, TenantChannel(e.TenantID, channel), e.Payload, fmt.Sprintf("outbox:%d", e.ID))
-	})
+		return TenantChannel(e.TenantID, channel), nil
+	}}
+}
+
+// publisher sends outbox events to the channel each of them names.
+type publisher struct {
+	c       publishClient
+	channel func(outbox.Event) (string, error)
+}
+
+func (p publisher) publication(e outbox.Event) (centrifugo.Publication, error) {
+	channel, err := p.channel(e)
+	return centrifugo.Publication{Channel: channel, Data: e.Payload, IdempotencyKey: fmt.Sprintf("outbox:%d", e.ID)}, err
+}
+
+// Publish implements outbox.Publisher.
+func (p publisher) Publish(ctx context.Context, e outbox.Event) error {
+	m, err := p.publication(e)
+	if err != nil {
+		return err
+	}
+	return p.c.Publish(ctx, m.Channel, m.Data, m.IdempotencyKey)
+}
+
+// PublishBatch implements outbox.BatchPublisher.
+func (p publisher) PublishBatch(ctx context.Context, events []outbox.Event) ([]error, error) {
+	errs := make([]error, len(events))
+	ps, at := make([]centrifugo.Publication, 0, len(events)), make([]int, 0, len(events))
+	for i, e := range events {
+		m, err := p.publication(e)
+		if err != nil {
+			errs[i] = err
+			continue
+		}
+		ps, at = append(ps, m), append(at, i)
+	}
+	if len(ps) == 0 {
+		return errs, nil
+	}
+	sent, err := p.c.PublishBatch(ctx, ps)
+	if errors.Is(err, centrifugo.ErrRefused) {
+		return nil, fmt.Errorf("%w: %w", outbox.ErrOneByOne, err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	for j, i := range at {
+		errs[i] = sent[j]
+	}
+	return errs, nil
 }

@@ -30,6 +30,12 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Ein Kontakt mit dieser Telefonnummer existiert bereits.',
     CONTACT_IN_TRASH:
         'Diese Telefonnummer gehört einem gelöschten Kontakt. Stellen Sie ihn zuerst aus dem Papierkorb wieder her oder löschen Sie ihn endgültig.',
+    AUTO_REPLIES_OFF:
+        'Die Erkennung automatischer Antworten ist für diese Nummer aus.',
+    NOT_AN_AUTO_REPLY:
+        'Diese Nachricht kann keine automatische Antwort sein: Antworten auf Schaltflächen und Listen, Reaktionen, Medien, Zitate und Abmeldungen sind es nie.',
+    AUTO_REPLIES_NOT_APPLIED:
+        'Automatische Antworten zählen derzeit als Kampagnenantworten. Schalten Sie zuerst die Wirkung ein.',
     NOT_WAITING: 'In dieser Unterhaltung wartet niemand auf eine Antwort.',
     CONTACT_NOT_REACHABLE:
         'Diese Person verbirgt ihre Telefonnummer und ist von dieser WhatsApp-Nummer aus noch nicht erreichbar. Warten Sie, bis sie an diese Nummer schreibt, oder senden Sie von der Nummer, an die sie geschrieben hat.',
@@ -144,6 +150,13 @@ const errors: Messages['errors'] = {
     SETUP_COMPLETE: 'Die Einrichtung ist bereits abgeschlossen.',
     SETUP_TOKEN_INVALID: 'Das Einrichtungstoken ist ungültig oder abgelaufen.',
     SMTP_MANAGED_BY_ENV: 'E-Mail wird über Umgebungsvariablen konfiguriert.',
+    LABEL_LIMIT: 'Ein Arbeitsbereich hat höchstens 500 Kampagnenlabels.',
+    LABEL_EXISTS: 'Ein anderes Label trägt bereits diesen Namen.',
+    COMPARE_TOO_SLOW:
+        'Dieser Vergleich dauert zu lange. Versuchen Sie es gleich noch einmal oder wählen Sie weniger Kampagnen oder einen kürzeren Zeitraum.',
+    COMPARE_TOO_LARGE:
+        'Mehr als 500 Kampagnen tragen diese Labels. Wählen Sie einen kürzeren Zeitraum.',
+    COMPARE_EMPTY: 'Keine der gewählten Kampagnen hat begonnen.',
     TAG_EXISTS: 'Ein Tag mit diesem Namen existiert bereits.',
     UNAUTHORIZED: 'Melden Sie sich an, um fortzufahren.',
     USER_EXISTS: 'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.',

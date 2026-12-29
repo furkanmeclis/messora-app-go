@@ -1345,6 +1345,7 @@ const storageBytesUsed = `-- name: StorageBytesUsed :one
 SELECT (coalesce((SELECT sum(size_bytes) FROM media_files WHERE status = 'stored' AND storage_key IS NOT NULL), 0)
       + coalesce((SELECT sum(size_bytes) FROM contact_imports WHERE storage_key <> ''), 0)
       + coalesce((SELECT sum(size_bytes) FROM campaign_exports WHERE status = 'done'), 0)
+      + coalesce((SELECT sum(size_bytes) FROM campaign_comparison_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM knowledge_sources), 0)
       + coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
                     FROM media_assets ORDER BY storage_key) o), 0))::bigint

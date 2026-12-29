@@ -15,6 +15,13 @@ SELECT * FROM campaigns WHERE id = @id FOR NO KEY UPDATE;
 SELECT * FROM campaigns
 WHERE (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
   AND (sqlc.narg(before_id)::uuid IS NULL OR id < sqlc.narg(before_id)::uuid)
+  AND (coalesce(cardinality(@label_ids::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = campaigns.id AND k.label_id = ANY(@label_ids::uuid[]))
+       >= CASE WHEN @all_labels::boolean THEN cardinality(@label_ids::uuid[]) ELSE 1 END)
+  AND (NOT @unlabelled::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = campaigns.id))
+  AND (sqlc.narg(query)::text IS NULL OR fold_text(campaigns.name) LIKE sqlc.narg(query)::text OR fold_text(campaigns.template_name) LIKE sqlc.narg(query)::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = campaigns.id AND fold_text(l.name || ' ' || l.group_name) LIKE sqlc.narg(query)::text))
 ORDER BY id DESC LIMIT @lim;
 
 -- name: ListCampaignsByActivity :many
@@ -28,6 +35,13 @@ WHERE (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
           < (SELECT CASE WHEN b.status IN ('preparing', 'running') OR b.status LIKE 'paused%' THEN 1 ELSE 0 END,
                     coalesce(b.finished_at, b.started_at, b.created_at), b.id
              FROM campaigns b WHERE b.id = sqlc.narg(before_id)::uuid))
+  AND (coalesce(cardinality(@label_ids::uuid[]), 0) = 0 OR (SELECT count(*) FROM campaign_label_links k
+       WHERE k.campaign_id = c.id AND k.label_id = ANY(@label_ids::uuid[]))
+       >= CASE WHEN @all_labels::boolean THEN cardinality(@label_ids::uuid[]) ELSE 1 END)
+  AND (NOT @unlabelled::boolean OR NOT EXISTS (SELECT 1 FROM campaign_label_links k WHERE k.campaign_id = c.id))
+  AND (sqlc.narg(query)::text IS NULL OR fold_text(c.name) LIKE sqlc.narg(query)::text OR fold_text(c.template_name) LIKE sqlc.narg(query)::text
+       OR EXISTS (SELECT 1 FROM campaign_label_links k JOIN campaign_labels l ON l.id = k.label_id
+                  WHERE k.campaign_id = c.id AND fold_text(l.name || ' ' || l.group_name) LIKE sqlc.narg(query)::text))
 ORDER BY CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END DESC,
     coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT @lim;
 
@@ -275,13 +289,13 @@ UPDATE messages SET updated_at = now() WHERE id = @id AND status = 'pending';
 
 -- name: IdleRunningCampaigns :many
 -- Running campaigns whose dispatcher has not moved for a while.
-SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
+SELECT id FROM campaigns WHERE status = 'running' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision) ORDER BY id;
 
 -- name: TouchCampaign :exec
 UPDATE campaigns SET updated_at = now() WHERE id = @id;
 
 -- name: StalePreparingCampaigns :many
-SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision);
+SELECT id FROM campaigns WHERE status = 'preparing' AND updated_at < now() - make_interval(secs => @older_than_seconds::double precision) ORDER BY id;
 
 -- name: InsertCampaignMessage :one
 INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of, template_snapshot)
@@ -302,8 +316,9 @@ WITH claim AS (
 SELECT * FROM claim;
 
 -- name: TakeDirtyCampaigns :many
+-- One that somebody is changing stays for the next time.
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
-WHERE progress_dirty
+WHERE id IN (SELECT d.id FROM campaigns d WHERE d.progress_dirty ORDER BY d.id FOR NO KEY UPDATE SKIP LOCKED)
 RETURNING *;
 
 -- name: ListCampaignsChangedSince :many
@@ -351,6 +366,8 @@ SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND statu
 -- The newest of these account events that arrived since.
 SELECT kind FROM whatsapp_account_events
 WHERE account_id = @account_id AND kind = ANY(@kinds::text[]) AND received_at >= @since
+  -- account_update.disabled_update also reports that a ban was lifted.
+  AND coalesce(payload -> 'ban_info' ->> 'waba_ban_state', '') <> 'REINSTATE'
 ORDER BY received_at DESC LIMIT 1;
 
 -- name: SetCampaignEndReason :exec

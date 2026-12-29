@@ -44,6 +44,9 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Bu telefon numarasıyla bir kişi zaten var.',
     CONTACT_IN_TRASH:
         'Bu telefon numarası silinmiş bir kişiye ait. Önce o kişiyi çöp kutusundan geri yükleyin ya da kalıcı olarak silin.',
+    AUTO_REPLIES_OFF: 'Bu numarada otomatik yanıt tanıma kapalı.',
+    NOT_AN_AUTO_REPLY:
+        'Bu mesaj otomatik yanıt olamaz: düğme ve liste cevapları, tepkiler, medya, alıntılı cevaplar ve abonelikten çıkışlar hiçbir zaman otomatik sayılmaz.',
     NOT_WAITING: 'Bu konuşmada yanıt bekleyen kimse yok.',
     channel_disconnected:
         'WhatsApp hesabının bağlantısı kesik. Önce hesabı yeniden bağlayın.',
@@ -173,5 +176,12 @@ const errors: Messages['errors'] = {
             'Bu telefon şu anda passkey kaydedemiyor. Ekran kilidini ve şifre yöneticisini açıp yeniden deneyin.',
         failed: 'Passkey kullanılamadı. Yeniden deneyin ya da şifrenizle girin.',
     },
+    LABEL_LIMIT: 'Bir çalışma alanında en çok 500 kampanya etiketi olabilir.',
+    LABEL_EXISTS: 'Bu adda başka bir etiket var.',
+    COMPARE_TOO_SLOW:
+        'Bu karşılaştırma çok uzun sürüyor. Biraz sonra yeniden deneyin ya da daha az kampanya veya daha kısa bir dönem seçin.',
+    COMPARE_TOO_LARGE:
+        'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
+    COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
 };
 export default errors;

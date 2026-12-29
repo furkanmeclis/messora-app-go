@@ -45,6 +45,7 @@ const ICONS: [RegExp, LucideIcon][] = [
     [/overview|insights|stats/, BarChart3],
     [/notification/, Bell],
     [/quiet_hours/, Clock],
+    [/auto_reply/, Bot],
     [/meta_rates/, Coins],
     [/quick_repl/, Inbox],
     [/webhook/, Webhook],

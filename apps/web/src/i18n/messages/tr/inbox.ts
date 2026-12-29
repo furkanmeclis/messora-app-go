@@ -47,7 +47,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'Gönderilmedi: Meta numaranın görünen adını onaylamadı. Durumunu WhatsApp Manager’da Hesap araçları, Telefon numaraları altında görürsünüz.',
         131047: '24 saatlik yanıt süresi doldu. Yeniden yazmak için şablon gönderin.',
-        131048: 'Meta, mesajlarınız istenmeyen olarak bildirildiği için gönderimi sınırladı.',
+        131048: 'Meta bu numaranın gönderimini sınırladı. Meta’ya göre bunun nedeni, önceki mesajların engellenmesi ya da spam olarak işaretlenmesi olabilir.',
         131049: 'Meta, kişi çok sayıda pazarlama mesajı aldığı için bu mesajı iletmedi.',
         131050: 'Kişi, pazarlama mesajı almayı WhatsApp’ta kapattı.',
         131051: 'Bu mesaj türü desteklenmiyor.',
@@ -116,6 +116,25 @@ const inbox: Messages['inbox'] = {
             hours: '{count} sa bekliyor',
             days: '{count} gündür bekliyor',
         },
+    },
+    bulk: {
+        button: 'Konuşma seç',
+        chosen: '{count} seçildi',
+        shown: 'Görünenlerin tümünü seç',
+        clear: 'Seçimi kaldır',
+        read: 'Okundu işaretle',
+        readAll: 'Tüm okunmamışları okundu işaretle',
+        readFiltered: 'Eşleşenlerin tümünü okundu işaretle',
+        none: 'Burada okunmamış konuşma yok.',
+        confirmTitle: '{count} konuşma okundu işaretlensin mi?',
+        confirmAll:
+            'Görebildiğiniz tüm okunmamış konuşmalar, listenin aşağısında kalanlar da dahil, bütün ekip için okundu işaretlenir. Müşterilere bunun için okundu bilgisi gönderilmez.',
+        confirmFiltered:
+            'Seçili filtrelerle eşleşen tüm okunmamış konuşmalar, listenin aşağısında kalanlar da dahil, bütün ekip için okundu işaretlenir. Müşterilere bunun için okundu bilgisi gönderilmez.',
+        confirm: '{count} konuşmayı işaretle',
+        done: '{count} konuşma okundu işaretlendi.',
+        failed: 'Konuşmalar okundu işaretlenemedi.',
+        failedOne: 'Konuşma okundu işaretlenemedi.',
     },
     disconnected: {
         title: 'WhatsApp bağlantısı kesildi',

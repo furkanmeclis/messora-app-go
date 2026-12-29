@@ -61,12 +61,14 @@ var personalTables = []string{
 	"webhook_events", "coexistence_events", "coexistence_imports", "coexistence_forgotten", "webhook_forget", "outgoing_webhook_events", "webhook_deliveries", "idempotency_keys", "outbox_events",
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
-	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports", "contact_exports",
+	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports", "campaign_comparison_exports", "contact_exports",
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_folders", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
+	// The team's word on texts of a customer, by a digest of the text.
+	"auto_reply_corrections",
 	// What erased contacts had refused, by a digest of their number.
 	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and
@@ -113,6 +115,9 @@ var anonymizeStatements = []string{
 		FROM campaign_recipients WHERE tenant_id = $1) x
 	 WHERE r.id = x.id AND r.tenant_id = $1`,
 	`UPDATE campaign_reply_classifications SET reason = CASE WHEN reason IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
+	// Which messages were automatic stays, for the campaigns' figures; the
+	// words found and the text's digest go, and nothing is started any more.
+	`UPDATE auto_reply_checks SET phrase = NULL, text_hash = '', held = false, due_at = NULL WHERE tenant_id = $1`,
 	`UPDATE consent_events SET note = CASE WHEN note IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
 	// Messages keep their type, direction, status, times and cost.
 	`UPDATE messages SET body = '', payload = '{}'::jsonb, wamid = NULL, reply_to_wamid = NULL, template_snapshot = NULL,

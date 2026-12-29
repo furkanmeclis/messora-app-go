@@ -172,14 +172,17 @@ func (p *latencyProbe) realtimeServer(t *testing.T) *centrifugo.Client {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		time.Sleep(2 * time.Millisecond)
-		var pub struct {
+		type publication struct {
 			Data struct {
 				Type      string `json:"type"`
 				MessageID string `json:"message_id"`
 				Direction string `json:"direction"`
 			} `json:"data"`
 		}
-		if json.Unmarshal(body, &pub) == nil && pub.Data.Type == realtime.TypeMessageCreated && pub.Data.Direction == "inbound" {
+		note := func(pub publication) {
+			if pub.Data.Type != realtime.TypeMessageCreated || pub.Data.Direction != "inbound" {
+				return
+			}
 			p.mu.Lock()
 			if _, ok := p.seen[pub.Data.MessageID]; !ok {
 				p.seen[pub.Data.MessageID] = time.Now()
@@ -187,6 +190,26 @@ func (p *latencyProbe) realtimeServer(t *testing.T) *centrifugo.Client {
 			p.mu.Unlock()
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/batch") {
+			var batch struct {
+				Commands []struct {
+					Publish publication `json:"publish"`
+				} `json:"commands"`
+			}
+			if err := json.Unmarshal(body, &batch); err != nil {
+				t.Errorf("batch: %v", err)
+			}
+			for _, c := range batch.Commands {
+				time.Sleep(100 * time.Microsecond)
+				note(c.Publish)
+			}
+			_, _ = w.Write([]byte(`{"replies":[` + strings.TrimSuffix(strings.Repeat(`{"publish":{}},`, len(batch.Commands)), ",") + `]}`))
+			return
+		}
+		var pub publication
+		if json.Unmarshal(body, &pub) == nil {
+			note(pub)
+		}
 		_, _ = w.Write([]byte(`{"result":{}}`))
 	}))
 	t.Cleanup(srv.Close)
@@ -218,7 +241,13 @@ func (s spread) String() string { return fmt.Sprintf("p50 %-7s p95 %-7s max %s",
 //
 // MESSORA_REPLY_RECIPIENTS and MESSORA_REPLY_SECONDS make the run larger
 // (docs/PERFORMANCE.md).
-func TestRepliesDoNotWaitForACampaign(t *testing.T) {
+func TestRepliesDoNotWaitForACampaign(t *testing.T) { repliesDuringACampaign(t, false) }
+
+// The same when everybody the campaign reaches answers with an automatic
+// message: each is looked at again on the slots the replies use.
+func TestRepliesDoNotWaitForAutomaticReplies(t *testing.T) { repliesDuringACampaign(t, true) }
+
+func repliesDuringACampaign(t *testing.T, autoReplies bool) {
 	env := func(k string, def int) int {
 		if n, err := strconv.Atoi(os.Getenv(k)); err == nil && n > 0 {
 			return n
@@ -232,6 +261,9 @@ func TestRepliesDoNotWaitForACampaign(t *testing.T) {
 	var cfg *config.Config
 	h := newHarnessWith(t, func(c *config.Config) { cfg = c })
 	token, _ := h.connectWithLimit("TIER_UNLIMITED")
+	if autoReplies {
+		h.autoReplies(token, "", autoSettings("apply", "unread", "notifications", "campaign", "automation"))
+	}
 	ctx, cancel := context.WithCancel(h.ctx())
 	defer cancel()
 
@@ -262,6 +294,9 @@ func TestRepliesDoNotWaitForACampaign(t *testing.T) {
 			for _, st := range states {
 				time.Sleep(100*time.Millisecond + rand.N(400*time.Millisecond))
 				hook(whatsapptest.StatusUpdate(testPNID, wamid, st, strings.TrimPrefix(m.To, "+"), m.BizOpaqueCallbackData, time.Now(), 0))
+			}
+			if autoReplies && strings.HasPrefix(strings.TrimPrefix(m.To, "+"), "90572") {
+				hook(whatsapptest.InboundText(testPNID, strings.TrimPrefix(m.To, "+"), "wamid.auto."+m.BizOpaqueCallbackData, awayText, "", time.Now()))
 			}
 		})
 	})
@@ -343,6 +378,18 @@ func TestRepliesDoNotWaitForACampaign(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	settled := time.Since(start)
+	if autoReplies {
+		for h.count("SELECT count(*) FROM outbox_events WHERE published_at IS NULL AND topic IN ('task:autoreply:recheck', 'task:autoreply:settle')") > 0 ||
+			h.count("SELECT count(*) FROM auto_reply_checks WHERE held") > 0 {
+			if time.Now().After(deadline) {
+				t.Fatal("automatic replies were left undecided")
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		if n := h.count("SELECT count(*) FROM auto_reply_checks"); n < recipients*9/10 {
+			t.Errorf("only %d automatic replies were looked at", n)
+		}
+	}
 	stop()
 	stopped = true
 

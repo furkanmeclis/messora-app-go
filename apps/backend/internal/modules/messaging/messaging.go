@@ -73,7 +73,8 @@ const maxSendAttempts = 8
 
 // InboundHook is told, inside the webhook transaction, about every new
 // customer message and its conversation (the AI reply loop listens here).
-type InboundHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message) error
+// p says which listeners the message is for.
+type InboundHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, p InboundParts) error
 
 // SetInboundHook registers the inbound hook.
 func (s *Service) SetInboundHook(h InboundHook) { s.inboundHook = h }
@@ -212,6 +213,8 @@ type Service struct {
 	reopenHook       ReopenHook
 	routingHook      RoutingHook
 	phoneReplyHook   PhoneReplyHook
+	autoReplyHook    AutoReplyHook
+	deliveryHook     DeliveryHook
 	pool             *pgxpool.Pool
 	q                *db.Queries
 	ch               *channels.Service
@@ -588,7 +591,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		} else if err := keepSentMedia(ctx, tx, q, out.ID, in); err != nil {
 			return err
 		}
-		conv, _, err := recordNew(ctx, tx, q, out, pn.NotificationOnly)
+		conv, _, err := recordNew(ctx, tx, q, out, pn.NotificationOnly, nil)
 		if err != nil || s.outboundHook == nil {
 			return err
 		}

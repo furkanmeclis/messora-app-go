@@ -128,6 +128,8 @@ var entities = []entity{
 	childEntity("conversation_events", "conversation_id", "conversations"),
 	childEntity("conversation_handoffs", "conversation_id", "conversations"),
 	contactEntity("messages", "messages"),
+	contactEntity("auto_reply_checks", "auto_reply_checks"),
+	contactEntity("auto_reply_corrections", "auto_reply_corrections"),
 	{name: "media_files", query: "SELECT to_jsonb(t) FROM media_files t WHERE " + liveMedia + " ORDER BY 1"},
 	tableEntity("library_assets", "media_assets"),
 	tableEntity("campaigns", "campaigns"),
@@ -377,9 +379,10 @@ func copyFiles(ctx context.Context, w *zipWriter, st storage.Store, dir string, 
 	}
 	prefix := storage.TenantPrefix(tenantID)
 	skip := prefix + exportPrefix + "/"
+	previews := prefix + storage.PreviewKind + "/" // small copies of files that are in the export
 	n := 0
 	err := storage.List(ctx, st, prefix, func(in storage.Info) error {
-		if strings.HasPrefix(in.Key, skip) || hidden[in.Key] {
+		if strings.HasPrefix(in.Key, skip) || strings.HasPrefix(in.Key, previews) || hidden[in.Key] {
 			return nil
 		}
 		body, _, err := st.Get(ctx, in.Key)

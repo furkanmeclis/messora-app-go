@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mediapreview"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -71,6 +72,7 @@ type Service struct {
 	pool     *pgxpool.Pool
 	q        *db.Queries
 	stores   *storage.Stores
+	previews *mediapreview.Maker
 	plans    entitlements.Provider
 	upload   func(ctx context.Context, pn uuid.UUID, a db.MediaAsset) (messaging.UploadedMedia, error)
 	log      *slog.Logger
@@ -92,7 +94,8 @@ func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 // New returns the library on the private store; send uploads to Meta
 // through msg.
 func New(pool *pgxpool.Pool, stores *storage.Stores, msg *messaging.Service, plans entitlements.Provider, log *slog.Logger) *Service {
-	s := &Service{pool: pool, q: db.New(pool), stores: stores, plans: plans, log: log, now: time.Now, images: metaImages()}
+	s := &Service{pool: pool, q: db.New(pool), stores: stores, plans: plans, log: log, now: time.Now, images: metaImages(),
+		previews: mediapreview.New(stores.Private, log)}
 	s.upload = func(ctx context.Context, pn uuid.UUID, a db.MediaAsset) (messaging.UploadedMedia, error) {
 		name, mime, size, rc, err := s.whatsAppFile(ctx, a)
 		if err != nil {
@@ -395,7 +398,7 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID, force bool) error {
 		bg := context.WithoutCancel(ctx)
 		for _, k := range []string{a.StorageKey, deref(a.ThumbKey)} {
 			if k != "" && s.checkKey(ctx, k) == nil {
-				if err := s.stores.Private.Delete(bg, k); err != nil {
+				if err := storage.DeleteWithPreview(bg, s.stores.Private, k); err != nil {
 					s.log.WarnContext(ctx, "library object not deleted", "key", k, "err", err)
 				}
 			}

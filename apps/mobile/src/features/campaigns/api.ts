@@ -29,14 +29,23 @@ import {
     type CampaignStatus,
 } from './model';
 
+/** What the server narrows the list by, besides the status. */
+export type ListNarrow = {
+    /** Part of the name, the template or a label. */
+    q?: string;
+    label_ids?: string[];
+    label_match?: 'any' | 'all' | 'none';
+};
+
 export const campaignKeys = {
     all: (ws: string) => wsKey(ws, 'campaigns'),
-    list: (ws: string, filter: CampaignFilter) =>
-        wsKey(ws, 'campaigns', 'list', filter),
+    list: (ws: string, filter: CampaignFilter, narrow?: ListNarrow) =>
+        wsKey(ws, 'campaigns', 'list', filter, ...(narrow ? [narrow] : [])),
     one: (ws: string, id: string) => wsKey(ws, 'campaigns', 'one', id),
     failed: (ws: string, id: string) => wsKey(ws, 'campaigns', 'failed', id),
     analytics: (ws: string, id: string) =>
         wsKey(ws, 'campaigns', 'analytics', id),
+    health: (ws: string, id: string) => wsKey(ws, 'campaigns', 'health', id),
     breakdown: (ws: string, id: string, dim: string) =>
         wsKey(ws, 'campaigns', 'breakdown', id, dim),
     forecast: (ws: string, id: string) =>
@@ -57,17 +66,28 @@ type Page = Schemas['CampaignListResponse'];
  * status at a time: a filter of several asks for each of them, and its
  * cursor holds one per status that has more.
  */
-export function useCampaignList(filter: CampaignFilter = 'all') {
+export function useCampaignList(
+    filter: CampaignFilter = 'all',
+    narrow?: ListNarrow,
+) {
     const { api, ws } = useApi();
     return useInfiniteQuery({
-        queryKey: campaignKeys.list(ws.id, filter),
+        queryKey: campaignKeys.list(ws.id, filter, narrow),
         initialPageParam: undefined as string | undefined,
         queryFn: async ({ pageParam }): Promise<Page> => {
             const get = (status?: CampaignStatus, cursor?: string) =>
                 unwrap(
                     api.GET('/campaigns', {
                         params: {
-                            query: { status, cursor, limit: CAMPAIGN_PAGE },
+                            query: {
+                                status,
+                                cursor,
+                                limit: CAMPAIGN_PAGE,
+                                ...narrow,
+                            },
+                        },
+                        querySerializer: {
+                            array: { style: 'form', explode: false },
                         },
                     }),
                 );
@@ -139,6 +159,27 @@ export function useCampaign(id: string | undefined) {
     return q;
 }
 
+/** The signals of campaign protection and its stops, for a started campaign. */
+export function useCampaignHealth(
+    c: Pick<Campaign, 'id' | 'status'>,
+    enabled = true,
+) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: campaignKeys.health(ws.id, c.id),
+        enabled: enabled && c.status !== 'draft' && c.status !== 'scheduled',
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/campaigns/{campaignId}/health', {
+                        params: { path: { campaignId: c.id } },
+                    }),
+                )
+            ).data,
+        refetchInterval: isActive(c.status) ? 30_000 : false,
+    });
+}
+
 /**
  * Live campaign counters: `campaign.updated` / `campaign.progress` on
  * `campaign:all` (and the campaign's own channel) patch the cached rows,
@@ -173,6 +214,10 @@ export function useCampaignsLive(campaignId?: string) {
         qc.setQueryData<Campaign>(campaignKeys.one(ws.id, id), (c) =>
             c ? applyCampaignEvent(c, e) : c,
         );
+        if (e.type === 'campaign.updated')
+            void qc.invalidateQueries({
+                queryKey: campaignKeys.health(ws.id, id),
+            });
         if (e.type === 'campaign.updated')
             void qc.invalidateQueries({
                 queryKey: campaignKeys.analytics(ws.id, id),

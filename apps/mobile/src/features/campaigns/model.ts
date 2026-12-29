@@ -390,6 +390,8 @@ export type WizardState = {
     consentedOnly?: boolean;
     /** When the people Meta puts off are tried again (nothing: as usual). */
     resend?: ResendPlan;
+    /** The campaign's labels (their ids). */
+    labelIds?: readonly string[];
 };
 
 /**
@@ -562,6 +564,7 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
         ...(s.offer ? { offer_id: s.offer.id } : {}),
         // Left out unless chosen: an older server does not know it.
         ...(plan ? { resend_plan: planBody(plan) } : {}),
+        ...(s.labelIds?.length ? { label_ids: [...s.labelIds] } : {}),
     };
 }
 

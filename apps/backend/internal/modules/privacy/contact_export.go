@@ -440,6 +440,8 @@ type contactMessage struct {
 	// contact, a template's values).
 	Payload any           `json:"payload,omitempty"`
 	Files   []contactFile `json:"files,omitempty"`
+	// AutoReply: it was taken for an automatic greeting or away message.
+	AutoReply bool `json:"auto_reply,omitempty"`
 }
 
 type contactFile struct {
@@ -538,8 +540,9 @@ func (s *Service) contactData(ctx context.Context, id uuid.UUID) (contactData, e
 }
 
 func contactMessages(ctx context.Context, tx pgx.Tx, id uuid.UUID) ([]contactMessage, error) {
-	rows, err := tx.Query(ctx, `SELECT m.id, m.occurred_at, m.direction, m.type, m.body, m.status, m.delivered_at, m.read_at, m.payload
-		FROM messages m WHERE m.contact_id = $1 ORDER BY m.occurred_at, m.id`, id)
+	rows, err := tx.Query(ctx, `SELECT m.id, m.occurred_at, m.direction, m.type, m.body, m.status, m.delivered_at, m.read_at, m.payload,
+			coalesce(k.verdict = 'automatic', false)
+		FROM messages m LEFT JOIN auto_reply_checks k ON k.message_id = m.id WHERE m.contact_id = $1 ORDER BY m.occurred_at, m.id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -548,7 +551,7 @@ func contactMessages(ctx context.Context, tx pgx.Tx, id uuid.UUID) ([]contactMes
 		var mid uuid.UUID
 		var m contactMessage
 		var raw []byte
-		if err := rows.Scan(&mid, &m.At, &m.Direction, &m.Type, &m.Body, &m.Status, &m.DeliveredAt, &m.ReadAt, &raw); err != nil {
+		if err := rows.Scan(&mid, &m.At, &m.Direction, &m.Type, &m.Body, &m.Status, &m.DeliveredAt, &m.ReadAt, &raw, &m.AutoReply); err != nil {
 			rows.Close()
 			return nil, err
 		}

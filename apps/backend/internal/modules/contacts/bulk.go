@@ -173,6 +173,10 @@ func (s *Service) Bulk(ctx context.Context, req BulkRequest) (BulkResult, error)
 			if err != nil {
 				return err
 			}
+			// A tag an automatic reply had given is a person's from now on.
+			if _, err := tx.Exec(ctx, `DELETE FROM auto_reply_tags WHERE tag_id = $1 AND contact_id IN (SELECT id FROM bulk_target)`, t.ID); err != nil {
+				return err
+			}
 			rows, err := tx.Query(ctx, `INSERT INTO contact_tags (contact_id, tag_id)
 				SELECT id, $1 FROM bulk_target ON CONFLICT DO NOTHING RETURNING contact_id`, t.ID)
 			if err != nil {

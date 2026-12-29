@@ -49,7 +49,7 @@ const inbox: Messages['inbox'] = {
 
         131037: 'No enviado: Meta no ha aprobado el nombre visible del número. Verá su estado en WhatsApp Manager, en Herramientas de la cuenta, Números de teléfono.',
         131047: 'Se ha cerrado la ventana de respuesta de 24 horas. Envíe una plantilla para volver a escribir.',
-        131048: 'Meta ha limitado el envío porque sus mensajes se han denunciado como spam.',
+        131048: 'Meta limitó los envíos de este número. Según Meta, puede ocurrir cuando mensajes anteriores se bloquearon o se marcaron como spam.',
         131049: 'Meta no ha entregado este mensaje porque la persona ha recibido muchos mensajes de marketing.',
         131050: 'La persona ha desactivado los mensajes de marketing en WhatsApp.',
         131051: 'Este tipo de mensaje no es compatible.',
@@ -118,6 +118,26 @@ const inbox: Messages['inbox'] = {
             hours: 'espera {count} h',
             days: 'espera {count} d',
         },
+    },
+    bulk: {
+        button: 'Elegir conversaciones',
+        chosen: '{count} elegida|{count} elegidas',
+        shown: 'Elegir todas las mostradas',
+        clear: 'Quitar la selección',
+        read: 'Marcar como leído',
+        readAll: 'Marcar todas las no leídas como leídas',
+        readFiltered: 'Marcar todas las coincidentes como leídas',
+        none: 'Aquí no hay conversaciones sin leer.',
+        confirmTitle:
+            '¿Marcar {count} conversación como leída?|¿Marcar {count} conversaciones como leídas?',
+        confirmAll:
+            'Todas las conversaciones no leídas que usted puede ver se marcan como leídas para todo el equipo, también las que están más abajo en la lista. No se envían confirmaciones de lectura a los clientes.',
+        confirmFiltered:
+            'Todas las conversaciones no leídas que coinciden con los filtros actuales se marcan como leídas para todo el equipo, también las que están más abajo en la lista. No se envían confirmaciones de lectura a los clientes.',
+        confirm: 'Marcar {count} como leída|Marcar {count} como leídas',
+        done: '{count} conversación marcada como leída.|{count} conversaciones marcadas como leídas.',
+        failed: 'No se pudieron marcar las conversaciones como leídas.',
+        failedOne: 'No se pudo marcar la conversación como leída.',
     },
     disconnected: {
         title: 'WhatsApp está desconectado',

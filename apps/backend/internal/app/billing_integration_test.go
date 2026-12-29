@@ -698,8 +698,13 @@ func TestBillingSubscriptions(t *testing.T) {
 		h.expect(r, 200, "")
 		b, _ := time.Parse(time.RFC3339, before)
 		a, _ := time.Parse(time.RFC3339, sub(r.data())["period_end"].(string))
-		if !a.Equal(billing.AddCycle(billing.AddCycle(b, "monthly"), "monthly")) {
-			t.Fatalf("comp: %v → %v", b, a)
+		// Two months at once: one by one, 31 January would become 28 March.
+		want := b.AddDate(0, 2, 0)
+		if want.Day() != b.Day() {
+			want = want.AddDate(0, 0, -want.Day()) // the shorter month's last day
+		}
+		if !a.Equal(want) {
+			t.Fatalf("comp: %v → %v, want %v", b, a, want)
 		}
 		h.expect(h.adminDo(call{method: "POST", path: "/tenants/" + id + "/billing/actions", body: map[string]any{"action": "set_status", "status": "read_only", "reason": "chargeback"}}), 200, "")
 		hb.expect(hb.do(call{method: "POST", path: "/api/v1/tags", token: ownerB, body: map[string]any{"name": "blocked"}}), 402, billing.CodeReadOnly)

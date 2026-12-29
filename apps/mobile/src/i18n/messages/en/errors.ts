@@ -43,6 +43,10 @@ const errors = {
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
     CONTACT_IN_TRASH:
         'This phone number belongs to a deleted contact. Restore that contact from the trash or delete it for good first.',
+    AUTO_REPLIES_OFF:
+        'Recognition of automatic replies is off for this number.',
+    NOT_AN_AUTO_REPLY:
+        'This message cannot be an automatic reply: answers to buttons and lists, reactions, media, quoted replies and opt-outs never are.',
     NOT_WAITING: 'Nobody is waiting for a reply in this conversation.',
     channel_disconnected:
         'The WhatsApp account is disconnected. Connect it again first.',
@@ -176,5 +180,12 @@ const errors = {
             'This phone cannot save passkeys right now. Turn on the screen lock and a password manager, then try again.',
         failed: 'The passkey could not be used. Try again, or sign in with your password.',
     },
+    LABEL_LIMIT: 'A workspace has at most 500 campaign labels.',
+    LABEL_EXISTS: 'Another label already has this name.',
+    COMPARE_TOO_SLOW:
+        'This comparison takes too long. Try again in a moment, or choose fewer campaigns or a shorter period.',
+    COMPARE_TOO_LARGE:
+        'More than 500 campaigns carry these labels. Choose a shorter period.',
+    COMPARE_EMPTY: 'None of the chosen campaigns has started yet.',
 };
 export default errors;

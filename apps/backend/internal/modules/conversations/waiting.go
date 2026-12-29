@@ -44,6 +44,12 @@ type NoReplyHook func(ctx context.Context, q *db.Queries, c db.Conversation, nee
 // SetNoReplyHook installs the hook (the SLA wiring).
 func (s *Service) SetNoReplyHook(fn NoReplyHook) { s.noReplyHook = fn }
 
+// SetAutoReplies installs whether automatic messages are recognised on a
+// number (autoreply.Service.On): only then can a member correct one.
+func (s *Service) SetAutoReplies(on func(ctx context.Context, phone uuid.UUID) (bool, error)) {
+	s.autoReplies = on
+}
+
 // late is what overdue means now: waiting since before the time, unless a
 // response target decides (sla).
 func (s *Service) late(ctx context.Context) (before time.Time, sla bool, err error) {

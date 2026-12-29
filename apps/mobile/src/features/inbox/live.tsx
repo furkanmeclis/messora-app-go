@@ -29,7 +29,7 @@ export function debounce(fn: () => void, ms: number) {
 }
 
 /**
- * What an inbox event changes in the cache (the panel's InboxRealtime):
+ * What an inbox event changes in the cache (the panel's lib/inbox-live.ts):
  * conversation and message events refresh the lists and that thread,
  * delivery ticks and reaction changes (`message.updated`) only the
  * thread, AI and handoff events its header.

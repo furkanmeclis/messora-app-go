@@ -66,6 +66,7 @@ import {
 } from './api';
 import { useAudienceName } from './audience-name';
 import { gateFor } from './iys';
+import { WizardLabels } from './labels';
 import { useIysGate } from './iys-gate';
 import {
     audienceOf,
@@ -441,6 +442,10 @@ export function CampaignWizard({
                                     />
                                 )}
                             </FieldFrame>
+                            <WizardLabels
+                                value={s.labelIds ?? []}
+                                onChange={(labelIds) => update({ labelIds })}
+                            />
                         </>
                     ) : null}
 

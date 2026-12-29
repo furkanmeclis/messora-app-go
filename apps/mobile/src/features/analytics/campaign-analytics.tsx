@@ -1,3 +1,4 @@
+import { Stack } from 'expo-router';
 import {
     Banknote,
     CalendarClock,
@@ -20,6 +21,8 @@ import {
     type Campaign,
     type Results,
 } from '@/features/campaigns/model';
+import { ExportButton } from '@/features/campaigns/compare-screen';
+import { useCampaignLabels } from '@/features/campaigns/labels-api';
 import { AmountRow } from '@/features/campaigns/results';
 import { qualityOf } from '@/features/channels/api';
 import { useI18n } from '@/i18n/i18n';
@@ -107,75 +110,97 @@ export function CampaignAnalytics({
     const a = q.data ?? last;
     const r = a && resultsFrom(a);
     const waiting = c && (c.status === 'scheduled' || c.status === 'draft');
+    // Files came with campaign labels: an older server has neither.
+    const { supported } = useCampaignLabels();
+    const canExport = supported && !waiting && Boolean(r && r.sent + r.failed);
     return (
-        <ScrollBody
-            grouped
-            testID="analytics-body"
-            refreshing={q.isRefetching}
-            onRefresh={() => void q.refetch()}
-        >
-            {header}
-            {waiting || (r && r.sent + r.failed === 0) ? (
-                <StateView
-                    kind="empty"
-                    testID="analytics-not-sent"
-                    icon={CalendarClock}
-                    title={t('campaigns.analytics.nothingSent')}
-                    body={
-                        c?.status === 'scheduled' && c.scheduled_at
-                            ? t('campaigns.scheduledFor', {
-                                  when: tz.format(c.scheduled_at),
-                              })
-                            : t('campaigns.analytics.comeBack')
-                    }
-                />
-            ) : !a || !r ? (
-                q.isError ? (
-                    <ErrorNotice
-                        title={errorMessage(t, q.error)}
-                        onRetry={() => void q.refetch()}
+        <>
+            <Stack.Screen
+                options={{
+                    headerRight: canExport
+                        ? () => (
+                              <ExportButton
+                                  label={t('compare.analysisExport')}
+                                  selection={{
+                                      campaign_ids: [id],
+                                      window_hours: 0,
+                                  }}
+                              />
+                          )
+                        : undefined,
+                }}
+            />
+            <ScrollBody
+                grouped
+                testID="analytics-body"
+                refreshing={q.isRefetching}
+                onRefresh={() => void q.refetch()}
+            >
+                {header}
+                {waiting || (r && r.sent + r.failed === 0) ? (
+                    <StateView
+                        kind="empty"
+                        testID="analytics-not-sent"
+                        icon={CalendarClock}
+                        title={t('campaigns.analytics.nothingSent')}
+                        body={
+                            c?.status === 'scheduled' && c.scheduled_at
+                                ? t('campaigns.scheduledFor', {
+                                      when: tz.format(c.scheduled_at),
+                                  })
+                                : t('campaigns.analytics.comeBack')
+                        }
                     />
-                ) : (
-                    <StateView kind="loading" />
-                )
-            ) : (
-                <>
-                    {c && (isActive(c.status) || c.status === 'paused') ? (
-                        <Notice title={t('campaigns.analytics.provisional')} />
-                    ) : null}
-                    <Headline results={r} />
-                    <Line role="footnote" muted>
-                        {t('campaigns.analytics.summary', {
-                            sent: count(r.sent, intl),
-                            recipients: count(r.recipients, intl),
-                            failed: count(r.failed, intl),
-                        })}
-                    </Line>
-                    {a.series ? (
-                        <ActivityPanel
-                            series={a.series}
-                            query={query}
-                            onQuery={setPicked}
-                            busy={!q.data && q.isFetching}
-                            error={
-                                !q.data && q.isError && !q.isFetching
-                                    ? errorMessage(t, q.error)
-                                    : undefined
-                            }
+                ) : !a || !r ? (
+                    q.isError ? (
+                        <ErrorNotice
+                            title={errorMessage(t, q.error)}
                             onRetry={() => void q.refetch()}
                         />
                     ) : (
-                        <Time analytics={a} />
-                    )}
-                    <Reactions analytics={a} />
-                    <Unreached analytics={a} />
-                    <Breakdown id={id} />
-                    <Cost analytics={a} />
-                    <Forecast id={id} />
-                    <Quality analytics={a} />
-                </>
-            )}
-        </ScrollBody>
+                        <StateView kind="loading" />
+                    )
+                ) : (
+                    <>
+                        {c && (isActive(c.status) || c.status === 'paused') ? (
+                            <Notice
+                                title={t('campaigns.analytics.provisional')}
+                            />
+                        ) : null}
+                        <Headline results={r} />
+                        <Line role="footnote" muted>
+                            {t('campaigns.analytics.summary', {
+                                sent: count(r.sent, intl),
+                                recipients: count(r.recipients, intl),
+                                failed: count(r.failed, intl),
+                            })}
+                        </Line>
+                        {a.series ? (
+                            <ActivityPanel
+                                series={a.series}
+                                query={query}
+                                onQuery={setPicked}
+                                busy={!q.data && q.isFetching}
+                                error={
+                                    !q.data && q.isError && !q.isFetching
+                                        ? errorMessage(t, q.error)
+                                        : undefined
+                                }
+                                onRetry={() => void q.refetch()}
+                            />
+                        ) : (
+                            <Time analytics={a} />
+                        )}
+                        <Reactions analytics={a} />
+                        <Unreached analytics={a} />
+                        <Breakdown id={id} />
+                        <Cost analytics={a} />
+                        <Forecast id={id} />
+                        <Quality analytics={a} />
+                    </>
+                )}
+            </ScrollBody>
+        </>
     );
 }
 

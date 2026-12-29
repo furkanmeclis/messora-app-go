@@ -51,6 +51,10 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Ya existe un contacto con este número de teléfono.',
     CONTACT_IN_TRASH:
         'Este número pertenece a un contacto eliminado. Restáurelo antes desde la papelera o bórrelo definitivamente.',
+    AUTO_REPLIES_OFF:
+        'La detección de respuestas automáticas está desactivada para este número.',
+    NOT_AN_AUTO_REPLY:
+        'Este mensaje no puede ser una respuesta automática: las respuestas a botones y listas, las reacciones, los archivos, las citas y las bajas nunca lo son.',
     NOT_WAITING: 'Nadie espera una respuesta en esta conversación.',
     channel_disconnected:
         'La cuenta de WhatsApp está desconectada. Vuelva a conectarla primero.',
@@ -195,5 +199,13 @@ const errors: Messages['errors'] = {
             'Este teléfono no puede guardar llaves de acceso ahora mismo. Active el bloqueo de pantalla y un gestor de contraseñas e inténtelo de nuevo.',
         failed: 'No se ha podido usar la llave de acceso. Inténtelo de nuevo o inicie sesión con su contraseña.',
     },
+    LABEL_LIMIT:
+        'Un espacio de trabajo tiene como máximo 500 etiquetas de campaña.',
+    LABEL_EXISTS: 'Otra etiqueta ya tiene este nombre.',
+    COMPARE_TOO_SLOW:
+        'Esta comparación tarda demasiado. Vuelve a intentarlo en un momento o elige menos campañas o un periodo más corto.',
+    COMPARE_TOO_LARGE:
+        'Más de 500 campañas llevan estas etiquetas. Elija un periodo más corto.',
+    COMPARE_EMPTY: 'Ninguna de las campañas elegidas ha comenzado aún.',
 };
 export default errors;

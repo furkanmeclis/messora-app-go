@@ -105,9 +105,11 @@ func threadLastInbound(ctx context.Context, q *db.Queries, contactID, phoneNumbe
 // announces nothing to the inbox: no timeline, realtime or assignee
 // notification (the message.received webhook still fires).
 //
+// check is what the autoreply module decided about it (nil: nothing).
+//
 // The thread state says whether a customer message reopened the
 // conversation and when it had been closed (the routing hook).
-func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet bool) (db.Conversation, threadState, error) {
+func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet bool, check *db.AutoReplyCheck) (db.Conversation, threadState, error) {
 	inbound := m.Direction == "inbound"
 	var st threadState
 	if inbound {
@@ -121,7 +123,7 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 			return db.Conversation{}, st, err
 		}
 	}
-	c, err := touchThread(ctx, tx, q, m, quiet, st.Reopened)
+	c, err := touchThread(ctx, tx, q, m, quiet, st.Reopened, check)
 	return c, st, err
 }
 
@@ -145,14 +147,15 @@ type threadState struct {
 	PrevClosedAt *time.Time
 }
 
-func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet, reopened bool) (db.Conversation, error) {
+func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet, reopened bool, check *db.AutoReplyCheck) (db.Conversation, error) {
 	inbound := m.Direction == "inbound"
 	at := m.OccurredAt
 	if !inbound {
 		at = m.CreatedAt
 	}
 	c, err := q.TouchConversation(ctx, db.TouchConversationParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
-		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Awaits: inbound && awaitsReply(m), Inbound: inbound,
+		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Awaits: inbound && awaitsReply(m) && !skipped(check, SkipUnread, SkipNotifications),
+		Inbound: inbound, Unread: inbound && !skipped(check, SkipUnread),
 		Uncounted: !ThroughMessora(m.Source)})
 	if err != nil {
 		return c, err
@@ -199,7 +202,7 @@ func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, qu
 	if err := announceReactionTarget(ctx, tx, q, m, &c); err != nil {
 		return c, err
 	}
-	if inbound && c.AssigneeID != nil && opensWindow(m.Type) {
+	if inbound && c.AssigneeID != nil && opensWindow(m.Type) && !skipped(check, SkipNotifications) {
 		if err := notifyAssignee(ctx, tx, q, c, m); err != nil {
 			return c, err
 		}

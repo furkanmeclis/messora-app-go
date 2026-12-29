@@ -171,6 +171,8 @@ var toolDefs = []toolDef{
 	{Name: "assign_conversation", Category: "inbox", Op: "assignConversation", Title: "Assign a conversation"},
 	{Name: "close_conversation", Category: "inbox", Op: "closeConversation", Title: "Close a conversation"},
 	{Name: "reopen_conversation", Category: "inbox", Op: "reopenConversation", Title: "Reopen a conversation"},
+	{Name: "set_message_auto_reply", Category: "inbox", Op: "setMessageAutoReply", Title: "Say whether a message is an automatic reply",
+		Description: "Corrects Messora's guess that a customer message is an automatic greeting or away message (auto_reply in read_conversation), in both directions; the same text of the same contact is taken the same way from then on. Do it when the member says so: a message marked as automatic may no longer count as unread or as a campaign reply."},
 	{Name: "list_conversation_notes", Category: "inbox", Op: "listConversationNotes", Title: "List a conversation's internal notes"},
 	{Name: "add_conversation_note", Category: "inbox", Op: "createConversationNote", Title: "Add an internal note to a conversation"},
 	{Name: "list_quick_replies", Category: "inbox", Op: "listQuickReplies", Title: "List quick replies"},
@@ -209,6 +211,12 @@ var toolDefs = []toolDef{
 	{Name: "pause_campaign", Category: "campaigns", Op: "pauseCampaign", Title: "Pause a campaign"},
 	{Name: "resume_campaign", Category: "campaigns", Op: "resumeCampaign", Title: "Resume a campaign"},
 	{Name: "get_campaign_stats", Category: "campaigns", Op: "getCampaignAnalytics", Title: "Get a campaign's results"},
+	{Name: "list_campaign_labels", Category: "campaigns", Op: "listCampaignLabels", Title: "List campaign labels"},
+	{Name: "create_campaign_label", Category: "campaigns", Op: "createCampaignLabel", Title: "Create a campaign label"},
+	{Name: "assign_campaign_labels", Category: "campaigns", Op: "assignCampaignLabels", Title: "Add or remove campaign labels",
+		Description: "Adds labels to campaigns and removes labels from them, whatever their status; finished campaigns too. What was sent does not change."},
+	{Name: "compare_campaigns", Category: "campaigns", Op: "compareCampaigns", Title: "Compare campaigns or labels",
+		Description: "Compares 2 to 8 campaigns (campaign_ids), or the campaigns behind labels (label_ids), over the same time after their start (window_hours). Report rates with their counts, and pass on what chances says about whether a difference may be chance and what differences says else differs."},
 
 	// Automations
 	{Name: "list_automations", Category: "automations", Op: "listAutomations", Title: "List automations"},
@@ -242,6 +250,7 @@ var toolDefs = []toolDef{
 	{Name: "list_notifications", Category: "insights", Op: "listNotifications", Title: "List the member's notifications",
 		Description: "The member's own notifications in this workspace, newest first; repeated events about the same thing are one notification (count). Payments, the plan and sign-ins are left out, and a connected app gets only the notifications about the areas it was allowed: nothing found does not mean that nothing happened."},
 	{Name: "get_quiet_hours", Category: "insights", Op: "getQuietHours", Title: "Get the workspace's quiet hours"},
+	{Name: "get_auto_reply_settings", Category: "insights", Op: "getAutoReplySettings", Title: "Get how automatic replies are recognised"},
 	{Name: "list_meta_rates", Category: "insights", Op: "listMetaRates", Title: "List Meta's message prices", Default: map[string]any{"current": true}, Required: []string{"country"},
 		Description: "Meta's price per message by market, category and currency, with the dates and volume tiers each price applies to. Meta charges these itself. Name the recipients' country (country: \"TR\", required) and, if you know it, the currency of the WhatsApp account: the whole card is longer than one answer. Only today's prices are listed; current: false adds past and announced ones."},
 	// A provider's usage report (docs/PARTNERS.md): what its sub-customers

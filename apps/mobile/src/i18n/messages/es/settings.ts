@@ -231,5 +231,16 @@ const settings: Messages['settings'] = {
         usePassword: 'Usar la contraseña en su lugar',
         submit: 'Continuar',
     },
+    autoReplies: 'Respuestas automáticas',
+    autoRepliesFooter:
+        'Mensajes automáticos de la aplicación WhatsApp Business de los clientes. La detección puede equivocarse; puede corregirla en el chat.',
+    autoRepliesOff: 'Desactivado',
+    autoRepliesLabel: 'Solo marcar',
+    autoRepliesApply: 'Marcar y aplicar efectos',
+    autoRepliesApplyHint: 'Los efectos se eligen en el panel web.',
+    autoRepliesNoEffects: 'Elija primero al menos un efecto en el panel web.',
+    autoRepliesNumbers:
+        '{count} número tiene ajustes propios; esta opción no lo cambia.|{count} números tienen ajustes propios; esta opción no los cambia.',
+    autoRepliesDetails: 'Ajustes detallados en el panel web',
 };
 export default settings;

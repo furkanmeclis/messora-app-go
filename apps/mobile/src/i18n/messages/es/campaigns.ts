@@ -455,7 +455,7 @@ const campaigns: Messages['campaigns'] = {
         '131047':
             'Se ha cerrado la ventana de respuesta de 24 horas. Envíe una plantilla para volver a escribir.',
         '131048':
-            'Meta ha limitado el envío porque sus mensajes se han denunciado como spam.',
+            'Meta limitó los envíos de este número. Según Meta, puede ocurrir cuando mensajes anteriores se bloquearon o se marcaron como spam.',
         '131049':
             'Meta no ha entregado este mensaje porque la persona ha recibido muchos mensajes de marketing.',
         '131050':
@@ -510,5 +510,76 @@ const campaigns: Messages['campaigns'] = {
     unreachedTitle: 'No alcanzados: {count}',
     unreachedOther: 'No entregado',
     failedPeople: 'Mensajes fallidos',
+    health: {
+        title: 'Salud del envío',
+        footer: 'Meta no indica qué cliente bloqueó o denunció a la empresa. Estas son las señales que ofrece.',
+        stoppedTitle: 'Una señal de peligro detuvo esta campaña',
+        stoppedWarning: 'Detenida porque Meta aplazó muchos mensajes',
+        runningTitle: 'Meta está aplazando muchos mensajes',
+        running: 'La campaña continúa; es solo un aviso.',
+        rules: {
+            error_131048:
+                'Meta limitó los envíos de este número (131048). Según Meta, puede ocurrir cuando mensajes anteriores se bloquearon o se marcaron como spam.',
+            account_restriction: 'Meta restringió la cuenta ({event}).',
+            deferred_rate:
+                'Meta aplazó a otro día a {count} de las últimas {attempts} personas (131049): {rate}, umbral {threshold}.',
+            deferred_rate_all:
+                'Meta aplazó a otro día a {count} de las {attempts} personas desde que empezó o se reanudó el envío (131049): {rate}, umbral {threshold}.',
+            ecosystem_rate:
+                'El {rate} de los últimos {attempts} mensajes fue aplazado por Meta o iba a personas que habían desactivado el marketing (131049 y 131050 juntos, una regla anterior; umbral {threshold}).',
+            opt_out_rate:
+                '{count} de las últimas {attempts} personas se dieron de baja después de esta campaña: {rate}, umbral {threshold}.',
+            opt_out_rate_all:
+                '{count} de las {attempts} personas desde que empezó o se reanudó el envío se dieron de baja después de esta campaña: {rate}, umbral {threshold}.',
+            number_quality: 'La calidad del número es {quality}.',
+            number_quality_fell:
+                'La calidad del número bajó de {from} a {quality} durante la campaña.',
+            template_paused: 'Meta detuvo la plantilla (estado: {status}).',
+            template_quality: 'La calidad de la plantilla es {quality}.',
+            template_quality_fell:
+                'La calidad de la plantilla bajó de {from} a {quality} durante la campaña.',
+        },
+        advice: {
+            error_131048:
+                'No continúe de inmediato. Revise el público y el texto, escriba solo a quienes esperan sus mensajes y vuelva a empezar con un grupo pequeño.',
+            account_restriction:
+                'Abra primero WhatsApp Manager, vea qué está restringido y resuélvalo allí.',
+            deferred_rate:
+                'No es una penalización: Meta limita cuánto marketing recibe cada persona y la proporción cambia de una lista a otra. Messora vuelve a intentarlo con estas personas al cabo de 24 horas como mínimo.',
+            opt_out_rate:
+                'Antes de continuar, revise a quién escribe, con qué frecuencia y con qué texto.',
+            number_quality:
+                'Espere a que la calidad se recupere. Meta tiene en cuenta los últimos 7 días, sobre todo los más recientes.',
+            template_paused:
+                'Meta no envía esta plantilla ahora. Espere a que vuelva a estar activa o cree una campaña nueva con otra plantilla.',
+            template_quality:
+                'Mejore el texto o elija otra plantilla antes de continuar.',
+        },
+        resumeTitle: '¿Reanudar a pesar de la señal de peligro?',
+        resumeBody:
+            'Una señal de peligro detuvo esta campaña. Continuar sin corregir la causa puede reducir la calidad del número o provocar restricciones en la cuenta.',
+        signals: {
+            spam_limit: 'Envíos limitados por Meta (131048)',
+            account_restriction: 'Restricción de la cuenta',
+            template_status: 'Estado de la plantilla',
+            number_quality: 'Calidad del número',
+            template_quality: 'Calidad de la plantilla',
+            opt_out: 'Bajas después de esta campaña',
+            deferred: 'Aplazados por Meta (131049)',
+            marketing_off: 'Ya habían desactivado el marketing (131050)',
+        },
+        levels: {
+            ok: 'Bien',
+            warning: 'Aviso',
+            danger: 'Peligro',
+            unknown: 'Desconocido',
+        },
+        ofPeople: '{count} de {attempts} personas',
+        none: 'Ninguna',
+        history:
+            'Esta campaña {rate}, sus {campaigns} campañas anteriores en conjunto {average}.',
+        noHistory:
+            'No hay suficientes campañas anteriores para comparar: hacen falta {needed} terminadas de esta categoría de plantilla con al menos 50 personas cada una; hay {campaigns}.',
+    },
 };
 export default campaigns;

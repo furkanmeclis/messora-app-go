@@ -25,6 +25,11 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Bu telefon numarasına sahip bir kişi zaten var.',
     CONTACT_IN_TRASH:
         'Bu telefon numarası silinmiş bir kişiye ait. Önce o kişiyi çöp kutusundan geri yükleyin ya da kalıcı olarak silin.',
+    AUTO_REPLIES_OFF: 'Bu numarada otomatik yanıt tanıma kapalı.',
+    NOT_AN_AUTO_REPLY:
+        'Bu mesaj otomatik yanıt olamaz: düğme ve liste cevapları, tepkiler, medya, alıntılı cevaplar ve abonelikten çıkışlar hiçbir zaman otomatik sayılmaz.',
+    AUTO_REPLIES_NOT_APPLIED:
+        'Otomatik yanıtlar şu an kampanya cevabı sayılıyor. Önce bu etkiyi açın.',
     NOT_WAITING: 'Bu konuşmada yanıt bekleyen kimse yok.',
     CONTACT_NOT_REACHABLE:
         'Bu kişi telefon numarasını gizliyor ve bu WhatsApp numarasından ona henüz ulaşılamıyor. Bu numaraya yazmasını bekleyin ya da yazdığı numaradan gönderin.',
@@ -116,6 +121,13 @@ const errors: Messages['errors'] = {
     SETUP_COMPLETE: 'Kurulum zaten tamamlandı.',
     SETUP_TOKEN_INVALID: 'Kurulum anahtarı geçersiz veya süresi dolmuş.',
     SMTP_MANAGED_BY_ENV: 'E-posta ortam değişkenleriyle yapılandırılmış.',
+    LABEL_LIMIT: 'Bir çalışma alanında en çok 500 kampanya etiketi olabilir.',
+    LABEL_EXISTS: 'Bu adda başka bir etiket var.',
+    COMPARE_TOO_SLOW:
+        'Bu karşılaştırma çok uzun sürüyor. Biraz sonra yeniden deneyin ya da daha az kampanya veya daha kısa bir dönem seçin.',
+    COMPARE_TOO_LARGE:
+        'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
+    COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
     TAG_EXISTS: 'Bu adda bir etiket zaten var.',
     UNAUTHORIZED: 'Devam etmek için giriş yapın.',
     USER_EXISTS: 'Bu e-posta adresine sahip bir kullanıcı zaten var.',

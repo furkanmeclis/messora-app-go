@@ -138,6 +138,15 @@ var gatheringKinds = map[Kind]string{ConversationWaiting: "waiting", Conversatio
 // notification, so a client that keeps the list updates only those rows.
 // It returns how many it marked.
 func ReadConversation(ctx context.Context, tx pgx.Tx, user, conversation uuid.UUID) (int, error) {
+	return ReadConversations(ctx, tx, user, []uuid.UUID{conversation})
+}
+
+// ReadConversations is ReadConversation for several conversations.
+func ReadConversations(ctx context.Context, tx pgx.Tx, user uuid.UUID, conversations []uuid.UUID) (int, error) {
+	keys := make([]string, len(conversations))
+	for i, id := range conversations {
+		keys[i] = id.String()
+	}
 	q := db.New(tx)
 	kinds := make([]string, len(ConversationKinds))
 	for i, k := range ConversationKinds {
@@ -148,7 +157,7 @@ func ReadConversation(ctx context.Context, tx pgx.Tx, user, conversation uuid.UU
 		gathering, groups = append(gathering, string(k)), append(groups, g)
 	}
 	ids, err := q.MarkGroupNotificationsRead(ctx, db.MarkGroupNotificationsReadParams{UserID: user, Kinds: kinds,
-		GroupKey: conversation.String(), Gathering: gathering, GatheringGroups: groups})
+		GroupKeys: keys, Gathering: gathering, GatheringGroups: groups})
 	if err != nil || len(ids) == 0 {
 		return 0, err
 	}

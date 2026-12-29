@@ -67,4 +67,10 @@ test('the panel reconnects after Centrifugo restarts', async ({ page }) => {
     // The home says so only while the connection is down.
     await expect(page.getByTestId('realtime-state')).toHaveCount(0);
     expect(errors, 'browser errors').toEqual([]);
+
+    // The restarted container's network interface gets its last address up to
+    // two seconds later, and Chromium drops the requests under way whenever
+    // an address changes (net::ERR_NETWORK_CHANGED). The next spec would open
+    // its first page without some of its scripts: let the network settle.
+    await page.waitForTimeout(5_000);
 });

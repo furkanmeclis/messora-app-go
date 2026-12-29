@@ -28,11 +28,13 @@ UPDATE conversations SET ai_disclosed_at = now() WHERE id = @id AND ai_disclosed
 
 -- name: LatestInboundMessage :one
 -- The customer's latest message in a thread (debounce: only the newest one
--- of a burst is answered).
-SELECT * FROM messages
-WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND direction = 'inbound'
-  AND NOT message_is_notice(type, payload)
-ORDER BY id DESC
+-- of a burst is answered). An automatic reply the AI does not answer is no
+-- such message: the real one before it still gets its answer.
+SELECT m.* FROM messages m
+WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.direction = 'inbound'
+  AND NOT message_is_notice(m.type, m.payload)
+  AND NOT EXISTS (SELECT 1 FROM auto_reply_checks k WHERE k.message_id = m.id AND k.verdict <> 'real' AND 'automation' = ANY (k.skipped))
+ORDER BY m.id DESC
 LIMIT 1;
 
 -- name: CountConversationAIRequests :one

@@ -45,6 +45,10 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Un contact avec ce numéro de téléphone existe déjà.',
     CONTACT_IN_TRASH:
         'Ce numéro appartient à un contact supprimé. Restaurez-le d’abord depuis la corbeille ou effacez-le définitivement.',
+    AUTO_REPLIES_OFF:
+        'La détection des réponses automatiques est désactivée pour ce numéro.',
+    NOT_AN_AUTO_REPLY:
+        'Ce message ne peut pas être une réponse automatique : les réponses aux boutons et aux listes, les réactions, les médias, les citations et les désinscriptions ne le sont jamais.',
     NOT_WAITING: 'Personne n’attend de réponse dans cette conversation.',
     channel_disconnected:
         'Le compte WhatsApp est déconnecté. Reconnectez-le d’abord.',
@@ -189,5 +193,12 @@ const errors: Messages['errors'] = {
             'Ce téléphone ne peut pas enregistrer de clé d’accès pour le moment. Activez le verrouillage de l’écran et un gestionnaire de mots de passe, puis réessayez.',
         failed: 'La clé d’accès n’a pas pu être utilisée. Réessayez ou connectez-vous avec votre mot de passe.',
     },
+    LABEL_LIMIT: 'Un espace de travail a au plus 500 libellés de campagne.',
+    LABEL_EXISTS: 'Un autre libellé porte déjà ce nom.',
+    COMPARE_TOO_SLOW:
+        'Cette comparaison prend trop de temps. Réessayez dans un instant, ou choisissez moins de campagnes ou une période plus courte.',
+    COMPARE_TOO_LARGE:
+        'Plus de 500 campagnes portent ces libellés. Choisissez une période plus courte.',
+    COMPARE_EMPTY: 'Aucune des campagnes choisies n’a encore commencé.',
 };
 export default errors;

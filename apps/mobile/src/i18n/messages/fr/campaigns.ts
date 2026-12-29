@@ -459,7 +459,7 @@ const campaigns: Messages['campaigns'] = {
         '131047':
             'La fenêtre de réponse de 24 heures est fermée. Envoyez un modèle pour écrire à nouveau.',
         '131048':
-            'Meta a limité l’envoi car vos messages ont été signalés comme spam.',
+            'Meta a limité les envois de ce numéro. Selon Meta, cela peut arriver lorsque des messages précédents ont été bloqués ou signalés comme spam.',
         '131049':
             'Meta n’a pas distribué ce message car la personne a reçu de nombreux messages marketing.',
         '131050':
@@ -515,5 +515,76 @@ const campaigns: Messages['campaigns'] = {
     unreachedTitle: 'Non atteints : {count}',
     unreachedOther: 'Non remis',
     failedPeople: 'Messages en échec',
+    health: {
+        title: 'Santé de l’envoi',
+        footer: 'Meta n’indique pas quel client a bloqué ou signalé l’entreprise. Voici les signaux que Meta fournit.',
+        stoppedTitle: 'Un signe de danger a arrêté cette campagne',
+        stoppedWarning: 'Arrêtée car Meta a reporté beaucoup de messages',
+        runningTitle: 'Meta reporte beaucoup de messages',
+        running: 'La campagne continue ; ce n’est qu’un avertissement.',
+        rules: {
+            error_131048:
+                'Meta a limité les envois de ce numéro (131048). Selon Meta, cela peut arriver lorsque des messages précédents ont été bloqués ou signalés comme spam.',
+            account_restriction: 'Meta a restreint le compte ({event}).',
+            deferred_rate:
+                'Meta a reporté à un autre jour {count} des {attempts} dernières personnes (131049) : {rate}, seuil {threshold}.',
+            deferred_rate_all:
+                'Meta a reporté à un autre jour {count} des {attempts} personnes depuis le début ou la reprise de l’envoi (131049) : {rate}, seuil {threshold}.',
+            ecosystem_rate:
+                '{rate} des {attempts} derniers messages ont été reportés par Meta ou visaient des personnes ayant désactivé le marketing (131049 et 131050 ensemble, une ancienne règle ; seuil {threshold}).',
+            opt_out_rate:
+                '{count} des {attempts} dernières personnes se sont désinscrites après cette campagne : {rate}, seuil {threshold}.',
+            opt_out_rate_all:
+                '{count} des {attempts} personnes depuis le début ou la reprise de l’envoi se sont désinscrites après cette campagne : {rate}, seuil {threshold}.',
+            number_quality: 'La qualité du numéro est {quality}.',
+            number_quality_fell:
+                'La qualité du numéro est passée de {from} à {quality} pendant la campagne.',
+            template_paused: 'Meta a arrêté le modèle (statut : {status}).',
+            template_quality: 'La qualité du modèle est {quality}.',
+            template_quality_fell:
+                'La qualité du modèle est passée de {from} à {quality} pendant la campagne.',
+        },
+        advice: {
+            error_131048:
+                'Ne reprenez pas tout de suite. Vérifiez l’audience et le texte, n’écrivez qu’aux personnes qui attendent vos messages et recommencez avec un petit groupe.',
+            account_restriction:
+                'Ouvrez d’abord WhatsApp Manager, regardez ce qui est restreint et réglez-le là-bas.',
+            deferred_rate:
+                'Ce n’est pas une sanction : Meta limite la quantité de marketing reçue par chaque personne, et la part varie d’une liste à l’autre. Messora réessaie auprès de ces personnes après au moins 24 heures.',
+            opt_out_rate:
+                'Avant de reprendre, regardez à qui vous écrivez, à quelle fréquence et avec quel texte.',
+            number_quality:
+                'Attendez que la qualité remonte. Meta tient compte des 7 derniers jours, surtout des plus récents.',
+            template_paused:
+                'Meta n’envoie pas ce modèle pour le moment. Attendez qu’il soit de nouveau actif ou créez une campagne avec un autre modèle.',
+            template_quality:
+                'Améliorez le texte ou choisissez un autre modèle avant de reprendre.',
+        },
+        resumeTitle: 'Reprendre malgré le signe de danger ?',
+        resumeBody:
+            'Un signe de danger a arrêté cette campagne. La reprendre sans corriger la cause peut dégrader la qualité du numéro ou entraîner une restriction du compte.',
+        signals: {
+            spam_limit: 'Envois limités par Meta (131048)',
+            account_restriction: 'Restriction du compte',
+            template_status: 'Statut du modèle',
+            number_quality: 'Qualité du numéro',
+            template_quality: 'Qualité du modèle',
+            opt_out: 'Désinscrits après cette campagne',
+            deferred: 'Reportés par Meta (131049)',
+            marketing_off: 'Marketing déjà désactivé avant (131050)',
+        },
+        levels: {
+            ok: 'Tout va bien',
+            warning: 'Avertissement',
+            danger: 'Danger',
+            unknown: 'Inconnu',
+        },
+        ofPeople: '{count} sur {attempts} personnes',
+        none: 'Aucune',
+        history:
+            'Cette campagne {rate}, vos {campaigns} campagnes précédentes réunies {average}.',
+        noHistory:
+            'Pas assez de campagnes précédentes pour comparer : il en faut {needed} terminées dans cette catégorie de modèle avec au moins 50 personnes chacune ; il y en a {campaigns}.',
+    },
 };
 export default campaigns;

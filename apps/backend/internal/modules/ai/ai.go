@@ -220,6 +220,9 @@ const (
 	PurposeAssistant  = "assistant"
 	// PurposeRoute is Departments mode's AI routing (departments spec D8).
 	PurposeRoute = "route"
+	// PurposeAutoReply is the second opinion on a customer message that may
+	// be an automatic greeting or away message (docs/AUTO_REPLIES.md).
+	PurposeAutoReply = "auto_reply"
 )
 
 func ptr[T any](v T) *T { return &v }

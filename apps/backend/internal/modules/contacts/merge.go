@@ -59,6 +59,14 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"contact_identities", `UPDATE contact_identities SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_tags", `INSERT INTO contact_tags (tenant_id, contact_id, tag_id, created_at)
 		SELECT tenant_id, $1, tag_id, created_at FROM contact_tags WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
+	{"auto_reply_tags", `INSERT INTO auto_reply_tags (tenant_id, contact_id, tag_id, created_at)
+		SELECT p.tenant_id, $1, p.tag_id, p.created_at FROM auto_reply_tags p
+		JOIN contact_tags t ON t.contact_id = $1 AND t.tag_id = p.tag_id AND t.created_at = (
+			SELECT d.created_at FROM contact_tags d WHERE d.contact_id = p.contact_id AND d.tag_id = p.tag_id)
+		WHERE p.contact_id = $2 ON CONFLICT DO NOTHING`},
+	{"auto_reply_checks", `UPDATE auto_reply_checks SET contact_id = $1 WHERE contact_id = $2 RETURNING message_id`},
+	{"auto_reply_corrections", `INSERT INTO auto_reply_corrections (tenant_id, contact_id, text_hash, automatic, created_by, updated_at)
+		SELECT tenant_id, $1, text_hash, automatic, created_by, updated_at FROM auto_reply_corrections WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"contact_group_members", `INSERT INTO contact_group_members (tenant_id, group_id, contact_id, added_at)
 		SELECT tenant_id, group_id, $1, added_at FROM contact_group_members WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"contact_notes", `UPDATE contact_notes SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
@@ -549,6 +557,12 @@ func lockPeople(ctx context.Context, q *db.Queries, ids ...uuid.UUID) error {
 		}
 	}
 	return lockKeys(ctx, q, keys)
+}
+
+// LockPerson takes the locks a webhook about the contact takes, before any
+// row of theirs.
+func LockPerson(ctx context.Context, q *db.Queries, contact uuid.UUID) error {
+	return lockPeople(ctx, q, contact)
 }
 
 func lockKeys(ctx context.Context, q *db.Queries, keys []string) error {

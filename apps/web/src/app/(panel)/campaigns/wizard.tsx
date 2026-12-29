@@ -43,6 +43,7 @@ import {
     FieldLabel,
     FieldLegend,
     FieldSet,
+    FieldTitle,
 } from '@/components/ui/field';
 import { DateTimePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
@@ -58,6 +59,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT, useLocale } from '@/i18n/client';
+import { libraryPreviewSrc } from '@/lib/media-url';
 import {
     emptyValues,
     initialValues,
@@ -130,6 +132,7 @@ import {
 } from './forecast';
 import { ReactionMapEditor } from './[id]/analysis';
 import type { PresetAudience } from '@/lib/campaign-audience';
+import { LabelPicker, useLabelList } from './labels';
 import type { WizardData } from './wizard-data';
 
 /** "2026-12-26T03:15" is a time when people sleep (21:00 to 08:00). */
@@ -145,6 +148,8 @@ type Reaction = 'positive' | 'negative' | 'neutral';
 
 type State = {
     name: string;
+    /** Campaign labels, by id. */
+    labelIds: string[];
     /** '' = the default number. */
     phoneNumberId: string;
     template: string;
@@ -220,7 +225,7 @@ function isFuture(at: Date): boolean {
 function offerImage(o: Offer | undefined): string | undefined {
     if (!o) return undefined;
     return o.image_asset_id
-        ? `/bff/library/${o.image_asset_id}`
+        ? libraryPreviewSrc(o.image_asset_id)
         : (o.image_url ?? undefined);
 }
 
@@ -277,6 +282,7 @@ function initialState(
                 ? numbers?.find((n) => n.account_id === pre.account_id)
                 : undefined;
         return {
+            labelIds: [],
             name: initialOffer?.title ?? '',
             phoneNumberId: sender?.id ?? '',
             template: pre ? templateKey(pre) : '',
@@ -327,6 +333,7 @@ function initialState(
     );
     return {
         name: c.name,
+        labelIds: (c.labels ?? []).map((l) => l.id),
         phoneNumberId: c.phone_number_id,
         template: templateKey({
             name: c.template_name,
@@ -433,6 +440,7 @@ function Wizard({
     const { number: fmt } = useNumbers();
     const router = useRouter();
     const { guard } = useReauth();
+    const labels = useLabelList(data.labels);
     const [s, setS] = useState<State>(() => {
         const init = initialState(
             campaign,
@@ -764,6 +772,10 @@ function Wizard({
         const audience = audienceOf(s);
         return {
             name: s.name.trim(),
+            // One deleted since the draft was kept is left out.
+            label_ids: s.labelIds.filter((id) =>
+                labels.all.some((l) => l.id === id),
+            ),
             phone_number_id: sender?.id ?? (s.phoneNumberId || undefined),
             template_name: template.name,
             template_language: template.language,
@@ -1269,6 +1281,23 @@ function Wizard({
                                     )}
                                 </Field>
                             )}
+                            <Field>
+                                <FieldTitle id="cw-labels">
+                                    {t('compare.x.labels')}
+                                </FieldTitle>
+                                <div role="group" aria-labelledby="cw-labels">
+                                    <LabelPicker
+                                        labels={labels.all}
+                                        value={s.labelIds}
+                                        onChange={(ids) => set('labelIds', ids)}
+                                        onCreated={labels.add}
+                                        canCreate
+                                    />
+                                </div>
+                                <FieldDescription>
+                                    {t('compare.labels.wizardHint')}
+                                </FieldDescription>
+                            </Field>
                             {errors.phone_number_id &&
                                 numbers?.length === 0 && (
                                     <p role="alert" className="sr-only">

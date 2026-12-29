@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
 
@@ -508,5 +509,109 @@ func TestResendPlanTakesOverDeferredMessages(t *testing.T) {
 		t.Fatalf("status %s", st)
 	}
 	h.want(3, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id)
+	h.countersMatchRecompute(id)
+}
+
+// Campaign protection and the plan together: messages Meta puts off stop the
+// campaign when the company wants that, the plan can be changed meanwhile,
+// and each person counts once, however often Meta puts them off.
+func TestResendPlanWithProtection(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	h.protection(token, map[string]any{"window": 20, "min_attempts": 10, "ecosystem_rate_pct": 10, "stop_on_deferred": true})
+	tag := h.seedTagged(20, "+90564", "protected")
+	id := h.newCampaign(token, map[string]any{"audience": map[string]any{"tag_id": tag}, "window_size": 1})
+	off := whatsapptest.Behavior{ErrorCode: 131049}
+	h.meta.Script(append(make([]whatsapptest.Behavior, 10), off, off)...)
+	h.startCampaign(token, id)
+	for i := 0; i < 100 && h.status(id) != "paused"; i++ {
+		h.pump(h.ctx(), 1)
+	}
+	h.wantPaused(token, id, campaigns.PauseReasonSpam)
+	if _, rule := h.lastPause(id); rule != campaigns.RuleDeferredRate {
+		t.Fatalf("rule %s", rule)
+	}
+	h.want(2, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'retry' AND deferred_at IS NOT NULL", id)
+
+	// Stopped: a new plan starts nothing, not even when the day is over.
+	h.expect(h.resendPlan(token, id, map[string]any{"mode": "auto", "attempts": 1}), 200, "")
+	h.resendsDue(id)
+	h.pump(h.ctx(), 4)
+	h.want(12, "SELECT count(*) FROM messages WHERE campaign_id = $1", id)
+
+	// After the resume both are put off a second time. They were tried before
+	// it, so they do not stop the campaign again.
+	h.meta.Script(off, off)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/resume", token: token}), 200, "")
+	if st := h.runCampaign(id, time.Minute); st != "completed" {
+		t.Fatalf("status %s", st)
+	}
+	h.want(22, "SELECT count(*) FROM messages WHERE campaign_id = $1", id)
+	h.want(18, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id)
+	h.want(2, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'queued' AND resends = 1 AND failure_class = 'ecosystem_limit'", id)
+	if _, by := h.health(token, id); by["deferred"]["rate"].(map[string]any)["count"] != 2.0 {
+		t.Errorf("people put off: %v", by["deferred"])
+	}
+	h.countersMatchRecompute(id)
+}
+
+// Only warned about, a later try that succeeds leaves the person among those
+// Meta once put off: the rate does not shrink as the plan does its work.
+func TestResendKeepsThePutOffCount(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	h.protection(token, map[string]any{"window": 20, "min_attempts": 10, "ecosystem_rate_pct": 10})
+	id := h.withheldCampaign(token, 10, []int{0, 1, 2}, nil)
+	if st := h.status(id); st != "running" {
+		t.Fatalf("a warning stopped it: %s", st)
+	}
+	h.resendsDue(id)
+	if st := h.runCampaign(id, time.Minute); st != "completed" {
+		t.Fatalf("status %s", st)
+	}
+	h.want(10, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND msg_status = 'sent' AND error_code IS NULL", id)
+	h.want(3, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND deferred_at IS NOT NULL", id)
+}
+
+// The plan looks at who got the message, not at who wrote: a person whose
+// WhatsApp only answered by itself is tried again like anybody else, and
+// still does not count as a reply afterwards.
+func TestResendAndAutomaticReplies(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	h.autoReplies(token, "", with(autoSettings("apply", "unread", "notifications", "campaign", "automation"), "detection.min_signals", 1))
+	tag := h.seedTagged(1, "+90564", "away")
+	id := h.newCampaign(token, map[string]any{"audience": map[string]any{"tag_id": tag}})
+	h.startCampaign(token, id)
+	for h.count("SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id) == 0 {
+		h.pump(h.ctx(), 1)
+	}
+	const phone = "9056400000001"
+	last := func() (m, wamid string) {
+		if err := h.pool.QueryRow(h.ctx(), "SELECT id::text, wamid FROM messages WHERE campaign_id = $1 ORDER BY id DESC LIMIT 1", id).Scan(&m, &wamid); err != nil {
+			t.Fatal(err)
+		}
+		return m, wamid
+	}
+	m, wamid := last()
+	h.inbound(phone, "wamid.away.1", "Mesajınız için teşekkürler, size dönüş yapacağız", time.Now())
+	h.webhook(whatsapptest.StatusUpdate(testPNID, wamid, "failed", phone, m, time.Now(), 131049))
+	h.want(1, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'retry' AND replied_at IS NULL", id)
+	h.resendsDue(id)
+	for h.count("SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id) == 0 {
+		h.pump(h.ctx(), 1)
+	}
+	m, wamid = last()
+	h.webhook(whatsapptest.StatusUpdate(testPNID, wamid, "delivered", phone, m, time.Now(), 0))
+	h.inbound(phone, "wamid.away.2", "Mesajınız için teşekkürler, size dönüş yapacağız", time.Now().Add(time.Second))
+	h.wake()
+	if st := h.runCampaign(id, 30*time.Second); st != "completed" {
+		t.Fatalf("status %s", st)
+	}
+	h.want(2, "SELECT count(*) FROM messages WHERE campaign_id = $1", id)
+	h.want(1, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND msg_status = 'delivered' AND replied_at IS NULL", id)
 	h.countersMatchRecompute(id)
 }

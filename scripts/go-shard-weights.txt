@@ -103,8 +103,10 @@ TestCampaignPausesOnIYSOutage 14
 TestCampaignPortfolioLimitPausesAndResumes 19
 TestCampaignPreflightCounts 15
 TestCampaignPreviousCampaignAudience 15
+TestCampaignProtectionStopsDoNotDeadlock 45
 TestCampaignReachesPhonelessContacts 14
 TestCampaignReactionsStartReactionPresetsOnce 17
+TestCampaignReaperInterruptedBetweenSteps 40
 TestCampaignReaperRecoversCrashedWork 15
 TestCampaignRecipientsTableExportsAndBreakdowns 15
 TestCampaignReplyClassification 25
@@ -335,6 +337,7 @@ TestMarketReinstallReusesLeftovers 16
 TestMatrixIncludesWhatItRequires 12
 TestMeCarriesTenantCountry 12
 TestMediaLibrary 21
+TestMediaPreviews 6
 TestMediaTemplateCampaign 16
 TestMembershipsHandoffAndHostBoundSessions 9
 TestMergeAfterQueueSendsCampaignOnce 15
