@@ -194,6 +194,15 @@ describe('workspace brand', () => {
             ).logoUri,
         ).toBe('https://cdn/x.png');
     });
+
+    it('guesses no address when the workspace is known to have no logo', () => {
+        expect(
+            brandFromAppearance(
+                { ...ws('app.x.tech'), logoUrl: null },
+                appearance,
+            ).logoUri,
+        ).toBeNull();
+    });
 });
 
 describe('modules', () => {

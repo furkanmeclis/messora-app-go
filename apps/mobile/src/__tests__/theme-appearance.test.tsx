@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
-import { ThemeProvider } from '@/design/theme';
+import { ThemeProvider, statusBarOptions } from '@/design/theme';
 import type { ThemePreference } from '@/preferences/preferences';
 
 let mockTheme: ThemePreference = 'light';
@@ -23,4 +23,14 @@ test('the chosen theme reaches what the system draws', async () => {
     mockTheme = 'system';
     await view.rerender(<ThemeProvider>{null}</ThemeProvider>);
     expect(set).toHaveBeenLastCalledWith('auto');
+});
+
+test('iOS screens carry the status bar style of the app, not the phone', () => {
+    const os = Platform.OS;
+    Platform.OS = 'ios';
+    expect(statusBarOptions('light')).toEqual({ statusBarStyle: 'dark' });
+    expect(statusBarOptions('dark')).toEqual({ statusBarStyle: 'light' });
+    Platform.OS = 'android';
+    expect(statusBarOptions('light')).toEqual({});
+    Platform.OS = os;
 });

@@ -5,7 +5,7 @@ import {
     useMemo,
     type ReactNode,
 } from 'react';
-import { Appearance, useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 
 import { usePreferences } from '@/preferences/preferences';
 
@@ -75,6 +75,20 @@ export function ThemeProvider({
     return (
         <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
     );
+}
+
+/**
+ * The clock and battery on iOS. The native screens decide there and ignore
+ * `<StatusBar>`: a screen without its own style follows the phone's setting,
+ * so a light app on a dark phone got white on white. Set on the root stack,
+ * whose screens hold all the others. Android follows `<StatusBar>`.
+ */
+export function statusBarOptions(scheme: ColorScheme): {
+    statusBarStyle?: 'light' | 'dark';
+} {
+    return Platform.OS === 'ios'
+        ? { statusBarStyle: scheme === 'dark' ? 'light' : 'dark' }
+        : {};
 }
 
 export function useTheme(): Theme {

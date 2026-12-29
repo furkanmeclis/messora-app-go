@@ -392,6 +392,9 @@ All notable changes to this project are documented here. The format follows
   shrank to a small box as wide as their text; they fill the row again. Leaving
   such a form with the keyboard open could close the app; the keyboard now goes
   first.
+- **Mobile app: clock and logo**: on a dark iPhone with the app set to light, the
+  clock and battery were white on white. A workspace logo uploaded, changed or
+  removed after sign-in now shows without signing in again.
 - **People Meta put off right at the end of a campaign**: a campaign waits up
   to two minutes for Meta's word on its last messages before it is completed;
   whoever was put off in that moment was not tried again. A message Meta put
