@@ -19,6 +19,7 @@ import {
     HeaderTextButton,
     StateView,
     useFormErrors,
+    useLeaveForm,
     useToast,
 } from '@/ui/kit';
 
@@ -102,13 +103,14 @@ function ProfileForm({
             ? suggested
             : null;
     const errors = useFormErrors<'name'>();
+    const leave = useLeaveForm();
     const save = useMutation({
         mutationFn: async () =>
             (await unwrap(api.PATCH('/me', { body: changes }))).data,
         onSuccess: (data) => {
             queryClient.setQueryData(qk.me(ws.id), data);
             toast.show(t('settings.profileSaved'), 'success');
-            onDone();
+            void leave(onDone);
         },
         onError: (err) => errors.fromApi(err, ['name']),
     });

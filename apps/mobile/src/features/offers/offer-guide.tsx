@@ -29,6 +29,7 @@ import {
     FormTextField,
     HeaderTextButton,
     useFormErrors,
+    useLeaveForm,
     useToast,
 } from '@/ui/kit';
 
@@ -102,6 +103,7 @@ export function OfferGuideScreen({
     const templates = useOfferTemplates();
     const offers = useOfferList();
     const create = useCreateGuidedOffer();
+    const leave = useLeaveForm();
     const errors = useFormErrors<Field>();
     const [picker, setPicker] = useState(false);
     const [advanced, setAdvanced] = useState(false);
@@ -157,7 +159,7 @@ export function OfferGuideScreen({
         create.mutate(guideBody(form), {
             onSuccess: (o) => {
                 toast.show(t('offers.created'), 'success');
-                onDone(o);
+                void leave(() => onDone(o));
             },
             onError: (err) => errors.fromApi(err, SERVER_FIELDS),
         });
@@ -196,7 +198,7 @@ export function OfferGuideScreen({
                               <HeaderTextButton
                                   testID="offer-guide-cancel"
                                   label={t('common.cancel')}
-                                  onPress={onCancel}
+                                  onPress={() => void leave(onCancel)}
                               />
                           )
                         : undefined,

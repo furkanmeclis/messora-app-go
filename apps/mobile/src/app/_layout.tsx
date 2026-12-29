@@ -41,7 +41,7 @@ import { ErrorReporting } from '@/reporting/reporting';
 import { captureError, installGlobalHandlers } from '@/reporting/reporter';
 import { recordLaunch } from '@/review/review';
 import { LockGate } from '@/auth/biometric';
-import { ThemeProvider, useTheme } from '@/design/theme';
+import { ThemeProvider, statusBarOptions, useTheme } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
 import {
@@ -112,6 +112,7 @@ function Shell({
             <ErrorReporting />
             <Stack
                 screenOptions={{
+                    ...statusBarOptions(scheme),
                     headerShown: false,
                     contentStyle: { backgroundColor: colors.background },
                 }}

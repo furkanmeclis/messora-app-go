@@ -19,6 +19,7 @@ import {
     FormSwitch,
     FormTextField,
     StateView,
+    closeKeyboard,
     useToast,
 } from '@/ui/kit';
 import { useWorkspaces } from '@/workspace/workspaces';
@@ -114,6 +115,7 @@ function DeleteAccountForm({ overview }: { overview: Overview }) {
                 )
             ).data,
         onSuccess: async (d) => {
+            await closeKeyboard();
             toast.show(
                 t('settings.deletion.done', {
                     date: formatIn(

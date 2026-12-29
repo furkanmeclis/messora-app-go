@@ -9,6 +9,7 @@ import { usePushRouting } from '@/notifications/routing';
 import { OutboxRunner } from '@/outbox/runner';
 import { RealtimeProvider } from '@/realtime/realtime';
 import { useStackOptions } from '@/ui/kit';
+import { useLogoRefresh } from '@/workspace/brand';
 import { useWorkspaces } from '@/workspace/workspaces';
 
 export const unstable_settings = { anchor: '(tabs)' };
@@ -17,6 +18,7 @@ function Shell() {
     const t = useT();
     const stack = useStackOptions();
     usePushRouting();
+    useLogoRefresh();
     return (
         <RealtimeProvider>
             <OutboxRunner />
