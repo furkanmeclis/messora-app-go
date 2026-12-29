@@ -886,7 +886,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.smbAppData(w, r, id, token)
 	case r.Method == http.MethodGet && edge == "phone_numbers":
 		s.mu.Lock()
-		data := slices.Clone(s.numbers[id]) // written while the mutex is free
+		data := slices.Clone(s.numbers[id]) // encoded without the lock
 		s.mu.Unlock()
 		writeJSON(w, http.StatusOK, map[string]any{"data": data})
 	case r.Method == http.MethodGet && edge == "" && r.URL.Query().Get("fields") == "webhook_configuration":
