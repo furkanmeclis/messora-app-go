@@ -74,6 +74,8 @@ const notifications: Messages['notifications'] = {
         'conversation.message': 'Konuşmalarıma yeni mesaj geldiğinde',
         'note.mention': 'Bir notta benden bahsedildiğinde',
         'conversation.handoff': 'Bir konuşma bana devredildiğinde',
+        'campaign.awaiting_approval':
+            'API ile oluşturulan bir taslak onay beklediğinde',
         'campaign.finished': 'Bir kampanya tamamlandığında',
         'campaign.failed': 'Bir kampanya hatayla durduğunda',
         'campaign.resumed':

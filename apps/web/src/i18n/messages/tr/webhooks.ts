@@ -111,6 +111,10 @@ const webhooks: Messages['webhooks'] = {
         conversation_closed: 'Bir konuşma kapatıldı.',
         conversation_reopened:
             'Kapalı bir konuşma yeniden açıldı (bir kişi ya da müşterinin yeni mesajıyla).',
+        campaign_scheduled: 'Bir kampanya zamanlandı ya da zamanı değişti.',
+        campaign_unscheduled:
+            'Bir kampanyanın zamanlaması kaldırıldı; yeniden taslak.',
+        campaign_started: 'Bir kampanya göndermeye başladı (bir kez).',
         campaign_completed: 'Bir kampanya tüm alıcılara gönderimi bitirdi.',
         campaign_failed: 'Bir kampanya bir hata nedeniyle durdu.',
         campaign_cancelled: 'Bir kampanya bitmeden iptal edildi.',

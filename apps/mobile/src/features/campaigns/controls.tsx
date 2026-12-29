@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
@@ -20,6 +21,7 @@ import {
     refusalText,
 } from './category';
 import { ruleText, stopSeverity } from './protection';
+import { StartSheet } from './start-sheet';
 
 const ACTION_SYMBOL: Record<CampaignAction, MenuIcon> = {
     start: 'play.fill',
@@ -46,9 +48,12 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
     const health = useCampaignHealth(c, spam);
     const stop = health.data?.stops[0]?.detail;
     const actions = allowedActions(c.status, can, readOnly);
+    const [starting, setStarting] = useState(false);
     const run = (a: CampaignAction, confirmedCategory?: string) =>
         action.mutate(
-            { action: a, confirmedCategory },
+            a === 'start'
+                ? { action: 'start', seen: c.updated_at, confirmedCategory }
+                : { action: a, confirmedCategory },
             {
                 onSuccess: () => {
                     toast.show(t(`campaigns.done.${a}`), 'success');
@@ -78,6 +83,8 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
             },
         ]);
     const ask = (a: CampaignAction) => {
+        // A draft starts now or at a time: the sheet asks.
+        if (a === 'start' && c.status === 'draft') return setStarting(true);
         // After a danger sign (or while the reason is not known) going on is
         // a decision of its own.
         if (a === 'resume' && spam && stopSeverity(stop) === 'danger') {
@@ -143,5 +150,9 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
         pending: action.isPending ? action.variables?.action : undefined,
         busy: action.isPending,
         readOnly,
+        /** The open start sheet of a draft, to render next to the controls. */
+        sheet: starting ? (
+            <StartSheet campaign={c} onClose={() => setStarting(false)} />
+        ) : null,
     };
 }

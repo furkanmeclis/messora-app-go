@@ -59,6 +59,7 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | `conversation.bulk_handover` | inbox | on / on / on | — | all open conversations of a member were handed over to the person: one notification with the count. Six languages |
 | `note.mention` | inbox | on / on / on | 10 min | `@name` in an internal note (e-mail local part, first name, full name without spaces; only members who may open the conversation; not the author) |
 | `conversation.handoff` | inbox | on / on / on | 10 min | AI escalation or a person's handover to someone |
+| `campaign.awaiting_approval` | campaigns | on / on / off | — | an API key left a draft ([CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md#drafts-from-another-system)), to `campaigns.start`, once per draft. Six languages |
 | `campaign.finished` | campaigns | on / off / on | — | completed campaign, to its creator (else `campaigns.start`) |
 | `campaign.failed` | campaigns | on / on / on | — | failed campaign |
 | `campaign.resumed` | campaigns | on / on / off | — | a campaign went on after its WhatsApp account was connected again ([WHATSAPP.md](WHATSAPP.md#connecting-it-again)), to `campaigns.start` |

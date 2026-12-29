@@ -225,12 +225,17 @@ export function useCampaignsLive(campaignId?: string) {
     });
 }
 
-function startBody(args: { scheduledAt?: string; confirmedCategory?: string }) {
+function startBody(args: {
+    scheduledAt?: string;
+    confirmedCategory?: string;
+    seen?: string;
+}) {
     return {
         ...(args.scheduledAt ? { scheduled_at: args.scheduledAt } : {}),
         ...(args.confirmedCategory
             ? { confirmed_category: args.confirmedCategory }
             : {}),
+        ...(args.seen ? { unchanged_since: args.seen } : {}),
     };
 }
 
@@ -251,6 +256,8 @@ export function useCampaignAction(id: string) {
                       action: 'start';
                       scheduledAt?: string;
                       confirmedCategory?: string;
+                      /** The state the person saw: a newer one is not sent. */
+                      seen?: string;
                   }
                 | { action: 'delete' },
         ): Promise<Campaign | null> => {
@@ -317,7 +324,8 @@ export function useCampaignAction(id: string) {
                 queryKey: wsKey(ws.id, 'campaigns', 'list'),
             });
         },
-        // A refused resume can pause the campaign for its new category.
+        // Somebody may have changed it meanwhile, and a refused resume can
+        // pause it for its new category: show what it is now.
         onError: () =>
             void qc.invalidateQueries({
                 queryKey: campaignKeys.one(ws.id, id),

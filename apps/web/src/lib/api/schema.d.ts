@@ -3543,6 +3543,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/contacts/batch': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or update many contacts by phone number
+         * @description Up to 1,000 contacts in one request (the body is at most 1 MB). Each row is matched by its phone number, normalised like in POST /contacts: a number without a contact is added, an existing contact is updated. The answer has one result per row, in the order of the request: `created`, `updated`, `unchanged` or `error` with the reason. A row with an error does not stop the others.
+         *
+         *     Only what a row says is written. An empty or missing value never clears a stored one, `attributes` are merged key by key and `tags` are added to the contact's tags (a request has at most 200 different ones). Rows with the same number are one contact: of two values the later row's stands, tags add up, and the further rows have `duplicate_of`.
+         *
+         *     Consent is never given or changed: a new contact's consent is `unknown` and a contact who opted out stays opted out. The number of a deleted contact that is still in the trash brings that contact back with its history, as POST /contacts does, and counts as `created`. New contacts count towards the plan; past its limit their rows fail with `PLAN_LIMIT_REACHED` while existing contacts are still updated. `contact.created` and `contact.updated` webhooks are sent as for single contacts; an unchanged contact sends none.
+         *
+         *     Needs contacts.create. Updating existing contacts and `group_id` need contacts.update too: without it the row of an existing contact fails with `CONTACT_EXISTS`, and `group_id` answers 403. The contacts are stored in parts, so after a 5xx some may be stored already; sending the request again is safe.
+         */
+        post: operations['batchUpsertContacts'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/contacts/attribute-keys': {
         parameters: {
             query?: never;
@@ -4113,7 +4139,10 @@ export interface paths {
          */
         get: operations['listGroups'];
         put?: never;
-        /** Create a group */
+        /**
+         * Create a group
+         * @description Creates an empty contact group. A workspace has each group name once, whatever its upper and lower case: a name that is taken answers 409 `GROUP_EXISTS` and changes nothing. To go on with the existing group, take its id from GET /groups. Add people with POST /groups/{groupId}/members or with `group_id` of POST /contacts/batch.
+         */
         post: operations['createGroup'];
         delete?: never;
         options?: never;
@@ -4422,7 +4451,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft campaign
-         * @description Creates a campaign in `draft` status: a template, its parameters and exactly one audience (segment, group, tag or all contacts). Nothing is sent until you start it. Check the audience first with POST /campaigns/preflight.
+         * @description Creates a campaign in `draft` status: a template, its parameters and exactly one audience (segment, group, tag or all contacts). Nothing is sent until you start it. Check the audience first with POST /campaigns/preflight. An API key without campaigns.start can leave drafts for people to check: the members who may start campaigns are told that a draft waits for them, and the webhooks campaign.scheduled, campaign.started and campaign.completed say how it goes on.
          */
         post: operations['createCampaign'];
         delete?: never;
@@ -4613,7 +4642,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a draft or scheduled campaign
-         * @description Changes a campaign that has not started yet (`draft` or `scheduled`). Only the given fields change. A running or finished campaign answers 409.
+         * @description Changes a campaign that has not started yet (`draft` or `scheduled`). Only the given fields change. A running or finished campaign answers 409. An API key without campaigns.start changes drafts only: once somebody scheduled the campaign it answers 409 `CAMPAIGN_APPROVED`.
          */
         patch: operations['updateCampaign'];
         trace?: never;
@@ -21542,6 +21571,137 @@ export interface components {
             phone: string;
         };
         /**
+         * @example {
+         *       "group_id": "019a8c2e-4f1b-7a0b-9c3d-5e7a1000000b",
+         *       "contacts": [
+         *         {
+         *           "phone": "+905321234567",
+         *           "name": "Ayşe Yılmaz",
+         *           "email": "ayse@example.com",
+         *           "attributes": {
+         *             "customer_no": "C-10293"
+         *           },
+         *           "tags": [
+         *             "vip"
+         *           ]
+         *         },
+         *         {
+         *           "phone": "0532 765 43 21",
+         *           "name": "Mehmet Demir"
+         *         },
+         *         {
+         *           "phone": "123",
+         *           "name": "Wrong number"
+         *         }
+         *       ]
+         *     }
+         */
+        ContactBatchRequest: {
+            /**
+             * Format: uuid
+             * @description The contacts are added to this group too. Nobody is taken out of it.
+             */
+            group_id?: string;
+            contacts: components['schemas']['ContactBatchItem'][];
+        };
+        /** @description A contact. The limits are checked row by row: a value that breaks one is the error of its row, not of the request. `null` and empty texts say nothing. */
+        ContactBatchItem: {
+            /** @description Required. In international format, or as it is dialled in the workspace's country. */
+            phone?: string | null;
+            /** @description At most 200 characters. */
+            name?: string | null;
+            /** @description At most 254 characters. */
+            email?: string | null;
+            /** @description Up to 50 own fields; names of 1–60 and values of up to 1,000 characters. */
+            attributes?: {
+                [key: string]: string | null;
+            } | null;
+            /** @description Up to 50 tag names of 1–60 characters. A name without a tag creates it; the id of an existing tag means that tag. */
+            tags?: string[] | null;
+        };
+        ContactBatchRowError: {
+            /** @description VALIDATION_ERROR, PLAN_LIMIT_REACHED, CONTACT_EXISTS … New codes may be added. */
+            code: string;
+            /** @description The field at fault (phone, name, email, attributes, tags); absent when there is no single one. */
+            field?: string;
+            message: string;
+        };
+        ContactBatchRow: {
+            /** @description The row's position in the request, from 0. */
+            index: number;
+            /** @description The number in E.164 format; absent when it could not be read. */
+            phone?: string;
+            /** @enum {string} */
+            status: 'created' | 'updated' | 'unchanged' | 'error';
+            /**
+             * Format: uuid
+             * @description Null for a row with an error.
+             */
+            contact_id: string | null;
+            /** @description The first row of the request with the same number. */
+            duplicate_of: number | null;
+            error: components['schemas']['ContactBatchRowError'] | null;
+        };
+        /** @description `created`, `updated` and `unchanged` count contacts, `duplicates` the further rows of one, `failed` the rows with an error; together they are the rows of the request. */
+        ContactBatchResult: {
+            created: number;
+            updated: number;
+            unchanged: number;
+            duplicates: number;
+            failed: number;
+            /** @description With group_id: how many contacts were not in the group before. */
+            group_added?: number;
+            results: components['schemas']['ContactBatchRow'][];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "created": 1,
+         *         "updated": 1,
+         *         "unchanged": 0,
+         *         "duplicates": 0,
+         *         "failed": 1,
+         *         "group_added": 2,
+         *         "results": [
+         *           {
+         *             "index": 0,
+         *             "phone": "+905321234567",
+         *             "status": "created",
+         *             "contact_id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+         *             "duplicate_of": null,
+         *             "error": null
+         *           },
+         *           {
+         *             "index": 1,
+         *             "phone": "+905327654321",
+         *             "status": "updated",
+         *             "contact_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018",
+         *             "duplicate_of": null,
+         *             "error": null
+         *           },
+         *           {
+         *             "index": 2,
+         *             "status": "error",
+         *             "contact_id": null,
+         *             "duplicate_of": null,
+         *             "error": {
+         *               "code": "VALIDATION_ERROR",
+         *               "field": "phone",
+         *               "message": "Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233."
+         *             }
+         *           }
+         *         ]
+         *       },
+         *       "meta": {
+         *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+         *       }
+         *     }
+         */
+        ContactBatchResponse: {
+            data: components['schemas']['ContactBatchResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
          * @description At least one field.
          * @example {
          *       "email": "ayse.yilmaz@example.com",
@@ -22096,6 +22256,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @example {
+         *       "name": "Autumn customers",
+         *       "description": "From the CRM"
+         *     }
+         */
         GroupInput: {
             name?: string;
             description?: string;
@@ -24332,6 +24498,8 @@ export interface components {
          *           "group": "Price"
          *         }
          *       ],
+         *       "suggested_start_at": null,
+         *       "created_by_api_key": null,
          *       "updated_at": "2026-11-25T09:00:00Z"
          *     }
          */
@@ -24413,6 +24581,14 @@ export interface components {
             reply_window_hours?: number;
             /** @description The workspace's own labels of the campaign (PUT /campaigns/{campaignId}/labels). */
             labels?: components['schemas']['CampaignLabelRef'][];
+            /**
+             * Format: date-time
+             * @description When its creator suggests to start it. Nothing starts or is scheduled by it; it may be over.
+             */
+            suggested_start_at?: string | null;
+            /** @description The API key that created the campaign; null when a member did. */
+            created_by_api_key?:
+                components['schemas']['CampaignCreatorKey'] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -24487,6 +24663,12 @@ export interface components {
             remaining_cost?: string | null;
             /** @description The same in the approved category, when it changed. */
             remaining_cost_before?: string | null;
+        };
+        CampaignCreatorKey: {
+            /** Format: uuid */
+            id: string;
+            /** @description The key's name, also after it was revoked. */
+            name: string;
         };
         CampaignLabelRef: {
             /** Format: uuid */
@@ -25115,7 +25297,8 @@ export interface components {
          *       },
          *       "audience": {
          *         "segment_id": "019a8c2e-4f1b-7a05-9c3d-5e7a10000005"
-         *       }
+         *       },
+         *       "suggested_start_at": "2026-11-26T07:00:00Z"
          *     }
          */
         CreateCampaignRequest: {
@@ -25149,6 +25332,11 @@ export interface components {
             resend_plan?: components['schemas']['CampaignResendPlan'];
             /** @description Labels of the campaign (GET /campaign-labels). */
             label_ids?: string[];
+            /**
+             * Format: date-time
+             * @description When you suggest to start it, in the future. It starts and schedules nothing: whoever checks the draft finds this time chosen on the start screen and may change it.
+             */
+            suggested_start_at?: string;
         };
         /**
          * @example {
@@ -25195,6 +25383,13 @@ export interface components {
             resend_plan?: components['schemas']['CampaignResendPlan'];
             /** @description Replaces the campaign's labels. PUT /campaigns/{campaignId}/labels also works after the start. */
             label_ids?: string[];
+            /**
+             * Format: date-time
+             * @description The suggested start (see CreateCampaignRequest).
+             */
+            suggested_start_at?: string;
+            /** @description Remove the suggested start. */
+            clear_suggested_start_at?: boolean;
         };
         /**
          * @example {
@@ -27835,6 +28030,9 @@ export interface components {
             | 'conversation.assigned'
             | 'conversation.closed'
             | 'conversation.reopened'
+            | 'campaign.scheduled'
+            | 'campaign.unscheduled'
+            | 'campaign.started'
             | 'campaign.completed'
             | 'campaign.failed'
             | 'campaign.cancelled'
@@ -42134,6 +42332,39 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    batchUpsertContacts: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ContactBatchRequest'];
+            };
+        };
+        responses: {
+            /** @description One result per row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactBatchResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listContactAttributeKeys: {
         parameters: {
             query?: never;
@@ -43126,7 +43357,10 @@ export interface operations {
     createGroup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
             path?: never;
             cookie?: never;
         };
@@ -43145,6 +43379,11 @@ export interface operations {
                     'application/json': components['schemas']['GroupResponse'];
                 };
             };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

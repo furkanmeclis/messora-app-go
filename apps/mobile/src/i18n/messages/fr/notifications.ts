@@ -82,6 +82,8 @@ const notifications: Messages['notifications'] = {
         conversation_message: 'Nouveau message dans mes conversations',
         note_mention: 'Quelqu’un me mentionne dans une note',
         conversation_handoff: 'Une conversation m’est transférée',
+        campaign_awaiting_approval:
+            'Un brouillon créé via l’API attend une validation',
         campaign_finished: 'Une campagne est terminée',
         campaign_failed: 'Une campagne a échoué',
         campaign_resumed:

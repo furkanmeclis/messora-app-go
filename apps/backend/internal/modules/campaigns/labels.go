@@ -79,7 +79,7 @@ func (s *Service) label(ctx context.Context, q *db.Queries, id uuid.UUID) (Label
 
 // CreateLabel adds a label. A name that only differs in case or accents
 // from an existing label's answers with that label.
-func (s *Service) CreateLabel(ctx context.Context, in LabelInput, actor *uuid.UUID) (Label, error) {
+func (s *Service) CreateLabel(ctx context.Context, in LabelInput) (Label, error) {
 	if in.Name == nil {
 		return Label{}, apperr.Validation("name", "Name is required.")
 	}
@@ -100,7 +100,8 @@ func (s *Service) CreateLabel(ctx context.Context, in LabelInput, actor *uuid.UU
 			return err
 		}
 		if n < MaxLabels {
-			l, err := q.InsertCampaignLabel(ctx, db.InsertCampaignLabelParams{Name: *in.Name, Color: color, GroupName: group, CreatedBy: actor})
+			member, _ := creator(ctx)
+			l, err := q.InsertCampaignLabel(ctx, db.InsertCampaignLabelParams{Name: *in.Name, Color: color, GroupName: group, CreatedBy: member})
 			if err == nil {
 				out = Label{ID: l.ID, Name: l.Name, Color: l.Color, Group: l.GroupName}
 				return audit.Record(ctx, q, audit.Entry{Action: "campaign_label.create", EntityType: "campaign_label", EntityID: &l.ID,

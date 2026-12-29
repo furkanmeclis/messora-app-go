@@ -50,6 +50,7 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
+import { suggestedStart } from '@/lib/campaign-start';
 import { formatInZone } from '@/lib/timezone';
 import { shapeOf, valuesFromParams } from '@/lib/templates';
 import type {
@@ -87,6 +88,7 @@ import { ResendPlanCard } from '../resend-plan';
 import { categoryRefusal, type CategoryRefusal } from '@/lib/campaign-category';
 import { CategoryConfirm } from '../category';
 import { forecastCategory, StartFacts, useForecast } from '../forecast';
+import { ApiCreatedBadge, SuggestedStart } from '../suggested-start';
 import type { CampaignHealth } from '../analytics-actions';
 import { CampaignAnalysis } from './analysis';
 import { toneOf } from './analysis-parts';
@@ -207,6 +209,7 @@ export function CampaignDashboard({
 
     const s = summarize(c.counts, c.total_recipients);
     const notStarted = c.status === 'draft' || c.status === 'scheduled';
+    const suggested = suggestedStart(c);
 
     return (
         <div className="space-y-6">
@@ -228,6 +231,7 @@ export function CampaignDashboard({
                             status={c.status}
                             resendsOnly={resendsWaiting(c)}
                         />
+                        <ApiCreatedBadge campaign={c} withKey />
                     </div>
                     <p className="text-sm text-muted-foreground">
                         <span className="font-mono">
@@ -251,6 +255,9 @@ export function CampaignDashboard({
                 <Controls campaign={c} perms={perms} timezone={timezone} />
             </div>
 
+            {suggested && (
+                <SuggestedStart suggested={suggested} timezone={timezone} />
+            )}
             <PauseNotice campaign={c} pauses={pauses} health={health} />
             {health && ['running', 'paused_limit'].includes(c.status) && (
                 <DeferredWarning health={health} />
@@ -629,6 +636,8 @@ function Controls({
     const router = useRouter();
     const { guard } = useReauth();
     const editable = c.status === 'draft' || c.status === 'scheduled';
+    // With a suggested time ahead, scheduling is the first choice.
+    const planned = suggestedStart(c)?.passed === false && perms.edit;
     const active = c.status === 'running' || c.status === 'preparing';
     const paused = isPaused(c.status);
     const deletable = !['running', 'preparing'].includes(c.status) && !paused;
@@ -646,9 +655,11 @@ function Controls({
                     </Link>
                 </Button>
             )}
-            {editable && perms.start && <StartNow campaign={c} />}
+            {editable && perms.start && (
+                <StartNow campaign={c} planned={planned} />
+            )}
             {editable && perms.edit && perms.start && (
-                <Button variant="outline" asChild>
+                <Button variant={planned ? 'default' : 'outline'} asChild>
                     <Link href={`/campaigns/${c.id}/edit?step=review`}>
                         <CalendarClock />{' '}
                         {t(
@@ -725,7 +736,13 @@ function Controls({
 }
 
 /** Starts now; asks again when Meta moved the template meanwhile. */
-function StartNow({ campaign: c }: { campaign: Campaign }) {
+function StartNow({
+    campaign: c,
+    planned,
+}: {
+    campaign: Campaign;
+    planned: boolean;
+}) {
     const t = useT();
     const router = useRouter();
     const { guard } = useReauth();
@@ -751,7 +768,9 @@ function StartNow({ campaign: c }: { campaign: Campaign }) {
         <>
             <ConfirmButton
                 // A planned campaign starts by itself.
-                variant={c.status === 'scheduled' ? 'outline' : 'default'}
+                variant={
+                    c.status === 'scheduled' || planned ? 'outline' : 'default'
+                }
                 label={t('campaigns.dashboard.startNow')}
                 icon={<Play />}
                 title={t('campaigns.dashboard.startTitle')}

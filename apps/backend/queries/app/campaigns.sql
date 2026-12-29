@@ -1,7 +1,17 @@
 -- name: InsertCampaign :one
-INSERT INTO campaigns (name, phone_number_id, template_name, template_language, template_params, audience, window_size, created_by, offer_id, priority, max_mps)
-VALUES (@name, @phone_number_id, @template_name, @template_language, @template_params, @audience, @window_size, sqlc.narg(created_by), sqlc.narg(offer_id), @priority, sqlc.narg(max_mps))
+INSERT INTO campaigns (name, phone_number_id, template_name, template_language, template_params, audience, window_size, created_by, offer_id, priority, max_mps,
+    created_by_api_key, suggested_start_at)
+VALUES (@name, @phone_number_id, @template_name, @template_language, @template_params, @audience, @window_size, sqlc.narg(created_by), sqlc.narg(offer_id), @priority, sqlc.narg(max_mps),
+    sqlc.narg(created_by_api_key), sqlc.narg(suggested_start_at))
 RETURNING *;
+
+-- name: CampaignWroteToSomebody :one
+-- Whether the campaign has a message, sent or not.
+SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id);
+
+-- name: APIKeyNames :many
+-- The names of API keys, revoked ones included.
+SELECT id, name FROM api_keys WHERE id = ANY(@ids::uuid[]);
 
 -- name: GetCampaign :one
 SELECT * FROM campaigns WHERE id = @id;
@@ -56,6 +66,7 @@ UPDATE campaigns SET
     window_size       = coalesce(sqlc.narg(window_size), window_size),
     priority          = coalesce(sqlc.narg(priority), priority),
     max_mps           = CASE WHEN @clear_max_mps::boolean THEN NULL ELSE coalesce(sqlc.narg(max_mps), max_mps) END,
+    suggested_start_at = CASE WHEN @clear_suggested_start_at::boolean THEN NULL ELSE coalesce(sqlc.narg(suggested_start_at), suggested_start_at) END,
     updated_at        = now()
 WHERE id = @id AND status IN ('draft', 'scheduled')
 RETURNING *;
@@ -387,13 +398,14 @@ WHERE id = @id AND status LIKE 'paused%'
 RETURNING *;
 
 -- name: InsertCampaignPause :one
+-- paused_by names a member; an API key's id is not one.
 INSERT INTO campaign_pauses (campaign_id, status, reason, detail, paused_by, resume_at, snapshot)
-VALUES (@campaign_id, @status, @reason, @detail, sqlc.narg(paused_by), sqlc.narg(resume_at), @snapshot)
+VALUES (@campaign_id, @status, @reason, @detail, (SELECT u.id FROM users u WHERE u.id = sqlc.narg(paused_by)::uuid), sqlc.narg(resume_at), @snapshot)
 RETURNING *;
 
 -- name: CloseCampaignPause :exec
 -- The open pause of a campaign ends with its resume.
-UPDATE campaign_pauses SET resumed_at = now(), resumed_by = sqlc.narg(resumed_by), changes = sqlc.narg(changes)
+UPDATE campaign_pauses SET resumed_at = now(), resumed_by = (SELECT u.id FROM users u WHERE u.id = sqlc.narg(resumed_by)::uuid), changes = sqlc.narg(changes)
 WHERE id = (SELECT p.id FROM campaign_pauses p WHERE p.campaign_id = @campaign_id AND p.resumed_at IS NULL ORDER BY p.id DESC LIMIT 1);
 
 -- name: ListCampaignPauses :many

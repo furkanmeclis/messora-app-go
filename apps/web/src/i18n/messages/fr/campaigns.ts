@@ -98,6 +98,15 @@ const campaigns: Messages['campaigns'] = {
         tag: 'Étiquette : {name}',
         someTag: 'étiquette',
     },
+    suggested: {
+        viaApi: 'Créée via l’API',
+        viaKey: 'Créée via l’API : {key}',
+        at: 'Envoi suggéré : {date}',
+        hint: 'La campagne ne démarre pas d’elle-même à cette heure. Vérifiez-la, puis programmez-la ou démarrez-la maintenant.',
+        passed: 'L’heure d’envoi suggérée est passée : {date}',
+        passedHint: 'Choisissez une autre heure ou démarrez maintenant.',
+        chosen: 'L’heure suggérée est sélectionnée ({date}). Vous pouvez la modifier.',
+    },
     list: {
         filterByStatus: 'Filtrer par statut',
         all: 'Toutes',

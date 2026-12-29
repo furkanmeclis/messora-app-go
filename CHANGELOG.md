@@ -20,6 +20,16 @@ All notable changes to this project are documented here. The format follows
   and `category_change`, `CampaignResumePreview.cost`; the errors
   `TEMPLATE_CATEGORY_CHANGED` and `TEMPLATE_CATEGORY_UNVERIFIED`. **API and MCP
   clients** must name the new category to go on after such a change.
+- **Campaign drafts from another system** (docs/CAMPAIGN_ANALYTICS.md "Drafts
+  from another system"): with an API key a CRM adds or updates up to 1,000
+  people at once by phone number (`POST /contacts/batch`), creates groups
+  (`POST /groups`) and leaves a campaign as a draft with a suggested start
+  (`suggested_start_at`), which starts nothing. Members who may start campaigns
+  are notified; the panel and the app show which key made the draft and open the
+  start screen with the suggested time. The app can now schedule a draft, too.
+- **Webhooks `campaign.scheduled`, `campaign.unscheduled` and
+  `campaign.started`** (docs/WEBHOOKS.md); every campaign event also carries
+  `scheduled_at`.
 - **Planning the later tries of a campaign** (docs/CAMPAIGN_ANALYTICS.md
   "Planning the later tries"): the company says when the people Meta put off
   (131049) are tried again: automatically after 24 hours, at a date and time of

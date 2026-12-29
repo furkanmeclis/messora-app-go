@@ -87,6 +87,8 @@ const errors: Messages['errors'] = {
     CAMPAIGN_ACTIVE: 'Die Kampagne läuft. Pausieren Sie sie zuerst.',
     CAMPAIGN_FINISHED:
         'Eine abgeschlossene Kampagne kann nicht geändert werden.',
+    CAMPAIGN_APPROVED:
+        'Die Kampagne wurde bereits geplant oder gestartet. Zum Ändern ist das Recht nötig, Kampagnen zu starten.',
     CAMPAIGN_CHANGED:
         'Jemand anderes hat diese Kampagne geändert, während Sie sie ansahen. Laden Sie die Seite neu und prüfen Sie sie noch einmal; es wurde nichts gesendet.',
     TEMPLATE_CATEGORY_CHANGED:

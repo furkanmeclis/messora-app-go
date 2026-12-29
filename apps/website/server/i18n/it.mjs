@@ -436,6 +436,7 @@ export default {
  "message.received, message.status": "message.received, message.status",
  "conversation.assigned, conversation.closed, conversation.reopened": "conversation.assigned, conversation.closed, conversation.reopened",
  "campaign.completed, campaign.failed, campaign.cancelled": "campaign.completed, campaign.failed, campaign.cancelled",
+ "campaign.scheduled, campaign.unscheduled, campaign.started": "campaign.scheduled, campaign.unscheduled, campaign.started",
  "contact.created, contact.updated, contact.opted_out, contact.opted_in": "contact.created, contact.updated, contact.opted_out, contact.opted_in",
  "template.status": "template.status",
  "Retries until delivered": "Nuovi tentativi fino alla consegna",

@@ -113,7 +113,7 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 | `conversation.message` | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
 | `conversation.waiting`, `conversation.unassigned` | `/inbox?assignee=me\|unassigned&waiting=1&c=<id>` | `/inbox/<id>` |
 | `conversation.bulk_handover` | `/inbox?assignee=me\|unassigned` | `/inbox?filter=mine\|unassigned` |
-| `campaign.finished`, `campaign.failed`, `campaign.resumed`, `campaign.not_resumed`, `campaign.category_changed` | `/campaigns/<id>` | `/campaigns/<id>` (report) |
+| `campaign.awaiting_approval`, `campaign.finished`, `campaign.failed`, `campaign.resumed`, `campaign.not_resumed`, `campaign.category_changed` | `/campaigns/<id>` | `/campaigns/<id>` (report) |
 | `import.finished` | `/contacts/import/<id>` | `/contacts` |
 | `automation.failed` | `/automations/<id>` | `/automations/<id>` |
 | `channel.disconnected` | `/settings/phone-numbers` | `/channels` |

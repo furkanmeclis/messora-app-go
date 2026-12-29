@@ -113,6 +113,11 @@ const webhooks: Messages['webhooks'] = {
         conversation_closed: 'Una conversazione è stata chiusa.',
         conversation_reopened:
             'Una conversazione chiusa è stata riaperta (da una persona o da un nuovo messaggio del cliente).',
+        campaign_scheduled:
+            'Una campagna è stata programmata o il suo orario è cambiato.',
+        campaign_unscheduled:
+            'La programmazione di una campagna è stata rimossa; è di nuovo una bozza.',
+        campaign_started: 'Una campagna ha iniziato l’invio (una volta).',
         campaign_completed:
             'Una campagna ha terminato l’invio a tutti i destinatari.',
         campaign_failed: 'Una campagna si è interrotta a causa di un errore.',

@@ -15,6 +15,8 @@ const errors = {
     ACCOUNT_LOCKED: 'Too many failed attempts. Try again later.',
     API_KEY_INVALID: 'The API key is invalid.',
     CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
+    CAMPAIGN_APPROVED:
+        'The campaign was already scheduled or started. Changing it needs the right to start campaigns.',
     CAMPAIGN_CHANGED:
         'Somebody else changed this campaign while you were looking at it. Reload the page and check it again; nothing was sent.',
     TEMPLATE_CATEGORY_CHANGED:

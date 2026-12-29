@@ -76,6 +76,8 @@ const errors: Messages['errors'] = {
     ASSISTANT_NOT_PENDING: 'Bu işlem için zaten karar verildi.',
     CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
     CAMPAIGN_FINISHED: 'Biten bir kampanya değiştirilemez.',
+    CAMPAIGN_APPROVED:
+        'Kampanya zaten zamanlanmış ya da başlatılmış. Değiştirmek için kampanya başlatma yetkisi gerekir.',
     CAMPAIGN_CHANGED:
         'Siz bakarken başka biri bu kampanyayı değiştirdi. Sayfayı yenileyip yeni halini kontrol edin; hiçbir şey gönderilmedi.',
     TEMPLATE_CATEGORY_CHANGED:

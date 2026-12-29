@@ -86,6 +86,7 @@ import {
 import { UnsavedGuard, useUnsaved } from '@/components/unsaved-guard';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { cn } from '@/lib/utils';
+import { suggestedStart } from '@/lib/campaign-start';
 import { changedFields } from '@/lib/changed-fields';
 import { readCampaignDraft, writeCampaignDraft } from '@/lib/campaign-draft';
 import { contactLabel } from '@/lib/contact-label';
@@ -124,6 +125,7 @@ import { CampaignTest } from './campaign-test';
 import { IysGate } from './iys-gate';
 import { PreflightPanel } from './preflight';
 import { planIssueText, ResendPlanFields } from './resend-plan';
+import { SuggestedStart } from './suggested-start';
 import {
     ForecastPanel,
     quickRepliesOf,
@@ -444,6 +446,7 @@ function Wizard({
     const router = useRouter();
     const { guard } = useReauth();
     const labels = useLabelList(data.labels);
+    const [suggested] = useState(() => suggestedStart(campaign));
     const [s, setS] = useState<State>(() => {
         const init = initialState(
             campaign,
@@ -461,6 +464,13 @@ function Wizard({
                 template: '',
                 params: emptyValues(),
                 reactionMap: {},
+            };
+        // The time its creator suggests, unless it is over.
+        if (suggested && !suggested.passed && data.canStart)
+            return {
+                ...init,
+                when: 'schedule' as const,
+                scheduledAt: utcToZoned(suggested.at, data.timezone),
             };
         return startAtReview ? { ...init, when: 'schedule' as const } : init;
     });
@@ -1671,6 +1681,13 @@ function Wizard({
                                     <FieldLegend variant="label">
                                         {t('campaigns.wizard.when')}
                                     </FieldLegend>
+                                    {suggested && (
+                                        <SuggestedStart
+                                            suggested={suggested}
+                                            timezone={data.timezone}
+                                            chosen
+                                        />
+                                    )}
                                     <Segmented
                                         aria-label={t('campaigns.wizard.when')}
                                         className="self-start"

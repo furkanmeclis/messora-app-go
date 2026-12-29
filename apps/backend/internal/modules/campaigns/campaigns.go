@@ -338,10 +338,14 @@ type Input struct {
 	ResendPlan *ResendPlan
 	// LabelIDs are the campaign's labels (labels.go); nil leaves them alone.
 	LabelIDs *[]uuid.UUID
+	// SuggestedStartAt is when the campaign's creator suggests to start it.
+	// It starts and schedules nothing; ClearSuggestedStart (edits) removes it.
+	SuggestedStartAt    *time.Time
+	ClearSuggestedStart bool
 }
 
 // Create stores a draft.
-func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Campaign, error) {
+func (s *Service) Create(ctx context.Context, in Input) (db.Campaign, error) {
 	if in.Name == nil || strings.TrimSpace(*in.Name) == "" {
 		return db.Campaign{}, apperr.Validation("name", "Name is required.")
 	}
@@ -381,12 +385,14 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 	if in.Priority != nil {
 		priority = *in.Priority
 	}
+	member, key := creator(ctx)
 	var c db.Campaign
-	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var err error
 		c, err = q.InsertCampaign(ctx, db.InsertCampaignParams{Name: strings.TrimSpace(*in.Name), PhoneNumberID: *in.PhoneNumberID,
 			TemplateName: *in.TemplateName, TemplateLanguage: *in.TemplateLanguage, TemplateParams: pj, Audience: aj,
-			WindowSize: window, CreatedBy: actor, OfferID: in.OfferID, Priority: priority, MaxMps: in.MaxMPS})
+			WindowSize: window, CreatedBy: member, OfferID: in.OfferID, Priority: priority, MaxMps: in.MaxMPS,
+			CreatedByApiKey: key, SuggestedStartAt: in.SuggestedStartAt})
 		if err != nil {
 			return err
 		}
@@ -409,6 +415,9 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 			if _, err := setLabels(ctx, q, c.ID, *in.LabelIDs); err != nil {
 				return err
 			}
+		}
+		if err := notifyDraft(ctx, tx, c); err != nil {
+			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "campaign.create", EntityType: "campaign", EntityID: &c.ID})
 	})
@@ -444,6 +453,9 @@ func (s *Service) validate(ctx context.Context, in Input) error {
 		if err := s.validatePrevious(ctx, *in.Audience.PreviousCampaign); err != nil {
 			return err
 		}
+	}
+	if in.SuggestedStartAt != nil && !in.SuggestedStartAt.After(time.Now()) {
+		return apperr.Validation("suggested_start_at", "The suggested start must be in the future.")
 	}
 	if err := validateSettings(in.Priority, in.MaxMPS); err != nil {
 		return err
@@ -546,7 +558,8 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 		return db.Campaign{}, err
 	}
 	p := db.UpdateCampaignDraftParams{ID: id, Name: in.Name, PhoneNumberID: in.PhoneNumberID, TemplateName: in.TemplateName,
-		TemplateLanguage: in.TemplateLanguage, WindowSize: in.WindowSize, Priority: in.Priority, MaxMps: in.MaxMPS, ClearMaxMps: in.ClearMaxMPS}
+		TemplateLanguage: in.TemplateLanguage, WindowSize: in.WindowSize, Priority: in.Priority, MaxMps: in.MaxMPS, ClearMaxMps: in.ClearMaxMPS,
+		SuggestedStartAt: in.SuggestedStartAt, ClearSuggestedStartAt: in.ClearSuggestedStart}
 	if in.Params != nil {
 		p.TemplateParams, _ = json.Marshal(in.Params)
 	}
@@ -556,6 +569,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 	var c db.Campaign
 	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
 		if err := unchanged(ctx, q, id, in.UnchangedSince); err != nil {
+			return err
+		}
+		if err := approvedByPerson(ctx, q, id); err != nil {
 			return err
 		}
 		was, err := q.GetCampaign(ctx, id)
@@ -579,6 +595,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 			if c, err = seeCategory(ctx, q, c); err != nil {
 				return err
 			}
+		}
+		if err := audit.Record(ctx, q, audit.Entry{Action: "campaign.update", EntityType: "campaign", EntityID: &id}); err != nil {
+			return err
 		}
 		if in.ReactionMap != nil {
 			rm, _ := json.Marshal(*in.ReactionMap)
@@ -657,7 +676,7 @@ func (s *Service) transition(ctx context.Context, q *db.Queries, tx pgx.Tx, id u
 			return c, err
 		}
 	}
-	if err := webhooks.CampaignFinished(ctx, tx, c); err != nil {
+	if err := announce(ctx, tx, c, kind); err != nil {
 		return c, err
 	}
 	if err := notifyFinished(ctx, tx, c); err != nil {
@@ -1405,6 +1424,16 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		if err != nil {
 			return err
 		}
+		// The campaign really begins with its first message, whenever that is:
+		// quiet hours or a pause may come before it.
+		first := false
+		if inflight == 0 {
+			wrote, err := q.CampaignWroteToSomebody(ctx, &id)
+			if err != nil {
+				return err
+			}
+			first = !wrote
+		}
 		queued, limitHit := 0, false
 		next := s.TickInterval
 		var full *entitlements.ContactReservation // somebody found no room in it
@@ -1525,6 +1554,11 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		rd, err := q.RecordDispatch(ctx, db.RecordDispatchParams{ID: id, Queued: int64(queued)})
 		if err != nil {
 			return err
+		}
+		if first && queued > 0 {
+			if err := webhooks.CampaignChanged(ctx, tx, webhooks.TypeCampaignStarted, c); err != nil {
+				return err
+			}
 		}
 		if queued > 0 || (rd.Rolled != nil && *rd.Rolled) {
 			// At most every two seconds per campaign (ClaimCampaignProgress).

@@ -95,6 +95,15 @@ const campaigns: Messages['campaigns'] = {
         tag: 'Etiket: {name}',
         someTag: 'etiket',
     },
+    suggested: {
+        viaApi: 'API ile oluşturuldu',
+        viaKey: 'API ile oluşturuldu: {key}',
+        at: 'Önerilen gönderim: {date}',
+        hint: 'Kampanya bu saatte kendiliğinden başlamaz. Kontrol edip siz zamanlayın ya da hemen başlatın.',
+        passed: 'Önerilen gönderim saati geçti: {date}',
+        passedHint: 'Yeni bir saat seçin ya da şimdi başlatın.',
+        chosen: 'Önerilen saat seçili geldi ({date}). Değiştirebilirsiniz.',
+    },
     list: {
         filterByStatus: 'Duruma göre filtrele',
         all: 'Tümü',

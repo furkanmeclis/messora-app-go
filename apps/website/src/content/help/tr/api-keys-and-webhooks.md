@@ -4,7 +4,7 @@ seoTitle: "API anahtarları ve webhook'lar | Messora"
 description: "Messora API anahtarı oluşturma, yetki kapsamları ve istek sınırları; imzalı webhook uç noktası ekleme, olaylar, test gönderimi ve yeniden denemeler."
 category: "developers"
 order: 1
-updated: 2026-12-28
+updated: 2026-12-29
 howto:
   name: "Messora'da API anahtarı ve webhook uç noktası oluşturma"
   steps:
@@ -57,6 +57,18 @@ Listede bir anahtarın satırından **İptal et**'i seçin; birden çok anahtar�
 - Her anahtarın dakikalık bir istek bütçesi vardır (varsayılan olarak dakikada 300 istek). Bütçe aşılırsa API `429` yanıtı ve `Retry-After` başlığı döner; yanıtlardaki `RateLimit-*` başlıkları kalan hakkınızı gösterir.
 - Planınıza bağlı olarak bütün anahtarların toplamı için aylık bir API çağrısı kotası da vardır. Bu ayki kullanımınızı **Plan ve kullanım** sayfasında görürsünüz.
 
+### CRM'den kişi aktarma ve taslak kampanya bırakma
+
+CRM'iniz kişileri aktarıp kampanyayı taslak olarak bırakabilir; kampanyayı yine sizin ekibinizden biri kontrol edip başlatır.
+
+1. Anahtara `contacts.create`, `contacts.update`, `campaigns.create` ve `campaigns.read` yetkilerini verin, `campaigns.start` yetkisini **vermeyin**. Bu anahtar taslak bırakabilir ve izleyebilir; hiçbir kampanyayı başlatamaz, zamanlayamaz ya da devam ettiremez.
+2. CRM kişileri `POST /contacts/batch` ile aktarır: bir istekte en çok 1.000 kişi, telefon numarasına göre eklenir ya da güncellenir ve isterse aynı istekte bir gruba eklenir. Her satırın sonucu ayrı döner. Pazarlama izinleri değişmez: yeni kişinin izni bilinmiyor olarak kalır, reddeden kişinin reddi korunur.
+3. Grubu `POST /groups` ile oluşturur. Aynı adda bir grup varsa (büyük/küçük harf fark etmez) `409` ve `GROUP_EXISTS` döner.
+4. Taslağı `POST /campaigns` ile bırakır ve isterse `suggested_start_at` ile bir saat önerir. Bu saat hiçbir şeyi kendiliğinden başlatmaz.
+5. Kampanya başlatma yetkisi olanlara bildirim gider. Kampanya zamanlandığında, başladığında ve bittiğinde CRM'iniz webhook ile haber alır.
+
+Biri kampanyayı zamanladıktan ya da başlattıktan sonra bu anahtar kampanyayı değiştiremez (`409`, `CAMPAIGN_APPROVED`). Taslağın panelde nasıl göründüğü için bkz. [Kampanyalar](/help/campaigns).
+
 ### API dokümanı
 
 Bütün uç noktalar, istek ve yanıt örnekleri ve kod parçalarıyla etkileşimli API referansı [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api) adresindedir. Panelde API anahtarları sayfasındaki **API dokümantasyonu** düğmesi ya da kenar çubuğunun altındaki **API dokümantasyonu** bağlantısı da aynı referansı açar; örneklerde çalışma alanınızın kendi adresi kullanılır.
@@ -81,7 +93,7 @@ Kaydettiğinizde **İmzalama anahtarı** (`whsec_…`) bir kez gösterilir. Heme
 |---|---|
 | Mesajlar | `message.received` (müşteri mesaj gönderdi), `message.status` (gönderdiğiniz mesaj gönderildi, iletildi, okundu ya da başarısız oldu) |
 | Konuşmalar | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
-| Kampanyalar | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
+| Kampanyalar | `campaign.scheduled` (zamanlandı ya da zamanı değişti), `campaign.unscheduled` (zamanlama kaldırıldı), `campaign.started` (göndermeye başladı; kampanya başına bir kez), `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Kişiler | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
 | Şablonlar | `template.status` (Meta bir şablonu onayladı, reddetti, duraklattı ya da devre dışı bıraktı ya da şablon düzenlenip yeniden incelemeye girdi) |
 | Diğer | `approval.requested`, `approval.decided` (şirket onayı bekleyen yeni şablon ya da şablon değişikliği) |

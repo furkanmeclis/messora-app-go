@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-179 operations.
+181 operations.
 
 ## Messaging
 
@@ -93,6 +93,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/contacts` | Contacts, newest first | `contacts.read` | 300/min per key |
 | POST | `/contacts` | Add a contact | `contacts.create` | 300/min per key |
 | GET | `/contacts/attribute-keys` | Custom attribute keys in use (for {{attr:key}} placeholders) | `contacts.read` | 300/min per key |
+| POST | `/contacts/batch` | Add or update many contacts by phone number | `contacts.create` | 300/min per key |
 | POST | `/contacts/bulk` | Apply one action to many contacts | `contacts.update` | 300/min per key |
 | GET | `/contacts/trash` | Deleted contacts that can be restored | `contacts.delete` | 300/min per key |
 | POST | `/contacts/trash/erase` | Delete contacts in the trash for good | `contacts.delete` | 300/min per key |
@@ -104,6 +105,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/contacts/{contactId}/consent` | Change a contact's consent | `contacts.update` | 300/min per key |
 | GET | `/contacts/{contactId}/consent-events` | The contact's consent history, newest first (at most 100) | `contacts.read` | 300/min per key |
 | GET | `/groups` | Contact groups with member counts | `contacts.read` | 300/min per key |
+| POST | `/groups` | Create a group | `contacts.update` | 300/min per key |
 | POST | `/groups/{groupId}/members` | Add or remove contacts | `contacts.update` | 300/min per key |
 | GET | `/tags` | Tags with contact counts | `contacts.read` | 300/min per key |
 

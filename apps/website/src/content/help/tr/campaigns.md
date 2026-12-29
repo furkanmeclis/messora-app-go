@@ -99,6 +99,12 @@ Kontrol adımında ya da henüz başlamamış bir kampanyanın sayfasında **Ban
 
 > **Not:** Kampanya başlatma yetkisi olmayan kullanıcılar taslağı kaydedebilir; kampanyayı başlatma yetkisi olan biri gönderir. Kişi kotanız aşılmışsa kampanya başlatılamaz; bkz. [Kişiler ve içe aktarma](/help/contacts-and-import).
 
+### API ile gelen taslaklar
+
+CRM'iniz ya da başka bir yazılım API anahtarıyla taslak kampanya bırakabilir. Kampanya başlatma yetkisi olanlara bildirim gider; listede ve kampanyanın sayfasında **API ile oluşturuldu** yazısı, sayfada ayrıca anahtarın adı görünür.
+
+Taslakta **önerilen gönderim saati** olabilir. Kampanya bu saatte kendiliğinden başlamaz: taslağı kontrol edip **Zamanla**'ya tıkladığınızda (mobil uygulamada **Başlat**) önerilen saat seçili gelir, değiştirebilirsiniz. Saat geçmişse bu açıkça yazar ve seçili gelmez. Kurulum için bkz. [API anahtarları ve webhook'lar](/help/api-keys-and-webhooks).
+
 ## Gönderimi yönetme
 
 Kampanyanın sayfası gönderimi canlı gösterir: alıcı sayısı; gönderilen, iletilen, okunan, başarısız ve bekleyen mesajlar, hız ve kalan süre.

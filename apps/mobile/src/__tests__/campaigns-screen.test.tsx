@@ -242,6 +242,16 @@ type Call = { method: string; url: URL; body: unknown };
 let calls: Call[] = [];
 let permissions: string[] = [];
 
+/** What starting campaign id was asked with. */
+const startsOf = (id: string) =>
+    calls
+        .filter((c) => c.url.pathname === `/api/v1/campaigns/${id}/start`)
+        .map((c) => c.body);
+/** The suggested start of campaign c5, a draft an API key left. */
+let suggestedAt = '';
+/** Meta moved the template of campaign c2 to marketing. */
+let moved = false;
+
 function mockApi() {
     calls = [];
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -258,6 +268,33 @@ function mockApi() {
         const action = /^\/campaigns\/(c\d)\/(start|pause|resume|cancel)$/.exec(
             p,
         );
+        if (
+            p === '/campaigns/c2/start' &&
+            moved &&
+            !text.includes('confirmed_category')
+        )
+            return json(
+                {
+                    error: {
+                        code: 'TEMPLATE_CATEGORY_CHANGED',
+                        message: 'Meta moved the template.',
+                        details: [
+                            ['approved_category', 'UTILITY'],
+                            ['current_category', 'MARKETING'],
+                            ['approved_cost', '1.62'],
+                            ['current_cost', '19.62'],
+                            ['currency', 'USD'],
+                            ['eligible', '1800'],
+                        ].map(([field, message]) => ({
+                            field,
+                            code: 'category',
+                            message,
+                        })),
+                    },
+                    meta,
+                },
+                409,
+            );
         if (action) {
             const status = {
                 start: 'running',
@@ -272,6 +309,14 @@ function mockApi() {
         }
         if (/^\/campaigns\/c\d\/health$/.test(p))
             return json({ data: health, meta });
+        if (p === '/campaigns/c5')
+            return json({
+                data: campaign('c5', 'From the CRM', 'draft', {
+                    suggested_start_at: suggestedAt,
+                    created_by_api_key: { id: 'k1', name: 'CRM key' },
+                }),
+                meta,
+            });
         if (p === '/campaigns/c4')
             return json({
                 data: {
@@ -566,6 +611,7 @@ function wrap(children: ReactNode) {
 beforeEach(async () => {
     mockPush.mockClear();
     health = healthOf();
+    moved = false;
     permissions = [
         'campaigns.read',
         'campaigns.create',
@@ -776,20 +822,71 @@ test('a running campaign warns when Meta puts off many messages', async () => {
 
 test('a draft starts after confirmation', async () => {
     mockWidth = 390;
-    const alert = jest
-        .spyOn(Alert, 'alert')
-        .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
     await render(wrap(<CampaignDetail id="c2" />));
     await fireEvent.press(await screen.findByTestId('campaign-start'));
-    expect(alert).toHaveBeenCalled();
+    expect(startsOf('c2')).toEqual([]);
+    await tapInSheet('campaign-start-confirm');
+    // What the person saw, now.
     await waitFor(() =>
-        expect(
-            calls.some(
-                (c) =>
-                    c.method === 'POST' &&
-                    c.url.pathname === '/api/v1/campaigns/c2/start',
-            ),
-        ).toBe(true),
+        expect(startsOf('c2')).toEqual([
+            { unchanged_since: '2026-11-20T10:00:00Z' },
+        ]),
+    );
+});
+
+test('a draft whose template moved starts only for the confirmed category', async () => {
+    mockWidth = 390;
+    moved = true;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(wrap(<CampaignDetail id="c2" />));
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    await tapInSheet('campaign-start-confirm');
+    await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith(
+            'Meta changed the template’s category',
+            expect.stringMatching(/Utility[^]*Marketing[^]*US\$19\.62/),
+            expect.anything(),
+        ),
+    );
+    expect(startsOf('c2')).toHaveLength(1);
+    alert.mock.calls[0]![2]![1]!.onPress!();
+    await waitFor(() =>
+        expect(startsOf('c2')[1]).toEqual({
+            confirmed_category: 'MARKETING',
+            unchanged_since: '2026-11-20T10:00:00Z',
+        }),
+    );
+});
+
+test('a draft from the API opens with its suggested start chosen', async () => {
+    mockWidth = 390;
+    suggestedAt = new Date(Date.now() + 26 * 3600_000).toISOString();
+    await render(wrap(<CampaignDetail id="c5" />));
+    expect(await screen.findByText('CRM key')).toBeTruthy();
+    expect(screen.getByText(/^Suggested start: /)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('campaign-start'));
+    await tapInSheet('campaign-start-confirm');
+    await waitFor(() =>
+        expect(startsOf('c5')).toEqual([
+            {
+                scheduled_at: suggestedAt,
+                unchanged_since: '2026-11-20T10:00:00Z',
+            },
+        ]),
+    );
+});
+
+test('a suggested start that is over is said and not chosen', async () => {
+    mockWidth = 390;
+    suggestedAt = new Date(Date.now() - 3600_000).toISOString();
+    await render(wrap(<CampaignDetail id="c5" />));
+    await fireEvent.press(await screen.findByTestId('campaign-start'));
+    expect(await screen.findByTestId('suggested-passed')).toBeTruthy();
+    await tapInSheet('campaign-start-confirm');
+    await waitFor(() =>
+        expect(startsOf('c5')).toEqual([
+            { unchanged_since: '2026-11-20T10:00:00Z' },
+        ]),
     );
 });
 

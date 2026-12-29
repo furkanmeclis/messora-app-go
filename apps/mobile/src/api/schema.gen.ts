@@ -588,7 +588,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft campaign
-         * @description Creates a campaign in `draft` status: a template, its parameters and exactly one audience (segment, group, tag or all contacts). Nothing is sent until you start it. Check the audience first with POST /campaigns/preflight.
+         * @description Creates a campaign in `draft` status: a template, its parameters and exactly one audience (segment, group, tag or all contacts). Nothing is sent until you start it. Check the audience first with POST /campaigns/preflight. An API key without campaigns.start can leave drafts for people to check: the members who may start campaigns are told that a draft waits for them, and the webhooks campaign.scheduled, campaign.started and campaign.completed say how it goes on.
          */
         post: operations["createCampaign"];
         delete?: never;
@@ -617,7 +617,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a draft or scheduled campaign
-         * @description Changes a campaign that has not started yet (`draft` or `scheduled`). Only the given fields change. A running or finished campaign answers 409.
+         * @description Changes a campaign that has not started yet (`draft` or `scheduled`). Only the given fields change. A running or finished campaign answers 409. An API key without campaigns.start changes drafts only: once somebody scheduled the campaign it answers 409 `CAMPAIGN_APPROVED`.
          */
         patch: operations["updateCampaign"];
         trace?: never;
@@ -2853,7 +2853,10 @@ export interface paths {
          */
         get: operations["listGroups"];
         put?: never;
-        /** Create a group */
+        /**
+         * Create a group
+         * @description Creates an empty contact group. A workspace has each group name once, whatever its upper and lower case: a name that is taken answers 409 `GROUP_EXISTS` and changes nothing. To go on with the existing group, take its id from GET /groups. Add people with POST /groups/{groupId}/members or with `group_id` of POST /contacts/batch.
+         */
         post: operations["createGroup"];
         delete?: never;
         options?: never;
@@ -6817,6 +6820,7 @@ export interface components {
          *         "sent": 2365
          *       },
          *       "created_at": "2026-11-24T15:20:00Z",
+         *       "created_by_api_key": null,
          *       "end_reason": null,
          *       "eta_seconds": 97,
          *       "finished_at": null,
@@ -6859,6 +6863,7 @@ export interface components {
          *       "send_rate": 18.5,
          *       "started_at": "2026-11-25T09:00:00Z",
          *       "status": "running",
+         *       "suggested_start_at": null,
          *       "template_language": "tr",
          *       "template_name": "winter_sale",
          *       "template_params": {
@@ -6886,6 +6891,8 @@ export interface components {
             };
             /** Format: date-time */
             created_at: string;
+            /** @description The API key that created the campaign; null when a member did. */
+            created_by_api_key?: components["schemas"]["CampaignCreatorKey"] | null;
             /** @description Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer ran out while its WhatsApp account was disconnected; offer_ended (cancelled) = its offer ran out after the reconnect, before it could go on; last_date_passed (completed) = the last date of its resend_plan came before everybody got their first message. The people who did not get it are the recipients with class never_sent. New reasons may be added. */
             end_reason?: string | null;
             /**
@@ -6945,6 +6952,11 @@ export interface components {
             /** Format: date-time */
             started_at?: string | null;
             status: components["schemas"]["CampaignStatus"];
+            /**
+             * Format: date-time
+             * @description When its creator suggests to start it. Nothing starts or is scheduled by it; it may be over.
+             */
+            suggested_start_at?: string | null;
             template_language: string;
             template_name: string;
             template_params: components["schemas"]["CampaignParams"];
@@ -7655,6 +7667,12 @@ export interface components {
         CampaignComparisonResponse: {
             data: components["schemas"]["CampaignComparison"];
             meta: components["schemas"]["Meta"];
+        };
+        CampaignCreatorKey: {
+            /** Format: uuid */
+            id: string;
+            /** @description The key's name, also after it was revoked. */
+            name: string;
         };
         /**
          * @example {
@@ -10616,6 +10634,7 @@ export interface components {
          *         "segment_id": "019a8c2e-4f1b-7a05-9c3d-5e7a10000005"
          *       },
          *       "name": "Winter sale",
+         *       "suggested_start_at": "2026-11-26T07:00:00Z",
          *       "template_language": "tr",
          *       "template_name": "winter_sale",
          *       "template_params": {
@@ -10653,6 +10672,11 @@ export interface components {
             /** @description How long replies go to reply_department_id (default 72). */
             reply_window_hours?: number;
             resend_plan?: components["schemas"]["CampaignResendPlan"];
+            /**
+             * Format: date-time
+             * @description When you suggest to start it, in the future. It starts and schedules nothing: whoever checks the draft finds this time chosen on the start screen and may change it.
+             */
+            suggested_start_at?: string;
             template_language: string;
             template_name: string;
             template_params?: components["schemas"]["CampaignParams"];
@@ -11769,6 +11793,12 @@ export interface components {
             member_count: number;
             name: string;
         };
+        /**
+         * @example {
+         *       "description": "From the CRM",
+         *       "name": "Autumn customers"
+         *     }
+         */
         GroupInput: {
             description?: string;
             name?: string;
@@ -16638,6 +16668,8 @@ export interface components {
             clear_offer?: boolean;
             /** @description Replies follow the normal routing again. */
             clear_reply_department?: boolean;
+            /** @description Remove the suggested start. */
+            clear_suggested_start_at?: boolean;
             /** @description Replaces the campaign's labels. PUT /campaigns/{campaignId}/labels also works after the start. */
             label_ids?: string[];
             /** Format: double */
@@ -16659,6 +16691,11 @@ export interface components {
             reply_department_id?: string;
             reply_window_hours?: number;
             resend_plan?: components["schemas"]["CampaignResendPlan"];
+            /**
+             * Format: date-time
+             * @description The suggested start (see CreateCampaignRequest).
+             */
+            suggested_start_at?: string;
             template_language?: string;
             template_name?: string;
             template_params?: components["schemas"]["CampaignParams"];
@@ -22370,7 +22407,10 @@ export interface operations {
     createGroup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -22389,6 +22429,11 @@ export interface operations {
                     "application/json": components["schemas"]["GroupResponse"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };

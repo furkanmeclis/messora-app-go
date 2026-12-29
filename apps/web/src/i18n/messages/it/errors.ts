@@ -18,6 +18,8 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED: 'Troppi tentativi non riusciti. Riprovi più tardi.',
     API_KEY_INVALID: 'La chiave API non è valida.',
     CAMPAIGN_ACTIVE: 'La campagna è in corso. La metta prima in pausa.',
+    CAMPAIGN_APPROVED:
+        'La campagna è già programmata o avviata. Per modificarla serve il permesso di avviare campagne.',
     CAMPAIGN_CHANGED:
         'Qualcun altro ha modificato questa campagna mentre la stava guardando. Ricarichi la pagina e la controlli di nuovo; non è stato inviato nulla.',
     TEMPLATE_CATEGORY_CHANGED:

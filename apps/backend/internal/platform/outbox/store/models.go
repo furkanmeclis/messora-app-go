@@ -489,6 +489,8 @@ type Campaign struct {
 	ResendAt            pgtype.Timestamptz
 	ResendAttempts      int32
 	ResendUntil         pgtype.Timestamptz
+	CreatedByApiKey     pgtype.UUID
+	SuggestedStartAt    pgtype.Timestamptz
 	ApprovedCategory    *string
 	ApprovedCostMicros  *int64
 	ApprovedCurrency    *string

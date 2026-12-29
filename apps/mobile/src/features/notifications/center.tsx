@@ -77,6 +77,7 @@ const KINDS: Record<string, Look> = {
     'conversation.unassigned': { icon: Hand, tone: 'warning' },
     'conversation.bulk_handover': { icon: ArrowRightLeft, tone: 'primary' },
     'note.mention': { icon: AtSign, tone: 'primary' },
+    'campaign.awaiting_approval': { icon: ClipboardCheck, tone: 'warning' },
     'campaign.finished': { icon: CircleCheck, tone: 'success' },
     'campaign.failed': { icon: CircleX, tone: 'danger' },
     'campaign.resumed': { icon: CircleCheck, tone: 'success' },

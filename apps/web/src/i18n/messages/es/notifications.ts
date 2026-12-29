@@ -74,6 +74,8 @@ const notifications: Messages['notifications'] = {
         'conversation.message': 'Hay un mensaje nuevo en mi conversación',
         'note.mention': 'Alguien me menciona en una nota',
         'conversation.handoff': 'Se me transfiere una conversación',
+        'campaign.awaiting_approval':
+            'Un borrador creado a través de la API espera aprobación',
         'campaign.finished': 'Una campaña termina',
         'campaign.failed': 'Una campaña se detiene por un error',
         'campaign.resumed':
