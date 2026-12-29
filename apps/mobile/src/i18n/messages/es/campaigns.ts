@@ -115,6 +115,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'La oferta vinculada ha finalizado.',
         channel_disconnected:
             'WhatsApp se desconectó. Continúa sola con las personas restantes cuando la cuenta vuelve a estar conectada.',
+        template_category_changed:
+            'Meta ha cambiado la categoría de la plantilla; falta su aprobación.',
+        template_category_unverified:
+            'No se ha podido consultar a Meta la categoría de la plantilla.',
         template_unavailable:
             'WhatsApp está conectado de nuevo, pero allí falta la plantilla o no está aprobada.',
         system: 'Pausada por Messora.',
@@ -128,6 +132,19 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Pausada por la antigua comprobación del saldo de mensajes; puede reanudarla.',
         other: 'En pausa: {reason}',
+    },
+    category: {
+        title: 'Meta ha cambiado la categoría de la plantilla',
+        moved: 'Categoría: {from} → {to}',
+        cost: 'Coste estimado: {from} → {to}',
+        spent: 'Coste hasta ahora: {amount}',
+        remaining: 'Personas restantes: {count}',
+        eligible: 'Se les puede enviar en esta categoría: {count}',
+        remainingCost: 'Coste estimado restante: {from} → {to}',
+        noCost: 'no se puede estimar',
+        confirm: 'Enviar como {category}',
+        marketingRules:
+            'Si continúa como marketing, se vuelve a comprobar el consentimiento de marketing e İYS de todas las personas restantes; a quien no lo tenga no se le envía nada.',
     },
     resumesAt: 'Se reanuda {when}',
     actions: {

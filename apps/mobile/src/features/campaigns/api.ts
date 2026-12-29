@@ -225,14 +225,33 @@ export function useCampaignsLive(campaignId?: string) {
     });
 }
 
+function startBody(args: { scheduledAt?: string; confirmedCategory?: string }) {
+    return {
+        ...(args.scheduledAt ? { scheduled_at: args.scheduledAt } : {}),
+        ...(args.confirmedCategory
+            ? { confirmed_category: args.confirmedCategory }
+            : {}),
+    };
+}
+
 export function useCampaignAction(id: string) {
     const { api, ws } = useApi();
     const qc = useQueryClient();
     return useMutation({
         mutationFn: async (
             args:
-                | { action: Exclude<CampaignAction, 'delete' | 'start'> }
-                | { action: 'start'; scheduledAt?: string }
+                | {
+                      action: Exclude<
+                          CampaignAction,
+                          'delete' | 'start' | 'resume'
+                      >;
+                  }
+                | { action: 'resume'; confirmedCategory?: string }
+                | {
+                      action: 'start';
+                      scheduledAt?: string;
+                      confirmedCategory?: string;
+                  }
                 | { action: 'delete' },
         ): Promise<Campaign | null> => {
             const path = { campaignId: id };
@@ -245,9 +264,7 @@ export function useCampaignAction(id: string) {
                                     path,
                                     header: { 'Idempotency-Key': randomUUID() },
                                 },
-                                body: args.scheduledAt
-                                    ? { scheduled_at: args.scheduledAt }
-                                    : {},
+                                body: startBody(args),
                             }),
                         )
                     ).data;
@@ -267,7 +284,12 @@ export function useCampaignAction(id: string) {
                         await unwrap(
                             api.POST('/campaigns/{campaignId}/resume', {
                                 params: { path },
-                                body: {},
+                                body: args.confirmedCategory
+                                    ? {
+                                          confirmed_category:
+                                              args.confirmedCategory,
+                                      }
+                                    : {},
                             }),
                         )
                     ).data;
@@ -295,6 +317,11 @@ export function useCampaignAction(id: string) {
                 queryKey: wsKey(ws.id, 'campaigns', 'list'),
             });
         },
+        // A refused resume can pause the campaign for its new category.
+        onError: () =>
+            void qc.invalidateQueries({
+                queryKey: campaignKeys.one(ws.id, id),
+            }),
     });
 }
 
@@ -452,6 +479,8 @@ export function useCreateCampaign() {
             body: Schemas['CreateCampaignRequest'];
             start: boolean;
             scheduledAt?: string;
+            /** The new template category the person agreed to. */
+            confirmedCategory?: string;
             key: string;
         }) => {
             const created = (
@@ -468,11 +497,12 @@ export function useCreateCampaign() {
                     api.POST('/campaigns/{campaignId}/start', {
                         params: {
                             path: { campaignId: created.id },
-                            header: { 'Idempotency-Key': `${args.key}-start` },
+                            header: {
+                                // Agreeing to another category is a new request.
+                                'Idempotency-Key': `${args.key}-start${args.confirmedCategory ?? ''}`,
+                            },
                         },
-                        body: args.scheduledAt
-                            ? { scheduled_at: args.scheduledAt }
-                            : {},
+                        body: startBody(args),
                     }),
                 )
             ).data;

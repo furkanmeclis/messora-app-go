@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-28
+updated: 2026-12-29
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -119,6 +119,17 @@ Meta, bir kişinin alabileceği pazarlama mesajı sayısını sınırlar ve baz�
 - **Son tarih:** Bu tarihten sonra bu kampanyadan kimse mesaj almaz; ilk mesajını bekleyenler de.
 
 Aynı seçimi kampanyayı oluştururken **Kontrol** adımında da yapabilirsiniz. Sessiz saatler, izinler, mesajlaşma limiti ve kampanya koruması sonraki denemelerde de geçerlidir. Mesajı almış birine ikinci kez gönderilmez.
+
+### Meta şablonun kategorisini değiştirirse
+
+Meta, bir şablonu sonradan başka bir kategoriye alabilir; örneğin **Hizmet** olan bir şablon **Pazarlama** olabilir ve mesaj ücreti artar. Messora, onayladığınız kategoriden başkasıyla kendiliğinden gönderim yapmaz:
+
+- **Başlatırken:** Kategori Meta'dan yeniden okunur. Değiştiyse eski ve yeni kategoriyi, eski ve yeni tahmini maliyeti görür, yeniden onaylarsınız. Zamanlanmış kampanya bu durumda duraklar ve size bildirim gelir.
+- **Gönderim sürerken:** Meta kategoriyi değiştirirse ya da mesajları daha pahalı bir kategoriden ücretlendirirse kampanya durur. Sayfasında sebep, şu ana kadarki maliyet, kalan kişi ve kalan tahmini maliyet yazar.
+- **Devam ettir**, yeni kategoriyi onayladığınız anlamına gelir. Pazarlama olarak devam ederse kalan herkes için pazarlama izni ve İYS yeniden kontrol edilir; sırada bekleyen mesajlar da buna dahildir.
+- **Kampanyayı iptal et**, kalan kişilere göndermeden bitirir.
+
+Meta'ya ulaşılamazsa gönderim başlamaz. Zamanlanmış kampanya 15 dakika boyunca yeniden dener, sonra duraklar ve bildirim gönderir.
 
 Duraklatma geçmişi, her duraklatmanın sebebini ve o andaki sayıları gösterir.
 

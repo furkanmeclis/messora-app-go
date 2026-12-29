@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -249,6 +250,13 @@ type ResumePreview struct {
 	Capacity         NumberCapacity
 	// Limit is the portfolio's messaging limit and its use (Limit 0 = none).
 	Limit limitState
+	// Category is the template category the campaign goes on for, Spent what
+	// Meta charged so far and Rest the estimate for the people left;
+	// RestBefore the one in the approved category when that is another.
+	Category         string
+	CategoryChanged  bool
+	Spent            metacost.Micros
+	Rest, RestBefore quote
 }
 
 // PreviewResume computes the pre-resume summary of a paused campaign with
@@ -275,7 +283,9 @@ func (s *Service) PreviewResume(ctx context.Context, id uuid.UUID, st Settings) 
 	} else if st.MaxMPS != nil {
 		c.MaxMps = st.MaxMPS
 	}
-	rules, err := rulesFor(ctx, s.q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage)
+	var aud Audience
+	_ = json.Unmarshal(c.Audience, &aud)
+	rules, err := rulesOfCampaign(ctx, s.q, c, aud)
 	if err != nil {
 		return ResumePreview{}, err
 	}
@@ -328,5 +338,27 @@ func (s *Service) PreviewResume(ctx context.Context, id uuid.UUID, st Settings) 
 		return out, err
 	}
 	out.Limit = lim
-	return out, nil
+	return out, s.previewCost(ctx, c, &out)
+}
+
+// previewCost adds what the campaign cost so far and what the rest costs.
+// The stored category is shown; resuming asks Meta.
+func (s *Service) previewCost(ctx context.Context, c db.Campaign, out *ResumePreview) (err error) {
+	_, t, err := templateShape(ctx, s.q, c)
+	if err != nil {
+		return err
+	}
+	approved := deref(c.ApprovedCategory)
+	out.Category = approved
+	if t != nil {
+		out.Category = campaignCategory(c, t.Category)
+	}
+	if out.Spent, err = spentOn(ctx, s.q, c.ID); err != nil || out.Category == "" {
+		return err
+	}
+	out.Rest = s.estimate(ctx, c, out.Category, time.Now())
+	if out.CategoryChanged = approved != "" && approved != out.Category; out.CategoryChanged {
+		out.RestBefore = s.estimate(ctx, c, approved, time.Now())
+	}
+	return nil
 }

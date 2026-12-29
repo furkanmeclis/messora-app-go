@@ -80,6 +80,8 @@ type Querier interface {
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AddTemplateTagLinks(ctx context.Context, arg AddTemplateTagLinksParams) error
+	// A campaign from before categories were approved.
+	AdoptCampaignCategory(ctx context.Context, arg AdoptCampaignCategoryParams) error
 	// Until later tries could be planned, a campaign message Meta withheld in
 	// its answer to the request waited itself (status deferred). One that still
 	// waits joins the plan with the time it had.
@@ -96,6 +98,8 @@ type Querier interface {
 	// its earlier time is the delivery's.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
 	ApprovalPolicyMatches(ctx context.Context, arg ApprovalPolicyMatchesParams) (bool, error)
+	// Starting, scheduling or resuming a campaign for a category.
+	ApproveCampaignCategory(ctx context.Context, arg ApproveCampaignCategoryParams) (Campaign, error)
 	// When an approved template was edited in the last 30 days, newest first
 	// (Meta's limits).
 	ApprovedTemplateEdits(ctx context.Context, arg ApprovedTemplateEditsParams) ([]time.Time, error)
@@ -172,9 +176,12 @@ type Querier interface {
 	CampaignAccountEvents(ctx context.Context, arg CampaignAccountEventsParams) ([]WhatsappAccountEvent, error)
 	// The first and the last event of the campaign's recipients (events 0: none).
 	CampaignActivity(ctx context.Context, campaignID uuid.UUID) (CampaignActivityRow, error)
+	// What a status webhook compares Meta's pricing with; takes no lock.
+	CampaignApproval(ctx context.Context, id uuid.UUID) (CampaignApprovalRow, error)
 	// Every attempt with the time of its signals (milliseconds, 0 = none), in
 	// order: the protection preview replays them.
 	CampaignAttempts(ctx context.Context, arg CampaignAttemptsParams) ([]CampaignAttemptsRow, error)
+	CampaignAudience(ctx context.Context, id uuid.UUID) ([]byte, error)
 	// Recipients whose automatic reply was kept out of the replies, by campaign.
 	// Erased people have no decisions left, only the note on the recipient.
 	CampaignAutoReplies(ctx context.Context, campaignIds []uuid.UUID) ([]CampaignAutoRepliesRow, error)
@@ -230,6 +237,7 @@ type Querier interface {
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)
 	CampaignsByIDs(ctx context.Context, ids []uuid.UUID) ([]Campaign, error)
+	CampaignsSendingTemplate(ctx context.Context, arg CampaignsSendingTemplateParams) ([]uuid.UUID, error)
 	// Active campaigns and those finished within the attribution horizon
 	// (replies and opt-outs still arrive).
 	CampaignsToReconcile(ctx context.Context, horizonDays int32) ([]uuid.UUID, error)
@@ -1652,6 +1660,9 @@ type Querier interface {
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Takes every label off a campaign but these.
 	KeepCampaignLabels(ctx context.Context, arg KeepCampaignLabelsParams) (int64, error)
+	// A start refused for another category: the next one is compared with what
+	// the person saw, not with what Meta said meanwhile.
+	KeepCampaignSeenCategory(ctx context.Context, arg KeepCampaignSeenCategoryParams) error
 	// Takes away every tag but these.
 	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
 	// Before contacts are erased, and their decisions with them: the campaigns'
@@ -2883,6 +2894,10 @@ type Querier interface {
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.
 	RemainingConsentGroups(ctx context.Context, campaignID uuid.UUID) ([]RemainingConsentGroupsRow, error)
+	// The people a stopped campaign has not written to yet (CountUnsentRecipients)
+	// by consent, country prefix and open service window, for the estimate of
+	// what going on costs (as contacts.ForecastGroups).
+	RemainingCostGroups(ctx context.Context, campaignID uuid.UUID) ([]RemainingCostGroupsRow, error)
 	// After the mapping changed: recipients who tapped a quick reply take its
 	// label (none when unmapped); AI labels give way, manual ones stay.
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
@@ -3053,6 +3068,10 @@ type Querier interface {
 	// The company cancels (or keeps) the renewal of a bought subscription
 	// valid at @at.
 	SetBoughtRightCancel(ctx context.Context, arg SetBoughtRightCancelParams) (int64, error)
+	SetCampaignBilledCategory(ctx context.Context, arg SetCampaignBilledCategoryParams) error
+	SetCampaignCategoryChange(ctx context.Context, arg SetCampaignCategoryChangeParams) (Campaign, error)
+	// Whether Meta could be asked for the template's category just now.
+	SetCampaignCategoryRead(ctx context.Context, arg SetCampaignCategoryReadParams) error
 	SetCampaignEndReason(ctx context.Context, arg SetCampaignEndReasonParams) error
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
@@ -3060,6 +3079,8 @@ type Querier interface {
 	SetCampaignReplyDepartment(ctx context.Context, arg SetCampaignReplyDepartmentParams) error
 	SetCampaignResendPlan(ctx context.Context, arg SetCampaignResendPlanParams) (Campaign, error)
 	SetCampaignResumeAt(ctx context.Context, arg SetCampaignResumeAtParams) (Campaign, error)
+	// The category a campaign that has not started was made for.
+	SetCampaignSeenCategory(ctx context.Context, arg SetCampaignSeenCategoryParams) (Campaign, error)
 	// Generic transition guarded by the allowed source states.
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)
 	// A new secret; the current one stays valid until @prev_expires_at.
@@ -3205,6 +3226,9 @@ type Querier interface {
 	SetTicketConversation(ctx context.Context, arg SetTicketConversationParams) (Ticket, error)
 	// Confirming it is the set-up a reset by support asked for.
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
+	// The messages of a campaign that have not left yet follow the rules of the
+	// category it goes on for.
+	SetUnsentConsentCategory(ctx context.Context, arg SetUnsentConsentCategoryParams) (int64, error)
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) error
 	SetWaitAnnounced(ctx context.Context, ids []uuid.UUID) error
 	// Rotation: with a grace period the current secret becomes the previous

@@ -129,7 +129,10 @@ import {
     quickRepliesOf,
     StartFacts,
     useForecast,
+    forecastCategory,
 } from './forecast';
+import { CategoryConfirm } from './category';
+import { categoryRefusal, type CategoryRefusal } from '@/lib/campaign-category';
 import { ReactionMapEditor } from './[id]/analysis';
 import type { PresetAudience } from '@/lib/campaign-audience';
 import { LabelPicker, useLabelList } from './labels';
@@ -514,6 +517,8 @@ function Wizard({
     }, [s, step, dirty, savedId, data.memberId]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<Failure | null>(null);
+    const [categoryChange, setCategoryChange] =
+        useState<CategoryRefusal | null>(null);
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -887,6 +892,9 @@ function Wizard({
         return { id: r.data.id, seen: r.data.updated_at };
     }
 
+    // What the review step priced, or else what the picker showed.
+    const seenCategory = () => forecastCategory(forecast) ?? template?.category;
+
     const saveDraft = () =>
         startTransition(async () => {
             setFailure(null);
@@ -909,9 +917,15 @@ function Wizard({
                         moved.toISOString(),
                         newIdempotencyKey(),
                         done.seen,
+                        seenCategory(),
                     ),
                 );
                 if (!r.ok) {
+                    const change = categoryRefusal(r);
+                    if (change) {
+                        setCategoryChange(change);
+                        return;
+                    }
                     showFailure(r);
                     return;
                 }
@@ -932,7 +946,7 @@ function Wizard({
             }
         });
 
-    const start = () =>
+    const start = (confirmedCategory = seenCategory()) =>
         startTransition(async () => {
             setFailure(null);
             const done = await save(true);
@@ -952,9 +966,13 @@ function Wizard({
                     at ? at.toISOString() : null,
                     newIdempotencyKey(),
                     done.seen,
+                    confirmedCategory,
                 ),
             );
             setConfirmOpen(false);
+            const change = categoryRefusal(r);
+            setCategoryChange(change);
+            if (change) return;
             if (!r.ok) {
                 if (r.code === 'IYS_EXTENSION_REQUIRED') {
                     setGateOpen(true);
@@ -2117,6 +2135,13 @@ function Wizard({
                     set('consentedOnly', true);
                     toast.success(t('iys.gate.consentedOnlySet'));
                 }}
+            />
+
+            <CategoryConfirm
+                refusal={categoryChange}
+                pending={pending}
+                onConfirm={(category) => start(category)}
+                onClose={() => setCategoryChange(null)}
             />
 
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

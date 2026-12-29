@@ -992,6 +992,8 @@ export interface paths {
         /**
          * Resume a paused campaign, optionally with changes or later
          * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected); those campaigns go on by themselves once it is connected again.
+         *
+         *     Meta is asked for the template's category first (503 TEMPLATE_CATEGORY_UNVERIFIED when it cannot be). A campaign paused with the reason template_category_changed goes on for the category in its category_change: a member who resumes it in the panel or the app approves that one; API keys and connected assistants must name it in `confirmed_category`. If the category is another one, the answer is 409 TEMPLATE_CATEGORY_CHANGED (details as for the start). Resumed for marketing, everybody who is left is checked by the rules for marketing consent and İYS again, also messages that were already queued.
          */
         post: operations["resumeCampaign"];
         delete?: never;
@@ -1052,6 +1054,8 @@ export interface paths {
         /**
          * Start now, or schedule with `scheduled_at`
          * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new. A marketing campaign with Turkish (+90) recipients without recorded marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform requires İYS and the İYS extension is not set up (details: in_scope, unconsented, text_version); set audience.consented_only or set up the extension. While İYS cannot be asked a starting campaign pauses with the reason iys_unavailable and goes on when resumed.
+         *
+         *     A campaign is sent for the template category (and estimated cost) that was approved for it. Meta is asked for the template's category first. When it is not the one in `confirmed_category` (without it, the one the campaign was made or scheduled for), nothing starts and the answer is 409 TEMPLATE_CATEGORY_CHANGED; its details are approved_category, current_category, approved_cost, current_cost, currency and eligible. Send `confirmed_category` with the current category to approve it. When Meta cannot be asked the answer is 503 TEMPLATE_CATEGORY_UNVERIFIED. If the category changes before a scheduled start or while the campaign is sending, it pauses with the reason template_category_changed until somebody resumes it.
          */
         post: operations["startCampaign"];
         delete?: never;
@@ -6869,7 +6873,13 @@ export interface components {
          *     }
          */
         Campaign: {
+            /** @description The template category the campaign is sent and charged for: the one approved when it was started, scheduled or resumed, for a draft the one it was made for. null for older campaigns. */
+            approved_category?: string | null;
+            /** @description The estimated cost (decimal) in approved_currency approved with it: of the whole campaign, or of what was left when it was resumed for another category. */
+            approved_cost?: string | null;
+            approved_currency?: string | null;
             audience: components["schemas"]["CampaignAudience"];
+            category_change?: components["schemas"]["CampaignCategoryChange"];
             /** @description Recipients by state (recipients_pending, recipients_skipped …), messages by status (sent, delivered, read, failed, unknown, held …) and the analytics counters (a_sent, a_delivered, a_read, a_failed, a_pending, a_blocked, a_rejected, a_replied, a_auto_replied (automatic greeting and away messages kept out of the replies), a_positive, a_negative, a_neutral, a_opted_out, a_err_131048/131049/131050, a_priced, a_unpriced, a_cost_micros). Read from incremental counters, not counted per request. */
             counts: {
                 [key: string]: number;
@@ -6905,7 +6915,7 @@ export interface components {
             paused_at?: string | null;
             /** Format: uuid */
             paused_by?: string | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again), template_category_changed (Meta moved the template to another category than the approved one, see category_change; resuming approves it), template_category_unverified (Meta could not be asked for the category before an unattended start, resume or later try) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: uuid */
             phone_number_id: string;
@@ -7310,6 +7320,50 @@ export interface components {
         CampaignBreakdownResponse: {
             data: components["schemas"]["CampaignBreakdownBucket"][];
             meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description Why a campaign with the paused_reason template_category_changed is paused, and what going on means. Absent otherwise.
+         * @example {
+         *       "approved_category": "UTILITY",
+         *       "currency": "USD",
+         *       "current_category": "MARKETING",
+         *       "eligible": 900,
+         *       "found_at": "2026-11-25T10:15:00Z",
+         *       "ready": true,
+         *       "remaining": 1800,
+         *       "remaining_cost": "9.810000",
+         *       "remaining_cost_before": "1.620000",
+         *       "source": "template",
+         *       "spent": "1.200000"
+         *     }
+         */
+        CampaignCategoryChange: {
+            approved_category: string;
+            currency?: string;
+            /** @description The category it would be charged for now. */
+            current_category: string;
+            /**
+             * Format: int64
+             * @description Those of them the consent rules of the current category let through.
+             */
+            eligible: number;
+            /** Format: date-time */
+            found_at: string;
+            /** @description The counts and costs are worked out right after the pause; false until then. */
+            ready: boolean;
+            /**
+             * Format: int64
+             * @description People who did not get their message yet.
+             */
+            remaining: number;
+            /** @description Estimated cost of the rest in the current category; null when it cannot be priced. */
+            remaining_cost?: string | null;
+            /** @description The same in the approved category. */
+            remaining_cost_before?: string | null;
+            /** @description How it was found: template (Meta says so about the template) or pricing (Meta charged a message for it). */
+            source: string;
+            /** @description What Meta charged for the campaign so far (decimal). */
+            spent?: string;
         };
         /**
          * @example {
@@ -8509,7 +8563,7 @@ export interface components {
             paused_by?: string | null;
             /** @description Name of paused_by; absent when nobody paused it by hand or the person is gone. */
             paused_by_name?: string;
-            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, template_category_changed (detail names approved_category and current_category), template_category_unverified, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             /** Format: date-time */
             resume_at?: string | null;
@@ -9169,6 +9223,32 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         /**
+         * @description The category and cost a paused campaign goes on for.
+         * @example {
+         *       "approved_category": "UTILITY",
+         *       "changed": true,
+         *       "currency": "USD",
+         *       "current_category": "MARKETING",
+         *       "remaining_cost": "9.810000",
+         *       "remaining_cost_before": "1.620000",
+         *       "spent": "1.200000"
+         *     }
+         */
+        CampaignResumeCost: {
+            approved_category?: string | null;
+            /** @description The current category is not the approved one. */
+            changed: boolean;
+            currency: string;
+            /** @description The category it would be charged for now; name it in confirmed_category to go on. */
+            current_category: string;
+            /** @description Estimated cost of the rest; null when it cannot be priced. */
+            remaining_cost?: string | null;
+            /** @description The same in the approved category, when it changed. */
+            remaining_cost_before?: string | null;
+            /** @description What Meta charged so far (decimal). */
+            spent: string;
+        };
+        /**
          * @example {
          *       "blocked": 25,
          *       "blocked_reasons": [
@@ -9216,6 +9296,7 @@ export interface components {
             campaign_id: string;
             /** @description The number's throughput ceiling. */
             capacity_mps: number;
+            cost?: components["schemas"]["CampaignResumeCost"];
             /** Format: int64 */
             eligible: number;
             /** Format: int64 */
@@ -9249,6 +9330,8 @@ export interface components {
          */
         CampaignResumeRequest: {
             clear_max_mps?: boolean;
+            /** @description The template category the campaign goes on for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
+            confirmed_category?: string;
             /** Format: double */
             max_mps?: number;
             name?: string;
@@ -19166,10 +19249,13 @@ export interface operations {
             content: {
                 /**
                  * @example {
+                 *       "confirmed_category": "MARKETING",
                  *       "scheduled_at": "2026-11-26T07:00:00Z"
                  *     }
                  */
                 "application/json": {
+                    /** @description The template category the campaign may be sent and charged for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
+                    confirmed_category?: string;
                     /** Format: date-time */
                     scheduled_at?: string;
                     /**

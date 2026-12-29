@@ -76,6 +76,8 @@ const notifications = {
         'campaign.failed': 'A campaign stops with an error',
         'campaign.resumed':
             'A campaign goes on after WhatsApp is connected again',
+        'campaign.category_changed':
+            'A campaign waits for approval because the template’s category changed',
         'campaign.not_resumed':
             'A campaign does not go on although WhatsApp is connected again',
         'import.finished': 'A contact import finishes',

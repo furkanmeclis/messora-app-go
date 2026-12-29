@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/errors';
+import { categoryRefusal, refusalText } from '@/features/campaigns/category';
 import type { Schemas } from '@/api/client';
 import {
     allowedActions,
@@ -370,4 +372,22 @@ test('says why a campaign is paused around a disconnect', () => {
         /does not continue by itself.*cancel it/,
     );
     expect(pausedReason(t, 'something_new')).toContain('something_new');
+});
+
+test('a start refused for another category names both costs', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    const err = new ApiError(409, 'TEMPLATE_CATEGORY_CHANGED', '', 'r', [
+        { field: 'approved_category', message: 'UTILITY' },
+        { field: 'current_category', message: 'MARKETING' },
+        { field: 'approved_cost', message: '1.000000' },
+        { field: 'currency', message: 'USD' },
+        { field: 'eligible', message: '12' },
+    ]);
+    const moved = categoryRefusal(err)!;
+    expect(moved).toMatchObject({ approved: 'UTILITY', current: 'MARKETING' });
+    // A cost that cannot be priced never looks like zero.
+    expect(refusalText(t, moved, 'en-US')).toMatch(
+        /Utility → Marketing[^]*\$1\.00 → cannot be estimated[^]*: 12/,
+    );
+    expect(categoryRefusal(new ApiError(409, 'CONFLICT', ''))).toBeNull();
 });

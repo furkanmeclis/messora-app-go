@@ -77,6 +77,7 @@ import {
     type Campaign,
     type CampaignAction,
 } from './model';
+import { changeText } from './category';
 import { Notice, StatusPill } from './pills';
 import { ResendPlanBlock } from './resend-plan-parts';
 import { CampaignLabelsSheet, LabelsRow } from './labels';
@@ -287,6 +288,8 @@ function StatusCard({
         // Campaign protection says why in a notice of its own.
         if (c.paused_reason && c.paused_reason !== 'spam_protection')
             lines.push(pausedReason(t, c.paused_reason));
+        if (c.category_change)
+            lines.push(changeText(t, c.category_change, intl));
         if (c.resume_at)
             lines.push(
                 t('campaigns.resumesAt', { when: tz.format(c.resume_at) }),

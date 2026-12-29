@@ -366,7 +366,7 @@ func (s *Service) resendStatuses(ctx context.Context, id uuid.UUID) (map[string]
 	}
 	var a Audience
 	_ = json.Unmarshal(c.Audience, &a)
-	rules, err := rulesOf(ctx, s.q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage, a)
+	rules, err := rulesOfCampaign(ctx, s.q, c, a)
 	if err != nil {
 		return nil, false, err
 	}

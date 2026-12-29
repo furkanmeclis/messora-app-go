@@ -20,6 +20,10 @@ const errors: Messages['errors'] = {
     CAMPAIGN_ACTIVE: 'La campagna è in corso. La metta prima in pausa.',
     CAMPAIGN_CHANGED:
         'Qualcun altro ha modificato questa campagna mentre la stava guardando. Ricarichi la pagina e la controlli di nuovo; non è stato inviato nulla.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta ha cambiato la categoria del modello. Controlla la nuova categoria e il costo stimato e conferma di nuovo; non è stato inviato nulla.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'Al momento non è possibile chiedere a Meta la categoria del modello, quindi l’invio non è partito. Riprova tra poco.',
     CAMPAIGN_STARTED: 'La campagna è già iniziata.',
     CAPTCHA_FAILED: 'Impossibile verificare che Lei sia una persona. Riprovi.',
     CHANNEL_FORBIDDEN: 'Non può usare questo canale.',

@@ -355,6 +355,59 @@ test('a paused campaign resumes and its dashboard follows it live', async ({
     noErrors();
 });
 
+test('a campaign whose template moved waits for a decision', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    // The channel was seeded above; Meta moved the template while it sent.
+    const id = sql(`
+        WITH k AS (INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, template_params,
+                                          audience, total_recipients, started_at, paused_at, paused_reason,
+                                          approved_category, category_change)
+                   SELECT 'E2E moved ${TAG}', 'paused', id, 'e2e_promo', 'en_US', '{"body":["{{name}}"]}', '{"all":true}', 1,
+                          now(), now(), 'template_category_changed', 'UTILITY',
+                          '{"approved_category":"UTILITY","current_category":"MARKETING","source":"template",
+                            "found_at":"2026-11-25T10:15:00Z","ready":true,"spent":"1.200000","currency":"USD",
+                            "remaining":1800,"eligible":900,"remaining_cost":"9.810000","remaining_cost_before":"1.620000"}'
+                   FROM phone_numbers WHERE phone_number_id = '9002${TAG}' RETURNING id),
+             r AS (INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164)
+                   SELECT k.id, c.id, c.phone_e164 FROM k, contacts c WHERE c.phone_e164 = '+90555${TAG}1')
+        SELECT id FROM k;`);
+    await signIn(page);
+    await page.goto(`/campaigns/${id}`);
+    const notice = page.getByTestId('pause-notice');
+    await expect(notice).toHaveAttribute(
+        'data-reason',
+        'template_category_changed',
+    );
+    await expect(notice.getByTestId('category-category')).toHaveText(
+        'Utility → Marketing',
+    );
+    await expect(notice.getByTestId('category-spent')).toHaveText('1.2 USD');
+    await expect(notice.getByTestId('category-remaining')).toHaveText('1,800');
+    await expect(notice.getByTestId('category-cost')).toHaveText(
+        '1.62 USD → 9.81 USD',
+    );
+    // Resuming shows the new category again before it is approved.
+    await page.getByTestId('resume-open').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByTestId('category-warning')).toContainText(
+        'Utility → Marketing',
+    );
+    await dialog.getByRole('button', { name: 'Keep as is' }).click();
+    // Cancelling ends it.
+    await page.getByRole('button', { name: 'Cancel campaign' }).click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Cancel campaign' })
+        .click();
+    await expect(page.getByTestId('campaign-status')).toHaveAttribute(
+        'data-status',
+        'cancelled',
+    );
+    noErrors();
+});
+
 test('the later tries of people Meta put off are planned', async ({ page }) => {
     const noErrors = watchErrors(page);
     // The channel was seeded above. Everybody was written to; Meta put one

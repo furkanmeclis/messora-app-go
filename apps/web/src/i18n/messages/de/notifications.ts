@@ -78,6 +78,8 @@ const notifications: Messages['notifications'] = {
         'campaign.failed': 'Eine Kampagne stoppt mit einem Fehler',
         'campaign.resumed':
             'Eine Kampagne geht weiter, nachdem WhatsApp wieder verbunden ist',
+        'campaign.category_changed':
+            'Wenn eine Kampagne auf Bestätigung wartet, weil sich die Kategorie der Vorlage geändert hat',
         'campaign.not_resumed':
             'Eine Kampagne geht nicht weiter, obwohl WhatsApp wieder verbunden ist',
         'import.finished': 'Ein Kontaktimport ist abgeschlossen',

@@ -163,6 +163,9 @@ type CampaignHooks struct {
 	Inbound      func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error
 	MessageError func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error
 	Account      func(ctx context.Context, tx pgx.Tx, q *db.Queries, sig AccountSignal) error
+	// Priced: Meta reported the pricing category it charges a campaign
+	// message for.
+	Priced func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, category string) error
 }
 
 // SetCampaignHooks registers the analytics hooks.

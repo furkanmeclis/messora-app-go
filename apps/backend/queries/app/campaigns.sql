@@ -76,9 +76,7 @@ WHERE id = @id AND status = ANY(@from_states::text[])
 RETURNING *;
 
 -- name: DueScheduledCampaigns :many
-UPDATE campaigns SET status = 'preparing', started_at = coalesce(started_at, now()), updated_at = now()
-WHERE status = 'scheduled' AND scheduled_at <= now()
-RETURNING id;
+SELECT id FROM campaigns WHERE status = 'scheduled' AND scheduled_at <= now() ORDER BY scheduled_at, id LIMIT 500;
 
 -- name: SetMaterializeCursor :exec
 UPDATE campaigns SET materialize_cursor = @cursor, total_recipients = total_recipients + @added, updated_at = now()
@@ -379,7 +377,7 @@ WHERE id = @id
 RETURNING *;
 
 -- name: ClearCampaignPauseInfo :one
-UPDATE campaigns SET paused_reason = NULL, paused_at = NULL, paused_by = NULL, resume_at = NULL, updated_at = now()
+UPDATE campaigns SET paused_reason = NULL, paused_at = NULL, paused_by = NULL, resume_at = NULL, category_change = NULL, updated_at = now()
 WHERE id = @id
 RETURNING *;
 
@@ -512,3 +510,79 @@ SELECT EXISTS (SELECT 1 FROM portfolio_reach WHERE account_id = @account_id AND 
 -- Serialises the limit checks of campaigns sharing an account. Advisory
 -- locks are database-wide, so the key names the tenant too.
 SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.portfolio:', app_tenant_id(), ':', sqlc.arg(account_id)::uuid), 0));
+
+-- name: SetCampaignSeenCategory :one
+-- The category a campaign that has not started was made for.
+UPDATE campaigns SET approved_category = sqlc.narg(category), approved_cost_micros = NULL, approved_currency = NULL, category_approved_at = NULL,
+    billed_category = NULL
+WHERE id = @id
+RETURNING *;
+
+-- name: KeepCampaignSeenCategory :exec
+-- A start refused for another category: the next one is compared with what
+-- the person saw, not with what Meta said meanwhile.
+UPDATE campaigns SET approved_category = coalesce(approved_category, @category::text) WHERE id = @id;
+
+-- name: ApproveCampaignCategory :one
+-- Starting, scheduling or resuming a campaign for a category.
+UPDATE campaigns SET approved_category = @category::text, approved_cost_micros = sqlc.narg(cost_micros), approved_currency = sqlc.narg(currency),
+    category_approved_at = now(), category_unread_since = NULL
+WHERE id = @id
+RETURNING *;
+
+-- name: AdoptCampaignCategory :exec
+-- A campaign from before categories were approved.
+UPDATE campaigns SET approved_category = @category::text WHERE id = @id AND approved_category IS NULL;
+
+-- name: SetCampaignBilledCategory :exec
+UPDATE campaigns SET billed_category = @category::text WHERE id = @id;
+
+-- name: SetCampaignCategoryChange :one
+UPDATE campaigns SET category_change = @change, updated_at = now() WHERE id = @id
+RETURNING *;
+
+-- name: SetCampaignCategoryRead :exec
+-- Whether Meta could be asked for the template's category just now.
+UPDATE campaigns SET category_checked_at = now(),
+    category_unread_since = CASE WHEN @ok::boolean THEN NULL ELSE coalesce(category_unread_since, now()) END
+WHERE id = @id;
+
+-- name: CampaignApproval :one
+-- What a status webhook compares Meta's pricing with; takes no lock.
+SELECT status, approved_category, category_approved_at FROM campaigns WHERE id = @id;
+
+-- name: CampaignsSendingTemplate :many
+SELECT c.id FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id
+WHERE p.account_id = @account_id AND c.template_name = @name AND c.template_language = @language
+  AND c.status IN ('preparing', 'running', 'paused_limit')
+ORDER BY c.id;
+
+-- name: SetUnsentConsentCategory :execrows
+-- The messages of a campaign that have not left yet follow the rules of the
+-- category it goes on for.
+UPDATE messages SET consent_category = @category, updated_at = now()
+WHERE campaign_id = @campaign_id AND status IN ('pending', 'held', 'deferred') AND consent_category IS DISTINCT FROM @category;
+
+-- name: CampaignAudience :one
+SELECT audience FROM campaigns WHERE id = @id;
+
+-- name: RemainingCostGroups :many
+-- The people a stopped campaign has not written to yet (CountUnsentRecipients)
+-- by consent, country prefix and open service window, for the estimate of
+-- what going on costs (as contacts.ForecastGroups).
+SELECT c.marketing_consent, c.service_consent, (c.opted_out_at IS NOT NULL)::boolean AS opted_out,
+    (c.meta_marketing_stopped_at IS NOT NULL)::boolean AS stopped, (c.undeliverable_at IS NOT NULL)::boolean AS undeliverable,
+    left(coalesce(c.phone_e164, contact_wa_user_id(c.id), ''), 5)::text AS prefix,
+    (c.phone_e164 IS NULL)::boolean AS no_phone,
+    (c.phone_e164 IS NULL AND contact_send_user_id(c.id, a.business_portfolio_id) = '')::boolean AS no_address,
+    (EXISTS (SELECT 1 FROM conversations v WHERE v.contact_id = c.id AND v.phone_number_id = cp.phone_number_id
+        AND v.last_inbound_at > now() - interval '24 hours'))::boolean AS window_open,
+    count(*) AS n
+FROM campaign_recipients r JOIN contacts c ON c.id = r.contact_id
+JOIN campaigns cp ON cp.id = r.campaign_id
+JOIN phone_numbers pn ON pn.id = cp.phone_number_id
+JOIN whatsapp_accounts a ON a.id = pn.account_id
+LEFT JOIN messages m ON m.id = r.message_id
+WHERE r.campaign_id = @campaign_id
+  AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status IN ('pending', 'held', 'deferred')))
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9;

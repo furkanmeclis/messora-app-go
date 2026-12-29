@@ -4650,6 +4650,8 @@ export interface paths {
         /**
          * Start now, or schedule with `scheduled_at`
          * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new. A marketing campaign with Turkish (+90) recipients without recorded marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform requires İYS and the İYS extension is not set up (details: in_scope, unconsented, text_version); set audience.consented_only or set up the extension. While İYS cannot be asked a starting campaign pauses with the reason iys_unavailable and goes on when resumed.
+         *
+         *     A campaign is sent for the template category (and estimated cost) that was approved for it. Meta is asked for the template's category first. When it is not the one in `confirmed_category` (without it, the one the campaign was made or scheduled for), nothing starts and the answer is 409 TEMPLATE_CATEGORY_CHANGED; its details are approved_category, current_category, approved_cost, current_cost, currency and eligible. Send `confirmed_category` with the current category to approve it. When Meta cannot be asked the answer is 503 TEMPLATE_CATEGORY_UNVERIFIED. If the category changes before a scheduled start or while the campaign is sending, it pauses with the reason template_category_changed until somebody resumes it.
          */
         post: operations['startCampaign'];
         delete?: never;
@@ -4690,6 +4692,8 @@ export interface paths {
         /**
          * Resume a paused campaign, optionally with changes or later
          * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected); those campaigns go on by themselves once it is connected again.
+         *
+         *     Meta is asked for the template's category first (503 TEMPLATE_CATEGORY_UNVERIFIED when it cannot be). A campaign paused with the reason template_category_changed goes on for the category in its category_change: a member who resumes it in the panel or the app approves that one; API keys and connected assistants must name it in `confirmed_category`. If the category is another one, the answer is 409 TEMPLATE_CATEGORY_CHANGED (details as for the start). Resumed for marketing, everybody who is left is checked by the rules for marketing consent and İYS again, also messages that were already queued.
          */
         post: operations['resumeCampaign'];
         delete?: never;
@@ -24372,8 +24376,14 @@ export interface components {
              * @description Rate cap in messages per second; null = its fair share.
              */
             max_mps?: number | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients or before a later try; resume to try again), template_category_changed (Meta moved the template to another category than the approved one, see category_change; resuming approves it), template_category_unverified (Meta could not be asked for the category before an unattended start, resume or later try) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
+            /** @description The template category the campaign is sent and charged for: the one approved when it was started, scheduled or resumed, for a draft the one it was made for. null for older campaigns. */
+            approved_category?: string | null;
+            /** @description The estimated cost (decimal) in approved_currency approved with it: of the whole campaign, or of what was left when it was resumed for another category. */
+            approved_cost?: string | null;
+            approved_currency?: string | null;
+            category_change?: components['schemas']['CampaignCategoryChange'];
             /** Format: date-time */
             paused_at?: string | null;
             /** Format: uuid */
@@ -24407,6 +24417,76 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * @description Why a campaign with the paused_reason template_category_changed is paused, and what going on means. Absent otherwise.
+         * @example {
+         *       "approved_category": "UTILITY",
+         *       "current_category": "MARKETING",
+         *       "source": "template",
+         *       "found_at": "2026-11-25T10:15:00Z",
+         *       "ready": true,
+         *       "spent": "1.200000",
+         *       "currency": "USD",
+         *       "remaining": 1800,
+         *       "eligible": 900,
+         *       "remaining_cost": "9.810000",
+         *       "remaining_cost_before": "1.620000"
+         *     }
+         */
+        CampaignCategoryChange: {
+            approved_category: string;
+            /** @description The category it would be charged for now. */
+            current_category: string;
+            /** @description How it was found: template (Meta says so about the template) or pricing (Meta charged a message for it). */
+            source: string;
+            /** Format: date-time */
+            found_at: string;
+            /** @description The counts and costs are worked out right after the pause; false until then. */
+            ready: boolean;
+            /** @description What Meta charged for the campaign so far (decimal). */
+            spent?: string;
+            currency?: string;
+            /**
+             * Format: int64
+             * @description People who did not get their message yet.
+             */
+            remaining: number;
+            /**
+             * Format: int64
+             * @description Those of them the consent rules of the current category let through.
+             */
+            eligible: number;
+            /** @description Estimated cost of the rest in the current category; null when it cannot be priced. */
+            remaining_cost?: string | null;
+            /** @description The same in the approved category. */
+            remaining_cost_before?: string | null;
+        };
+        /**
+         * @description The category and cost a paused campaign goes on for.
+         * @example {
+         *       "approved_category": "UTILITY",
+         *       "current_category": "MARKETING",
+         *       "changed": true,
+         *       "spent": "1.200000",
+         *       "currency": "USD",
+         *       "remaining_cost": "9.810000",
+         *       "remaining_cost_before": "1.620000"
+         *     }
+         */
+        CampaignResumeCost: {
+            approved_category?: string | null;
+            /** @description The category it would be charged for now; name it in confirmed_category to go on. */
+            current_category: string;
+            /** @description The current category is not the approved one. */
+            changed: boolean;
+            /** @description What Meta charged so far (decimal). */
+            spent: string;
+            currency: string;
+            /** @description Estimated cost of the rest; null when it cannot be priced. */
+            remaining_cost?: string | null;
+            /** @description The same in the approved category, when it changed. */
+            remaining_cost_before?: string | null;
         };
         CampaignLabelRef: {
             /** Format: uuid */
@@ -25564,6 +25644,8 @@ export interface components {
              * @description Resume later instead of now; the campaign stays paused until then.
              */
             resume_at?: string;
+            /** @description The template category the campaign goes on for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
+            confirmed_category?: string;
         };
         /**
          * @example {
@@ -25598,7 +25680,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             status: components['schemas']['CampaignStatus'];
-            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, template_category_changed (detail names approved_category and current_category), template_category_unverified, spam_protection (detail as in CampaignHealthStop), or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             detail: {
                 [key: string]: unknown;
@@ -25754,6 +25836,7 @@ export interface components {
             /** Format: double */
             reserved_share: number;
             limit: components['schemas']['PortfolioLimit'];
+            cost?: components['schemas']['CampaignResumeCost'];
         };
         CampaignResumePreviewResponse: {
             data: components['schemas']['CampaignResumePreview'];
@@ -44123,7 +44206,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "scheduled_at": "2026-11-26T07:00:00Z"
+                 *       "scheduled_at": "2026-11-26T07:00:00Z",
+                 *       "confirmed_category": "MARKETING"
                  *     }
                  */
                 'application/json': {
@@ -44134,6 +44218,8 @@ export interface operations {
                      * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
                      */
                     unchanged_since?: string;
+                    /** @description The template category the campaign may be sent and charged for (MARKETING, UTILITY or AUTHENTICATION), as the caller saw it. */
+                    confirmed_category?: string;
                 };
             };
         };

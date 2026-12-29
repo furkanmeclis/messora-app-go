@@ -245,6 +245,25 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'por {name}',
         offer: 'Oferta: {title}',
     },
+    category: {
+        category: 'Categoría',
+        spent: 'Coste hasta ahora',
+        remaining: 'Personas restantes',
+        eligible: 'Se les puede enviar en esta categoría',
+        cost: 'Coste estimado',
+        remainingCost: 'Coste estimado restante',
+        noCost: 'no se puede estimar',
+        counting: 'Calculando las personas restantes y el coste…',
+        decide: 'La campaña espera su decisión. Reanudarla aprueba la nueva categoría; cancelarla la termina sin enviar al resto.',
+        unverified:
+            'No se ha podido consultar a Meta la categoría de la plantilla, así que no se ha enviado nada. Reanude la campaña cuando Meta vuelva a responder o cancélela.',
+        marketingRules:
+            'Si continúa como marketing, se vuelve a comprobar el consentimiento de marketing e İYS de todas las personas restantes; a quien no lo tenga no se le envía nada.',
+        confirmTitle: 'Meta ha cambiado la categoría de la plantilla',
+        confirmBody:
+            'Todavía no se ha enviado nada. Revise la nueva categoría y el coste estimado y confirme de nuevo el envío.',
+        confirm: 'Enviar como {category}',
+    },
     engine: {
         priority: 'Prioridad',
         priorities: { high: 'Alta', normal: 'Normal', low: 'Baja' },
@@ -294,6 +313,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'licencia restringida',
             offer_expired: 'la oferta ha terminado',
             channel_disconnected: 'WhatsApp se desconectó',
+            template_category_changed:
+                'Meta ha cambiado la categoría de la plantilla; falta su aprobación',
+            template_category_unverified:
+                'no se ha podido consultar a Meta la categoría de la plantilla',
             template_unavailable:
                 'WhatsApp está conectado de nuevo, pero allí falta la plantilla o no está aprobada',
             offer_ended: 'su oferta terminó',

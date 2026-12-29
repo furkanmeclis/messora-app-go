@@ -46,6 +46,7 @@ func newTplEnv(t *testing.T) tplEnv {
 			e.none = id
 		}
 	}
+	h.metaHasTemplates()
 	e.set(owner, e.salesTpl, 200, e.sales)
 	e.set(owner, e.bothTpl, 200, e.sales, e.support)
 	h.inbound(testCustomer, "wamid.tp1", "merhaba", time.Now())

@@ -566,6 +566,7 @@ type campaignEngine interface {
 	Materialize(ctx context.Context, id uuid.UUID) error
 	Dispatch(ctx context.Context, id uuid.UUID, gen int32) error
 	ResumeAfterReconnect(ctx context.Context, accountID uuid.UUID) error
+	CategoryPaused(ctx context.Context, id uuid.UUID) error
 	StartDue(ctx context.Context) (int, error)
 	ReconcileCounters(ctx context.Context) (int, error)
 	RunExport(ctx context.Context, exportID uuid.UUID) error
@@ -608,6 +609,13 @@ func registerCampaigns(mux *asynq.ServeMux, c campaignEngine, m *messaging.Servi
 			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
 		}
 		return c.ResumeAfterReconnect(ctx, r.AccountID)
+	})
+	mux.HandleFunc(campaigns.TypeCategoryPaused, func(ctx context.Context, t *asynq.Task) error {
+		p, err := decode(t)
+		if err != nil {
+			return err
+		}
+		return c.CategoryPaused(ctx, p.CampaignID)
 	})
 	mux.HandleFunc(campaigns.TypeStartDue, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := c.StartDue(ctx)

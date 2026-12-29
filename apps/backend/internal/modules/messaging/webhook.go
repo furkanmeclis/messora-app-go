@@ -1087,6 +1087,11 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 		if err := metacost.PriceMessage(ctx, q, updated, pricing, cmp.Or(c.Phone(), st.RecipientUserID, st.RecipientParentUserID)); err != nil {
 			return false, fmt.Errorf("price message: %w", err)
 		}
+		if updated.CampaignID != nil && s.hooks.Priced != nil {
+			if err := s.hooks.Priced(ctx, tx, q, updated, p.Category); err != nil {
+				return false, fmt.Errorf("campaign pricing: %w", err)
+			}
+		}
 	}
 	if updated.Source == SourcePartner && s.partner.State != nil {
 		// Every report of Meta (also one that changes nothing here: "sent"

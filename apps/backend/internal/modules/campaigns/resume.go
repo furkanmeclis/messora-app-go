@@ -90,6 +90,17 @@ func (s *Service) resumeReconnected(ctx context.Context, accountID *uuid.UUID) (
 // is not: a disconnect locks them in the other order. If the account goes
 // away just now, the first dispatch pauses the campaign again.
 func (s *Service) continueReconnected(ctx context.Context, id uuid.UUID, due bool) (done bool, err error) {
+	paused, err := s.q.GetCampaign(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	k, err := s.askCategory(ctx, paused)
+	if err != nil {
+		return false, err
+	}
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		c, err := q.LockCampaign(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -149,6 +160,10 @@ func (s *Service) continueReconnected(ctx context.Context, id uuid.UUID, due boo
 				return nil
 			}
 			return s.repauseReconnected(ctx, tx, q, c, PauseReasonTemplateUnavailable, nil)
+		}
+		if _, goes, _, _, err := s.decideResume(ctx, tx, q, c, k, ResumeOptions{due: true}, quote{}, quote{}); err != nil || !goes {
+			done = false // paused for its category, or Meta is asked again in a minute
+			return err
 		}
 		if s.quiet != nil {
 			if until, quiet := s.quiet(ctx); quiet {

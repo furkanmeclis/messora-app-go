@@ -269,6 +269,62 @@ in `campaign_forecasts` when the campaign starts materialising:
 actual figures (live while running, `final` once ended) with differences
 (`delta = actual − forecast`, `delta_pct` relative to the forecast).
 
+## The template's category
+
+Meta charges by the template's category, and moves templates between
+categories without asking. A campaign is therefore sent only in the category a
+person approved (`campaigns/category.go`).
+
+**What is kept.** Starting or scheduling stores `approved_category`,
+`approved_cost` with `approved_currency` (the forecast at that moment) and the
+time. Before that the campaign remembers the category its template had when it
+was created or its template was chosen: what the person was shown.
+
+**Before sending** the template is read from Meta: on a start, a planned start,
+a resume by a person, by the clock or after a reconnect, and before the later
+tries (an answer counts for 10 minutes).
+
+| Meta says | A person starts or resumes | By itself |
+| --- | --- | --- |
+| the approved category | it goes on | it goes on |
+| another one, dearer or cheaper | `409 TEMPLATE_CATEGORY_CHANGED`; the details name both categories and what sending costs in each. Sent again with `confirmed_category` it goes on | pauses with `template_category_changed` |
+| nothing (unreachable) | `503 TEMPLATE_CATEGORY_UNVERIFIED`, nothing changes | asked again every minute; after 15 minutes it pauses with `template_category_unverified` |
+
+A campaign never goes on with an old category because Meta was silent.
+
+**While it sends** two signals stop it, whichever comes first:
+
+- the template's category changes here (webhook, hourly sync or any read), in
+  either direction;
+- a status webhook charges a message in a **dearer** category than the approved
+  one (utility < authentication < marketing). This works when Meta never
+  announced the change. A cheaper price does not stop anything, and neither do
+  late reports about messages sent before the last approval. The category charged
+  is kept on the campaign and wins over what the template says.
+
+The check costs one read without a lock per priced campaign message; the
+campaign's row is locked only by the webhook that finds the difference, after
+its own work, so many at once pause it once.
+
+**The pause** keeps `category_change`: both categories, how it was found, the
+cost so far, the people left, how many of them the rules of the new category
+let through and the estimated cost of the rest in both. A task works the counts
+out right after the pause (`ready`) and sends `campaign.category_changed`.
+
+- **Resume** approves the new category. In the panel and the app a person
+  resuming such a pause has seen it; API keys and MCP must name it in
+  `confirmed_category`. Nothing resumes this pause by itself: not the later
+  tries, a reconnect or a planned resume.
+- **Cancel** ends the campaign; nobody else gets a message.
+
+**Rules for marketing.** A campaign approved as marketing applies marketing
+consent and the İYS rule to everybody left, also when its template was utility
+at the start: messages already queued, held or put off are checked with the new
+category before they are sent.
+
+A campaign from before this was kept has no approved category: the first check
+takes the category its template is shown with.
+
 ## Test messages
 
 `POST /campaigns/test-messages` (`campaigns.start`) sends the message of a

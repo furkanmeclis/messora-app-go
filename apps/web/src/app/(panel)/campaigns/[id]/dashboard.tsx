@@ -84,7 +84,9 @@ import {
 } from './engine';
 import { CampaignTest } from '../campaign-test';
 import { ResendPlanCard } from '../resend-plan';
-import { StartFacts, useForecast } from '../forecast';
+import { categoryRefusal, type CategoryRefusal } from '@/lib/campaign-category';
+import { CategoryConfirm } from '../category';
+import { forecastCategory, StartFacts, useForecast } from '../forecast';
 import type { CampaignHealth } from '../analytics-actions';
 import { CampaignAnalysis } from './analysis';
 import { toneOf } from './analysis-parts';
@@ -644,32 +646,7 @@ function Controls({
                     </Link>
                 </Button>
             )}
-            {editable && perms.start && (
-                <ConfirmButton
-                    // A planned campaign starts by itself.
-                    variant={c.status === 'scheduled' ? 'outline' : 'default'}
-                    label={t('campaigns.dashboard.startNow')}
-                    icon={<Play />}
-                    title={t('campaigns.dashboard.startTitle')}
-                    description={t('campaigns.dashboard.startDescription')}
-                    confirm={t('campaigns.dashboard.startNow')}
-                    run={async () => {
-                        const r = await guard(() =>
-                            startCampaignAction(
-                                c.id,
-                                null,
-                                newIdempotencyKey(),
-                                c.updated_at,
-                            ),
-                        );
-                        if (r.ok || r.code === 'CAMPAIGN_CHANGED')
-                            router.refresh();
-                        return r;
-                    }}
-                >
-                    <StartForecast campaign={c} />
-                </ConfirmButton>
-            )}
+            {editable && perms.start && <StartNow campaign={c} />}
             {editable && perms.edit && perms.start && (
                 <Button variant="outline" asChild>
                     <Link href={`/campaigns/${c.id}/edit?step=review`}>
@@ -747,6 +724,62 @@ function Controls({
     );
 }
 
+/** Starts now; asks again when Meta moved the template meanwhile. */
+function StartNow({ campaign: c }: { campaign: Campaign }) {
+    const t = useT();
+    const router = useRouter();
+    const { guard } = useReauth();
+    // The category the dialog showed the cost for.
+    const seen = useRef<string | undefined>(undefined);
+    const [change, setChange] = useState<CategoryRefusal | null>(null);
+    const [pending, startTransition] = useTransition();
+    const start = async (category: string | undefined) => {
+        const r = await guard(() =>
+            startCampaignAction(
+                c.id,
+                null,
+                newIdempotencyKey(),
+                c.updated_at,
+                category,
+            ),
+        );
+        setChange(categoryRefusal(r));
+        if (r.ok || r.code === 'CAMPAIGN_CHANGED') router.refresh();
+        return r;
+    };
+    return (
+        <>
+            <ConfirmButton
+                // A planned campaign starts by itself.
+                variant={c.status === 'scheduled' ? 'outline' : 'default'}
+                label={t('campaigns.dashboard.startNow')}
+                icon={<Play />}
+                title={t('campaigns.dashboard.startTitle')}
+                description={t('campaigns.dashboard.startDescription')}
+                confirm={t('campaigns.dashboard.startNow')}
+                run={() => start(seen.current)}
+            >
+                <StartForecast
+                    campaign={c}
+                    onCategory={(category) => {
+                        seen.current = category;
+                    }}
+                />
+            </ConfirmButton>
+            <CategoryConfirm
+                refusal={change}
+                pending={pending}
+                onConfirm={(category) =>
+                    startTransition(async () => {
+                        notify(await start(category));
+                    })
+                }
+                onClose={() => setChange(null)}
+            />
+        </>
+    );
+}
+
 /** Recipients and cost of starting now, counted when the dialog opens. */
 /** What will be sent, to about how many, while nothing has been sent. */
 function PlannedMessage({
@@ -791,7 +824,14 @@ function PlannedMessage({
     );
 }
 
-function StartForecast({ campaign: c }: { campaign: Campaign }) {
+function StartForecast({
+    campaign: c,
+    onCategory,
+}: {
+    campaign: Campaign;
+    /** Called with the category the cost is for. */
+    onCategory?: (category: string | undefined) => void;
+}) {
     const result = useForecast({
         audience: c.audience,
         phone_number_id: c.phone_number_id,
@@ -800,6 +840,8 @@ function StartForecast({ campaign: c }: { campaign: Campaign }) {
         priority: c.priority,
         ...(c.max_mps ? { max_mps: c.max_mps } : {}),
     });
+    const category = forecastCategory(result);
+    useEffect(() => onCategory?.(category));
     return <StartFacts result={result} />;
 }
 

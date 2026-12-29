@@ -8,6 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Campaigns are sent only in the template category you approved**
+  (docs/CAMPAIGN_ANALYTICS.md "The template's category"): before a start, a
+  planned start, a resume and the later tries the category is read from Meta.
+  If it changed, nothing is sent until both categories and estimated costs were
+  shown and the new one is confirmed. A running campaign stops by itself when
+  Meta moves its template or charges a dearer category, says what it cost so far,
+  who is left and what the rest would cost, and notifies the team. Going on as
+  marketing applies marketing consent and İYS to everybody left, queued messages
+  included. API: `confirmed_category` on start and resume, `Campaign.approved_category`
+  and `category_change`, `CampaignResumePreview.cost`; the errors
+  `TEMPLATE_CATEGORY_CHANGED` and `TEMPLATE_CATEGORY_UNVERIFIED`. **API and MCP
+  clients** must name the new category to go on after such a change.
 - **Planning the later tries of a campaign** (docs/CAMPAIGN_ANALYTICS.md
   "Planning the later tries"): the company says when the people Meta put off
   (131049) are tried again: automatically after 24 hours, at a date and time of

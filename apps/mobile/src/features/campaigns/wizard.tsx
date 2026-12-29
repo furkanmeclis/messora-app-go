@@ -81,6 +81,7 @@ import {
     type WizardState,
     type WizardStep,
 } from './model';
+import { categoryLabel, categoryRefusal, refusalText } from './category';
 import { DEFAULT_PLAN, earliestTry } from './resend-plan';
 import { ResendPlanFields } from './resend-plan-parts';
 import { presets } from './schedule';
@@ -233,9 +234,10 @@ export function CampaignWizard({
         check(first.step);
     };
 
-    const save = (start: boolean) =>
+    const save = (start: boolean, confirmedCategory?: string) =>
         create.mutate(
             {
+                confirmedCategory,
                 body: createBody(state),
                 start,
                 scheduledAt: scheduledAt?.toISOString(),
@@ -258,6 +260,24 @@ export function CampaignWizard({
                 },
                 onError: (err) => {
                     if (gateFor(err)) iysGate(preflight.data?.iys);
+                    const moved = categoryRefusal(err);
+                    if (moved)
+                        Alert.alert(
+                            t('campaigns.category.title'),
+                            refusalText(t, moved, intl),
+                            [
+                                { text: t('common.cancel'), style: 'cancel' },
+                                {
+                                    text: t('campaigns.category.confirm', {
+                                        category: categoryLabel(
+                                            t,
+                                            moved.current,
+                                        ),
+                                    }),
+                                    onPress: () => save(true, moved.current),
+                                },
+                            ],
+                        );
                 },
             },
         );

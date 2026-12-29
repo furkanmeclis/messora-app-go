@@ -89,6 +89,10 @@ const errors: Messages['errors'] = {
         'Eine abgeschlossene Kampagne kann nicht geändert werden.',
     CAMPAIGN_CHANGED:
         'Jemand anderes hat diese Kampagne geändert, während Sie sie ansahen. Laden Sie die Seite neu und prüfen Sie sie noch einmal; es wurde nichts gesendet.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta hat die Kategorie der Vorlage geändert. Prüfen Sie die neue Kategorie und die geschätzten Kosten und bestätigen Sie erneut; es wurde nichts gesendet.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'Die Kategorie der Vorlage kann gerade nicht bei Meta abgefragt werden, daher wurde der Versand nicht gestartet. Versuchen Sie es gleich noch einmal.',
     CAMPAIGN_STARTED: 'Die Kampagne hat bereits begonnen.',
     EXPORTS_UNAVAILABLE: 'Exporte sind nicht verfügbar.',
     EXPORT_NOT_READY:

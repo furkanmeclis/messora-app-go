@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-28
+updated: 2026-12-29
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -119,6 +119,17 @@ Meta limits how many marketing messages a person gets and puts some messages off
 - **Last date:** after it nobody gets a message from this campaign, not even people still waiting for their first one.
 
 You can make the same choice while creating the campaign, in the **Review** step. Quiet hours, consent, the messaging limit and campaign protection apply to the later tries too. Nobody who got the message is sent it again.
+
+### When Meta changes the template's category
+
+Meta can move a template to another category later. A **Utility** template can become **Marketing**, for example, and each message then costs more. Messora never sends in a category you did not approve:
+
+- **When you start:** the category is read from Meta again. If it changed, you see the old and new category and the old and new estimated cost, and confirm again. A scheduled campaign pauses instead and you get a notification.
+- **While it sends:** the campaign stops when Meta changes the category or charges messages in a more expensive one. Its page shows the reason, the cost so far, the people left and the estimated cost of the rest.
+- **Resume** means you approve the new category. If it goes on as marketing, marketing consent and İYS are checked again for everybody left, including messages already waiting in the queue.
+- **Cancel campaign** ends it without sending to the rest.
+
+If Meta cannot be reached, nothing is sent. A scheduled campaign keeps trying for 15 minutes, then pauses and notifies you.
 
 The **Pause history** shows each pause's reason and the figures at that moment.
 

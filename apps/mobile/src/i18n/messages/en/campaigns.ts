@@ -113,6 +113,10 @@ const campaigns = {
         offer_expired: 'The linked offer has ended.',
         channel_disconnected:
             'WhatsApp was disconnected. It goes on by itself to the remaining people once the account is connected again.',
+        template_category_changed:
+            'Meta changed the template’s category; waiting for your approval.',
+        template_category_unverified:
+            'The template’s category could not be read from Meta.',
         template_unavailable:
             'WhatsApp is connected again, but the template is missing there or not approved.',
         system: 'Paused by Messora.',
@@ -125,6 +129,19 @@ const campaigns = {
         message_balance:
             'Paused by the former message balance check; you can resume it.',
         other: 'Paused: {reason}',
+    },
+    category: {
+        title: 'Meta changed the template’s category',
+        moved: 'Category: {from} → {to}',
+        cost: 'Estimated cost: {from} → {to}',
+        spent: 'Cost so far: {amount}',
+        remaining: 'People left: {count}',
+        eligible: 'Can be sent to in this category: {count}',
+        remainingCost: 'Estimated cost of the rest: {from} → {to}',
+        noCost: 'cannot be estimated',
+        confirm: 'Send as {category}',
+        marketingRules:
+            'If it goes on as marketing, marketing consent and İYS are checked again for everybody left; people without consent get nothing.',
     },
     resumesAt: 'Resumes {when}',
     actions: {

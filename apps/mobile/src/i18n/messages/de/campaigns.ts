@@ -117,6 +117,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'Das verknüpfte Angebot ist beendet.',
         channel_disconnected:
             'WhatsApp wurde getrennt. Sie geht von selbst an die übrigen Personen weiter, sobald das Konto wieder verbunden ist.',
+        template_category_changed:
+            'Meta hat die Kategorie der Vorlage geändert; Ihre Bestätigung steht aus.',
+        template_category_unverified:
+            'Die Kategorie der Vorlage konnte nicht bei Meta abgefragt werden.',
         template_unavailable:
             'WhatsApp ist wieder verbunden, aber die Vorlage fehlt dort oder ist nicht genehmigt.',
         system: 'Von Messora pausiert.',
@@ -130,6 +134,19 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Durch die frühere Prüfung des Nachrichtenguthabens pausiert; Sie können sie fortsetzen.',
         other: 'Pausiert: {reason}',
+    },
+    category: {
+        title: 'Meta hat die Kategorie der Vorlage geändert',
+        moved: 'Kategorie: {from} → {to}',
+        cost: 'Geschätzte Kosten: {from} → {to}',
+        spent: 'Bisherige Kosten: {amount}',
+        remaining: 'Verbleibende Personen: {count}',
+        eligible: 'In dieser Kategorie erreichbar: {count}',
+        remainingCost: 'Geschätzte Restkosten: {from} → {to}',
+        noCost: 'nicht schätzbar',
+        confirm: 'Als {category} senden',
+        marketingRules:
+            'Wird sie als Marketing fortgesetzt, werden Marketing-Einwilligung und İYS für alle verbleibenden Personen erneut geprüft; ohne Einwilligung wird nicht gesendet.',
     },
     resumesAt: 'Wird fortgesetzt {when}',
     actions: {

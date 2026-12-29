@@ -115,6 +115,10 @@ const campaigns: Messages['campaigns'] = {
         offer_expired: 'L’offre associée est terminée.',
         channel_disconnected:
             'WhatsApp a été déconnecté. Elle reprend d’elle-même pour les personnes restantes dès que le compte est reconnecté.',
+        template_category_changed:
+            'Meta a changé la catégorie du modèle ; votre accord est attendu.',
+        template_category_unverified:
+            'La catégorie du modèle n’a pas pu être demandée à Meta.',
         template_unavailable:
             'WhatsApp est reconnecté, mais le modèle y manque ou n’est pas approuvé.',
         system: 'Mise en pause par Messora.',
@@ -128,6 +132,19 @@ const campaigns: Messages['campaigns'] = {
         message_balance:
             'Mise en pause par l’ancien contrôle du solde de messages ; vous pouvez la reprendre.',
         other: 'En pause : {reason}',
+    },
+    category: {
+        title: 'Meta a changé la catégorie du modèle',
+        moved: 'Catégorie : {from} → {to}',
+        cost: 'Coût estimé : {from} → {to}',
+        spent: 'Coût à ce jour : {amount}',
+        remaining: 'Personnes restantes : {count}',
+        eligible: 'Joignables dans cette catégorie : {count}',
+        remainingCost: 'Coût restant estimé : {from} → {to}',
+        noCost: 'impossible à estimer',
+        confirm: 'Envoyer en {category}',
+        marketingRules:
+            'Si elle continue en marketing, le consentement marketing et l’İYS sont revérifiés pour toutes les personnes restantes ; sans consentement, rien n’est envoyé.',
     },
     resumesAt: 'Reprend {when}',
     actions: {

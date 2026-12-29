@@ -74,6 +74,8 @@ export async function startCampaignAction(
     idempotencyKey: string,
     /** The state the person saw; a newer one is not sent. */
     unchangedSince?: string,
+    /** The template category the person saw; another one is not sent. */
+    confirmedCategory?: string,
 ): Promise<ActionResult<Campaign>> {
     check(id);
     const t = await getT();
@@ -95,6 +97,9 @@ export async function startCampaignAction(
                         ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
                         ...(unchangedSince
                             ? { unchanged_since: unchangedSince }
+                            : {}),
+                        ...(confirmedCategory
+                            ? { confirmed_category: confirmedCategory }
                             : {}),
                     },
                     idempotencyKey,

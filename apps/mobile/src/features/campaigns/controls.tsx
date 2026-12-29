@@ -13,6 +13,12 @@ import {
     type Campaign,
     type CampaignAction,
 } from './model';
+import {
+    categoryLabel,
+    categoryRefusal,
+    changeText,
+    refusalText,
+} from './category';
 import { ruleText, stopSeverity } from './protection';
 
 const ACTION_SYMBOL: Record<CampaignAction, MenuIcon> = {
@@ -40,14 +46,37 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
     const health = useCampaignHealth(c, spam);
     const stop = health.data?.stops[0]?.detail;
     const actions = allowedActions(c.status, can, readOnly);
-    const run = (a: CampaignAction) =>
-        action.mutate(a === 'start' ? { action: 'start' } : { action: a }, {
-            onSuccess: () => {
-                toast.show(t(`campaigns.done.${a}`), 'success');
-                if (a === 'delete') onDeleted?.();
+    const run = (a: CampaignAction, confirmedCategory?: string) =>
+        action.mutate(
+            { action: a, confirmedCategory },
+            {
+                onSuccess: () => {
+                    toast.show(t(`campaigns.done.${a}`), 'success');
+                    if (a === 'delete') onDeleted?.();
+                },
+                onError: (err) => {
+                    const moved = a === 'start' ? categoryRefusal(err) : null;
+                    if (moved)
+                        askCategory(
+                            a,
+                            moved.current,
+                            refusalText(t, moved, intl),
+                        );
+                    else toast.show(errorMessage(t, err), 'error');
+                },
             },
-            onError: (err) => toast.show(errorMessage(t, err), 'error'),
-        });
+        );
+    /** Going on for another category than the approved one is a decision. */
+    const askCategory = (a: CampaignAction, category: string, text: string) =>
+        Alert.alert(t('campaigns.category.title'), text, [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+                text: t('campaigns.category.confirm', {
+                    category: categoryLabel(t, category),
+                }),
+                onPress: () => run(a, category),
+            },
+        ]);
     const ask = (a: CampaignAction) => {
         // After a danger sign (or while the reason is not known) going on is
         // a decision of its own.
@@ -68,6 +97,13 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
             );
             return;
         }
+        const moved = c.category_change;
+        if (a === 'resume' && moved)
+            return askCategory(
+                a,
+                moved.current_category,
+                changeText(t, moved, intl),
+            );
         if (a === 'pause' || a === 'resume') return run(a);
         const k =
             a === 'start' ? 'start' : a === 'cancel' ? 'cancel' : 'delete';

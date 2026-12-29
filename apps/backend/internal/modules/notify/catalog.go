@@ -28,19 +28,22 @@ const (
 	CampaignFailed          Kind = "campaign.failed"
 	CampaignResumed         Kind = "campaign.resumed"
 	CampaignNotResumed      Kind = "campaign.not_resumed"
-	ImportFinished          Kind = "import.finished"
-	AutomationFailed        Kind = "automation.failed"
-	ChannelDisconnected     Kind = "channel.disconnected"
-	ChannelSyncFailed       Kind = "channel.sync_failed"
-	PlanLimitApproaching    Kind = "plan.limit_approaching"
-	PlanLimitReached        Kind = "plan.limit_reached"
-	PaymentDue              Kind = "billing.payment_due"
-	PaymentFailed           Kind = "billing.payment_failed"
-	ExtensionPause          Kind = "billing.extension_pause"
-	SupportReply            Kind = "support.reply"
-	SecurityNewLogin        Kind = "security.new_login"
-	ApprovalRequested       Kind = "approval.requested"
-	ApprovalDecided         Kind = "approval.decided"
+	// CampaignCategory: a campaign stopped because Meta moved its template
+	// to another category (or could not be asked for it); somebody decides.
+	CampaignCategory     Kind = "campaign.category_changed"
+	ImportFinished       Kind = "import.finished"
+	AutomationFailed     Kind = "automation.failed"
+	ChannelDisconnected  Kind = "channel.disconnected"
+	ChannelSyncFailed    Kind = "channel.sync_failed"
+	PlanLimitApproaching Kind = "plan.limit_approaching"
+	PlanLimitReached     Kind = "plan.limit_reached"
+	PaymentDue           Kind = "billing.payment_due"
+	PaymentFailed        Kind = "billing.payment_failed"
+	ExtensionPause       Kind = "billing.extension_pause"
+	SupportReply         Kind = "support.reply"
+	SecurityNewLogin     Kind = "security.new_login"
+	ApprovalRequested    Kind = "approval.requested"
+	ApprovalDecided      Kind = "approval.decided"
 	// AIAccessLost: the company lost AI access (departments spec D24).
 	AIAccessLost Kind = "ai.access_lost"
 	// ClassifierUnavailable: the external classifier failed five times in
@@ -268,6 +271,13 @@ var defs = []Def{
 		ES: Words{Title: "La campaña no ha continuado: {campaign}", Body: "WhatsApp vuelve a estar conectado, pero la campaña no ha seguido. {reason}"},
 		FR: Words{Title: "La campagne n’a pas repris : {campaign}", Body: "WhatsApp est de nouveau connecté, mais la campagne n’a pas repris. {reason}"},
 		IT: Words{Title: "La campagna non è ripresa: {campaign}", Body: "WhatsApp è di nuovo collegato, ma la campagna non è ripresa. {reason}"}},
+	{Kind: CampaignCategory, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Kampanya onay bekliyor: {campaign}", Body: "{reason}"},
+		EN: Words{Title: "Campaign waits for approval: {campaign}", Body: "{reason}"},
+		DE: Words{Title: "Kampagne wartet auf Freigabe: {campaign}", Body: "{reason}"},
+		ES: Words{Title: "La campaña espera aprobación: {campaign}", Body: "{reason}"},
+		FR: Words{Title: "La campagne attend une validation : {campaign}", Body: "{reason}"},
+		IT: Words{Title: "La campagna attende l’approvazione: {campaign}", Body: "{reason}"}},
 	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false, false},
 		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {skipped} zaten vardı, {failed} hatalı"},
 		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {skipped} already existed, {failed} failed"},

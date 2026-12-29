@@ -21,6 +21,34 @@ func (h *harness) addMarketingTemplate() {
 		SELECT id, '779', 'spring_sale', 'en', 'MARKETING', 'APPROVED', '[{"type":"BODY","text":"Spring sale!"}]' FROM whatsapp_accounts`); err != nil {
 		h.t.Fatal(err)
 	}
+	h.metaHasTemplates()
+}
+
+// metaHasTemplates gives the mock the templates a test wrote into the
+// database itself: a campaign asks Meta for its template's category.
+func (h *harness) metaHasTemplates() {
+	h.t.Helper()
+	rows, err := h.pool.Query(h.ctx(), `SELECT a.waba_id, t.meta_template_id, t.name, t.language, t.category, t.status, t.components
+		FROM message_templates t JOIN whatsapp_accounts a ON a.id = t.account_id`)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var waba string
+		var x whatsapp.TemplateInfo
+		if err := rows.Scan(&waba, &x.ID, &x.Name, &x.Language, &x.Category, &x.Status, &x.Components); err != nil {
+			h.t.Fatal(err)
+		}
+		found := false
+		h.meta.ChangeTemplate(waba, x.Name, x.Language, func(*whatsapp.TemplateInfo) { found = true })
+		if !found {
+			h.meta.AddTemplate(waba, x)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		h.t.Fatal(err)
+	}
 }
 
 func mustUUID(s string) uuid.UUID { return uuid.MustParse(s) }

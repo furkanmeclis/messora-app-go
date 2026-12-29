@@ -84,6 +84,8 @@ const notifications = {
         campaign_failed: 'A campaign failed',
         campaign_resumed:
             'A campaign goes on after WhatsApp is connected again',
+        campaign_category_changed:
+            'A campaign waits for approval because the template’s category changed',
         campaign_not_resumed:
             'A campaign does not go on although WhatsApp is connected again',
         template_approved: 'Meta approved a template',

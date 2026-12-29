@@ -317,6 +317,27 @@ function mockApi() {
                 meta,
             });
         }
+        if (p === '/campaigns/c7')
+            return json({
+                data: {
+                    ...campaign('c7', 'Moved one', 'paused'),
+                    paused_reason: 'template_category_changed',
+                    category_change: {
+                        approved_category: 'UTILITY',
+                        current_category: 'MARKETING',
+                        source: 'pricing',
+                        found_at: '2030-01-01T11:00:00Z',
+                        ready: true,
+                        spent: '1.200000',
+                        currency: 'USD',
+                        remaining: 1800,
+                        eligible: 900,
+                        remaining_cost: '9.810000',
+                        remaining_cost_before: '1.620000',
+                    },
+                },
+                meta,
+            });
         const one = /^\/campaigns\/(c\d)$/.exec(p);
         if (one?.[1] === 'c8')
             return json({
@@ -673,6 +694,30 @@ test('a danger stop says why with its numbers and asks before going on', async (
     expect(resumed()).toBe(false);
     alert.mock.calls[0]![2]![1]!.onPress!();
     await waitFor(() => expect(resumed()).toBe(true));
+});
+
+test('a campaign whose template moved shows the costs and asks before going on', async () => {
+    mockWidth = 390;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(wrap(<CampaignDetail id="c7" />));
+    expect(
+        await screen.findByText(/Category: Utility → Marketing/),
+    ).toBeTruthy();
+    await fireEvent.press(await screen.findByTestId('campaign-resume'));
+    expect(alert).toHaveBeenCalledWith(
+        'Meta changed the template’s category',
+        expect.stringMatching(
+            /People left: 1,800[^]*Estimated cost of the rest: US\$1\.62 → US\$9\.81[^]*marketing consent/,
+        ),
+        expect.anything(),
+    );
+    const resume = () =>
+        calls.find((c) => c.url.pathname === '/api/v1/campaigns/c7/resume');
+    expect(resume()).toBeUndefined();
+    alert.mock.calls[0]![2]![1]!.onPress!();
+    await waitFor(() =>
+        expect(resume()?.body).toEqual({ confirmed_category: 'MARKETING' }),
+    );
 });
 
 test('a stop because Meta put messages off is a warning and goes on at once', async () => {

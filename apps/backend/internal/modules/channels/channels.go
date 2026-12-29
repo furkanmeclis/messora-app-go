@@ -41,6 +41,8 @@ type Service struct {
 	plans entitlements.Provider
 	// onDisconnect follows an account that is disconnected or back.
 	onDisconnect DisconnectHooks
+	// onCategory: a template's category changed (SetCategoryHook).
+	onCategory CategoryHook
 	// onCap follows a number whose throughput got a limit of its own.
 	onCap func(ctx context.Context, number uuid.UUID, mps int)
 	// onboardingTimeout bounds one run of an onboarding's steps.
@@ -653,6 +655,9 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 			continue
 		}
 		if err := templateChanged(ctx, tx, prev, row, "sync", &news); err != nil {
+			return 0, err
+		}
+		if err := s.categoryMoved(ctx, tx, q, prev, row); err != nil {
 			return 0, err
 		}
 	}

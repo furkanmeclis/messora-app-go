@@ -2,6 +2,7 @@ package channels
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // Template statuses Messora acts on; Meta has more.
@@ -133,6 +135,9 @@ func (s *Service) storeReported(ctx context.Context, tx pgx.Tx, q *db.Queries, b
 	if err := templateChanged(ctx, tx, before, after, "meta", &news); err != nil {
 		return err
 	}
+	if err := s.categoryMoved(ctx, tx, q, before, after); err != nil {
+		return err
+	}
 	return tellTemplateNews(ctx, tx, news)
 }
 
@@ -219,4 +224,74 @@ func changeDetail(t db.MessageTemplate) string {
 func QueueTemplateSync(ctx context.Context, tx outbox.DBTX, account uuid.UUID, after time.Duration) error {
 	_, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeTemplateSync), map[string]string{"account_id": account.String()}, after)
 	return err
+}
+
+// CategoryHook is told, inside the transaction that stores it, that Meta
+// moved template t to another category; was is the old one.
+type CategoryHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, t db.MessageTemplate, was string) error
+
+// SetCategoryHook installs the hook: the campaigns that send the template
+// stop until somebody approves the new category.
+func (s *Service) SetCategoryHook(h CategoryHook) { s.onCategory = h }
+
+func (s *Service) categoryMoved(ctx context.Context, tx pgx.Tx, q *db.Queries, before, after db.MessageTemplate) error {
+	if s.onCategory == nil || before.Category == after.Category {
+		return nil
+	}
+	return s.onCategory(ctx, tx, q, after, before.Category)
+}
+
+// ReadTemplate asks Meta for one template and stores what it says like a
+// sync does, news and hooks included. In dry-run mode, where Meta is never
+// called, it returns the stored template.
+func (s *Service) ReadTemplate(ctx context.Context, account uuid.UUID, name, language string) (db.MessageTemplate, error) {
+	t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: account, Name: name, Language: language})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return t, apperr.NotFound("Template not found.")
+	}
+	if err != nil {
+		return t, err
+	}
+	acc, token, err := s.accountToken(ctx, account)
+	if err != nil {
+		return t, err
+	}
+	var since time.Time
+	if err := s.pool.QueryRow(ctx, "SELECT now()").Scan(&since); err != nil {
+		return t, err
+	}
+	info, err := s.wa.GetTemplate(ctx, t.MetaTemplateID, token)
+	if errors.Is(err, whatsapp.ErrDryRun) {
+		return t, nil
+	}
+	if err != nil {
+		s.flag(ctx, acc.ID, err)
+		return t, metaFailure(err)
+	}
+	if info.Name != t.Name || info.Language != t.Language || info.Category == "" {
+		return t, apperr.Unavailable("META_API_ERROR", "Meta's answer about the template could not be read.")
+	}
+	out := t
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		before, err := q.LockTemplate(ctx, t.ID)
+		if err != nil {
+			return err
+		}
+		if before.ChangeSeenAt != nil && before.ChangeSeenAt.After(since) {
+			out = before // a webhook said something newer meanwhile
+			return nil
+		}
+		if out, err = syncTemplate(ctx, q, account, info, since); err != nil {
+			return err
+		}
+		var news []templateNews
+		if err := templateChanged(ctx, tx, before, out, "sync", &news); err != nil {
+			return err
+		}
+		if err := s.categoryMoved(ctx, tx, q, before, out); err != nil {
+			return err
+		}
+		return tellTemplateNews(ctx, tx, news)
+	})
+	return out, err
 }

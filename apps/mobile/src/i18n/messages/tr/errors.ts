@@ -78,6 +78,10 @@ const errors: Messages['errors'] = {
     CAMPAIGN_FINISHED: 'Biten bir kampanya değiştirilemez.',
     CAMPAIGN_CHANGED:
         'Siz bakarken başka biri bu kampanyayı değiştirdi. Sayfayı yenileyip yeni halini kontrol edin; hiçbir şey gönderilmedi.',
+    TEMPLATE_CATEGORY_CHANGED:
+        'Meta şablonun kategorisini değiştirdi. Yeni kategoriyi ve tahmini maliyeti kontrol edip yeniden onaylayın; hiçbir şey gönderilmedi.',
+    TEMPLATE_CATEGORY_UNVERIFIED:
+        'Şablonun kategorisi şu anda Meta’dan okunamıyor, bu yüzden gönderim başlatılmadı. Biraz sonra yeniden deneyin.',
     CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
     EXPORTS_UNAVAILABLE: 'Dışa aktarma kullanılamıyor.',
     EXPORT_NOT_READY:

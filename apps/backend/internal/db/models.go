@@ -491,6 +491,14 @@ type Campaign struct {
 	ResendAt            *time.Time
 	ResendAttempts      int32
 	ResendUntil         *time.Time
+	ApprovedCategory    *string
+	ApprovedCostMicros  *int64
+	ApprovedCurrency    *string
+	CategoryApprovedAt  *time.Time
+	BilledCategory      *string
+	CategoryCheckedAt   *time.Time
+	CategoryUnreadSince *time.Time
+	CategoryChange      []byte
 }
 
 type CampaignComparisonExport struct {

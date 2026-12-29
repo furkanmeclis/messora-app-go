@@ -78,6 +78,8 @@ const notifications: Messages['notifications'] = {
         'campaign.failed': 'Una campagna si interrompe con un errore',
         'campaign.resumed':
             'Una campagna riprende dopo il ricollegamento di WhatsApp',
+        'campaign.category_changed':
+            'Quando una campagna aspetta l’approvazione perché la categoria del modello è cambiata',
         'campaign.not_resumed':
             'Una campagna non riprende anche se WhatsApp è di nuovo collegato',
         'import.finished': 'Un’importazione di contatti termina',

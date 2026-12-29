@@ -246,6 +246,25 @@ const campaigns: Messages['campaigns'] = {
         byPerson: 'par {name}',
         offer: 'Offre : {title}',
     },
+    category: {
+        category: 'Catégorie',
+        spent: 'Coût à ce jour',
+        remaining: 'Personnes restantes',
+        eligible: 'Joignables dans cette catégorie',
+        cost: 'Coût estimé',
+        remainingCost: 'Coût restant estimé',
+        noCost: 'impossible à estimer',
+        counting: 'Calcul des personnes restantes et du coût…',
+        decide: 'La campagne attend votre décision. La reprendre approuve la nouvelle catégorie ; l’annuler y met fin sans envoyer aux autres.',
+        unverified:
+            'La catégorie du modèle n’a pas pu être demandée à Meta, rien n’a donc été envoyé. Reprenez la campagne quand Meta répondra de nouveau, ou annulez-la.',
+        marketingRules:
+            'Si elle continue en marketing, le consentement marketing et l’İYS sont revérifiés pour toutes les personnes restantes ; sans consentement, rien n’est envoyé.',
+        confirmTitle: 'Meta a changé la catégorie du modèle',
+        confirmBody:
+            'Rien n’a encore été envoyé. Vérifiez la nouvelle catégorie et le coût estimé, puis confirmez à nouveau l’envoi.',
+        confirm: 'Envoyer en {category}',
+    },
     engine: {
         priority: 'Priorité',
         priorities: { high: 'Haute', normal: 'Normale', low: 'Basse' },
@@ -295,6 +314,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'licence restreinte',
             offer_expired: 'l’offre a pris fin',
             channel_disconnected: 'WhatsApp a été déconnecté',
+            template_category_changed:
+                'Meta a changé la catégorie du modèle ; votre accord est attendu',
+            template_category_unverified:
+                'la catégorie du modèle n’a pas pu être demandée à Meta',
             template_unavailable:
                 'WhatsApp est reconnecté, mais le modèle y manque ou n’est pas approuvé',
             offer_ended: 'son offre a pris fin',
