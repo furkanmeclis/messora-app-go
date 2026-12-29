@@ -155,6 +155,13 @@ Messages outside campaigns are still deferred.)
   minutes for Meta's word on the marketing messages it accepted last
   (`settleWait`): a withheld message usually comes back within seconds, and a
   finished campaign tries nobody again.
+- **Protection and sending health** count each person Meta put off once, with
+  the first time (`deferred_at`), and go on counting them after a later try
+  succeeded. After a resume that followed a protection stop, later tries of
+  people written to before it do not stop the campaign again.
+- **Replies do not matter to the plan:** it looks at who got the message. A
+  person whose WhatsApp only answered automatically ([AUTO_REPLIES.md](AUTO_REPLIES.md))
+  is tried again like anybody else.
 - **Locks:** scheduling a try reads the plan with the campaign's row locked,
   through `messaging.TellCampaign` like everything in a webhook that does.
 
