@@ -78,6 +78,7 @@ import {
     type CampaignAction,
 } from './model';
 import { Notice, StatusPill } from './pills';
+import { ResendPlanBlock } from './resend-plan-parts';
 import { CampaignLabelsSheet, LabelsRow } from './labels';
 import { useCampaignLabels } from './labels-api';
 import { AmountRow, ProgressBar, ResultRows } from './results';
@@ -294,6 +295,8 @@ function StatusCard({
     if (c.end_reason === 'ended_while_disconnected')
         lines.push(t('campaigns.endedDisconnected'));
     if (c.end_reason === 'offer_ended') lines.push(t('campaigns.endedOffer'));
+    if (c.end_reason === 'last_date_passed')
+        lines.push(t('campaigns.endedLastDate'));
     if (over && c.finished_at)
         lines.push(t('campaigns.endedOn', { when: tz.format(c.finished_at) }));
     // With only later tries left there is no rate and no time left to tell.
@@ -411,6 +414,7 @@ function StatusCard({
                         <Muted>{t('campaigns.resends.why')}</Muted>
                     </View>
                 ) : null}
+                <ResendPlanBlock campaign={c} />
                 {c.last_error ? (
                     <Notice
                         testID="campaign-last-error"

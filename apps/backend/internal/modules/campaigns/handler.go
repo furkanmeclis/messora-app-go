@@ -63,7 +63,7 @@ func campaignAPI(c db.Campaign, counts map[string]int64, p realtime.CampaignProg
 		StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, LastError: c.LastError, EndReason: c.EndReason, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		OfferId: c.OfferID, Priority: api.CampaignPriority(c.Priority), MaxMps: c.MaxMps, PausedReason: c.PausedReason,
 		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts),
-		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window}
+		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window, ResendPlan: planToAPI(c)}
 }
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, c db.Campaign, err error) {
@@ -101,6 +101,7 @@ func input(body any) (Input, error) {
 		ReplyDepartment  *uuid.UUID         `json:"reply_department_id"`
 		ClearReply       bool               `json:"clear_reply_department"`
 		ReplyWindowHours *int32             `json:"reply_window_hours"`
+		ResendPlan       *ResendPlan        `json:"resend_plan"`
 		LabelIDs         *[]uuid.UUID       `json:"label_ids"`
 	}
 	if err := json.Unmarshal(raw, &b); err != nil {
@@ -109,7 +110,7 @@ func input(body any) (Input, error) {
 	return Input{UnchangedSince: b.UnchangedSince, Name: b.Name, PhoneNumberID: b.PhoneNumberID, TemplateName: b.TemplateName, TemplateLanguage: b.TemplateLanguage,
 		Params: b.TemplateParams, Audience: b.Audience, WindowSize: b.WindowSize, OfferID: b.OfferID, ClearOffer: b.ClearOffer,
 		Priority: b.Priority, MaxMPS: b.MaxMPS, ClearMaxMPS: b.ClearMaxMPS, ReactionMap: b.ReactionMap,
-		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours, LabelIDs: b.LabelIDs}, nil
+		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours, ResendPlan: b.ResendPlan, LabelIDs: b.LabelIDs}, nil
 }
 
 func actor(r *http.Request) *uuid.UUID {
@@ -290,6 +291,21 @@ func (h *Handler) UpdateCampaignSettings(w http.ResponseWriter, r *http.Request,
 	h.write(w, r, http.StatusOK, c, err)
 }
 
+// SetCampaignResendPlan implements api.ServerInterface.
+func (h *Handler) SetCampaignResendPlan(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
+	var req api.CampaignResendPlan
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	p := ResendPlan{Mode: string(req.Mode), At: req.At, Until: req.Until}
+	if req.Attempts != nil {
+		p.Attempts = int32(*req.Attempts) //nolint:gosec // 1 or 2 (spec)
+	}
+	c, err := h.svc.SetResendPlan(r.Context(), id, p, actor(r))
+	h.write(w, r, http.StatusOK, c, err)
+}
+
 // ListCampaignPauses implements api.ServerInterface.
 func (h *Handler) ListCampaignPauses(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
 	rows, err := h.svc.Pauses(r.Context(), id)
@@ -450,6 +466,11 @@ func (h *Handler) ListCampaignRecipients(w http.ResponseWriter, r *http.Request,
 		c := string(*p.Class)
 		class = &c
 	}
+	c, err := h.svc.q.GetCampaign(r.Context(), id)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		h.fail(w, r, err)
+		return
+	}
 	rows, err := h.svc.q.ListRecipients(r.Context(), db.ListRecipientsParams{CampaignID: id, State: state, Class: class, BeforeID: before, Lim: int32(limit + 1)}) //nolint:gosec // limit ≤ 200
 	if err != nil {
 		h.fail(w, r, err)
@@ -465,7 +486,7 @@ func (h *Handler) ListCampaignRecipients(w http.ResponseWriter, r *http.Request,
 		out[i] = api.CampaignRecipient{Id: x.ID, ContactId: x.ContactID, Phone: str(x.PhoneE164), WaUserId: &x.WaUserID, WaUsername: &x.WaUsername, State: api.CampaignRecipientState(x.State),
 			SkipReason: x.SkipReason, MessageId: x.MessageID, MessageStatus: x.MessageStatus, ErrorCode: x.ErrorCode, ErrorTitle: x.ErrorTitle,
 			FailureClass: (*api.FailureClass)(x.FailureClass), Outcome: ptr(api.CampaignRecipientOutcome(Outcome(x.State, x.MessageStatus))),
-			Resends: ptr(int(x.Resends)), NextAttemptAt: x.NextAttemptAt}
+			Resends: ptr(int(x.Resends)), NextAttemptAt: tryAt(c, x.NextAttemptAt)}
 		if x.UnreachedClass != "" {
 			out[i].UnreachedClass = ptr(api.CampaignRecipientUnreachedClass(x.UnreachedClass))
 		}

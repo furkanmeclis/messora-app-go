@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-178 operations.
+179 operations.
 
 ## Messaging
 
@@ -150,6 +150,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/campaigns/{campaignId}/recipients` | Recipients with their message state | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/recipients/export` | Download the matching recipients as CSV or Excel | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/{campaignId}/recipients/search` | The recipients table (filters, sorting, pages, total) | `campaigns.read` | 300/min per key |
+| PUT | `/campaigns/{campaignId}/resend-plan` | Plan when the people Meta put off are tried again | `campaigns.start` | 300/min per key |
 | POST | `/campaigns/{campaignId}/resume` | Resume a paused campaign, optionally with changes or later | `campaigns.start` | 300/min per key |
 | POST | `/campaigns/{campaignId}/resume-preview` | What resuming would send, with consent checked again and the estimated time | `campaigns.start` | 300/min per key |
 | PATCH | `/campaigns/{campaignId}/settings` | Change name, priority or rate cap while the campaign is in progress | `campaigns.start` | 300/min per key |

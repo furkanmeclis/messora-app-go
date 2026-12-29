@@ -44,6 +44,46 @@ const campaigns = {
         count: '{count} person is tried again later|{count} people are tried again later',
         next: 'next try {at}',
         why: 'Meta limits how many marketing messages a person gets. These people are sent the message again by itself.',
+        plan: {
+            title: 'People Meta puts off',
+            intro: 'Meta limits how many marketing messages a person gets and puts some messages off. When should these people be tried again?',
+            auto: 'Automatically',
+            autoHint: '24 hours after they were put off',
+            at: 'Choose a date and time',
+            atHint: '24 hours later at the earliest',
+            off: 'Do not try again',
+            offHint: 'The campaign ends when its sending is over',
+            when: 'Next try ({zone})',
+            attempts: 'How many more tries at most?',
+            attemptsValue: '{count} try|{count} tries',
+            attemptsHint:
+                'If Meta puts them off again, the second try follows a day later.',
+            setUntil: 'Set a last date',
+            until: 'Last date ({zone})',
+            untilHint:
+                'After this date nobody gets a message from this campaign, not even people still waiting for their first one.',
+            rules: 'Quiet hours, consent and sending limits apply to the later tries too.',
+            sumAuto:
+                'Tried again automatically 24 hours after they were put off',
+            sumAt: 'Next try {at}',
+            sumOff: 'Not tried again',
+            sumAttempts: 'at most {count} more try|at most {count} more tries',
+            sumUntil: 'last date {at}',
+            change: 'Change the plan',
+            dialogTitle: 'Plan the later tries',
+            save: 'Save the plan',
+            saved: 'Plan saved.',
+            ended: 'The campaign has ended.',
+            endNow: 'End the campaign',
+            offEnds:
+                '{count} person is not tried again and the campaign ends at once.|{count} people are not tried again and the campaign ends at once.',
+            offLater:
+                'People who were put off are not tried again. The campaign ends once everybody else was sent the message.',
+            eChoose: 'Choose a date and time.',
+            eEarly: 'The earliest possible time is {at}.',
+            eLate: 'The latest possible time is {at}.',
+            eUntilEarly: 'The last date must be after the next try ({at}).',
+        },
     },
     audience: {
         contacts: '{count} selected contacts',
@@ -161,6 +201,7 @@ const campaigns = {
             paused_limit: 'Paused by the messaging limit',
             resume_scheduled: 'Resume scheduled',
             settings_changed: 'Settings changed',
+            resend_plan: 'Plan for later tries changed',
             unscheduled: 'Back to draft',
         },
         eventFor: 'for {date}',
@@ -234,7 +275,11 @@ const campaigns = {
         endedDisconnectedBody:
             'The offer had ended, so the remaining people did not get it.',
         endedDisconnectedLink: 'Show who did not get it',
+        endedLastDateTitle: 'The campaign’s last date has passed',
+        endedLastDateBody:
+            'People whose turn had not come by then did not get it.',
         pauseReasons: {
+            last_date_passed: 'the last date has passed',
             iys_unavailable: 'İYS could not be reached',
             manual: 'paused by a user',
             system: 'paused by Messora',

@@ -376,6 +376,8 @@ const errors: Messages['errors'] = {
     OAUTH_PROVIDER_DISABLED: 'Bu giriş yöntemi kullanılamıyor.',
     OAUTH_STATE_INVALID:
         'Bu giriş denemesinin süresi doldu ya da zaten kullanıldı. Baştan başlayın.',
+    LAST_DATE_PASSED:
+        'Kampanyanın son tarihi, devam edeceği zamandan önce. Önce yeniden deneme planını değiştirin.',
     OFFER_EXPIRED:
         'Teklifin süresi doldu. Süren bir teklif seçin ya da yenisini oluşturun.',
     QUICK_REPLY_SHORTCUT_TAKEN:

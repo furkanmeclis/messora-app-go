@@ -95,6 +95,8 @@ const errors: Messages['errors'] = {
         'Der Export ist nicht bereit oder sein Link ist abgelaufen.',
     EXPORT_TOO_LARGE:
         'Der Export ist zu groß für einen direkten Download; erstellen Sie ihn als Bericht.',
+    LAST_DATE_PASSED:
+        'Das letzte Datum der Kampagne liegt vor dem Zeitpunkt, an dem sie weiterginge. Ändern Sie zuerst den Plan für spätere Versuche.',
     OFFER_EXPIRED:
         'Das Angebot ist beendet. Wählen Sie ein laufendes Angebot oder erstellen Sie ein neues.',
     ACCOUNT_EXISTS: 'Dieses WhatsApp-Konto ist bereits verbunden.',

@@ -298,6 +298,29 @@ export function useCampaignAction(id: string) {
     });
 }
 
+/** Plans when the people Meta put off are tried again. */
+export function useSetResendPlan(id: string) {
+    const { api, ws } = useApi();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (body: Schemas['CampaignResendPlan']) =>
+            (
+                await unwrap(
+                    api.PUT('/campaigns/{campaignId}/resend-plan', {
+                        params: { path: { campaignId: id } },
+                        body,
+                    }),
+                )
+            ).data,
+        onSuccess: (c) => {
+            qc.setQueryData(campaignKeys.one(ws.id, id), c);
+            void qc.invalidateQueries({
+                queryKey: wsKey(ws.id, 'campaigns', 'list'),
+            });
+        },
+    });
+}
+
 export const FAILED_STATUSES = ['failed', 'rejected', 'blocked'];
 
 /** Recipients that were not reached, with Meta's error (offset pages). */

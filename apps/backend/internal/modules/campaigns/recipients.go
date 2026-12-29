@@ -172,8 +172,12 @@ type RecipientPage struct {
 // SearchRecipients returns a page (offset pagination) sorted by sort
 // ("created" by default, "-" prefix = descending) and the matching total.
 func (s *Service) SearchRecipients(ctx context.Context, id uuid.UUID, f RecipientFilter, sort string, offset, limit int) (RecipientPage, error) {
-	if _, err := s.q.GetCampaign(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+	c, err := s.q.GetCampaign(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return RecipientPage{}, apperr.NotFound("Campaign not found.")
+	}
+	if err != nil {
+		return RecipientPage{}, err
 	}
 	where, args, err := s.recipientWhere(ctx, id, f)
 	if err != nil {
@@ -201,6 +205,7 @@ func (s *Service) SearchRecipients(ctx context.Context, id uuid.UUID, f Recipien
 		if err != nil {
 			return out, err
 		}
+		x.NextAttemptAt = tryAt(c, x.NextAttemptAt)
 		out.Rows = append(out.Rows, x)
 	}
 	return out, rows.Err()

@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Planning the later tries of a campaign** (docs/CAMPAIGN_ANALYTICS.md
+  "Planning the later tries"): the company says when the people Meta put off
+  (131049) are tried again: automatically after 24 hours, at a date and time of
+  its own, once or twice more, until a last date after which nobody gets a
+  message, or not at all. In the panel, the app and the API
+  (`PUT /campaigns/{id}/resend-plan`, `Campaign.resend_plan`), once the sending
+  is over or already while creating the campaign. Quiet hours, consent, İYS,
+  limits, spam protection and pauses apply to the later tries as well.
 - **Automatic replies of customers are recognised** (docs/AUTO_REPLIES.md):
   greeting and away messages of the WhatsApp Business app get a label in the
   chat that says why and can be corrected with one click. Settings › Automatic
@@ -349,6 +357,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **People Meta put off right at the end of a campaign**: a campaign waits up
+  to two minutes for Meta's word on its last messages before it is completed;
+  whoever was put off in that moment was not tried again. A message Meta put
+  off in its answer to the request follows the same rules as one put off
+  later, the messaging limit included.
 - **New messages show at once while a campaign's recipients answer**
   (docs/ARCHITECTURE.md "Outbox"): live events go to Centrifugo up to 100 in
   one request, in order, instead of one request each. While Centrifugo is

@@ -383,6 +383,8 @@ const errors = {
     OAUTH_PROVIDER_DISABLED: 'This sign-in method is not available.',
     OAUTH_STATE_INVALID:
         'This sign-in attempt expired or was already used. Start again.',
+    LAST_DATE_PASSED:
+        'The campaign’s last date is before it would go on. Change the plan for later tries first.',
     OFFER_EXPIRED:
         'The offer has ended. Choose a running offer or create a new one.',
     QUICK_REPLY_SHORTCUT_TAKEN:

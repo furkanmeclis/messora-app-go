@@ -28,6 +28,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -62,6 +63,8 @@ const (
 	inflightSeconds = 10
 	// minInflight is the in-flight floor of a campaign with a tiny share.
 	minInflight = 20
+	// maxTick is the most recipients one tick takes.
+	maxTick = 1000
 )
 
 // Service is the campaign engine.
@@ -79,6 +82,9 @@ type Service struct {
 	exports *ExportStore
 	// TickInterval is the dispatcher period (tests shorten it).
 	TickInterval time.Duration
+	// SettleWait is how long the end waits for Meta's word on the last
+	// messages (settleWait; tests shorten it).
+	SettleWait time.Duration
 	// CompareLimit is how long the queries of a comparison may take (tests
 	// shorten it).
 	CompareLimit time.Duration
@@ -172,7 +178,7 @@ func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (strin
 
 // New returns the service.
 func New(pool *pgxpool.Pool, c *contacts.Service, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval, CompareLimit: 20 * time.Second}
+	return &Service{pool: pool, q: db.New(pool), contacts: c, log: log, TickInterval: tickInterval, SettleWait: settleWait, CompareLimit: 20 * time.Second}
 }
 
 // SetScheduler makes the dispatcher size campaigns by the number's
@@ -325,6 +331,9 @@ type Input struct {
 	ReplyDepartmentID    *uuid.UUID
 	ClearReplyDepartment bool
 	ReplyWindowHours     *int32
+	// ResendPlan says when the people Meta puts off are tried again (nil:
+	// the default, or unchanged).
+	ResendPlan *ResendPlan
 	// LabelIDs are the campaign's labels (labels.go); nil leaves them alone.
 	LabelIDs *[]uuid.UUID
 }
@@ -386,6 +395,9 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 			}
 		}
 		if c, err = setReply(ctx, q, c, in); err != nil {
+			return err
+		}
+		if c, err = setPlan(ctx, q, c, in); err != nil {
 			return err
 		}
 		if in.LabelIDs != nil {
@@ -559,6 +571,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 			}
 		}
 		if c, err = setReply(ctx, q, c, in); err != nil {
+			return err
+		}
+		if c, err = setPlan(ctx, q, c, in); err != nil {
 			return err
 		}
 		if in.LabelIDs != nil {
@@ -763,6 +778,13 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor
 		if err := s.checkIYS(ctx, tx, q, cur); err != nil {
 			return err
 		}
+		start := time.Now()
+		if at != nil && at.After(start) {
+			start = *at
+		}
+		if err := planOf(cur).checkStart(start); err != nil {
+			return err
+		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
 			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled",
 				map[string]any{"at": at.UTC()}, actor, at)
@@ -908,6 +930,15 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 		}
 		if _, err := s.gate(ctx, q, cur); err != nil {
 			return err
+		}
+		goesOn := time.Now()
+		if o.At != nil && o.At.After(goesOn) {
+			goesOn = *o.At
+		}
+		// The campaign would only end. When the time to go on came by
+		// itself, that is what it does.
+		if !o.due && lastDatePassed(cur, goesOn) {
+			return apperr.Conflict("LAST_DATE_PASSED", "The campaign's last date is before it would go on; change when people are tried again first.")
 		}
 		if cur.PausedReason != nil && *cur.PausedReason == PauseReasonContactLimit {
 			// With only new contacts left there must be room now.
@@ -1176,6 +1207,10 @@ func (s *Service) fail(ctx context.Context, id uuid.UUID, msg string) error {
 // Dispatch is one dispatcher tick: it tops up the in-flight window and
 // schedules the next tick, or finishes the campaign.
 func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
+	statuses, missing, err := s.resendStatuses(ctx, id)
+	if err != nil {
+		return err
+	}
 	tick := func(tx pgx.Tx, q *db.Queries) error {
 		c, err := q.LockCampaign(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1186,6 +1221,9 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		}
 		if c.Status != "running" || c.DispatchGen != gen {
 			return nil // paused, cancelled or superseded by a newer chain
+		}
+		if lastDatePassed(c, time.Now()) {
+			return s.endAtLastDate(ctx, tx, q, c)
 		}
 		offer, err := campaignOffer(ctx, q, c)
 		if err != nil {
@@ -1225,6 +1263,11 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 				return err
 			}
 		}
+		if missing {
+			// As while collecting the recipients: resuming asks again.
+			_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused", map[string]any{"reason": PauseReasonIYSUnavailable}, nil, nil)
+			return err
+		}
 		// The scheduler sizes this tick: the campaign's fair share of the
 		// number's campaign capacity bounds what it keeps in flight, and the
 		// portfolio's messaging limit bounds how many new customers it may
@@ -1241,7 +1284,7 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		next := s.TickInterval
 		var full *entitlements.ContactReservation // somebody found no room in it
 		if free := pl.Inflight - inflight; free > 0 {
-			lim := int32(min(free, 1000)) //nolint:gosec // bounded
+			lim := int32(min(free, maxTick)) //nolint:gosec // bounded
 			noRoom, err := s.noRoom(ctx, q)
 			if err != nil {
 				return err
@@ -1271,7 +1314,7 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 					return nil
 				}
 				var room batchRoom
-				queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, pl.Budget, &room)
+				queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, statuses, pl.Budget, &room)
 				if room.full {
 					full = room.res
 				}
@@ -1328,14 +1371,23 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 				return err
 			}
 			if pending == 0 && retries.Due == 0 {
-				// Messages Meta deferred (131049) and recipients waiting for a
-				// resend take no in-flight slot, but the campaign is not done
-				// until they are sent or given up.
+				// Recipients waiting for a resend (131049), and messages
+				// deferred before those could be planned, take no in-flight
+				// slot, but the campaign is not done until they are sent or
+				// given up.
 				deferred, err := q.CountDeferred(ctx, &id)
 				if err != nil {
 					return err
 				}
 				if deferred == 0 && retries.Total == 0 {
+					// Meta may still withhold the messages it accepted just now.
+					if s.SettleWait > 0 && planOf(c).allows(time.Now()) {
+						if wait, err := q.AwaitingFate(ctx, db.AwaitingFateParams{CampaignID: &id, WithinSeconds: s.SettleWait.Seconds()}); err != nil {
+							return err
+						} else if wait {
+							return s.nextTick(ctx, tx, c, max(next, settleTick))
+						}
+					}
 					_, err := s.transition(ctx, q, tx, id, "completed", []string{"running"}, "completed", nil, nil, nil)
 					return err
 				}
@@ -1352,8 +1404,7 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 				return err
 			}
 		}
-		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeDispatch), dispatchPayload(c), next)
-		return err
+		return s.nextTick(ctx, tx, c, next)
 	}
 	// Nothing is sent here (the sends are queued with the transaction), so
 	// the tick is safe to repeat.
@@ -1366,6 +1417,12 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		s.log.WarnContext(ctx, "fold campaign counters", "campaign_id", id, "error", err)
 	}
 	return nil
+}
+
+// nextTick continues c's dispatcher chain after a while.
+func (s *Service) nextTick(ctx context.Context, tx pgx.Tx, c db.Campaign, after time.Duration) error {
+	_, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeDispatch), dispatchPayload(c), after)
+	return err
 }
 
 // noRoom reports whether the plan has no room for a new contact and the
@@ -1389,14 +1446,19 @@ type batchRoom struct {
 // left: nothing to top up, only completion to notice.
 const deferredTick = time.Minute
 
+// settleTick is the dispatcher period while the campaign waits for Meta's
+// word on its last messages.
+const settleTick = 10 * time.Second
+
 // queue renders and stores messages for claimed recipients. budget (nil =
 // no limit) is how many more customers the portfolio may reach outside
 // their service window; when the next recipient would exceed it, queue
 // stops (the rest stay pending) and reports limitHit. New contacts beyond
 // the plan's contact limit stay pending too, with room.full; the others of
-// the batch are queued.
+// the batch are queued. statuses are what İYS says now about the people who
+// are tried again.
 func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Campaign, offer *db.Offer, rows []db.ClaimPendingRecipientsRow,
-	budget *limitBudget, room *batchRoom) (n int, limitHit bool, err error) {
+	statuses map[string]consent.IYSStatus, budget *limitBudget, room *batchRoom) (n int, limitHit bool, err error) {
 	var params Params
 	_ = json.Unmarshal(c.TemplateParams, &params)
 	var aud Audience
@@ -1454,10 +1516,20 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 			}
 			continue
 		}
-		// Consent may have changed since materialisation.
-		d, addr, err := rules.decide(ctx, q, ct, nil)
+		// Consent may have changed since materialisation, and at İYS since
+		// the first try.
+		var iys map[string]consent.IYSStatus
+		if r.State == "retry" {
+			if iys = statuses; iys == nil {
+				iys = map[string]consent.IYSStatus{}
+			}
+		}
+		d, addr, err := rules.decide(ctx, q, ct, iys)
 		if err != nil {
 			return n, false, err
+		}
+		if r.State == "retry" && d.Reason == consent.ReasonIYSUnavailable {
+			continue // due only now: the next tick asks first
 		}
 		if !d.Allowed() {
 			if err := q.MarkRecipientSkipped(ctx, db.MarkRecipientSkippedParams{ID: r.ID, SkipReason: ptr(d.Reason)}); err != nil {

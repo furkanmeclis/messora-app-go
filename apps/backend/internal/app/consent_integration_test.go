@@ -4,13 +4,11 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
@@ -266,8 +264,8 @@ func TestMetaRefusalsFlagContacts(t *testing.T) {
 	h.expect(h.send(token, tpl("+"+testCustomer, "order_update")), 202, "")
 }
 
-// 131049 defers the message by at least a day without holding a window
-// slot; it is retried once due, exactly once.
+// 131049 in the answer to the request plans a new message at least a day
+// later, like the one in a status webhook, without holding a window slot.
 func TestEcosystemLimitDefersWithoutHoldingTheWindow(t *testing.T) {
 	h := newHarness(t)
 	token, _ := h.connect()
@@ -280,61 +278,21 @@ func TestEcosystemLimitDefersWithoutHoldingTheWindow(t *testing.T) {
 	for range 20 {
 		h.pump(ctx, 1)
 	}
-	if got := h.count("SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'deferred'", id); got != 1 {
-		t.Fatalf("deferred: %d", got)
+	h.want(1, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'failed' AND error_code = '131049' AND failure_class = 'ecosystem_limit'", id)
+	h.want(1, "SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'retry' AND next_attempt_at > now() + interval '23 hours 59 minutes'", id)
+	// It did not block the window: the others went out.
+	h.want(2, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id)
+	if st := h.status(id); st != "running" {
+		t.Fatalf("campaign %s while somebody waits", st)
 	}
-	// The deferred message did not block the window: the others went out.
-	if got := h.count("SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id); got != 2 {
-		t.Fatalf("sent while one was deferred: %d", got)
-	}
-	var deferredID string
-	var wait time.Duration
-	if err := h.pool.QueryRow(ctx, `SELECT id::text, extract(epoch FROM next_attempt_at - now())::bigint * interval '1 second'
-		FROM messages WHERE campaign_id = $1 AND status = 'deferred'`, id).Scan(&deferredID, &wait); err != nil {
-		t.Fatal(err)
-	}
-	if wait < 24*time.Hour-time.Minute {
-		t.Fatalf("retry in %s; Meta asks for at least 24 hours", wait)
-	}
-	var cs string
-	_ = h.pool.QueryRow(ctx, "SELECT status FROM campaigns WHERE id = $1", id).Scan(&cs)
-	if cs != "running" {
-		t.Fatalf("campaign %s while a message is deferred", cs)
-	}
-	// An early wake-up does not send.
-	sent := len(h.meta.Sent())
-	var retry *messaging.ErrRetry
-	if err := h.svc.messaging.Send(ctx, mustUUID(deferredID)); !errors.As(err, &retry) || retry.After < 23*time.Hour {
-		t.Fatalf("early send: %v", err)
-	}
-	if len(h.meta.Sent()) != sent {
-		t.Fatal("deferred message sent early")
-	}
-	// A day later (simulated): the retry and the dispatcher are due.
-	if _, err := h.pool.Exec(ctx, "UPDATE messages SET next_attempt_at = now() - interval '1 second' WHERE id = $1", deferredID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := h.pool.Exec(ctx, "UPDATE outbox_events SET available_at = now() WHERE published_at IS NULL"); err != nil {
-		t.Fatal(err)
-	}
-	h.pump(ctx, 1) // the retry goes out
-	if got := h.count("SELECT count(*) FROM messages WHERE id = $1 AND status = 'sent'", deferredID); got != 1 {
-		t.Fatal("deferred message not sent once due")
-	}
-	// While only deferred messages were left the dispatcher ticked slowly
-	// (once a minute); its next tick completes the campaign.
-	if _, err := h.pool.Exec(ctx, "UPDATE outbox_events SET available_at = now() WHERE published_at IS NULL"); err != nil {
-		t.Fatal(err)
-	}
+	h.resendsDue(id)
 	if st := h.runCampaign(id, 30*time.Second); st != "completed" {
 		t.Fatalf("campaign %s", st)
 	}
-	h.assertExactlyOnce(id, 3)
-	var attempts int
-	_ = h.pool.QueryRow(ctx, "SELECT attempts FROM messages WHERE id = $1", deferredID).Scan(&attempts)
-	if attempts != 2 {
-		t.Fatalf("attempts: %d", attempts)
-	}
+	h.want(3, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id)
+	h.want(3, "SELECT count(DISTINCT contact_id) FROM messages WHERE campaign_id = $1 AND status = 'sent'", id)
+	h.want(1, "SELECT count(*) FROM messages WHERE campaign_id = $1 AND retry_of IS NOT NULL AND status = 'sent'", id)
+	h.countersMatchRecompute(id)
 }
 
 // Keywords from the customer change consent, are confirmed inside the

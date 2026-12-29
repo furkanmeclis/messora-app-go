@@ -487,6 +487,10 @@ type Campaign struct {
 	EndReason           *string
 	ReplyDepartmentID   *uuid.UUID
 	ReplyWindowHours    int32
+	ResendMode          string
+	ResendAt            *time.Time
+	ResendAttempts      int32
+	ResendUntil         *time.Time
 }
 
 type CampaignComparisonExport struct {

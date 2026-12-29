@@ -137,9 +137,10 @@ type CampaignProgress func(ctx context.Context, tx pgx.Tx, q *db.Queries, campai
 // SetCampaignProgress registers the campaign progress hook.
 func (s *Service) SetCampaignProgress(f CampaignProgress) { s.campaignProgress = f }
 
-// CampaignWithheld is told, inside the webhook transaction, that Meta
-// withheld an accepted campaign message for ecosystem health (131049).
-type CampaignWithheld func(ctx context.Context, q *db.Queries, m db.Message) error
+// CampaignWithheld is told, inside the transaction that marks it failed,
+// that Meta withheld a campaign message for ecosystem health (131049): in
+// its answer to the request, or in a status webhook after accepting it.
+type CampaignWithheld func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error
 
 // SetCampaignWithheld registers the hook that schedules a resend.
 func (s *Service) SetCampaignWithheld(f CampaignWithheld) { s.campaignWithheld = f }
@@ -665,7 +666,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	}
 	// Waiting for its turn comes first: a large campaign's messages come
 	// back here many times, and the checks below count when it is sent.
-	if s.quiet != nil && cur.CampaignID != nil && cur.Status == "pending" {
+	if s.quiet != nil && cur.CampaignID != nil && (cur.Status == "pending" || (cur.Status == "deferred" && due(cur))) {
 		if until, quiet := s.quiet(ctx); quiet {
 			// Not a failed attempt: the window's end sends it, or holds
 			// it if the campaign paused meanwhile.
@@ -860,8 +861,15 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	case whatsapp.Retryable:
 		if se.Deferred {
 			// 131049: Meta limits marketing to this user for ecosystem
-			// health. Retry no earlier than a day later, outside the
-			// campaign's in-flight window; give up after a few days.
+			// health. A campaign's plan says when its recipient gets a new
+			// message (CampaignWithheld); any other message is retried no
+			// earlier than a day later and given up after a few days.
+			if m.CampaignID != nil && s.campaignWithheld != nil {
+				return s.settle(bg, id, func(q *db.Queries) error {
+					return q.MarkMessageFailed(bg, db.MarkMessageFailedParams{ID: id, ErrorCode: nonEmpty(code), ErrorTitle: &title,
+						FailureClass: ptr(whatsapp.FailureEcosystemLimit)})
+				})
+			}
 			if m.Attempts >= maxEcosystemAttempts {
 				title = "Meta kept withholding the message for ecosystem health: " + title
 				return s.markFailed(bg, db.MarkMessageFailedParams{ID: id, ErrorCode: nonEmpty(code), ErrorTitle: &title,
@@ -994,10 +1002,20 @@ func (s *Service) settle(ctx context.Context, id uuid.UUID, mark func(q *db.Quer
 	})
 }
 
+// withheld reports whether m failed because Meta withheld it (131049).
+func withheld(m db.Message) bool {
+	return m.Status == "failed" && m.FailureClass != nil && *m.FailureClass == whatsapp.FailureEcosystemLimit
+}
+
 // settled tells everyone who follows m about the state it has now.
 func (s *Service) settled(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error {
 	if m.Status == "failed" && m.CampaignID == nil {
 		if err := recordFailure(ctx, tx, q, m); err != nil {
+			return err
+		}
+	}
+	if m.CampaignID != nil && s.campaignWithheld != nil && withheld(m) {
+		if err := s.campaignWithheld(ctx, tx, q, m); err != nil {
 			return err
 		}
 	}

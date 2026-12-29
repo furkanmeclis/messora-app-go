@@ -291,6 +291,7 @@ const PAUSE_REASONS = [
     // Why a campaign ended, in the event log.
     'ended_while_disconnected',
     'offer_ended',
+    'last_date_passed',
     'spam_protection',
     'quiet_hours',
     'iys_unavailable',

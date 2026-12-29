@@ -325,25 +325,3 @@ func (s *Service) Queue(ctx context.Context) ([]QueueNumber, error) {
 	}
 	return out, nil
 }
-
-// maxResends bounds the new messages a recipient gets after Meta withheld
-// an accepted one (131049): three attempts in all.
-const maxResends = 2
-
-// ScheduleResend is called, inside the webhook transaction, when Meta
-// reports an accepted campaign message as withheld for ecosystem health
-// (131049). While the campaign is running or paused, the recipient waits a
-// day and then gets a new message (linked by messages.retry_of); consent
-// is checked again then. A finished campaign leaves it failed: the
-// "previous campaign's unreached customers" audience can target it.
-func (s *Service) ScheduleResend(ctx context.Context, q *db.Queries, m db.Message) error {
-	if m.CampaignID == nil {
-		return nil
-	}
-	_, err := q.ScheduleRecipientResend(ctx, db.ScheduleRecipientResendParams{MessageID: &m.ID,
-		AfterSeconds: whatsapp.EcosystemRetryAfter.Seconds(), MaxResends: maxResends})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	return err
-}

@@ -80,6 +80,10 @@ type Querier interface {
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AddTemplateTagLinks(ctx context.Context, arg AddTemplateTagLinksParams) error
+	// Until later tries could be planned, a campaign message Meta withheld in
+	// its answer to the request waited itself (status deferred). One that still
+	// waits joins the plan with the time it had.
+	AdoptDeferredMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
 	AdvanceCoexistenceEvent(ctx context.Context, arg AdvanceCoexistenceEventParams) error
 	AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnboardingParams) (MetaOnboarding, error)
@@ -145,6 +149,9 @@ type Querier interface {
 	// Automations whose steps have @template_name somewhere; the caller reads
 	// the steps.
 	AutomationsMentioning(ctx context.Context, templateName string) ([]AutomationsMentioningRow, error)
+	// Whether Meta accepted a marketing message of the campaign a moment ago and
+	// has not said yet what became of it: it may still withhold it.
+	AwaitingFate(ctx context.Context, arg AwaitingFateParams) (bool, error)
 	// Messages of the conversation since a time take its department (those
 	// that arrived while it was being routed).
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
@@ -198,7 +205,8 @@ type Querier interface {
 	CampaignMessageRepeated(ctx context.Context, id uuid.UUID) (bool, error)
 	CampaignMessageStats(ctx context.Context, campaignID *uuid.UUID) ([]CampaignMessageStatsRow, error)
 	CampaignNames(ctx context.Context, ids []uuid.UUID) ([]CampaignNamesRow, error)
-	// When the first person Meta put off is tried again, per campaign.
+	// When the first person Meta put off is tried again, per campaign, and from
+	// when everybody who waits may be (ready_at: Meta's day is over for all).
 	CampaignNextResends(ctx context.Context, ids []uuid.UUID) ([]CampaignNextResendsRow, error)
 	// Campaigns that are sending or waiting for the portfolio limit, with what
 	// is left (the queue view per number).
@@ -254,7 +262,7 @@ type Querier interface {
 	ClaimContactExport(ctx context.Context, arg ClaimContactExportParams) (ContactExport, error)
 	ClaimDataRequest(ctx context.Context, arg ClaimDataRequestParams) (DataRequest, error)
 	// Recipients whose withheld (131049) message may be sent again: a new
-	// message replaces message_id.
+	// message replaces message_id. Only what the campaign's plan allows.
 	ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams) ([]ClaimDueRetriesRow, error)
 	// The run that is due: asked for by the admin or by the clock, and not
 	// running already (a run started before @stale was lost).
@@ -496,6 +504,8 @@ type Querier interface {
 	CountLowPartnerCustomers(ctx context.Context) (int64, error)
 	CountMediaFolders(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
+	// The people an ended campaign did not write to because it ended.
+	CountNotSentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountOpenContactExports(ctx context.Context) (int64, error)
 	CountOpenDepartmentConversations(ctx context.Context, departmentID *uuid.UUID) (int32, error)
@@ -817,6 +827,9 @@ type Querier interface {
 	// portfolio limit frees up, any pause with a resume scheduled by an
 	// operator.
 	DueResumes(ctx context.Context) ([]uuid.UUID, error)
+	// The people ClaimDueRetries is about to take whose numbers İYS may know
+	// (+90): it is asked again before a later try.
+	DueRetryContacts(ctx context.Context, arg DueRetryContactsParams) ([]DueRetryContactsRow, error)
 	DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error)
 	// Edited on the phone. An older edit never replaces a newer one, and a
 	// deleted message stays deleted.
@@ -1282,6 +1295,10 @@ type Querier interface {
 	// The first platform admin (bootstrap, or created on the server) may reset
 	// two-factor sign-in while no other active admin may.
 	GiveFirstPlatformMFAReset(ctx context.Context, id uuid.UUID) error
+	// Nobody of these is written to again: they show the withheld message, failed
+	// for the ecosystem limit, so a later campaign can take them as its audience.
+	// all: everybody who waits; otherwise only who has no try left.
+	GiveUpResends(ctx context.Context, arg GiveUpResendsParams) (int64, error)
 	GiveUpSMBSync(ctx context.Context, id uuid.UUID) (int64, error)
 	GroupNamesForContacts(ctx context.Context, contactIds []uuid.UUID) ([]GroupNamesForContactsRow, error)
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
@@ -1315,7 +1332,8 @@ type Querier interface {
 	// a cancelled or failed one cancels it.
 	// Every pause holds (paused, and later pause kinds such as an expired
 	// offer) except paused_limit: messages queued before the portfolio limit
-	// was reached were within it and still go out.
+	// was reached were within it and still go out. After the campaign's last
+	// date nobody gets a message.
 	HoldIfCampaignStopped(ctx context.Context, id uuid.UUID) (string, error)
 	// Every name WhatsApp may use for these contacts: phones, user ids and
 	// usernames.
@@ -3001,11 +3019,10 @@ type Querier interface {
 	SaveStoreSync(ctx context.Context, arg SaveStoreSyncParams) error
 	// The first warning of an end; a row of an earlier end is replaced.
 	SaveWorkspaceDeletion(ctx context.Context, arg SaveWorkspaceDeletionParams) error
-	// Meta withheld an accepted campaign message (131049 in the status
-	// webhook): its recipient gets a new message no earlier than after_seconds,
-	// once, while the campaign is still running or paused and the recipient has
-	// resends left.
-	ScheduleRecipientResend(ctx context.Context, arg ScheduleRecipientResendParams) (ScheduleRecipientResendRow, error)
+	// Meta withheld a campaign message (131049): its recipient gets a new one no
+	// earlier than after_seconds, once. The caller holds the campaign's row and
+	// checked its plan.
+	ScheduleRecipientResend(ctx context.Context, arg ScheduleRecipientResendParams) (int64, error)
 	// Products whose folded text has every word (unused ones are empty).
 	SearchStoreProducts(ctx context.Context, arg SearchStoreProductsParams) ([]SearchStoreProductsRow, error)
 	// ── Accounts ────────────────────────────────────────────────────────────────
@@ -3041,6 +3058,7 @@ type Querier interface {
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
 	SetCampaignReactionMap(ctx context.Context, arg SetCampaignReactionMapParams) (Campaign, error)
 	SetCampaignReplyDepartment(ctx context.Context, arg SetCampaignReplyDepartmentParams) error
+	SetCampaignResendPlan(ctx context.Context, arg SetCampaignResendPlanParams) (Campaign, error)
 	SetCampaignResumeAt(ctx context.Context, arg SetCampaignResumeAtParams) (Campaign, error)
 	// Generic transition guarded by the allowed source states.
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)

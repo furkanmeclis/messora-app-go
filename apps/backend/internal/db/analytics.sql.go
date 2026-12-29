@@ -647,7 +647,7 @@ func (q *Queries) CampaignsToReconcile(ctx context.Context, horizonDays int32) (
 const campaignsWithSignals = `-- name: CampaignsWithSignals :many
 SELECT c.id, c.name, c.status, c.started_at, c.finished_at, c.phone_number_id, c.template_name, c.template_language, p.account_id,
     w.attempts, w.deferred, w.marketing_off, w.spam_limited, w.opted_out
-FROM (SELECT k.id, k.name, k.status, k.phone_number_id, k.template_name, k.template_language, k.template_params, k.audience, k.scheduled_at, k.started_at, k.finished_at, k.materialize_cursor, k.dispatch_gen, k.window_size, k.total_recipients, k.last_error, k.created_by, k.created_at, k.updated_at, k.progress_published_at, k.progress_dirty, k.offer_id, k.priority, k.max_mps, k.paused_reason, k.paused_at, k.paused_by, k.resume_at, k.send_rate, k.rate_window_start, k.rate_window_queued, k.reaction_map, k.tenant_id, k.end_reason, k.reply_department_id, k.reply_window_hours FROM campaigns k
+FROM (SELECT k.id, k.name, k.status, k.phone_number_id, k.template_name, k.template_language, k.template_params, k.audience, k.scheduled_at, k.started_at, k.finished_at, k.materialize_cursor, k.dispatch_gen, k.window_size, k.total_recipients, k.last_error, k.created_by, k.created_at, k.updated_at, k.progress_published_at, k.progress_dirty, k.offer_id, k.priority, k.max_mps, k.paused_reason, k.paused_at, k.paused_by, k.resume_at, k.send_rate, k.rate_window_start, k.rate_window_queued, k.reaction_map, k.tenant_id, k.end_reason, k.reply_department_id, k.reply_window_hours, k.resend_mode, k.resend_at, k.resend_attempts, k.resend_until FROM campaigns k
       JOIN phone_numbers kp ON kp.id = k.phone_number_id
       LEFT JOIN message_templates t ON t.account_id = kp.account_id AND t.name = k.template_name AND t.language = k.template_language
       WHERE k.started_at IS NOT NULL AND k.status = ANY($1::text[])
@@ -1504,7 +1504,7 @@ func (q *Queries) RemapQuickReplyReactions(ctx context.Context, arg RemapQuickRe
 }
 
 const setCampaignReactionMap = `-- name: SetCampaignReactionMap :one
-UPDATE campaigns SET reaction_map = $1, updated_at = now() WHERE id = $2 RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours
+UPDATE campaigns SET reaction_map = $1, updated_at = now() WHERE id = $2 RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until
 `
 
 type SetCampaignReactionMapParams struct {
@@ -1552,6 +1552,10 @@ func (q *Queries) SetCampaignReactionMap(ctx context.Context, arg SetCampaignRea
 		&i.EndReason,
 		&i.ReplyDepartmentID,
 		&i.ReplyWindowHours,
+		&i.ResendMode,
+		&i.ResendAt,
+		&i.ResendAttempts,
+		&i.ResendUntil,
 	)
 	return i, err
 }

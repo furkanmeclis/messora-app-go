@@ -286,6 +286,11 @@ const ACTIONS: [string, string, string][] = [
     ['campaign.resumed', 'Campaign resumed', 'Kampanya devam ettirildi'],
     ['campaign.scheduled', 'Campaign scheduled', 'Kampanya planlandı'],
     [
+        'campaign.resend_plan',
+        'Campaign plan for later tries changed',
+        'Kampanyanın yeniden deneme planı değiştirildi',
+    ],
+    [
         'campaign.settings_update',
         'Campaign settings changed',
         'Kampanya ayarları değiştirildi',

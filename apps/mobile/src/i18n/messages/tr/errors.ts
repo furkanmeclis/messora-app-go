@@ -84,6 +84,8 @@ const errors: Messages['errors'] = {
         'Dışa aktarma hazır değil ya da bağlantısının süresi dolmuş.',
     EXPORT_TOO_LARGE:
         'Bu dışa aktarma doğrudan indirmek için çok büyük; rapor olarak oluşturun.',
+    LAST_DATE_PASSED:
+        'Kampanyanın son tarihi, devam edeceği zamandan önce. Önce yeniden deneme planını değiştirin.',
     OFFER_EXPIRED:
         'Teklifin süresi doldu. Süren bir teklif seçin ya da yenisini oluşturun.',
     ACCOUNT_EXISTS: 'Bu WhatsApp hesabı zaten bağlı.',

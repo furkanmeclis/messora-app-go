@@ -56,8 +56,8 @@ func progressPage(ctx context.Context, q *db.Queries, cs []db.Campaign, counts m
 		return nil, err
 	}
 	for _, n := range next {
-		p, at := out[n.CampaignID], n.NextAt.UTC()
-		p.NextRetryAt = &at
+		p, at, ready := out[n.CampaignID], n.NextAt.UTC(), n.ReadyAt.UTC()
+		p.NextRetryAt, p.RetryReadyAt = &at, &ready
 		out[n.CampaignID] = p
 	}
 	return out, nil
@@ -76,5 +76,5 @@ func (s *Service) Progress(ctx context.Context, id uuid.UUID, status string, tot
 // ProgressToAPI converts p for the REST API.
 func ProgressToAPI(p realtime.CampaignProgress) *api.CampaignProgress {
 	return &api.CampaignProgress{Total: p.Total, Done: p.Done, Pending: p.Pending, RetryWaiting: p.RetryWaiting,
-		Percent: int(p.Percent), ResendsOnly: p.ResendsOnly, NextRetryAt: p.NextRetryAt}
+		Percent: int(p.Percent), ResendsOnly: p.ResendsOnly, NextRetryAt: p.NextRetryAt, RetryReadyAt: p.RetryReadyAt}
 }

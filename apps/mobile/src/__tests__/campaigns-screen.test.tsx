@@ -304,7 +304,54 @@ function mockApi() {
             return json({ error: { code: 'NOT_FOUND' }, meta }, 404);
         if (/^\/campaigns\/c\d\/breakdown$/.test(p))
             return json({ data: [], meta });
+        const plan = /^\/campaigns\/(c\d)\/resend-plan$/.exec(p);
+        if (plan) {
+            const body = JSON.parse(text);
+            return json({
+                data: campaign(
+                    plan[1]!,
+                    'Autumn sale',
+                    body.mode === 'off' ? 'completed' : 'running',
+                    { resend_plan: body },
+                ),
+                meta,
+            });
+        }
         const one = /^\/campaigns\/(c\d)$/.exec(p);
+        if (one?.[1] === 'c8')
+            return json({
+                data: campaign('c8', 'Autumn sale', 'running', {
+                    counts: {
+                        recipients: 100,
+                        a_sent: 100,
+                        a_pending: 11,
+                        a_failed: 0,
+                        failed: 11,
+                        recipients_retry: 11,
+                    },
+                    progress: {
+                        total: 100,
+                        done: 89,
+                        pending: 0,
+                        retry_waiting: 11,
+                        percent: 100,
+                        resends_only: true,
+                        next_retry_at: new Date(
+                            Date.now() + 20 * 3600_000,
+                        ).toISOString(),
+                        retry_ready_at: new Date(
+                            Date.now() + 21 * 3600_000,
+                        ).toISOString(),
+                    },
+                    resend_plan: {
+                        mode: 'auto',
+                        at: null,
+                        attempts: 2,
+                        until: null,
+                    },
+                }),
+                meta,
+            });
         if (one)
             return json({
                 data:
@@ -764,6 +811,37 @@ test('with only resends left the sending reads as done', async () => {
     // No rate and no time left; pausing is still possible.
     expect(screen.queryByText(/left$|messages\/s/)).toBeNull();
     expect(screen.getByTestId('campaign-pause')).toBeTruthy();
+    // A server without plans: nothing to change.
+    expect(screen.queryByTestId('campaign-resend-plan')).toBeNull();
+});
+
+test('the later tries are planned, or the campaign ended', async () => {
+    mockWidth = 390;
+    await render(wrap(<CampaignDetail id="c8" />));
+    expect(await screen.findByTestId('campaign-resend-plan')).toHaveTextContent(
+        /24 hours after they were put off · at most 2 more tries/,
+    );
+    const sent = () =>
+        calls.filter((c) => c.url.pathname.endsWith('/c8/resend-plan'));
+    await fireEvent.press(screen.getByTestId('resend-change'));
+    await tapInSheet('resend-at');
+    expect(await screen.findByTestId('resend-at-time')).toBeTruthy();
+    await tapInSheet('resend-save');
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    const body = sent()[0]!.body as { mode: string; at: string };
+    expect(sent()[0]!.method).toBe('PUT');
+    expect(body).toMatchObject({ mode: 'at', attempts: 2 });
+    // Meta's day for the last of them, not a day from now.
+    const ahead = Date.parse(body.at) - Date.now();
+    expect(ahead).toBeGreaterThan(20.9 * 3600_000);
+    expect(ahead).toBeLessThan(21.1 * 3600_000);
+});
+
+test('without the right to start the plan is only shown', async () => {
+    permissions = ['campaigns.read'];
+    await render(wrap(<CampaignDetail id="c8" />));
+    expect(await screen.findByTestId('campaign-resend-plan')).toBeTruthy();
+    expect(screen.queryByTestId('resend-change')).toBeNull();
 });
 
 test('viewers see no controls', async () => {
@@ -829,6 +907,8 @@ test('the wizard asks for the variables and starts after confirmation', async ()
     expect(
         screen.getByTestId('forecast-limit').props.accessibilityLabel,
     ).toMatch(/needs 2 24-hour windows.*at most 250 people a day/s);
+    // Meta may put marketing messages off: the usual plan is chosen.
+    expect(screen.getByTestId('resend-plan-fields')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('wizard-send'));
     expect(alert).toHaveBeenCalled();
     await waitFor(() => expect(onDone).toHaveBeenCalled());

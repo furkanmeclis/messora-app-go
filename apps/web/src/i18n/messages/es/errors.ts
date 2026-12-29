@@ -436,6 +436,8 @@ const errors: Messages['errors'] = {
         'Este método de inicio de sesión no está disponible.',
     OAUTH_STATE_INVALID:
         'Este intento de inicio de sesión ha caducado o ya se ha usado. Empiece de nuevo.',
+    LAST_DATE_PASSED:
+        'La fecha límite de la campaña es anterior al momento en que continuaría. Cambie antes el plan de intentos posteriores.',
     OFFER_EXPIRED:
         'La oferta ha terminado. Elija una oferta en curso o cree una nueva.',
     QUICK_REPLY_SHORTCUT_TAKEN: 'Otra respuesta rápida ya usa este atajo.',

@@ -9,6 +9,13 @@ import {
     type TemplateShape,
 } from '@/features/templates/params';
 import type { StatusTone } from './pills';
+import {
+    earliestTry,
+    isOwnPlan,
+    planBody,
+    planProblems,
+    type ResendPlan,
+} from './resend-plan';
 import { nextRetry, roundOf } from './round';
 
 /**
@@ -381,9 +388,23 @@ export type WizardState = {
     offer?: Schemas['Offer'];
     /** Turkish numbers without recorded marketing consent are skipped. */
     consentedOnly?: boolean;
+    /** When the people Meta puts off are tried again (nothing: as usual). */
+    resend?: ResendPlan;
     /** The campaign's labels (their ids). */
     labelIds?: readonly string[];
 };
+
+/**
+ * The plan for the people Meta puts off, when somebody chose one: only
+ * marketing messages are put off.
+ */
+export function resendPlanOf(s: WizardState): ResendPlan | undefined {
+    return isMarketing(s) && isOwnPlan(s.resend) ? s.resend : undefined;
+}
+
+export function isMarketing(s: WizardState): boolean {
+    return s.template?.category?.toUpperCase() === 'MARKETING';
+}
 
 /** What a linked offer fills in, so the wizard does not ask for it. */
 export function offerFills(o: Schemas['Offer'] | undefined): OfferFills {
@@ -466,7 +487,9 @@ export type WizardProblem = {
         | 'location'
         | 'values'
         | 'expiration'
-        | 'schedule';
+        | 'schedule'
+        | 'resendAt'
+        | 'resendUntil';
     /** The field: the reason, or one value as `templateSlots` names it. */
     field: string;
     step: WizardStep;
@@ -515,6 +538,13 @@ export function wizardProblems(
     }
     if (s.scheduledAt && s.scheduledAt.getTime() < now - 60_000)
         add('review', 'schedule');
+    const plan = resendPlanOf(s);
+    if (plan)
+        for (const f of planProblems(
+            plan,
+            earliestTry(undefined, s.scheduledAt, now),
+        ))
+            add('review', f === 'at' ? 'resendAt' : 'resendUntil');
     return out;
 }
 
@@ -523,6 +553,7 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
     const audience = audienceOf(s);
     if (!audience || !s.template) throw new Error('incomplete wizard');
     const params = paramsFromValues(s.values, shapeOf(s.template));
+    const plan = resendPlanOf(s);
     return {
         name: s.name.trim().slice(0, 120),
         phone_number_id: s.phoneNumberId,
@@ -531,6 +562,8 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
         template_language: s.template.language,
         ...(Object.keys(params).length ? { template_params: params } : {}),
         ...(s.offer ? { offer_id: s.offer.id } : {}),
+        // Left out unless chosen: an older server does not know it.
+        ...(plan ? { resend_plan: planBody(plan) } : {}),
         ...(s.labelIds?.length ? { label_ids: [...s.labelIds] } : {}),
     };
 }
