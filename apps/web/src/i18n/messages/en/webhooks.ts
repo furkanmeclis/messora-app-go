@@ -109,6 +109,10 @@ const webhooks = {
         conversation_closed: 'A conversation was closed.',
         conversation_reopened:
             'A closed conversation was opened again (by a person or a new customer message).',
+        campaign_scheduled: 'A campaign was scheduled, or its time changed.',
+        campaign_unscheduled:
+            'A campaign’s schedule was removed; it is a draft again.',
+        campaign_started: 'A campaign began to send (once).',
         campaign_completed: 'A campaign finished sending to every recipient.',
         campaign_failed: 'A campaign stopped because of an error.',
         campaign_cancelled: 'A campaign was cancelled before it finished.',

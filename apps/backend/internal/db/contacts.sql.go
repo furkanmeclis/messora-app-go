@@ -197,6 +197,16 @@ func (q *Queries) ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, 
 	return items, nil
 }
 
+const countContact = `-- name: CountContact :exec
+UPDATE contacts SET counted = true WHERE id = $1 AND NOT counted
+`
+
+// A contact only imported from a phone counts from now on.
+func (q *Queries) CountContact(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, countContact, id)
+	return err
+}
+
 const countTrashedContacts = `-- name: CountTrashedContacts :one
 SELECT count(*) FROM contacts c
 WHERE c.deleted_at IS NOT NULL
@@ -1347,6 +1357,74 @@ func (q *Queries) LockContact(ctx context.Context, id uuid.UUID) (Contact, error
 		&i.DeletedBy,
 	)
 	return i, err
+}
+
+const lockContactsByPhone = `-- name: LockContactsByPhone :many
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE phone_e164 = ANY ($1::text[]) ORDER BY phone_e164 FOR NO KEY UPDATE
+`
+
+// The contacts of a batch, in the order every batch takes them.
+func (q *Queries) LockContactsByPhone(ctx context.Context, phones []string) ([]Contact, error) {
+	rows, err := q.db.Query(ctx, lockContactsByPhone, phones)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Contact{}
+	for rows.Next() {
+		var i Contact
+		if err := rows.Scan(
+			&i.ID,
+			&i.PhoneE164,
+			&i.WaID,
+			&i.Name,
+			&i.ProfileName,
+			&i.LastInboundAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Email,
+			&i.Var1,
+			&i.Var2,
+			&i.Var3,
+			&i.Var4,
+			&i.Var5,
+			&i.Attributes,
+			&i.OptedOutAt,
+			&i.OptOutReason,
+			&i.Source,
+			&i.AutomationsMutedUntil,
+			&i.MarketingConsent,
+			&i.MarketingConsentAt,
+			&i.MarketingConsentSource,
+			&i.MarketingConsentReason,
+			&i.ServiceConsent,
+			&i.ServiceConsentAt,
+			&i.ServiceConsentSource,
+			&i.ServiceConsentReason,
+			&i.MetaMarketingStoppedAt,
+			&i.UndeliverableAt,
+			&i.UndeliverableCode,
+			&i.AiDisabled,
+			&i.ContactType,
+			&i.CreatedByInboundAt,
+			&i.ProfileStatus,
+			&i.ProfileProgress,
+			&i.TenantID,
+			&i.AddressBookName,
+			&i.AddressBookAt,
+			&i.Counted,
+			&i.ImportID,
+			&i.DeletedAt,
+			&i.DeletedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockTags = `-- name: LockTags :many

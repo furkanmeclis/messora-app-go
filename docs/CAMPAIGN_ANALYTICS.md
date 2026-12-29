@@ -20,6 +20,35 @@ Meta does **not** report which customer blocked or reported the business
 (docs/PHASE-16C.md §1.3). The spam and quality section therefore shows only
 aggregate signals.
 
+## Drafts from another system
+
+A CRM or shop leaves campaigns as drafts with an API key, and a person starts
+them. The key gets `campaigns.create` (and `campaigns.read` to follow them) but
+not `campaigns.start`: it creates, edits and reads drafts and cannot start,
+schedule, unschedule or resume anything (403).
+
+- **People first:** `POST /contacts/batch` adds or updates up to 1,000 people by
+  phone number, optionally into a group (`contacts.create`, plus
+  `contacts.update` for changes and groups); `POST /groups` makes the group. The
+  consent of nobody changes: a new person's stays unknown, a refusal stays.
+- **Suggested start:** `suggested_start_at` (create and update, in the future;
+  `clear_suggested_start_at` removes it) starts and schedules nothing. The start
+  screens of the panel and the app open with it chosen, and it can be changed
+  there. Once it is over they say so and choose nothing.
+- **Who made it:** `created_by_api_key` (the key's id and name, also after it was
+  revoked); the panel and the app show it. `campaigns.created_by` stays empty
+  then, so what goes to a campaign's creator goes to those who may start
+  campaigns.
+- **Approval:** members with `campaigns.start` get the notification
+  `campaign.awaiting_approval`, once per draft. What they check is what goes
+  out: once somebody has scheduled or started the campaign, a key without
+  `campaigns.start` can no longer change it (409 `CAMPAIGN_APPROVED`), and the
+  panel and the app start only the state that was on the screen
+  (`unchanged_since`).
+- **Back to the CRM:** the webhooks `campaign.scheduled`,
+  `campaign.unscheduled`, `campaign.started` and the ones of its end
+  ([WEBHOOKS.md](WEBHOOKS.md)).
+
 ## Recipient outcome and counters (R9)
 
 Each `campaign_recipients` row mirrors its current message — `msg_status`,

@@ -389,26 +389,29 @@ function MenuRow({
         ...controls.menu,
     ];
     return (
-        <ContextMenu
-            items={items}
-            title={c.name}
-            onSelect={(id) => {
-                if (id === 'open') onSelect(c);
-                else if (id === 'analytics') onAnalytics(c);
-                else if (id === 'labels') onLabels?.(c);
-                else if (id === 'select') onStartSelect?.(c);
-                else controls.select(id);
-            }}
-        >
-            {({ onLongPress }) => (
-                <CampaignRow
-                    campaign={c}
-                    selected={selected}
-                    onPress={() => onSelect(c)}
-                    onLongPress={onLongPress}
-                />
-            )}
-        </ContextMenu>
+        <>
+            {controls.sheet}
+            <ContextMenu
+                items={items}
+                title={c.name}
+                onSelect={(id) => {
+                    if (id === 'open') onSelect(c);
+                    else if (id === 'analytics') onAnalytics(c);
+                    else if (id === 'labels') onLabels?.(c);
+                    else if (id === 'select') onStartSelect?.(c);
+                    else controls.select(id);
+                }}
+            >
+                {({ onLongPress }) => (
+                    <CampaignRow
+                        campaign={c}
+                        selected={selected}
+                        onPress={() => onSelect(c)}
+                        onLongPress={onLongPress}
+                    />
+                )}
+            </ContextMenu>
+        </>
     );
 }
 

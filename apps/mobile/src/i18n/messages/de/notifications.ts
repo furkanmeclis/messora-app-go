@@ -83,6 +83,8 @@ const notifications: Messages['notifications'] = {
         conversation_message: 'Neue Nachricht in meinen Unterhaltungen',
         note_mention: 'Jemand erwähnt mich in einer Notiz',
         conversation_handoff: 'Eine Unterhaltung wird an mich übergeben',
+        campaign_awaiting_approval:
+            'Ein über die API erstellter Entwurf wartet auf Freigabe',
         campaign_finished: 'Eine Kampagne ist abgeschlossen',
         campaign_failed: 'Eine Kampagne ist fehlgeschlagen',
         campaign_resumed:

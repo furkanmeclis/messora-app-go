@@ -1210,6 +1210,8 @@ const apiTexts: ApiTexts = {
         'contact.bulk_remove_from_group': 'Più contatti rimossi da un gruppo',
         'contact.bulk_remove_tag': 'Tag rimosso da più contatti',
         'contact.consent': 'Consenso del contatto modificato',
+        'campaign.update': 'Campagna modificata',
+        'contact_group.create': 'Gruppo di contatti creato',
         'contact.create': 'Contatto creato',
         'contact.delete': 'Contatto eliminato',
         'contact.restore': 'Contatto ripristinato',

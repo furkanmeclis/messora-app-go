@@ -136,6 +136,22 @@ page, until it is absent. Cursors are opaque; do not build them yourself.
 Some lists (contacts) also accept `page` for numbered pages, and then report
 `meta.total`.
 
+## Campaign drafts from your system
+
+A key with `campaigns.create` but without `campaigns.start` can prepare
+campaigns that a person approves:
+
+1. `POST /groups`, then `POST /contacts/batch` with its `group_id`: up to 1,000
+   people per request, added or updated by phone number.
+2. `POST /campaigns` with the group as the audience and, optionally,
+   `suggested_start_at`. The campaign is a draft and nothing starts by itself;
+   the members who may start campaigns are notified.
+3. Follow it with the webhooks `campaign.scheduled`, `campaign.unscheduled`,
+   `campaign.started` and `campaign.completed`, or `GET /campaigns/{campaignId}`.
+
+Once somebody has scheduled or started it, such a key can no longer change it
+(`409 CAMPAIGN_APPROVED`).
+
 ## Webhooks
 
 Instead of polling, register an HTTPS endpoint (`POST /webhook-endpoints`) and

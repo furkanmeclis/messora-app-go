@@ -247,6 +247,7 @@ const campaign = (status: string, lastError: string | null) => ({
     },
     last_error: lastError,
     end_reason: null,
+    scheduled_at: null,
     started_at: '2026-11-23T08:00:00Z',
     finished_at: '2026-11-23T09:30:00Z',
 });
@@ -296,6 +297,23 @@ const DATA: Record<string, unknown> = {
     'conversation.reopened': {
         ...conversation('open', null),
         actor: { type: 'system', id: null },
+    },
+    'campaign.scheduled': {
+        ...campaign('scheduled', null),
+        total_recipients: 0,
+        counts: {},
+        scheduled_at: '2026-11-24T08:00:00Z',
+        started_at: null,
+    },
+    'campaign.unscheduled': {
+        ...campaign('draft', null),
+        total_recipients: 0,
+        counts: {},
+        started_at: null,
+    },
+    'campaign.started': {
+        ...campaign('running', null),
+        counts: { recipients_queued: 1180, recipients_skipped: 20 },
     },
     'campaign.completed': campaign('completed', null),
     'campaign.failed': campaign(

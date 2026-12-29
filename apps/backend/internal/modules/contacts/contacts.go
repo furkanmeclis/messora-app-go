@@ -173,6 +173,8 @@ func nullIfEmpty(p *string) *string {
 
 var errContactExists = apperr.Conflict("CONTACT_EXISTS", "A contact with this phone number already exists.")
 
+var errPhone = apperr.Validation("phone", "Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.")
+
 // LocalPhone reads a number typed by the team, in the company's country.
 func (s *Service) LocalPhone(ctx context.Context, phone string) (string, error) {
 	country, err := s.q.GetTenantCountry(ctx)
@@ -181,7 +183,7 @@ func (s *Service) LocalPhone(ctx context.Context, phone string) (string, error) 
 	}
 	e, ok := LocalPhone(phone, country)
 	if !ok {
-		return "", apperr.Validation("phone", "Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.")
+		return "", errPhone
 	}
 	return e, nil
 }
@@ -340,20 +342,8 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 		if err := q.KeepContactTags(ctx, db.KeepContactTagsParams{ContactID: id, TagIds: keep}); err != nil {
 			return err
 		}
-		for _, t := range tags {
-			if had[t.ID] {
-				continue // it stays as it was given
-			}
-			if err := q.AddContactTag(ctx, db.AddContactTagParams{ContactID: id, TagID: t.ID}); err != nil {
-				return err
-			}
-			had[t.ID] = true
-			// The key includes the time: removing and adding a tag again
-			// is a new event.
-			if err := trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.TagAdded, Key: fmt.Sprintf("tag:%s:%s:%d", id, t.ID, time.Now().UnixNano()),
-				ContactID: id, Tag: t.Name}); err != nil {
-				return err
-			}
+		if err := addTags(ctx, tx, q, id, had, tags); err != nil {
+			return err
 		}
 	}
 	if f.ContactType != nil {
@@ -393,6 +383,26 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 				}
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+// addTags gives a contact the tags it does not have (had), and marks them.
+func addTags(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, had map[uuid.UUID]bool, tags []db.Tag) error {
+	for _, t := range tags {
+		if had[t.ID] {
+			continue // it stays as it was given
+		}
+		if err := q.AddContactTag(ctx, db.AddContactTagParams{ContactID: id, TagID: t.ID}); err != nil {
+			return err
+		}
+		had[t.ID] = true
+		// The key includes the time: removing and adding a tag again
+		// is a new event.
+		if err := trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.TagAdded, Key: fmt.Sprintf("tag:%s:%s:%d", id, t.ID, time.Now().UnixNano()),
+			ContactID: id, Tag: t.Name}); err != nil {
+			return err
 		}
 	}
 	return nil

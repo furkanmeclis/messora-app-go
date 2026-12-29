@@ -37,6 +37,7 @@ import { HelpLink } from '@/components/help-link';
 import { COMPARE_MAX, comparePath, DEFAULT_WINDOW } from '@/lib/compare';
 import type { CampaignLabel } from './compare-actions';
 import { BulkLabels, LabelChips, LabelFilter } from './labels';
+import { ApiCreatedBadge } from './suggested-start';
 import { hasLabelFilter, listPath, type ListFilter } from './list-filter';
 
 export function StatusFilter({ filter }: { filter: ListFilter }) {
@@ -279,6 +280,9 @@ export function CampaignList({
                                 {c.name}
                             </Link>
                             <LabelChips labels={c.labels} max={3} />
+                            {c.status === 'draft' && (
+                                <ApiCreatedBadge campaign={c} />
+                            )}
                         </div>
                     ),
                 },

@@ -124,6 +124,14 @@ DELETE FROM contacts WHERE id = ANY (@ids::uuid[]);
 -- name: GetContactByPhone :one
 SELECT * FROM contacts WHERE phone_e164 = @phone_e164::text;
 
+-- name: LockContactsByPhone :many
+-- The contacts of a batch, in the order every batch takes them.
+SELECT * FROM contacts WHERE phone_e164 = ANY (@phones::text[]) ORDER BY phone_e164 FOR NO KEY UPDATE;
+
+-- name: CountContact :exec
+-- A contact only imported from a phone counts from now on.
+UPDATE contacts SET counted = true WHERE id = @id AND NOT counted;
+
 -- name: LockContact :one
 -- NO KEY: whoever writes a row that refers to the contact (the dispatcher a
 -- campaign's message) does not wait for it.

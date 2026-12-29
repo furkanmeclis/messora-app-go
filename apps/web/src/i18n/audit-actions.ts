@@ -296,6 +296,7 @@ const ACTIONS: [string, string, string][] = [
         'Kampanya ayarları değiştirildi',
     ],
     ['campaign.started', 'Campaign started', 'Kampanya başlatıldı'],
+    ['campaign.update', 'Campaign changed', 'Kampanya değiştirildi'],
     [
         'campaign.test',
         'Campaign test message sent',
@@ -430,6 +431,7 @@ const ACTIONS: [string, string, string][] = [
         'Kişinin izni değiştirildi',
     ],
     ['contact.create', 'Contact created', 'Kişi oluşturuldu'],
+    ['contact_group.create', 'Contact group created', 'Kişi grubu oluşturuldu'],
     [
         'contact.data_export',
         'One person’s data exported',

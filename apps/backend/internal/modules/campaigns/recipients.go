@@ -359,9 +359,10 @@ func (s *Service) BulkRecipients(ctx context.Context, id uuid.UUID, f RecipientF
 			if len([]rune(name)) > 105 {
 				name = string([]rune(name)[:105])
 			}
+			member, key := creator(ctx)
 			fc, err := q.InsertCampaign(ctx, db.InsertCampaignParams{Name: name + " — takip", PhoneNumberID: c.PhoneNumberID,
 				TemplateName: c.TemplateName, TemplateLanguage: c.TemplateLanguage, TemplateParams: c.TemplateParams, Audience: aj,
-				CreatedBy: actor, OfferID: c.OfferID, Priority: c.Priority, MaxMps: c.MaxMps})
+				CreatedBy: member, CreatedByApiKey: key, OfferID: c.OfferID, Priority: c.Priority, MaxMps: c.MaxMps})
 			if err != nil {
 				return err
 			}

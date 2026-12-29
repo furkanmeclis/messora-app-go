@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-28
+updated: 2026-12-29
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -98,6 +98,12 @@ Click **Send me a test** on the review step, or on the page of a campaign that h
 - You need the permission to start campaigns, and can send at most 20 tests an hour.
 
 > **Note:** Users who cannot start campaigns can save the draft; someone allowed to start campaigns sends it. While your contact quota is exceeded, campaigns cannot start; see [Contacts and importing](/en/help/contacts-and-import).
+
+### Drafts from the API
+
+Your CRM or other software can leave a campaign as a draft with an API key. Everybody who may start campaigns is notified; the list and the campaign's page say **Created via the API**, and the page also names the key.
+
+The draft can carry a **suggested start**. The campaign does not start by itself at that time: when you have checked the draft and click **Schedule** (**Start** in the mobile app), the suggested time is chosen already and you can change it. If it has passed, this is said clearly and it is not chosen. To set this up, see [API keys and webhooks](/en/help/api-keys-and-webhooks).
 
 ## Managing the send
 

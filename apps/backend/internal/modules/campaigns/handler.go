@@ -46,7 +46,9 @@ func (h *Handler) toAPI(r *http.Request, c db.Campaign) (api.Campaign, error) {
 	}
 	out := campaignAPI(c, counts, p)
 	out.Labels = labelRefs(labels[c.ID])
-	return out, nil
+	keys, err := creatorKeys(r.Context(), h.svc.q, []db.Campaign{c})
+	out.CreatedByApiKey = keys[c.ID]
+	return out, err
 }
 
 func campaignAPI(c db.Campaign, counts map[string]int64, p realtime.CampaignProgress) api.Campaign {
@@ -63,7 +65,8 @@ func campaignAPI(c db.Campaign, counts map[string]int64, p realtime.CampaignProg
 		StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, LastError: c.LastError, EndReason: c.EndReason, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		OfferId: c.OfferID, Priority: api.CampaignPriority(c.Priority), MaxMps: c.MaxMps, PausedReason: c.PausedReason,
 		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts),
-		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window, ResendPlan: planToAPI(c)}
+		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window, ResendPlan: planToAPI(c),
+		SuggestedStartAt: c.SuggestedStartAt}
 }
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, c db.Campaign, err error) {
@@ -103,6 +106,8 @@ func input(body any) (Input, error) {
 		ReplyWindowHours *int32             `json:"reply_window_hours"`
 		ResendPlan       *ResendPlan        `json:"resend_plan"`
 		LabelIDs         *[]uuid.UUID       `json:"label_ids"`
+		SuggestedStart   *time.Time         `json:"suggested_start_at"`
+		ClearSuggested   bool               `json:"clear_suggested_start_at"`
 	}
 	if err := json.Unmarshal(raw, &b); err != nil {
 		return Input{}, apperr.Validation("", "Invalid campaign.")
@@ -110,7 +115,8 @@ func input(body any) (Input, error) {
 	return Input{UnchangedSince: b.UnchangedSince, Name: b.Name, PhoneNumberID: b.PhoneNumberID, TemplateName: b.TemplateName, TemplateLanguage: b.TemplateLanguage,
 		Params: b.TemplateParams, Audience: b.Audience, WindowSize: b.WindowSize, OfferID: b.OfferID, ClearOffer: b.ClearOffer,
 		Priority: b.Priority, MaxMPS: b.MaxMPS, ClearMaxMPS: b.ClearMaxMPS, ReactionMap: b.ReactionMap,
-		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours, ResendPlan: b.ResendPlan, LabelIDs: b.LabelIDs}, nil
+		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours, ResendPlan: b.ResendPlan, LabelIDs: b.LabelIDs,
+		SuggestedStartAt: b.SuggestedStart, ClearSuggestedStart: b.ClearSuggested}, nil
 }
 
 func actor(r *http.Request) *uuid.UUID {
@@ -180,10 +186,16 @@ func (h *Handler) ListCampaigns(w http.ResponseWriter, r *http.Request, p api.Li
 		h.fail(w, r, err)
 		return
 	}
+	keys, err := creatorKeys(r.Context(), h.svc.q, rows)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	out := make([]api.Campaign, len(rows))
 	for i, c := range rows {
 		out[i] = campaignAPI(c, counts[c.ID], ps[c.ID])
 		out[i].Labels = labelRefs(labels[c.ID])
+		out[i].CreatedByApiKey = keys[c.ID]
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -200,7 +212,7 @@ func (h *Handler) CreateCampaign(w http.ResponseWriter, r *http.Request, _ api.C
 		h.fail(w, r, err)
 		return
 	}
-	c, err := h.svc.Create(r.Context(), in, actor(r))
+	c, err := h.svc.Create(r.Context(), in)
 	h.write(w, r, http.StatusCreated, c, err)
 }
 

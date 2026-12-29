@@ -20,6 +20,8 @@ type Querier interface {
 	// @purpose is set. Companies see requests and AI credits (millicredits)
 	// only, never the provider, model, tokens or cost.
 	AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error)
+	// The names of API keys, revoked ones included.
+	APIKeyNames(ctx context.Context, ids []uuid.UUID) ([]APIKeyNamesRow, error)
 	// The tenant of an API key, for the shared app host (platform role,
 	// migration 00037's read-only policy).
 	APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error)
@@ -229,6 +231,8 @@ type Querier interface {
 	// The campaign's template on its sender's account (category, status,
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)
+	// Whether the campaign has a message, sent or not.
+	CampaignWroteToSomebody(ctx context.Context, campaignID *uuid.UUID) (bool, error)
 	CampaignsByIDs(ctx context.Context, ids []uuid.UUID) ([]Campaign, error)
 	// Active campaigns and those finished within the attribution horizon
 	// (replies and opt-outs still arrive).
@@ -477,6 +481,8 @@ type Querier interface {
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
 	// An error that is not about the event's data undid its batch.
 	CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
+	// A contact only imported from a phone counts from now on.
+	CountContact(ctx context.Context, id uuid.UUID) error
 	CountContactExportDownload(ctx context.Context, id uuid.UUID) error
 	CountContactQuota(ctx context.Context, periodStart time.Time) (int64, error)
 	CountContactsForPlan(ctx context.Context) (int64, error)
@@ -1388,6 +1394,7 @@ type Querier interface {
 	// No row when the name is taken.
 	InsertCampaignLabel(ctx context.Context, arg InsertCampaignLabelParams) (CampaignLabel, error)
 	InsertCampaignMessage(ctx context.Context, arg InsertCampaignMessageParams) (Message, error)
+	// paused_by names a member; an API key's id is not one.
 	InsertCampaignPause(ctx context.Context, arg InsertCampaignPauseParams) (CampaignPause, error)
 	// Test messages of campaigns (campaigns/tests.go).
 	InsertCampaignTest(ctx context.Context, arg InsertCampaignTestParams) (CampaignTest, error)
@@ -2317,6 +2324,8 @@ type Querier interface {
 	// at once do not create two contacts.
 	// Fails (42501) when no tenant is set rather than locking nothing.
 	LockContactIdentity(ctx context.Context, key string) error
+	// The contacts of a batch, in the order every batch takes them.
+	LockContactsByPhone(ctx context.Context, phones []string) ([]Contact, error)
 	// Merging two contacts that are one person, number changes, and the
 	// "may be the same person" review items. The re-pointing of every table
 	// that refers to a contact is in contacts/merge.go (mergeRepoints).

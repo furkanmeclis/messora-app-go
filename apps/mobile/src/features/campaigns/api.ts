@@ -232,7 +232,12 @@ export function useCampaignAction(id: string) {
         mutationFn: async (
             args:
                 | { action: Exclude<CampaignAction, 'delete' | 'start'> }
-                | { action: 'start'; scheduledAt?: string }
+                | {
+                      action: 'start';
+                      scheduledAt?: string;
+                      /** The state the person saw: a newer one is not sent. */
+                      seen?: string;
+                  }
                 | { action: 'delete' },
         ): Promise<Campaign | null> => {
             const path = { campaignId: id };
@@ -245,9 +250,14 @@ export function useCampaignAction(id: string) {
                                     path,
                                     header: { 'Idempotency-Key': randomUUID() },
                                 },
-                                body: args.scheduledAt
-                                    ? { scheduled_at: args.scheduledAt }
-                                    : {},
+                                body: {
+                                    ...(args.scheduledAt
+                                        ? { scheduled_at: args.scheduledAt }
+                                        : {}),
+                                    ...(args.seen
+                                        ? { unchanged_since: args.seen }
+                                        : {}),
+                                },
                             }),
                         )
                     ).data;
@@ -295,6 +305,11 @@ export function useCampaignAction(id: string) {
                 queryKey: wsKey(ws.id, 'campaigns', 'list'),
             });
         },
+        // Somebody may have changed it meanwhile: show what it is now.
+        onError: () =>
+            void qc.invalidateQueries({
+                queryKey: campaignKeys.one(ws.id, id),
+            }),
     });
 }
 

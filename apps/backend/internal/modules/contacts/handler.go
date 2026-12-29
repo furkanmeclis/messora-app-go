@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -286,6 +287,57 @@ func (h *Handler) CreateContact(w http.ResponseWriter, r *http.Request, _ api.Cr
 		return
 	}
 	h.writeContact(w, r, http.StatusCreated, c.ID)
+}
+
+// BatchUpsertContacts implements api.ServerInterface.
+func (h *Handler) BatchUpsertContacts(w http.ResponseWriter, r *http.Request, _ api.BatchUpsertContactsParams) {
+	var req api.ContactBatchRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	p := principal.From(r.Context())
+	in := Batch{GroupID: req.GroupId, Source: "manual", MayUpdate: p.Has("contacts.update"), Rows: make([]BatchRow, len(req.Contacts))}
+	if p.Kind != principal.KindUser {
+		in.Source = "api"
+	}
+	for i, c := range req.Contacts {
+		row := BatchRow{Phone: deref(c.Phone), Name: deref(c.Name), Email: deref(c.Email)}
+		if c.Attributes != nil {
+			row.Attributes = make(map[string]string, len(*c.Attributes))
+			for k, v := range *c.Attributes {
+				row.Attributes[k] = deref(v)
+			}
+		}
+		if c.Tags != nil {
+			row.Tags = *c.Tags
+		}
+		in.Rows[i] = row
+	}
+	res, err := h.svc.UpsertBatch(r.Context(), in)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := api.ContactBatchResult{Created: res.Created, Updated: res.Updated, Unchanged: res.Unchanged, Duplicates: res.Duplicates,
+		Failed: res.Failed, Results: make([]api.ContactBatchRow, len(res.Rows))}
+	if in.GroupID != nil {
+		out.GroupAdded = &res.GroupAdded
+	}
+	for i, row := range res.Rows {
+		x := api.ContactBatchRow{Index: i, Status: api.ContactBatchRowStatus(row.Status), ContactId: row.ContactID, DuplicateOf: row.DuplicateOf}
+		if row.Phone != "" {
+			x.Phone = &row.Phone
+		}
+		if e := row.Err; e != nil {
+			x.Error = &api.ContactBatchRowError{Code: e.Code, Message: e.Message}
+			if e.Field != "" {
+				x.Error.Field = &e.Field
+			}
+		}
+		out.Results[i] = x
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // GetContact implements api.ServerInterface.
@@ -651,7 +703,7 @@ func (h *Handler) ListGroups(w http.ResponseWriter, r *http.Request) {
 }
 
 // CreateGroup implements api.ServerInterface.
-func (h *Handler) CreateGroup(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreateGroup(w http.ResponseWriter, r *http.Request, _ api.CreateGroupParams) {
 	var req api.GroupInput
 	if err := httpx.Decode(r, &req); err != nil {
 		h.fail(w, r, err)
@@ -665,11 +717,18 @@ func (h *Handler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	if req.Description != nil {
 		desc = *req.Description
 	}
-	p := principal.From(r.Context())
-	g, err := h.svc.q.InsertContactGroup(r.Context(), db.InsertContactGroupParams{Name: strings.TrimSpace(*req.Name), Description: desc, CreatedBy: &p.ID})
-	if isUnique(err) {
-		err = apperr.Conflict("GROUP_EXISTS", "A group with this name already exists.")
-	}
+	var g db.ContactGroup
+	err := h.svc.tx(r.Context(), func(q *db.Queries) (err error) {
+		g, err = q.InsertContactGroup(r.Context(), db.InsertContactGroupParams{Name: strings.TrimSpace(*req.Name), Description: desc, CreatedBy: memberOf(r)})
+		if isUnique(err) {
+			return apperr.Conflict("GROUP_EXISTS", "A group with this name already exists.")
+		}
+		if err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), q, audit.Entry{Action: "contact_group.create", EntityType: "contact_group", EntityID: &g.ID,
+			Changes: map[string]any{"name": g.Name}})
+	})
 	if err != nil {
 		h.fail(w, r, err)
 		return

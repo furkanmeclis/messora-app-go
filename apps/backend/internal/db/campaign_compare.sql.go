@@ -88,7 +88,7 @@ func (q *Queries) CachedCampaignResults(ctx context.Context, arg CachedCampaignR
 }
 
 const campaignsByIDs = `-- name: CampaignsByIDs :many
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until FROM campaigns WHERE id = ANY($1::uuid[])
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason, reply_department_id, reply_window_hours, resend_mode, resend_at, resend_attempts, resend_until, created_by_api_key, suggested_start_at FROM campaigns WHERE id = ANY($1::uuid[])
 `
 
 func (q *Queries) CampaignsByIDs(ctx context.Context, ids []uuid.UUID) ([]Campaign, error) {
@@ -141,6 +141,8 @@ func (q *Queries) CampaignsByIDs(ctx context.Context, ids []uuid.UUID) ([]Campai
 			&i.ResendAt,
 			&i.ResendAttempts,
 			&i.ResendUntil,
+			&i.CreatedByApiKey,
+			&i.SuggestedStartAt,
 		); err != nil {
 			return nil, err
 		}

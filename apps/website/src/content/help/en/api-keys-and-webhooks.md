@@ -4,7 +4,7 @@ seoTitle: "API keys and webhooks | Messora"
 description: "Creating Messora API keys, scopes and rate limits; adding signed webhook endpoints, events, test deliveries, retries, and where the API reference is."
 category: "developers"
 order: 1
-updated: 2026-12-28
+updated: 2026-12-29
 howto:
   name: "How to create an API key and a webhook endpoint in Messora"
   steps:
@@ -57,6 +57,18 @@ Choose **Revoke** on a key's row; you can also select several keys and revoke th
 - Each key has a per-minute request budget (300 requests per minute by default). Over the budget the API answers `429` with a `Retry-After` header; the `RateLimit-*` headers on responses show what is left.
 - Depending on your plan there is also a monthly API call quota for all keys together. This month's usage is on **Plan and usage**.
 
+### Contacts and campaign drafts from your CRM
+
+Your CRM can bring in people and leave a campaign as a draft; somebody on your team still checks and starts it.
+
+1. Give the key `contacts.create`, `contacts.update`, `campaigns.create` and `campaigns.read`, and **not** `campaigns.start`. Such a key can leave drafts and follow them; it cannot start, schedule or resume any campaign.
+2. The CRM sends people with `POST /contacts/batch`: up to 1,000 in a request, added or updated by phone number and, if you like, put into a group at the same time. Every row gets its own result. Marketing consent does not change: a new person's stays unknown, and a refusal stays a refusal.
+3. It creates the group with `POST /groups`. If a group with that name exists (upper and lower case do not matter) the answer is `409` with `GROUP_EXISTS`.
+4. It leaves the draft with `POST /campaigns` and may suggest a time with `suggested_start_at`. Nothing starts by itself at that time.
+5. Everybody who may start campaigns is notified. When the campaign is scheduled, starts and ends, your CRM hears of it through webhooks.
+
+Once somebody has scheduled or started the campaign, this key can no longer change it (`409`, `CAMPAIGN_APPROVED`). How the draft looks in the panel: [Campaigns](/en/help/campaigns).
+
 ### API reference
 
 The interactive API reference, with every endpoint, request and response examples and code samples, is at [https://app.messora.tech/docs/api](https://app.messora.tech/docs/api). In the panel, the **API documentation** button on the API keys page and the **API documentation** link at the bottom of the sidebar open the same reference; its examples use your workspace's own address.
@@ -81,7 +93,7 @@ After saving, the **Signing secret** (`whsec_…`) is shown once. Copy it right 
 |---|---|
 | Messages | `message.received` (a customer sent a message), `message.status` (a message you sent was sent, delivered, read or failed) |
 | Conversations | `conversation.assigned`, `conversation.closed`, `conversation.reopened` |
-| Campaigns | `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
+| Campaigns | `campaign.scheduled` (scheduled, or its time changed), `campaign.unscheduled` (the schedule was removed), `campaign.started` (it began to send; once per campaign), `campaign.completed`, `campaign.failed`, `campaign.cancelled` |
 | Contacts | `contact.created`, `contact.updated`, `contact.opted_out`, `contact.opted_in` |
 | Templates | `template.status` (Meta approved, rejected, paused or disabled a template, or it went back to review after an edit) |
 | Other | `approval.requested`, `approval.decided` (a new template or an edit waiting for the company's approval) |
