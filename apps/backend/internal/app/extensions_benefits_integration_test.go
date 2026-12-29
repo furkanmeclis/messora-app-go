@@ -174,7 +174,7 @@ func TestExtensionTrialsAndBenefits(t *testing.T) {
 		if err := hc.redeemAs("APIFREE3"); err != nil {
 			t.Fatal(err)
 		}
-		want := billing.AddCycle(billing.AddCycle(billing.AddCycle(now, billing.CycleMonthly), billing.CycleMonthly), billing.CycleMonthly)
+		want := now.AddDate(0, 3, 0) // three months at once: one by one, the 29th becomes the 28th in February
 		if rs := hc.rights("public-api"); len(rs) != 1 || rs[0].source != "promo" || rs[0].ends == nil || !near(*rs[0].ends, want) {
 			t.Fatalf("rights: %+v, want promo to %v", rs, want)
 		}
