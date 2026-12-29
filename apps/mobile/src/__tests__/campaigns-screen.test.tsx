@@ -318,9 +318,9 @@ function mockApi() {
             });
         }
         const one = /^\/campaigns\/(c\d)$/.exec(p);
-        if (one?.[1] === 'c4')
+        if (one?.[1] === 'c8')
             return json({
-                data: campaign('c4', 'Autumn sale', 'running', {
+                data: campaign('c8', 'Autumn sale', 'running', {
                     counts: {
                         recipients: 100,
                         a_sent: 100,
@@ -817,12 +817,12 @@ test('with only resends left the sending reads as done', async () => {
 
 test('the later tries are planned, or the campaign ended', async () => {
     mockWidth = 390;
-    await render(wrap(<CampaignDetail id="c4" />));
+    await render(wrap(<CampaignDetail id="c8" />));
     expect(await screen.findByTestId('campaign-resend-plan')).toHaveTextContent(
         /24 hours after they were put off · at most 2 more tries/,
     );
     const sent = () =>
-        calls.filter((c) => c.url.pathname.endsWith('/c4/resend-plan'));
+        calls.filter((c) => c.url.pathname.endsWith('/c8/resend-plan'));
     await fireEvent.press(screen.getByTestId('resend-change'));
     await tapInSheet('resend-at');
     expect(await screen.findByTestId('resend-at-time')).toBeTruthy();
@@ -839,7 +839,7 @@ test('the later tries are planned, or the campaign ended', async () => {
 
 test('without the right to start the plan is only shown', async () => {
     permissions = ['campaigns.read'];
-    await render(wrap(<CampaignDetail id="c4" />));
+    await render(wrap(<CampaignDetail id="c8" />));
     expect(await screen.findByTestId('campaign-resend-plan')).toBeTruthy();
     expect(screen.queryByTestId('resend-change')).toBeNull();
 });
