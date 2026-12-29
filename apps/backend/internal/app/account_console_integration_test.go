@@ -190,7 +190,7 @@ func TestCancelledSubscriptionGoesOn(t *testing.T) {
 		clk.set(end.Add(2 * 24 * time.Hour))
 		hb.billingTick()
 		choose(hb, owner)
-		if got, want := period(hb, owner), end.AddDate(0, 1, 0); got.After(want.Add(24*time.Hour)) || got.Before(want.Add(-24*time.Hour)) {
+		if got, want := period(hb, owner), billing.AddCycle(end, billing.CycleMonthly); got.After(want.Add(24*time.Hour)) || got.Before(want.Add(-24*time.Hour)) {
 			t.Fatalf("the new period ends %s, not about %s", got, want)
 		}
 	})
