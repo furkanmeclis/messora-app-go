@@ -54,6 +54,7 @@ import assistant from './assistant';
 import support from './support';
 import privacy from './privacy';
 import market from './market';
+import clickfix from './clickfix';
 import departments from './departments';
 import approvals from './approvals';
 import sla from './sla';
@@ -122,6 +123,7 @@ export const de: Messages = {
     support,
     privacy,
     market,
+    clickfix,
     departments,
     approvals,
     sla,

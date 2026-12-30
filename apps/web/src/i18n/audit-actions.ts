@@ -609,6 +609,22 @@ const ACTIONS: [string, string, string][] = [
         'Extension included in the plan, unused days credited',
         'Eklenti plana dahil oldu, kalan günler alacak yazıldı',
     ],
+    [
+        'clickfix.approve',
+        'ClickFix connection approved',
+        'ClickFix bağlantısı onaylandı',
+    ],
+    ['clickfix.connect', 'ClickFix connected', 'ClickFix bağlandı'],
+    [
+        'clickfix.disconnect',
+        'ClickFix disconnected',
+        'ClickFix bağlantısı kesildi',
+    ],
+    [
+        'clickfix.update',
+        'ClickFix connection changed',
+        'ClickFix bağlantısı değiştirildi',
+    ],
     ['extension.install', 'Extension installed', 'Eklenti kuruldu'],
     [
         'extension.late_payment_credit',

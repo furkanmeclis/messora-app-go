@@ -1,5 +1,5 @@
 import type { MessageKey, Translate } from '../i18n/translate.ts';
-import type { InboxMessage } from './types.ts';
+import type { InboxMessage, Schemas } from './types.ts';
 
 /** The conversation list and the activity give plain words for these. */
 type Written = {
@@ -37,4 +37,20 @@ export function senderName(t: Translate, s: Sender): string {
     if (s.kind === 'person') return s.name;
     if (s.kind === 'ai') return t('inbox.ai.aiLabel');
     return t(`inbox.thread.senders.${s.kind}` as MessageKey);
+}
+
+/** The name of a system, as it is written everywhere. */
+const SYSTEMS = { messora: 'Messora', clickfix: 'ClickFix' };
+
+/** A writer with the system it was written in: "ClickFix · Ali". */
+export function authorName(t: Translate, a: Schemas['MessageAuthor']): string {
+    if (a.system === 'phone') return t('clickfix.authors.phone');
+    // An API key writes under its own name.
+    const who =
+        a.kind === 'ai'
+            ? t('clickfix.authors.ai')
+            : a.name ||
+              (a.kind === 'automation' ? t('clickfix.authors.automation') : '');
+    if (a.system === 'messora') return who || SYSTEMS.messora;
+    return [SYSTEMS[a.system], who].filter(Boolean).join(' · ');
 }

@@ -32,6 +32,8 @@ export class ApiError extends Error {
         readonly retryAfter?: number,
         /** A Meta refusal explained in plain language, in Options.locale. */
         readonly explanation?: ApiErrorBody['explanation'],
+        /** The answer that came in between (CONVERSATION_ADVANCED). */
+        readonly advanced?: ApiErrorBody['advanced'],
     ) {
         super(message);
         this.name = 'ApiError';
@@ -50,6 +52,7 @@ export class ApiError extends Error {
             details: this.details,
             retryAfter: this.retryAfter,
             explanation: this.explanation,
+            advanced: this.advanced,
         };
     }
 }
@@ -232,6 +235,7 @@ export async function api<T>(
             err?.details ?? [],
             Number.isFinite(retry) && retry > 0 ? retry : undefined,
             err?.explanation,
+            err?.advanced,
         );
     }
     return {

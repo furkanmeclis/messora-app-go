@@ -53,14 +53,18 @@ const UUID_RE =
  * Sends a message in a conversation (the API applies the 24h rules).
  * replyTo, the WhatsApp id of a message of the conversation, sends it as a
  * quoted reply to that message; templates cannot quote and ignore it.
+ * seen, the newest message the member saw: nothing is sent when somebody
+ * else wrote to the customer after it (CONVERSATION_ADVANCED).
  */
 export async function replyAction(
     conversationId: string,
     reply: Reply,
     idempotencyKey: string,
     replyTo?: string,
+    seen?: string,
 ): Promise<ActionResult> {
     check(conversationId);
+    if (seen !== undefined) check(seen);
     if (replyTo !== undefined && !validWamid(replyTo))
         throw new Error('invalid reply target');
     const content =
@@ -92,6 +96,7 @@ export async function replyAction(
     const body = {
         ...content,
         ...replyTarget(reply.type, replyTo ? { wamid: replyTo } : null),
+        ...(seen ? { if_last_message_id: seen } : {}),
     };
     const res = await runAction(() =>
         api(`/conversations/${conversationId}/messages`, {

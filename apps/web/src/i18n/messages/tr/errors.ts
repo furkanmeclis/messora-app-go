@@ -512,5 +512,21 @@ const errors: Messages['errors'] = {
     IYS_REPORT_STATE: 'Bu İYS bildirimi artık değiştirilemez.',
     AUTOMATION_CHANGED:
         'Bu otomasyon siz düzenlerken başka biri tarafından ya da başka bir sekmede değiştirildi. Değişiklikleriniz kaydedilmedi; sayfayı yenileyip yeniden yapın.',
+    number_in_use: 'Bu numara başka bir ClickFix bağlantısına açık.',
+    CONNECT_REQUEST_EXPIRED:
+        'Bu bağlantı isteğinin süresi doldu. ClickFix’te yeniden başlayın.',
+    CONNECT_INVALID_CLIENT: 'Bu uygulama Messora’da kayıtlı değil.',
+    CONNECT_INVALID_REDIRECT_URI:
+        'Dönüş adresi kayıtlı adres değil. Hiçbir şey bağlanmadı.',
+    CONNECT_INVALID_REQUEST:
+        'Bağlantı isteği eksik. ClickFix’te yeniden başlayın.',
+    CONNECT_CLIENT_NOT_ALLOWED:
+        'Bu deneme uygulaması yalnızca Messora’nın deneme çalışma alanlarında çalışır.',
+    CONNECTION_ENDPOINT_EXISTS: 'Bu bağlantının webhook uçları zaten var.',
+    CONNECTION_NOT_ACTIVE: 'Bağlantı henüz etkin değil.',
+    CONNECTION_NOT_ALLOWED: 'Bu işlem bir bağlantıya açık değil.',
+    NOT_A_CONNECTION: 'Bu API anahtarı bir bağlantıya ait değil.',
+    CONVERSATION_ADVANCED:
+        'Bu arada başkası müşteriye yazdı. Mesajınız gönderilmedi.',
 };
 export default errors;

@@ -524,5 +524,22 @@ const errors = {
     IYS_REPORT_STATE: 'This İYS report can no longer be changed.',
     AUTOMATION_CHANGED:
         'This automation was changed by someone else or in another tab while you were editing. Your changes were not saved; reload the page and make them again.',
+    number_in_use: 'This number is open to another ClickFix connection.',
+    CONNECT_REQUEST_EXPIRED:
+        'This connect request has expired. Start again in ClickFix.',
+    CONNECT_INVALID_CLIENT: 'This app is not registered with Messora.',
+    CONNECT_INVALID_REDIRECT_URI:
+        'The return address is not the registered one. Nothing was connected.',
+    CONNECT_INVALID_REQUEST:
+        'The connect request is incomplete. Start again in ClickFix.',
+    CONNECT_CLIENT_NOT_ALLOWED:
+        'This test app works in Messora’s test workspaces only.',
+    CONNECTION_ENDPOINT_EXISTS:
+        'This connection has its webhook endpoints already.',
+    CONNECTION_NOT_ACTIVE: 'The connection is not active yet.',
+    CONNECTION_NOT_ALLOWED: 'This is not available to a connection.',
+    NOT_A_CONNECTION: 'This API key does not belong to a connection.',
+    CONVERSATION_ADVANCED:
+        'Somebody else has written to the customer in the meantime. Your message was not sent.',
 };
 export default errors;

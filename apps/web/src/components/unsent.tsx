@@ -41,7 +41,10 @@ export async function orUndelivered<T>(
  * Sends contents that must arrive exactly once, and tells which did not get
  * an answer (lib/unsent.ts). scope names the member and the place.
  */
-export function useUnsent<C>(scope: string) {
+export function useUnsent<C>(
+    scope: string,
+    identity?: (content: C) => unknown,
+) {
     const t = useT();
     const snapshot = useSyncExternalStore(
         onUnsent,
@@ -56,7 +59,7 @@ export function useUnsent<C>(scope: string) {
         content: C,
         run: (content: C, key: string) => Promise<ActionResult<T>>,
     ): Promise<ActionResult<T>> => {
-        const entry = beginSend(scope, content, newIdempotencyKey);
+        const entry = beginSend(scope, content, newIdempotencyKey, identity);
         let answered = false;
         try {
             const r = await orUndelivered(

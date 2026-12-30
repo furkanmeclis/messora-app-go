@@ -11092,6 +11092,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/connect/token': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a connect code for the connection's API key
+         * @description ClickFix's server calls it after a member approved the connection (OAuth 2.1 authorization code with PKCE, docs/CLICKFIX.md §2). The answer is the plain JSON object, without the data envelope. A code works once, for five minutes; a second use ends the connection the first one gave. Errors: `invalid_client`, `invalid_grant`.
+         */
+        post: operations['exchangeConnectCode'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/connect/revoke': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the connection of the calling API key
+         * @description ClickFix ends its connection with the connection's own key. The key and the webhook endpoint are gone at once.
+         */
+        post: operations['revokeConnect'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/connection': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The connection of the calling API key
+         * @description The numbers open to the connection and who answers automatically on each. `settings_version` rises with every change.
+         */
+        get: operations['getConnection'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/connection/activate': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate the connection
+         * @description Called once the webhook endpoint answered the test event. The connection's numbers open, and an earlier connection of the same organisation ends. A connection that is not activated within 30 minutes is deleted. 409 `number_in_use` when a number was opened to another connection meanwhile. Activating again changes nothing.
+         */
+        post: operations['activateConnection'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/clickfix/connections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's ClickFix connections */
+        get: operations['listClickfixConnections'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/clickfix/connections/{connectionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End a connection
+         * @description ClickFix's key stops working at once; ClickFix is told by the connection.revoked event.
+         */
+        delete: operations['deleteClickfixConnection'];
+        options?: never;
+        head?: never;
+        /**
+         * Change a connection's numbers and automatic replies
+         * @description Replaces the list of open numbers. 409 `number_in_use` when a number is open to another connection.
+         */
+        patch: operations['updateClickfixConnection'];
+        trace?: never;
+    };
+    '/clickfix/connect/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connect request for the approval page
+         * @description The panel's page /connect/clickfix sends the request's parameters, or the id of the request it stored. While the extension is not installed the request is kept for 30 minutes, so that it goes on after the installation. An unknown client or return address answers 422 without a way back.
+         */
+        post: operations['previewClickfixConnect'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/clickfix/connect': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or refuse a connect request
+         * @description Approving answers ClickFix's return address with a code that works once; refusing answers it with error=access_denied. Support sessions cannot connect.
+         */
+        post: operations['decideClickfixConnect'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/partner-applications': {
         parameters: {
             query?: never;
@@ -15874,6 +16037,171 @@ export interface components {
         PartnerNotificationModeRequest: {
             enabled: boolean;
         };
+        ConnectTokenRequest: {
+            /** @enum {string} */
+            grant_type: 'authorization_code';
+            code: string;
+            redirect_uri: string;
+            client_id: string;
+            client_secret: string;
+            code_verifier: string;
+        };
+        ConnectToken: {
+            /** Format: uuid */
+            connection_id: string;
+            api_key: string;
+            api_base: string;
+            workspace: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /** Format: uuid */
+            organization_id: string;
+            scopes: string[];
+            /** Format: int64 */
+            settings_version: number;
+        };
+        ConnectRevokeRequest: {
+            /** Format: uuid */
+            connection_id: string;
+        };
+        /**
+         * @description Who gives the automatic replies on a number.
+         * @enum {string}
+         */
+        AutomaticReplyOwner: 'messora' | 'clickfix' | 'off';
+        ConnectionNumber: {
+            /**
+             * Format: uuid
+             * @description Messora's id of the number, the phone_number_id of events and messages.
+             */
+            id: string;
+            display_phone_number: string;
+            verified_name: string;
+            ai_replies: components['schemas']['AutomaticReplyOwner'];
+            automations: components['schemas']['AutomaticReplyOwner'];
+        };
+        ConnectionState: {
+            /** Format: uuid */
+            connection_id: string;
+            /** @enum {string} */
+            status: 'pending' | 'active';
+            /** Format: int64 */
+            settings_version: number;
+            numbers: components['schemas']['ConnectionNumber'][];
+        };
+        ConnectionStateResponse: {
+            data: components['schemas']['ConnectionState'];
+            meta: components['schemas']['Meta'];
+        };
+        ClickfixNumberChoice: {
+            /** Format: uuid */
+            id: string;
+            ai_replies?: components['schemas']['AutomaticReplyOwner'];
+            automations?: components['schemas']['AutomaticReplyOwner'];
+        };
+        ClickfixNumber: {
+            /** Format: uuid */
+            id: string;
+            display_phone_number: string;
+            verified_name: string;
+            /** @description Open to another connection. */
+            in_use: boolean;
+            /**
+             * Format: uuid
+             * @description The connection the number is open to.
+             */
+            connection_id?: string;
+        };
+        ClickfixConnection: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** @description The name ClickFix gave. */
+            organization_name: string;
+            /** @description Made by ClickFix's development client. */
+            test: boolean;
+            /** Format: int64 */
+            settings_version: number;
+            numbers: components['schemas']['ConnectionNumber'][];
+            /** Format: date-time */
+            activated_at: string;
+        };
+        ClickfixConnectionResponse: {
+            data: components['schemas']['ClickfixConnection'];
+            meta: components['schemas']['Meta'];
+        };
+        ClickfixOverview: {
+            connections: components['schemas']['ClickfixConnection'][];
+            numbers: components['schemas']['ClickfixNumber'][];
+            /** @description The member's connect request that waits for the installation. */
+            waiting_request?: {
+                /** Format: uuid */
+                id: string;
+                organization_name: string;
+            };
+        };
+        ClickfixOverviewResponse: {
+            data: components['schemas']['ClickfixOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateClickfixConnectionRequest: {
+            numbers: components['schemas']['ClickfixNumberChoice'][];
+        };
+        /** @description The connect request's parameters, or request_id for one Messora kept. */
+        ClickfixConnectRequest: {
+            /** Format: uuid */
+            request_id?: string;
+            response_type?: string;
+            client_id?: string;
+            redirect_uri?: string;
+            state?: string;
+            code_challenge?: string;
+            code_challenge_method?: string;
+            organization_id?: string;
+            organization_name?: string;
+        };
+        ClickfixConsent: {
+            /** Format: uuid */
+            organization_id: string;
+            organization_name: string;
+            test: boolean;
+            workspace: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            installed: boolean;
+            /**
+             * Format: uuid
+             * @description The kept request while the extension is not installed.
+             */
+            request_id?: string;
+            /** @description The plan has the Public API and webhooks. */
+            in_plan: boolean;
+            /** @description An active connection of the organisation ends when this one starts. */
+            replaces: boolean;
+            numbers: components['schemas']['ClickfixNumber'][];
+            /** @description The choices of the connection it replaces. */
+            current?: components['schemas']['ConnectionNumber'][];
+        };
+        ClickfixConsentResponse: {
+            data: components['schemas']['ClickfixConsent'];
+            meta: components['schemas']['Meta'];
+        };
+        ClickfixConnectDecision: {
+            request: components['schemas']['ClickfixConnectRequest'];
+            approve: boolean;
+            numbers?: components['schemas']['ClickfixNumberChoice'][];
+        };
+        ClickfixConnectResultResponse: {
+            data: {
+                redirect_url: string;
+            };
+            meta: components['schemas']['Meta'];
+        };
         /**
          * @description The Partner API's webhook events (docs/PARTNERS.md "Webhook events").
          * @enum {string}
@@ -16234,6 +16562,29 @@ export interface components {
             message: string;
             details: components['schemas']['ErrorDetail'][];
             explanation?: components['schemas']['MetaErrorExplanation'];
+            advanced?: components['schemas']['ConversationAdvanced'];
+        };
+        /** @description Only with the code CONVERSATION_ADVANCED. The message somebody else wrote to the customer in the meantime. */
+        ConversationAdvanced: {
+            /** Format: uuid */
+            message_id: string;
+            author: components['schemas']['MessageAuthor'];
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        /** @description Who wrote a message to the customer. */
+        MessageAuthor: {
+            /**
+             * @description The system it was written in; phone is the WhatsApp Business app.
+             * @enum {string}
+             */
+            system: 'messora' | 'clickfix' | 'phone';
+            /** @enum {string} */
+            kind: 'agent' | 'ai' | 'automation';
+            /** @description The writer's id in that system. */
+            id: string | null;
+            /** @description The writer's name, empty when there is none. */
+            name: string;
         };
         ErrorEnvelope: {
             error: components['schemas']['ErrorBody'];
@@ -23657,6 +24008,11 @@ export interface components {
                 | 'reaction';
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
+            /**
+             * Format: uuid
+             * @description The newest message of the conversation the writer saw (its id in Messora). When somebody else wrote to the customer after it, nothing is sent: `409 CONVERSATION_ADVANCED`, and `error.advanced` names that message. New messages of the customer do not count. Send again without this field to send anyway.
+             */
+            if_last_message_id?: string;
             /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
             include_unknown_consent?: boolean;
             /** @description For type reaction: react to a message of the conversation (one reaction per message; a new emoji replaces the previous one, an empty emoji removes it). */
@@ -28547,7 +28903,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description See docs/WEBHOOKS.md for each payload.
+         * @description See docs/WEBHOOKS.md for each payload. The last six (from message.sent on) only a ClickFix connection's endpoint can subscribe to (docs/CLICKFIX.md).
          * @enum {string}
          */
         WebhookEventType:
@@ -28580,7 +28936,13 @@ export interface components {
             | 'ticket.updated'
             | 'ticket.status_changed'
             | 'sla.warning'
-            | 'sla.breached';
+            | 'sla.breached'
+            | 'message.sent'
+            | 'message.media_stored'
+            | 'conversation.automatic_replies_changed'
+            | 'contact.deleted'
+            | 'connection.updated'
+            | 'connection.revoked';
         /**
          * @example {
          *       "type": "message.received",
@@ -39181,6 +39543,8 @@ export interface operations {
                 status?: string;
                 /** @description Only templates that carry this template tag (GET /template-tags). */
                 tag_id?: string;
+                /** @description Only templates of the WhatsApp account this phone number belongs to. */
+                phone_number_id?: string;
                 /** @description Departments mode: the templates the conversation's department may send (owners and admins see every template). Each template then lists its departments. */
                 conversation_id?: string;
             };
@@ -55294,6 +55658,305 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformReferralCodeResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    exchangeConnectCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "grant_type": "authorization_code",
+                 *       "code": "mcc_…",
+                 *       "redirect_uri": "https://getclickfix.com/api/v1/channels/messora/oauth/callback",
+                 *       "client_id": "clickfix",
+                 *       "client_secret": "…",
+                 *       "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+                 *     }
+                 */
+                'application/json': components['schemas']['ConnectTokenRequest'];
+            };
+        };
+        responses: {
+            /** @description The connection and its API key (shown once) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "connection_id": "0197a3f0-0000-7000-8000-000000000001",
+                     *       "api_key": "msk_live_…",
+                     *       "api_base": "https://app.messora.io/api/v1",
+                     *       "workspace": {
+                     *         "id": "0197a3f0-0000-7000-8000-000000000002",
+                     *         "name": "Acme"
+                     *       },
+                     *       "organization_id": "0197a3f0-0000-7000-8000-000000000003",
+                     *       "scopes": [
+                     *         "conversations.reply",
+                     *         "messages.send",
+                     *         "webhooks.manage"
+                     *       ],
+                     *       "settings_version": 1
+                     *     }
+                     */
+                    'application/json': components['schemas']['ConnectToken'];
+                };
+            };
+            400: components['responses']['Error'];
+            401: components['responses']['Unauthorized'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    revokeConnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "connection_id": "0197a3f0-0000-7000-8000-000000000001"
+                 *     }
+                 */
+                'application/json': components['schemas']['ConnectRevokeRequest'];
+            };
+        };
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "connection_id": "0197a3f0-0000-7000-8000-000000000001",
+                     *         "status": "active",
+                     *         "settings_version": 4,
+                     *         "numbers": [
+                     *           {
+                     *             "id": "0197a3f0-0000-7000-8000-000000000004",
+                     *             "display_phone_number": "+90 555 000 00 00",
+                     *             "verified_name": "Acme",
+                     *             "ai_replies": "clickfix",
+                     *             "automations": "messora"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "0197a3f0-0000-7000-8000-000000000005"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['ConnectionStateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    activateConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The active connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "connection_id": "0197a3f0-0000-7000-8000-000000000001",
+                     *         "status": "active",
+                     *         "settings_version": 4,
+                     *         "numbers": [
+                     *           {
+                     *             "id": "0197a3f0-0000-7000-8000-000000000004",
+                     *             "display_phone_number": "+90 555 000 00 00",
+                     *             "verified_name": "Acme",
+                     *             "ai_replies": "clickfix",
+                     *             "automations": "messora"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "0197a3f0-0000-7000-8000-000000000005"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['ConnectionStateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listClickfixConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active connections, oldest first, and the workspace's numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ClickfixOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteClickfixConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateClickfixConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateClickfixConnectionRequest'];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ClickfixConnectionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    previewClickfixConnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ClickfixConnectRequest'];
+            };
+        };
+        responses: {
+            /** @description The approval page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ClickfixConsentResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    decideClickfixConnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ClickfixConnectDecision'];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ClickfixConnectResultResponse'];
                 };
             };
             default: components['responses']['Error'];

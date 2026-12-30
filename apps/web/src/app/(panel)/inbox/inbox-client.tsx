@@ -51,6 +51,16 @@ import { newIdempotencyKey, notify } from '@/components/notify';
 import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -114,7 +124,7 @@ import {
 } from '@/lib/reply-drafts';
 import { fromPhone, importEnd, isEdited } from '@/lib/coexistence';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
-import { senderName, senderOf } from '@/lib/sender';
+import { authorName, senderName, senderOf } from '@/lib/sender';
 import {
     canReact,
     ownReaction,
@@ -2185,6 +2195,7 @@ function ThreadMain({
                         contactName={contactName}
                         quote={activeQuote}
                         onClearQuote={() => setQuote(null)}
+                        newest={newest}
                     />
                 ) : (
                     <p className="text-sm text-muted-foreground">
@@ -2360,7 +2371,58 @@ function ComposerEmoji({
 }
 
 /** A message as it was sent, with the message it quotes. */
-type Outgoing = { reply: Reply; replyTo?: string };
+type Outgoing = {
+    reply: Reply;
+    replyTo?: string;
+    /** The newest message shown when it was sent. */
+    seen?: string;
+};
+
+/** Sending the same again is the same message, whatever came in since. */
+const sameOutgoing = ({ reply, replyTo }: Outgoing) => ({ reply, replyTo });
+
+/** Says that somebody else answered in the meantime; it can be sent anyway. */
+function AdvancedDialog({
+    author,
+    onClose,
+    onSend,
+}: {
+    author: Schemas['MessageAuthor'] | null;
+    onClose: () => void;
+    onSend: () => void;
+}) {
+    const t = useT();
+    // The text stays while the dialog closes.
+    const [shown, setShown] = useState(author);
+    if (author && author !== shown) setShown(author);
+    return (
+        <AlertDialog open={!!author} onOpenChange={(o) => !o && onClose()}>
+            <AlertDialogContent data-testid="conversation-advanced">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>
+                        {t('clickfix.advanced.title')}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {t('clickfix.advanced.body', {
+                            author: shown ? authorName(t, shown) : '',
+                        })}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>
+                        {t('clickfix.advanced.back')}
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                        onClick={onSend}
+                        data-testid="conversation-advanced-send"
+                    >
+                        {t('clickfix.advanced.send')}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
 
 /** What an unsent message says, in one line. */
 function outgoingText(t: Translate, r: Reply): string {
@@ -2382,6 +2444,7 @@ function ReplyBox({
     contactName,
     quote,
     onClearQuote,
+    newest,
 }: {
     c: Conversation;
     templates: Template[];
@@ -2397,6 +2460,8 @@ function ReplyBox({
     /** The message the next free-form message quotes. */
     quote: InboxMessage | null;
     onClearQuote: () => void;
+    /** The id of the newest message of the thread as shown, or ''. */
+    newest: string;
 }) {
     const t = useT();
     const { store } = useInbox();
@@ -2438,7 +2503,16 @@ function ReplyBox({
     };
 
     const [pending, startTransition] = useTransition();
-    const { unsent, deliver, discard } = useUnsent<Outgoing>(`${me}:${c.id}`);
+    const { unsent, deliver, discard } = useUnsent<Outgoing>(
+        `${me}:${c.id}`,
+        sameOutgoing,
+    );
+    // Refused because somebody else answered in the meantime.
+    const [advanced, setAdvanced] = useState<{
+        out: Outgoing;
+        after?: () => void;
+        author: Schemas['MessageAuthor'];
+    } | null>(null);
     const [attachOpen, setAttachOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     // After an attachment is chosen: write the caption, or Enter sends.
@@ -2534,9 +2608,13 @@ function ReplyBox({
         startTransition(async () => {
             const { reply, replyTo } = out;
             const r = await deliver(out, (o, key) =>
-                replyAction(c.id, o.reply, key, o.replyTo),
+                replyAction(c.id, o.reply, key, o.replyTo, o.seen),
             );
             store.changed(c.id, ['messages', 'conversation', 'drafts']);
+            if (!r.ok && r.advanced) {
+                setAdvanced({ out, after, author: r.advanced.author });
+                return;
+            }
             if (!notify(r)) return;
             clearSent(reply);
             if (replyTo && replyTo === quoted?.wamid) onClearQuote();
@@ -2548,6 +2626,7 @@ function ReplyBox({
             {
                 reply,
                 replyTo: reply.type !== 'template' ? quoted?.wamid : undefined,
+                seen: newest || undefined,
             },
             after,
         );
@@ -2652,6 +2731,15 @@ function ReplyBox({
                     }}
                 />
             ))}
+            <AdvancedDialog
+                author={advanced?.author ?? null}
+                onClose={() => setAdvanced(null)}
+                onSend={() => {
+                    if (!advanced) return;
+                    const { reply, replyTo } = advanced.out;
+                    deliverReply({ reply, replyTo }, advanced.after);
+                }}
+            />
             <TabsContent value="note">
                 <NoteComposer c={c} me={me} colleagues={colleagues} />
             </TabsContent>

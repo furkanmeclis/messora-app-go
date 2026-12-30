@@ -24,6 +24,7 @@ import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { ExtensionIcon } from '@/components/extension-icon';
 import { Markdown } from '../markdown';
+import { ClickfixPanel } from './clickfix-panel';
 import { ConnectionsPanel } from './connections-panel';
 import { InstallPanel } from './install-panel';
 import { ManageExtension, ManageLoading } from './manage';
@@ -169,6 +170,11 @@ export default async function ExtensionPage({ params }: Params) {
                   .then((r) => !!r.data.setup_completed_at)
                   .catch(() => null)
             : null;
+    const clickfix =
+        key === 'clickfix' && ext.installation
+            ? (await api<Schemas['ClickfixOverview']>('/clickfix/connections'))
+                  .data
+            : null;
     const guide = (
         <Card>
             <CardHeader>
@@ -271,6 +277,7 @@ export default async function ExtensionPage({ params }: Params) {
                             />
                         </Suspense>
                     )}
+                    {clickfix && <ClickfixPanel overview={clickfix} />}
                     {ext.previews && (
                         <ExtensionPreviews previews={ext.previews} />
                     )}

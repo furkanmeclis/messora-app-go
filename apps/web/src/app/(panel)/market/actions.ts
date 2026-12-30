@@ -448,3 +448,31 @@ export async function retryLogEntryAction(
         return null;
     }, t('market.manage.log.retried'));
 }
+
+/** Changes which numbers a ClickFix connection has and who answers there. */
+export async function updateClickfixAction(
+    id: string,
+    numbers: Schemas['ClickfixNumberChoice'][],
+): Promise<ActionResult<null>> {
+    const t = await getT();
+    return runAction(async () => {
+        await api<Schemas['ClickfixConnection']>(
+            `/clickfix/connections/${encodeURIComponent(id)}`,
+            { method: 'PATCH', body: { numbers } },
+        );
+        return null;
+    }, t('clickfix.panel.saved'));
+}
+
+/** Ends a ClickFix connection. */
+export async function disconnectClickfixAction(
+    id: string,
+): Promise<ActionResult<null>> {
+    const t = await getT();
+    return runAction(async () => {
+        await api(`/clickfix/connections/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+        });
+        return null;
+    }, t('clickfix.panel.disconnected'));
+}

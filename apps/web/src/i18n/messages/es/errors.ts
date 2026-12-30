@@ -587,5 +587,22 @@ const errors: Messages['errors'] = {
     IYS_REPORT_STATE: 'Esta comunicación a İYS ya no se puede cambiar.',
     AUTOMATION_CHANGED:
         'Otra persona u otra pestaña cambió esta automatización mientras usted la editaba. Sus cambios no se guardaron; recargue la página y hágalos de nuevo.',
+    number_in_use: 'Este número está abierto a otra conexión de ClickFix.',
+    CONNECT_REQUEST_EXPIRED:
+        'Esta solicitud de conexión ha caducado. Vuelve a empezar en ClickFix.',
+    CONNECT_INVALID_CLIENT: 'Esta aplicación no está registrada en Messora.',
+    CONNECT_INVALID_REDIRECT_URI:
+        'La dirección de retorno no es la registrada. No se ha conectado nada.',
+    CONNECT_INVALID_REQUEST:
+        'La solicitud de conexión está incompleta. Vuelve a empezar en ClickFix.',
+    CONNECT_CLIENT_NOT_ALLOWED:
+        'Esta aplicación de prueba solo funciona en los espacios de prueba de Messora.',
+    CONNECTION_ENDPOINT_EXISTS:
+        'Esta conexión ya tiene sus endpoints de webhook.',
+    CONNECTION_NOT_ACTIVE: 'La conexión aún no está activa.',
+    CONNECTION_NOT_ALLOWED: 'Esto no está disponible para una conexión.',
+    NOT_A_CONNECTION: 'Esta clave de API no pertenece a una conexión.',
+    CONVERSATION_ADVANCED:
+        'Mientras tanto otra persona ha escrito al cliente. Tu mensaje no se ha enviado.',
 };
 export default errors;

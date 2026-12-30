@@ -1582,6 +1582,10 @@ const apiTexts: ApiTexts = {
         'extension.grace': 'Estensione mantenuta fino alla fine del periodo',
         'extension.included_credit':
             'Estensione inclusa nel piano, giorni non usati accreditati',
+        'clickfix.approve': 'Collegamento ClickFix approvato',
+        'clickfix.connect': 'ClickFix collegato',
+        'clickfix.disconnect': 'ClickFix scollegato',
+        'clickfix.update': 'Collegamento ClickFix modificato',
         'extension.install': 'Estensione installata',
         'extension.late_payment_credit':
             'Pagamento tardivo di un’estensione convertito in credito',
