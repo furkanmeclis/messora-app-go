@@ -1,0 +1,49 @@
+---
+// ClickFix, the customer support platform Messora connects to (docs/CLICKFIX.md).
+// Its mark is used unmodified beside its name in our own font: the green tile
+// on a light surface.
+import { translator } from '../i18n/tx';
+import type { Lang } from '../data/types';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import mark from '../assets/partners/clickfix-tile-green.svg?url';
+import { marketPaths } from '../data/routes';
+import { marketPage } from '../lib/market';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = translator(lang);
+const p = marketPage('clickfix', lang);
+---
+<section class="sec" id="clickfix">
+  <div class="wrap cf">
+    <div class="rv">
+      <p class="eyebrow">{T('Entegrasyon', 'Integration')}</p>
+      <h2>{T('WhatsApp konuşmalarınız destek ekibinizin gelen kutusunda.', 'Your WhatsApp conversations in your support team’s inbox.')}</h2>
+      <p class="lead">{T('ClickFix; WhatsApp, e-posta, web sohbeti ve diğer kanallardan gelen müşteri taleplerini tek gelen kutusunda toplayan, yapay zekâ destekli bir müşteri destek platformudur.', 'ClickFix is an AI-assisted customer support platform that brings requests from WhatsApp, email, web chat and other channels into one inbox.')}</p>
+      <ul class="checks">{p.uses.map((x) => <li>{x}</li>)}</ul>
+      <div class="actions">
+        <a class="btn" href={marketPaths.clickfix[lang]}>{T('Bağlantıyı inceleyin', 'See the connection')}<Icon name="arrow-right" /></a>
+        <a class="btn btn-ghost" href="https://getclickfix.com" rel="noopener">{T('ClickFix’i tanıyın', 'Visit ClickFix')}</a>
+      </div>
+      <p class="small muted cf-note">{T('Bağlantı ücretsizdir; Messora paketi ücretlidir.', 'The connection is free; a Messora plan is paid.')}</p>
+    </div>
+    <div class="card cf-pair rv" aria-hidden="true">
+      <span><Logo size={64} wordmark={false} /><b>messora</b></span>
+      <Icon name="link" size={26} />
+      <span><img class="cf-ic" src={mark} alt="" width="64" height="64" loading="lazy" /><b>ClickFix</b></span>
+    </div>
+  </div>
+</section>
+<style>
+  .cf { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+  .cf .lead { margin-top: 18px; }
+  .cf .checks { margin: 22px 0 28px; }
+  .cf-note { margin-top: 16px; }
+  .cf-pair { display: flex; justify-content: center; align-items: center; gap: clamp(16px, 3vw, 36px); min-height: 240px; color: var(--muted); }
+  .cf-pair > span { display: grid; justify-items: center; gap: 12px; }
+  .cf-pair b { font: 700 1.05rem/1.2 var(--f-head); color: var(--ink); }
+  .cf-ic { display: block; width: 64px; height: 64px; }
+  .cf-ic :global(svg) { width: 100%; height: 100%; display: block; }
+  img.cf-ic { border-radius: 14px; }
+  @media (max-width: 860px) { .cf { grid-template-columns: minmax(0, 1fr); } .cf-pair { min-height: 180px; } }
+</style>

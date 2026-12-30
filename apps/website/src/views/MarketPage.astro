@@ -52,6 +52,7 @@ const ld = {
         <div class="card">
           <h3>{T('Hangi pakette var?', 'Which plans have it?')}</h3>
           {p.free && <p><span class="chip">{T('Ücretsiz', 'Free')}</span></p>}
+          {slug === 'clickfix' && <p>{T('Bağlantı ücretsizdir; Messora paketi ücretlidir.', 'The connection is free; a Messora plan is paid.')}</p>}
           {!p.free && lines && <Fragment set:html={P.slot(`inc.${p.keys[0]}:${lang}`, lines)} />}
           <a class="more" href={`${r(lang, 'pricing')}#extensions`}>{T('Paketleri karşılaştırın', 'Compare plans')}</a>
         </div>

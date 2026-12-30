@@ -1378,5 +1378,42 @@
     "description": "Para las plantillas de marketing enviadas a números turcos (+90), Messora consulta a su propio integrador İYS (İleti Merkezi, NetGSM o su propio acceso a la API de İYS) el estado İYS de cada destinatario: un rechazo (RET) no se envía, un número sin registro se envía con un aviso. Las bajas recibidas por WhatsApp pueden comunicarse a İYS en tres días hábiles, automáticamente o tras su aprobación. Las plantillas de marketing se revisan (razón social, número MERSİS, datos de contacto y línea de baja) y puede exportar sus registros de consentimiento. Solo se comprueban números turcos y plantillas de marketing. Su empresa sigue siendo responsable del consentimiento."
    }
   }
+ },
+ "clickfix": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 2050 2050\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"2050\" height=\"2050\" fill=\"#03ff13\"/><polygon fill=\"#000\" points=\"482.33 1391 418.33 647 1698.33 815 706.33 823 482.33 1391\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "ClickFix",
+    "summary": "WhatsApp konuşmalarınızı ClickFix ile paylaşın; iki taraftan da yanıtlayın.",
+    "description": "ClickFix; WhatsApp, e-posta, web sohbeti ve diğer kanallardan gelen müşteri taleplerini tek gelen kutusunda toplayan, yapay zekâ destekli bir müşteri destek platformudur. Seçtiğiniz WhatsApp numaralarının konuşmaları iki tarafta da görünür, iki taraftaki temsilciler de yanıt yazabilir. Otomatik cevapları kimin vereceğini her numara için siz seçersiniz. Bağlantı ücretsizdir; Messora paketi ücretlidir."
+   },
+   "en": {
+    "name": "ClickFix",
+    "summary": "Share your WhatsApp conversations with ClickFix and answer from both sides.",
+    "description": "ClickFix is an AI-assisted customer support platform that brings requests from WhatsApp, email, web chat and other channels into one inbox. The conversations of the WhatsApp numbers you choose appear on both sides, and agents of both sides can answer. For each number you decide who gives the automatic replies. The connection is free; a Messora plan is paid."
+   },
+   "de": {
+    "name": "ClickFix",
+    "summary": "Teilen Sie Ihre WhatsApp-Unterhaltungen mit ClickFix und antworten Sie von beiden Seiten.",
+    "description": "ClickFix ist eine KI-gestützte Kundensupport-Plattform, die Anfragen aus WhatsApp, E-Mail, Webchat und weiteren Kanälen in einem Posteingang sammelt. Die Unterhaltungen der ausgewählten WhatsApp-Nummern erscheinen auf beiden Seiten, und Mitarbeitende beider Seiten können antworten. Für jede Nummer legen Sie fest, wer automatisch antwortet. Die Verbindung ist kostenlos; ein Messora-Tarif ist kostenpflichtig."
+   },
+   "fr": {
+    "name": "ClickFix",
+    "summary": "Partagez vos conversations WhatsApp avec ClickFix et répondez des deux côtés.",
+    "description": "ClickFix est une plateforme de support client assistée par IA qui réunit les demandes venant de WhatsApp, de l’e-mail, du chat web et d’autres canaux dans une seule boîte de réception. Les conversations des numéros WhatsApp choisis apparaissent des deux côtés et les agents des deux côtés peuvent répondre. Pour chaque numéro, vous décidez qui envoie les réponses automatiques. La connexion est gratuite ; un forfait Messora est payant."
+   },
+   "it": {
+    "name": "ClickFix",
+    "summary": "Condivida le conversazioni WhatsApp con ClickFix e risponda da entrambe le parti.",
+    "description": "ClickFix è una piattaforma di assistenza clienti basata sull’IA che riunisce in un’unica casella le richieste da WhatsApp, e-mail, chat web e altri canali. Le conversazioni dei numeri WhatsApp scelti compaiono da entrambe le parti e gli operatori di entrambe possono rispondere. Per ogni numero decide chi invia le risposte automatiche. Il collegamento è gratuito; un piano Messora è a pagamento."
+   },
+   "es": {
+    "name": "ClickFix",
+    "summary": "Comparta sus conversaciones de WhatsApp con ClickFix y responda desde ambos lados.",
+    "description": "ClickFix es una plataforma de atención al cliente asistida por IA que reúne en una sola bandeja las solicitudes de WhatsApp, correo electrónico, chat web y otros canales. Las conversaciones de los números de WhatsApp que elija aparecen en ambos lados y los agentes de ambos pueden responder. Para cada número decide quién envía las respuestas automáticas. La conexión es gratuita; un plan de Messora es de pago."
+   }
+  }
  }
 }

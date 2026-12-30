@@ -5,13 +5,11 @@
 # (apps/backend/internal/modules/clickfix) and the main app publishes it
 # (messora migrate, embedded copy: make builtins).
 key: clickfix
-version: 1.0.0
+version: 1.0.1
 kind: addon
 publisher: messora
 categories: [support, automation]
 runtime: builtin
-# Only the workspaces the platform admin names see it, none at first.
-rollout: workspaces
 # ClickFix uses the connection's key of the public API and Messora's webhooks.
 requires: [public-api, webhooks]
 

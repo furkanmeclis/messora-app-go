@@ -1,5 +1,12 @@
 /** The ClickFix connection (docs/CLICKFIX.md). */
 const clickfix = {
+    suggest: {
+        title: 'Want all support requests in one place?',
+        line: 'Need a full support inbox? ClickFix connects to Messora without writing code.',
+        price: 'The connection is free; a Messora plan is paid.',
+        open: 'See the connection',
+        dismiss: 'Hide the ClickFix suggestion',
+    },
     connect: {
         metaTitle: 'Connect ClickFix',
         title: 'ClickFix wants to connect to your WhatsApp numbers in Messora',
