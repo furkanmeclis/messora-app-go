@@ -75,6 +75,8 @@ const ai: Messages['ai'] = {
         creditsHint: 'In diesem Zeitraum verbraucht',
         failed: 'Fehlgeschlagene Anfragen',
         latency: 'Durchschnittliche Latenz',
+        handoffReasons: 'Warum die KI übergeben hat',
+        handoffReasonsEmpty: 'Keine Übergaben in diesem Zeitraum.',
         handoffRate: 'Übergabequote',
         handoffHint:
             '{escalations} Übergaben in {conversations} KI-Unterhaltungen',
@@ -301,6 +303,22 @@ const ai: Messages['ai'] = {
         paceTyping: 'Währenddessen „schreibt …“ anzeigen',
         paceTypingHint:
             'Die Anzeige markiert die Nachricht des Kunden als gelesen. Sind Lesebestätigungen in den allgemeinen Einstellungen ausgeschaltet, erscheint sie nicht.',
+        handoffOptions: {
+            title: 'Bei der Übergabe',
+            message: 'Übergabenachricht',
+            messageHint:
+                'Wird dem Kunden einmal gesendet, wenn die KI die Unterhaltung übergibt (solange das 24-Stunden-Fenster offen ist). Leer lassen, um nichts zu senden. Versprechen Sie nichts, was Sie nicht halten können.',
+            messagePlaceholder:
+                'Ich habe Ihre Nachricht an unser Team weitergegeben.',
+            assignTo: 'Zuständig für übergebene Unterhaltungen',
+            assignToHint:
+                'Eine Unterhaltung ohne Zuständigen wird dieser Person zugewiesen, die benachrichtigt wird. Abteilungen verteilen ihre Unterhaltungen selbst.',
+            assignNobody: 'Niemand (Pool des Teams)',
+            assignGone: 'Person, die nicht mehr zugewiesen werden kann',
+            askFirst: 'Bei Unwissen zuerst eine Frage stellen',
+            askFirstHint:
+                'Kennt sie die Antwort nicht oder ist sie unsicher, stellt sie vor der Übergabe eine klärende Frage; hilft das nicht, übergibt sie. Der Wunsch nach einem Menschen, kritische Themen und nicht erlaubte Aktionen werden immer sofort übergeben.',
+        },
         lookupsNoStore:
             'Noch ist kein Shop verbunden; die KI nutzt ihn, sobald Sie einen verbinden.',
         actions: 'Erlaubte Aktionen',

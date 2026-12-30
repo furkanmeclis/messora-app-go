@@ -98,6 +98,12 @@ ORDER BY 1;
 -- Handoffs from the AI to people between @from_at and @to_at.
 SELECT count(*)::bigint FROM conversation_handoffs WHERE from_type = 'ai' AND created_at >= @from_at AND created_at < @to_at;
 
+-- name: AIEscalationReasons :many
+-- Why the AI handed over between @from_at and @to_at, most frequent first.
+SELECT reason, count(*)::bigint AS escalations FROM conversation_handoffs
+WHERE from_type = 'ai' AND created_at >= @from_at AND created_at < @to_at
+GROUP BY reason ORDER BY 2 DESC, 1;
+
 -- name: CampaignNames :many
 SELECT id, name FROM campaigns WHERE id = ANY(@ids::uuid[]);
 

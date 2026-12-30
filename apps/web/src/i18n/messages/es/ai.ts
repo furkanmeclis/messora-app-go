@@ -74,6 +74,8 @@ const ai: Messages['ai'] = {
         creditsHint: 'Usados en este periodo',
         failed: 'Solicitudes fallidas',
         latency: 'Latencia media',
+        handoffReasons: 'Por qué transfirió la IA',
+        handoffReasonsEmpty: 'Sin transferencias en este periodo.',
         handoffRate: 'Tasa de derivación',
         handoffHint:
             '{escalations} derivaciones en {conversations} conversaciones con IA',
@@ -297,6 +299,21 @@ const ai: Messages['ai'] = {
         paceTyping: 'Mostrar «escribiendo…» durante la espera',
         paceTypingHint:
             'El indicador marca como leído el mensaje del cliente. No se muestra si las confirmaciones de lectura están desactivadas en los ajustes generales.',
+        handoffOptions: {
+            title: 'Al transferir',
+            message: 'Mensaje de transferencia',
+            messageHint:
+                'Se envía una vez al cliente cuando la IA transfiere la conversación (mientras la ventana de 24 horas esté abierta). Déjalo vacío para no enviar nada. No prometas nada que no puedas cumplir.',
+            messagePlaceholder: 'He pasado tu mensaje a nuestro equipo.',
+            assignTo: 'Responsable de las conversaciones transferidas',
+            assignToHint:
+                'Una conversación sin responsable se asigna a esta persona, que recibe un aviso. Los departamentos reparten sus propias conversaciones.',
+            assignNobody: 'Nadie (cola del equipo)',
+            assignGone: 'Persona que ya no se puede asignar',
+            askFirst: 'Hacer antes una pregunta cuando no sabe',
+            askFirstHint:
+                'Si no sabe la respuesta o no está segura, hace una pregunta aclaratoria antes de transferir; si no basta, transfiere. Las peticiones de una persona, los temas críticos y las acciones no permitidas se transfieren siempre al momento.',
+        },
         lookupsNoStore:
             'Todavía no hay ninguna tienda conectada; la IA la usará en cuanto conecte una.',
         actions: 'Acciones permitidas',

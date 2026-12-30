@@ -42,7 +42,7 @@ Mobil uygulamada nedenleri görmek için etikete dokunun, düzeltmek için mesaj
 | Seçenek | Sonuç |
 |---|---|
 | **Kapalı** | Hiçbir mesaj tanınmaz. |
-| **Yalnız işaretle** | Etiket görünür, başka hiçbir şey değişmez. Varsayılan budur. |
+| **Yalnız işaretle** | Etiket görünür ve müşteri yanıt bekliyor sayılmaz; başka hiçbir şey değişmez. Varsayılan budur. |
 | **İşaretle ve etkileri uygula** | Açtığınız etkiler de uygulanır. |
 
 Etkiler tek tek açılır:

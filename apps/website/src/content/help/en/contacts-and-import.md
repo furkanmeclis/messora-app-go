@@ -80,7 +80,7 @@ Each contact has a separate consent status for two categories:
 Statuses: **Opted in**, **Unknown** (every contact starts here), **Opt-out requested**, **Opted out**, **Resubscribed**.
 
 - When a customer writes a stop word such as "STOP" or "İPTAL", marketing consent is turned off at once. Words such as "START" or "BAŞLAT" resubscribe them.
-- Customers who ask to stop in their own words (e.g. "I don't want messages") are marked **Opt-out requested**; no marketing goes out until an agent confirms.
+- Customers who ask to stop in their own words (e.g. "I don't want messages" or "stop messaging me") are marked **Opt-out requested**; no marketing goes out until an agent confirms.
 - If the customer chooses "Stop" for you in WhatsApp, the contact shows **Stopped in WhatsApp** and no marketing is sent.
 - Change consent by hand on the contact page with **Change consent**. Every change is kept as a consent record.
 

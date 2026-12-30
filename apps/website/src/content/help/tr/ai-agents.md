@@ -71,6 +71,14 @@ Metni **Düzenleyici** görünümünde başlık, liste ve kalın yazıyla biçim
 
 Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusunda devir nedeni, AI'ın yazdığı özet, müşterinin ihtiyacı ve önerilen sonraki adım görünür. Devri bekleyen görüşmeler **İnsan bekleyen** filtresinde listelenir ve ilgili kişilere bildirim gider ([Bildirimler](/help/notifications)).
 
+**Devrederken** bölümündeki ayarlar isteğe bağlıdır:
+
+- **Bilmediğinde önce bir soru sorsun**: AI yanıtı bilmediğinde devretmeden önce tek bir netleştirici soru sorar; yine bilemezse devreder. İnsan isteği, kritik konular ve yetkisiz işlemler her zaman hemen devredilir.
+- **Devir mesajı**: konuşma devredildiğinde müşteriye bir kez gider (24 saat penceresi açıksa). Tutamayacağınız bir söz ya da süre yazmayın.
+- **Devredilen konuşmanın sorumlusu**: sorumlusu olmayan konuşma bu kişiye atanır ve kişiye bildirim gider. Departmanı olan konuşmaları departman dağıtır.
+
+AI'ın neden devrettiğini **Ayarlar → AI → Kullanım** sayfasındaki **Yapay zekâ neden devretti** listesinde görürsünüz.
+
 ### Bilgi toplama ve izin verilen işlemler
 
 **Müşterilerden bilgi topla** açıkken AI yalnızca listelediğiniz alanları sorar (ad, e-posta, özel alanlar) ve bunları birer ikişer, yanıt verdikten sonra ister. Toplanan bilgi "yapay zekâ topladı, doğrulanmadı" olarak işaretlenir; ekibiniz kişi kartından doğrulayabilir. **Bilinmeyen numara için kişi oluşturabilir** ve **Mevcut kişi alanlarını güncelleyebilir** ayrı izinlerdir. **Zorunlu alanlar toplanınca yeni kişiyi ekibe devret** ile, örneğin satış ekibinize hazır bir müşteri aktarabilirsiniz. Sağlık, inanç, kimlik ya da kart numarası, parola gibi özel nitelikli veriler alan olarak eklenemez.

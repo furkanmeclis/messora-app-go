@@ -229,7 +229,7 @@ const consent: Messages['consent'] = {
             'Un mensaje que coincida exactamente con una de ellas da de baja al contacto del marketing de inmediato.',
         request: 'Frases de solicitud de baja',
         requestHint:
-            'Un mensaje que contenga una de ellas se marca para que un agente lo confirme; mientras tanto, el marketing se pausa.',
+            'Un mensaje que contenga una de ellas se marca para que un agente lo confirme; mientras tanto, el marketing se pausa. Las frases habituales como «no me escriban más» se reconocen en seis idiomas sin añadirlas.',
         resume: 'Palabras de nueva suscripción',
         resumeHint:
             'Un mensaje que coincida exactamente con una de ellas vuelve a suscribir al contacto al marketing.',

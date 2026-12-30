@@ -223,7 +223,7 @@ const consent: Messages['consent'] = {
             'Mesaj tam olarak bunlardan biriyse kişi pazarlama mesajlarından hemen çıkarılır.',
         request: 'Çıkış talebi ifadeleri',
         requestHint:
-            'Bunlardan birini içeren mesaj, bir temsilcinin onaylaması için işaretlenir; bu sırada pazarlama mesajı gönderilmez.',
+            'Bunlardan birini içeren mesaj, bir temsilcinin onaylaması için işaretlenir; bu sırada pazarlama mesajı gönderilmez. “Bana yazmayın” gibi yaygın ifadeler altı dilde listeye eklemeden de tanınır.',
         resume: 'Yeniden abonelik kelimeleri',
         resumeHint:
             'Mesaj tam olarak bunlardan biriyse kişi pazarlama mesajlarına yeniden abone olur.',

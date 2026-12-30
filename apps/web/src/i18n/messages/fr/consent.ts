@@ -229,7 +229,7 @@ const consent: Messages['consent'] = {
             'Un message correspondant exactement à l’un de ces mots désinscrit immédiatement le contact du marketing.',
         request: 'Phrases de demande de désinscription',
         requestHint:
-            'Un message contenant l’une de ces phrases est signalé à un agent pour confirmation ; le marketing est suspendu entre-temps.',
+            'Un message contenant l’une de ces phrases est signalé à un agent pour confirmation ; le marketing est suspendu entre-temps. Les formulations courantes comme « ne m’écrivez plus » sont reconnues en six langues sans les ajouter.',
         resume: 'Mots de réabonnement',
         resumeHint:
             'Un message correspondant exactement à l’un de ces mots réabonne le contact au marketing.',

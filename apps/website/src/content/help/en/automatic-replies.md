@@ -42,7 +42,7 @@ Open **Settings › Automatic replies**. Changing it needs permission to edit se
 | Choice | Result |
 |---|---|
 | **Off** | Nothing is recognised. |
-| **Only label** | The label appears; nothing else changes. This is the default. |
+| **Only label** | The label appears and the customer does not count as waiting; nothing else changes. This is the default. |
 | **Label and apply effects** | The effects you switch on apply too. |
 
 The effects can be switched on one by one:

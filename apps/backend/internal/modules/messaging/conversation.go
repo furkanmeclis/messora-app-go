@@ -154,7 +154,7 @@ func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, qu
 		at = m.CreatedAt
 	}
 	c, err := q.TouchConversation(ctx, db.TouchConversationParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
-		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Awaits: inbound && awaitsReply(m) && !skipped(check, SkipUnread, SkipNotifications),
+		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Awaits: inbound && awaitsReply(m) && makesWait(check),
 		Inbound: inbound, Unread: inbound && !skipped(check, SkipUnread),
 		Uncounted: !ThroughMessora(m.Source)})
 	if err != nil {

@@ -73,6 +73,8 @@ const ai: Messages['ai'] = {
         creditsHint: 'Usati in questo periodo',
         failed: 'Richieste non riuscite',
         latency: 'Latenza media',
+        handoffReasons: 'Perché l’IA ha passato la conversazione',
+        handoffReasonsEmpty: 'Nessun passaggio in questo periodo.',
         handoffRate: 'Tasso di passaggio',
         handoffHint:
             '{escalations} passaggi in {conversations} conversazioni IA',
@@ -296,6 +298,21 @@ const ai: Messages['ai'] = {
         paceTyping: 'Mostra “sta scrivendo…” durante l’attesa',
         paceTypingHint:
             'L’indicatore segna come letto il messaggio del cliente. Non compare se le conferme di lettura sono disattivate nelle impostazioni generali.',
+        handoffOptions: {
+            title: 'Al passaggio',
+            message: 'Messaggio di passaggio',
+            messageHint:
+                'Inviato una volta al cliente quando l’IA passa la conversazione (finché la finestra di 24 ore è aperta). Lascia vuoto per non inviare nulla. Non promettere ciò che non puoi mantenere.',
+            messagePlaceholder: 'Ho inoltrato il tuo messaggio al nostro team.',
+            assignTo: 'Responsabile delle conversazioni passate',
+            assignToHint:
+                'Una conversazione senza responsabile viene assegnata a questa persona, che riceve una notifica. I reparti distribuiscono da soli le proprie conversazioni.',
+            assignNobody: 'Nessuno (coda del team)',
+            assignGone: 'Persona non più assegnabile',
+            askFirst: 'Fai prima una domanda quando non sa',
+            askFirstHint:
+                'Se non conosce la risposta o non è sicura, fa una domanda di chiarimento prima di passare la conversazione; se non basta, la passa. Le richieste di una persona, i temi critici e le azioni non consentite vengono sempre passati subito.',
+        },
         lookupsNoStore:
             'Nessun negozio è ancora collegato; l’IA lo userà appena ne collegate uno.',
         actions: 'Azioni consentite',

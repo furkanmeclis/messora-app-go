@@ -233,7 +233,7 @@ const consent: Messages['consent'] = {
             'Eine Nachricht, die genau einem dieser Wörter entspricht, meldet den Kontakt sofort vom Marketing ab.',
         request: 'Formulierungen für Abmeldeanfragen',
         requestHint:
-            'Eine Nachricht, die eine dieser Formulierungen enthält, wird zur Bestätigung durch einen Agenten markiert; Marketing pausiert solange.',
+            'Eine Nachricht, die eine dieser Formulierungen enthält, wird zur Bestätigung durch einen Agenten markiert; Marketing pausiert solange. Übliche Formulierungen wie „Schreiben Sie mir nicht mehr“ werden in sechs Sprachen auch ohne Eintrag erkannt.',
         resume: 'Wörter für erneute Anmeldung',
         resumeHint:
             'Eine Nachricht, die genau einem dieser Wörter entspricht, meldet den Kontakt wieder für Marketing an.',

@@ -13,6 +13,8 @@ import (
 )
 
 type Querier interface {
+	// Why the AI handed over between @from_at and @to_at, most frequent first.
+	AIEscalationReasons(ctx context.Context, arg AIEscalationReasonsParams) ([]AIEscalationReasonsRow, error)
 	AIUsageDepartmentNames(ctx context.Context, ids []uuid.UUID) ([]AIUsageDepartmentNamesRow, error)
 	// ── Usage metrics ───────────────────────────────────────────────────────────
 	// Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
@@ -1721,6 +1723,9 @@ type Querier interface {
 	KeepCampaignSeenCategory(ctx context.Context, arg KeepCampaignSeenCategoryParams) error
 	// Takes away every tag but these.
 	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
+	// A message of ours that is no answer (a handoff message) leaves the
+	// customer waiting since then.
+	KeepConversationWaiting(ctx context.Context, arg KeepConversationWaitingParams) (Conversation, error)
 	// Before contacts are erased, and their decisions with them: the campaigns'
 	// number of automatic replies stays.
 	KeepErasedAutoReplies(ctx context.Context, ids []uuid.UUID) error
@@ -3188,6 +3193,7 @@ type Querier interface {
 	SetContactProfile(ctx context.Context, arg SetContactProfileParams) error
 	SetContactType(ctx context.Context, arg SetContactTypeParams) error
 	SetContactUndeliverable(ctx context.Context, arg SetContactUndeliverableParams) (int64, error)
+	SetConversationAIAskedBack(ctx context.Context, arg SetConversationAIAskedBackParams) error
 	SetConversationAIHandled(ctx context.Context, arg SetConversationAIHandledParams) error
 	SetConversationAIProfile(ctx context.Context, arg SetConversationAIProfileParams) (Conversation, error)
 	SetConversationAIStatus(ctx context.Context, arg SetConversationAIStatusParams) (Conversation, error)
