@@ -14,7 +14,7 @@ import { escapeRegExp, homeHeading } from './regexp';
  */
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
-const USER = { email: 'pia@example.com', password: 'Another-strong-pass-73' };
+const USER = { email: 'petra@example.com', password: 'Another-strong-pass-73' };
 const PERMISSIONS = ['settings.read', 'settings.update', 'ai.read'];
 
 function sql(query: string): string {
@@ -41,7 +41,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: homeHeading('Pia') }),
+        page.getByRole('heading', { name: homeHeading('Petra') }),
     ).toBeVisible();
 }
 
@@ -136,7 +136,7 @@ test.beforeAll(() => {
              p AS (INSERT INTO role_permissions (role_id, permission_key)
                    SELECT r.id, k FROM r, unnest(ARRAY['${PERMISSIONS.join("','")}']) k ON CONFLICT DO NOTHING),
              u AS (INSERT INTO users (email, name, password_hash, email_verified_at)
-                   SELECT '${USER.email}', 'Pia Planner', password_hash, now() FROM users WHERE email = 'ari@example.com'
+                   SELECT '${USER.email}', 'Petra Planner', password_hash, now() FROM users WHERE email = 'ari@example.com'
                    ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name RETURNING id)
         INSERT INTO tenant_memberships (user_id, role_id) SELECT u.id, r.id FROM u, r ON CONFLICT DO NOTHING;`);
 });

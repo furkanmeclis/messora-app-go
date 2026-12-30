@@ -17,7 +17,7 @@ import { homeHeading } from './regexp';
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const SHOTS = process.env.E2E_SHOTS ?? '';
-const USER = { email: 'otto@example.com', password: 'Another-strong-pass-73' };
+const USER = { email: 'remy@example.com', password: 'Another-strong-pass-73' };
 const PERMISSIONS = [
     'channels.read',
     'contacts.read',
@@ -98,7 +98,7 @@ test.beforeAll(async ({ browser }) => {
              p AS (INSERT INTO role_permissions (role_id, permission_key)
                    SELECT r.id, k FROM r, unnest(ARRAY['${PERMISSIONS.join("','")}']) k ON CONFLICT DO NOTHING),
              u AS (INSERT INTO users (email, name, password_hash, email_verified_at)
-                   SELECT '${USER.email}', 'Otto Reply', password_hash, now() FROM users WHERE email = 'ari@example.com'
+                   SELECT '${USER.email}', 'Remy Reply', password_hash, now() FROM users WHERE email = 'ari@example.com'
                    ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name RETURNING id)
         INSERT INTO tenant_memberships (user_id, role_id) SELECT u.id, r.id FROM u, r ON CONFLICT DO NOTHING;`);
     conversation = sql(`
@@ -140,7 +140,7 @@ test.beforeAll(async ({ browser }) => {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: homeHeading('Otto') }),
+        page.getByRole('heading', { name: homeHeading('Remy') }),
     ).toBeVisible();
 });
 
