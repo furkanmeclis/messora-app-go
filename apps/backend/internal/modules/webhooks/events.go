@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // EventVersion is the envelope version. Adding fields keeps the version;
@@ -57,6 +59,13 @@ const (
 	// SLA (departments-sla).
 	TypeSLAWarning  = "sla.warning"
 	TypeSLABreached = "sla.breached"
+	// Events only a ClickFix connection gets (docs/CLICKFIX.md §5).
+	TypeMessageSent             = "message.sent"
+	TypeMessageMediaStored      = "message.media_stored"
+	TypeAutomaticRepliesChanged = "conversation.automatic_replies_changed"
+	TypeContactDeleted          = "contact.deleted"
+	TypeConnectionUpdated       = "connection.updated"
+	TypeConnectionRevoked       = "connection.revoked"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -113,6 +122,30 @@ var Catalogue = []EventType{
 	{TypeSLABreached, "A response or resolution target passed (SLA extension).", ExtSLA},
 }
 
+// ConnectionCatalogue lists what a ClickFix connection's endpoint may
+// subscribe to: it gets these events for its open numbers only.
+var ConnectionCatalogue = []EventType{
+	{TypeMessageReceived, "A customer sent a message (includes the text).", ""},
+	{TypeMessageSent, "A message to a customer was queued, whoever wrote it (campaigns are left out).", ""},
+	{TypeMessageStatus, "A message's delivery state changed: sent, delivered, read, failed or unknown (campaigns are left out).", ""},
+	{TypeMessageMediaStored, "A received file is stored and can be read, or could not be fetched.", ""},
+	{TypeConversationAssigned, "A conversation was assigned to a user or unassigned.", ""},
+	{TypeConversationClosed, "A conversation was closed.", ""},
+	{TypeConversationReopened, "A conversation was reopened by a user or by a new customer message.", ""},
+	{TypeAutomaticRepliesChanged, "The automatic replies of a conversation were paused or switched on again.", ""},
+	{TypeContactUpdated, "A contact's fields, tags or groups were changed.", ""},
+	{TypeContactOptedOut, "A contact opted out of messages.", ""},
+	{TypeContactOptedIn, "A contact opted back in.", ""},
+	{TypeContactDeleted, "A contact was deleted for good.", ""},
+	{TypeConnectionUpdated, "The connection's numbers or automatic reply settings changed.", ""},
+	{TypeConnectionRevoked, "The connection ended; its API key no longer works.", ""},
+}
+
+// KnownConnection reports whether t is an event type of connections.
+func KnownConnection(t string) bool {
+	return slices.ContainsFunc(ConnectionCatalogue, func(e EventType) bool { return e.Type == t })
+}
+
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
 // workspace with the partner feature subscribes to them, through the
 // /partner/webhook-endpoints operations. Their payloads are built by the
@@ -156,7 +189,43 @@ func KnownPartner(t string) bool {
 // endpoint subscribes to it; build makes the payload only then (the
 // partners module's events).
 func Emit(ctx context.Context, tx outbox.DBTX, typ string, build func(q *db.Queries) (any, error)) error {
-	return emit(ctx, tx, typ, build)
+	return emit(ctx, tx, typ, about{}, build)
+}
+
+// about says what an event concerns: a phone number, or a contact. A
+// ClickFix connection's endpoint gets an event only when what it concerns
+// is open to the connection; an event about neither goes to none of them.
+type about struct {
+	number, contact *uuid.UUID
+}
+
+func (a about) scoped() bool { return a.number != nil || a.contact != nil }
+
+func onNumber(id uuid.UUID) about { return about{number: &id} }
+
+// NumberEvent records an event only connections get, when the active
+// connection of the number subscribes to it.
+func NumberEvent(ctx context.Context, tx outbox.DBTX, typ string, number uuid.UUID, build func(q *db.Queries) (any, error)) error {
+	q := db.New(tx)
+	ok, err := q.ConnectionEventWanted(ctx, db.ConnectionEventWantedParams{PhoneNumberID: number, EventType: typ})
+	if err != nil || !ok {
+		return err
+	}
+	data, err := build(q)
+	if err != nil {
+		return err
+	}
+	return recordFor(ctx, tx, db.InsertOutgoingWebhookEventParams{Type: typ, Audience: audienceConnection, PhoneNumberID: &number}, data)
+}
+
+// ConnectionEvent records an event addressed to one connection and reports
+// whether an endpoint of it waits for the event.
+func ConnectionEvent(ctx context.Context, tx outbox.DBTX, typ string, connection uuid.UUID, data any) (bool, error) {
+	ok, err := db.New(tx).ClickfixEndpointHears(ctx, db.ClickfixEndpointHearsParams{ConnectionID: connection, EventType: typ})
+	if err != nil || !ok {
+		return false, err
+	}
+	return true, recordFor(ctx, tx, db.InsertOutgoingWebhookEventParams{Type: typ, Audience: audienceConnection, ConnectionID: &connection}, data)
 }
 
 // Known reports whether t is a subscribable event type.
@@ -181,9 +250,9 @@ type Envelope struct {
 // emit records an event in the caller's transaction when at least one
 // active endpoint subscribes to typ; build is only called then. The worker
 // fans it out to endpoints after commit (task webhook:fanout).
-func emit(ctx context.Context, tx outbox.DBTX, typ string, build func(q *db.Queries) (any, error)) error {
+func emit(ctx context.Context, tx outbox.DBTX, typ string, on about, build func(q *db.Queries) (any, error)) error {
 	q := db.New(tx)
-	ok, err := q.WebhookTypeSubscribed(ctx, typ)
+	ok, err := q.WebhookTypeSubscribed(ctx, db.WebhookTypeSubscribedParams{EventType: typ, Scoped: on.scoped()})
 	if err != nil || !ok {
 		return err
 	}
@@ -191,18 +260,23 @@ func emit(ctx context.Context, tx outbox.DBTX, typ string, build func(q *db.Quer
 	if err != nil {
 		return err
 	}
-	_, err = record(ctx, tx, typ, data)
-	return err
+	return recordFor(ctx, tx, db.InsertOutgoingWebhookEventParams{Type: typ, Audience: audienceAll, PhoneNumberID: on.number, ContactID: on.contact}, data)
 }
 
-// record stores the envelope and schedules the fan-out.
-func record(ctx context.Context, tx outbox.DBTX, typ string, data any) (uuid.UUID, error) {
-	id, err := insertEvent(ctx, db.New(tx), typ, data)
+// Audiences of an event (outgoing_webhook_events.audience).
+const (
+	audienceAll        = "all"
+	audienceConnection = "connection"
+)
+
+// recordFor stores the envelope and schedules the fan-out.
+func recordFor(ctx context.Context, tx outbox.DBTX, ev db.InsertOutgoingWebhookEventParams, data any) error {
+	id, err := insertEvent(ctx, db.New(tx), ev, data)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("webhooks: record %s: %w", typ, err)
+		return fmt.Errorf("webhooks: record %s: %w", ev.Type, err)
 	}
 	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeFanOut), map[string]string{"event_id": id.String()}, 0)
-	return id, err
+	return err
 }
 
 // ContactRef identifies the customer of a message or conversation. Phone is
@@ -254,8 +328,42 @@ type MessageData struct {
 	Error         *ErrorField    `json:"error,omitempty"`
 	// AutoReply: the message was looked at as a possible automatic
 	// greeting or away message (docs/AUTO_REPLIES.md).
-	AutoReply  *AutoReply `json:"auto_reply,omitempty"`
-	OccurredAt time.Time  `json:"occurred_at"`
+	AutoReply *AutoReply `json:"auto_reply,omitempty"`
+	// message.received only: the message's file (nil: none), when the
+	// customer service window it opened ends, and the campaign it answers.
+	*ReceivedExtras
+	OccurredAt time.Time `json:"occurred_at"`
+}
+
+// ReceivedExtras are the fields only message.received has.
+type ReceivedExtras struct {
+	Media           *Media          `json:"media"`
+	WindowExpiresAt *time.Time      `json:"window_expires_at"`
+	Campaign        *CampaignAnswer `json:"campaign"`
+}
+
+// Media describes a file of a message; it carries neither the file nor an
+// address. Status is pending, stored or failed.
+type Media struct {
+	ID        uuid.UUID `json:"id"`
+	MimeType  string    `json:"mime_type"`
+	Filename  string    `json:"filename"`
+	SizeBytes *int64    `json:"size_bytes"`
+	Status    string    `json:"status"`
+}
+
+// MediaOf describes a stored or awaited file.
+func MediaOf(f db.MediaFile) *Media {
+	return &Media{ID: f.ID, MimeType: f.MimeType, Filename: f.Filename, SizeBytes: f.SizeBytes, Status: f.Status}
+}
+
+// CampaignAnswer is the campaign message a customer message answers.
+type CampaignAnswer struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	MessageID uuid.UUID `json:"message_id"`
+	SentAt    time.Time `json:"sent_at"`
+	Text      string    `json:"text"`
 }
 
 // AutoReply is what Messora decided about a customer message: automatic is
@@ -309,31 +417,149 @@ func messageData(ctx context.Context, q *db.Queries, m db.Message, conv *uuid.UU
 // MessageReceived emits message.received for a stored customer message.
 // The payload carries the message text: integrations need it, so receivers
 // must treat webhook bodies as customer data.
-func MessageReceived(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID uuid.UUID) error {
-	return received(ctx, tx, TypeMessageReceived, m, conversationID)
+// extras builds the fields of message.received alone; it is called only when
+// somebody gets the event.
+func MessageReceived(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID uuid.UUID,
+	extras func(q *db.Queries) (ReceivedExtras, error)) error {
+	return received(ctx, tx, TypeMessageReceived, m, conversationID, extras)
 }
 
 // MessageAutoReply emits message.auto_reply: the message's label changed.
 func MessageAutoReply(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID uuid.UUID) error {
-	return received(ctx, tx, TypeMessageAutoReply, m, conversationID)
+	return received(ctx, tx, TypeMessageAutoReply, m, conversationID, nil)
 }
 
-func received(ctx context.Context, tx outbox.DBTX, typ string, m db.Message, conversationID uuid.UUID) error {
-	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
+func received(ctx context.Context, tx outbox.DBTX, typ string, m db.Message, conversationID uuid.UUID,
+	extras func(q *db.Queries) (ReceivedExtras, error)) error {
+	return emit(ctx, tx, typ, onNumber(m.PhoneNumberID), func(q *db.Queries) (any, error) {
 		d, err := messageData(ctx, q, m, &conversationID)
 		if err != nil {
 			return nil, err
 		}
 		body := m.Body
 		d.Text, d.ReplyToWamid, d.OccurredAt = &body, m.ReplyToWamid, m.OccurredAt.UTC()
-		d.AutoReply, err = autoReply(ctx, q, m.ID)
+		if d.AutoReply, err = autoReply(ctx, q, m.ID); err != nil || extras == nil {
+			return d, err
+		}
+		x, err := extras(q)
+		d.ReceivedExtras = &x
 		return d, err
 	})
 }
 
+// Systems a message to a customer comes from (Author.System).
+const (
+	SystemMessora  = "messora"
+	SystemClickfix = "clickfix"
+	SystemPhone    = "phone"
+)
+
+// Kinds of authors (Author.Kind).
+const (
+	KindAgent      = "agent"
+	KindAI         = "ai"
+	KindAutomation = "automation"
+)
+
+// Author is who wrote a message to a customer.
+type Author struct {
+	System string  `json:"system"`
+	Kind   string  `json:"kind"`
+	ID     *string `json:"id"`
+	Name   string  `json:"name"`
+}
+
+// SentData is the payload of message.sent.
+type SentData struct {
+	MessageID      uuid.UUID    `json:"message_id"`
+	ConversationID uuid.UUID    `json:"conversation_id"`
+	PhoneNumberID  uuid.UUID    `json:"phone_number_id"`
+	Contact        ContactRef   `json:"contact"`
+	MessageType    string       `json:"message_type"`
+	Text           string       `json:"text"`
+	Media          *Media       `json:"media"`
+	Template       *TemplateRef `json:"template"`
+	ReplyToWamid   *string      `json:"reply_to_wamid"`
+	Wamid          *string      `json:"wamid"`
+	Author         Author       `json:"author"`
+	OccurredAt     time.Time    `json:"occurred_at"`
+}
+
+// TemplateRef names the template of a message.
+type TemplateRef struct {
+	Name     string `json:"name"`
+	Language string `json:"language"`
+}
+
+// SentExtras is what the messaging module knows of a sent message.
+type SentExtras struct {
+	Media    *Media
+	Template *TemplateRef
+	Author   Author
+}
+
+// MessageSent tells the number's connection that a message to a customer
+// was queued (or written on the phone), once per message. Campaign messages
+// do not come here: they would fill the workspace's delivery budget.
+func MessageSent(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID uuid.UUID, extras func(q *db.Queries) (SentExtras, error)) error {
+	return NumberEvent(ctx, tx, TypeMessageSent, m.PhoneNumberID, func(q *db.Queries) (any, error) {
+		c, err := q.GetContact(ctx, m.ContactID)
+		if err != nil {
+			return nil, err
+		}
+		ref, err := contactRef(ctx, q, c)
+		if err != nil {
+			return nil, err
+		}
+		x, err := extras(q)
+		at := m.OccurredAt
+		if m.Source != "phone" {
+			at = m.CreatedAt
+		}
+		return SentData{MessageID: m.ID, ConversationID: conversationID, PhoneNumberID: m.PhoneNumberID, Contact: ref, MessageType: m.Type,
+			Text: m.Body, Media: x.Media, Template: x.Template, ReplyToWamid: m.ReplyToWamid, Wamid: m.Wamid, Author: x.Author, OccurredAt: at.UTC()}, err
+	})
+}
+
+// MediaStoredData is the payload of message.media_stored.
+type MediaStoredData struct {
+	MessageID      uuid.UUID `json:"message_id"`
+	ConversationID uuid.UUID `json:"conversation_id"`
+	PhoneNumberID  uuid.UUID `json:"phone_number_id"`
+	Media          *Media    `json:"media"`
+}
+
+// MediaStored tells the number's connection that a message's file can be
+// read now, or could not be fetched (media.status).
+func MediaStored(ctx context.Context, tx outbox.DBTX, m db.Message, f db.MediaFile) error {
+	return NumberEvent(ctx, tx, TypeMessageMediaStored, m.PhoneNumberID, func(q *db.Queries) (any, error) {
+		c, err := q.GetConversationByThread(ctx, db.GetConversationByThreadParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID})
+		return MediaStoredData{MessageID: m.ID, ConversationID: c.ID, PhoneNumberID: m.PhoneNumberID, Media: MediaOf(f)}, err
+	})
+}
+
+// ContactsDeleted tells the connections that know the contacts that they
+// are deleted for good; call it before the rows are gone.
+func ContactsDeleted(ctx context.Context, tx outbox.DBTX, ids []uuid.UUID) error {
+	rows, err := db.New(tx).ConnectionsOfContacts(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if _, err := ConnectionEvent(ctx, tx, TypeContactDeleted, r.ConnectionID, map[string]uuid.UUID{"contact_id": r.ContactID}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // MessageStatus emits message.status after a message's state changed.
 func MessageStatus(ctx context.Context, tx outbox.DBTX, m db.Message, conversationID *uuid.UUID) error {
-	return emit(ctx, tx, TypeMessageStatus, func(q *db.Queries) (any, error) {
+	on := onNumber(m.PhoneNumberID)
+	if m.CampaignID != nil {
+		on = about{} // a campaign's statuses never go to a connection
+	}
+	return emit(ctx, tx, TypeMessageStatus, on, func(q *db.Queries) (any, error) {
 		return messageData(ctx, q, m, conversationID)
 	})
 }
@@ -342,6 +568,19 @@ func MessageStatus(ctx context.Context, tx outbox.DBTX, m db.Message, conversati
 type Actor struct {
 	Type string     `json:"type"`
 	ID   *uuid.UUID `json:"id"`
+	// ConnectionID: the ClickFix connection whose key did it.
+	ConnectionID *uuid.UUID `json:"connection_id,omitempty"`
+}
+
+// ActorOf describes the actor of a change; the acting connection comes from
+// the request.
+func ActorOf(ctx context.Context, typ string, id *uuid.UUID) Actor {
+	a := Actor{Type: typ, ID: id}
+	if p := principal.From(ctx); p != nil && p.Connection != nil && typ == string(principal.KindAPIKey) {
+		c := p.Connection.ID
+		a.ConnectionID = &c
+	}
+	return a
 }
 
 // ConversationData is the payload of conversation.* events.
@@ -402,7 +641,7 @@ func ConversationChanged(ctx context.Context, tx outbox.DBTX, kind string, c db.
 	default:
 		return nil
 	}
-	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, typ, onNumber(c.PhoneNumberID), func(q *db.Queries) (any, error) {
 		ct, err := q.GetContact(ctx, c.ContactID)
 		if err != nil {
 			return nil, err
@@ -412,7 +651,7 @@ func ConversationChanged(ctx context.Context, tx outbox.DBTX, kind string, c db.
 			return nil, err
 		}
 		d := ConversationData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID, Status: c.Status,
-			AssigneeID: c.AssigneeID, Actor: Actor{Type: actorType, ID: actorID}}
+			AssigneeID: c.AssigneeID, Actor: ActorOf(ctx, actorType, actorID)}
 		if err := withDepartment(ctx, q, &c.ID, &d.Department, &d.RoutingReason); err != nil {
 			return nil, err
 		}
@@ -460,7 +699,7 @@ func CampaignFinished(ctx context.Context, tx outbox.DBTX, c db.Campaign) error 
 // CampaignChanged emits typ (one of the campaign.* types) for c with its
 // counts in the caller's transaction.
 func CampaignChanged(ctx context.Context, tx outbox.DBTX, typ string, c db.Campaign) error {
-	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, typ, about{}, func(q *db.Queries) (any, error) {
 		counts := map[string]int64{}
 		ms, err := q.CampaignMessageStats(ctx, &c.ID)
 		if err != nil {
@@ -506,7 +745,7 @@ type ContactData struct {
 // ContactChanged emits typ (one of the contact.* types) for the contact id,
 // read in the caller's transaction so the payload shows the new state.
 func ContactChanged(ctx context.Context, tx outbox.DBTX, typ string, id uuid.UUID) error {
-	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, typ, about{contact: &id}, func(q *db.Queries) (any, error) {
 		c, err := q.GetContact(ctx, id)
 		if err != nil {
 			return nil, err
@@ -573,7 +812,7 @@ func TemplateStatus(ctx context.Context, tx outbox.DBTX, c TemplateChange) error
 	if c.Status == c.PreviousStatus {
 		return nil
 	}
-	return emit(ctx, tx, TypeTemplateStatus, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, TypeTemplateStatus, about{}, func(q *db.Queries) (any, error) {
 		acc, err := q.GetWhatsAppAccount(ctx, c.AccountID)
 		if err != nil {
 			return nil, err
@@ -602,7 +841,7 @@ type ApprovalData struct {
 
 // Approval emits typ (TypeApprovalRequested or TypeApprovalDecided) with d.
 func Approval(ctx context.Context, tx outbox.DBTX, typ string, d ApprovalData) error {
-	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return d, nil })
+	return emit(ctx, tx, typ, about{}, func(*db.Queries) (any, error) { return d, nil })
 }
 
 // DepartmentData is the payload of department.created, department.updated
@@ -626,7 +865,7 @@ func Department(ctx context.Context, tx outbox.DBTX, typ string, d DepartmentDat
 	if d.Changed == nil {
 		d.Changed = []string{}
 	}
-	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return d, nil })
+	return emit(ctx, tx, typ, about{}, func(*db.Queries) (any, error) { return d, nil })
 }
 
 // DepartmentRef names a department in a payload.
@@ -639,7 +878,7 @@ type DepartmentRef struct {
 // ConversationRoutingRequested emits conversation.routing_requested with
 // data (the departments classifier's request and its answer_before).
 func ConversationRoutingRequested(ctx context.Context, tx outbox.DBTX, data any) error {
-	return emit(ctx, tx, TypeConversationRoutingRequested, func(*db.Queries) (any, error) { return data, nil })
+	return emit(ctx, tx, TypeConversationRoutingRequested, about{}, func(*db.Queries) (any, error) { return data, nil })
 }
 
 // TransferActor is who transferred a conversation.
@@ -665,7 +904,7 @@ type ConversationTransferredData struct {
 // ConversationTransferred emits conversation.transferred.
 func ConversationTransferred(ctx context.Context, tx outbox.DBTX, c db.Conversation, from *db.Department, to db.Department,
 	t db.ConversationTransfer) error {
-	return emit(ctx, tx, TypeConversationTransferred, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, TypeConversationTransferred, about{}, func(q *db.Queries) (any, error) {
 		ct, err := q.GetContact(ctx, c.ContactID)
 		if err != nil {
 			return nil, err
@@ -699,7 +938,7 @@ type ConversationRoutedData struct {
 // reason (the method, default, sticky or campaign); detail lists what was
 // tried.
 func ConversationRouted(ctx context.Context, tx outbox.DBTX, c db.Conversation, d db.Department, reason string, detail map[string]any) error {
-	return emit(ctx, tx, TypeConversationRouted, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, TypeConversationRouted, about{}, func(q *db.Queries) (any, error) {
 		ct, err := q.GetContact(ctx, c.ContactID)
 		if err != nil {
 			return nil, err
@@ -741,7 +980,7 @@ type TicketData struct {
 
 // TicketEvent emits a ticket.* event.
 func TicketEvent(ctx context.Context, tx outbox.DBTX, typ string, t db.Ticket, previousStatus string, changed []string) error {
-	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
+	return emit(ctx, tx, typ, about{}, func(q *db.Queries) (any, error) {
 		ct, err := q.GetContact(ctx, t.ContactID)
 		if err != nil {
 			return nil, err
@@ -776,5 +1015,5 @@ type SLAData struct {
 
 // SLAEvent emits sla.warning or sla.breached.
 func SLAEvent(ctx context.Context, tx outbox.DBTX, typ string, data SLAData) error {
-	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return data, nil })
+	return emit(ctx, tx, typ, about{}, func(*db.Queries) (any, error) { return data, nil })
 }

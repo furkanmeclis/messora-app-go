@@ -770,6 +770,8 @@ const listApiKeys = `-- name: ListApiKeys :many
 SELECT k.id, k.name, k.prefix, k.key_hash, k.scopes, k.created_by, k.created_at, k.last_used_at, k.expires_at, k.revoked_at, k.tenant_id, k.connection_id, u.name AS created_by_name
 FROM api_keys k LEFT JOIN users u ON u.id = k.created_by
 WHERE k.revoked_at IS NULL
+  -- A ClickFix connection's key is managed with the connection.
+  AND NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = k.connection_id)
 ORDER BY k.created_at DESC
 `
 
@@ -1186,7 +1188,8 @@ func (q *Queries) ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error 
 }
 
 const revokeApiKey = `-- name: RevokeApiKey :one
-UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL RETURNING name
+UPDATE api_keys k SET revoked_at = now() WHERE k.id = $1 AND k.revoked_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = k.connection_id) RETURNING k.name
 `
 
 func (q *Queries) RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error) {

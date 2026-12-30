@@ -44,6 +44,7 @@ type Querier interface {
 	AccountMessagingLimits(ctx context.Context, accountID uuid.UUID) ([]string, error)
 	AccountTemplateFiles(ctx context.Context, accountID uuid.UUID) ([]TemplateFile, error)
 	AccountTemplateUseCountedAt(ctx context.Context, id uuid.UUID) (*time.Time, error)
+	ActivateClickfixConnection(ctx context.Context, connectionID uuid.UUID) (ClickfixConnection, error)
 	// scheduled → active once starts_at passed (and the offer has not ended).
 	ActivateDueOffers(ctx context.Context) ([]Offer, error)
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
@@ -52,6 +53,7 @@ type Querier interface {
 	// Campaigns that are sending (or about to) through the account's numbers, in
 	// the order their rows are locked.
 	ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error)
+	ActiveClickfixConnectionOf(ctx context.Context, arg ActiveClickfixConnectionOfParams) (ClickfixConnection, error)
 	ActiveCreditTotals(ctx context.Context, now time.Time) (ActiveCreditTotalsRow, error)
 	ActiveDepartments(ctx context.Context) ([]Department, error)
 	// The platform admin panel's overview and a company's insight
@@ -93,6 +95,10 @@ type Querier interface {
 	AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnboardingParams) (MetaOnboarding, error)
 	// A waiting step passed over: the customer's last message is that much older.
 	AgeTryWindow(ctx context.Context, arg AgeTryWindowParams) error
+	// The newest message somebody else wrote to the customer after the one the
+	// writer saw last. Campaigns, reactions, what was not sent and the writer's
+	// own messages do not count.
+	AnswerAfter(ctx context.Context, arg AnswerAfterParams) (Message, error)
 	// Run trace: the step a run just executed.
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
@@ -164,6 +170,7 @@ type Querier interface {
 	// Messages of the conversation since a time take its department (those
 	// that arrived while it was being routed).
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
+	BumpClickfixSettings(ctx context.Context, connectionID uuid.UUID) (ClickfixConnection, error)
 	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
 	BusinessNames(ctx context.Context) ([]string, error)
 	// The recipient of the campaign message a customer answered, with the
@@ -214,6 +221,8 @@ type Querier interface {
 	// Sends, deliveries, reads and replies per hour, from the recipient rows.
 	CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]CampaignHourlyRow, error)
 	CampaignMessageContact(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// The message a campaign recipient got, with the campaign's name.
+	CampaignMessageOf(ctx context.Context, id uuid.UUID) (CampaignMessageOfRow, error)
 	// Whether a queued campaign message must give way to another one of the
 	// same campaign to the same contact (they were merged after both were
 	// queued): one already handed to Meta, else the one of the older recipient
@@ -365,6 +374,14 @@ type Querier interface {
 	ClearSignupEvent(ctx context.Context, tenantID uuid.UUID) error
 	// A send that began after the counted refusal worked: the token is good.
 	ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsAppTokenErrorParams) error
+	// Whether an active endpoint of the connection waits for this event.
+	ClickfixEndpointHears(ctx context.Context, arg ClickfixEndpointHearsParams) (bool, error)
+	// Which numbers are open to an active connection, and for which
+	// organisation.
+	ClickfixNumberHolders(ctx context.Context) ([]ClickfixNumberHoldersRow, error)
+	// Who answers automatically on a number that is open to an active
+	// connection (no row: the number has no connection and Messora does).
+	ClickfixNumberState(ctx context.Context, phoneNumberID uuid.UUID) (ClickfixNumberStateRow, error)
 	ClocksOf(ctx context.Context, arg ClocksOfParams) ([]SlaClock, error)
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
@@ -400,10 +417,16 @@ type Querier interface {
 	CompleteMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	// The tenant of an authorization in progress (its callback).
 	ConnectStateTenant(ctx context.Context, stateHash []byte) (uuid.UUID, error)
+	// Whether the active ClickFix connection of a number subscribes to an event
+	// only connections get.
+	ConnectionEventWanted(ctx context.Context, arg ConnectionEventWantedParams) (bool, error)
 	// The tenant of a connection (for a webhook arriving without one).
 	ConnectionTenant(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	// The workspaces with connections (the extensions service's minute tick).
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
+	// The active ClickFix connections that see each of the contacts: those with
+	// a conversation of it on an open number.
+	ConnectionsOfContacts(ctx context.Context, contactIds []uuid.UUID) ([]ConnectionsOfContactsRow, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	// ContactCounts for a contact by its id (one without a phone, too).
 	ContactAnswered(ctx context.Context, id uuid.UUID) (bool, error)
@@ -427,6 +450,8 @@ type Querier interface {
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
+	// Whether the contact has a conversation on one of the numbers.
+	ContactHasThreadOn(ctx context.Context, arg ContactHasThreadOnParams) (bool, error)
 	// Who has one of the numbers, by the name the team sees.
 	ContactNamesByPhone(ctx context.Context, phones []string) ([]ContactNamesByPhoneRow, error)
 	// The departments the contact's other conversations were in, latest first.
@@ -497,6 +522,7 @@ type Querier interface {
 	CountCampaignTestsSince(ctx context.Context, arg CountCampaignTestsSinceParams) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
+	CountClickfixEndpoints(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	// An error that is not about the event's data undid its batch.
 	CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	// A contact only imported from a phone counts from now on.
@@ -600,6 +626,8 @@ type Querier interface {
 	// The people a paused campaign has not sent to yet, as far as it knows them.
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
+	// A ClickFix connection's endpoint does not count for the plan: the
+	// connection is free and replacing it needs a second one for a moment.
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
@@ -684,6 +712,9 @@ type Querier interface {
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaignLabel(ctx context.Context, id uuid.UUID) (int64, error)
+	// With its endpoint, its deliveries and its numbers.
+	DeleteClickfixConnection(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteClickfixNumbersExcept(ctx context.Context, arg DeleteClickfixNumbersExceptParams) error
 	DeleteCoexistenceEvent(ctx context.Context, id uuid.UUID) error
 	DeleteConnectionWebhookEndpoints(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	DeleteContact(ctx context.Context, id uuid.UUID) (int64, error)
@@ -728,6 +759,9 @@ type Querier interface {
 	DeleteNumberRules(ctx context.Context) error
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOldClassifierCalls(ctx context.Context) (int64, error)
+	// A used code is kept a day, so that its second use still ends the
+	// connection it gave.
+	DeleteOldClickfixRequests(ctx context.Context) (int64, error)
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
 	DeleteOldExtensionOperations(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
@@ -748,6 +782,8 @@ type Querier interface {
 	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
 	// Keeps a member's newest @keep threads.
 	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
+	// A member has one request waiting: the newest.
+	DeleteOpenClickfixRequests(ctx context.Context, userID uuid.UUID) error
 	// The contact opt-out of the one who has the phone now.
 	DeletePartnerContactOptOut(ctx context.Context, phoneE164 string) (int64, error)
 	DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (PartnerOptOut, error)
@@ -975,8 +1011,9 @@ type Querier interface {
 	FailSMBSync(ctx context.Context, arg FailSMBSyncParams) (MetaOnboarding, error)
 	FailStaleComparisonExports(ctx context.Context, error *string) error
 	// One delivery per subscribed active endpoint; running it again for the
-	// same event inserts nothing.
-	FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error)
+	// same event inserts nothing. A ClickFix connection's endpoint gets only
+	// what is about its open numbers (webhook_event_reaches, migration 00403).
+	FanOutWebhookEvent(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
 	// The media webhook of an imported message: what its placeholder stood for.
 	FillHistoryMedia(ctx context.Context, arg FillHistoryMediaParams) (Message, error)
 	FindApprovedTemplate(ctx context.Context, arg FindApprovedTemplateParams) (MessageTemplate, error)
@@ -1097,6 +1134,7 @@ type Querier interface {
 	GetCardPaymentByOid(ctx context.Context, merchantOid string) (CardPayment, error)
 	GetCardPaymentForUpdate(ctx context.Context, id uuid.UUID) (CardPayment, error)
 	GetClassifier(ctx context.Context) (DepartmentClassifier, error)
+	GetClickfixConnection(ctx context.Context, connectionID uuid.UUID) (ClickfixConnection, error)
 	GetCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (bool, error)
 	GetComparisonExport(ctx context.Context, id uuid.UUID) (CampaignComparisonExport, error)
 	GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
@@ -1454,6 +1492,15 @@ type Querier interface {
 	// ── Refunds ─────────────────────────────────────────────────────────────────
 	InsertCardRefund(ctx context.Context, arg InsertCardRefundParams) (CardRefund, error)
 	InsertClassifierCall(ctx context.Context, arg InsertClassifierCallParams) error
+	InsertClickfixCode(ctx context.Context, arg InsertClickfixCodeParams) error
+	InsertClickfixConnection(ctx context.Context, arg InsertClickfixConnectionParams) (ClickfixConnection, error)
+	// The ClickFix connection (migration 00403, docs/CLICKFIX.md).
+	// The extension_connections row of a new connection. It names no
+	// installation: the clickfix module ends it itself, in the transaction that
+	// removes the extension, so that ClickFix still hears about it.
+	InsertClickfixConnectionRow(ctx context.Context, arg InsertClickfixConnectionRowParams) (ExtensionConnection, error)
+	InsertClickfixNumber(ctx context.Context, arg InsertClickfixNumberParams) error
+	InsertClickfixRequest(ctx context.Context, arg InsertClickfixRequestParams) (ClickfixRequest, error)
 	// What the WhatsApp Business app of a coexistence number sent: kept events
 	// (coexistence_events) and their import (docs/WHATSAPP.md "Phone app data").
 	// The same value delivered again is one row. last_error and retry_at are
@@ -1778,6 +1825,7 @@ type Querier interface {
 	// before @at (accepted by Meta, not failed). Attribution then applies the
 	// window (internal/modules/ai/attribution.go).
 	LatestCampaignSend(ctx context.Context, arg LatestCampaignSendParams) (LatestCampaignSendRow, error)
+	LatestClickfixRequest(ctx context.Context, userID uuid.UUID) (ClickfixRequest, error)
 	// When the company's grants of a feature end (to extend rather than
 	// overlap a running one); no row without a running grant.
 	LatestFeatureGrantEnd(ctx context.Context, arg LatestFeatureGrantEndParams) (time.Time, error)
@@ -1903,6 +1951,10 @@ type Querier interface {
 	ListCardPayments(ctx context.Context, lim int32) ([]CardPayment, error)
 	ListCardRefunds(ctx context.Context, cardPaymentID uuid.UUID) ([]CardRefund, error)
 	ListClassifierCalls(ctx context.Context, arg ListClassifierCallsParams) ([]DepartmentClassifierCall, error)
+	ListClickfixConnections(ctx context.Context) ([]ClickfixConnection, error)
+	ListClickfixNumbers(ctx context.Context, connectionID uuid.UUID) ([]ListClickfixNumbersRow, error)
+	// The workspace's numbers with the active connection each is open to.
+	ListClickfixPhoneNumbers(ctx context.Context) ([]ListClickfixPhoneNumbersRow, error)
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
 	ListComparisonExports(ctx context.Context, requestedBy *uuid.UUID) ([]CampaignComparisonExport, error)
 	ListConnectionApiKeys(ctx context.Context, connectionID uuid.UUID) ([]ApiKey, error)
@@ -1972,6 +2024,8 @@ type Querier interface {
 	// Connections with something to read whose task is missing or due (the
 	// extensions service's tick).
 	ListDueStoreSyncs(ctx context.Context) ([]uuid.UUID, error)
+	// Not activated in time, or revoked and past the time its last event had.
+	ListEndedClickfixConnections(ctx context.Context) ([]uuid.UUID, error)
 	// A workspace's connections of one extension (not those being removed).
 	ListExtensionConnections(ctx context.Context, extensionKey string) ([]ExtensionConnection, error)
 	ListExtensionCredentials(ctx context.Context, connectionID uuid.UUID) ([]ExtensionCredential, error)
@@ -2187,6 +2241,7 @@ type Querier interface {
 	ListPlatformOAuthAdminGrants(ctx context.Context) ([]ListPlatformOAuthAdminGrantsRow, error)
 	ListPlatformProformas(ctx context.Context, arg ListPlatformProformasParams) ([]ListPlatformProformasRow, error)
 	ListPlatformPromoRedemptions(ctx context.Context, arg ListPlatformPromoRedemptionsParams) ([]ListPlatformPromoRedemptionsRow, error)
+	// (ClickFix's connections are the main app's: internal/modules/clickfix.)
 	// Connections whose health check is due (the 5-minute probe).
 	ListProbeDueExtensionConnections(ctx context.Context, everySeconds float64) ([]ExtensionConnection, error)
 	ListProformas(ctx context.Context, lim int32) ([]Proforma, error)
@@ -2352,7 +2407,9 @@ type Querier interface {
 	// The next settled webhooks received until @until, oldest first.
 	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
-	ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, error)
+	// With own the endpoints of that ClickFix connection; without it every
+	// endpoint that belongs to none.
+	ListWebhookEndpoints(ctx context.Context, own *uuid.UUID) ([]WebhookEndpoint, error)
 	// The people to take out of the raw webhooks, and as of when. settled: all
 	// webhooks from before that are processed, so one pass is enough.
 	ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error)
@@ -2378,6 +2435,8 @@ type Querier interface {
 	LockCampaignLabels(ctx context.Context, ids []uuid.UUID) ([]CampaignLabel, error)
 	// One test of a sender at a time, so the hourly limit holds.
 	LockCampaignTests(ctx context.Context, sentBy uuid.UUID) error
+	LockClickfixCode(ctx context.Context, codeHash []byte) (ClickfixRequest, error)
+	LockClickfixConnection(ctx context.Context, connectionID uuid.UUID) (ClickfixConnection, error)
 	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	// No row: somebody else is importing this number now.
 	LockCoexistenceImport(ctx context.Context, phoneNumberID string) (CoexistenceImport, error)
@@ -2406,6 +2465,8 @@ type Querier interface {
 	LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	LockKnowledgeSource(ctx context.Context, id uuid.UUID) (KnowledgeSource, error)
+	// Every connection of the workspace that has not ended, in a fixed order (uninstall).
+	LockLiveClickfixConnections(ctx context.Context) ([]ClickfixConnection, error)
 	// Serialises two uploads of the same content in one tenant.
 	LockMediaChecksum(ctx context.Context, checksum string) error
 	// Serialises changes of one tenant's folders.
@@ -2549,6 +2610,8 @@ type Querier interface {
 	MediaOwnerNames(ctx context.Context, ids []uuid.UUID) ([]MediaOwnerNamesRow, error)
 	MergeAutomationRunVars(ctx context.Context, arg MergeAutomationRunVarsParams) error
 	MergeSupportTicket(ctx context.Context, arg MergeSupportTicketParams) (SupportTicket, error)
+	// The name of the member or API key that created a message ('': gone).
+	MessageAuthorName(ctx context.Context, id uuid.UUID) (string, error)
 	// Whether the message would go out through a disconnected account.
 	MessageOnDisconnectedAccount(ctx context.Context, id uuid.UUID) (MessageOnDisconnectedAccountRow, error)
 	MessagesByDay(ctx context.Context, arg MessagesByDayParams) ([]MessagesByDayRow, error)
@@ -2634,6 +2697,8 @@ type Querier interface {
 	// held, is somebody to go on for.
 	OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
+	// The numbers an active connection may see.
+	OpenClickfixNumbers(ctx context.Context, connectionID uuid.UUID) ([]uuid.UUID, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
 	OpenConversationIDsOf(ctx context.Context, arg OpenConversationIDsOfParams) ([]uuid.UUID, error)
@@ -3051,6 +3116,7 @@ type Querier interface {
 	RevenueParts(ctx context.Context, arg RevenuePartsParams) ([]RevenuePartsRow, error)
 	RevokeAccessGrants(ctx context.Context, conversationID uuid.UUID) (int64, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
+	RevokeClickfixConnection(ctx context.Context, arg RevokeClickfixConnectionParams) (ClickfixConnection, error)
 	RevokeConnectionApiKeys(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
@@ -3161,6 +3227,8 @@ type Querier interface {
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)
 	// A new secret; the current one stays valid until @prev_expires_at.
 	SetClassifierSecret(ctx context.Context, arg SetClassifierSecretParams) (DepartmentClassifier, error)
+	SetClickfixNumbersActive(ctx context.Context, arg SetClickfixNumbersActiveParams) error
+	SetClickfixRowStatus(ctx context.Context, arg SetClickfixRowStatusParams) error
 	// A person was taken out of the event; what is left is imported from its
 	// start.
 	SetCoexistenceEventValue(ctx context.Context, arg SetCoexistenceEventValueParams) error
@@ -3577,6 +3645,7 @@ type Querier interface {
 	UpdateCampaignLabel(ctx context.Context, arg UpdateCampaignLabelParams) (CampaignLabel, error)
 	// What may change while a campaign is in progress (and when resuming).
 	UpdateCampaignSettings(ctx context.Context, arg UpdateCampaignSettingsParams) (Campaign, error)
+	UpdateClickfixNumber(ctx context.Context, arg UpdateClickfixNumberParams) error
 	UpdateCoalescedNotification(ctx context.Context, arg UpdateCoalescedNotificationParams) (Notification, error)
 	UpdateContact(ctx context.Context, arg UpdateContactParams) (Contact, error)
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
@@ -3726,6 +3795,7 @@ type Querier interface {
 	// ── Templates ───────────────────────────────────────────────────────────────
 	// A template a member just submitted.
 	UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) (MessageTemplate, error)
+	UseClickfixCode(ctx context.Context, arg UseClickfixCodeParams) error
 	UseEmailVerification(ctx context.Context, userID uuid.UUID) error
 	UseOAuthCode(ctx context.Context, codeHash []byte) error
 	UseOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
@@ -3742,8 +3812,13 @@ type Querier interface {
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
 	// Whether the account's platform admin role was removed at or after @since.
 	WasPlatformAdminSince(ctx context.Context, arg WasPlatformAdminSinceParams) (bool, error)
+	// Asked again right before sending: the number may have been closed to the
+	// connection, or the connection ended, since the fan-out.
+	WebhookDeliveryReaches(ctx context.Context, id uuid.UUID) (bool, error)
 	// Asked by emitters on every domain event; served by a partial GIN index.
-	WebhookTypeSubscribed(ctx context.Context, eventType string) (bool, error)
+	// A ClickFix connection's endpoint counts only when the event is about a
+	// number or contact that may be open to it (scoped).
+	WebhookTypeSubscribed(ctx context.Context, arg WebhookTypeSubscribedParams) (bool, error)
 	WhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
 	// Conversations whose customer service window (24 hours after the
 	// customer's last window-opening message) closes soon: the window opened

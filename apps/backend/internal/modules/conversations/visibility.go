@@ -47,12 +47,17 @@ type Viewer struct {
 	DeptMode bool
 	// Departments are the viewer's active departments (Departments mode).
 	Departments []uuid.UUID
+	// who is set for the key of a ClickFix connection: the conversations of
+	// other numbers than its open ones do not exist for it.
+	who *principal.Principal
 }
 
 // Access is what v may do with c; grant says whether v holds a live
 // read-only grant on it (only asked when it matters).
 func (v Viewer) Access(c db.Conversation, grant bool) Access {
 	switch {
+	case !v.who.Sees(c.PhoneNumberID):
+		return AccessNone
 	case v.SeesAll:
 		return AccessFull
 	case !v.CanRead:
@@ -78,7 +83,7 @@ func (v Viewer) Access(c db.Conversation, grant bool) Access {
 
 // needsGrant reports whether a grant could change v's access to c.
 func (v Viewer) needsGrant(c db.Conversation) bool {
-	return v.DeptMode && v.CanRead && c.RoutingState != "pending" && v.Access(c, false) == AccessNone
+	return v.who.Sees(c.PhoneNumberID) && v.DeptMode && v.CanRead && c.RoutingState != "pending" && v.Access(c, false) == AccessNone
 }
 
 // SQLDepartments is the my_departments parameter of that predicate:
@@ -107,7 +112,7 @@ func (s *Service) ViewerFor(ctx context.Context, q *db.Queries, p *principal.Pri
 	if p == nil {
 		return Viewer{}, nil
 	}
-	v := Viewer{UserID: p.ID, SeesAll: p.Has(PermReadAll)}
+	v := Viewer{UserID: p.ID, SeesAll: p.Has(PermReadAll), who: p}
 	v.CanRead = v.SeesAll || p.Has(PermRead)
 	if !v.CanRead {
 		return v, nil
@@ -135,7 +140,7 @@ func BasicViewer(p *principal.Principal) Viewer {
 	if p == nil {
 		return Viewer{}
 	}
-	v := Viewer{UserID: p.ID, SeesAll: p.Has(PermReadAll)}
+	v := Viewer{UserID: p.ID, SeesAll: p.Has(PermReadAll), who: p}
 	v.CanRead = v.SeesAll || p.Has(PermRead)
 	return v
 }

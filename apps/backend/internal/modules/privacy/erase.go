@@ -65,6 +65,8 @@ var personalTables = []string{
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_folders", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
+	// The ClickFix connections (docs/CLICKFIX.md).
+	"clickfix_requests", "clickfix_numbers", "clickfix_connections",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
 	// The team's word on texts of a customer, by a digest of the text.

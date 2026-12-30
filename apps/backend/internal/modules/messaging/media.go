@@ -135,7 +135,7 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 	}
 	sender, err := s.ch.SenderFor(ctx, msg.PhoneNumberID)
 	if err != nil {
-		return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr(err.Error())})
+		return s.mediaFailed(ctx, msg, id, (err.Error()))
 	}
 	age := time.Since(f.CreatedAt)
 	if sender.Account.Status == channels.StatusDisconnected && age < mediaLifetime {
@@ -150,7 +150,7 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 			return &ErrRetry{After: min(max(age, 5*time.Minute), time.Hour), Reason: truncate(api.Error(), 500)}
 		}
 		if errors.As(err, &api) && api.HTTPStatus < 500 && api.HTTPStatus != 429 {
-			return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr(truncate(api.Error(), 500))})
+			return s.mediaFailed(ctx, msg, id, (truncate(api.Error(), 500)))
 		}
 		return err
 	}
@@ -186,14 +186,14 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 	if perr != nil {
 		_ = s.media.st.Delete(context.WithoutCancel(ctx), key)
 		if tooBig {
-			return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr("file exceeds the size limit")})
+			return s.mediaFailed(ctx, msg, id, ("file exceeds the size limit"))
 		}
 		return perr
 	}
 	// Meta documents sha256 as hex; compare when both sides have one.
 	if want := strings.ToLower(f.Sha256); want != "" && len(want) == 64 && want != hex.EncodeToString(h.Sum(nil)) {
 		_ = s.media.st.Delete(context.WithoutCancel(ctx), key)
-		return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr("checksum mismatch")})
+		return s.mediaFailed(ctx, msg, id, ("checksum mismatch"))
 	}
 	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		kept, err := q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n, MimeType: declared})
@@ -206,6 +206,9 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 		}
 		if msg.Source == SourceHistory {
 			return nil // imports are not announced message by message
+		}
+		if err := tellMediaStored(ctx, tx, q, msg, id); err != nil {
+			return err
 		}
 		// Open threads show the file now.
 		return announceUpdated(ctx, tx, q, msg, realtime.ChangedMedia)

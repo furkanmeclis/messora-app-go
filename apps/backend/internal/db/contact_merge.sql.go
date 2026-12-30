@@ -88,7 +88,7 @@ func (q *Queries) ClearContactPhone(ctx context.Context, id uuid.UUID) error {
 }
 
 const contactConversationsForUpdate = `-- name: ContactConversationsForUpdate :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error) {
@@ -137,6 +137,7 @@ func (q *Queries) ContactConversationsForUpdate(ctx context.Context, contactID u
 			&i.NoReplyFrom,
 			&i.WaitAlertedFor,
 			&i.PoolAlertedFor,
+			&i.AutomaticRepliesPausedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -45,6 +45,12 @@ FROM campaign_recipients r JOIN campaigns c ON c.id = r.campaign_id
 WHERE r.contact_id = @contact_id AND r.sent_at IS NOT NULL AND r.sent_at <= @at
 ORDER BY r.sent_at DESC, r.id DESC LIMIT 1;
 
+-- name: CampaignMessageOf :one
+-- The message a campaign recipient got, with the campaign's name.
+SELECT c.name, m.id AS message_id, m.body FROM campaign_recipients r
+JOIN campaigns c ON c.id = r.campaign_id JOIN messages m ON m.id = r.message_id
+WHERE r.id = @id;
+
 -- name: SetRecipientReplied :execrows
 UPDATE campaign_recipients SET replied_at = @at, reply_message_id = @message_id, updated_at = now()
 WHERE id = @id AND replied_at IS NULL;

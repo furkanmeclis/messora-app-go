@@ -212,6 +212,7 @@ var policies = map[string]Policy{
 	// The AI knowledge base (docs/KNOWLEDGE.md): one source's read, a few
 	// minutes at a time (every page is saved on its own; the tick wakes a
 	// lost one), and the stored files of deleted sources.
+	"clickfix:tick":          {Default, periodicMaxRetry},
 	"knowledge:read":         {Bulk, 3},
 	"knowledge:tick":         {Default, periodicMaxRetry},
 	"knowledge:delete_files": {Bulk, 10},

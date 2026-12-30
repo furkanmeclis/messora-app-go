@@ -1,0 +1,18 @@
+{
+  "name": "ClickFix",
+  "summary": "Condivida le conversazioni WhatsApp con ClickFix e risponda da entrambe le parti.",
+  "description": "ClickFix è una piattaforma di assistenza clienti basata sull’IA che riunisce in un’unica casella le richieste da WhatsApp, e-mail, chat web e altri canali. Le conversazioni dei numeri WhatsApp scelti compaiono da entrambe le parti e gli operatori di entrambe possono rispondere. Per ogni numero decide chi invia le risposte automatiche. Il collegamento è gratuito; un piano Messora è a pagamento.",
+  "privacy.purpose.conversations_to_clickfix": "Messaggi, file, stati e dati di contatto delle conversazioni sui numeri aperti vengono inviati al Suo account ClickFix, affinché il Suo team possa vederli e rispondere.",
+  "privacy.purpose.replies_to_messora": "Le risposte scritte in ClickFix arrivano a Messora con il nome di chi scrive e vengono inviate al cliente su WhatsApp. Il nome non viene comunicato al cliente.",
+  "privacy.purpose.settings_to_clickfix": "Il nome dello spazio di lavoro, i numeri aperti e le relative impostazioni delle risposte automatiche vengono inviati a ClickFix.",
+  "privacy.location.clickfix": "L’organizzazione ClickFix che collega",
+  "privacy.purpose.connection": "Quali numeri sono aperti a quale organizzazione e il segreto di firma degli eventi (cifrato); eliminati quando il collegamento termina o l’estensione viene rimossa.",
+  "privacy.purpose.author": "Il nome di chi ha scritto da ClickFix viene conservato con il messaggio, affinché il Suo team veda chi lo ha scritto.",
+  "privacy.purpose.deliveries": "Gli eventi e il registro delle consegne sono conservati per 30 giorni.",
+  "privacy.not.other_numbers": "Conversazioni, messaggi e contatti dei numeri non aperti non vengono inviati a ClickFix.",
+  "privacy.not.campaigns": "ClickFix non può avviare campagne Messora e i messaggi delle campagne non gli vengono comunicati uno per uno.",
+  "privacy.responsibility": "I messaggi già inviati a ClickFix vi restano per il periodo di conservazione di ClickFix dopo lo scollegamento. Se elimina definitivamente un contatto in Messora, a ClickFix viene chiesto di eliminarlo. Lei è responsabile dell’uso di ClickFix e dell’informativa ai Suoi clienti.",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA."
+}

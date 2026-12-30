@@ -72,14 +72,14 @@ var wantRequires = map[string][]string{
 	"mcp-library": {"mcp"}, "mcp-ai-profiles": {"mcp"},
 	"departments": nil, "departments-tickets": {"departments"}, "departments-notes": {"departments"},
 	"departments-sla": {"departments"}, "mcp-departments": {"mcp", "departments"}, "mcp-tickets": {"mcp", "departments-tickets"},
-	"iys": nil, "ai-knowledge": {"ai-agents"},
+	"iys": nil, "ai-knowledge": {"ai-agents"}, "clickfix": {"public-api", "webhooks"},
 }
 
 // freeBuiltins are the built-ins offered free on every plan: the
 // Departmanlar package (they are still never installed by the assistant)
 // and İYS (a compliance aid every company may install, docs/IYS.md).
 var freeBuiltins = []string{"departments", "departments-tickets", "departments-notes", "departments-sla",
-	"mcp-departments", "mcp-tickets", "iys", "ai-knowledge"}
+	"mcp-departments", "mcp-tickets", "iys", "ai-knowledge", "clickfix"}
 
 // The built-ins are the moved plan features: add-ons of Messora, never
 // free (the assistant never installs a built-in), sub-extensions in the
@@ -107,7 +107,7 @@ func TestBuiltinManifests(t *testing.T) {
 			t.Errorf("%s: requires %v, want %v", key, e.Requires, req)
 		}
 		wantPkg := ""
-		if len(req) > 0 {
+		if len(req) > 0 && key != "clickfix" { // it uses both, it is part of neither
 			wantPkg = req[0]
 		}
 		if e.Package != wantPkg {

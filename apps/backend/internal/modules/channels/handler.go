@@ -349,7 +349,8 @@ func (h *Handler) TestWhatsAppAccount(w http.ResponseWriter, r *http.Request, id
 
 // ListTemplates implements api.ServerInterface.
 func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request, p api.ListTemplatesParams) {
-	rows, err := h.svc.q.ListTemplates(r.Context(), db.ListTemplatesParams{AccountID: p.AccountId, Status: p.Status, TagID: p.TagId})
+	rows, err := h.svc.q.ListTemplates(r.Context(), db.ListTemplatesParams{AccountID: p.AccountId, Status: p.Status, TagID: p.TagId,
+		PhoneNumberID: p.PhoneNumberId, Numbers: principal.From(r.Context()).OpenNumbers()})
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

@@ -233,6 +233,27 @@ func rawBodyLimit(op *openapi3.Operation) int64 {
 	return 0
 }
 
+// ConnectionExtension marks the operations a ClickFix connection's API key
+// may call (docs/CLICKFIX.md §4): "allow" once the connection is active,
+// "setup" from the start. Every other operation is closed to such a key,
+// whatever its scopes; the operations themselves show it the connection's
+// open numbers only.
+const ConnectionExtension = "x-messora-connection"
+
+// checkConnection refuses what a connection's key may not call (yet).
+func checkConnection(p *principal.Principal, op *openapi3.Operation) error {
+	if p == nil || p.Connection == nil {
+		return nil
+	}
+	switch v, _ := op.Extensions[ConnectionExtension].(string); {
+	case v == "setup", v == "allow" && p.Connection.Active:
+		return nil
+	case v == "allow":
+		return apperr.Forbidden("CONNECTION_NOT_ACTIVE", "Activate the connection first")
+	}
+	return apperr.Forbidden("CONNECTION_NOT_ALLOWED", "This operation is not available to a connection's key")
+}
+
 // Guard is the middleware.
 type Guard struct {
 	router routers.Router
@@ -300,6 +321,9 @@ func New(spec *openapi3.T, o Options) (*Guard, error) {
 			}
 			if f := featureOf(op); f != "" && !slices.Contains(entitlements.AllFeatures, f) {
 				return nil, fmt.Errorf("apiguard: %s %s has unknown %s %q", method, path, FeatureExtension, f)
+			}
+			if v, ok := op.Extensions[ConnectionExtension]; ok && v != "allow" && v != "setup" {
+				return nil, fmt.Errorf("apiguard: %s %s has %s %v; use allow or setup", method, path, ConnectionExtension, v)
 			}
 			platformPath := strings.HasPrefix(path, "/platform/")
 			if platformPath != (scope == HostPlatform) {
@@ -376,6 +400,10 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 		}
 		if p != nil && p.Mobile() && !isMobileOp(op) {
 			httpx.WriteError(w, r, apperr.Forbidden("MOBILE_NOT_AVAILABLE", "This operation is not available in the mobile app"), g.o.Logger)
+			return
+		}
+		if err := checkConnection(p, op); err != nil {
+			httpx.WriteError(w, r, err, g.o.Logger)
 			return
 		}
 		if p != nil {

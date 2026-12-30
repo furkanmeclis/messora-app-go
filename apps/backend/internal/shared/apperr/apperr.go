@@ -22,6 +22,9 @@ type Error struct {
 	// the language of the request's Accept-Language header (a Meta error
 	// explained in plain language).
 	Explanation func(acceptLanguage string) any
+	// Advanced, when set, is error.advanced of the response: the message
+	// that came in between (CONVERSATION_ADVANCED).
+	Advanced any
 	// Cause is the error behind it, for errors.As; never shown.
 	Cause error
 }

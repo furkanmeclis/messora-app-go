@@ -16,7 +16,7 @@ ORDER BY created_at, id;
 -- name: ListAllExtensionConnections :many
 -- Every connection of the workspace that is not being removed (the
 -- automation editor's store choices).
-SELECT * FROM extension_connections WHERE status <> 'removing' ORDER BY extension_key, created_at, id;
+SELECT * FROM extension_connections WHERE status <> 'removing' AND extension_key <> 'clickfix' ORDER BY extension_key, created_at, id;
 
 -- name: GetExtensionConnection :one
 SELECT * FROM extension_connections WHERE id = @id;
@@ -67,9 +67,10 @@ DELETE FROM extension_connections WHERE id = @id;
 DELETE FROM extension_connections WHERE status = 'pending' AND connect_expires_at < now() - interval '1 day';
 
 -- name: ListProbeDueExtensionConnections :many
+-- (ClickFix's connections are the main app's: internal/modules/clickfix.)
 -- Connections whose health check is due (the 5-minute probe).
 SELECT * FROM extension_connections
-WHERE status IN ('active', 'failing')
+WHERE status IN ('active', 'failing') AND extension_key <> 'clickfix'
   AND (last_checked_at IS NULL OR last_checked_at < now() - make_interval(secs => @every_seconds::float8))
 ORDER BY last_checked_at NULLS FIRST
 LIMIT 100;
@@ -136,10 +137,10 @@ SELECT t::uuid AS tenant_id FROM extension_connection_tenants() AS t;
 -- name: ListRemovingExtensionConnections :many
 -- Connections whose clean-up did not finish (the tick queues it again, and
 -- deletes them after two days whatever the third party answers).
-SELECT * FROM extension_connections WHERE status = 'removing' AND updated_at < now() - interval '1 hour' ORDER BY updated_at LIMIT 100;
+SELECT * FROM extension_connections WHERE status = 'removing' AND extension_key <> 'clickfix' AND updated_at < now() - interval '1 hour' ORDER BY updated_at LIMIT 100;
 
 -- name: DeleteStaleRemovingExtensionConnections :execrows
-DELETE FROM extension_connections WHERE status = 'removing' AND updated_at < now() - interval '2 days';
+DELETE FROM extension_connections WHERE status = 'removing' AND extension_key <> 'clickfix' AND updated_at < now() - interval '2 days';
 
 -- name: TouchExtensionConnection :exec
 UPDATE extension_connections SET updated_at = now() WHERE id = @id;

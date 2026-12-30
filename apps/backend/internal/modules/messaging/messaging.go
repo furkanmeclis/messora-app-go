@@ -36,6 +36,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -171,6 +172,9 @@ type CampaignHooks struct {
 	// before automations and the AI see it. start is false while nothing may
 	// start; the message comes again from ResumeInbound.
 	Button func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, start bool) (ButtonTap, error)
+	// Answered is the campaign message a customer message answers (nil:
+	// none), for message.received.
+	Answered func(ctx context.Context, q *db.Queries, m db.Message) (*webhooks.CampaignAnswer, error)
 }
 
 // ButtonTap is what a tap on a template button started.
@@ -366,6 +370,10 @@ type SendInput struct {
 	// or a deliberate choice of an API caller or automation. Without it only
 	// recorded consent is enough. Refusals stay refusals either way.
 	IncludeUnknownConsent bool
+	// Seen is the last message of the conversation the writer saw (nil: not
+	// asked): when somebody else wrote to the customer after it, nothing is
+	// sent and the error names that message (CONVERSATION_ADVANCED).
+	Seen *uuid.UUID
 	// DryRun is a send the caller rolls back (trying an automation):
 	// nothing outside the transaction changes and İYS is not asked.
 	DryRun bool
@@ -574,6 +582,11 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		c, err := s.recipient(ctx, tx, q, in, to)
 		if err != nil {
 			return err
+		}
+		if in.Seen != nil {
+			if err := checkSeen(ctx, q, in, c.ID, pn.ID); err != nil {
+				return err
+			}
 		}
 		// The window belongs to the thread between this customer and the
 		// sending number (the conversation).

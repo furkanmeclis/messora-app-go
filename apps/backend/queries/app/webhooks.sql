@@ -10,10 +10,18 @@ RETURNING *;
 SELECT * FROM webhook_endpoints WHERE id = @id;
 
 -- name: ListWebhookEndpoints :many
-SELECT * FROM webhook_endpoints ORDER BY id DESC;
+-- With own the endpoints of that ClickFix connection; without it every
+-- endpoint that belongs to none.
+SELECT ep.* FROM webhook_endpoints ep
+WHERE (sqlc.narg(own)::uuid IS NOT NULL AND ep.connection_id = sqlc.narg(own)::uuid)
+   OR (sqlc.narg(own)::uuid IS NULL AND NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = ep.connection_id))
+ORDER BY ep.id DESC;
 
 -- name: CountWebhookEndpoints :one
-SELECT count(*) FROM webhook_endpoints;
+-- A ClickFix connection's endpoint does not count for the plan: the
+-- connection is free and replacing it needs a second one for a moment.
+SELECT count(*) FROM webhook_endpoints ep
+WHERE NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = ep.connection_id);
 
 -- name: UpdateWebhookEndpoint :one
 UPDATE webhook_endpoints SET
@@ -64,22 +72,49 @@ DELETE FROM webhook_endpoints WHERE id = @id;
 
 -- name: WebhookTypeSubscribed :one
 -- Asked by emitters on every domain event; served by a partial GIN index.
-SELECT EXISTS (SELECT 1 FROM webhook_endpoints WHERE active AND event_types @> ARRAY[@event_type::text]);
+-- A ClickFix connection's endpoint counts only when the event is about a
+-- number or contact that may be open to it (scoped).
+SELECT EXISTS (SELECT 1 FROM webhook_endpoints ep WHERE ep.active AND ep.event_types @> ARRAY[@event_type::text]
+    AND (@scoped::boolean OR ep.connection_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = ep.connection_id)));
+
+-- name: ConnectionEventWanted :one
+-- Whether the active ClickFix connection of a number subscribes to an event
+-- only connections get.
+SELECT EXISTS (SELECT 1 FROM clickfix_numbers n JOIN webhook_endpoints ep ON ep.connection_id = n.connection_id
+    WHERE n.phone_number_id = @phone_number_id AND n.active AND ep.active AND ep.event_types @> ARRAY[@event_type::text]) AS wanted;
+
+-- name: ConnectionsOfContacts :many
+-- The active ClickFix connections that see each of the contacts: those with
+-- a conversation of it on an open number.
+SELECT DISTINCT c.contact_id, n.connection_id FROM clickfix_numbers n
+JOIN conversations c ON c.phone_number_id = n.phone_number_id AND c.contact_id = ANY (@contact_ids::uuid[])
+WHERE n.active;
 
 -- name: InsertOutgoingWebhookEvent :exec
-INSERT INTO outgoing_webhook_events (id, type, payload) VALUES (@id, @type, @payload);
+INSERT INTO outgoing_webhook_events (id, type, payload, audience, phone_number_id, contact_id, connection_id)
+VALUES (@id, @type, @payload, @audience, sqlc.narg(phone_number_id), sqlc.narg(contact_id), sqlc.narg(connection_id));
 
 -- name: GetOutgoingWebhookEvent :one
 SELECT * FROM outgoing_webhook_events WHERE id = @id;
 
 -- name: FanOutWebhookEvent :many
 -- One delivery per subscribed active endpoint; running it again for the
--- same event inserts nothing.
+-- same event inserts nothing. A ClickFix connection's endpoint gets only
+-- what is about its open numbers (webhook_event_reaches, migration 00403).
 INSERT INTO webhook_deliveries (event_id, endpoint_id)
-SELECT @event_id, ep.id FROM webhook_endpoints ep
-WHERE ep.active AND ep.event_types @> ARRAY[@event_type::text]
+SELECT ev.id, ep.id FROM outgoing_webhook_events ev CROSS JOIN webhook_endpoints ep
+WHERE ev.id = @event_id AND ep.active AND ep.event_types @> ARRAY[ev.type]
+  AND webhook_event_reaches(ev, ep.connection_id)
 ON CONFLICT (event_id, endpoint_id) DO NOTHING
 RETURNING id;
+
+-- name: WebhookDeliveryReaches :one
+-- Asked again right before sending: the number may have been closed to the
+-- connection, or the connection ended, since the fan-out.
+SELECT webhook_event_reaches(ev, ep.connection_id)::boolean AS reaches
+FROM webhook_deliveries d JOIN outgoing_webhook_events ev ON ev.id = d.event_id JOIN webhook_endpoints ep ON ep.id = d.endpoint_id
+WHERE d.id = @id;
 
 -- name: InsertWebhookDelivery :one
 INSERT INTO webhook_deliveries (event_id, endpoint_id) VALUES (@event_id, @endpoint_id)

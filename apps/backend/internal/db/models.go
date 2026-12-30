@@ -855,6 +855,51 @@ type CardRefund struct {
 	CreatedAt     time.Time
 }
 
+type ClickfixConnection struct {
+	ConnectionID     uuid.UUID
+	TenantID         uuid.UUID
+	ClientID         string
+	OrganizationID   uuid.UUID
+	OrganizationName string
+	Status           string
+	SettingsVersion  int64
+	ActivateBefore   time.Time
+	ActivatedAt      *time.Time
+	RevokedAt        *time.Time
+	RevokeReason     *string
+	PurgeAfter       *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type ClickfixNumber struct {
+	ConnectionID  uuid.UUID
+	PhoneNumberID uuid.UUID
+	TenantID      uuid.UUID
+	AiReplies     string
+	Automations   string
+	Active        bool
+	CreatedAt     time.Time
+}
+
+type ClickfixRequest struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	UserID           uuid.UUID
+	ClientID         string
+	RedirectUri      string
+	State            string
+	CodeChallenge    string
+	OrganizationID   uuid.UUID
+	OrganizationName string
+	Choice           []byte
+	CodeHash         []byte
+	ExpiresAt        time.Time
+	UsedAt           *time.Time
+	ConnectionID     *uuid.UUID
+	CreatedAt        time.Time
+}
+
 type CoexistenceEvent struct {
 	ID            uuid.UUID
 	TenantID      uuid.UUID
@@ -1146,42 +1191,43 @@ type ContractText struct {
 }
 
 type Conversation struct {
-	ID                 uuid.UUID
-	ContactID          uuid.UUID
-	PhoneNumberID      uuid.UUID
-	Status             string
-	AssigneeID         *uuid.UUID
-	LastMessageID      *uuid.UUID
-	LastMessageAt      time.Time
-	LastInboundAt      *time.Time
-	UnreadCount        int32
-	ClosedAt           *time.Time
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
-	OwnerType          string
-	AiMode             string
-	AiProfileID        *uuid.UUID
-	AiPausedReason     *string
-	AiStatus           string
-	AiStatusDetail     *string
-	AiModeSetAt        *time.Time
-	AiHandledMessageID *uuid.UUID
-	AiDisclosedAt      *time.Time
-	PendingHandoffID   *uuid.UUID
-	TenantID           uuid.UUID
-	DepartmentID       *uuid.UUID
-	RoutingState       string
-	RoutingReason      *string
-	RoutingStartedAt   *time.Time
-	RoutedAt           *time.Time
-	RoutingResumedAt   *time.Time
-	WindowWarnedAt     *time.Time
-	WaitingSince       *time.Time
-	TrashedAt          *time.Time
-	NoReplyAt          *time.Time
-	NoReplyFrom        *time.Time
-	WaitAlertedFor     *time.Time
-	PoolAlertedFor     *time.Time
+	ID                       uuid.UUID
+	ContactID                uuid.UUID
+	PhoneNumberID            uuid.UUID
+	Status                   string
+	AssigneeID               *uuid.UUID
+	LastMessageID            *uuid.UUID
+	LastMessageAt            time.Time
+	LastInboundAt            *time.Time
+	UnreadCount              int32
+	ClosedAt                 *time.Time
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	OwnerType                string
+	AiMode                   string
+	AiProfileID              *uuid.UUID
+	AiPausedReason           *string
+	AiStatus                 string
+	AiStatusDetail           *string
+	AiModeSetAt              *time.Time
+	AiHandledMessageID       *uuid.UUID
+	AiDisclosedAt            *time.Time
+	PendingHandoffID         *uuid.UUID
+	TenantID                 uuid.UUID
+	DepartmentID             *uuid.UUID
+	RoutingState             string
+	RoutingReason            *string
+	RoutingStartedAt         *time.Time
+	RoutedAt                 *time.Time
+	RoutingResumedAt         *time.Time
+	WindowWarnedAt           *time.Time
+	WaitingSince             *time.Time
+	TrashedAt                *time.Time
+	NoReplyAt                *time.Time
+	NoReplyFrom              *time.Time
+	WaitAlertedFor           *time.Time
+	PoolAlertedFor           *time.Time
+	AutomaticRepliesPausedAt *time.Time
 }
 
 type ConversationAccessGrant struct {
@@ -2104,6 +2150,10 @@ type Message struct {
 	EditedAt         *time.Time
 	RevokedAt        *time.Time
 	DepartmentID     *uuid.UUID
+	ConnectionID     *uuid.UUID
+	SenderKind       *string
+	SenderID         *string
+	SenderName       *string
 }
 
 type MessageTemplate struct {
@@ -2539,11 +2589,15 @@ type OutboxEvent struct {
 }
 
 type OutgoingWebhookEvent struct {
-	ID        uuid.UUID
-	Type      string
-	Payload   []byte
-	CreatedAt time.Time
-	TenantID  uuid.UUID
+	ID            uuid.UUID
+	Type          string
+	Payload       []byte
+	CreatedAt     time.Time
+	TenantID      uuid.UUID
+	Audience      string
+	PhoneNumberID *uuid.UUID
+	ContactID     *uuid.UUID
+	ConnectionID  *uuid.UUID
 }
 
 type PartnerApplication struct {

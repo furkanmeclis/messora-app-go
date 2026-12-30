@@ -258,6 +258,8 @@ RETURNING *;
 SELECT k.*, u.name AS created_by_name
 FROM api_keys k LEFT JOIN users u ON u.id = k.created_by
 WHERE k.revoked_at IS NULL
+  -- A ClickFix connection's key is managed with the connection.
+  AND NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = k.connection_id)
 ORDER BY k.created_at DESC;
 
 -- name: GetActiveApiKeyByHash :one
@@ -270,7 +272,8 @@ UPDATE api_keys SET last_used_at = now()
 WHERE id = @id AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute');
 
 -- name: RevokeApiKey :one
-UPDATE api_keys SET revoked_at = now() WHERE id = @id AND revoked_at IS NULL RETURNING name;
+UPDATE api_keys k SET revoked_at = now() WHERE k.id = @id AND k.revoked_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = k.connection_id) RETURNING k.name;
 
 -- ── Idempotency ─────────────────────────────────────────────────────────────
 

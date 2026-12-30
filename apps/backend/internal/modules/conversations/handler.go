@@ -434,6 +434,7 @@ func (h *Handler) ReplyToConversation(w http.ResponseWriter, r *http.Request, id
 func replyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, error) {
 	in := messaging.SendInput{Type: string(req.Type), IncludeUnknownConsent: req.IncludeUnknownConsent != nil && *req.IncludeUnknownConsent}
 	var params *campaigns.Params
+	in.Seen = req.IfLastMessageId
 	if req.ReplyTo != nil {
 		in.ReplyTo = *req.ReplyTo
 	}

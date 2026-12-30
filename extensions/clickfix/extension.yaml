@@ -1,0 +1,34 @@
+# ClickFix ↔ Messora: the shared inbox with the ClickFix customer support platform.
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json,
+# the contract both sides implement: docs/CLICKFIX.md.
+# A built-in extension: its code is the main app's own
+# (apps/backend/internal/modules/clickfix) and the main app publishes it
+# (messora migrate, embedded copy: make builtins).
+key: clickfix
+version: 1.0.0
+kind: addon
+publisher: messora
+categories: [support, automation]
+runtime: builtin
+# Only the workspaces the platform admin names see it, none at first.
+rollout: workspaces
+# ClickFix uses the connection's key of the public API and Messora's webhooks.
+requires: [public-api, webhooks]
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# The connection is free; the Messora plan it needs is not.
+pricing:
+  - { id: free, model: free }
+
+# The main app's own code does the work; the extension grants no new
+# permissions inside Messora.
+permissions: []

@@ -408,6 +408,26 @@ func (q *Queries) CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]C
 	return items, nil
 }
 
+const campaignMessageOf = `-- name: CampaignMessageOf :one
+SELECT c.name, m.id AS message_id, m.body FROM campaign_recipients r
+JOIN campaigns c ON c.id = r.campaign_id JOIN messages m ON m.id = r.message_id
+WHERE r.id = $1
+`
+
+type CampaignMessageOfRow struct {
+	Name      string
+	MessageID uuid.UUID
+	Body      string
+}
+
+// The message a campaign recipient got, with the campaign's name.
+func (q *Queries) CampaignMessageOf(ctx context.Context, id uuid.UUID) (CampaignMessageOfRow, error) {
+	row := q.db.QueryRow(ctx, campaignMessageOf, id)
+	var i CampaignMessageOfRow
+	err := row.Scan(&i.Name, &i.MessageID, &i.Body)
+	return i, err
+}
+
 const campaignSeries = `-- name: CampaignSeries :many
 SELECT width_bucket(v.at, $1::timestamptz[])::int AS bucket,
     count(*) FILTER (WHERE v.kind = 1)::bigint AS sent,

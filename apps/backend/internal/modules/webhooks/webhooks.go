@@ -228,6 +228,67 @@ func eventTypes(in []string) ([]string, error) {
 	return slices.Compact(out), nil
 }
 
+// typesFor validates event types for the endpoints ctx's caller registers:
+// a ClickFix connection has a catalogue of its own.
+func typesFor(ctx context.Context, in []string) ([]string, error) {
+	if connection(ctx) == nil {
+		return eventTypes(in)
+	}
+	if len(in) == 0 {
+		return nil, apperr.Validation("event_types", "Choose at least one event.")
+	}
+	for _, t := range in {
+		if !KnownConnection(t) {
+			return nil, apperr.Validation("event_types", fmt.Sprintf("Unknown event type %q.", t))
+		}
+	}
+	return sortedSet(slices.Clone(in)), nil
+}
+
+// connection is the ClickFix connection whose key makes the request.
+func connection(ctx context.Context) *principal.Connection {
+	if p := principal.From(ctx); p != nil {
+		return p.Connection
+	}
+	return nil
+}
+
+// maxConnectionEndpoints bounds a connection's endpoints: it needs one, and
+// one more while it moves to another address.
+const maxConnectionEndpoints = 2
+
+var errEndpointNotFound = apperr.NotFound("Webhook endpoint not found.")
+
+// reach reads an endpoint the caller may see: a ClickFix connection's
+// belong to its key alone (the panel shows the connection instead), and
+// that key sees no other.
+func reach(ctx context.Context, q *db.Queries, id uuid.UUID) (db.WebhookEndpoint, error) {
+	ep, err := q.GetWebhookEndpoint(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ep, errEndpointNotFound
+	}
+	if err != nil {
+		return ep, err
+	}
+	if c := connection(ctx); c != nil {
+		if ep.ConnectionID == nil || *ep.ConnectionID != c.ID {
+			return db.WebhookEndpoint{}, errEndpointNotFound
+		}
+		return ep, nil
+	}
+	if ep.ConnectionID == nil {
+		return ep, nil
+	}
+	_, err = q.GetClickfixConnection(ctx, *ep.ConnectionID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return ep, nil
+	case err == nil:
+		err = errEndpointNotFound
+	}
+	return db.WebhookEndpoint{}, err
+}
+
 func newSecret() (string, error) { return crypto.NewToken("whsec_") }
 
 func last4(s string) string { return s[len(s)-4:] }
@@ -237,7 +298,7 @@ func (s *Service) Create(ctx context.Context, in EndpointInput, actor *uuid.UUID
 	if in.URL == nil || in.EventTypes == nil {
 		return db.WebhookEndpoint{}, "", apperr.Validation("", "url and event_types are required.")
 	}
-	types, err := eventTypes(*in.EventTypes)
+	types, err := typesFor(ctx, *in.EventTypes)
 	if err != nil {
 		return db.WebhookEndpoint{}, "", err
 	}
@@ -281,7 +342,16 @@ func (s *Service) create(ctx context.Context, in EndpointInput, types []string, 
 		if err != nil {
 			return err
 		}
-		if err := plan.Allow(entitlements.WebhookEndpoints, n); err != nil {
+		if c := connection(ctx); c != nil {
+			// Free of the plan's count (CountWebhookEndpoints).
+			n, err := q.CountClickfixEndpoints(ctx, c.ID)
+			if err != nil {
+				return err
+			}
+			if n >= maxConnectionEndpoints {
+				return apperr.Conflict("CONNECTION_ENDPOINT_EXISTS", "This connection has its webhook endpoints already.")
+			}
+		} else if err := plan.Allow(entitlements.WebhookEndpoints, n); err != nil {
 			return err
 		}
 		ep, err = q.InsertWebhookEndpoint(ctx, db.InsertWebhookEndpointParams{ID: id, Url: u, Description: desc, EventTypes: types,
@@ -309,16 +379,16 @@ func redactURL(raw string) string {
 
 // Get returns an endpoint.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (db.WebhookEndpoint, error) {
-	ep, err := s.q.GetWebhookEndpoint(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ep, apperr.NotFound("Webhook endpoint not found.")
-	}
-	return ep, err
+	return reach(ctx, s.q, id)
 }
 
 // List returns every endpoint, newest first.
 func (s *Service) List(ctx context.Context) ([]db.WebhookEndpoint, error) {
-	return s.q.ListWebhookEndpoints(ctx)
+	var own *uuid.UUID
+	if c := connection(ctx); c != nil {
+		own = &c.ID
+	}
+	return s.q.ListWebhookEndpoints(ctx, own)
 }
 
 // Update changes an endpoint. Re-activating clears the disabled reason.
@@ -333,7 +403,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in EndpointInput) (d
 		p.Url, changes["url"] = &u, redactURL(u)
 	}
 	if in.EventTypes != nil {
-		types, err := eventTypes(*in.EventTypes)
+		types, err := typesFor(ctx, *in.EventTypes)
 		if err != nil {
 			return db.WebhookEndpoint{}, err
 		}
@@ -348,7 +418,10 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in EndpointInput) (d
 	}
 	var ep db.WebhookEndpoint
 	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
-		if p.EventTypes != nil {
+		if _, err := reach(ctx, q, id); err != nil {
+			return err
+		}
+		if p.EventTypes != nil && connection(ctx) == nil {
 			// The Partner API's events are kept: they are changed through
 			// SetPartnerEvents only.
 			cur, err := q.GetWebhookEndpoint(ctx, id)
@@ -377,6 +450,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in EndpointInput) (d
 // Delete removes an endpoint with its delivery log.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	return s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		if _, err := reach(ctx, q, id); err != nil {
+			return err
+		}
 		n, err := q.DeleteWebhookEndpoint(ctx, id)
 		if err != nil {
 			return err
@@ -406,6 +482,9 @@ func (s *Service) RotateSecret(ctx context.Context, id uuid.UUID, grace time.Dur
 	}
 	var ep db.WebhookEndpoint
 	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		if _, err := reach(ctx, q, id); err != nil {
+			return err
+		}
 		var err error
 		ep, err = q.SetWebhookEndpointSecret(ctx, db.SetWebhookEndpointSecretParams{ID: id, SecretEnc: sealed, SecretLast4: last4(secret),
 			GraceSeconds: grace.Seconds()})
@@ -431,12 +510,10 @@ type TestData struct {
 func (s *Service) SendTest(ctx context.Context, id uuid.UUID) (db.WebhookDelivery, error) {
 	var d db.WebhookDelivery
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if _, err := q.GetWebhookEndpoint(ctx, id); errors.Is(err, pgx.ErrNoRows) {
-			return apperr.NotFound("Webhook endpoint not found.")
-		} else if err != nil {
+		if _, err := reach(ctx, q, id); err != nil {
 			return err
 		}
-		eventID, err := insertEvent(ctx, q, TypeTest, TestData{EndpointID: id, Message: "This is a test event from Messora."})
+		eventID, err := insertEvent(ctx, q, db.InsertOutgoingWebhookEventParams{Type: TypeTest, Audience: audienceAll}, TestData{EndpointID: id, Message: "This is a test event from Messora."})
 		if err != nil {
 			return err
 		}
@@ -450,16 +527,17 @@ func (s *Service) SendTest(ctx context.Context, id uuid.UUID) (db.WebhookDeliver
 }
 
 // insertEvent stores an envelope without fan-out.
-func insertEvent(ctx context.Context, q *db.Queries, typ string, data any) (uuid.UUID, error) {
+func insertEvent(ctx context.Context, q *db.Queries, ev db.InsertOutgoingWebhookEventParams, data any) (uuid.UUID, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return uuid.Nil, err
 	}
-	b, err := json.Marshal(Envelope{ID: id, Type: typ, Version: EventVersion, CreatedAt: time.Now().UTC().Truncate(time.Millisecond), Data: data})
+	b, err := json.Marshal(Envelope{ID: id, Type: ev.Type, Version: EventVersion, CreatedAt: time.Now().UTC().Truncate(time.Millisecond), Data: data})
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return id, q.InsertOutgoingWebhookEvent(ctx, db.InsertOutgoingWebhookEventParams{ID: id, Type: typ, Payload: b})
+	ev.ID, ev.Payload = id, b
+	return id, q.InsertOutgoingWebhookEvent(ctx, ev)
 }
 
 func scheduleDelivery(ctx context.Context, tx pgx.Tx, id uuid.UUID, delay time.Duration) error {
@@ -482,6 +560,9 @@ func (s *Service) Redeliver(ctx context.Context, id uuid.UUID) (db.WebhookDelive
 		if err != nil {
 			return err
 		}
+		if _, err := reach(ctx, q, d.EndpointID); err != nil {
+			return apperr.NotFound("Delivery not found.") // rolls the reset back
+		}
 		if err := audit.Record(ctx, q, audit.Entry{Action: "webhook.redeliver", EntityType: "webhook_endpoint", EntityID: &d.EndpointID,
 			Changes: map[string]any{"delivery_id": d.ID}}); err != nil {
 			return err
@@ -502,15 +583,12 @@ func (s *Service) Deliveries(ctx context.Context, endpoint uuid.UUID, status *st
 // FanOut creates a delivery for every active endpoint subscribed to the
 // event. It is idempotent: a second run for the same event creates nothing.
 func (s *Service) FanOut(ctx context.Context, eventID uuid.UUID) (int, error) {
-	// A plan without webhooks creates no deliveries (the event stays in the
-	// log until retention).
-	if plan, err := s.plan(ctx); err != nil {
+	plan, err := s.plan(ctx)
+	if err != nil {
 		return 0, err
-	} else if !plan.Has(entitlements.Webhooks) {
-		return 0, nil
 	}
 	var n int
-	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		ev, err := q.GetOutgoingWebhookEvent(ctx, eventID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // removed by retention
@@ -518,7 +596,13 @@ func (s *Service) FanOut(ctx context.Context, eventID uuid.UUID) (int, error) {
 		if err != nil {
 			return err
 		}
-		ids, err := q.FanOutWebhookEvent(ctx, db.FanOutWebhookEventParams{EventID: ev.ID, EventType: ev.Type})
+		// A plan without webhooks creates no deliveries (the event stays in
+		// the log until retention); a connection that ended because of the
+		// plan is still told so.
+		if !plan.Has(entitlements.Webhooks) && ev.Type != TypeConnectionRevoked {
+			return nil
+		}
+		ids, err := q.FanOutWebhookEvent(ctx, ev.ID)
 		if err != nil {
 			return err
 		}
@@ -545,6 +629,9 @@ type outcome struct {
 	// counts: the attempt reached an active endpoint, so it counts for the
 	// endpoint's health (a test event to a disabled endpoint does not).
 	counts bool
+	// ended: the receiver now knows that this connection is over; it goes,
+	// with its endpoint.
+	ended *uuid.UUID
 }
 
 // Deliver performs one attempt of a delivery. It returns nil when the
@@ -687,6 +774,15 @@ func (s *Service) attempt(ctx context.Context, d db.WebhookDelivery) (outcome, e
 	if !ep.Active && ev.Type != TypeTest {
 		return outcome{status: "failed", errMsg: ptr("endpoint is disabled")}, nil
 	}
+	if ep.ConnectionID != nil {
+		ok, err := s.q.WebhookDeliveryReaches(ctx, d.ID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return outcome{}, err
+		}
+		if !ok {
+			return outcome{status: "failed", errMsg: ptr("no longer open to this connection")}, nil
+		}
+	}
 	var body bytes.Buffer
 	if err := json.Compact(&body, ev.Payload); err != nil {
 		return outcome{}, err
@@ -711,6 +807,9 @@ func (s *Service) attempt(ctx context.Context, d db.WebhookDelivery) (outcome, e
 	res, err := s.client.Do(req)
 	o := classify(res, err, int(d.Attempts), time.Now())
 	o.counts = ep.Active
+	if o.status == "succeeded" && ev.Type == TypeConnectionRevoked {
+		o.ended = ep.ConnectionID
+	}
 	return o, nil
 }
 
@@ -783,6 +882,10 @@ func (s *Service) finish(ctx context.Context, d db.WebhookDelivery, o outcome) e
 		n, err := q.FinishWebhookDelivery(ctx, p)
 		if err != nil || n == 0 {
 			return err // n == 0: deleted or reset meanwhile
+		}
+		if o.ended != nil {
+			_, err := q.DeleteClickfixConnection(ctx, *o.ended)
+			return err
 		}
 		if o.status == "retrying" {
 			if err := scheduleDelivery(ctx, tx, d.ID, o.delay); err != nil {

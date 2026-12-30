@@ -304,7 +304,7 @@ func (q *Queries) DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID
 const editPhoneMessage = `-- name: EditPhoneMessage :one
 UPDATE messages SET body = $1, payload = $2, edited_at = $3, updated_at = now()
 WHERE id = $4 AND direction = 'outbound' AND revoked_at IS NULL AND (edited_at IS NULL OR edited_at <= $3)
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
 type EditPhoneMessageParams struct {
@@ -369,6 +369,10 @@ func (q *Queries) EditPhoneMessage(ctx context.Context, arg EditPhoneMessagePara
 		&i.EditedAt,
 		&i.RevokedAt,
 		&i.DepartmentID,
+		&i.ConnectionID,
+		&i.SenderKind,
+		&i.SenderID,
+		&i.SenderName,
 	)
 	return i, err
 }
@@ -457,7 +461,7 @@ func (q *Queries) FailCoexistenceEvent(ctx context.Context, arg FailCoexistenceE
 const fillHistoryMedia = `-- name: FillHistoryMedia :one
 UPDATE messages SET type = $1, body = $2, payload = $3, updated_at = now()
 WHERE id = $4 AND source = 'history' AND type = 'media_placeholder'
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
 type FillHistoryMediaParams struct {
@@ -521,6 +525,10 @@ func (q *Queries) FillHistoryMedia(ctx context.Context, arg FillHistoryMediaPara
 		&i.EditedAt,
 		&i.RevokedAt,
 		&i.DepartmentID,
+		&i.ConnectionID,
+		&i.SenderKind,
+		&i.SenderID,
+		&i.SenderName,
 	)
 	return i, err
 }
@@ -715,7 +723,7 @@ INSERT INTO messages (id, phone_number_id, contact_id, direction, wamid, type, b
 VALUES ($1, $2, $3, 'outbound', $4, $5, $6, $7, 'sent', 3,
         $8, 'phone', 'phone', $9, $9, $10)
 ON CONFLICT (tenant_id, wamid) DO NOTHING
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
 type InsertPhoneMessageParams struct {
@@ -791,6 +799,10 @@ func (q *Queries) InsertPhoneMessage(ctx context.Context, arg InsertPhoneMessage
 		&i.EditedAt,
 		&i.RevokedAt,
 		&i.DepartmentID,
+		&i.ConnectionID,
+		&i.SenderKind,
+		&i.SenderID,
+		&i.SenderName,
 	)
 	return i, err
 }
@@ -1095,7 +1107,7 @@ func (q *Queries) RepliedFromPhone(ctx context.Context, arg RepliedFromPhonePara
 const revokePhoneMessage = `-- name: RevokePhoneMessage :one
 UPDATE messages SET type = 'revoked', body = '', payload = '{}'::jsonb, template_snapshot = NULL, revoked_at = $1, updated_at = now()
 WHERE id = $2 AND direction = 'outbound' AND revoked_at IS NULL
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
 type RevokePhoneMessageParams struct {
@@ -1152,6 +1164,10 @@ func (q *Queries) RevokePhoneMessage(ctx context.Context, arg RevokePhoneMessage
 		&i.EditedAt,
 		&i.RevokedAt,
 		&i.DepartmentID,
+		&i.ConnectionID,
+		&i.SenderKind,
+		&i.SenderID,
+		&i.SenderName,
 	)
 	return i, err
 }
@@ -1227,7 +1243,7 @@ WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'outbound'
   AND m.source IN ('ai', 'automation')
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
 type SkipAutoRepliesParams struct {
@@ -1292,6 +1308,10 @@ func (q *Queries) SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams
 			&i.EditedAt,
 			&i.RevokedAt,
 			&i.DepartmentID,
+			&i.ConnectionID,
+			&i.SenderKind,
+			&i.SenderID,
+			&i.SenderName,
 		); err != nil {
 			return nil, err
 		}
@@ -1307,7 +1327,7 @@ const skipAutoReply = `-- name: SkipAutoReply :one
 UPDATE messages SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE id = $1 AND status IN ('pending', 'deferred')
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
 func (q *Queries) SkipAutoReply(ctx context.Context, id uuid.UUID) (Message, error) {
@@ -1358,6 +1378,10 @@ func (q *Queries) SkipAutoReply(ctx context.Context, id uuid.UUID) (Message, err
 		&i.EditedAt,
 		&i.RevokedAt,
 		&i.DepartmentID,
+		&i.ConnectionID,
+		&i.SenderKind,
+		&i.SenderID,
+		&i.SenderName,
 	)
 	return i, err
 }
@@ -1391,7 +1415,7 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_message_at = greatest(conversations.last_message_at, excluded.last_message_at),
     last_inbound_at = greatest(conversations.last_inbound_at, excluded.last_inbound_at),
     updated_at      = now()
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
 `
 
 type UpsertHistoryConversationParams struct {
@@ -1453,6 +1477,7 @@ func (q *Queries) UpsertHistoryConversation(ctx context.Context, arg UpsertHisto
 		&i.NoReplyFrom,
 		&i.WaitAlertedFor,
 		&i.PoolAlertedFor,
+		&i.AutomaticRepliesPausedAt,
 	)
 	return i, err
 }

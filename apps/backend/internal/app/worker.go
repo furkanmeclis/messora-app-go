@@ -23,6 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
@@ -152,6 +153,7 @@ func RunWorker(ctx context.Context) error {
 		return svc.iys.Tick(ctx)
 	})
 	registerKnowledge(mux, svc.knowledge)
+	mux.HandleFunc(clickfix.TypeTick, func(ctx context.Context, _ *asynq.Task) error { return svc.clickfix.Tick(ctx) })
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.offers.Tick(ctx)
 		if n > 0 {

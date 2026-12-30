@@ -853,6 +853,51 @@ type CardRefund struct {
 	CreatedAt     pgtype.Timestamptz
 }
 
+type ClickfixConnection struct {
+	ConnectionID     pgtype.UUID
+	TenantID         pgtype.UUID
+	ClientID         string
+	OrganizationID   pgtype.UUID
+	OrganizationName string
+	Status           string
+	SettingsVersion  int64
+	ActivateBefore   pgtype.Timestamptz
+	ActivatedAt      pgtype.Timestamptz
+	RevokedAt        pgtype.Timestamptz
+	RevokeReason     *string
+	PurgeAfter       pgtype.Timestamptz
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type ClickfixNumber struct {
+	ConnectionID  pgtype.UUID
+	PhoneNumberID pgtype.UUID
+	TenantID      pgtype.UUID
+	AiReplies     string
+	Automations   string
+	Active        bool
+	CreatedAt     pgtype.Timestamptz
+}
+
+type ClickfixRequest struct {
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	UserID           pgtype.UUID
+	ClientID         string
+	RedirectUri      string
+	State            string
+	CodeChallenge    string
+	OrganizationID   pgtype.UUID
+	OrganizationName string
+	Choice           []byte
+	CodeHash         []byte
+	ExpiresAt        pgtype.Timestamptz
+	UsedAt           pgtype.Timestamptz
+	ConnectionID     pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+}
+
 type CoexistenceEvent struct {
 	ID            pgtype.UUID
 	TenantID      pgtype.UUID
@@ -1144,42 +1189,43 @@ type ContractText struct {
 }
 
 type Conversation struct {
-	ID                 pgtype.UUID
-	ContactID          pgtype.UUID
-	PhoneNumberID      pgtype.UUID
-	Status             string
-	AssigneeID         pgtype.UUID
-	LastMessageID      pgtype.UUID
-	LastMessageAt      pgtype.Timestamptz
-	LastInboundAt      pgtype.Timestamptz
-	UnreadCount        int32
-	ClosedAt           pgtype.Timestamptz
-	CreatedAt          pgtype.Timestamptz
-	UpdatedAt          pgtype.Timestamptz
-	OwnerType          string
-	AiMode             string
-	AiProfileID        pgtype.UUID
-	AiPausedReason     *string
-	AiStatus           string
-	AiStatusDetail     *string
-	AiModeSetAt        pgtype.Timestamptz
-	AiHandledMessageID pgtype.UUID
-	AiDisclosedAt      pgtype.Timestamptz
-	PendingHandoffID   pgtype.UUID
-	TenantID           pgtype.UUID
-	DepartmentID       pgtype.UUID
-	RoutingState       string
-	RoutingReason      *string
-	RoutingStartedAt   pgtype.Timestamptz
-	RoutedAt           pgtype.Timestamptz
-	RoutingResumedAt   pgtype.Timestamptz
-	WindowWarnedAt     pgtype.Timestamptz
-	WaitingSince       pgtype.Timestamptz
-	TrashedAt          pgtype.Timestamptz
-	NoReplyAt          pgtype.Timestamptz
-	NoReplyFrom        pgtype.Timestamptz
-	WaitAlertedFor     pgtype.Timestamptz
-	PoolAlertedFor     pgtype.Timestamptz
+	ID                       pgtype.UUID
+	ContactID                pgtype.UUID
+	PhoneNumberID            pgtype.UUID
+	Status                   string
+	AssigneeID               pgtype.UUID
+	LastMessageID            pgtype.UUID
+	LastMessageAt            pgtype.Timestamptz
+	LastInboundAt            pgtype.Timestamptz
+	UnreadCount              int32
+	ClosedAt                 pgtype.Timestamptz
+	CreatedAt                pgtype.Timestamptz
+	UpdatedAt                pgtype.Timestamptz
+	OwnerType                string
+	AiMode                   string
+	AiProfileID              pgtype.UUID
+	AiPausedReason           *string
+	AiStatus                 string
+	AiStatusDetail           *string
+	AiModeSetAt              pgtype.Timestamptz
+	AiHandledMessageID       pgtype.UUID
+	AiDisclosedAt            pgtype.Timestamptz
+	PendingHandoffID         pgtype.UUID
+	TenantID                 pgtype.UUID
+	DepartmentID             pgtype.UUID
+	RoutingState             string
+	RoutingReason            *string
+	RoutingStartedAt         pgtype.Timestamptz
+	RoutedAt                 pgtype.Timestamptz
+	RoutingResumedAt         pgtype.Timestamptz
+	WindowWarnedAt           pgtype.Timestamptz
+	WaitingSince             pgtype.Timestamptz
+	TrashedAt                pgtype.Timestamptz
+	NoReplyAt                pgtype.Timestamptz
+	NoReplyFrom              pgtype.Timestamptz
+	WaitAlertedFor           pgtype.Timestamptz
+	PoolAlertedFor           pgtype.Timestamptz
+	AutomaticRepliesPausedAt pgtype.Timestamptz
 }
 
 type ConversationAccessGrant struct {
@@ -2102,6 +2148,10 @@ type Message struct {
 	EditedAt         pgtype.Timestamptz
 	RevokedAt        pgtype.Timestamptz
 	DepartmentID     pgtype.UUID
+	ConnectionID     pgtype.UUID
+	SenderKind       *string
+	SenderID         *string
+	SenderName       *string
 }
 
 type MessageTemplate struct {
@@ -2537,11 +2587,15 @@ type OutboxEvent struct {
 }
 
 type OutgoingWebhookEvent struct {
-	ID        pgtype.UUID
-	Type      string
-	Payload   []byte
-	CreatedAt pgtype.Timestamptz
-	TenantID  pgtype.UUID
+	ID            pgtype.UUID
+	Type          string
+	Payload       []byte
+	CreatedAt     pgtype.Timestamptz
+	TenantID      pgtype.UUID
+	Audience      string
+	PhoneNumberID pgtype.UUID
+	ContactID     pgtype.UUID
+	ConnectionID  pgtype.UUID
 }
 
 type PartnerApplication struct {

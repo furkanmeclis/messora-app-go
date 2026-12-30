@@ -35,6 +35,9 @@ type ErrorBody struct {
 	// Explanation is an optional plain-language explanation of the error
 	// (a Meta refusal), in the request's language.
 	Explanation any `json:"explanation,omitempty"`
+	// Advanced is the message that came in between (409
+	// CONVERSATION_ADVANCED).
+	Advanced any `json:"advanced,omitempty"`
 }
 
 // ErrorEnvelope is the error body: {"error": {…}, "meta": {…}}.
@@ -78,13 +81,14 @@ func Error(w http.ResponseWriter, r *http.Request, status int, code, message str
 
 // ErrorExplained is Error with an explanation (nil for none).
 func ErrorExplained(w http.ResponseWriter, r *http.Request, status int, code, message string, explanation any, details ...ErrorDetail) {
-	if details == nil {
-		details = []ErrorDetail{}
+	writeErrorBody(w, r, status, ErrorBody{Code: code, Message: message, Details: details, Explanation: explanation})
+}
+
+func writeErrorBody(w http.ResponseWriter, r *http.Request, status int, body ErrorBody) {
+	if body.Details == nil {
+		body.Details = []ErrorDetail{}
 	}
-	write(w, status, ErrorEnvelope{
-		Error: ErrorBody{Code: code, Message: message, Details: details, Explanation: explanation},
-		Meta:  Meta{RequestID: RequestIDFrom(r.Context())},
-	})
+	write(w, status, ErrorEnvelope{Error: body, Meta: Meta{RequestID: RequestIDFrom(r.Context())}})
 }
 
 func write(w http.ResponseWriter, status int, body any) {

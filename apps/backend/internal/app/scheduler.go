@@ -14,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
@@ -46,6 +47,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "iys_reports", Every: 15 * time.Minute, TaskType: iys.TypeReportsTick},
 		// AI knowledge base: websites due to be read again, lost reads.
 		{Name: "knowledge_tick", Every: 5 * time.Minute, TaskType: knowledge.TypeTick},
+		// ClickFix connections that are over: not activated, ended, plan.
+		{Name: "clickfix_tick", Every: 5 * time.Minute, TaskType: clickfix.TypeTick},
 		{Name: "campaign_analytics_reconcile", Every: 5 * time.Minute, TaskType: campaigns.TypeAnalyticsReconcile},
 		{Name: "offers_tick", Every: time.Minute, TaskType: offers.TypeTick},
 		{Name: "automation_reaper", Every: time.Minute, TaskType: automation.TypeReaper},

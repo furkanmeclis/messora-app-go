@@ -136,7 +136,7 @@ func (q *Queries) DeleteOldExtensionDeliveries(ctx context.Context) (int64, erro
 }
 
 const deleteStaleRemovingExtensionConnections = `-- name: DeleteStaleRemovingExtensionConnections :execrows
-DELETE FROM extension_connections WHERE status = 'removing' AND updated_at < now() - interval '2 days'
+DELETE FROM extension_connections WHERE status = 'removing' AND extension_key <> 'clickfix' AND updated_at < now() - interval '2 days'
 `
 
 func (q *Queries) DeleteStaleRemovingExtensionConnections(ctx context.Context) (int64, error) {
@@ -373,7 +373,7 @@ func (q *Queries) InsertExtensionDelivery(ctx context.Context, arg InsertExtensi
 }
 
 const listAllExtensionConnections = `-- name: ListAllExtensionConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE status <> 'removing' ORDER BY extension_key, created_at, id
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE status <> 'removing' AND extension_key <> 'clickfix' ORDER BY extension_key, created_at, id
 `
 
 // Every connection of the workspace that is not being removed (the
@@ -548,12 +548,13 @@ func (q *Queries) ListInstallationConnections(ctx context.Context, installationI
 
 const listProbeDueExtensionConnections = `-- name: ListProbeDueExtensionConnections :many
 SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections
-WHERE status IN ('active', 'failing')
+WHERE status IN ('active', 'failing') AND extension_key <> 'clickfix'
   AND (last_checked_at IS NULL OR last_checked_at < now() - make_interval(secs => $1::float8))
 ORDER BY last_checked_at NULLS FIRST
 LIMIT 100
 `
 
+// (ClickFix's connections are the main app's: internal/modules/clickfix.)
 // Connections whose health check is due (the 5-minute probe).
 func (q *Queries) ListProbeDueExtensionConnections(ctx context.Context, everySeconds float64) ([]ExtensionConnection, error) {
 	rows, err := q.db.Query(ctx, listProbeDueExtensionConnections, everySeconds)
@@ -598,7 +599,7 @@ func (q *Queries) ListProbeDueExtensionConnections(ctx context.Context, everySec
 }
 
 const listRemovingExtensionConnections = `-- name: ListRemovingExtensionConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE status = 'removing' AND updated_at < now() - interval '1 hour' ORDER BY updated_at LIMIT 100
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE status = 'removing' AND extension_key <> 'clickfix' AND updated_at < now() - interval '1 hour' ORDER BY updated_at LIMIT 100
 `
 
 // Connections whose clean-up did not finish (the tick queues it again, and

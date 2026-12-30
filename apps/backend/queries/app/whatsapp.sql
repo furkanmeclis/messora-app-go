@@ -652,6 +652,11 @@ WHERE (sqlc.narg(account_id)::uuid IS NULL OR t.account_id = sqlc.narg(account_i
   AND (sqlc.narg(status)::text IS NULL OR t.status = sqlc.narg(status)::text)
   AND (sqlc.narg(tag_id)::uuid IS NULL OR EXISTS (SELECT 1 FROM template_tag_links l
        WHERE l.tag_id = sqlc.narg(tag_id)::uuid AND l.account_id = t.account_id AND l.template_name = t.name))
+  AND (sqlc.narg(phone_number_id)::uuid IS NULL
+       OR t.account_id = (SELECT p.account_id FROM phone_numbers p WHERE p.id = sqlc.narg(phone_number_id)::uuid))
+  -- numbers: only templates of their accounts (a ClickFix connection's key).
+  AND (sqlc.narg(numbers)::uuid[] IS NULL
+       OR t.account_id IN (SELECT p.account_id FROM phone_numbers p WHERE p.id = ANY (sqlc.narg(numbers)::uuid[])))
 ORDER BY t.name, t.language;
 
 -- name: GetTemplate :one
