@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -417,6 +418,13 @@ type contactData struct {
 			Status   string `json:"status"`
 		} `json:"shipments"`
 	} `json:"orders"`
+	Systems []struct {
+		System   string                   `json:"system"`
+		Record   string                   `json:"record"`
+		URL      string                   `json:"url"`
+		SyncedAt time.Time                `json:"synced_at"`
+		Values   map[string]sdk.CardValue `json:"values"`
+	} `json:"connected_systems"`
 	Tickets []struct {
 		Number    int64      `json:"number"`
 		Subject   string     `json:"subject"`
@@ -490,6 +498,9 @@ var contactSections = []struct {
 			(o.phone_e164 = (SELECT k.phone_e164 FROM contacts k WHERE k.id = $1)
 				AND NOT EXISTS (SELECT 1 FROM store_customers u WHERE u.id = o.customer_id AND u.contact_id <> $1)) -- a number two people share
 			OR o.customer_id IN (SELECT u.id FROM store_customers u WHERE u.contact_id = $1))`, func(d *contactData) any { return &d.Orders }},
+	{`SELECT jsonb_agg(jsonb_build_object('system', c.name, 'record', x.external_id, 'url', x.external_url, 'synced_at', x.synced_at, 'values', x.card)
+		ORDER BY c.id) FROM extension_contacts x JOIN extension_connections c ON c.id = x.connection_id
+		WHERE x.contact_id = $1 AND x.external_id <> ''`, func(d *contactData) any { return &d.Systems }},
 	{`SELECT jsonb_agg(jsonb_build_object('number', number, 'subject', subject, 'status', status, 'priority', priority, 'created_at', created_at,
 		'closed_at', closed_at) ORDER BY id) FROM tickets WHERE contact_id = $1`, func(d *contactData) any { return &d.Tickets }},
 }

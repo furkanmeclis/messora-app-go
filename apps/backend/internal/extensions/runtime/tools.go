@@ -24,7 +24,7 @@ import (
 
 // credAPIKey is the sealed copy of the connection's key: connecting again
 // hands the same key over.
-const credAPIKey = "messora_api_key"
+const credAPIKey = "messora_api_key" //nolint:gosec // the field's name, not a key
 
 func (h *host) need(perm string) error {
 	if !h.l.manifest.permits(perm) {

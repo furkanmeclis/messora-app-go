@@ -43,7 +43,8 @@ var reportWords = map[string][6]string{
 	"identities":   {"WhatsApp kimlikleri", "WhatsApp identities", "WhatsApp-Kennungen", "Identifiants WhatsApp", "Identificativi WhatsApp", "Identificadores de WhatsApp"},
 	"consents":     {"İzin geçmişi", "Consent history", "Verlauf der Einwilligungen", "Historique des consentements", "Cronologia dei consensi", "Historial de consentimientos"},
 	"notes":        {"Notlar", "Notes", "Notizen", "Notes", "Note", "Notas"},
-	"orders":       {"Siparişler", "Orders", "Bestellungen", "Commandes", "Ordini", "Pedidos"}, //nolint:misspell // French, Italian
+	"orders":       {"Siparişler", "Orders", "Bestellungen", "Commandes", "Ordini", "Pedidos"},                                                                                                                                  //nolint:misspell // French, Italian
+	"systems":      {"Bağlı sistemlerdeki kayıtlar", "Records in connected systems", "Einträge in verbundenen Systemen", "Fiches dans les systèmes connectés", "Schede nei sistemi collegati", "Fichas en sistemas conectados"}, //nolint:misspell // French
 	"tickets":      {"Talepler", "Tickets", "Tickets", "Tickets", "Ticket", "Tickets"},
 	"campaigns":    {"Kampanyalar", "Campaigns", "Kampagnen", "Campagnes", "Campagne", "Campañas"},
 	"referrals":    {"Tıklanan reklamlar", "Ads clicked", "Angeklickte Anzeigen", "Publicités cliquées", "Annunci cliccati", "Anuncios pulsados"},

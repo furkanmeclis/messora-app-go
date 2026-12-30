@@ -20,7 +20,7 @@ const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const SHOTS = process.env.E2E_SHOTS;
 const RUN = Date.now().toString(36);
 const ADMIN = {
-    name: 'Selma Cards',
+    name: `Selma ${RUN}`,
     email: `cards+${RUN}@example.com`,
     password: 'Index-cards-in-a-box-52',
 };
@@ -347,6 +347,19 @@ test('the customer’s card stands beside the conversation', async () => {
         card.getByRole('link', { name: 'Open in the CRM' }),
     ).toHaveAttribute('href', 'https://crm.example.com/customers/1001');
     await shot('card');
+
+    // On a phone the card is in the sheet over the conversation.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Show or hide details' }).click();
+    const sheet = page.getByRole('dialog').getByTestId('contact-card');
+    await expect(sheet).toContainText('Quotation given');
+    if (SHOTS) {
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: join(SHOTS, 'card-sheet-phone.png') });
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     await card.getByTestId('card-action-create_task').click();
     await expect(card.getByTestId('card-action-save')).toBeDisabled();

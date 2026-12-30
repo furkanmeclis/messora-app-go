@@ -280,7 +280,11 @@ func TestEasyTradeConnection(t *testing.T) {
 		t.Fatalf("expired: %s", b)
 	}
 	// Its state is used up.
-	if res, err := e.hc.Get(back); err != nil || res.StatusCode != 400 {
+	res, err := e.hc.Get(back)
+	if err == nil {
+		_ = res.Body.Close()
+	}
+	if err != nil || res.StatusCode != 400 {
 		t.Fatalf("replayed state: %v %v", res, err)
 	}
 	// The CRM is down while the member approves.

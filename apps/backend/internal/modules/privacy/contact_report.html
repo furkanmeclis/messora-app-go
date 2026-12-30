@@ -59,6 +59,9 @@ p{margin:.15rem 0;overflow-wrap:anywhere}
 <h2>{{t "orders"}}</h2>
 <ul>{{range .Orders}}<li><p>{{.Store}} · {{.Number}} · {{v "order" .Status}} · {{.Total}} {{.Currency}}</p>{{range .Lines}}<p>{{.Quantity}} × {{.Name}}{{if .Options}} ({{.Options}}){{end}} {{.Total}}</p>{{end}}{{range .Shipments}}<p class="muted">{{.Carrier}} {{.Tracking}}</p>{{end}}<p class="muted">{{at .PlacedAt}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
 
+{{if .Systems}}<h2>{{t "systems"}}</h2>
+<ul>{{range .Systems}}<li><p>{{.System}}{{if .Record}} · {{.Record}}{{end}}</p>{{range $k, $x := .Values}}<p>{{$k}}: {{$x.Text}}{{if $x.Currency}} {{$x.Value}} {{$x.Currency}}{{end}}{{if $x.At}} <span class="muted">{{at $x.At}}</span>{{end}}</p>{{end}}<p class="muted">{{at .SyncedAt}}</p></li>{{end}}</ul>{{end}}
+
 <h2>{{t "tickets"}}</h2>
 <ul>{{range .Tickets}}<li><p>#{{.Number}} · {{.Subject}} · {{v "ticket" .Status}}</p><p class="muted">{{at .CreatedAt}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
 

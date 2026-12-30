@@ -79,7 +79,7 @@ Bir müşteriniz hakkında hangi verileri tuttuğunuzu sorduğunda, aynı sayfad
 2. **Verileri dışa aktar**'a basın; istenirse hesap şifrenizi onaylayın.
 3. Dosya hazır olunca **İndir**'e basın.
 
-ZIP dosyasında tarayıcıda açılan bir rapor (`report.html`), aynı verilerin makineyle okunabilir hâli (`data.json`) ve paylaşılan dosyalar bulunur: profil, özel alanlar, etiketler, notlar, izin geçmişi, siparişler, talepler, kampanyalar ve mesajlar. Kişinin açabilmesi için dosya şifresizdir. Bağlantının süresi firma dışa aktarmasındaki gibi dolar; talep ve her indirme denetim kaydına geçer.
+ZIP dosyasında tarayıcıda açılan bir rapor (`report.html`), aynı verilerin makineyle okunabilir hâli (`data.json`) ve paylaşılan dosyalar bulunur: profil, özel alanlar, etiketler, notlar, izin geçmişi, siparişler, bağlı sistemlerdeki kayıtlar, talepler, kampanyalar ve mesajlar. Kişinin açabilmesi için dosya şifresizdir. Bağlantının süresi firma dışa aktarmasındaki gibi dolar; talep ve her indirme denetim kaydına geçer.
 
 > **Önemli:** Dosya ekibinizin iç notlarını da içerir ve başka kişilerden söz edebilir. Göndermeden önce gözden geçirin.
 

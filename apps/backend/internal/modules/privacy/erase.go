@@ -78,6 +78,9 @@ var personalTables = []string{
 	// webhook and what extensions connect to (with what those sent).
 	"ai_providers", "webhook_endpoints", "meta_connections", "extension_credentials", "extension_deliveries", "extension_records",
 	"extension_connections",
+	// What an extension copied of a customer's record, its work with it and
+	// the people of the other system (docs/EXTENSIONS.md §13.8).
+	"extension_operations", "extension_contacts", "extension_options", "extension_people",
 	// İYS: the integrator credentials, the numbers' cached İYS status and
 	// the opt-out reports (phone numbers).
 	"iys_settings", "iys_statuses", "iys_reports",

@@ -266,7 +266,7 @@ func (c *CRM) serve(w http.ResponseWriter, r *http.Request) {
 	status, body := c.handle(r, raw)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_, _ = w.Write(body)
+	_, _ = w.Write(body) //nolint:gosec // JSON of a test server
 }
 
 func (c *CRM) handle(r *http.Request, raw []byte) (int, []byte) {

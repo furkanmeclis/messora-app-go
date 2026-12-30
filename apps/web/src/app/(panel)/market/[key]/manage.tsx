@@ -53,7 +53,7 @@ export async function ManageExtension({
         can(me, 'contacts.read')
             ? part<string[]>('/contacts/attribute-keys')
             : [],
-        can(me, 'users.read') ? part<User[]>('/users') : null,
+        can(me, 'users.manage') ? part<User[]>('/users') : null,
     ]);
     const hasPeople = people !== null && people.label !== '';
     return (
