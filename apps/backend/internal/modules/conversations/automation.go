@@ -170,6 +170,7 @@ func (s *Service) automationTurn(ctx context.Context, id uuid.UUID) (*turn, bool
 		return nil, false, "", err
 	}
 	slices.Reverse(rows)
+	rows = unansweredLast(rows, c.AiHandledMessageID)
 	t.msgs = rows
 	if len(rows) > 0 {
 		for i := len(rows) - 1; i >= 0; i-- {

@@ -468,6 +468,10 @@ func (s *Service) Generate(ctx context.Context, c Call) (Result, error) {
 			}
 		}
 	}
+	var ie *Error
+	if errors.As(err, &ie) && ie.Kind == KindInvalidOutput && ie.Code == "" {
+		ie.Code = res.StopReason // max_tokens: the answer was cut off
+	}
 	if res.Model == "" {
 		res.Model = model
 	}

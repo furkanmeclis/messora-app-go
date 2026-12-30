@@ -1787,7 +1787,9 @@ type Querier interface {
 	LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error)
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered). An automatic reply the AI does not answer is no
-	// such message: the real one before it still gets its answer.
+	// such message, and neither is what gets no turn of its own (a reaction, a
+	// kind WhatsApp does not deliver): the real one before it still gets its
+	// answer.
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)
 	LatestMarketingConsentEvent(ctx context.Context, contactID uuid.UUID) (ConsentEvent, error)
 	// The newest recorded preference of a number for a category: webhooks may
@@ -2361,6 +2363,9 @@ type Querier interface {
 	// Every ended workspace that was warned, the next one first, with its last
 	// approved deletion that did not finish.
 	ListWorkspaceDeletions(ctx context.Context, now time.Time) ([]ListWorkspaceDeletionsRow, error)
+	// The conversations of a number the AI may still owe an answer: it answers or
+	// drafts in them and the customer wrote within the service window.
+	LockAIConversationsOfNumber(ctx context.Context, phoneNumberID uuid.UUID) ([]uuid.UUID, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
 	LockAccountTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error)
 	// The lots usable now, in consumption order (the plan's month first, then
