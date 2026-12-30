@@ -111,3 +111,57 @@ func TestFairShareOnARealWorker(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 }
+
+// Alone on a worker, a tenant with many waiting tasks keeps its slots busy:
+// tasks sent back over the share return as slots get free, and the task that
+// queues a campaign's next messages does not stand behind the present ones.
+func TestALoneTenantKeepsItsSlotsBusy(t *testing.T) {
+	rdb := testutil.Redis(t)
+	client := queue.NewClient(rdb)
+	defer client.Close()
+	const (
+		concurrency = 8 // its share is 4; 6 while the headroom of 2 stays idle
+		backlog     = 120
+		work        = 200 * time.Millisecond
+	)
+	id := uuid.New()
+	o := queue.WorkersOptions{ServerOptions: queue.ServerOptions{Concurrency: concurrency, Queues: map[string]int{queue.Campaigns: 1},
+		ShutdownTimeout: time.Second, Logger: testutil.DiscardLogger()}}
+	done, dispatched := make(chan struct{}, backlog), make(chan time.Time, 1)
+	mux := asynq.NewServeMux()
+	mux.Use(queue.TenantMiddleware, queue.NewLimiters(o, func(context.Context) float64 { return 0.5 }).Middleware)
+	mux.HandleFunc("whatsapp:send", func(context.Context, *asynq.Task) error {
+		time.Sleep(work)
+		done <- struct{}{}
+		return nil
+	})
+	mux.HandleFunc("campaign:dispatch", func(context.Context, *asynq.Task) error { dispatched <- time.Now(); return nil })
+	ctx := context.Background()
+	for i := range backlog {
+		if err := queue.EnqueueFor(ctx, client, id, "whatsapp:send", []byte(`{"campaign_id":"c"}`), asynq.TaskID(fmt.Sprintf("a-%d", i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := queue.EnqueueFor(ctx, client, id, "campaign:dispatch", []byte(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	srv := queue.NewWorkers(rdb, o)
+	start := time.Now()
+	if err := srv.Start(mux); err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Shutdown()
+	// Six slots need 4 s for the backlog; in waves of a second it is 20 s.
+	timeout := time.After(12 * time.Second)
+	for i := range backlog {
+		select {
+		case <-done:
+		case <-timeout:
+			t.Fatalf("only %d of %d tasks ran in 12 s", i, backlog)
+		}
+	}
+	t.Logf("%d tasks in %s", backlog, time.Since(start))
+	if wait := (<-dispatched).Sub(start); wait > 2*time.Second {
+		t.Errorf("the dispatch task waited %s", wait)
+	}
+}

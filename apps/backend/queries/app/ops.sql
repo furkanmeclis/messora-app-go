@@ -249,7 +249,8 @@ WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'out
 -- Conversations answered only by the AI in a period: at least one outbound
 -- message tied to an AI request that did not fail, none written by a person (in the panel or
 -- on the phone; API keys and the system do not count), and no handoff
--- raised, all within that period.
+-- raised, all within that period. Only messages of the AI or a person are
+-- grouped: a campaign's thousands decide nothing here.
 WITH per AS (
     SELECT contact_id, phone_number_id, created_at >= @mid_at::timestamptz AS cur,
         coalesce(bool_or(ai_usage_id IS NOT NULL AND status <> 'failed'), false) AS ai,
@@ -257,6 +258,7 @@ WITH per AS (
     FROM messages
     WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source <> 'history'
       AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+      AND (ai_usage_id IS NOT NULL OR sent_by IN ('user', 'phone'))
     GROUP BY 1, 2, 3
 )
 SELECT count(*) FILTER (WHERE per.cur)::bigint AS value,
