@@ -152,6 +152,7 @@ import { ContactAvatar } from './contact-avatar';
 import { openedFromList, threadShown } from './enter-thread';
 import { plainClick, useInbox, useInboxState } from './inbox-live';
 import { ConversationHeader } from './conversation-header';
+import { ContactCards } from './contact-cards';
 import { OrdersPanel } from './orders-panel';
 import { TicketPanel } from './ticket-panel';
 import { ThreadImage, ThreadPlayer } from './message-media';
@@ -3162,6 +3163,13 @@ function CustomerDetails({
                     </Button>
                 )}
             </div>
+            {data.cards && data.cards.length > 0 && (
+                <ContactCards
+                    conversationId={data.conversation.id}
+                    initial={data.cards}
+                    contactName={contact?.name ?? ''}
+                />
+            )}
             <ContactAISwitch c={data.conversation} canEdit={canNote} />
             {contact?.referrals && contact.referrals.length > 0 && (
                 <AdReferrals referrals={contact.referrals} limit={2} />

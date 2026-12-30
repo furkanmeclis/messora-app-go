@@ -601,6 +601,8 @@ func (c *contributed) UnmarshalJSON(b []byte) error {
 type labelled struct {
 	Label string `json:"label"`
 	Help  string `json:"help"`
+	// SourceFields are a field_mapping setting's fields.
+	SourceFields []labelled `json:"source_fields"`
 }
 
 func (m manifest) localeKeys() []string {
@@ -618,6 +620,9 @@ func (m manifest) localeKeys() []string {
 		add(m.Connection.Fields)
 	}
 	add(m.Settings)
+	for _, s := range m.Settings {
+		add(s.SourceFields)
+	}
 	for _, l := range m.Contributes {
 		add(l)
 	}

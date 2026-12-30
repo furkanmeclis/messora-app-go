@@ -422,7 +422,9 @@ out of an update keeps the stored value.
 
 The profile page shows a switch for every group in
 `AISettings.lookup_groups` (`key`, and `available`: whether the workspace has
-anything to look up). A new group needs a title and a hint in
+anything to look up). A group with `Hidden` set is left out of that list until
+it is available (`crm`, the customer's record in a connected system,
+docs/EXTENSIONS.md §13.8). A new group needs a title and a hint in
 `LOOKUP_GROUPS` (`apps/web/src/app/(panel)/ai-profiles/profile-editor.tsx`)
 and in `ai.profiles.lookupGroups` of the six languages; without them its key
 is shown. Its tools' names go into `apps/web/src/lib/ai-lookup.ts`.

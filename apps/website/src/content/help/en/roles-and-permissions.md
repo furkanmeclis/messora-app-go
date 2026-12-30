@@ -81,6 +81,7 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Departments | Manage departments and routing (`departments.manage`) | Yes | – | – |
 | Tickets | View and manage (`tickets.read`, `tickets.manage`) | Yes | Yes | Yes |
 | Stores | View connected stores and customers' orders (`commerce.read`) | Yes | Yes | Yes |
+| Customer records | View the customer's record in a connected system (CRM); add notes, tasks and appointments (`contact_cards.read`, `contact_cards.write`) | Yes | Yes | Yes |
 | Market | Install and remove extensions (`extensions.manage`) | Yes | – | – |
 | AI | View (`ai.read`) | Yes | Yes | – |
 | AI | Manage settings and profiles (`ai.manage`) | Yes | – | – |

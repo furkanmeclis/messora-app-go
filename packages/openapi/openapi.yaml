@@ -9233,6 +9233,93 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/contact-cards:
+    parameters:
+      - { $ref: "#/components/parameters/ConversationId" }
+      - { $ref: "#/components/parameters/ExtensionLang" }
+    get:
+      operationId: listContactCards
+      tags: [extensions]
+      summary: The customer's records in connected systems
+      description: >-
+        One card per connected extension that has one (a CRM), as last read (`synced_at`; absent when it was
+        never read), with the actions a member can run. 404 when the caller may not read the conversation.
+      security: [{ session: [contact_cards.read] }]
+      responses:
+        "200":
+          description: Cards
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactCardListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/contact-cards/refresh:
+    parameters:
+      - { $ref: "#/components/parameters/ConversationId" }
+      - { $ref: "#/components/parameters/ExtensionLang" }
+    post:
+      operationId: refreshContactCards
+      tags: [extensions]
+      summary: Read the customer's records again
+      description: >-
+        Has the connected systems asked for cards older than a minute (`force`: than five seconds) and waits
+        up to five seconds. A card whose system did not answer is the last one, with `refresh_error`.
+      security: [{ session: [contact_cards.read] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshContactCardsRequest" }
+      responses:
+        "200":
+          description: Cards
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactCardListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/contact-cards/{connectionId}/actions:
+    parameters:
+      - { $ref: "#/components/parameters/ConversationId" }
+      - { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: runContactCardAction
+      tags: [extensions]
+      summary: Write to the customer's record in a connected system
+      description: >-
+        Runs one of the card's `actions` (a note, a task, an appointment), or its `create` when the system does
+        not have the customer, and waits up to five seconds. `status` is pending when it goes on in the
+        background; it is retried there while the system cannot be reached. Audited as
+        `extension.card_action`.
+      security: [{ session: [contact_cards.write] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactCardActionRequest" }
+      responses:
+        "200":
+          description: How it ended
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionOperationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /stores:
     get:
       operationId: listStores
@@ -18581,6 +18668,134 @@ paths:
   # member approves the connection at the third party (WooCommerce: wc-auth),
   # whose callback reaches extensions.messora.tech. The panel polls the
   # connection until it is active or failing.
+  /extensions/{extensionKey}/settings-form:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionLang" }
+    get:
+      operationId: getExtensionSettingsForm
+      tags: [extensions]
+      summary: An installed extension's settings as a form
+      description: >-
+        The settings of `GET /extensions/{extensionKey}/settings` with their help texts and, for a field mapping,
+        the third party's fields. They are changed with `PATCH /extensions/{extensionKey}/settings`. 409
+        EXTENSION_NOT_INSTALLED when the extension is not installed.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: The form
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionSettingsFormResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/people:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionLang" }
+    get:
+      operationId: listExtensionPeople
+      tags: [extensions]
+      summary: The third party's people and the members they are
+      description: >-
+        The people of the extension's connections (sales representatives), matched to members by e-mail address
+        until a member chooses. Empty when the extension has none.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: People
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionPeopleResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateExtensionPerson
+      tags: [extensions]
+      summary: Choose the member a person is
+      description: >-
+        `user_id` names a member of the workspace; without it the person is nobody's. `automatic` true goes back to the match by e-mail
+        address. Audited as `extension.person_matched`.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateExtensionPersonRequest" }
+      responses:
+        "200":
+          description: People
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionPeopleResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/log:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionLang" }
+    get:
+      operationId: listExtensionLog
+      tags: [extensions]
+      summary: What an extension's connections received and did
+      description: >-
+        The third party's events (`in`) and what Messora wrote to it (`out`) of the last 30 days, newest first:
+        ids, types, statuses and times, never contents.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/ExtensionLogStatus" } }
+        - { name: direction, in: query, schema: { $ref: "#/components/schemas/ExtensionLogDirection" } }
+        - { name: before, in: query, schema: { type: string, format: uuid }, description: "Entries older than this one (`next_before` of the previous page)." }
+        - { name: limit, in: query, schema: { type: integer, format: int32, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionLogResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/log/{entryId}/retry:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: retryExtensionLogEntry
+      tags: [extensions]
+      summary: Try a failed entry again
+      description: >-
+        Queues a failed event or piece of work again; the same work is never done twice. 409
+        ENTRY_NOT_RETRYABLE when it did not fail, or an event's contents are deleted already. Audited as
+        `extension.work_retried`.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "204": { description: Queued }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /extensions/{extensionKey}/connections:
     parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
     get:
@@ -20699,6 +20914,197 @@ components:
       required: [data, meta]
       properties:
         data: { $ref: "#/components/schemas/UninstallExtensionResult" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ContactCardFieldType:
+      type: string
+      enum: [text, badge, datetime, money, note, number]
+    ContactCardField:
+      type: object
+      required: [key, type, label, value]
+      properties:
+        key: { type: string }
+        type: { $ref: "#/components/schemas/ContactCardFieldType" }
+        label: { type: string }
+        value: { type: string, description: "The text to show; money: the amount as an exact decimal." }
+        detail: { type: string, description: "money: the document's number." }
+        currency: { type: string }
+        at: { type: string, format: date-time, description: "datetime: the value; note and money: when it was." }
+    ContactCard:
+      type: object
+      required: [connection_id, extension, name, label, connection_status, connection_error, found, ambiguous, url, fields, actions]
+      properties:
+        connection_id: { type: string, format: uuid }
+        extension: { type: string }
+        name: { type: string, description: "The connection's name." }
+        label: { type: string }
+        icon_svg: { type: string }
+        connection_status: { $ref: "#/components/schemas/ExtensionConnectionStatus" }
+        connection_error: { type: string, description: "Why the connection does not work, as its error_code (\"\" while it does)." }
+        found: { type: boolean, description: "The system has the customer (false too while the card was never read)." }
+        ambiguous: { type: boolean, description: "Several customers there have the contact's phone number." }
+        url: { type: string, description: "The customer's page there (\"\" without one)." }
+        synced_at: { type: string, format: date-time }
+        refresh_error: { type: string, description: "Why the last refresh failed: unreachable, auth, revoked, rate_limited, remote_error, forbidden, invalid or timeout." }
+        fields: { type: array, items: { $ref: "#/components/schemas/ContactCardField" } }
+        actions: { type: array, items: { $ref: "#/components/schemas/ContactCardAction" }, description: "Empty without contact_cards.write." }
+        create: { $ref: "#/components/schemas/ContactCardAction" }
+    ContactCardAction:
+      type: object
+      required: [id, label, params]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        params: { type: array, items: { $ref: "#/components/schemas/ContactCardParam" } }
+    ContactCardParam:
+      type: object
+      required: [key, type, label, required, max_length, options]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [text, textarea, select, number, toggle, datetime], description: "datetime: an RFC 3339 time, or typed (31.12.2026 14:30, in the workspace's time zone)." }
+        label: { type: string }
+        help: { type: string }
+        required: { type: boolean }
+        default: { type: string }
+        max_length: { type: integer }
+        options: { type: array, items: { $ref: "#/components/schemas/ExtensionPointOption" } }
+    RefreshContactCardsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        force: { type: boolean, default: false }
+    ContactCardActionRequest:
+      type: object
+      additionalProperties: false
+      required: [action, params]
+      properties:
+        action: { type: string, maxLength: 40 }
+        params:
+          type: object
+          maxProperties: 20
+          additionalProperties: { type: string, maxLength: 4096 }
+    ExtensionLogStatus:
+      type: string
+      enum: [pending, done, failed]
+    ExtensionLogDirection:
+      type: string
+      enum: [in, out]
+    ExtensionOperation:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/ExtensionLogStatus" }
+        error_code: { type: string }
+        error: { type: string }
+    ExtensionLogEntry:
+      type: object
+      required: [id, direction, connection_id, kind, name, label, source, status, attempts, retryable, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        direction: { $ref: "#/components/schemas/ExtensionLogDirection" }
+        connection_id: { type: string, format: uuid }
+        kind: { type: string, enum: [event, action, refresh] }
+        name: { type: string, description: "The event's or action's id." }
+        label: { type: string }
+        source: { type: string, enum: [automation, member, system] }
+        status: { $ref: "#/components/schemas/ExtensionLogStatus" }
+        attempts: { type: integer, format: int32 }
+        error_code: { type: string }
+        error: { type: string }
+        contact_id: { type: string, format: uuid }
+        contact_name: { type: string }
+        user_name: { type: string }
+        retryable: { type: boolean }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+    ExtensionLog:
+      type: object
+      required: [entries]
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/ExtensionLogEntry" } }
+        next_before: { type: string, format: uuid }
+    ExtensionPerson:
+      type: object
+      required: [connection_id, external_id, name, email, manual]
+      properties:
+        connection_id: { type: string, format: uuid }
+        external_id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        user_id: { type: string, format: uuid }
+        user_name: { type: string }
+        manual: { type: boolean, description: "A member chose it; otherwise the e-mail address did." }
+    ExtensionPeople:
+      type: object
+      required: [label, help, people]
+      properties:
+        label: { type: string }
+        help: { type: string }
+        people: { type: array, items: { $ref: "#/components/schemas/ExtensionPerson" } }
+    UpdateExtensionPersonRequest:
+      type: object
+      additionalProperties: false
+      required: [connection_id, external_id]
+      properties:
+        connection_id: { type: string, format: uuid }
+        external_id: { type: string, minLength: 1, maxLength: 200 }
+        user_id: { type: string, format: uuid, description: "Absent: nobody." }
+        automatic: { type: boolean, default: false }
+    ExtensionSourceField:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string }
+        label: { type: string }
+    ExtensionSettingsFormField:
+      type: object
+      required: [key, type, label, source_fields]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [text, select, toggle, number, field_mapping] }
+        label: { type: string }
+        help: { type: string }
+        options: { type: array, items: { type: string } }
+        value: { description: "The current value (the default until one is set)." }
+        source_fields:
+          type: array
+          items: { $ref: "#/components/schemas/ExtensionSourceField" }
+          description: "field_mapping: the third party's fields."
+    ExtensionSettingsForm:
+      type: object
+      required: [key, fields]
+      properties:
+        key: { type: string }
+        fields: { type: array, items: { $ref: "#/components/schemas/ExtensionSettingsFormField" } }
+    ContactCardListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ContactCard" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionOperationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionOperation" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionLogResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionLog" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionPeopleResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionPeople" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionSettingsFormResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionSettingsForm" }
         meta: { $ref: "#/components/schemas/Meta" }
     ExtensionConnectionField:
       type: object

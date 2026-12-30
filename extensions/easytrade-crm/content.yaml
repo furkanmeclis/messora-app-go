@@ -1,0 +1,716 @@
+# What installing EasyTrade CRM adds to a workspace. Schema:
+# ../schema/content.schema.json, rules: ../README.md "Content packs".
+#
+# Templates are drafts only (nothing is sent to Meta at install); automations
+# are created disabled. Texts are {tr, en, de, fr, it, es}. Written as JSON,
+# which is YAML.
+{
+  "templates": [
+    {
+      "id": "new_lead",
+      "category": "UTILITY",
+      "name": {
+        "tr": "easytrade_yeni_talep",
+        "en": "easytrade_new_request",
+        "de": "easytrade_neue_anfrage",
+        "fr": "easytrade_nouvelle_demande",
+        "it": "easytrade_nuova_richiesta",
+        "es": "easytrade_nueva_solicitud"
+      },
+      "body": {
+        "tr": "Merhaba {{1}}, talebinizi aldık. Temsilcimiz en kısa sürede sizi arayacak. Beklerken sorularınızı bu mesaja yanıt vererek yazabilirsiniz.",
+        "en": "Hello {{1}}, we have received your request. One of our representatives will call you soon. In the meantime you can reply to this message with any question.",
+        "de": "Hallo {{1}}, wir haben Ihre Anfrage erhalten. Unser Team ruft Sie in Kürze an. Bis dahin können Sie Fragen einfach als Antwort auf diese Nachricht stellen.",
+        "fr": "Bonjour {{1}}, nous avons bien reçu votre demande. Un conseiller vous appellera rapidement. En attendant, posez vos questions en répondant à ce message.",
+        "it": "Ciao {{1}}, abbiamo ricevuto la tua richiesta. Un nostro referente ti chiamerà presto. Nel frattempo puoi rispondere a questo messaggio con le tue domande.",
+        "es": "Hola {{1}}, hemos recibido tu solicitud. Un representante te llamará pronto. Mientras tanto puedes responder a este mensaje con tus preguntas."
+      },
+      "examples": {
+        "tr": [
+          "Ayşe"
+        ],
+        "en": [
+          "Emma"
+        ],
+        "de": [
+          "Lena"
+        ],
+        "fr": [
+          "Camille"
+        ],
+        "it": [
+          "Giulia"
+        ],
+        "es": [
+          "Lucía"
+        ]
+      }
+    },
+    {
+      "id": "not_reached",
+      "category": "UTILITY",
+      "name": {
+        "tr": "easytrade_ulasamadik",
+        "en": "easytrade_not_reached",
+        "de": "easytrade_nicht_erreicht",
+        "fr": "easytrade_injoignable",
+        "it": "easytrade_non_raggiunto",
+        "es": "easytrade_no_localizado"
+      },
+      "body": {
+        "tr": "Merhaba {{1}}, talebinizle ilgili sizi aradık ama ulaşamadık. Size uygun günü ve saati bu mesaja yanıt vererek yazarsanız tekrar arayalım.",
+        "en": "Hello {{1}}, we called you about your request but could not reach you. Reply to this message with a day and time that suits you and we will call again.",
+        "de": "Hallo {{1}}, wir haben Sie wegen Ihrer Anfrage angerufen, aber nicht erreicht. Antworten Sie mit einem passenden Tag und einer Uhrzeit, dann rufen wir erneut an.",
+        "fr": "Bonjour {{1}}, nous vous avons appelé au sujet de votre demande sans succès. Répondez avec un jour et une heure qui vous conviennent et nous vous rappellerons.",
+        "it": "Ciao {{1}}, ti abbiamo chiamato per la tua richiesta ma non ti abbiamo trovato. Rispondi con un giorno e un orario comodi e ti richiameremo.",
+        "es": "Hola {{1}}, te llamamos por tu solicitud pero no pudimos localizarte. Responde con el día y la hora que te vengan bien y volveremos a llamar."
+      },
+      "examples": {
+        "tr": [
+          "Ayşe"
+        ],
+        "en": [
+          "Emma"
+        ],
+        "de": [
+          "Lena"
+        ],
+        "fr": [
+          "Camille"
+        ],
+        "it": [
+          "Giulia"
+        ],
+        "es": [
+          "Lucía"
+        ]
+      }
+    },
+    {
+      "id": "quotation_follow_up",
+      "category": "MARKETING",
+      "name": {
+        "tr": "easytrade_teklif_takibi",
+        "en": "easytrade_quotation_follow_up",
+        "de": "easytrade_angebot_nachfrage",
+        "fr": "easytrade_suivi_devis",
+        "it": "easytrade_seguito_preventivo",
+        "es": "easytrade_seguimiento_presupuesto"
+      },
+      "body": {
+        "tr": "Merhaba {{1}}, size {{2}} numaralı teklifimizi göndermiştik. İnceleme fırsatınız oldu mu? Sorularınızı bu mesaja yanıt vererek yazabilirsiniz.",
+        "en": "Hello {{1}}, we sent you our quotation {{2}}. Have you had a chance to look at it? You can reply to this message with any question.",
+        "de": "Hallo {{1}}, wir haben Ihnen unser Angebot {{2}} gesendet. Konnten Sie es schon ansehen? Fragen können Sie einfach als Antwort auf diese Nachricht stellen.",
+        "fr": "Bonjour {{1}}, nous vous avons envoyé notre devis {{2}}. Avez-vous pu le consulter ? Répondez à ce message pour toute question.",
+        "it": "Ciao {{1}}, ti abbiamo inviato il preventivo {{2}}. Hai avuto modo di guardarlo? Per qualsiasi domanda rispondi a questo messaggio.",
+        "es": "Hola {{1}}, te enviamos nuestro presupuesto {{2}}. ¿Has podido verlo? Responde a este mensaje si tienes alguna pregunta."
+      },
+      "examples": {
+        "tr": [
+          "Ayşe",
+          "T-1024"
+        ],
+        "en": [
+          "Emma",
+          "Q-1024"
+        ],
+        "de": [
+          "Lena",
+          "A-1024"
+        ],
+        "fr": [
+          "Camille",
+          "D-1024"
+        ],
+        "it": [
+          "Giulia",
+          "P-1024"
+        ],
+        "es": [
+          "Lucía",
+          "P-1024"
+        ]
+      }
+    },
+    {
+      "id": "appointment_reminder",
+      "category": "UTILITY",
+      "name": {
+        "tr": "easytrade_randevu_hatirlatma",
+        "en": "easytrade_appointment_reminder",
+        "de": "easytrade_terminerinnerung",
+        "fr": "easytrade_rappel_rendez_vous",
+        "it": "easytrade_promemoria_appuntamento",
+        "es": "easytrade_recordatorio_cita"
+      },
+      "body": {
+        "tr": "Merhaba {{1}}, {{2}} günü saat {{3}} randevunuzu hatırlatmak isteriz. Gelemeyecekseniz bu mesaja yanıt vererek bize haber verin.",
+        "en": "Hello {{1}}, this is a reminder of your appointment on {{2}} at {{3}}. If you cannot make it, reply to this message to let us know.",
+        "de": "Hallo {{1}}, wir erinnern Sie an Ihren Termin am {{2}} um {{3}} Uhr. Falls Sie nicht kommen können, antworten Sie bitte auf diese Nachricht.",
+        "fr": "Bonjour {{1}}, nous vous rappelons votre rendez-vous du {{2}} à {{3}}. En cas d'empêchement, répondez à ce message pour nous prévenir.",
+        "it": "Ciao {{1}}, ti ricordiamo il tuo appuntamento del {{2}} alle {{3}}. Se non puoi venire, rispondi a questo messaggio per avvisarci.",
+        "es": "Hola {{1}}, te recordamos tu cita del {{2}} a las {{3}}. Si no puedes venir, responde a este mensaje para avisarnos."
+      },
+      "examples": {
+        "tr": [
+          "Ayşe",
+          "31.12.2026",
+          "14:30"
+        ],
+        "en": [
+          "Emma",
+          "31.12.2026",
+          "14:30"
+        ],
+        "de": [
+          "Lena",
+          "31.12.2026",
+          "14:30"
+        ],
+        "fr": [
+          "Camille",
+          "31.12.2026",
+          "14:30"
+        ],
+        "it": [
+          "Giulia",
+          "31.12.2026",
+          "14:30"
+        ],
+        "es": [
+          "Lucía",
+          "31.12.2026",
+          "14:30"
+        ]
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "new_lead",
+      "name": {
+        "tr": "EasyTrade: yeni aday",
+        "en": "EasyTrade: new lead",
+        "de": "EasyTrade: neuer Interessent",
+        "fr": "EasyTrade : nouveau prospect",
+        "it": "EasyTrade: nuovo contatto interessato",
+        "es": "EasyTrade: nuevo interesado"
+      },
+      "description": {
+        "tr": "CRM'e yeni müşteri eklenince veya kayıtlı müşteri yeniden form doldurunca talebini aldığınızı yazar ve CRM'e not düşer. Şablon Meta tarafından onaylandıktan sonra açın.",
+        "en": "When a customer is added to the CRM, or an existing one fills in a form again, writes that you received the request and adds a note in the CRM. Switch it on once Meta has approved the template.",
+        "de": "Schreibt neuen Kunden und solchen, die erneut ein Formular ausfüllen, dass die Anfrage eingegangen ist, und notiert es im CRM. Schalten Sie sie ein, sobald Meta die Vorlage genehmigt hat.",
+        "fr": "Quand un client est ajouté au CRM ou remplit à nouveau un formulaire, confirme la réception de sa demande et ajoute une note dans le CRM. Activez-la une fois le modèle approuvé par Meta.",
+        "it": "Quando un cliente viene aggiunto al CRM o compila di nuovo un modulo, conferma la ricezione della richiesta e aggiunge una nota nel CRM. Attivala dopo che Meta ha approvato il modello.",
+        "es": "Cuando se añade un cliente al CRM o vuelve a rellenar un formulario, confirma que recibiste su solicitud y añade una nota en el CRM. Actívala cuando Meta haya aprobado la plantilla."
+      },
+      "trigger_type": "extension_event",
+      "trigger": {
+        "extension": "easytrade-crm",
+        "event": "customer_created"
+      },
+      "steps": [
+        {
+          "id": "lead_template",
+          "type": "send_template",
+          "template": {
+            "name": {
+              "tr": "easytrade_yeni_talep",
+              "en": "easytrade_new_request",
+              "de": "easytrade_neue_anfrage",
+              "fr": "easytrade_nouvelle_demande",
+              "it": "easytrade_nuova_richiesta",
+              "es": "easytrade_nueva_solicitud"
+            },
+            "language": {
+              "tr": "tr",
+              "en": "en",
+              "de": "de",
+              "fr": "fr",
+              "it": "it",
+              "es": "es"
+            },
+            "body": [
+              "{{event:first_name}}"
+            ],
+            "fallback": {
+              "event:first_name": {
+                "tr": "değerli müşterimiz",
+                "en": "there",
+                "de": "liebe Kundin, lieber Kunde",
+                "fr": "cher client",
+                "it": "gentile cliente",
+                "es": "estimado cliente"
+              }
+            }
+          }
+        },
+        {
+          "id": "lead_note",
+          "type": "extension_action",
+          "extension": "easytrade-crm",
+          "action": "add_note",
+          "params": {
+            "text": {
+              "tr": "WhatsApp'tan karşılama mesajı gönderildi (Messora).",
+              "en": "Welcome message sent on WhatsApp (Messora).",
+              "de": "Begrüßung per WhatsApp gesendet (Messora).",
+              "fr": "Message d'accueil envoyé sur WhatsApp (Messora).",
+              "it": "Messaggio di benvenuto inviato su WhatsApp (Messora).",
+              "es": "Mensaje de bienvenida enviado por WhatsApp (Messora)."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "not_reached",
+      "name": {
+        "tr": "EasyTrade: ulaşılamayan müşteri",
+        "en": "EasyTrade: customer not reached",
+        "de": "EasyTrade: Kunde nicht erreicht",
+        "fr": "EasyTrade : client injoignable",
+        "it": "EasyTrade: cliente non raggiunto",
+        "es": "EasyTrade: cliente no localizado"
+      },
+      "description": {
+        "tr": "Aramada ulaşılamayan müşteriye uygun olduğu zamanı sorar. Açmadan önce tetikleyicide CRM'inizin \"ulaşılamadı\" sonucunu seçin. Şablon Meta tarafından onaylandıktan sonra açın.",
+        "en": "Asks a customer who could not be reached by phone when it suits them. Before switching it on, choose your CRM's \"not reached\" outcome in the trigger. Switch it on once Meta has approved the template.",
+        "de": "Fragt telefonisch nicht erreichte Kunden nach einer passenden Zeit. Wählen Sie vorher im Auslöser das Ergebnis „nicht erreicht“ Ihres CRM. Schalten Sie sie ein, sobald Meta die Vorlage genehmigt hat.",
+        "fr": "Demande au client injoignable quand le rappeler. Choisissez d'abord dans le déclencheur le résultat « injoignable » de votre CRM. Activez-la une fois le modèle approuvé par Meta.",
+        "it": "Chiede al cliente non raggiunto quando richiamarlo. Prima di attivarla scegli nell'attivatore l'esito \"non raggiunto\" del tuo CRM. Attivala dopo che Meta ha approvato il modello.",
+        "es": "Pregunta al cliente no localizado cuándo le viene bien. Antes de activarla elige en el disparador el resultado «no localizado» de tu CRM. Actívala cuando Meta haya aprobado la plantilla."
+      },
+      "trigger_type": "extension_event",
+      "trigger": {
+        "extension": "easytrade-crm",
+        "event": "call_outcome"
+      },
+      "steps": [
+        {
+          "id": "reach_template",
+          "type": "send_template",
+          "template": {
+            "name": {
+              "tr": "easytrade_ulasamadik",
+              "en": "easytrade_not_reached",
+              "de": "easytrade_nicht_erreicht",
+              "fr": "easytrade_injoignable",
+              "it": "easytrade_non_raggiunto",
+              "es": "easytrade_no_localizado"
+            },
+            "language": {
+              "tr": "tr",
+              "en": "en",
+              "de": "de",
+              "fr": "fr",
+              "it": "it",
+              "es": "es"
+            },
+            "body": [
+              "{{event:first_name}}"
+            ],
+            "fallback": {
+              "event:first_name": {
+                "tr": "değerli müşterimiz",
+                "en": "there",
+                "de": "liebe Kundin, lieber Kunde",
+                "fr": "cher client",
+                "it": "gentile cliente",
+                "es": "estimado cliente"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quotation_follow_up",
+      "name": {
+        "tr": "EasyTrade: teklif takibi",
+        "en": "EasyTrade: quotation follow-up",
+        "de": "EasyTrade: Angebot nachfassen",
+        "fr": "EasyTrade : suivi de devis",
+        "it": "EasyTrade: seguito del preventivo",
+        "es": "EasyTrade: seguimiento del presupuesto"
+      },
+      "description": {
+        "tr": "Gönderilen teklif 3 gün sonra hâlâ açıksa müşteriye sorar. Günü tetikleyicide değiştirebilirsiniz. Şablon Meta tarafından onaylandıktan sonra açın.",
+        "en": "Asks the customer when a sent quotation is still open after 3 days. You can change the days in the trigger. Switch it on once Meta has approved the template.",
+        "de": "Fragt nach, wenn ein gesendetes Angebot nach 3 Tagen noch offen ist. Die Tage ändern Sie im Auslöser. Schalten Sie sie ein, sobald Meta die Vorlage genehmigt hat.",
+        "fr": "Relance le client si un devis envoyé est toujours ouvert après 3 jours. Le délai se change dans le déclencheur. Activez-la une fois le modèle approuvé par Meta.",
+        "it": "Chiede al cliente se un preventivo inviato è ancora aperto dopo 3 giorni. Puoi cambiare i giorni nell'attivatore. Attivala dopo che Meta ha approvato il modello.",
+        "es": "Pregunta al cliente si un presupuesto enviado sigue abierto a los 3 días. Puedes cambiar los días en el disparador. Actívala cuando Meta haya aprobado la plantilla."
+      },
+      "trigger_type": "extension_event",
+      "trigger": {
+        "extension": "easytrade-crm",
+        "event": "quotation_waiting",
+        "params": {
+          "days": "3"
+        }
+      },
+      "steps": [
+        {
+          "id": "quotation_template",
+          "type": "send_template",
+          "template": {
+            "name": {
+              "tr": "easytrade_teklif_takibi",
+              "en": "easytrade_quotation_follow_up",
+              "de": "easytrade_angebot_nachfrage",
+              "fr": "easytrade_suivi_devis",
+              "it": "easytrade_seguito_preventivo",
+              "es": "easytrade_seguimiento_presupuesto"
+            },
+            "language": {
+              "tr": "tr",
+              "en": "en",
+              "de": "de",
+              "fr": "fr",
+              "it": "it",
+              "es": "es"
+            },
+            "body": [
+              "{{event:first_name}}",
+              "{{event:quotation_number}}"
+            ],
+            "fallback": {
+              "event:first_name": {
+                "tr": "değerli müşterimiz",
+                "en": "there",
+                "de": "liebe Kundin, lieber Kunde",
+                "fr": "cher client",
+                "it": "gentile cliente",
+                "es": "estimado cliente"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "appointment_reminder",
+      "name": {
+        "tr": "EasyTrade: randevu hatırlatma",
+        "en": "EasyTrade: appointment reminder",
+        "de": "EasyTrade: Terminerinnerung",
+        "fr": "EasyTrade : rappel de rendez-vous",
+        "it": "EasyTrade: promemoria appuntamento",
+        "es": "EasyTrade: recordatorio de cita"
+      },
+      "description": {
+        "tr": "Randevudan 24 saat önce hatırlatma gönderir. İptal edilen randevu için mesaj gitmez. Şablon Meta tarafından onaylandıktan sonra açın.",
+        "en": "Sends a reminder 24 hours before the appointment. Nothing is sent for a cancelled one. Switch it on once Meta has approved the template.",
+        "de": "Erinnert 24 Stunden vor dem Termin. Für abgesagte Termine wird nichts gesendet. Schalten Sie sie ein, sobald Meta die Vorlage genehmigt hat.",
+        "fr": "Envoie un rappel 24 heures avant le rendez-vous. Rien n'est envoyé s'il est annulé. Activez-la une fois le modèle approuvé par Meta.",
+        "it": "Invia un promemoria 24 ore prima dell'appuntamento. Per quelli annullati non parte nulla. Attivala dopo che Meta ha approvato il modello.",
+        "es": "Envía un recordatorio 24 horas antes de la cita. No se envía nada si está cancelada. Actívala cuando Meta haya aprobado la plantilla."
+      },
+      "trigger_type": "extension_event",
+      "trigger": {
+        "extension": "easytrade-crm",
+        "event": "appointment_upcoming",
+        "params": {
+          "lead": "24h"
+        }
+      },
+      "steps": [
+        {
+          "id": "appointment_template",
+          "type": "send_template",
+          "template": {
+            "name": {
+              "tr": "easytrade_randevu_hatirlatma",
+              "en": "easytrade_appointment_reminder",
+              "de": "easytrade_terminerinnerung",
+              "fr": "easytrade_rappel_rendez_vous",
+              "it": "easytrade_promemoria_appuntamento",
+              "es": "easytrade_recordatorio_cita"
+            },
+            "language": {
+              "tr": "tr",
+              "en": "en",
+              "de": "de",
+              "fr": "fr",
+              "it": "it",
+              "es": "es"
+            },
+            "body": [
+              "{{event:first_name}}",
+              "{{event:appointment_date}}",
+              "{{event:appointment_time}}"
+            ],
+            "fallback": {
+              "event:first_name": {
+                "tr": "değerli müşterimiz",
+                "en": "there",
+                "de": "liebe Kundin, lieber Kunde",
+                "fr": "cher client",
+                "it": "gentile cliente",
+                "es": "estimado cliente"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no_messages",
+      "name": {
+        "tr": "EasyTrade: mesaj istemeyen",
+        "en": "EasyTrade: wants no messages",
+        "de": "EasyTrade: möchte keine Nachrichten",
+        "fr": "EasyTrade : ne veut pas de messages",
+        "it": "EasyTrade: non vuole messaggi",
+        "es": "EasyTrade: no quiere mensajes"
+      },
+      "description": {
+        "tr": "WhatsApp'tan \"mesaj istemiyorum\" diyen müşteriyi CRM'de de işaretler ve not düşer.",
+        "en": "Marks a customer who asks on WhatsApp for no more messages in the CRM too, and adds a note.",
+        "de": "Markiert Kunden, die sich per WhatsApp abmelden, auch im CRM und fügt eine Notiz hinzu.",
+        "fr": "Marque aussi dans le CRM le client qui demande sur WhatsApp à ne plus recevoir de messages, et ajoute une note.",
+        "it": "Segna anche nel CRM il cliente che su WhatsApp chiede di non ricevere messaggi e aggiunge una nota.",
+        "es": "Marca también en el CRM al cliente que pide por WhatsApp no recibir más mensajes y añade una nota."
+      },
+      "trigger_type": "subscription_request",
+      "trigger": {
+        "subscription": "stop"
+      },
+      "steps": [
+        {
+          "id": "stop_mark",
+          "type": "extension_action",
+          "extension": "easytrade-crm",
+          "action": "opt_out",
+          "params": {}
+        },
+        {
+          "id": "stop_note",
+          "type": "extension_action",
+          "extension": "easytrade-crm",
+          "action": "add_note",
+          "params": {
+            "text": {
+              "tr": "Müşteri WhatsApp'tan mesaj istemediğini yazdı.",
+              "en": "The customer wrote on WhatsApp that they want no messages.",
+              "de": "Der Kunde hat per WhatsApp mitgeteilt, dass er keine Nachrichten möchte.",
+              "fr": "Le client a écrit sur WhatsApp qu'il ne veut plus de messages.",
+              "it": "Il cliente ha scritto su WhatsApp che non vuole messaggi.",
+              "es": "El cliente escribió por WhatsApp que no quiere mensajes."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai_customer",
+      "name": {
+        "tr": "EasyTrade: AI ile müşteri oluştur",
+        "en": "EasyTrade: create customer with AI",
+        "de": "EasyTrade: Kunden mit KI anlegen",
+        "fr": "EasyTrade : créer le client avec l'IA",
+        "it": "EasyTrade: crea cliente con l'AI",
+        "es": "EasyTrade: crear cliente con IA"
+      },
+      "description": {
+        "tr": "Müşterinin yazdıklarından adını, firmasını ve talebini AI ile çıkarır, CRM'de yoksa müşteri olarak ekler. Kişi başına günde bir kez çalışır.",
+        "en": "Uses the AI to pick up the name, company and request from what the customer writes and adds them to the CRM when they are not there. Runs once a day per contact.",
+        "de": "Liest mit KI Name, Firma und Anliegen aus den Nachrichten und legt den Kunden im CRM an, falls er fehlt. Läuft einmal am Tag pro Kontakt.",
+        "fr": "Repère avec l'IA le nom, l'entreprise et la demande dans les messages et ajoute le client au CRM s'il n'y est pas. Une fois par jour et par contact.",
+        "it": "Con l'AI ricava nome, azienda e richiesta dai messaggi e aggiunge il cliente al CRM se manca. Una volta al giorno per contatto.",
+        "es": "Con la IA extrae el nombre, la empresa y la solicitud de los mensajes y añade el cliente al CRM si no está. Una vez al día por contacto."
+      },
+      "trigger_type": "message_received",
+      "trigger": {
+        "cooldown_seconds": 86400
+      },
+      "steps": [
+        {
+          "id": "customer_extract",
+          "type": "ai_extract_fields",
+          "fields": [
+            {
+              "key": "name",
+              "label": {
+                "tr": "Ad soyad",
+                "en": "Full name",
+                "de": "Vollständiger Name",
+                "fr": "Nom complet",
+                "it": "Nome e cognome",
+                "es": "Nombre completo"
+              }
+            },
+            {
+              "key": "attr:company",
+              "label": {
+                "tr": "Firma",
+                "en": "Company",
+                "de": "Firma",
+                "fr": "Entreprise",
+                "it": "Azienda",
+                "es": "Empresa"
+              }
+            },
+            {
+              "key": "attr:request",
+              "label": {
+                "tr": "Müşterinin talebi",
+                "en": "What the customer asks for",
+                "de": "Anliegen des Kunden",
+                "fr": "Demande du client",
+                "it": "Richiesta del cliente",
+                "es": "Lo que pide el cliente"
+              }
+            }
+          ],
+          "retry": {
+            "max": 2,
+            "backoff": 30
+          }
+        },
+        {
+          "id": "customer_create",
+          "type": "extension_action",
+          "extension": "easytrade-crm",
+          "action": "find_or_create_customer",
+          "params": {
+            "name": "{{name}}",
+            "company": "{{attr:company}}",
+            "note": "{{attr:request}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai_summary",
+      "name": {
+        "tr": "EasyTrade: görüşme özetini CRM'e yaz",
+        "en": "EasyTrade: summary to the CRM",
+        "de": "EasyTrade: Zusammenfassung ins CRM",
+        "fr": "EasyTrade : résumé dans le CRM",
+        "it": "EasyTrade: riepilogo nel CRM",
+        "es": "EasyTrade: resumen en el CRM"
+      },
+      "description": {
+        "tr": "Sohbet kapanınca AI görüşmeyi özetler ve müşterinin CRM kaydına not olarak yazar.",
+        "en": "When a conversation is closed, the AI summarises it and adds the summary to the customer's CRM record as a note.",
+        "de": "Wird eine Unterhaltung geschlossen, fasst die KI sie zusammen und schreibt sie als Notiz ins CRM.",
+        "fr": "Quand une conversation est fermée, l'IA la résume et ajoute le résumé en note sur la fiche CRM.",
+        "it": "Quando una conversazione viene chiusa, l'AI la riassume e aggiunge il riepilogo come nota nel CRM.",
+        "es": "Al cerrar una conversación, la IA la resume y añade el resumen como nota en el CRM."
+      },
+      "trigger_type": "conversation_closed",
+      "trigger": {},
+      "steps": [
+        {
+          "id": "summary_ai",
+          "type": "ai_analyze_message",
+          "prompt": {
+            "tr": "Özet bütün görüşmeyi anlatsın: müşteri ne istedi, ne kararlaştırıldı.",
+            "en": "Let the summary cover the whole conversation: what the customer wanted and what was agreed.",
+            "de": "Die Zusammenfassung soll die ganze Unterhaltung abdecken: Wunsch des Kunden und Vereinbartes.",
+            "fr": "Le résumé doit couvrir toute la conversation : la demande du client et ce qui a été convenu.",
+            "it": "Il riepilogo copra tutta la conversazione: cosa voleva il cliente e cosa si è deciso.",
+            "es": "El resumen debe cubrir toda la conversación: qué quería el cliente y qué se acordó."
+          },
+          "retry": {
+            "max": 2,
+            "backoff": 30
+          }
+        },
+        {
+          "id": "summary_note",
+          "type": "extension_action",
+          "extension": "easytrade-crm",
+          "action": "add_note",
+          "params": {
+            "text": {
+              "tr": "WhatsApp görüşmesi (AI özeti): {{var:summary}}",
+              "en": "WhatsApp conversation (AI summary): {{var:summary}}",
+              "de": "WhatsApp-Unterhaltung (KI-Zusammenfassung): {{var:summary}}",
+              "fr": "Conversation WhatsApp (résumé IA) : {{var:summary}}",
+              "it": "Conversazione WhatsApp (riepilogo AI): {{var:summary}}",
+              "es": "Conversación de WhatsApp (resumen de IA): {{var:summary}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai_hot_lead",
+      "name": {
+        "tr": "EasyTrade: sıcak müşteriye görev aç",
+        "en": "EasyTrade: task for a hot lead",
+        "de": "EasyTrade: Aufgabe bei heißem Interessenten",
+        "fr": "EasyTrade : tâche pour un prospect chaud",
+        "it": "EasyTrade: attività per cliente pronto",
+        "es": "EasyTrade: tarea para cliente interesado"
+      },
+      "description": {
+        "tr": "Satın almaya hazır görünen müşteri için CRM'de temsilcisine görev açar. Kişi başına günde bir kez çalışır.",
+        "en": "Creates a task in the CRM for the representative when a customer seems ready to buy. Runs once a day per contact.",
+        "de": "Legt im CRM eine Aufgabe für den Betreuer an, wenn ein Kunde kaufbereit wirkt. Läuft einmal am Tag pro Kontakt.",
+        "fr": "Crée une tâche dans le CRM pour le commercial quand un client semble prêt à acheter. Une fois par jour et par contact.",
+        "it": "Crea nel CRM un'attività per il referente quando un cliente sembra pronto a comprare. Una volta al giorno per contatto.",
+        "es": "Crea en el CRM una tarea para el representante cuando un cliente parece listo para comprar. Una vez al día por contacto."
+      },
+      "trigger_type": "message_received",
+      "trigger": {
+        "cooldown_seconds": 86400
+      },
+      "steps": [
+        {
+          "id": "hot_intent",
+          "type": "ai_detect_intent",
+          "intents": [
+            "ready_to_buy"
+          ],
+          "variable": "intent",
+          "retry": {
+            "max": 2,
+            "backoff": 30
+          }
+        },
+        {
+          "id": "hot_check",
+          "type": "condition",
+          "if": {
+            "field": "var.intent",
+            "operator": "equals",
+            "value": "ready_to_buy"
+          },
+          "then": [
+            {
+              "id": "hot_customer",
+              "type": "extension_action",
+              "extension": "easytrade-crm",
+              "action": "find_or_create_customer",
+              "params": {
+                "name": "{{name}}"
+              }
+            },
+            {
+              "id": "hot_task",
+              "type": "extension_action",
+              "extension": "easytrade-crm",
+              "action": "create_task",
+              "params": {
+                "title": {
+                  "tr": "Sıcak müşteri: hemen arayın",
+                  "en": "Hot lead: call now",
+                  "de": "Heißer Interessent: jetzt anrufen",
+                  "fr": "Prospect chaud : appeler maintenant",
+                  "it": "Cliente pronto: chiama ora",
+                  "es": "Cliente interesado: llama ya"
+                },
+                "description": "{{message}}"
+              }
+            }
+          ],
+          "else": []
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ const TOOLS = {
     find_orders: 'inbox.ai.activity.lookup.tools.find_orders',
     get_order: 'inbox.ai.activity.lookup.tools.get_order',
     search_products: 'inbox.ai.activity.lookup.tools.search_products',
+    get_customer_record: 'inbox.ai.activity.lookup.tools.get_customer_record',
     get_product: 'inbox.ai.activity.lookup.tools.get_product',
     search_knowledge: 'inbox.ai.activity.lookup.tools.search_knowledge',
 } as const;

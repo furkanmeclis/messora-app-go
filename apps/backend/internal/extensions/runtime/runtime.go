@@ -35,6 +35,19 @@ import (
 // Contacts finds or creates contacts (the contacts module).
 type Contacts interface {
 	FindOrCreate(ctx context.Context, phone, name, email string) (uuid.UUID, bool, error)
+	// Find answers uuid.Nil when nobody has the number.
+	Find(ctx context.Context, phone string) (uuid.UUID, error)
+	Read(ctx context.Context, id uuid.UUID) (sdk.Contact, error)
+	Update(ctx context.Context, id uuid.UUID, up sdk.ContactUpdate) error
+	// OptOut records that the person wants no marketing messages.
+	OptOut(ctx context.Context, id uuid.UUID, reason string) error
+}
+
+// Assigner gives a contact's open conversations to a member; without
+// reassign only those nobody has (the departments module: its rules, the
+// history and the notification apply).
+type Assigner interface {
+	AssignContact(ctx context.Context, contact, user uuid.UUID, reassign bool) error
 }
 
 // Options configure the service.
@@ -48,6 +61,10 @@ type Options struct {
 	// HTTP reaches the third parties (the safe client in production).
 	HTTP     *http.Client
 	Contacts Contacts
+	// Assigner is needed by extensions that name who looks after a contact.
+	Assigner Assigner
+	// TimeZone is the workspace's time zone (dates in event values).
+	TimeZone func(ctx context.Context) string
 	Logger   *slog.Logger
 	// ProbeEvery is how often a connection is checked (5 minutes).
 	ProbeEvery time.Duration
@@ -105,6 +122,7 @@ type loaded struct {
 	conn     *sdk.Conn
 	rt       sdk.Runtime
 	manifest manifestInfo
+	settings sdk.Settings
 }
 
 // manifestInfo is what the service reads of the installed version's
@@ -117,6 +135,10 @@ type manifestInfo struct {
 	Limits struct {
 		RequestsPerMinute int `json:"requests_per_minute"`
 	} `json:"limits"`
+	Settings []struct {
+		Key     string `json:"key"`
+		Default any    `json:"default"`
+	} `json:"settings"`
 	points registry.Contributions
 }
 
@@ -145,21 +167,32 @@ func (s *Service) load(ctx context.Context, q *db.Queries, id uuid.UUID) (loaded
 	}
 	l.rt = rt
 	var manifest []byte
+	stored := map[string]any{}
 	if inst, err := q.GetExtensionInstallation(ctx, row.ExtensionKey); err == nil {
 		v, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: inst.ExtensionKey, Version: inst.Version})
 		if err != nil {
 			return l, err
 		}
 		manifest = v.Manifest
+		_ = json.Unmarshal(inst.Settings, &stored)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return l, err
 	}
+	l.settings = sdk.Settings{}
 	if manifest != nil {
 		if err := json.Unmarshal(manifest, &l.manifest); err != nil {
 			return l, fmt.Errorf("extensions: manifest: %w", err)
 		}
 		if l.manifest.points, err = registry.ParseContributions(manifest); err != nil {
 			return l, err
+		}
+		for _, d := range l.manifest.Settings {
+			if d.Default != nil {
+				l.settings[d.Key] = d.Default
+			}
+			if v, ok := stored[d.Key]; ok {
+				l.settings[d.Key] = v
+			}
 		}
 	}
 	creds, err := connect.LoadCredentials(ctx, q, s.o.Sealer, row)
@@ -171,7 +204,27 @@ func (s *Service) load(ctx context.Context, q *db.Queries, id uuid.UUID) (loaded
 		remote = json.RawMessage("{}")
 	}
 	l.conn = &sdk.Conn{ID: row.ID, TenantID: row.TenantID, Extension: row.ExtensionKey, Name: row.Name, ExternalURL: row.ExternalUrl,
-		Creds: creds, Remote: remote, HTTP: s.o.HTTP,
+		Creds: creds, Remote: remote, HTTP: s.o.HTTP, Settings: l.settings, Workspace: s.workspace(ctx, q, row),
 		HookURL: func(path string) string { return connect.HookURL(s.o.PublicURL, row.ID, path) }}
 	return l, nil
+}
+
+// apiPath is the public API's path on a workspace's address.
+const apiPath = "/api/v1"
+
+// workspace is what the runtime may tell of the connection's workspace.
+func (s *Service) workspace(ctx context.Context, q *db.Queries, row db.ExtensionConnection) sdk.Workspace {
+	w := sdk.Workspace{URL: row.WorkspaceUrl, Location: time.UTC}
+	if w.URL != "" {
+		w.APIBase = w.URL + apiPath
+	}
+	if name, err := q.TenantName(ctx); err == nil {
+		w.Name = name
+	}
+	if s.o.TimeZone != nil {
+		if loc, err := time.LoadLocation(s.o.TimeZone(ctx)); err == nil {
+			w.Location = loc
+		}
+	}
+	return w
 }

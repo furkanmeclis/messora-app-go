@@ -1,23 +1,34 @@
 package extensions
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
+
+	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // Handler serves the market's operations (workspace and admin panel).
 type Handler struct {
-	svc *Service
-	log *slog.Logger
+	svc     *Service
+	contact ContactFunc
+	log     *slog.Logger
 }
 
 // NewHandler returns the handler.
-func NewHandler(svc *Service, log *slog.Logger) *Handler { return &Handler{svc: svc, log: log} }
+func NewHandler(svc *Service, contact ContactFunc, log *slog.Logger) *Handler {
+	return &Handler{svc: svc, contact: contact, log: log}
+}
+
+// ContactFunc returns the contact of a conversation the caller may read, else
+// a not-found error.
+type ContactFunc func(ctx context.Context, p *principal.Principal, conversation uuid.UUID) (uuid.UUID, error)
 
 // langOf is the requested language, else the workspace language.
 func (h *Handler) langOf(r *http.Request, l *api.Locale) string {

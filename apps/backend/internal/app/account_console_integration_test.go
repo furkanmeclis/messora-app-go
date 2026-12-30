@@ -537,6 +537,14 @@ func TestContactDataExport(t *testing.T) {
 		SELECT id, contact_id, phone_number_id, 'automatic', 'agent', 'gizli-iz' FROM messages WHERE wamid = 'wamid.EXP1'`); err != nil {
 		t.Fatal(err)
 	}
+	// The copy of the person's record in a connected system is theirs too.
+	if _, err := h.pool.Exec(h.ctx(), `WITH c AS (INSERT INTO extension_connections (extension_key, name, method, status)
+			VALUES ('example-crm', 'crm.example.com', 'oauth2', 'active') RETURNING id)
+		INSERT INTO extension_contacts (connection_id, contact_id, external_id, card)
+		SELECT c.id, k.id, k.n, jsonb_build_object('stage', jsonb_build_object('value', k.v)) FROM c,
+			(VALUES ($1::uuid, '1001', 'Teklif verildi'), ($2::uuid, '1002', 'Gizli aşama')) AS k (id, n, v)`, id, other); err != nil {
+		t.Fatal(err)
+	}
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + id.String() + "/notes", token: owner, body: map[string]any{"body": "Kapıda ödeme istiyor"}}), 201, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + other.String() + "/notes", token: owner, body: map[string]any{"body": "Gizli not"}}), 201, "")
 
@@ -590,6 +598,7 @@ func TestContactDataExport(t *testing.T) {
 	}
 	for name, body := range map[string]string{"data.json": files["data.json"], "report.html": files["report.html"]} {
 		if !strings.Contains(body, "Kapıda ödeme istiyor") || !strings.Contains(body, "Siparişim nerede?") || strings.Contains(body, "Gizli not") ||
+			!strings.Contains(body, "Teklif verildi") || strings.Contains(body, "Gizli aşama") ||
 			strings.Contains(body, "Başka birinin") || strings.Contains(body, "Ayşe Owner") {
 			t.Fatalf("%s: %.2000s", name, body)
 		}

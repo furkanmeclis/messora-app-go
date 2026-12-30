@@ -217,21 +217,17 @@ test('the waiting time of the alerts is set by the company', async () => {
     });
     const minutes = section.getByRole('spinbutton').first();
     await expect(minutes).toHaveValue('30');
-    await minutes.fill('45');
-    await section.getByRole('button', { name: 'Save' }).click();
-    await expect(
-        page.getByText('Saved', { exact: false }).first(),
-    ).toBeVisible();
-    await page.reload();
-    await expect(minutes).toHaveValue('45');
-    await minutes.fill('30');
-    await section.getByRole('button', { name: 'Save' }).click();
-    await expect
-        .poll(async () => {
-            await page.reload();
-            return minutes.inputValue();
-        })
-        .toBe('30');
+    const save = async (value: string) => {
+        await minutes.fill(value);
+        await section.getByRole('button', { name: 'Save' }).click();
+        // The whole text: "Unsaved changes" is on the page before the save,
+        // and a reload too early cancels it.
+        await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+        await page.reload();
+        await expect(minutes).toHaveValue(value);
+    };
+    await save('45');
+    await save('30');
 });
 
 test('a deleted contact waits in the trash and comes back', async () => {

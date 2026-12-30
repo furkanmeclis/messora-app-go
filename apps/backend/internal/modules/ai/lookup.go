@@ -123,6 +123,9 @@ type LookupGroup struct {
 	// Available reports whether the workspace has anything to look up (a
 	// connected store); nil = always. Without it the tools are not offered.
 	Available func(ctx context.Context) (bool, error)
+	// Hidden keeps the group out of the profile editor while it is not
+	// Available: only workspaces with such an extension hear of it.
+	Hidden bool
 	// Cites asks the model for the refs its reply is based on
 	// (Reply.Sources).
 	Cites bool
@@ -221,17 +224,18 @@ type LookupGroupState struct {
 
 // LookupGroupStates lists what a profile may use, for the panel.
 func (s *Service) LookupGroupStates(ctx context.Context) ([]LookupGroupState, error) {
-	out := make([]LookupGroupState, len(s.lookups))
-	for i, g := range s.lookups {
-		out[i] = LookupGroupState{Key: g.Key, Available: true}
-		if g.Available == nil {
-			continue
+	out := make([]LookupGroupState, 0, len(s.lookups))
+	for _, g := range s.lookups {
+		ok := true
+		if g.Available != nil {
+			var err error
+			if ok, err = g.Available(ctx); err != nil {
+				return nil, err
+			}
 		}
-		ok, err := g.Available(ctx)
-		if err != nil {
-			return nil, err
+		if ok || !g.Hidden {
+			out = append(out, LookupGroupState{Key: g.Key, Available: ok})
 		}
-		out[i].Available = ok
 	}
 	return out, nil
 }

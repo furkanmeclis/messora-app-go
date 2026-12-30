@@ -151,6 +151,7 @@ var entities = []entity{
 	tableEntity("store_orders", "store_orders"),
 	tableEntity("store_order_lines", "store_order_lines"),
 	tableEntity("store_shipments", "store_shipments"),
+	contactEntity("connected_records", "extension_contacts"),
 	tableEntity("whatsapp_accounts", "whatsapp_accounts"),
 	tableEntity("phone_numbers", "phone_numbers"),
 	tableEntity("webhook_endpoints", "webhook_endpoints"),

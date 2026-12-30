@@ -33,8 +33,8 @@ func TestNormalizeAddress(t *testing.T) {
 
 func TestAuthorizeURL(t *testing.T) {
 	c := registry.Connection{OAuth: &registry.OAuth{Flow: registry.FlowWCAuth, AuthorizeURL: "{store_url}/wc-auth/v1/authorize"}}
-	raw, err := AuthorizeURL(c, map[string]string{"store_url": "https://shop.example.com"}, "st4te", "https://extensions.messora.tech/oauth/callback",
-		"https://app.messora.tech/market/woocommerce?connection=1", "")
+	raw, err := AuthorizeURL(c, map[string]string{"store_url": "https://shop.example.com"}, Authorization{State: "st4te",
+		CallbackURL: "https://extensions.messora.tech/oauth/callback", ReturnURL: "https://app.messora.tech/market/woocommerce?connection=1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,16 +45,37 @@ func TestAuthorizeURL(t *testing.T) {
 		!strings.HasPrefix(q.Get("return_url"), "https://app.messora.tech/") {
 		t.Fatalf("wc-auth url %s", raw)
 	}
-	if _, err := AuthorizeURL(c, nil, "s", "cb", "ret", ""); err == nil {
+	if _, err := AuthorizeURL(c, nil, Authorization{State: "s"}); err == nil {
 		t.Fatal("a missing field was accepted")
 	}
 	code := registry.Connection{OAuth: &registry.OAuth{Flow: registry.FlowAuthorizationCode, AuthorizeURL: "https://auth.example.com/authorize", Scopes: []string{"a", "b"}}}
-	if _, err := AuthorizeURL(code, nil, "s", "cb", "ret", ""); err == nil {
+	if _, err := AuthorizeURL(code, nil, Authorization{State: "s"}); err == nil {
 		t.Fatal("no client id accepted")
 	}
-	raw, err = AuthorizeURL(code, nil, "s", "https://cb", "ret", "client")
+	raw, err = AuthorizeURL(code, nil, Authorization{State: "s", CallbackURL: "https://cb", ClientID: "client"})
 	if err != nil || !strings.Contains(raw, "scope=a+b") || !strings.Contains(raw, "state=s") || !strings.Contains(raw, "client_id=client") {
 		t.Fatalf("authorization code url %s %v", raw, err)
+	}
+	// PKCE with a public client, and the workspace's address.
+	code.OAuth.PKCE, code.OAuth.WorkspaceParam = true, "workspace"
+	verifier, challenge, err := NewVerifier()
+	if err != nil || len(verifier) < 43 || challenge != Challenge(verifier) {
+		t.Fatalf("verifier %q %q %v", verifier, challenge, err)
+	}
+	a := Authorization{State: "s", CallbackURL: "https://cb", ClientID: "messora", Workspace: "https://shop.example.com"}
+	if _, err := AuthorizeURL(code, nil, a); err == nil {
+		t.Fatal("PKCE without a challenge accepted")
+	}
+	a.Challenge = challenge
+	raw, err = AuthorizeURL(code, nil, a)
+	u, _ = url.Parse(raw)
+	if q = u.Query(); err != nil || q.Get("code_challenge") != challenge || q.Get("code_challenge_method") != "S256" ||
+		q.Get("workspace") != "https://shop.example.com" || strings.Contains(raw, verifier) {
+		t.Fatalf("PKCE url %s %v", raw, err)
+	}
+	// RFC 7636, appendix B.
+	if got := Challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"); got != "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM" {
+		t.Fatalf("challenge %s", got)
 	}
 }
 

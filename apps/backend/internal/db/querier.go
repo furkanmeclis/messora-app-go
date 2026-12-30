@@ -118,6 +118,7 @@ type Querier interface {
 	AssignUnowned(ctx context.Context, arg AssignUnownedParams) (Conversation, error)
 	// The member's assistant turns since @since (rate and the usage card).
 	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
+	AttemptExtensionOperation(ctx context.Context, arg AttemptExtensionOperationParams) error
 	// Names of the segments, groups and tags campaigns were sent to.
 	AudienceNames(ctx context.Context, ids []uuid.UUID) ([]AudienceNamesRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
@@ -407,6 +408,8 @@ type Querier interface {
 	// ContactCounts for a contact by its id (one without a phone, too).
 	ContactAnswered(ctx context.Context, id uuid.UUID) (bool, error)
 	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
+	// When the card of each connection was asked for last and how it ended.
+	ContactCardStates(ctx context.Context, contactID uuid.UUID) ([]ContactCardStatesRow, error)
 	ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	// Whether a message to the phone needs no room in the plan's contacts: its
 	// contact counts already (one only imported from a phone does not yet), or
@@ -513,6 +516,7 @@ type Querier interface {
 	// Installations per version in every workspace (platform role, read-only
 	// policy).
 	CountExtensionInstallations(ctx context.Context) ([]CountExtensionInstallationsRow, error)
+	CountFailedExtensionWork(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	// The provider's sends since a time that failed.
 	CountFailedPartnerSends(ctx context.Context, since time.Time) (int64, error)
 	CountGroupMembers(ctx context.Context, groupID uuid.UUID) (int64, error)
@@ -540,6 +544,7 @@ type Querier interface {
 	CountPartnerUsageCustomers(ctx context.Context, arg CountPartnerUsageCustomersParams) (CountPartnerUsageCustomersRow, error)
 	CountPasskeysOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountPendingApprovalRequests(ctx context.Context) (int64, error)
+	CountPendingExtensionOperations(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CountPendingInvoices(ctx context.Context) (int64, error)
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountPendingStoreLookups(ctx context.Context, ids []uuid.UUID) (int64, error)
@@ -680,6 +685,7 @@ type Querier interface {
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaignLabel(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCoexistenceEvent(ctx context.Context, id uuid.UUID) error
+	DeleteConnectionWebhookEndpoints(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	DeleteContact(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContactFieldSource(ctx context.Context, arg DeleteContactFieldSourceParams) error
 	DeleteContactGroup(ctx context.Context, id uuid.UUID) (int64, error)
@@ -703,6 +709,7 @@ type Querier interface {
 	DeleteExpiredRecognizedDevices(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteExtensionCredential(ctx context.Context, arg DeleteExtensionCredentialParams) error
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
@@ -722,6 +729,7 @@ type Querier interface {
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOldClassifierCalls(ctx context.Context) (int64, error)
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
+	DeleteOldExtensionOperations(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
 	DeleteOldKnowledgeQuestions(ctx context.Context) error
 	DeleteOldNotificationReceipts(ctx context.Context, days int32) (int64, error)
@@ -878,7 +886,8 @@ type Querier interface {
 	EndedWorkspaceDue(ctx context.Context, arg EndedWorkspaceDueParams) (bool, error)
 	EnsureCoexistenceImport(ctx context.Context, phoneNumberID string) error
 	// The first published version of an extension seeds its settings: the
-	// manifest's price model and trial length. From then on the platform
+	// manifest's price model, trial length and rollout (workspaces: only those
+	// the platform admin names, none at first). From then on the platform
 	// admin's price is the source of truth (migration 00129) and a later
 	// version's manifest changes nothing.
 	EnsureExtensionSettings(ctx context.Context, arg EnsureExtensionSettingsParams) error
@@ -926,11 +935,19 @@ type Querier interface {
 	// A renewal unpaid at the period's end (past due): the bought
 	// subscriptions not cancelled that end at @from run on to the grace's end.
 	ExtendRenewingRights(ctx context.Context, arg ExtendRenewingRightsParams) (int64, error)
+	// The member who looks after a contact in a connected system, when the
+	// extension's setting assign_representative is on.
+	ExtensionAssignee(ctx context.Context, contactID uuid.UUID) (uuid.UUID, error)
+	ExtensionContactByExternal(ctx context.Context, arg ExtensionContactByExternalParams) (ExtensionContact, error)
 	// The last day's webhooks of a connection (the panel's health card).
 	ExtensionDeliveryStats(ctx context.Context, connectionID uuid.UUID) (ExtensionDeliveryStatsRow, error)
 	// Whether @key is an extension with settings (an extension benefit names
 	// one).
 	ExtensionKnown(ctx context.Context, key string) (bool, error)
+	ExtensionLogEntryConnection(ctx context.Context, id uuid.UUID) (ExtensionLogEntryConnectionRow, error)
+	// An earlier piece of work for the same contact is not finished: they are
+	// done in order (a customer is created before the note on it).
+	ExtensionOperationWaits(ctx context.Context, id uuid.UUID) (bool, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
 	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
@@ -948,6 +965,8 @@ type Querier interface {
 	FailKnowledgeDocument(ctx context.Context, arg FailKnowledgeDocumentParams) error
 	// Jobs that never finished (platform role).
 	FailLostContactExports(ctx context.Context, before time.Time) (int64, error)
+	// Work whose task is gone (given up by the queue): it can be retried by hand.
+	FailLostExtensionOperations(ctx context.Context) (int64, error)
 	FailLostPurgeRuns(ctx context.Context, before *time.Time) (int64, error)
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
 	// The token works, so the refusal was about this message.
@@ -999,6 +1018,8 @@ type Querier interface {
 	FinishDataExport(ctx context.Context, arg FinishDataExportParams) (DataRequest, error)
 	// The payload is not kept after processing.
 	FinishExtensionDelivery(ctx context.Context, arg FinishExtensionDeliveryParams) error
+	// What the work needed is not kept once it is done.
+	FinishExtensionOperation(ctx context.Context, arg FinishExtensionOperationParams) error
 	// A request made while the run was going on stays for the next one, and so
 	// does the run's own when pages are left (@more).
 	FinishGoogleIndexRun(ctx context.Context, arg FinishGoogleIndexRunParams) error
@@ -1108,10 +1129,13 @@ type Querier interface {
 	// the context company's plan_overrides (its feature switches).
 	GetExtensionBilling(ctx context.Context, arg GetExtensionBillingParams) (GetExtensionBillingRow, error)
 	GetExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
+	GetExtensionContact(ctx context.Context, arg GetExtensionContactParams) (ExtensionContact, error)
 	GetExtensionDelivery(ctx context.Context, id uuid.UUID) (ExtensionDelivery, error)
 	// The context company's newest discount on @extension_key running at @at.
 	GetExtensionDiscountAt(ctx context.Context, arg GetExtensionDiscountAtParams) (TenantExtensionDiscount, error)
 	GetExtensionInstallation(ctx context.Context, extensionKey string) (ExtensionInstallation, error)
+	GetExtensionOperation(ctx context.Context, id uuid.UUID) (ExtensionOperation, error)
+	GetExtensionPerson(ctx context.Context, arg GetExtensionPersonParams) (ExtensionPerson, error)
 	GetExtensionRecord(ctx context.Context, arg GetExtensionRecordParams) (ExtensionRecord, error)
 	GetExtensionSettings(ctx context.Context, key string) (ExtensionSetting, error)
 	// The platform admin's trial length of @key (0: no trial).
@@ -1203,6 +1227,9 @@ type Querier interface {
 	GetPartnerTemplateSetting(ctx context.Context, templateName string) (PartnerTemplateSetting, error)
 	GetPasskeyByCredentialID(ctx context.Context, credentialID []byte) (WebauthnCredential, error)
 	GetPaytrCallbackForUpdate(ctx context.Context, id uuid.UUID) (PaytrCallback, error)
+	// What integrations with people, options and a contact card store
+	// (migration 00402, docs/EXTENSIONS.md §13.8).
+	GetPendingExtensionConnect(ctx context.Context, connectStateHash []byte) (ExtensionConnection, error)
 	GetPendingPartnerApplicationByEmail(ctx context.Context, email string) (PartnerApplication, error)
 	GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber, error)
 	GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID string) (PhoneNumber, error)
@@ -1433,6 +1460,8 @@ type Querier interface {
 	// set for one that was tried already.
 	InsertCoexistenceEvent(ctx context.Context, arg InsertCoexistenceEventParams) error
 	InsertComparisonExport(ctx context.Context, arg InsertComparisonExportParams) (CampaignComparisonExport, error)
+	// A key made for a connection (never with campaigns.start, also a CHECK).
+	InsertConnectionApiKey(ctx context.Context, arg InsertConnectionApiKeyParams) (ApiKey, error)
 	InsertConsentEvent(ctx context.Context, arg InsertConsentEventParams) (ConsentEvent, error)
 	// Contact listing with filters and segments is built in Go (contacts/list.go)
 	// because segment conditions are dynamic; everything else lives here.
@@ -1478,6 +1507,9 @@ type Querier interface {
 	InsertExtensionDiscount(ctx context.Context, arg InsertExtensionDiscountParams) (TenantExtensionDiscount, error)
 	InsertExtensionInstallation(ctx context.Context, arg InsertExtensionInstallationParams) (ExtensionInstallation, error)
 	InsertExtensionInstalledItem(ctx context.Context, arg InsertExtensionInstalledItemParams) error
+	InsertExtensionOperation(ctx context.Context, arg InsertExtensionOperationParams) (ExtensionOperation, error)
+	// A refresh of a contact's record, unless one is waiting already (no row).
+	InsertExtensionRefresh(ctx context.Context, arg InsertExtensionRefreshParams) (ExtensionOperation, error)
 	// The messora-extensions service publishes a registry folder (platform role).
 	InsertExtensionVersion(ctx context.Context, arg InsertExtensionVersionParams) error
 	// ── Rewards ─────────────────────────────────────────────────────────────────
@@ -1651,6 +1683,8 @@ type Querier interface {
 	InsertTryPriceRate(ctx context.Context, arg InsertTryPriceRateParams) (uuid.UUID, error)
 	InsertTryRun(ctx context.Context, arg InsertTryRunParams) error
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
+	// An endpoint registered with the key of an extension's connection belongs
+	// to that connection (it is removed with it).
 	InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error)
 	// ── Webhook events ──────────────────────────────────────────────────────────
 	// Returns no row when the identical body was already received.
@@ -1688,6 +1722,7 @@ type Querier interface {
 	// What contacts about to be erased had refused stays, without the number
 	// (migration 00279). Contacts taken over from a phone refused nothing.
 	KeepErasedOptOuts(ctx context.Context, ids []uuid.UUID) error
+	KeepExtensionPeople(ctx context.Context, arg KeepExtensionPeopleParams) error
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
 	// one of its WABA that does not know its number yet) is under way, done or
@@ -1803,6 +1838,7 @@ type Querier interface {
 	// Every connection of the workspace that is not being removed (the
 	// automation editor's store choices).
 	ListAllExtensionConnections(ctx context.Context) ([]ExtensionConnection, error)
+	ListAllExtensionOptions(ctx context.Context) ([]ExtensionOption, error)
 	// The whole matrix (cached by the entitlements provider for every company).
 	ListAllPlanRules(ctx context.Context) ([]ExtensionPlanRule, error)
 	ListApiKeys(ctx context.Context) ([]ListApiKeysRow, error)
@@ -1856,6 +1892,8 @@ type Querier interface {
 	// Realtime re-sync after missed events: campaigns changed at or after since,
 	// and every active one (their counters change without touching the row).
 	ListCampaignsChangedSince(ctx context.Context, arg ListCampaignsChangedSinceParams) ([]Campaign, error)
+	// Connections that answer cards (the caller reads the manifests).
+	ListCardConnections(ctx context.Context) ([]ListCardConnectionsRow, error)
 	// The stored cards of the company the transaction is scoped to, as last
 	// digits, expiry and issuing bank: PayTR gives no card fingerprint that
 	// holds across customers, so two companies with the same marks are
@@ -1867,6 +1905,7 @@ type Querier interface {
 	ListClassifierCalls(ctx context.Context, arg ListClassifierCallsParams) ([]DepartmentClassifierCall, error)
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
 	ListComparisonExports(ctx context.Context, requestedBy *uuid.UUID) ([]CampaignComparisonExport, error)
+	ListConnectionApiKeys(ctx context.Context, connectionID uuid.UUID) ([]ApiKey, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
 	ListContactAttributeKeys(ctx context.Context) ([]string, error)
 	// The departments a contact's conversations went to, newest first.
@@ -1938,6 +1977,11 @@ type Querier interface {
 	ListExtensionCredentials(ctx context.Context, connectionID uuid.UUID) ([]ExtensionCredential, error)
 	ListExtensionInstallations(ctx context.Context) ([]ExtensionInstallation, error)
 	ListExtensionInstalledItems(ctx context.Context, installationID uuid.UUID) ([]ExtensionInstalledItem, error)
+	// What went out (operations) and came in (webhooks) of an extension's
+	// connections, newest first. Refreshes are listed only when they failed.
+	ListExtensionLog(ctx context.Context, arg ListExtensionLogParams) ([]ListExtensionLogRow, error)
+	ListExtensionOptions(ctx context.Context, connectionID uuid.UUID) ([]ExtensionOption, error)
+	ListExtensionPeople(ctx context.Context, connectionID uuid.UUID) ([]ListExtensionPeopleRow, error)
 	ListExtensionSettings(ctx context.Context) ([]ExtensionSetting, error)
 	// Every published version, newest first per extension (the admin panel).
 	ListExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
@@ -2581,6 +2625,9 @@ type Querier interface {
 	// one that was lost, whose events waited for a retry or for the number to
 	// be connected, or that an older version stored.
 	NumbersWithCoexistenceWork(ctx context.Context) ([]string, error)
+	// The connection an automation step means when it names none: that of an
+	// extension that connects a single account.
+	OnlyExtensionConnection(ctx context.Context, extensionKey string) (ExtensionConnection, error)
 	// Whether everybody a campaign still has to write to would be a new contact
 	// of the plan: the rule for pausing at the contact limit and for staying
 	// paused. Who waits for another try, and a message on its way, deferred or
@@ -2590,6 +2637,7 @@ type Querier interface {
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
 	OpenConversationIDsOf(ctx context.Context, arg OpenConversationIDsOfParams) ([]uuid.UUID, error)
+	OpenConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]OpenConversationsOfContactRow, error)
 	// The open conversations of a department being archived, locked.
 	OpenConversationsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Conversation, error)
 	OpenMemberStatusHistory(ctx context.Context, arg OpenMemberStatusHistoryParams) error
@@ -2716,6 +2764,7 @@ type Querier interface {
 	PausedSLAClocks(ctx context.Context) ([]SlaClock, error)
 	// Conversations waiting for routing (Departments uninstalled: released).
 	PendingConversationIDs(ctx context.Context) ([]uuid.UUID, error)
+	PendingExtensionRefresh(ctx context.Context, arg PendingExtensionRefreshParams) (uuid.UUID, error)
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
 	PhoneNumberNotificationOnly(ctx context.Context, id uuid.UUID) (bool, error)
 	// Reports the marker of a plan-limit notification already sent (read
@@ -2989,6 +3038,11 @@ type Querier interface {
 	RetireWhatsAppAccount(ctx context.Context, arg RetireWhatsAppAccountParams) (RetireWhatsAppAccountRow, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
+	RetryExtensionDelivery(ctx context.Context, id uuid.UUID) (ExtensionDelivery, error)
+	// By hand, after a failure. A refusal is asked again under a new
+	// idempotency key; after an unclear end the key stays, so nothing is done
+	// twice.
+	RetryExtensionOperation(ctx context.Context, id uuid.UUID) (ExtensionOperation, error)
 	// Money received, by card and by transfer; an account credit is none, a
 	// payment in test mode neither. Lira is counted apart from dollars.
 	RevenueByDay(ctx context.Context, arg RevenueByDayParams) ([]RevenueByDayRow, error)
@@ -2997,6 +3051,7 @@ type Querier interface {
 	RevenueParts(ctx context.Context, arg RevenuePartsParams) ([]RevenuePartsRow, error)
 	RevokeAccessGrants(ctx context.Context, conversationID uuid.UUID) (int64, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
+	RevokeConnectionApiKeys(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
 	RevokeOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
@@ -3138,8 +3193,11 @@ type Querier interface {
 	SetDefaultPhoneNumber(ctx context.Context, id uuid.UUID) (int64, error)
 	SetDepartmentRRCursor(ctx context.Context, arg SetDepartmentRRCursorParams) error
 	SetExtensionConnectionRemote(ctx context.Context, arg SetExtensionConnectionRemoteParams) error
+	SetExtensionConnectionReturn(ctx context.Context, arg SetExtensionConnectionReturnParams) error
 	// The extensions service's verdict after connecting or a health check.
 	SetExtensionConnectionStatus(ctx context.Context, arg SetExtensionConnectionStatusParams) (ExtensionConnection, error)
+	// manual false: matched by the e-mail address again.
+	SetExtensionPersonUser(ctx context.Context, arg SetExtensionPersonUserParams) (ExtensionPerson, error)
 	SetExtensionVersionState(ctx context.Context, arg SetExtensionVersionStateParams) (ExtensionVersion, error)
 	// Apple: the person stopped (or resumed) the forwarding of their relay
 	// address.
@@ -3426,6 +3484,7 @@ type Querier interface {
 	TenantHasBillingDocuments(ctx context.Context) (bool, error)
 	TenantLastMessageDay(ctx context.Context, tenantID uuid.UUID) (pgtype.Date, error)
 	TenantMCPConnections(ctx context.Context, tenantID uuid.UUID) (TenantMCPConnectionsRow, error)
+	TenantName(ctx context.Context) (string, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
 	// ── One company (platform role) ─────────────────────────────────────────────
 	// The company's members with their last sign of life in it.
@@ -3576,7 +3635,12 @@ type Querier interface {
 	UpsertContactByPhone(ctx context.Context, arg UpsertContactByPhoneParams) (Contact, error)
 	UpsertContactFieldSource(ctx context.Context, arg UpsertContactFieldSourceParams) error
 	UpsertDepartmentSettings(ctx context.Context, arg UpsertDepartmentSettingsParams) (UpsertDepartmentSettingsRow, error)
+	// previous_person: who looked after the contact before this copy.
+	UpsertExtensionContact(ctx context.Context, arg UpsertExtensionContactParams) (string, error)
 	UpsertExtensionCredential(ctx context.Context, arg UpsertExtensionCredentialParams) error
+	UpsertExtensionOptions(ctx context.Context, arg UpsertExtensionOptionsParams) error
+	// Matched by the e-mail address of an active member until someone chooses.
+	UpsertExtensionPerson(ctx context.Context, arg UpsertExtensionPersonParams) error
 	UpsertExtensionRecord(ctx context.Context, arg UpsertExtensionRecordParams) error
 	UpsertGoogleAnalyticsRows(ctx context.Context, arg UpsertGoogleAnalyticsRowsParams) error
 	UpsertGooglePages(ctx context.Context, arg UpsertGooglePagesParams) error

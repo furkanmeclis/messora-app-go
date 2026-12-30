@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 import type { Locale } from '@/i18n/config';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
@@ -379,4 +379,72 @@ export async function setExtensionCancelAction(
     revalidatePath('/market', 'layout');
     revalidatePath('/settings/plan');
     return res;
+}
+
+/** Changes settings of an installed extension (null: the default again). */
+export async function updateExtensionSettingsAction(
+    key: string,
+    values: Record<string, unknown>,
+): Promise<ActionResult<Schemas['ExtensionSettings']>> {
+    check(key);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionSettings']>(
+                    `/extensions/${key}/settings`,
+                    { method: 'PATCH', body: { values } },
+                )
+            ).data,
+        t('market.manage.settings.saved'),
+    );
+    revalidatePath(`/market/${key}`);
+    return res;
+}
+
+/** Chooses the member a person of the third party is. */
+export async function matchPersonAction(
+    key: string,
+    body: Schemas['UpdateExtensionPersonRequest'],
+): Promise<ActionResult<Schemas['ExtensionPeople']>> {
+    check(key);
+    const [t, lang] = await Promise.all([getT(), getLocale()]);
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionPeople']>(
+                    `/extensions/${key}/people?lang=${lang}`,
+                    { method: 'PATCH', body },
+                )
+            ).data,
+        t('market.manage.people.saved'),
+    );
+}
+
+/** A page of the extension's log. */
+export async function extensionLogAction(
+    key: string,
+    filter: { status?: string; direction?: string; before?: string },
+): Promise<ActionResult<Schemas['ExtensionLog']>> {
+    check(key);
+    const q = new URLSearchParams({ lang: await getLocale() });
+    for (const [k, v] of Object.entries(filter)) if (v) q.set(k, v);
+    return runAction(
+        async () =>
+            (await api<Schemas['ExtensionLog']>(`/extensions/${key}/log?${q}`))
+                .data,
+    );
+}
+
+/** Has a failed entry of the log done again. */
+export async function retryLogEntryAction(
+    key: string,
+    id: string,
+): Promise<ActionResult<null>> {
+    checkConnection(key, id);
+    const t = await getT();
+    return runAction(async () => {
+        await api(`/extensions/${key}/log/${id}/retry`, { method: 'POST' });
+        return null;
+    }, t('market.manage.log.retried'));
 }

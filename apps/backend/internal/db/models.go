@@ -172,17 +172,18 @@ type AlertEvent struct {
 }
 
 type ApiKey struct {
-	ID         uuid.UUID
-	Name       string
-	Prefix     string
-	KeyHash    []byte
-	Scopes     []string
-	CreatedBy  *uuid.UUID
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
-	ExpiresAt  *time.Time
-	RevokedAt  *time.Time
-	TenantID   uuid.UUID
+	ID           uuid.UUID
+	Name         string
+	Prefix       string
+	KeyHash      []byte
+	Scopes       []string
+	CreatedBy    *uuid.UUID
+	CreatedAt    time.Time
+	LastUsedAt   *time.Time
+	ExpiresAt    *time.Time
+	RevokedAt    *time.Time
+	TenantID     uuid.UUID
+	ConnectionID *uuid.UUID
 }
 
 type ApprovalPolicy struct {
@@ -1489,6 +1490,8 @@ type ExtensionConnection struct {
 	CreatedBy           *uuid.UUID
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
+	WorkspaceUrl        string
+	ReturnUrl           string
 }
 
 type ExtensionConsent struct {
@@ -1503,6 +1506,18 @@ type ExtensionConsent struct {
 	Ip             *netip.Addr
 	UserAgent      string
 	AcceptedAt     time.Time
+}
+
+type ExtensionContact struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	ContactID    uuid.UUID
+	ExternalID   string
+	ExternalUrl  string
+	PersonID     string
+	Ambiguous    bool
+	Card         []byte
+	SyncedAt     time.Time
 }
 
 type ExtensionCredential struct {
@@ -1552,6 +1567,48 @@ type ExtensionInstalledItem struct {
 	Created        bool
 	Fingerprint    string
 	CreatedAt      time.Time
+}
+
+type ExtensionOperation struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Kind         string
+	Action       string
+	Source       string
+	UserID       *uuid.UUID
+	ContactID    *uuid.UUID
+	RunID        *uuid.UUID
+	StepID       string
+	Params       []byte
+	Event        []byte
+	Status       string
+	Attempts     int32
+	RetrySeq     int32
+	ErrorCode    string
+	Error        string
+	CreatedAt    time.Time
+	QueuedAt     time.Time
+	FinishedAt   *time.Time
+}
+
+type ExtensionOption struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Source       string
+	Options      []byte
+	SyncedAt     time.Time
+}
+
+type ExtensionPerson struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	ExternalID   string
+	Name         string
+	Email        string
+	UserID       *uuid.UUID
+	Manual       bool
+	UpdatedAt    time.Time
 }
 
 type ExtensionPlanRule struct {
@@ -3963,6 +4020,7 @@ type WebhookEndpoint struct {
 	DisabledAt              *time.Time
 	PreviousSecretEnc       []byte
 	PreviousSecretExpiresAt *time.Time
+	ConnectionID            *uuid.UUID
 }
 
 type WebhookEvent struct {

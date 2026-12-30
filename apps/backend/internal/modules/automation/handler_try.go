@@ -34,7 +34,7 @@ func (h *Handler) TryAutomation(w http.ResponseWriter, r *http.Request) {
 		err = h.references(r.Context(), def.steps)
 	}
 	if err == nil {
-		err = h.svc.checkExtensions(r.Context(), typ, def.trigger, def.steps)
+		err = h.svc.checkExtensions(r.Context(), typ, def.trigger, def.steps, false)
 	}
 	if err == nil {
 		err = h.svc.checkLibrary(r.Context(), def.steps)

@@ -211,6 +211,11 @@ test('two agents see a new conversation and its messages live, also after Centri
     ).toContainText('Hâlâ buradayım', { timeout: 60_000 });
     await a.ctx.close();
     await b.ctx.close();
+
+    // The network of the started container settles up to two seconds later,
+    // and the next test would open a page without some of its scripts (see
+    // realtime.spec.ts).
+    await new Promise((done) => setTimeout(done, 5_000));
 });
 
 test('the bell receives a notification live and marks it read', async ({

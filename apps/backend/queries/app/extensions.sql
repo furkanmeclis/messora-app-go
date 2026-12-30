@@ -12,10 +12,11 @@ VALUES (@key, @version, @kind, @runtime, @categories::text[], @content_hash, @ma
 
 -- name: EnsureExtensionSettings :exec
 -- The first published version of an extension seeds its settings: the
--- manifest's price model and trial length. From then on the platform
+-- manifest's price model, trial length and rollout (workspaces: only those
+-- the platform admin names, none at first). From then on the platform
 -- admin's price is the source of truth (migration 00129) and a later
 -- version's manifest changes nothing.
-INSERT INTO extension_settings (key, price_model, trial_days) VALUES (@key, @price_model, @trial_days)
+INSERT INTO extension_settings (key, price_model, trial_days, rollout) VALUES (@key, @price_model, @trial_days, @rollout)
 ON CONFLICT (key) DO NOTHING;
 
 -- name: ListExtensionVersions :many

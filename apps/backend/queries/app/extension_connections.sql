@@ -1,9 +1,10 @@
 -- name: InsertExtensionConnection :one
 -- Connections of installed integrations (migration 00100, docs/EXTENSIONS.md §13).
 INSERT INTO extension_connections (installation_id, extension_key, name, external_url, method, status,
-                                   connect_state_hash, connect_expires_at, created_by)
+                                   connect_state_hash, connect_expires_at, created_by, workspace_url, return_url)
 VALUES (@installation_id, @extension_key, @name, @external_url, @method, @status,
-        sqlc.narg(connect_state_hash), sqlc.narg(connect_expires_at), sqlc.narg(created_by))
+        sqlc.narg(connect_state_hash), sqlc.narg(connect_expires_at), sqlc.narg(created_by),
+        @workspace_url, '')
 RETURNING *;
 
 -- name: ListExtensionConnections :many

@@ -170,17 +170,18 @@ type AlertEvent struct {
 }
 
 type ApiKey struct {
-	ID         pgtype.UUID
-	Name       string
-	Prefix     string
-	KeyHash    []byte
-	Scopes     []string
-	CreatedBy  pgtype.UUID
-	CreatedAt  pgtype.Timestamptz
-	LastUsedAt pgtype.Timestamptz
-	ExpiresAt  pgtype.Timestamptz
-	RevokedAt  pgtype.Timestamptz
-	TenantID   pgtype.UUID
+	ID           pgtype.UUID
+	Name         string
+	Prefix       string
+	KeyHash      []byte
+	Scopes       []string
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	LastUsedAt   pgtype.Timestamptz
+	ExpiresAt    pgtype.Timestamptz
+	RevokedAt    pgtype.Timestamptz
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
 }
 
 type ApprovalPolicy struct {
@@ -1487,6 +1488,8 @@ type ExtensionConnection struct {
 	CreatedBy           pgtype.UUID
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+	WorkspaceUrl        string
+	ReturnUrl           string
 }
 
 type ExtensionConsent struct {
@@ -1501,6 +1504,18 @@ type ExtensionConsent struct {
 	Ip             *netip.Addr
 	UserAgent      string
 	AcceptedAt     pgtype.Timestamptz
+}
+
+type ExtensionContact struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	ContactID    pgtype.UUID
+	ExternalID   string
+	ExternalUrl  string
+	PersonID     string
+	Ambiguous    bool
+	Card         []byte
+	SyncedAt     pgtype.Timestamptz
 }
 
 type ExtensionCredential struct {
@@ -1550,6 +1565,48 @@ type ExtensionInstalledItem struct {
 	Created        bool
 	Fingerprint    string
 	CreatedAt      pgtype.Timestamptz
+}
+
+type ExtensionOperation struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Kind         string
+	Action       string
+	Source       string
+	UserID       pgtype.UUID
+	ContactID    pgtype.UUID
+	RunID        pgtype.UUID
+	StepID       string
+	Params       []byte
+	Event        []byte
+	Status       string
+	Attempts     int32
+	RetrySeq     int32
+	ErrorCode    string
+	Error        string
+	CreatedAt    pgtype.Timestamptz
+	QueuedAt     pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+}
+
+type ExtensionOption struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Source       string
+	Options      []byte
+	SyncedAt     pgtype.Timestamptz
+}
+
+type ExtensionPerson struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	ExternalID   string
+	Name         string
+	Email        string
+	UserID       pgtype.UUID
+	Manual       bool
+	UpdatedAt    pgtype.Timestamptz
 }
 
 type ExtensionPlanRule struct {
@@ -3961,6 +4018,7 @@ type WebhookEndpoint struct {
 	DisabledAt              pgtype.Timestamptz
 	PreviousSecretEnc       []byte
 	PreviousSecretExpiresAt pgtype.Timestamptz
+	ConnectionID            pgtype.UUID
 }
 
 type WebhookEvent struct {

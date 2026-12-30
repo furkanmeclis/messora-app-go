@@ -21,6 +21,7 @@ card-payments.spec.ts 14
 codes.spec.ts 35
 coexistence.spec.ts 25
 contacts.spec.ts 20
+customer-cards.spec.ts 40
 data-requests.spec.ts 53
 google.spec.ts 10
 inbox.spec.ts 23

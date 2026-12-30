@@ -299,6 +299,18 @@ const inbox: Messages['inbox'] = {
         missing:
             'Bu müşteride şu bilgi yok: {fields}. Yerine metin yazın ya da “Boşsa” alanını doldurun.',
     },
+    cards: {
+        refresh: 'Kaydı yeniden oku',
+        open: 'CRM’de aç',
+        asOf: 'Son okuma: {time}',
+        lastKnown: 'Son bilinen kayıt gösteriliyor.',
+        notFound: 'Bu numarayla kayıtlı müşteri yok.',
+        ambiguous:
+            'Bu numara birden fazla müşteride kayıtlı. Doğru kaydı CRM’de açın.',
+        none: 'Seçilmedi',
+        done: 'CRM’e yazıldı.',
+        pending: 'Sıraya alındı; birazdan CRM’e yazılır.',
+    },
     panel: {
         customer: 'Müşteri',
         openContact: 'Kişiyi aç',
@@ -490,6 +502,7 @@ const inbox: Messages['inbox'] = {
                     get_order: 'sipariş',
                     search_products: 'ürünler',
                     search_knowledge: 'bilgi bankası',
+                    get_customer_record: 'müşterinin CRM kaydı',
                     get_product: 'ürün fiyatı ve stoku',
                     other: 'bilgi',
                 },

@@ -17,6 +17,7 @@ import (
 
 // fakeHost is sdk.Host in memory.
 type fakeHost struct {
+	sdk.Host  // what the store runtime does not use
 	contacts  map[string]uuid.UUID
 	events    []sdk.Event
 	records   map[string][]byte
@@ -93,7 +94,7 @@ func TestConnectRegistersWebhooks(t *testing.T) {
 	r := New()
 	c := conn(s)
 
-	setup, err := r.Connect(ctx, c)
+	setup, err := r.Connect(ctx, c, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +120,7 @@ func TestConnectRegistersWebhooks(t *testing.T) {
 	c.Creds[credWebhookSecret] = secret
 	c.Remote = setup.Remote
 	s.Disable(rem.Webhooks["order.updated"])
-	again, err := r.Connect(ctx, c)
+	again, err := r.Connect(ctx, c, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

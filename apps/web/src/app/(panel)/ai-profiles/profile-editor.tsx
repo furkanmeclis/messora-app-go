@@ -932,6 +932,10 @@ export function ProfileEditor({
 /** What a group of lookups is called; a group this panel does not know yet
  * shows its key. */
 const LOOKUP_GROUPS = {
+    crm: {
+        title: 'ai.profiles.lookupGroups.crm.title',
+        hint: 'ai.profiles.lookupGroups.crm.hint',
+    },
     store: {
         title: 'ai.profiles.lookupGroups.store.title',
         hint: 'ai.profiles.lookupGroups.store.hint',

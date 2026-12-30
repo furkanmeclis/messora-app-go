@@ -169,7 +169,24 @@ func publishOne(ctx context.Context, q *db.Queries, e Extension, o Options, r *R
 	}
 	r.Outcome = Published
 	model, trial := SeedPricing(e.Manifest)
-	return q.EnsureExtensionSettings(ctx, db.EnsureExtensionSettingsParams{Key: e.Key, PriceModel: model, TrialDays: trial})
+	return q.EnsureExtensionSettings(ctx, db.EnsureExtensionSettingsParams{Key: e.Key, PriceModel: model, TrialDays: trial, Rollout: SeedRollout(e.Manifest)})
+}
+
+// Rollouts (extension_settings.rollout).
+const (
+	RolloutAll        = "all"
+	RolloutWorkspaces = "workspaces"
+)
+
+// SeedRollout is the rollout a manifest seeds a new settings row with.
+func SeedRollout(manifest []byte) string {
+	var m struct {
+		Rollout string `json:"rollout"`
+	}
+	if json.Unmarshal(manifest, &m) == nil && m.Rollout == RolloutWorkspaces {
+		return RolloutWorkspaces
+	}
+	return RolloutAll
 }
 
 // SeedPricing is the price model and trial length a manifest's pricing

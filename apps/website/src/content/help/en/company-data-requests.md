@@ -79,7 +79,7 @@ When a customer asks which data you keep about them, export only their data unde
 2. Click **Export data** and confirm your account password if you are asked.
 3. When the file is ready, click **Download**.
 
-The ZIP file contains a report that opens in any browser (`report.html`), the same data for computers (`data.json`) and the files that were exchanged: profile, custom fields, tags, notes, consent history, orders, tickets, campaigns and messages. The file is not encrypted, so that the person can open it. The link expires like that of a company export, and the request and every download are recorded in the audit log.
+The ZIP file contains a report that opens in any browser (`report.html`), the same data for computers (`data.json`) and the files that were exchanged: profile, custom fields, tags, notes, consent history, orders, records in connected systems, tickets, campaigns and messages. The file is not encrypted, so that the person can open it. The link expires like that of a company export, and the request and every download are recorded in the audit log.
 
 > **Important:** The file also contains your team's internal notes and may mention other people. Review it before you send it.
 

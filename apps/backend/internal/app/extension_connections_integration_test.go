@@ -41,7 +41,7 @@ type fakeRuntime struct {
 
 func (f *fakeRuntime) Key() string { return "twenty" }
 
-func (f *fakeRuntime) Connect(_ context.Context, c *sdk.Conn) (sdk.Setup, error) {
+func (f *fakeRuntime) Connect(_ context.Context, c *sdk.Conn, _ sdk.Host) (sdk.Setup, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.connects++

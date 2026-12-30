@@ -66,6 +66,7 @@ const users: Messages['users'] = {
         approvals: 'Approbations',
         departments: 'Services',
         quick_replies: 'Réponses rapides',
+        contact_cards: 'Fiches CRM',
         commerce: 'Boutiques et commandes',
         tickets: 'Tickets',
         iys: 'İYS',

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -25,6 +26,7 @@ import { ExtensionIcon } from '@/components/extension-icon';
 import { Markdown } from '../markdown';
 import { ConnectionsPanel } from './connections-panel';
 import { InstallPanel } from './install-panel';
+import { ManageExtension, ManageLoading } from './manage';
 import { PackagePanel, type PackagePart } from './package-panel';
 import { PurchasePanel } from './purchase-panel';
 import { OfferBadges } from '../offer-badge';
@@ -259,6 +261,16 @@ export default async function ExtensionPage({ params }: Params) {
                             </div>
                         </CardHeader>
                     </Card>
+                    {ext.installation && ext.connection && (
+                        <Suspense fallback={<ManageLoading />}>
+                            <ManageExtension
+                                extensionKey={ext.key}
+                                connected={connections.some(
+                                    (c) => c.status !== 'removing',
+                                )}
+                            />
+                        </Suspense>
+                    )}
                     {ext.previews && (
                         <ExtensionPreviews previews={ext.previews} />
                     )}

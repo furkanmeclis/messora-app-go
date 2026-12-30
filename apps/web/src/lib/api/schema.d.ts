@@ -5667,6 +5667,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/contact-cards': {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * The customer's records in connected systems
+         * @description One card per connected extension that has one (a CRM), as last read (`synced_at`; absent when it was never read), with the actions a member can run. 404 when the caller may not read the conversation.
+         */
+        get: operations['listContactCards'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/contact-cards/refresh': {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the customer's records again
+         * @description Has the connected systems asked for cards older than a minute (`force`: than five seconds) and waits up to five seconds. A card whose system did not answer is the last one, with `refresh_error`.
+         */
+        post: operations['refreshContactCards'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/contact-cards/{connectionId}/actions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the customer's record in a connected system
+         * @description Runs one of the card's `actions` (a note, a task, an appointment), or its `create` when the system does not have the customer, and waits up to five seconds. `status` is pending when it goes on in the background; it is retried there while the system cannot be reached. Audited as `extension.card_action`.
+         */
+        post: operations['runContactCardAction'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/stores': {
         parameters: {
             query?: never;
@@ -12582,6 +12655,108 @@ export interface paths {
         patch: operations['updateExtensionSettings'];
         trace?: never;
     };
+    '/extensions/{extensionKey}/settings-form': {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        /**
+         * An installed extension's settings as a form
+         * @description The settings of `GET /extensions/{extensionKey}/settings` with their help texts and, for a field mapping, the third party's fields. They are changed with `PATCH /extensions/{extensionKey}/settings`. 409 EXTENSION_NOT_INSTALLED when the extension is not installed.
+         */
+        get: operations['getExtensionSettingsForm'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/people': {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        /**
+         * The third party's people and the members they are
+         * @description The people of the extension's connections (sales representatives), matched to members by e-mail address until a member chooses. Empty when the extension has none.
+         */
+        get: operations['listExtensionPeople'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Choose the member a person is
+         * @description `user_id` names a member of the workspace; without it the person is nobody's. `automatic` true goes back to the match by e-mail address. Audited as `extension.person_matched`.
+         */
+        patch: operations['updateExtensionPerson'];
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/log': {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        /**
+         * What an extension's connections received and did
+         * @description The third party's events (`in`) and what Messora wrote to it (`out`) of the last 30 days, newest first: ids, types, statuses and times, never contents.
+         */
+        get: operations['listExtensionLog'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/log/{entryId}/retry': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a failed entry again
+         * @description Queues a failed event or piece of work again; the same work is never done twice. 409 ENTRY_NOT_RETRYABLE when it did not fail, or an event's contents are deleted already. Audited as `extension.work_retried`.
+         */
+        post: operations['retryExtensionLogEntry'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/extensions/{extensionKey}/connections': {
         parameters: {
             query?: never;
@@ -14025,6 +14200,198 @@ export interface components {
         };
         UninstallExtensionResponse: {
             data: components['schemas']['UninstallExtensionResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        ContactCardFieldType:
+            'text' | 'badge' | 'datetime' | 'money' | 'note' | 'number';
+        ContactCardField: {
+            key: string;
+            type: components['schemas']['ContactCardFieldType'];
+            label: string;
+            /** @description The text to show; money: the amount as an exact decimal. */
+            value: string;
+            /** @description money: the document's number. */
+            detail?: string;
+            currency?: string;
+            /**
+             * Format: date-time
+             * @description datetime: the value; note and money: when it was.
+             */
+            at?: string;
+        };
+        ContactCard: {
+            /** Format: uuid */
+            connection_id: string;
+            extension: string;
+            /** @description The connection's name. */
+            name: string;
+            label: string;
+            icon_svg?: string;
+            connection_status: components['schemas']['ExtensionConnectionStatus'];
+            /** @description Why the connection does not work, as its error_code ("" while it does). */
+            connection_error: string;
+            /** @description The system has the customer (false too while the card was never read). */
+            found: boolean;
+            /** @description Several customers there have the contact's phone number. */
+            ambiguous: boolean;
+            /** @description The customer's page there ("" without one). */
+            url: string;
+            /** Format: date-time */
+            synced_at?: string;
+            /** @description Why the last refresh failed: unreachable, auth, revoked, rate_limited, remote_error, forbidden, invalid or timeout. */
+            refresh_error?: string;
+            fields: components['schemas']['ContactCardField'][];
+            /** @description Empty without contact_cards.write. */
+            actions: components['schemas']['ContactCardAction'][];
+            create?: components['schemas']['ContactCardAction'];
+        };
+        ContactCardAction: {
+            id: string;
+            label: string;
+            params: components['schemas']['ContactCardParam'][];
+        };
+        ContactCardParam: {
+            key: string;
+            /**
+             * @description datetime: an RFC 3339 time, or typed (31.12.2026 14:30, in the workspace's time zone).
+             * @enum {string}
+             */
+            type:
+                | 'text'
+                | 'textarea'
+                | 'select'
+                | 'number'
+                | 'toggle'
+                | 'datetime';
+            label: string;
+            help?: string;
+            required: boolean;
+            default?: string;
+            max_length: number;
+            options: components['schemas']['ExtensionPointOption'][];
+        };
+        RefreshContactCardsRequest: {
+            /** @default false */
+            force: boolean;
+        };
+        ContactCardActionRequest: {
+            action: string;
+            params: {
+                [key: string]: string;
+            };
+        };
+        /** @enum {string} */
+        ExtensionLogStatus: 'pending' | 'done' | 'failed';
+        /** @enum {string} */
+        ExtensionLogDirection: 'in' | 'out';
+        ExtensionOperation: {
+            /** Format: uuid */
+            id: string;
+            status: components['schemas']['ExtensionLogStatus'];
+            error_code?: string;
+            error?: string;
+        };
+        ExtensionLogEntry: {
+            /** Format: uuid */
+            id: string;
+            direction: components['schemas']['ExtensionLogDirection'];
+            /** Format: uuid */
+            connection_id: string;
+            /** @enum {string} */
+            kind: 'event' | 'action' | 'refresh';
+            /** @description The event's or action's id. */
+            name: string;
+            label: string;
+            /** @enum {string} */
+            source: 'automation' | 'member' | 'system';
+            status: components['schemas']['ExtensionLogStatus'];
+            /** Format: int32 */
+            attempts: number;
+            error_code?: string;
+            error?: string;
+            /** Format: uuid */
+            contact_id?: string;
+            contact_name?: string;
+            user_name?: string;
+            retryable: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at?: string;
+        };
+        ExtensionLog: {
+            entries: components['schemas']['ExtensionLogEntry'][];
+            /** Format: uuid */
+            next_before?: string;
+        };
+        ExtensionPerson: {
+            /** Format: uuid */
+            connection_id: string;
+            external_id: string;
+            name: string;
+            email: string;
+            /** Format: uuid */
+            user_id?: string;
+            user_name?: string;
+            /** @description A member chose it; otherwise the e-mail address did. */
+            manual: boolean;
+        };
+        ExtensionPeople: {
+            label: string;
+            help: string;
+            people: components['schemas']['ExtensionPerson'][];
+        };
+        UpdateExtensionPersonRequest: {
+            /** Format: uuid */
+            connection_id: string;
+            external_id: string;
+            /**
+             * Format: uuid
+             * @description Absent: nobody.
+             */
+            user_id?: string;
+            /** @default false */
+            automatic: boolean;
+        };
+        ExtensionSourceField: {
+            key: string;
+            label: string;
+        };
+        ExtensionSettingsFormField: {
+            key: string;
+            /** @enum {string} */
+            type: 'text' | 'select' | 'toggle' | 'number' | 'field_mapping';
+            label: string;
+            help?: string;
+            options?: string[];
+            /** @description The current value (the default until one is set). */
+            value?: unknown;
+            /** @description field_mapping: the third party's fields. */
+            source_fields: components['schemas']['ExtensionSourceField'][];
+        };
+        ExtensionSettingsForm: {
+            key: string;
+            fields: components['schemas']['ExtensionSettingsFormField'][];
+        };
+        ContactCardListResponse: {
+            data: components['schemas']['ContactCard'][];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionOperationResponse: {
+            data: components['schemas']['ExtensionOperation'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionLogResponse: {
+            data: components['schemas']['ExtensionLog'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionPeopleResponse: {
+            data: components['schemas']['ExtensionPeople'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionSettingsFormResponse: {
+            data: components['schemas']['ExtensionSettingsForm'];
             meta: components['schemas']['Meta'];
         };
         ExtensionConnectionField: {
@@ -46516,6 +46883,105 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listContactCards: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactCardListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    refreshContactCards: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['RefreshContactCardsRequest'];
+            };
+        };
+        responses: {
+            /** @description Cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactCardListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    runContactCardAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ContactCardActionRequest'];
+            };
+        };
+        responses: {
+            /** @description How it ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionOperationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     listStores: {
         parameters: {
             query?: never;
@@ -57461,6 +57927,166 @@ export interface operations {
                     'application/json': components['schemas']['ExtensionSettingsResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getExtensionSettingsForm: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The form */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionSettingsFormResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensionPeople: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description People */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionPeopleResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateExtensionPerson: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateExtensionPersonRequest'];
+            };
+        };
+        responses: {
+            /** @description People */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionPeopleResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensionLog: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+                status?: components['schemas']['ExtensionLogStatus'];
+                direction?: components['schemas']['ExtensionLogDirection'];
+                /** @description Entries older than this one (`next_before` of the previous page). */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionLogResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    retryExtensionLogEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

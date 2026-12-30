@@ -58,6 +58,12 @@ type Options struct {
 	// Origin is the panel's origin of the request (where the third party
 	// sends the member back after an authorization).
 	Origin func(ctx context.Context) string
+	// WorkspaceURL is the workspace's own address ("" when it has none):
+	// what an authorization is made for and where a connection's key is
+	// used.
+	WorkspaceURL func(ctx context.Context) (string, error)
+	// TimeZone is the workspace's time zone (nil: UTC).
+	TimeZone func(ctx context.Context) string
 	// DeleteTemplate deletes a WhatsApp template at Meta and in Messora
 	// (the channels service); uninstall's delete_meta_templates needs it.
 	DeleteTemplate func(ctx context.Context, id uuid.UUID) error
@@ -86,6 +92,8 @@ type Service struct {
 	sealer         *crypto.Sealer
 	publicURL      string
 	origin         func(ctx context.Context) string
+	workspaceURL   func(ctx context.Context) (string, error)
+	timeZone       func(ctx context.Context) string
 	deleteTemplate func(ctx context.Context, id uuid.UUID) error
 	invalidatePlan func(ids ...uuid.UUID)
 	invalidateAll  func()
@@ -106,7 +114,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 	if o.PublicURL == "" {
 		o.PublicURL = connect.DefaultPublicURL
 	}
-	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
+	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin, workspaceURL: o.WorkspaceURL, timeZone: o.TimeZone,
 		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving,
 		decorateOffers: o.DecorateOffers}
 }

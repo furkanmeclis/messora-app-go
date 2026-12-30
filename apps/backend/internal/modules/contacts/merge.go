@@ -96,6 +96,12 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"tickets", `UPDATE tickets SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	// Customers of the workspace's stores (docs/COMMERCE.md).
 	{"store_customers", `UPDATE store_customers SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// Records of connected systems (docs/EXTENSIONS.md §13.8): the kept
+	// contact's copy wins; work in progress goes on for it.
+	{"extension_contacts", `INSERT INTO extension_contacts (tenant_id, connection_id, contact_id, external_id, external_url, person_id, ambiguous, card, synced_at)
+		SELECT tenant_id, connection_id, $1, external_id, external_url, person_id, ambiguous, card, synced_at FROM extension_contacts
+		WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
+	{"extension_operations", `UPDATE extension_operations SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	// Exports of one person's data. An open one stays behind (and fails)
 	// when the kept contact has its own: one at a time per person.
 	{"contact_exports", `UPDATE contact_exports d SET contact_id = $1 WHERE d.contact_id = $2

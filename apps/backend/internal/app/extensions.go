@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -16,12 +17,17 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/easytrade"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/runtime"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/woocommerce"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/metrics"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
@@ -124,10 +130,21 @@ func RunExtensions(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
+	q := db.New(pool)
+	planDB := entitlements.NewDBProvider(pool, entitlements.NewSettingsProvider(pool))
+	workspace := settings.NewStore(q, 15*time.Second)
 	rt := runtime.New(runtime.Options{Pool: pool, Sealer: sealer, Runtimes: runtimes, PublicURL: cfg.ExtensionsPublicURL,
 		HTTP: safehttp.New(safehttp.Options{Timeout: 20 * time.Second, MaxResponseBytes: 4 << 20,
 			UserAgent: "Messora-Extensions/" + Version}).HTTPClient(),
-		Contacts: extensionContacts{svc: contacts.New(pool, &storage.Stores{}, log), q: db.New(pool)}, Logger: log})
+		Contacts: extensionContacts{svc: contacts.New(pool, &storage.Stores{}, log), q: q}, Logger: log,
+		Assigner: departments.New(pool, departments.NewPlanGate(planDB, pool), log),
+		TimeZone: func(ctx context.Context) string {
+			v, err := workspace.Get(ctx)
+			if err != nil {
+				return ""
+			}
+			return v.DefaultTimezone
+		}})
 
 	taskMetrics := queue.NewMetrics(reg)
 	mux := asynq.NewServeMux()
@@ -173,7 +190,9 @@ func RunExtensions(ctx context.Context) error {
 }
 
 // extensionRuntimes are the extensions whose code this build has.
-func extensionRuntimes() []sdk.Runtime { return []sdk.Runtime{woocommerce.New()} }
+func extensionRuntimes() []sdk.Runtime {
+	return []sdk.Runtime{woocommerce.New(), easytrade.New()}
+}
 
 // extensionsConcurrency is EXTENSIONS_CONCURRENCY (default 8).
 func extensionsConcurrency() int {
@@ -189,6 +208,104 @@ func extensionsConcurrency() int {
 type extensionContacts struct {
 	svc *contacts.Service
 	q   *db.Queries
+}
+
+// Find implements runtime.Contacts.
+func (c extensionContacts) Find(ctx context.Context, phone string) (uuid.UUID, error) {
+	got, err := c.q.GetContactByPhone(ctx, phone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, nil
+	}
+	return got.ID, err
+}
+
+// Read implements runtime.Contacts.
+func (c extensionContacts) Read(ctx context.Context, id uuid.UUID) (sdk.Contact, error) {
+	got, err := c.q.GetContact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sdk.Contact{}, sdk.Errorf(sdk.CodeInvalid, true, "the contact was deleted")
+	}
+	if err != nil {
+		return sdk.Contact{}, err
+	}
+	out := sdk.Contact{ID: got.ID, Phone: got.Phone(), Name: got.Name, OptedOut: got.MarketingConsent == string(consent.OptedOut)}
+	if out.Name == "" {
+		out.Name = got.ProfileName
+	}
+	if got.Email != nil {
+		out.Email = *got.Email
+	}
+	return out, nil
+}
+
+// Update implements runtime.Contacts: only what changes is written.
+func (c extensionContacts) Update(ctx context.Context, id uuid.UUID, up sdk.ContactUpdate) error {
+	got, err := c.q.GetContact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	f, changed := contacts.Fields{}, false
+	if name := strings.TrimSpace(up.Name); name != "" && got.Name == "" {
+		f.Name, changed = &name, true
+	}
+	if mail := strings.TrimSpace(up.Email); strings.Contains(mail, "@") && len(mail) <= 254 && (got.Email == nil || *got.Email == "") {
+		f.Email, changed = &mail, true
+	}
+	attrs := map[string]string{}
+	_ = json.Unmarshal(got.Attributes, &attrs)
+	vars := [5]*string{got.Var1, got.Var2, got.Var3, got.Var4, got.Var5}
+	for to, v := range up.Fields {
+		v = strings.TrimSpace(v)
+		if name, ok := strings.CutPrefix(to, "attr:"); ok {
+			if name == "" || len(name) > 60 || attrs[name] == v {
+				continue
+			}
+			if v = clipRunes(v, 250); v == "" {
+				delete(attrs, name)
+			} else if len(attrs) < 50 || attrs[name] != "" {
+				attrs[name] = v
+			}
+			f.Attributes, changed = attrs, true
+			continue
+		}
+		if len(to) != 4 || to[:3] != "var" || to[3] < '1' || to[3] > '5' {
+			continue
+		}
+		i := to[3] - '1'
+		v = clipRunes(v, 500)
+		if (vars[i] == nil && v == "") || (vars[i] != nil && *vars[i] == v) {
+			continue
+		}
+		f.Vars[i], changed = &v, true
+	}
+	if !changed {
+		return nil
+	}
+	_, err = c.svc.Update(ctx, id, f)
+	return err
+}
+
+func clipRunes(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+// OptOut implements runtime.Contacts.
+func (c extensionContacts) OptOut(ctx context.Context, id uuid.UUID, reason string) error {
+	got, err := c.q.GetContact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && got.MarketingConsent == string(consent.OptedOut)) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return c.svc.SetConsent(ctx, id, contacts.ConsentInput{Categories: []string{consent.CatMarketing}, Status: consent.OptedOut,
+		Source: consent.SourceAPI, Reason: reason})
 }
 
 func (c extensionContacts) FindOrCreate(ctx context.Context, phone, name, email string) (uuid.UUID, bool, error) {

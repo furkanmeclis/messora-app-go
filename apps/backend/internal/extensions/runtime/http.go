@@ -174,6 +174,9 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx = tenant.WithID(ctx, tid)
+	if r.Method == http.MethodGet && s.codeCallback(ctx, w, r, hash) {
+		return
+	}
 	err = database.InTx(ctx, s.o.Pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		row, err := q.CompleteExtensionConnect(ctx, hash)

@@ -328,6 +328,21 @@
             "client_id_env": {
               "type": "string",
               "pattern": "^[A-Z][A-Z0-9_]+$"
+            },
+            "client_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "authorization_code: a fixed, public client id (no secret). Needs pkce."
+            },
+            "pkce": {
+              "type": "boolean",
+              "description": "authorization_code: a code challenge (S256) goes with the authorization, the verifier with the exchange of the code."
+            },
+            "workspace_param": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$",
+              "description": "The query parameter that carries the workspace's own address, so the third party can show and bind it."
             }
           }
         },
@@ -342,6 +357,28 @@
         "manual": {
           "type": "boolean",
           "description": "oauth2: the fields may also be entered by hand (e.g. an API key instead of the approval flow)."
+        },
+        "api_key": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scopes"
+          ],
+          "description": "The connection gets a key of Messora's public API with these scopes: made when it connects, revoked when it is removed. campaigns.start is never allowed. Needs the permission api_keys.issue.",
+          "properties": {
+            "scopes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]+\\.[a-z_]+$",
+                "not": {
+                  "const": "campaigns.start"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -361,7 +398,10 @@
           "campaigns.audience",
           "automations.extend",
           "stores.write",
-          "library.read"
+          "library.read",
+          "contacts.consent.write",
+          "conversations.assign",
+          "api_keys.issue"
         ]
       }
     },
@@ -404,6 +444,33 @@
           "sensitive": {
             "type": "boolean",
             "description": "The assistant never reads or edits it (secrets, credentials, anything that changes billing or data sharing). Default false; connection fields are always sensitive."
+          },
+          "help": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$"
+          },
+          "source_fields": {
+            "type": "array",
+            "minItems": 1,
+            "description": "field_mapping: the third party's fields that can be copied to a contact.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "label"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "label": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_.]+$"
+                }
+              }
+            }
           }
         }
       }
@@ -432,18 +499,82 @@
         },
         "contact_cards": {
           "type": "array",
+          "maxItems": 1,
+          "description": "The contact's record beside the conversation, read from the stored copy.",
           "items": {
             "type": "object",
+            "additionalProperties": false,
             "required": [
-              "id"
+              "id",
+              "label",
+              "fields"
             ],
             "properties": {
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
               },
               "label": {
                 "type": "string",
                 "pattern": "^[a-z0-9_.]+$"
+              },
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "key",
+                        "label"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9_.]+$"
+                        },
+                        "type": {
+                          "enum": [
+                            "text",
+                            "badge",
+                            "datetime",
+                            "money",
+                            "note",
+                            "number"
+                          ]
+                        },
+                        "ai": {
+                          "type": "boolean",
+                          "description": "The AI may read it for the conversation's own contact while it answers."
+                        }
+                      }
+                    }
+                  ],
+                  "description": "A field with its label, or only its name (a card that is not shown yet)."
+                }
+              },
+              "actions": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "description": "automation_actions a member can run from the card."
+              },
+              "create": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                "description": "The automation_action that creates the record when the third party has none."
               }
             }
           }
@@ -556,6 +687,46 @@
               }
             }
           }
+        },
+        "option_sources": {
+          "type": "array",
+          "description": "Lists of choices the runtime reads from the third party; a select param names one in options_from. The last list is kept while the third party cannot be reached.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.]+$"
+              }
+            }
+          }
+        },
+        "people": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "description": "The third party has people (sales representatives) that are matched to members, by e-mail address or by hand.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.]+$"
+            },
+            "help": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.]+$"
+            }
+          }
         }
       }
     },
@@ -633,6 +804,13 @@
         ]
       },
       "description": "Opt-in, default none: the content pack's items the Market may show in full before installing (automations as a read-only flow, templates as a WhatsApp preview, tags with their colours, segments with their rules). Each one needs items of that section in the content file."
+    },
+    "rollout": {
+      "enum": [
+        "all",
+        "workspaces"
+      ],
+      "description": "Who sees the extension when it is first published: all (default), or workspaces: only the workspaces the platform admin names (none at first). It is then in no public list either (website, sitemap). The admin changes it later."
     }
   },
   "dependentRequired": {
@@ -725,7 +903,8 @@
                       "textarea",
                       "select",
                       "number",
-                      "toggle"
+                      "toggle",
+                      "datetime"
                     ]
                   },
                   "label": {
@@ -769,6 +948,11 @@
                         }
                       }
                     }
+                  },
+                  "options_from": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                    "description": "select: the choices are read from the connection (contributes.option_sources)."
                   }
                 }
               }

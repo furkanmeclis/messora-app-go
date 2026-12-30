@@ -299,6 +299,18 @@ const inbox = {
         missing:
             'This customer has no value for: {fields}. Type a text instead, or fill in “If empty”.',
     },
+    cards: {
+        refresh: 'Read the record again',
+        open: 'Open in the CRM',
+        asOf: 'Last read: {time}',
+        lastKnown: 'The last known record is shown.',
+        notFound: 'No customer has this number.',
+        ambiguous:
+            'Several customers have this number. Open the right record in the CRM.',
+        none: 'Not set',
+        done: 'Written to the CRM.',
+        pending: 'Queued; it is written to the CRM shortly.',
+    },
     panel: {
         customer: 'Customer',
         openContact: 'Open contact',
@@ -491,6 +503,7 @@ const inbox = {
                     get_order: 'an order',
                     search_products: 'products',
                     search_knowledge: 'the knowledge base',
+                    get_customer_record: 'the customer’s CRM record',
                     get_product: 'a product’s price and stock',
                     other: 'information',
                 },
