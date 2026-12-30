@@ -4,7 +4,7 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2026-12-27
+updated: 2026-12-31
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
@@ -76,6 +76,17 @@ On handoff the conversation goes to the team's pool (or its assignee); the inbox
 With **Collect information from customers** on, the AI asks only for the fields you list (name, e-mail, custom fields), one or two at a time and after answering. Collected values are marked as collected by AI and not verified; your team can verify them on the contact card. **May create a contact for an unknown number** and **May update existing contact fields** are separate permissions. With **Hand a new contact to the team once the required fields are collected** you can pass a ready lead to, say, your sales team. Special categories of data such as health, beliefs, identity or card numbers and passwords cannot be added as fields.
 
 **Allowed actions** limit what the AI may do: **Create contacts**, **Update contact fields**, **Add tags**, **Assign conversations**, **Add internal notes**, and **Automations it may run**.
+
+### Natural reply speed
+
+This section is off by default: the AI sends its reply as soon as it is ready. With **Wait before sending the reply** on, it waits between the **shortest** and the **longest** time you choose after the customer's last message (at most 120 seconds).
+
+- **Wait longer for longer replies**: long replies go out later. When off, the wait is random.
+- **Show "typing…" while it waits**: the customer sees the indicator. It marks their message as read, and it is not shown when read receipts are off in **Settings → General**.
+- If the customer writes again meanwhile, the AI answers all messages together.
+- If an agent writes or takes over, or the conversation is closed, the waiting reply is not sent. If the AI is switched off, the conversation goes to your team.
+
+The setting only changes when a reply is sent. Whether the AI says that it is an AI follows the setting below, and when a customer asks, it always tells the truth.
 
 ### Lookups
 

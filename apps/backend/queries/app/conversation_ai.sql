@@ -47,6 +47,19 @@ WHERE phone_number_id = @phone_number_id AND (owner_type = 'ai' OR ai_mode = 'su
   AND last_inbound_at > now() - interval '24 hours'
 ORDER BY id FOR UPDATE;
 
+-- name: HoldAIReply :exec
+-- Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+INSERT INTO ai_held_replies (message_id, conversation_id, reply, cited, ai_usage_id, send_at)
+VALUES (@message_id, @conversation_id, @reply, @cited, sqlc.narg(ai_usage_id), @send_at)
+ON CONFLICT (message_id) DO NOTHING;
+
+-- name: GetHeldAIReply :one
+SELECT * FROM ai_held_replies WHERE message_id = @message_id;
+
+-- name: DeleteHeldAIReplies :exec
+-- Forgets what waits in a conversation: it was sent, or is no longer wanted.
+DELETE FROM ai_held_replies WHERE conversation_id = @conversation_id;
+
 -- name: CountConversationAIRequests :one
 -- AI reply and suggestion requests of a conversation in the last hour (the
 -- per-conversation rate and cost guard), failures included. A turn that

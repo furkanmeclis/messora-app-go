@@ -38,6 +38,9 @@ func profileFromRow(r db.AiProfile, phone string) Profile {
 	if p.Lookups == nil {
 		p.Lookups = []string{}
 	}
+	pace := DefaultReplyPace()
+	_ = json.Unmarshal(r.ReplyPace, &pace)
+	p.ReplyPace = &pace
 	return p
 }
 
@@ -51,7 +54,7 @@ func (s *Service) ListProfiles(ctx context.Context) ([]Profile, error) {
 	for i, r := range rows {
 		row := db.AiProfile{ID: r.ID, Name: r.Name, PhoneNumberID: r.PhoneNumberID, SystemPrompt: r.SystemPrompt,
 			AutoReply: r.AutoReply, Handoff: r.Handoff, DataCollection: r.DataCollection,
-			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, CreatedBy: r.CreatedBy,
+			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, ReplyPace: r.ReplyPace, CreatedBy: r.CreatedBy,
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		out[i] = profileFromRow(row, deref(r.PhoneDisplay))
 	}
@@ -151,6 +154,10 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 	if p.Lookups == nil {
 		p.Lookups = []string{}
 	}
+	if p.ReplyPace == nil {
+		pace := DefaultReplyPace()
+		p.ReplyPace = &pace
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
@@ -158,6 +165,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 		return Profile{}, err
 	}
 	lookups, _ := json.Marshal(p.Lookups)
+	pace, _ := json.Marshal(p.ReplyPace)
 	var out Profile
 	err := s.tx(ctx, func(q *db.Queries) error {
 		// AI agents are a plan feature with a count.
@@ -177,7 +185,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 		h, d, a := profileJSON(p)
 		r, err := q.InsertAIProfile(ctx, db.InsertAIProfileParams{Name: p.Name, PhoneNumberID: p.PhoneNumberID, SystemPrompt: p.SystemPrompt,
 			AutoReply: p.AutoReply, Handoff: h, DataCollection: d, AllowedActions: a,
-			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, CreatedBy: actor})
+			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, CreatedBy: actor})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -203,6 +211,9 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 	if p.Lookups == nil {
 		p.Lookups = cur.Lookups
 	}
+	if p.ReplyPace == nil {
+		p.ReplyPace = cur.ReplyPace
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
@@ -210,6 +221,7 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 		return Profile{}, err
 	}
 	lookups, _ := json.Marshal(p.Lookups)
+	pace, _ := json.Marshal(p.ReplyPace)
 	var out Profile
 	err = s.tx(ctx, func(q *db.Queries) error {
 		if err := s.checkRefs(ctx, q, p); err != nil {
@@ -218,7 +230,7 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 		h, d, a := profileJSON(p)
 		r, err := q.UpdateAIProfile(ctx, db.UpdateAIProfileParams{ID: id, Name: p.Name, PhoneNumberID: p.PhoneNumberID,
 			SystemPrompt: p.SystemPrompt, AutoReply: p.AutoReply, Handoff: h,
-			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups})
+			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -269,6 +281,7 @@ func profileAudit(a, b Profile) map[string]any {
 	set("disclosure_mode", a.DisclosureMode, b.DisclosureMode)
 	set("status", a.Status, b.Status)
 	set("lookups", a.Lookups, b.Lookups)
+	set("reply_pace", a.ReplyPace, b.ReplyPace)
 	if a.SystemPrompt != b.SystemPrompt {
 		ch["system_prompt_chars"] = []any{len([]rune(a.SystemPrompt)), len([]rune(b.SystemPrompt))}
 	}

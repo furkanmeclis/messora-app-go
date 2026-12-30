@@ -330,6 +330,7 @@ worker webhook:process (idempotent):
 | `contacts:import_retention` (eski içe aktarmaların dosyaları ve satırları, 30 gün) | `bulk` | 2 | Bir sonraki çalışmada kalanlara devam eder. |
 | `platform:tenant_fanout` (zamanlanmış işin bir dilimini aktif her kiracı için kuyruğa alır, §11) | `critical` | 5 | Kaybolursa bütün kiracılar o dilimi kaçırır; kiracı başına task ID'si tekrarda kimseyi iki kez kuyruğa almaz. |
 | `ai:reply` (sohbette bir AI turu, bkz. docs/AI.md "Sohbet devri") | `ai` | 3 | Gelen mesaj başına en fazla bir kez gönderir veya devreder (`ai_handled_message_id`); tekrar güvenlidir. |
+| `ai:held_reply` (gönderme zamanını bekleyen AI yanıtı, bkz. docs/AI.md "Natural reply speed") | `critical` | 10 | Mesaj başına en fazla bir kez gönderir |
 | `autoreply:recheck` (bekletilen müşteri mesajının süresi doldu, bkz. docs/AUTO_REPLIES.md) | `critical` | 10 | Mesaj hâlâ bekletiliyorsa karar verir; karar verilmişse hiçbir şey yapmaz. |
 | `autoreply:settle` (otomatik yanıt olabilecek mesaja yeniden bakış) | `default` | 10 | İletildi bilgisi gelince. Bekletilen mesajı erken bırakabilir, en geç `autoreply:recheck` bırakır; kampanya cevapları yığılınca müşteri mesajlarının `critical` yerlerini tutmaz. |
 | `autoreply:ai` (kararsız mesaj için AI görüşü) | `ai` | 3 | Mesaj başına AI'a en fazla bir kez sorar (`ai_state`); hata gerçek mesaj sayılır. |
