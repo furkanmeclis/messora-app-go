@@ -127,6 +127,14 @@ func (e *clickfixEnv) link(org uuid.UUID, numbers ...string) clickfixConn {
 	e.t.Helper()
 	c := e.token(e.approve(clickfixRequest(org), numbers...))
 	c.hooks = e.listen(c)
+	// ClickFix activates once a signed test event has arrived.
+	ep := e.as(c, "GET", "/webhook-endpoints", nil).list()[0].(map[string]any)["id"].(string)
+	if r := e.as(c, "POST", "/webhook-endpoints/"+ep+"/test", nil); r.status >= 300 {
+		e.t.Fatalf("test event: %s", r.raw)
+	}
+	if got := e.events(c, "webhook.test"); len(got) != 1 {
+		e.t.Fatalf("test event: %v", got)
+	}
 	e.expect(e.as(c, "POST", "/connection/activate", nil), 200, "")
 	return c
 }
