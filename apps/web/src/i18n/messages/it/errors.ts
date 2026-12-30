@@ -2,6 +2,9 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ENTRY_NOT_RETRYABLE: 'Questa voce non può essere ritentata.',
+    WORKSPACE_ADDRESS_MISSING:
+        'Lo spazio di lavoro non ha un indirizzo; impossibile collegare.',
     ACCOUNT_DELETION_OPEN: 'L’eliminazione del Suo account è già programmata.',
     LAST_PLATFORM_ADMIN:
         'La piattaforma deve avere almeno un amministratore attivo.',

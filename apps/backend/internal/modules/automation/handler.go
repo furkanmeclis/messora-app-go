@@ -204,7 +204,7 @@ func (h *Handler) CreateAutomation(w http.ResponseWriter, r *http.Request) {
 		err = h.references(r.Context(), def.steps)
 	}
 	if err == nil {
-		err = h.svc.checkExtensions(r.Context(), string(req.TriggerType), def.trigger, def.steps)
+		err = h.svc.checkExtensions(r.Context(), string(req.TriggerType), def.trigger, def.steps, req.Active != nil && *req.Active)
 	}
 	if err == nil {
 		err = h.svc.checkLibrary(r.Context(), def.steps)
@@ -310,6 +310,10 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		}
 		p.BaseVersion = &base
 	}
+	active := cur.Active
+	if req.Active != nil {
+		active = *req.Active
+	}
 	redefined := req.TriggerType != nil || req.Trigger != nil || req.Steps != nil
 	var pending []SetupItem
 	_ = json.Unmarshal(cur.Setup, &pending)
@@ -331,7 +335,7 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 			err = h.references(r.Context(), def.steps)
 		}
 		if err == nil {
-			err = h.svc.checkExtensions(r.Context(), typ, def.trigger, def.steps)
+			err = h.svc.checkExtensions(r.Context(), typ, def.trigger, def.steps, active)
 		}
 		if err == nil {
 			err = h.svc.checkLibrary(r.Context(), def.steps)
@@ -343,9 +347,11 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		p.TriggerType, p.Trigger, p.Steps, p.Program, p.Setup = &typ, def.trigger, def.steps, def.program, def.setup
 		pending = def.pending
 	}
-	active := cur.Active
-	if req.Active != nil {
-		active = *req.Active
+	if !redefined && active && !cur.Active {
+		if err := h.svc.checkTrigger(r.Context(), cur.TriggerType, cur.Trigger, true); err != nil {
+			h.fail(w, r, err)
+			return
+		}
 	}
 	if err := setupBlocks(active, pending); err != nil {
 		h.fail(w, r, err)

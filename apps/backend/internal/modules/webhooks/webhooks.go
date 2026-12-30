@@ -42,6 +42,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // Task types.
@@ -271,6 +272,10 @@ func (s *Service) create(ctx context.Context, in EndpointInput, types []string, 
 		return db.WebhookEndpoint{}, "", err
 	}
 	var ep db.WebhookEndpoint
+	var key *uuid.UUID
+	if p := principal.From(ctx); p != nil && p.Kind == principal.KindAPIKey {
+		key = &p.ID
+	}
 	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
 		n, err := q.CountWebhookEndpoints(ctx)
 		if err != nil {
@@ -280,7 +285,7 @@ func (s *Service) create(ctx context.Context, in EndpointInput, types []string, 
 			return err
 		}
 		ep, err = q.InsertWebhookEndpoint(ctx, db.InsertWebhookEndpointParams{ID: id, Url: u, Description: desc, EventTypes: types,
-			Active: active, SecretEnc: sealed, SecretLast4: last4(secret), CreatedBy: actor})
+			Active: active, SecretEnc: sealed, SecretLast4: last4(secret), CreatedBy: actor, ApiKeyID: key})
 		if err != nil {
 			return err
 		}

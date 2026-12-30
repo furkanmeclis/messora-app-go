@@ -308,6 +308,18 @@ const inbox: Messages['inbox'] = {
         missing:
             'Ce client n’a pas de valeur pour : {fields}. Saisissez un texte ou remplissez « Si vide ».',
     },
+    cards: {
+        refresh: 'Relire la fiche',
+        open: 'Ouvrir dans le CRM',
+        asOf: 'Dernière lecture : {time}',
+        lastKnown: 'La dernière fiche connue est affichée.',
+        notFound: 'Aucun client n’a ce numéro.',
+        ambiguous:
+            'Plusieurs clients ont ce numéro. Ouvrez la bonne fiche dans le CRM.',
+        none: 'Non défini',
+        done: 'Écrit dans le CRM.',
+        pending: 'En file d’attente ; écrit dans le CRM sous peu.',
+    },
     panel: {
         customer: 'Client',
         openContact: 'Ouvrir le contact',
@@ -507,6 +519,7 @@ const inbox: Messages['inbox'] = {
                     get_order: 'une commande',
                     search_products: 'les produits',
                     search_knowledge: 'la base de connaissances',
+                    get_customer_record: 'la fiche CRM du client',
                     get_product: 'le prix et le stock d’un produit',
                     other: 'des informations',
                 },

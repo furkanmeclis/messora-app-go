@@ -1,6 +1,9 @@
 -- name: InsertWebhookEndpoint :one
-INSERT INTO webhook_endpoints (id, url, description, event_types, active, secret_enc, secret_last4, created_by)
-VALUES (@id, @url, @description, @event_types::text[], @active, @secret_enc, @secret_last4, sqlc.narg(created_by))
+-- An endpoint registered with the key of an extension's connection belongs
+-- to that connection (it is removed with it).
+INSERT INTO webhook_endpoints (id, url, description, event_types, active, secret_enc, secret_last4, created_by, connection_id)
+VALUES (@id, @url, @description, @event_types::text[], @active, @secret_enc, @secret_last4, sqlc.narg(created_by),
+        (SELECT k.connection_id FROM api_keys k WHERE k.id = sqlc.narg(api_key_id)::uuid))
 RETURNING *;
 
 -- name: GetWebhookEndpoint :one

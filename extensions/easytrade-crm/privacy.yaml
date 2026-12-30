@@ -1,0 +1,55 @@
+# The data declaration the customer accepts before installing EasyTrade CRM.
+# Texts are locale keys (locales/*.json). It lists exactly what flows
+# (docs/EASYTRADE-CRM.md).
+version: 1
+role: privacy.role
+flows:
+  - id: customers_to_messora
+    direction: third_party_to_messora
+    data: [customer.id, customer.name, customer.phone, customer.email, customer.status, customer.stage, customer.sector, customer.source, customer.representative, customer.marketing_consent, customer.next_appointment]
+    purpose: privacy.purpose.customers_to_messora
+    trigger: on_event
+  - id: sales_to_messora
+    direction: third_party_to_messora
+    data: [customer.last_note, quotation.number, quotation.total, sale.total, instalment.amount, instalment.due_date, task.title, task.due_date]
+    purpose: privacy.purpose.sales_to_messora
+    trigger: on_event
+  - id: representatives_to_messora
+    direction: third_party_to_messora
+    data: [representative.name, representative.email]
+    purpose: privacy.purpose.representatives
+    trigger: scheduled
+  - id: contacts_to_crm
+    direction: messora_to_third_party
+    data: [contact.id, contact.name, contact.phone, contact.email, contact.marketing_consent]
+    purpose: privacy.purpose.contacts_to_crm
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.crm }
+  - id: writes_to_crm
+    direction: messora_to_third_party
+    data: [customer.note, customer.stage, customer.status, customer.company, task.title, task.description, meeting.note, meeting.appointment]
+    purpose: privacy.purpose.writes_to_crm
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.crm }
+  - id: messages_to_crm
+    direction: messora_to_third_party
+    data: [message.text, message.status, template.status, campaign.status, conversation.content, contact.marketing_consent]
+    purpose: privacy.purpose.messages_to_crm
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.crm }
+  - id: lookups_to_ai
+    direction: messora_to_third_party
+    data: [customer.representative, customer.next_appointment, quotation.number, quotation.total, sale.total]
+    purpose: privacy.purpose.lookups_to_ai
+    trigger: on_request
+    destination: { location: privacy.location.ai }
+    optional: true             # only with the lookups of an AI profile switched on
+stored_by_messora:
+  - { data: [credentials.crm_url, credentials.access_token, credentials.webhook_secret, credentials.api_key], form: encrypted, retention: until_uninstalled, purpose: privacy.purpose.credentials }
+  - { data: [contact.name, contact.phone, contact.email], form: plain, retention: until_uninstalled, purpose: privacy.purpose.contacts }
+  - { data: [customer.id, customer.representative, customer.stage, customer.status, customer.next_appointment, customer.last_note, quotation.number, quotation.total, sale.total], form: plain, retention: until_uninstalled, purpose: privacy.purpose.card }
+  - { data: [representative.name, representative.email], form: plain, retention: until_uninstalled, purpose: privacy.purpose.representatives }
+  - { data: [webhook.payload, operation.values], form: plain, retention: 30_days, purpose: privacy.purpose.log }
+not_done: [privacy.not.campaigns, privacy.not.delete, privacy.not.sales, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false        # data goes between the customer's own CRM and their workspace

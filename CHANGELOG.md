@@ -8,6 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **EasyTrade CRM** (docs/EASYTRADE-CRM.md): an extension for the workspaces the
+  platform admin names; nobody else sees it, in the Market or on the website.
+  The CRM's customers, appointments, quotations and sales start automations,
+  automations and the AI write back, and the customer's record stands beside the
+  conversation with note, task and appointment. Its automations come switched off.
+- **Extensions that know the customer** (docs/EXTENSIONS.md §13.8), for every
+  integration: customer cards in the inbox, choices read live from the other
+  system, its people matched to members, field mapping, and a log with "Try
+  again" on the extension's page. Connections can use an authorization code with
+  PKCE and get a key of the public API that ends with the connection and can
+  **never start a campaign**. New permissions `contact_cards.read` and
+  `contact_cards.write` (every role with the inbox), AI lookup group `crm`.
 - **Campaigns are sent only in the template category you approved**
   (docs/CAMPAIGN_ANALYTICS.md "The template's category"): before a start, a
   planned start, a resume and the later tries the category is read from Meta.

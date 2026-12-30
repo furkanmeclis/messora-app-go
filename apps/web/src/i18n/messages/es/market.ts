@@ -318,6 +318,67 @@ const market: Messages['market'] = {
             invalid: 'No se pudo leer la respuesta.',
             rate_limited:
                 'Demasiadas solicitudes; Messora lo intentará más tarde.',
+            timeout: 'El sistema no respondió a tiempo.',
+            revoked:
+                'La conexión se cortó desde el otro lado. Elimínela y vuelva a conectar.',
+        },
+        connectErrors: {
+            denied: 'La conexión no se aprobó. Apruébela e inténtelo de nuevo.',
+            expired: 'La aprobación caducó. Vuelva a conectar.',
+            unreachable:
+                'No se pudo acceder a la dirección. Inténtelo de nuevo en un momento.',
+            failed: 'No se pudo establecer la conexión. Inténtelo de nuevo.',
+        },
+    },
+    manage: {
+        reload: 'Actualizar',
+        failed: 'Esta parte no se pudo leer ahora.',
+        settings: {
+            title: 'Qué se sincroniza',
+            hint: 'Los cambios se aplican al momento.',
+            saved: 'Ajuste guardado.',
+            nowhere: 'No copiar',
+            ownField: 'Campo propio: {name}',
+            vars: 'Variables',
+            attributes: 'Campos del contacto',
+        },
+        people: {
+            title: 'Asignación de personas',
+            saved: 'Asignación guardada.',
+            empty: 'Aún no se ha leído a nadie. La lista llega con la próxima comprobación de la conexión.',
+            disconnected: 'La lista llega al conectar la cuenta.',
+            member: '¿Qué miembro es {name}?',
+            byEmail: 'Por correo: {name}',
+            automatic: 'Asignar por correo',
+            unmatched: 'Por correo: ningún miembro',
+            nobody: 'Nadie',
+        },
+        log: {
+            title: 'Registro de actividad',
+            hint: 'Eventos recibidos y acciones realizadas en los últimos 30 días.',
+            filter: 'Filtrar el registro',
+            filters: {
+                all: 'Todo',
+                failed: 'Con error',
+                in: 'Recibido',
+                out: 'Enviado',
+            },
+            status: {
+                pending: 'En espera',
+                done: 'Hecho',
+                failed: 'Con error',
+            },
+            source: {
+                automation: 'automatización',
+                member: 'un miembro',
+                system: 'Messora',
+            },
+            refresh: 'Ficha del cliente leída',
+            empty: 'Aún no hay registros.',
+            noMatch: 'Nada coincide con este filtro.',
+            more: 'Mostrar anteriores',
+            retry: 'Reintentar',
+            retried: 'De nuevo en cola.',
         },
     },
     admin: {

@@ -257,6 +257,8 @@ Fields added for the built-in extensions (modules as extensions, §15):
 | `requires: [key, …]` | Extensions that must be **installed** first: installing refuses with 409 `EXTENSION_REQUIRES` (`missing`), and removing one that an installed extension requires refuses with 409 `EXTENSION_HAS_DEPENDENTS` (`dependents`). Activity follows: an extension whose requirement is not active is `requires_inactive`. No cycles. |
 | `package: key` | On a sub-extension (the MCP packs, the assistant): the main extension the Market shows it under. Equals `requires[0]`. |
 | `settings[].sensitive` | The assistant never reads or edits the setting (secrets, credentials, anything that changes billing or data sharing). Default `false`; every `connection.fields` entry counts as sensitive. |
+| `rollout: workspaces` | Made for some workspaces only: a new settings row is seeded with an empty list of workspaces, so nobody sees the extension until the platform admin names one (Extensions → the extension → Visibility). It is in no public list either: the website's Market pages, sitemap and texts must not name it (`apps/website/src/scripts/market.test.ts` checks this). |
+| `connection.oauth`, `connection.api_key`, `contributes.option_sources`, `contributes.people`, `contributes.contact_cards`, `settings[].source_fields` | Integrations with people and records of customers, §13.8. |
 | `plans.visible` | No longer hides an extension: what a workspace sees is the rollout and, for the built-ins, the plan matrix's `hidden` cell (§15). `plans.included` only seeds the offer of an extension without a matrix row. |
 
 Privacy declarations gained the retention `until_deleted` (kept until the
@@ -335,12 +337,14 @@ custom UI per extension.
 | Point | Where it appears | What the extension provides |
 |---|---|---|
 | `audience_sources` | Campaign wizard, next to segment / group / tag | A list of selectable sources (e.g. Twenty views, WooCommerce customer groups) and, at start, the contacts in it |
-| `contact_cards` | Conversation sidebar and contact page | A small card from the third party (company, deal stage, last order), read from synced data |
+| `contact_cards` | **Built** (§13.8): conversation sidebar, "Customer" tab | The customer's record in the third party (representative, stage, last note, open quotation …) from Messora's copy, a link to it and the automation actions a member can run there |
+| `option_sources` | **Built** (§13.8): the choices of `select` params | Lists read from the third party (stages, results, people); the last one stays while it is down |
+| `people` | **Built** (§13.8): the extension's page | The third party's people, matched to members by e-mail address or by hand |
 | `timeline` | Contact and conversation timeline | Events from the third party ("deal moved to Won", "order shipped") |
 | `automation_triggers` | Automation editor, trigger list | Events that can start an automation ("Twenty: opportunity stage changed") |
 | `automation_actions` | Automation editor, step list | Steps that act in the third party ("Twenty: create task") |
 | `template_variables` | Template and campaign variables | Fields from the third party usable as `{{twenty.company.name}}` |
-| `settings` | The installation's settings page | A declarative form (fields, field mapping, toggles) |
+| `settings` | **Built** for integrations: the extension's page in the Market | A declarative form (fields, field mapping, toggles) |
 | `store` | The common store model: AI lookups, the store page, a contact's orders | `{resources, ai_lookups}`: the connections are online stores; the code implements `sdk.StoreAdapter` (docs/COMMERCE.md). Needs `stores.write` |
 | `admin_metrics` | Platform admin, extension detail | Counters the extension reports (synced records, failures) |
 
@@ -365,8 +369,8 @@ custom UI per extension.
 ### 6.2 Example: Twenty card in the inbox
 
 The conversation sidebar asks the API for the contact's extension cards.
-The API answers from `extension_records` (synced company, deal stage,
-owner), never from Twenty live. Stale data shows its sync time.
+The API answers from `extension_contacts` (synced company, deal stage,
+owner), never from Twenty live. Stale data shows its sync time (§13.8).
 
 ## 7. Health, errors and uptime
 
@@ -671,6 +675,13 @@ the `sdk.Host`, within its manifest's permissions:
 | `Emit` | `automations.extend` | emits one of the manifest's `automation_triggers` for a contact (`trigger.Emit`: nothing is written when no active automation listens) |
 | `Record`, `SetRecord` | — | a little state per connection (`extension_records`, ≤ 8 KiB per record: an order's last status) |
 | `Schedule` | — | a runtime task later (WooCommerce: the payment pending check) |
+| `FindContact`, `ReadContact`, `UpdateContact` | `contacts.read` / `contacts.write` | finds without creating; reads; fills an empty name or e-mail address and writes mapped fields |
+| `OptOut` | `contacts.consent.write` | opts a person out of marketing. There is no opposite: a third party never opts anybody in |
+| `Link`, `Linked`, `LinkedTo` | — | the copy of a contact's record (§13.8) |
+| `SetOptions`, `SetPeople` | — | the lists read from the third party (§13.8) |
+| `APIKey` | `api_keys.issue` | the connection's own key of the public API (§13.8) |
+| `Secret` | — | a random secret of the connection (its webhooks' signature) |
+| `Revoked` | — | the third party ended the connection |
 
 An extension that connects online stores also implements `sdk.StoreAdapter`
 and declares `stores.write` and `contributes.store`: the service then imports
@@ -747,6 +758,99 @@ Functions `extension_connection_tenant(uuid)`,
 `extension_connect_state_tenant(bytea)` (only a pending, unexpired
 authorization) and `extension_connection_tenants()` (the minute tick) are
 SECURITY DEFINER and return tenant ids only.
+
+### 13.8 Customer records: cards, people, live options, keys
+
+For integrations that know the customers (a CRM). Everything here is
+declared in the manifest and works for every extension; the first one is
+`easytrade-crm`, whose contract with its CRM is docs/EASYTRADE-CRM.md.
+Migration `00402_extension_workspace_tools.sql`.
+
+**Authorization code with PKCE.**
+
+```yaml
+connection:
+  auth: oauth2
+  address_field: crm_url
+  oauth:
+    flow: authorization_code
+    authorize_url: "{crm_url}/messora/connect"
+    fields: [crm_url]
+    client_id: messora          # fixed and public, there is no client secret
+    pkce: true                  # S256
+    workspace_param: workspace  # the workspace's https address, as this parameter
+```
+
+The verifier is stored sealed with the pending connection. The callback uses
+the state up first, then exchanges the code once
+(`sdk.Exchanger.Exchange`), and sends the browser back to the panel page the
+member started from: `?connection=<id>`, or `?connect_error=` with `denied`,
+`expired`, `unreachable` or `failed`; a failed authorization leaves no
+connection. The workspace's address is its own when the plan has one, else
+the shared app address.
+
+**A key of the public API.** `connection.api_key.scopes` names what the
+third party may do in the workspace. The key is made when the connection is
+made (`Host.APIKey`), belongs to it (`api_keys.connection_id`), is handed to
+the third party once and is stored only as a hash. **`campaigns.start` is
+never given**: the manifest is refused (schema and registry), the service
+refuses to make the key and the table has a CHECK. The member who connects
+must hold every scope themselves. Removing the connection, uninstalling the
+extension or the third party's own end (`Host.Revoked`) revokes the key and
+removes the webhook endpoints registered with it. An extension with a key
+requires `public-api` (and `webhooks` when the third party registers
+endpoints).
+
+**Live options.** `contributes.option_sources` names lists; a `select` param
+takes its choices from one with `options_from: <id>`. The service reads them
+(`sdk.Refresher.RefreshLists`) on connecting and every 15 minutes, and keeps
+the last list (`extension_options`) while the third party is down. A param
+may also be a `datetime` (chosen on a card, typed as text in an automation).
+A required param of a trigger has to be chosen before its automation can be
+switched on; an automation saved switched off may lack it.
+
+**Operations.** Every piece of work at the third party (an automation step, a
+member's action, a refresh of a card) is a row of `extension_operations`
+with a task on the queue. Its id is the idempotency key, so a retry never
+writes twice; work for one contact runs in order. While the third party is
+down it is tried again with growing pauses. What the work holds is emptied
+when it is done, and rows are deleted after 30 days.
+
+**Contact cards.** `contributes.contact_cards` lists fields (`text`, `badge`,
+`datetime`, `money`, `note`, `number`), the `actions` a member can run and
+`create` for a customer the third party does not have; both name
+`automation_actions`. The API answers from Messora's copy
+(`extension_contacts`):
+
+| Endpoint | Permission | Does |
+|---|---|---|
+| `GET /conversations/{id}/contact-cards` | `contact_cards.read` | the last copy |
+| `POST …/contact-cards/refresh` | `contact_cards.read` | queues a read of copies older than a minute and waits up to 5 s |
+| `POST …/contact-cards/{connectionId}/actions` | `contact_cards.write` | queues the action and waits up to 5 s (`pending` when it goes on) |
+
+All three answer 404 when the member may not read the conversation. Every
+role with the inbox has both permissions; a custom role chooses.
+
+**The AI** gets the lookup group `crm` (docs/AI.md "Lookups") with
+`get_customer_record`: only the fields marked `ai: true`, only of the contact
+who is writing. It takes no name, number or id, and refuses when several
+customers have the number.
+
+**People.** `contributes.people` shows the third party's people with the
+member each one is: by e-mail address, or chosen by hand
+(`GET|PATCH /extensions/{key}/people`). A runtime may give the conversation
+to the member who looks after the customer (`Host.Link`): a conversation that
+nobody has, and an open one when the person changes.
+
+**Settings, log.** `GET /extensions/{key}/settings-form` is the form the
+panel shows; a `field_mapping` lists the third party's `source_fields`, each
+copied to `var1`…`var5` or a contact field (`attr:<name>`).
+`GET /extensions/{key}/log` has the events received and the work done of the
+last 30 days (type, contact, status, error, never contents);
+`POST …/log/{id}/retry` does a failed entry again.
+
+Tables: `extension_operations`, `extension_contacts`, `extension_options`,
+`extension_people`, all tenant-scoped with row-level security.
 
 ## 14. WooCommerce
 

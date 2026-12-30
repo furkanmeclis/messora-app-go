@@ -26,6 +26,7 @@ func (s *Service) Register(mux *asynq.ServeMux) {
 	mux.HandleFunc(connect.TypeDisconnect, s.handleDisconnect)
 	mux.HandleFunc(connect.TypeDelivery, s.handleDelivery)
 	mux.HandleFunc(connect.TypeAction, s.handleAction)
+	mux.HandleFunc(connect.TypeOperation, s.handleOperation)
 	mux.HandleFunc(connect.TypeRuntime, s.handleRuntime)
 	mux.HandleFunc(connect.TypeStoreSync, s.handleStoreSync)
 	mux.HandleFunc(connect.TypeStoreLookup, s.handleStoreLookup)
@@ -85,7 +86,7 @@ func (s *Service) connect(ctx context.Context, p connect.ConnectionTask) error {
 	if l.row.Status == connect.StatusRemoving || l.row.Status == connect.StatusPending {
 		return nil
 	}
-	setup, cerr := l.rt.Connect(ctx, l.conn)
+	setup, cerr := l.rt.Connect(ctx, l.conn, s.host(l))
 	var info sdk.StoreInfo
 	adapter, isStore := l.store()
 	if cerr == nil && isStore {
@@ -119,6 +120,9 @@ func (s *Service) connect(ctx context.Context, p connect.ConnectionTask) error {
 	_, err = s.q.SetExtensionConnectionStatus(ctx, db.SetExtensionConnectionStatusParams{ID: l.row.ID, Status: connect.StatusActive})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
+	}
+	if err == nil {
+		s.refreshLists(ctx, l)
 	}
 	if err != nil || !isStore {
 		return err
@@ -212,7 +216,8 @@ func (s *Service) handleDelivery(ctx context.Context, t *asynq.Task) error {
 	return s.q.FinishExtensionDelivery(ctx, db.FinishExtensionDeliveryParams{ID: d.ID, Status: "failed", Error: message(perr)})
 }
 
-// handleAction runs an automation's extension_action.
+// handleAction runs an automation's extension_action written before the
+// work was recorded in extension_operations (tasks of an older version).
 func (s *Service) handleAction(ctx context.Context, t *asynq.Task) error {
 	var p connect.ActionTask
 	if err := json.Unmarshal(t.Payload(), &p); err != nil {
@@ -232,8 +237,8 @@ func (s *Service) handleAction(ctx context.Context, t *asynq.Task) error {
 		s.log.WarnContext(ctx, "extensions: unknown action", "extension", p.Extension, "action", p.Action)
 		return nil
 	}
-	res, aerr := l.rt.Action(ctx, l.conn, s.host(l), sdk.Action{ID: p.Action, Params: p.Params, RunID: p.RunID, ContactID: p.ContactID,
-		Event: p.Event})
+	res, aerr := l.rt.Action(ctx, l.conn, s.host(l), sdk.Action{ID: p.Action, Key: uuid.NewSHA1(p.RunID, []byte(p.StepID+":"+p.Action)),
+		Params: p.Params, RunID: p.RunID, ContactID: p.ContactID, Event: p.Event})
 	if aerr != nil {
 		s.log.WarnContext(ctx, "extensions: action failed", "extension", p.Extension, "action", p.Action, "run", p.RunID,
 			"connection", l.row.ID, "code", sdk.CodeOf(aerr), "err", aerr)
@@ -318,7 +323,13 @@ func (s *Service) tickTenant(ctx context.Context) error {
 	if _, err := s.q.DeleteExpiredExtensionConnects(ctx); err != nil {
 		return err
 	}
-	_, err = s.q.DeleteOldExtensionDeliveries(ctx)
+	if _, err = s.q.DeleteOldExtensionDeliveries(ctx); err != nil {
+		return err
+	}
+	if _, err = s.q.FailLostExtensionOperations(ctx); err != nil {
+		return err
+	}
+	_, err = s.q.DeleteOldExtensionOperations(ctx)
 	return err
 }
 
@@ -337,6 +348,9 @@ func (s *Service) probe(ctx context.Context, c db.ExtensionConnection) {
 	}
 	if _, err := s.q.SetExtensionConnectionStatus(ctx, p); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.log.ErrorContext(ctx, "extensions: record health", "connection", c.ID, "err", err)
+	}
+	if p.Status == connect.StatusActive {
+		s.refreshStaleLists(ctx, l)
 	}
 	if _, isStore := l.store(); isStore && p.Status == connect.StatusActive {
 		// Connected before its extension filled the store model: connecting

@@ -81,6 +81,7 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Departmanlar | Departmanları ve yönlendirmeyi yönetme (`departments.manage`) | Evet | – | – |
 | Talepler | Görüntüleme ve yönetme (`tickets.read`, `tickets.manage`) | Evet | Evet | Evet |
 | Mağazalar | Bağlı mağazaları ve müşteri siparişlerini görme (`commerce.read`) | Evet | Evet | Evet |
+| Müşteri kayıtları | Müşterinin bağlı sistemdeki (CRM) kaydını görme; not, görev ve randevu ekleme (`contact_cards.read`, `contact_cards.write`) | Evet | Evet | Evet |
 | Market | Eklenti kurma ve kaldırma (`extensions.manage`) | Evet | – | – |
 | Yapay zekâ | Görüntüleme (`ai.read`) | Evet | Evet | – |
 | Yapay zekâ | Ayar ve profil yönetimi (`ai.manage`) | Evet | – | – |

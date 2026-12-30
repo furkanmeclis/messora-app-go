@@ -636,6 +636,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	msg.SetOutboundHook(out.sla.OnOutbound)
 	msg.SetReopenHook(out.sla.OnReopened)
 	msg.SetInboundHook(func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message, p messaging.InboundParts) error {
+		// A connected system's record of the customer, and who looks after
+		// them there (out.market is set below, before any message comes).
+		if err := out.market.OnInbound(ctx, tx, q, c, out.departments.AssignMember); err != nil {
+			return err
+		}
 		if p.AI {
 			if err := inbox.OnInbound(ctx, tx, q, c, m); err != nil {
 				return err
@@ -766,6 +771,35 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
+		// Authorizations and connection keys name the workspace's own
+		// address; one without (its plan) is reached on the shared host.
+		WorkspaceURL: func(ctx context.Context) (string, error) {
+			own, err := resolver.OwnHost(ctx, tenant.ID(ctx))
+			if err != nil {
+				return "", err
+			}
+			host := hosts.SharedHost()
+			if own {
+				primary, err := q.PrimaryHost(tenant.System(ctx), tenant.ID(ctx))
+				if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return "", err
+				}
+				if err == nil {
+					host = primary
+				}
+			}
+			if host == "" {
+				return "", nil
+			}
+			return hosts.URL(host), nil
+		},
+		TimeZone: func(ctx context.Context) string {
+			v, err := st.Get(ctx)
+			if err != nil {
+				return ""
+			}
+			return v.DefaultTimezone
+		},
 		// Removing an extension may delete its templates at Meta.
 		DeleteTemplate: ch.DeleteTemplate,
 		// Removing a bought extension stops its renewal; a reinstall
@@ -823,7 +857,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.knowledge.RegisterLifecycle(out.market)
 	inbox.SetCiter(out.knowledge)
 	// What the AI may look up while it answers (docs/AI.md "Lookups").
-	if err := registerLookups(aiSvc, storeModel, out.knowledge); err != nil {
+	if err := registerLookups(aiSvc, storeModel, out.knowledge, out.market); err != nil {
 		return nil, err
 	}
 	// Webhook limits and the webhooks feature come from the tenant's plan;
@@ -883,6 +917,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
 	nh := notify.NewHandler(svc.notify, log)
+	// The contact of a conversation the member may read.
+	contactOf := func(ctx context.Context, p *principal.Principal, id uuid.UUID) (uuid.UUID, error) {
+		c, _, err := svc.inbox.Get(ctx, p, id)
+		return c.ContactID, err
+	}
 	srv := apiServer{
 		identityHandler: identity.NewHandler(svc.identity, log, turnstile.New(svc.cfg.Turnstile.Secret.Reveal(), log)),
 		settingsHandler: sh,
@@ -921,17 +960,14 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		referralsHandler:   referrals.NewHandler(svc.referrals, log),
 		partnersHandler:    partners.NewHandler(svc.partners, log),
 		googleHandler:      google.NewHandler(svc.google, log),
-		marketHandler:      extensions.NewHandler(svc.market, log),
+		marketHandler:      extensions.NewHandler(svc.market, contactOf, log),
 		mobileHandler:      mobileapp.NewHandler(svc.mobile, log),
 		approvalsHandler:   approvals.NewHandler(svc.approvals, log),
 		departmentsHandler: departments.NewHandler(svc.departments, log),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, log),
-		commerceHandler: commerce.NewHandler(svc.commerce, func(ctx context.Context, p *principal.Principal, id uuid.UUID) (uuid.UUID, error) {
-			c, _, err := svc.inbox.Get(ctx, p, id)
-			return c.ContactID, err
-		}, log),
+		commerceHandler: commerce.NewHandler(svc.commerce, contactOf, log),
 		slaHandler: sla.NewHandler(svc.sla, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, sla.Access{

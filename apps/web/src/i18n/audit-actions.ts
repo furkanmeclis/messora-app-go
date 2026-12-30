@@ -573,6 +573,21 @@ const ACTIONS: [string, string, string][] = [
         'Extension given by Messora ended',
         'Messora’nın verdiği eklenti sonlandırıldı',
     ],
+    [
+        'extension.card_action',
+        'Action run from a customer card',
+        'Müşteri kartından işlem yapıldı',
+    ],
+    [
+        'extension.person_matched',
+        'Extension’s person matched to a member',
+        'Eklentideki kişi üyeyle eşleştirildi',
+    ],
+    [
+        'extension.work_retried',
+        'Extension work retried',
+        'Eklenti işlemi yeniden denendi',
+    ],
     ['extension.connect', 'Extension connected', 'Eklenti bağlandı'],
     [
         'extension.connection_rename',

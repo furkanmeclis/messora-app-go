@@ -307,6 +307,18 @@ const inbox: Messages['inbox'] = {
         missing:
             'Für diesen Kunden fehlt: {fields}. Geben Sie stattdessen einen Text ein oder füllen Sie „Falls leer“ aus.',
     },
+    cards: {
+        refresh: 'Datensatz neu lesen',
+        open: 'Im CRM öffnen',
+        asOf: 'Zuletzt gelesen: {time}',
+        lastKnown: 'Der letzte bekannte Datensatz wird gezeigt.',
+        notFound: 'Kein Kunde hat diese Nummer.',
+        ambiguous:
+            'Mehrere Kunden haben diese Nummer. Öffnen Sie den richtigen Datensatz im CRM.',
+        none: 'Nicht festgelegt',
+        done: 'Ins CRM geschrieben.',
+        pending: 'Eingereiht; wird gleich ins CRM geschrieben.',
+    },
     panel: {
         customer: 'Kunde',
         openContact: 'Kontakt öffnen',
@@ -510,6 +522,7 @@ const inbox: Messages['inbox'] = {
                     get_order: 'Bestellung',
                     search_products: 'Produkte',
                     search_knowledge: 'die Wissensdatenbank',
+                    get_customer_record: 'CRM-Datensatz des Kunden',
                     get_product: 'Preis und Bestand eines Produkts',
                     other: 'Informationen',
                 },

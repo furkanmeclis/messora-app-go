@@ -1,6 +1,9 @@
 import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
+    ENTRY_NOT_RETRYABLE: 'Bu kayıt yeniden denenemez.',
+    WORKSPACE_ADDRESS_MISSING:
+        'Çalışma alanının adresi yok; bağlantı kurulamadı.',
     ACCOUNT_DELETION_OPEN: 'Hesabınız zaten silinmek üzere planlandı.',
     LAST_PLATFORM_ADMIN: 'Platformda en az bir etkin yönetici olmalı.',
     PLATFORM_ADMIN:

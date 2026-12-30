@@ -38,6 +38,40 @@ type Conn struct {
 	// HTTP reaches the third party: the safe client for customer-provided
 	// addresses (no private networks), with timeouts.
 	HTTP *http.Client
+	// Workspace is the workspace the connection belongs to.
+	Workspace Workspace
+	// Settings are the installation's settings with the manifest's
+	// defaults.
+	Settings Settings
+}
+
+// Workspace is what a runtime may tell the third party of the workspace.
+type Workspace struct {
+	Name string
+	// URL is the address the connection was made for; APIBase the public
+	// API on it.
+	URL, APIBase string
+	// Location is the workspace's time zone (UTC when unknown).
+	Location *time.Location
+}
+
+// Settings are an installation's settings by key.
+type Settings map[string]any
+
+// Bool is a toggle's value.
+func (s Settings) Bool(key string) bool { b, _ := s[key].(bool); return b }
+
+// Mapping is a field_mapping's value: the third party's field → the
+// contact's field (var1…var5, attr:<name>).
+func (s Settings) Mapping(key string) map[string]string {
+	out := map[string]string{}
+	m, _ := s[key].(map[string]any)
+	for k, v := range m {
+		if to, ok := v.(string); ok && to != "" {
+			out[k] = to
+		}
+	}
+	return out
 }
 
 // Setup is what Connect set up: Remote is stored with the connection (no
@@ -59,9 +93,13 @@ type Delivery struct {
 	Payload  json.RawMessage
 }
 
-// Action is an automation step for the runtime.
+// Action is an automation step, or a member's action on the contact card,
+// for the runtime.
 type Action struct {
-	ID        string
+	ID string
+	// Key identifies this piece of work: a retry has the same key, so the
+	// third party can answer it once (Idempotency-Key).
+	Key       uuid.UUID
 	Params    map[string]string
 	RunID     uuid.UUID
 	ContactID uuid.UUID
@@ -77,7 +115,7 @@ type Runtime interface {
 	// Connect proves the credentials and sets the connection up at the
 	// third party (registers webhooks). It is also the repair of a check:
 	// what is missing is set up again.
-	Connect(ctx context.Context, c *Conn) (Setup, error)
+	Connect(ctx context.Context, c *Conn, h Host) (Setup, error)
 	// Probe is the health check, every five minutes per connection.
 	Probe(ctx context.Context, c *Conn) error
 	// Disconnect removes what Connect set up. The connection and its
@@ -99,6 +137,22 @@ type Runtime interface {
 	Task(ctx context.Context, c *Conn, h Host, name string, data map[string]string) error
 }
 
+// Exchanger is a Runtime whose authorization is authorization_code: it
+// exchanges the code for the credentials to store. It runs outside any
+// transaction; an error ends the authorization (CodeInvalid and CodeAuth: the
+// code is used, expired or does not belong to the verifier).
+type Exchanger interface {
+	Exchange(ctx context.Context, c *Conn, code, verifier, redirectURI string) (map[string]string, error)
+}
+
+// Refresher is a Runtime that keeps copies: RefreshContact reads a
+// contact's record (Host.Link stores it), RefreshLists the choices and the
+// people (Host.SetOptions, Host.SetPeople).
+type Refresher interface {
+	RefreshContact(ctx context.Context, c *Conn, h Host, contact uuid.UUID) error
+	RefreshLists(ctx context.Context, c *Conn, h Host) error
+}
+
 // Webhook answers.
 var (
 	ErrIgnore       = errors.New("sdk: nothing to record")
@@ -113,6 +167,7 @@ const (
 	CodeRemote      = "remote_error" // the third party answered with an error
 	CodeInvalid     = "invalid"      // data the runtime cannot use
 	CodeRateLimited = "rate_limited"
+	CodeRevoked     = "revoked" // the third party's side ended the connection
 )
 
 // Error is a failure with a class. Permanent errors are not retried.
@@ -180,7 +235,103 @@ type Host interface {
 	SetRecord(ctx context.Context, kind, id string, data any) error
 	// Schedule runs Runtime.Task later.
 	Schedule(ctx context.Context, name string, data map[string]string, delay time.Duration) error
+
+	// FindContact finds the contact of a phone number (contacts.write);
+	// uuid.Nil when there is none.
+	FindContact(ctx context.Context, in ContactInput) (uuid.UUID, error)
+	// ReadContact reads a contact (contacts.read).
+	ReadContact(ctx context.Context, id uuid.UUID) (Contact, error)
+	// UpdateContact copies fields to a contact (contacts.write); a name or
+	// an e-mail address only fills an empty one.
+	UpdateContact(ctx context.Context, id uuid.UUID, up ContactUpdate) error
+	// OptOut records that the person wants no marketing messages
+	// (contacts.consent.write). There is no way to opt a person in.
+	OptOut(ctx context.Context, id uuid.UUID, reason string) error
+
+	// Link stores the copy of a contact's record: the contact card, the AI
+	// and the assignment to the person who looks after the contact read it.
+	Link(ctx context.Context, contact uuid.UUID, rec ContactRecord) error
+	// Linked is the stored copy of a contact (false when none was read).
+	Linked(ctx context.Context, contact uuid.UUID) (ContactRecord, bool, error)
+	// LinkedTo is the contact linked to a record; uuid.Nil when none is.
+	LinkedTo(ctx context.Context, externalID string) (uuid.UUID, error)
+	// SetOptions stores an option source's choices, SetPeople the people.
+	SetOptions(ctx context.Context, source string, options []Option) error
+	SetPeople(ctx context.Context, people []Person) error
+
+	// APIKey is the connection's own key of the public API, made at the
+	// first call with the manifest's scopes (api_keys.issue). A key revoked
+	// in Messora is not replaced: the account is connected again.
+	APIKey(ctx context.Context) (string, error)
+	// Secret is a random secret of the connection, made and stored at the
+	// first call.
+	Secret(ctx context.Context, field string) (string, error)
+	// Revoked ends the connection from the third party's side: its key is
+	// revoked, the credentials are deleted and it is shown as disconnected.
+	Revoked(ctx context.Context) error
 }
+
+// Contact is a contact as a runtime reads it.
+type Contact struct {
+	ID                 uuid.UUID
+	Phone, Name, Email string
+	// OptedOut: the person wants no marketing messages.
+	OptedOut bool
+}
+
+// ContactUpdate are fields to copy: Fields by the contact's field (var1…var5,
+// attr:<name>).
+type ContactUpdate struct {
+	Name, Email string
+	Fields      map[string]string
+}
+
+// ContactRecord is the copy of a contact's record at the third party;
+// ID is "" when it has none.
+type ContactRecord struct {
+	ID, URL string
+	// PersonID is who looks after the contact (SetPeople's ids).
+	PersonID string
+	// Ambiguous: several records have the contact's phone number.
+	Ambiguous bool
+	// Card are the values of the manifest's card fields.
+	Card map[string]CardValue
+	// Reassign gives the contact's open conversations to PersonID's member
+	// even when somebody has them (the person changed there). Without it
+	// only unassigned ones are given. Both need conversations.assign and
+	// the setting assign_representative.
+	Reassign bool
+}
+
+// CardValue is one value of the contact card.
+type CardValue struct {
+	// Value is the raw value, or the text; Label what is shown instead.
+	Value    string     `json:"value"`
+	Label    string     `json:"label,omitempty"`
+	At       *time.Time `json:"at,omitempty"`
+	Currency string     `json:"currency,omitempty"`
+}
+
+// Text is what is shown of the value.
+func (v CardValue) Text() string {
+	if v.Label != "" {
+		return v.Label
+	}
+	return v.Value
+}
+
+// Option is a choice of an option source.
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+// Person is somebody of the third party who may be a member.
+type Person struct{ ID, Name, Email string }
+
+// SettingAssign is the setting that gives a contact's conversations to the
+// member who looks after them at the third party (contributes.people).
+const SettingAssign = "assign_representative"
 
 // ErrNotPermitted is a Host call the manifest does not declare.
 var ErrNotPermitted = errors.New("sdk: the extension's manifest does not declare this permission")

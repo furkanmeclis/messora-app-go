@@ -120,6 +120,10 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.route':
             'Bir konuşmanın departmanını belirleme (kendi sisteminiz)',
         'commerce.read': 'Mağazaları ve müşteri siparişlerini görme',
+        'contact_cards.read':
+            'Müşterinin bağlı sistemdeki (CRM) kaydını konuşmanın yanında görme',
+        'contact_cards.write':
+            'Konuşmadan bağlı sisteme (CRM) not, görev ve randevu ekleme',
         'tickets.read': 'Talepleri görme',
         'tickets.manage': 'Talep oluşturma ve değiştirme',
         templates: {

@@ -63,6 +63,9 @@ export type ThreadData = {
     autoReplySettings?: string;
     /** null without a connected store or the right to see orders. */
     orders: Schemas['StoreOrder'][] | null;
+    /** The customer's records in connected systems (a CRM), as last read;
+     * null without the right to see them. */
+    cards: Schemas['ContactCard'][] | null;
     /** null while SLA is not active. */
     sla: Schemas['SLAStatus'] | null;
 };
@@ -80,6 +83,7 @@ export const PARTS = [
     'runs',
     'tickets',
     'orders',
+    'cards',
     'sla',
     'contact',
     'notes',
@@ -97,6 +101,7 @@ export const DETAILS: Part[] = [
     'drafts',
     'tickets',
     'orders',
+    'cards',
     'sla',
     'contact',
     'notes',
@@ -337,6 +342,7 @@ const EMPTY: Omit<
     runs: null,
     tickets: null,
     orders: null,
+    cards: null,
     sla: null,
 };
 

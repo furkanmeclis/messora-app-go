@@ -276,6 +276,10 @@ const ai: Messages['ai'] = {
         lookupsHint:
             'Was die KI beim Antworten nachschlagen darf. Sie liest nur und teilt eine Bestellung nur mit der Telefonnummer, mit der sie aufgegeben wurde.',
         lookupGroups: {
+            crm: {
+                title: 'CRM-Datensatz',
+                hint: 'Der eigene Betreuer, Termin, das offene Angebot und der letzte Kauf des Kunden.',
+            },
             store: {
                 title: 'Onlineshop',
                 hint: 'Produkte, Preise, Bestand und die eigenen Bestellungen des Kunden.',

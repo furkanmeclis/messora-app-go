@@ -104,7 +104,7 @@ func (*Runtime) Probe(ctx context.Context, c *sdk.Conn) error {
 // store has Messora's webhooks, active, pointing at this connection and
 // signed with its secret. Webhooks the store disabled (after failed
 // deliveries) or that lost their secret are replaced.
-func (r *Runtime) Connect(ctx context.Context, c *sdk.Conn) (sdk.Setup, error) {
+func (r *Runtime) Connect(ctx context.Context, c *sdk.Conn, _ sdk.Host) (sdk.Setup, error) {
 	if err := r.Probe(ctx, c); err != nil {
 		return sdk.Setup{}, err
 	}

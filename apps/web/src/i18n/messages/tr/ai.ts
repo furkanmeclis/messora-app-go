@@ -267,6 +267,10 @@ const ai: Messages['ai'] = {
         lookupsHint:
             'Yapay zekânın müşteriye yanıt verirken bakabileceği yerler. Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır.',
         lookupGroups: {
+            crm: {
+                title: 'CRM kaydı',
+                hint: 'Müşterinin kendi temsilcisi, randevusu, açık teklifi ve son satışı.',
+            },
             store: {
                 title: 'İnternet mağazası',
                 hint: 'Ürünler, fiyatlar, stok ve müşterinin kendi siparişleri.',

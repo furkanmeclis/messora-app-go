@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { getLocale } from '@/i18n/server';
 import { api, ApiError } from './api';
 import {
     CORE,
@@ -31,6 +32,7 @@ const NEEDS: Partial<Record<Part, string>> = {
     quickReplies: 'quick_replies.read',
     tickets: 'tickets.read',
     orders: 'commerce.read',
+    cards: 'contact_cards.read',
     contact: 'contacts.read',
     notes: 'contacts.read',
 };
@@ -143,6 +145,12 @@ export async function loadParts(
                 { orders: null },
                 (o) => ({ orders: o.connected ? o.orders : null }),
             ),
+        cards: async () =>
+            part<Schemas['ContactCard'][]>(
+                `${base}/contact-cards?lang=${await getLocale()}`,
+                { cards: null },
+                (cards) => ({ cards }),
+            ),
         sla: () =>
             part<Schemas['SLAStatus']>(`${base}/sla`, { sla: null }, (sla) => ({
                 sla,
@@ -248,6 +256,7 @@ export async function loadThread(
         runs: null,
         tickets: null,
         orders: null,
+        cards: null,
         sla: null,
         ...rest,
         conversation: c,

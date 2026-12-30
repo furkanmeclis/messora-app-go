@@ -2,6 +2,9 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ENTRY_NOT_RETRYABLE: 'Cette entrée ne peut pas être relancée.',
+    WORKSPACE_ADDRESS_MISSING:
+        'L’espace de travail n’a pas d’adresse ; la connexion est impossible.',
     ACCOUNT_DELETION_OPEN:
         'La suppression de votre compte est déjà programmée.',
     LAST_PLATFORM_ADMIN:

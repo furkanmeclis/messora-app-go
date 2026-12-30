@@ -233,7 +233,7 @@ func (q *Queries) GetWebhookDelivery(ctx context.Context, id uuid.UUID) (Webhook
 }
 
 const getWebhookEndpoint = `-- name: GetWebhookEndpoint :one
-SELECT id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at FROM webhook_endpoints WHERE id = $1
+SELECT id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at, connection_id FROM webhook_endpoints WHERE id = $1
 `
 
 func (q *Queries) GetWebhookEndpoint(ctx context.Context, id uuid.UUID) (WebhookEndpoint, error) {
@@ -259,6 +259,7 @@ func (q *Queries) GetWebhookEndpoint(ctx context.Context, id uuid.UUID) (Webhook
 		&i.DisabledAt,
 		&i.PreviousSecretEnc,
 		&i.PreviousSecretExpiresAt,
+		&i.ConnectionID,
 	)
 	return i, err
 }
@@ -313,9 +314,10 @@ func (q *Queries) InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDe
 }
 
 const insertWebhookEndpoint = `-- name: InsertWebhookEndpoint :one
-INSERT INTO webhook_endpoints (id, url, description, event_types, active, secret_enc, secret_last4, created_by)
-VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8)
-RETURNING id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at
+INSERT INTO webhook_endpoints (id, url, description, event_types, active, secret_enc, secret_last4, created_by, connection_id)
+VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8,
+        (SELECT k.connection_id FROM api_keys k WHERE k.id = $9::uuid))
+RETURNING id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at, connection_id
 `
 
 type InsertWebhookEndpointParams struct {
@@ -327,8 +329,11 @@ type InsertWebhookEndpointParams struct {
 	SecretEnc   []byte
 	SecretLast4 string
 	CreatedBy   *uuid.UUID
+	ApiKeyID    *uuid.UUID
 }
 
+// An endpoint registered with the key of an extension's connection belongs
+// to that connection (it is removed with it).
 func (q *Queries) InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error) {
 	row := q.db.QueryRow(ctx, insertWebhookEndpoint,
 		arg.ID,
@@ -339,6 +344,7 @@ func (q *Queries) InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEn
 		arg.SecretEnc,
 		arg.SecretLast4,
 		arg.CreatedBy,
+		arg.ApiKeyID,
 	)
 	var i WebhookEndpoint
 	err := row.Scan(
@@ -361,6 +367,7 @@ func (q *Queries) InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEn
 		&i.DisabledAt,
 		&i.PreviousSecretEnc,
 		&i.PreviousSecretExpiresAt,
+		&i.ConnectionID,
 	)
 	return i, err
 }
@@ -445,7 +452,7 @@ func (q *Queries) ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeli
 }
 
 const listWebhookEndpoints = `-- name: ListWebhookEndpoints :many
-SELECT id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at FROM webhook_endpoints ORDER BY id DESC
+SELECT id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at, connection_id FROM webhook_endpoints ORDER BY id DESC
 `
 
 func (q *Queries) ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, error) {
@@ -477,6 +484,7 @@ func (q *Queries) ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, 
 			&i.DisabledAt,
 			&i.PreviousSecretEnc,
 			&i.PreviousSecretExpiresAt,
+			&i.ConnectionID,
 		); err != nil {
 			return nil, err
 		}
@@ -556,7 +564,7 @@ UPDATE webhook_endpoints SET
     previous_secret_expires_at = CASE WHEN $1::float8 > 0 THEN now() + make_interval(secs => $1::float8) END,
     secret_enc = $2, secret_last4 = $3, updated_at = now()
 WHERE id = $4
-RETURNING id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at
+RETURNING id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at, connection_id
 `
 
 type SetWebhookEndpointSecretParams struct {
@@ -597,6 +605,7 @@ func (q *Queries) SetWebhookEndpointSecret(ctx context.Context, arg SetWebhookEn
 		&i.DisabledAt,
 		&i.PreviousSecretEnc,
 		&i.PreviousSecretExpiresAt,
+		&i.ConnectionID,
 	)
 	return i, err
 }
@@ -614,7 +623,7 @@ UPDATE webhook_endpoints SET
     failing_since   = CASE WHEN $4::boolean AND NOT active THEN NULL ELSE failing_since END,
     updated_at      = now()
 WHERE id = $5
-RETURNING id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at
+RETURNING id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at, connection_id
 `
 
 type UpdateWebhookEndpointParams struct {
@@ -654,6 +663,7 @@ func (q *Queries) UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEn
 		&i.DisabledAt,
 		&i.PreviousSecretEnc,
 		&i.PreviousSecretExpiresAt,
+		&i.ConnectionID,
 	)
 	return i, err
 }

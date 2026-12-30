@@ -272,6 +272,10 @@ const ai: Messages['ai'] = {
         lookupsHint:
             'Lo que la IA puede consultar mientras responde. Solo lee y comparte un pedido únicamente con el número de teléfono con el que se hizo.',
         lookupGroups: {
+            crm: {
+                title: 'Ficha del CRM',
+                hint: 'El comercial, la cita, el presupuesto abierto y la última venta del propio cliente.',
+            },
             store: {
                 title: 'Tienda en línea',
                 hint: 'Productos, precios, existencias y los pedidos del propio cliente.',

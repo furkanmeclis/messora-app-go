@@ -1593,6 +1593,10 @@ const apiTexts: ApiTexts = {
         'contact.phone_changed': 'Número de teléfono del contacto cambiado',
         'extension.admin_grant': 'Extensión concedida por Messora',
         'extension.admin_revoke': 'Extensión concedida por Messora finalizada',
+        'extension.card_action': 'Acción realizada desde una ficha de cliente',
+        'extension.person_matched':
+            'Persona de la extensión asignada a un miembro',
+        'extension.work_retried': 'Operación de la extensión reintentada',
         'extension.connect': 'Extensión conectada',
         'extension.connection_rename': 'Conexión de la extensión renombrada',
         'extension.disconnect': 'Extensión desconectada',

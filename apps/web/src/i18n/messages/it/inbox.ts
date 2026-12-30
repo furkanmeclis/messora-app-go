@@ -305,6 +305,18 @@ const inbox: Messages['inbox'] = {
         missing:
             'Questo cliente non ha un valore per: {fields}. Scrivi un testo o compila “Se vuoto”.',
     },
+    cards: {
+        refresh: 'Rileggi la scheda',
+        open: 'Apri nel CRM',
+        asOf: 'Ultima lettura: {time}',
+        lastKnown: 'È mostrata l’ultima scheda nota.',
+        notFound: 'Nessun cliente ha questo numero.',
+        ambiguous:
+            'Più clienti hanno questo numero. Apri la scheda giusta nel CRM.',
+        none: 'Non impostato',
+        done: 'Scritto nel CRM.',
+        pending: 'In coda; sarà scritto nel CRM a breve.',
+    },
     panel: {
         customer: 'Cliente',
         openContact: 'Apri contatto',
@@ -502,6 +514,7 @@ const inbox: Messages['inbox'] = {
                     get_order: 'un ordine',
                     search_products: 'i prodotti',
                     search_knowledge: 'la base di conoscenza',
+                    get_customer_record: 'la scheda CRM del cliente',
                     get_product: 'prezzo e disponibilità di un prodotto',
                     other: 'informazioni',
                 },

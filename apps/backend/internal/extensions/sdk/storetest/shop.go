@@ -224,7 +224,9 @@ const ShopKey = "test-shop"
 func (*Shop) Key() string { return ShopKey }
 
 // Connect implements sdk.Runtime.
-func (*Shop) Connect(context.Context, *sdk.Conn) (sdk.Setup, error) { return sdk.Setup{}, nil }
+func (*Shop) Connect(context.Context, *sdk.Conn, sdk.Host) (sdk.Setup, error) {
+	return sdk.Setup{}, nil
+}
 
 // Probe implements sdk.Runtime.
 func (*Shop) Probe(context.Context, *sdk.Conn) error { return nil }

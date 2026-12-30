@@ -267,6 +267,10 @@ const ai = {
         lookupsHint:
             'What the AI may look up while it answers a customer. It only reads, and it shares an order only with the phone number it was placed with.',
         lookupGroups: {
+            crm: {
+                title: 'CRM record',
+                hint: 'The customer’s own representative, appointment, open quotation and last sale.',
+            },
             store: {
                 title: 'Online store',
                 hint: 'Products, prices, stock and the customer’s own orders.',

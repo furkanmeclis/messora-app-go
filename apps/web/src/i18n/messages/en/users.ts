@@ -62,6 +62,7 @@ const users = {
         approvals: 'Approvals',
         departments: 'Departments',
         quick_replies: 'Quick replies',
+        contact_cards: 'CRM records',
         commerce: 'Stores and orders',
         tickets: 'Tickets',
         iys: 'İYS',

@@ -44,7 +44,7 @@ class InboxError extends Error {
     }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(`/bff/inbox/${path}`, init);
     const out = (await res.json().catch(() => null)) as {
         ok: boolean;
@@ -54,7 +54,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     if (!res.ok || !out?.ok) throw new InboxError(res, out?.message ?? '');
     return out.data as T;
 }
-const post = <T,>(path: string, body: unknown = {}) =>
+export const post = <T,>(path: string, body: unknown = {}) =>
     call<T>(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -12,6 +12,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
@@ -22,6 +23,10 @@ import (
 const (
 	permContactsWrite     = "contacts.write"
 	permAutomationsExtend = "automations.extend"
+	permContactsRead      = registry.PermContactsRead
+	permConsentWrite      = "contacts.consent.write"
+	permAssign            = "conversations.assign"
+	permAPIKeysIssue      = registry.PermAPIKeysIssue
 )
 
 // host is sdk.Host for one connection.

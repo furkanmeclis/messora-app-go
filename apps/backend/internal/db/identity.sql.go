@@ -168,7 +168,7 @@ const createApiKey = `-- name: CreateApiKey :one
 
 INSERT INTO api_keys (name, prefix, key_hash, scopes, created_by, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, prefix, key_hash, scopes, created_by, created_at, last_used_at, expires_at, revoked_at, tenant_id
+RETURNING id, name, prefix, key_hash, scopes, created_by, created_at, last_used_at, expires_at, revoked_at, tenant_id, connection_id
 `
 
 type CreateApiKeyParams struct {
@@ -203,6 +203,7 @@ func (q *Queries) CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (Api
 		&i.ExpiresAt,
 		&i.RevokedAt,
 		&i.TenantID,
+		&i.ConnectionID,
 	)
 	return i, err
 }
@@ -460,7 +461,7 @@ func (q *Queries) ExpireStaleInvitation(ctx context.Context, email string) error
 }
 
 const getActiveApiKeyByHash = `-- name: GetActiveApiKeyByHash :one
-SELECT id, name, prefix, key_hash, scopes, created_by, created_at, last_used_at, expires_at, revoked_at, tenant_id FROM api_keys
+SELECT id, name, prefix, key_hash, scopes, created_by, created_at, last_used_at, expires_at, revoked_at, tenant_id, connection_id FROM api_keys
 WHERE key_hash = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
 `
 
@@ -479,6 +480,7 @@ func (q *Queries) GetActiveApiKeyByHash(ctx context.Context, keyHash []byte) (Ap
 		&i.ExpiresAt,
 		&i.RevokedAt,
 		&i.TenantID,
+		&i.ConnectionID,
 	)
 	return i, err
 }
@@ -765,7 +767,7 @@ func (q *Queries) InvalidatePasswordResets(ctx context.Context, userID uuid.UUID
 }
 
 const listApiKeys = `-- name: ListApiKeys :many
-SELECT k.id, k.name, k.prefix, k.key_hash, k.scopes, k.created_by, k.created_at, k.last_used_at, k.expires_at, k.revoked_at, k.tenant_id, u.name AS created_by_name
+SELECT k.id, k.name, k.prefix, k.key_hash, k.scopes, k.created_by, k.created_at, k.last_used_at, k.expires_at, k.revoked_at, k.tenant_id, k.connection_id, u.name AS created_by_name
 FROM api_keys k LEFT JOIN users u ON u.id = k.created_by
 WHERE k.revoked_at IS NULL
 ORDER BY k.created_at DESC
@@ -783,6 +785,7 @@ type ListApiKeysRow struct {
 	ExpiresAt     *time.Time
 	RevokedAt     *time.Time
 	TenantID      uuid.UUID
+	ConnectionID  *uuid.UUID
 	CreatedByName *string
 }
 
@@ -807,6 +810,7 @@ func (q *Queries) ListApiKeys(ctx context.Context) ([]ListApiKeysRow, error) {
 			&i.ExpiresAt,
 			&i.RevokedAt,
 			&i.TenantID,
+			&i.ConnectionID,
 			&i.CreatedByName,
 		); err != nil {
 			return nil, err

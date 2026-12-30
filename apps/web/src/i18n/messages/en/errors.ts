@@ -1,5 +1,8 @@
 /** Messages for API error codes. */
 const errors = {
+    ENTRY_NOT_RETRYABLE: 'This entry cannot be tried again.',
+    WORKSPACE_ADDRESS_MISSING:
+        'The workspace has no address, so the connection cannot be made.',
     ACCOUNT_DELETION_OPEN: 'Your account is already scheduled for deletion.',
     LAST_PLATFORM_ADMIN: 'The platform needs at least one active admin.',
     PLATFORM_ADMIN:

@@ -2,6 +2,9 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ENTRY_NOT_RETRYABLE: 'Esta entrada no se puede reintentar.',
+    WORKSPACE_ADDRESS_MISSING:
+        'El espacio de trabajo no tiene dirección; no se puede conectar.',
     ACCOUNT_DELETION_OPEN: 'La eliminación de su cuenta ya está programada.',
     LAST_PLATFORM_ADMIN:
         'La plataforma necesita al menos un administrador activo.',

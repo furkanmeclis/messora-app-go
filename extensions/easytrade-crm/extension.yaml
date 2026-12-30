@@ -1,0 +1,320 @@
+# EasyTrade CRM ↔ Messora. Format: docs/EXTENSIONS.md, schema:
+# ../schema/extension.schema.json, the contract both sides implement:
+# docs/EASYTRADE-CRM.md. Code: internal/extensions/easytrade.
+key: easytrade-crm
+version: 1.0.0
+kind: integration
+publisher: messora
+categories: [crm, automation]
+runtime: service
+# Only the workspaces the platform admin names see it, none at first; it is
+# in no public list either.
+rollout: workspaces
+# The CRM uses the connection's key of the public API and Messora's webhooks.
+requires: [public-api, webhooks]
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+pricing:
+  - { id: free, model: free }
+
+connection:
+  auth: oauth2
+  multiple: false
+  address_field: crm_url
+  fields:
+    - key: crm_url
+      type: url
+      label: field.crm_url
+      help: field.crm_url_help
+      placeholder: https://crm.example.com
+  oauth:
+    flow: authorization_code
+    authorize_url: "{crm_url}/messora/connect"
+    fields: [crm_url]
+    client_id: messora
+    pkce: true
+    workspace_param: workspace
+  # Never campaigns.start: a person in Messora starts every campaign.
+  api_key:
+    scopes: [messages.send, templates.read, templates.manage, contacts.read, contacts.create, contacts.update, campaigns.read, campaigns.create, conversations.read, conversations.read_all, webhooks.manage]
+  test: probe
+
+settings:
+  - { key: create_contacts, type: toggle, label: setting.create_contacts, help: setting.create_contacts_help, default: true }
+  - { key: update_contacts, type: toggle, label: setting.update_contacts, help: setting.update_contacts_help, default: true }
+  - { key: sync_opt_out, type: toggle, label: setting.sync_opt_out, help: setting.sync_opt_out_help, default: true }
+  - { key: assign_representative, type: toggle, label: setting.assign_representative, help: setting.assign_representative_help, default: false }
+  - key: field_mapping
+    type: field_mapping
+    label: setting.field_mapping
+    help: setting.field_mapping_help
+    source_fields:
+      - { key: representative, label: var.representative }
+      - { key: stage, label: var.stage }
+      - { key: status, label: var.status }
+      - { key: sector, label: var.sector }
+      - { key: source, label: var.source }
+      - { key: last_call_outcome, label: var.last_call_outcome }
+      - { key: next_appointment, label: var.next_appointment }
+      - { key: customer_id, label: var.customer_id }
+      - { key: url, label: var.customer_url }
+
+# Disabled automations and message template drafts (never sent to Meta).
+content: content.yaml
+previews: [automations, templates]
+
+permissions:
+  - contacts.read              # the contact a customer is, for look-ups and the card
+  - contacts.write             # customers become (or are matched to) contacts
+  - contacts.consent.write     # a customer who wants no messages is opted out here too
+  - conversations.assign       # with the setting: conversations go to the customer's representative
+  - automations.extend         # the CRM's events and steps
+  - api_keys.issue             # the CRM's own key, revoked with the connection
+
+contributes:
+  option_sources:
+    - { id: stages, label: source.stages }
+    - { id: meeting_results, label: source.meeting_results }
+    - { id: writable_results, label: source.meeting_results }
+    - { id: call_outcomes, label: source.call_outcomes }
+    - { id: statuses, label: source.statuses }
+    - { id: representatives, label: source.representatives }
+    - { id: sectors, label: source.sectors }
+  people:
+    label: people.label
+    help: people.help
+  contact_cards:
+    - id: customer
+      label: card.label
+      create: find_or_create_customer
+      actions: [add_note, create_task, add_meeting]
+      fields:
+        - { key: representative, label: var.representative, type: text, ai: true }
+        - { key: stage, label: var.stage, type: badge }
+        - { key: status, label: var.status, type: badge }
+        - { key: next_appointment, label: var.next_appointment, type: datetime, ai: true }
+        - { key: open_quotation, label: card.open_quotation, type: money, ai: true }
+        - { key: last_sale, label: card.last_sale, type: money, ai: true }
+        - { key: open_tasks, label: card.open_tasks, type: number }
+        - { key: last_note, label: card.last_note, type: note }
+
+  automation_triggers:
+    - id: customer_created
+      label: point.trigger.customer_created
+      description: point.trigger.customer_created_help
+      params:
+        - key: kind
+          type: select
+          label: param.kind
+          options:
+            - { value: new, label: kind.new }
+            - { value: again, label: kind.again }
+      variables:
+        - &v_name { key: customer_name, label: var.customer_name }
+        - &v_first { key: first_name, label: var.first_name }
+        - &v_rep { key: representative, label: var.representative }
+        - &v_stage { key: stage_label, label: var.stage }
+        - &v_status { key: status_label, label: var.status }
+        - &v_id { key: customer_id, label: var.customer_id }
+        - &v_url { key: customer_url, label: var.customer_url }
+        - { key: source, label: var.source }
+    - id: customer_updated
+      label: point.trigger.customer_updated
+      description: point.trigger.customer_updated_help
+      variables: &common [*v_name, *v_first, *v_rep, *v_stage, *v_status, *v_id, *v_url]
+    - id: representative_changed
+      label: point.trigger.representative_changed
+      description: point.trigger.representative_changed_help
+      variables: [*v_name, *v_first, *v_rep, { key: previous_representative, label: var.previous_representative }, *v_stage, *v_status, *v_id, *v_url]
+    - id: consent_changed
+      label: point.trigger.consent_changed
+      description: point.trigger.consent_changed_help
+      params:
+        - key: marketing
+          type: select
+          label: param.marketing
+          options:
+            - { value: denied, label: marketing.denied }
+            - { value: allowed, label: marketing.allowed }
+      variables: *common
+    - id: stage_changed
+      label: point.trigger.stage_changed
+      description: point.trigger.stage_changed_help
+      params:
+        - { key: stage, type: select, label: param.new_stage, options_from: stages }
+      variables: [*v_name, *v_first, *v_rep, *v_stage, { key: previous_stage_label, label: var.previous_stage }, *v_status, *v_id, *v_url]
+    - id: meeting_result
+      label: point.trigger.meeting_result
+      description: point.trigger.meeting_result_help
+      params:
+        - { key: result, type: select, label: param.result, options_from: meeting_results }
+      variables: [*v_name, *v_first, *v_rep, { key: result_label, label: var.result }, *v_stage, *v_status, *v_id, *v_url]
+    - id: call_outcome
+      label: point.trigger.call_outcome
+      description: point.trigger.call_outcome_help
+      params:
+        - { key: outcome, type: select, label: param.call_outcome, help: param.call_outcome_help, options_from: call_outcomes, required: true }
+      variables: [*v_name, *v_first, *v_rep, { key: outcome_label, label: var.outcome }, *v_stage, *v_status, *v_id, *v_url]
+    - id: appointment_created
+      label: point.trigger.appointment_created
+      description: point.trigger.appointment_created_help
+      variables: &appointment
+        - *v_name
+        - *v_first
+        - { key: appointment, label: var.appointment }
+        - { key: appointment_date, label: var.appointment_date }
+        - { key: appointment_time, label: var.appointment_time }
+        - *v_rep
+        - *v_stage
+        - *v_status
+        - *v_id
+        - *v_url
+    - id: appointment_cancelled
+      label: point.trigger.appointment_cancelled
+      description: point.trigger.appointment_cancelled_help
+      variables: *appointment
+    - id: appointment_upcoming
+      label: point.trigger.appointment_upcoming
+      description: point.trigger.appointment_upcoming_help
+      params:
+        - key: lead
+          type: select
+          label: param.lead
+          options:
+            - { value: 24h, label: lead.24h }
+            - { value: 2h, label: lead.2h }
+      variables: *appointment
+    - id: quotation_sent
+      label: point.trigger.quotation_sent
+      description: point.trigger.quotation_sent_help
+      variables: &quotation
+        - *v_name
+        - *v_first
+        - { key: quotation_number, label: var.quotation_number }
+        - { key: quotation_total, label: var.quotation_total }
+        - *v_rep
+        - *v_stage
+        - *v_status
+        - *v_id
+        - *v_url
+    - id: quotation_waiting
+      label: point.trigger.quotation_waiting
+      description: point.trigger.quotation_waiting_help
+      params:
+        - key: days
+          type: select
+          label: param.days
+          required: true
+          options:
+            - { value: "1", label: days.1 }
+            - { value: "3", label: days.3 }
+            - { value: "7", label: days.7 }
+      variables: *quotation
+    - id: quotation_accepted
+      label: point.trigger.quotation_accepted
+      description: point.trigger.quotation_accepted_help
+      variables: *quotation
+    - id: quotation_rejected
+      label: point.trigger.quotation_rejected
+      description: point.trigger.quotation_rejected_help
+      variables: *quotation
+    - id: sale_created
+      label: point.trigger.sale_created
+      description: point.trigger.sale_created_help
+      variables: [*v_name, *v_first, { key: sale_total, label: var.sale_total }, *v_rep, *v_stage, *v_status, *v_id, *v_url]
+    - id: instalment_due
+      label: point.trigger.instalment_due
+      description: point.trigger.instalment_due_help
+      params:
+        - key: timing
+          type: select
+          label: param.timing
+          required: true
+          options:
+            - { value: before_3d, label: timing.before_3d }
+            - { value: today, label: timing.today }
+            - { value: after_3d, label: timing.after_3d }
+      variables: [*v_name, *v_first, { key: instalment_amount, label: var.instalment_amount }, { key: due_on, label: var.due_on }, *v_rep, *v_id, *v_url]
+    - id: task_due
+      label: point.trigger.task_due
+      description: point.trigger.task_due_help
+      variables: [*v_name, *v_first, { key: task_title, label: var.task_title }, { key: task_due, label: var.task_due }, *v_rep, *v_id, *v_url]
+
+  automation_actions:
+    - id: find_or_create_customer
+      label: point.action.find_or_create_customer
+      description: point.action.find_or_create_customer_help
+      params:
+        - { key: name, type: text, label: var.customer_name, help: param.customer_name_help, placeholders: true, max: 200 }
+        - { key: company, type: text, label: param.company, placeholders: true, max: 200 }
+        - { key: email, type: text, label: param.email, placeholders: true, max: 254 }
+        - { key: note, type: textarea, label: param.request_note, placeholders: true, max: 2000 }
+    - id: add_note
+      label: point.action.add_note
+      description: point.action.add_note_help
+      params:
+        - { key: text, type: textarea, label: param.note, required: true, placeholders: true, max: 4000 }
+    - id: create_task
+      label: point.action.create_task
+      description: point.action.create_task_help
+      params:
+        - { key: title, type: text, label: param.title, required: true, placeholders: true, max: 200 }
+        - { key: description, type: textarea, label: param.description, placeholders: true, max: 2000 }
+        - { key: due_at, type: datetime, label: param.due_at, help: param.date_help, placeholders: true, max: 60 }
+        - { key: assignee_id, type: select, label: param.assignee, help: param.assignee_help, options_from: representatives }
+    - id: add_meeting
+      label: point.action.add_meeting
+      description: point.action.add_meeting_help
+      params:
+        - { key: note, type: textarea, label: param.note, placeholders: true, max: 4000 }
+        - { key: appointment_at, type: datetime, label: param.appointment_at, help: param.date_help, placeholders: true, max: 60 }
+        - { key: follow_up_at, type: datetime, label: param.follow_up_at, help: param.follow_up_at_help, placeholders: true, max: 60 }
+        - { key: result, type: select, label: param.result, options_from: writable_results }
+        - { key: call_outcome, type: select, label: param.call_outcome, help: param.call_outcome_write_help, options_from: call_outcomes }
+    - id: change_stage
+      label: point.action.change_stage
+      description: point.action.change_stage_help
+      params:
+        - { key: stage, type: select, label: param.new_stage, required: true, options_from: stages }
+        - { key: note, type: textarea, label: param.note, placeholders: true, max: 4000 }
+    - id: change_status
+      label: point.action.change_status
+      description: point.action.change_status_help
+      params:
+        - { key: status, type: select, label: param.new_status, required: true, options_from: statuses }
+    - id: update_info
+      label: point.action.update_info
+      description: point.action.update_info_help
+      params:
+        - { key: name, type: text, label: var.customer_name, placeholders: true, max: 200 }
+        - { key: email, type: text, label: param.email, placeholders: true, max: 254 }
+        - { key: sector, type: select, label: var.sector, options_from: sectors }
+    - id: opt_out
+      label: point.action.opt_out
+      description: point.action.opt_out_help
+    - id: request_transfer
+      label: point.action.request_transfer
+      description: point.action.request_transfer_help
+      params:
+        - { key: representative_id, type: select, label: param.representative, required: true, options_from: representatives }
+        - { key: reason, type: textarea, label: param.reason, placeholders: true, max: 1000 }
+health:
+  probe: probe
+
+webhooks_in:
+  - path: events
+    verify: hmac_sha256
+    header: Messora-Signature        # t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">, at most 5 minutes old
+
+limits:
+  requests_per_minute: 120
+  concurrency_per_installation: 2

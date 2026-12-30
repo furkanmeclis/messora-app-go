@@ -272,6 +272,10 @@ const ai: Messages['ai'] = {
         lookupsHint:
             'Ce que l’IA peut consulter pendant qu’elle répond. Elle ne fait que lire et ne communique une commande qu’au numéro de téléphone avec lequel elle a été passée.',
         lookupGroups: {
+            crm: {
+                title: 'Fiche CRM',
+                hint: 'Le commercial, le rendez-vous, le devis en cours et la dernière vente du client lui-même.',
+            },
             store: {
                 title: 'Boutique en ligne',
                 hint: 'Produits, prix, stock et commandes du client lui-même.',

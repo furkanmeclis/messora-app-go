@@ -319,6 +319,67 @@ const market: Messages['market'] = {
             invalid: 'Die Antwort konnte nicht gelesen werden.',
             rate_limited:
                 'Zu viele Anfragen; Messora versucht es später erneut.',
+            timeout: 'Das System hat nicht rechtzeitig geantwortet.',
+            revoked:
+                'Die Verbindung wurde auf der anderen Seite beendet. Entfernen Sie sie und verbinden Sie sie neu.',
+        },
+        connectErrors: {
+            denied: 'Die Verbindung wurde nicht genehmigt. Genehmigen Sie sie und versuchen Sie es erneut.',
+            expired: 'Die Genehmigung ist abgelaufen. Verbinden Sie erneut.',
+            unreachable:
+                'Die Adresse war nicht erreichbar. Versuchen Sie es gleich noch einmal.',
+            failed: 'Die Verbindung konnte nicht hergestellt werden. Versuchen Sie es erneut.',
+        },
+    },
+    manage: {
+        reload: 'Aktualisieren',
+        failed: 'Dieser Teil konnte gerade nicht gelesen werden.',
+        settings: {
+            title: 'Was synchronisiert wird',
+            hint: 'Änderungen gelten sofort.',
+            saved: 'Einstellung gespeichert.',
+            nowhere: 'Nicht übernehmen',
+            ownField: 'Eigenes Feld: {name}',
+            vars: 'Variablen',
+            attributes: 'Kontaktfelder',
+        },
+        people: {
+            title: 'Personen zuordnen',
+            saved: 'Zuordnung gespeichert.',
+            empty: 'Noch niemand gelesen. Die Liste kommt mit der nächsten Prüfung der Verbindung.',
+            disconnected: 'Die Liste kommt, sobald das Konto verbunden ist.',
+            member: 'Welches Mitglied ist {name}?',
+            byEmail: 'Per E-Mail: {name}',
+            automatic: 'Per E-Mail zuordnen',
+            unmatched: 'Per E-Mail: kein Mitglied gefunden',
+            nobody: 'Niemand',
+        },
+        log: {
+            title: 'Protokoll',
+            hint: 'Empfangene Ereignisse und ausgeführte Aktionen der letzten 30 Tage.',
+            filter: 'Protokoll filtern',
+            filters: {
+                all: 'Alle',
+                failed: 'Fehlgeschlagen',
+                in: 'Empfangen',
+                out: 'Gesendet',
+            },
+            status: {
+                pending: 'Wartet',
+                done: 'Erledigt',
+                failed: 'Fehlgeschlagen',
+            },
+            source: {
+                automation: 'Automation',
+                member: 'ein Mitglied',
+                system: 'Messora',
+            },
+            refresh: 'Kundendatensatz gelesen',
+            empty: 'Noch keine Einträge.',
+            noMatch: 'Kein Eintrag passt zu diesem Filter.',
+            more: 'Ältere anzeigen',
+            retry: 'Erneut versuchen',
+            retried: 'Erneut eingereiht.',
         },
     },
     admin: {

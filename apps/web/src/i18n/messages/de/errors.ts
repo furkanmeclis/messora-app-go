@@ -2,6 +2,9 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ENTRY_NOT_RETRYABLE: 'Dieser Eintrag kann nicht erneut versucht werden.',
+    WORKSPACE_ADDRESS_MISSING:
+        'Der Arbeitsbereich hat keine Adresse; die Verbindung ist nicht möglich.',
     ACCOUNT_DELETION_OPEN: 'Ihr Konto ist bereits zur Löschung vorgemerkt.',
     LAST_PLATFORM_ADMIN:
         'Die Plattform braucht mindestens einen aktiven Admin.',

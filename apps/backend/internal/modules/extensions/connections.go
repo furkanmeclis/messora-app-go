@@ -3,6 +3,7 @@ package extensions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"slices"
@@ -168,6 +169,11 @@ func (s *Service) Connect(ctx context.Context, key string, in CreateConnection) 
 				}
 			case address != "" && e.ExternalUrl == address:
 				return apperr.Conflict("CONNECTION_EXISTS", "This address is connected already.")
+			case !c.Multiple && e.Status == connect.StatusPending:
+				// The one account's authorization was not finished: start over.
+				if _, err := q.DeleteExtensionConnection(ctx, e.ID); err != nil {
+					return err
+				}
 			case !c.Multiple:
 				return apperr.Conflict("SINGLE_CONNECTION", "This extension connects one account; remove the current one first.")
 			}
@@ -182,6 +188,24 @@ func (s *Service) Connect(ctx context.Context, key string, in CreateConnection) 
 		p := db.InsertExtensionConnectionParams{InstallationID: &inst.ID, ExtensionKey: key, Name: name, ExternalUrl: address,
 			Method: in.Method, Status: connect.StatusConnecting, CreatedBy: memberID(actor)}
 		state := ""
+		if k := c.APIKey; k != nil {
+			// The connection's key does what the member connecting may do.
+			for _, sc := range k.Scopes {
+				if actor != nil && !actor.Has(sc) {
+					return apperr.Forbidden("SCOPE_NOT_ALLOWED", fmt.Sprintf("Connecting gives the other side the permission %q, which you do not have yourself.", sc))
+				}
+			}
+		}
+		if c.APIKey != nil || (c.OAuth != nil && c.OAuth.WorkspaceParam != "") {
+			if s.workspaceURL != nil {
+				if p.WorkspaceUrl, err = s.workspaceURL(ctx); err != nil {
+					return err
+				}
+			}
+			if p.WorkspaceUrl == "" {
+				return apperr.Unavailable("WORKSPACE_ADDRESS_MISSING", "The workspace has no address of its own yet.")
+			}
+		}
 		if in.Method == "oauth2" {
 			var hash []byte
 			if state, hash, err = connect.NewState(); err != nil {
@@ -196,6 +220,12 @@ func (s *Service) Connect(ctx context.Context, key string, in CreateConnection) 
 		}
 		if err != nil {
 			return err
+		}
+		if in.Method == "oauth2" && c.OAuth.Flow == registry.FlowAuthorizationCode {
+			// The member's browser comes back through the callback.
+			if err := q.SetExtensionConnectionReturn(ctx, db.SetExtensionConnectionReturnParams{ID: row.ID, ReturnUrl: s.returnURL(ctx, key, row.ID)}); err != nil {
+				return err
+			}
 		}
 		secret := func(f string) bool { fd, ok := c.Field(f); return ok && fd.Type == "secret" }
 		if err := connect.StoreCredentials(ctx, q, s.sealer, row, values, secret); err != nil {
@@ -214,11 +244,22 @@ func (s *Service) Connect(ctx context.Context, key string, in CreateConnection) 
 			return err
 		}
 		if in.Method == "oauth2" {
-			clientID := ""
+			clientID := c.OAuth.ClientID
 			if c.OAuth.ClientIDEnv != "" {
 				clientID = os.Getenv(c.OAuth.ClientIDEnv)
 			}
-			u, err := connect.AuthorizeURL(c, values, state, connect.CallbackURL(s.publicURL), s.returnURL(ctx, key, row.ID), clientID)
+			a := connect.Authorization{State: state, CallbackURL: connect.CallbackURL(s.publicURL), ReturnURL: s.returnURL(ctx, key, row.ID),
+				ClientID: clientID, Workspace: row.WorkspaceUrl}
+			if c.OAuth.PKCE {
+				var verifier string
+				if verifier, a.Challenge, err = connect.NewVerifier(); err != nil {
+					return err
+				}
+				if err := connect.StoreCredentials(ctx, q, s.sealer, row, map[string]string{connect.FieldVerifier: verifier}, nil); err != nil {
+					return err
+				}
+			}
+			u, err := connect.AuthorizeURL(c, values, a)
 			if err != nil {
 				return apperr.Validation("fields", "The authorization address cannot be built: "+err.Error())
 			}
@@ -365,9 +406,14 @@ func (s *Service) Disconnect(ctx context.Context, key string, id uuid.UUID) (api
 }
 
 // removeConnection marks a connection removing and queues its clean-up.
+// What it has in Messora ends at once: its API key and the webhook
+// addresses registered with it.
 func removeConnection(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID) (db.ExtensionConnection, error) {
 	row, err := q.MarkExtensionConnectionRemoving(ctx, id)
 	if err != nil {
+		return row, err
+	}
+	if err := connect.EndAccess(ctx, q, id); err != nil {
 		return row, err
 	}
 	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(connect.TypeDisconnect), connect.ConnectionTask{ConnectionID: id}, 0)
@@ -383,7 +429,14 @@ func (s *Service) connectionToAPI(ctx context.Context, q *db.Queries, r db.Exten
 	if err != nil {
 		return out, err
 	}
+	own, err := s.connectionFields(ctx, q, r.ExtensionKey)
+	if err != nil {
+		return out, err
+	}
 	for _, c := range creds {
+		if own != nil && !own[c.Field] {
+			continue // what Messora itself stored with the connection
+		}
 		out.Credentials = append(out.Credentials, api.ExtensionConnectionCredential{Field: c.Field, Hint: c.Hint})
 	}
 	st, err := q.ExtensionDeliveryStats(ctx, r.ID)
@@ -398,6 +451,31 @@ func (s *Service) connectionToAPI(ctx context.Context, q *db.Queries, r db.Exten
 	if st.LastReceivedAt.Unix() > 0 {
 		t := st.LastReceivedAt
 		out.Webhooks.LastReceivedAt = &t
+	}
+	return out, nil
+}
+
+// connectionFields are the field keys of the installed manifest's
+// connection (nil when the extension is not installed).
+func (s *Service) connectionFields(ctx context.Context, q *db.Queries, key string) (map[string]bool, error) {
+	inst, err := q.GetExtensionInstallation(ctx, key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	row, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: inst.ExtensionKey, Version: inst.Version})
+	if err != nil {
+		return nil, err
+	}
+	pts, err := registry.ParseContributions(row.Manifest)
+	if err != nil || pts.Connection == nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, f := range pts.Connection.Fields {
+		out[f.Key] = true
 	}
 	return out, nil
 }

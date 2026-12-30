@@ -26,6 +26,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,6 +49,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { connectErrorKey, syncErrorKey } from '@/lib/extension-tools';
 import type { Schemas } from '@/lib/types';
 import {
     checkConnectionAction,
@@ -139,6 +141,9 @@ export function ConnectionsPanel({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [waiting.join(','), returned, extensionKey]);
 
+    // Back from the third party without a connection: why.
+    const refused = search.get('connect_error');
+
     const canAdd =
         spec.multiple ||
         list.filter((c) => c.status !== 'removing').length === 0;
@@ -160,6 +165,14 @@ export function ConnectionsPanel({
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
+                {refused && (
+                    <Alert variant="destructive" data-testid="connect-error">
+                        <TriangleAlert />
+                        <AlertDescription>
+                            {t(connectErrorKey(refused) as MessageKey)}
+                        </AlertDescription>
+                    </Alert>
+                )}
                 {list.length === 0 && (
                     <p className="text-sm text-muted-foreground">
                         {t('market.connections.empty')}
@@ -272,10 +285,10 @@ function ConnectionRow({
                 <p className="flex items-start gap-1.5 text-xs text-destructive">
                     <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
                     <span>
-                        {t(
-                            `market.connections.errors.${c.error_code || 'remote_error'}` as MessageKey,
-                        )}
-                        {c.error_message ? ` (${c.error_message})` : ''}
+                        {t(syncErrorKey(c.error_code) as MessageKey)}
+                        {c.error_message && c.error_code !== 'revoked'
+                            ? ` (${c.error_message})`
+                            : ''}
                     </span>
                 </p>
             )}

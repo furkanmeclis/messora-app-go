@@ -16,7 +16,7 @@ const completeExtensionConnect = `-- name: CompleteExtensionConnect :one
 UPDATE extension_connections
 SET status = 'connecting', connect_state_hash = NULL, connect_expires_at = NULL, updated_at = now()
 WHERE connect_state_hash = $1 AND status = 'pending' AND connect_expires_at > now()
-RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url
 `
 
 // The third party approved: the state is used up, the service connects.
@@ -43,6 +43,8 @@ func (q *Queries) CompleteExtensionConnect(ctx context.Context, connectStateHash
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }
@@ -201,7 +203,7 @@ func (q *Queries) FinishExtensionDelivery(ctx context.Context, arg FinishExtensi
 }
 
 const getExtensionConnection = `-- name: GetExtensionConnection :one
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections WHERE id = $1
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE id = $1
 `
 
 func (q *Queries) GetExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error) {
@@ -227,6 +229,8 @@ func (q *Queries) GetExtensionConnection(ctx context.Context, id uuid.UUID) (Ext
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }
@@ -280,10 +284,11 @@ func (q *Queries) GetExtensionRecord(ctx context.Context, arg GetExtensionRecord
 
 const insertExtensionConnection = `-- name: InsertExtensionConnection :one
 INSERT INTO extension_connections (installation_id, extension_key, name, external_url, method, status,
-                                   connect_state_hash, connect_expires_at, created_by)
+                                   connect_state_hash, connect_expires_at, created_by, workspace_url, return_url)
 VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9)
-RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at
+        $7, $8, $9,
+        $10, '')
+RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url
 `
 
 type InsertExtensionConnectionParams struct {
@@ -296,6 +301,7 @@ type InsertExtensionConnectionParams struct {
 	ConnectStateHash []byte
 	ConnectExpiresAt *time.Time
 	CreatedBy        *uuid.UUID
+	WorkspaceUrl     string
 }
 
 // Connections of installed integrations (migration 00100, docs/EXTENSIONS.md §13).
@@ -310,6 +316,7 @@ func (q *Queries) InsertExtensionConnection(ctx context.Context, arg InsertExten
 		arg.ConnectStateHash,
 		arg.ConnectExpiresAt,
 		arg.CreatedBy,
+		arg.WorkspaceUrl,
 	)
 	var i ExtensionConnection
 	err := row.Scan(
@@ -332,6 +339,8 @@ func (q *Queries) InsertExtensionConnection(ctx context.Context, arg InsertExten
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }
@@ -364,7 +373,7 @@ func (q *Queries) InsertExtensionDelivery(ctx context.Context, arg InsertExtensi
 }
 
 const listAllExtensionConnections = `-- name: ListAllExtensionConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections WHERE status <> 'removing' ORDER BY extension_key, created_at, id
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE status <> 'removing' ORDER BY extension_key, created_at, id
 `
 
 // Every connection of the workspace that is not being removed (the
@@ -398,6 +407,8 @@ func (q *Queries) ListAllExtensionConnections(ctx context.Context) ([]ExtensionC
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.WorkspaceUrl,
+			&i.ReturnUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -410,7 +421,7 @@ func (q *Queries) ListAllExtensionConnections(ctx context.Context) ([]ExtensionC
 }
 
 const listExtensionConnections = `-- name: ListExtensionConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections
 WHERE extension_key = $1 AND status <> 'removing'
 ORDER BY created_at, id
 `
@@ -445,6 +456,8 @@ func (q *Queries) ListExtensionConnections(ctx context.Context, extensionKey str
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.WorkspaceUrl,
+			&i.ReturnUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -488,7 +501,7 @@ func (q *Queries) ListExtensionCredentials(ctx context.Context, connectionID uui
 }
 
 const listInstallationConnections = `-- name: ListInstallationConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections WHERE installation_id = $1 ORDER BY created_at, id
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE installation_id = $1 ORDER BY created_at, id
 `
 
 func (q *Queries) ListInstallationConnections(ctx context.Context, installationID *uuid.UUID) ([]ExtensionConnection, error) {
@@ -520,6 +533,8 @@ func (q *Queries) ListInstallationConnections(ctx context.Context, installationI
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.WorkspaceUrl,
+			&i.ReturnUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -532,7 +547,7 @@ func (q *Queries) ListInstallationConnections(ctx context.Context, installationI
 }
 
 const listProbeDueExtensionConnections = `-- name: ListProbeDueExtensionConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections
 WHERE status IN ('active', 'failing')
   AND (last_checked_at IS NULL OR last_checked_at < now() - make_interval(secs => $1::float8))
 ORDER BY last_checked_at NULLS FIRST
@@ -569,6 +584,8 @@ func (q *Queries) ListProbeDueExtensionConnections(ctx context.Context, everySec
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.WorkspaceUrl,
+			&i.ReturnUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -581,7 +598,7 @@ func (q *Queries) ListProbeDueExtensionConnections(ctx context.Context, everySec
 }
 
 const listRemovingExtensionConnections = `-- name: ListRemovingExtensionConnections :many
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections WHERE status = 'removing' AND updated_at < now() - interval '1 hour' ORDER BY updated_at LIMIT 100
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE status = 'removing' AND updated_at < now() - interval '1 hour' ORDER BY updated_at LIMIT 100
 `
 
 // Connections whose clean-up did not finish (the tick queues it again, and
@@ -615,6 +632,8 @@ func (q *Queries) ListRemovingExtensionConnections(ctx context.Context) ([]Exten
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.WorkspaceUrl,
+			&i.ReturnUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -627,7 +646,7 @@ func (q *Queries) ListRemovingExtensionConnections(ctx context.Context) ([]Exten
 }
 
 const lockExtensionConnection = `-- name: LockExtensionConnection :one
-SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at FROM extension_connections WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url FROM extension_connections WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error) {
@@ -653,6 +672,8 @@ func (q *Queries) LockExtensionConnection(ctx context.Context, id uuid.UUID) (Ex
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }
@@ -661,7 +682,7 @@ const markExtensionConnectionRemoving = `-- name: MarkExtensionConnectionRemovin
 UPDATE extension_connections
 SET status = 'removing', connect_state_hash = NULL, connect_expires_at = NULL, updated_at = now()
 WHERE id = $1
-RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url
 `
 
 func (q *Queries) MarkExtensionConnectionRemoving(ctx context.Context, id uuid.UUID) (ExtensionConnection, error) {
@@ -687,6 +708,8 @@ func (q *Queries) MarkExtensionConnectionRemoving(ctx context.Context, id uuid.U
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }
@@ -694,7 +717,7 @@ func (q *Queries) MarkExtensionConnectionRemoving(ctx context.Context, id uuid.U
 const renameExtensionConnection = `-- name: RenameExtensionConnection :one
 UPDATE extension_connections SET name = $1, updated_at = now()
 WHERE id = $2 AND status <> 'removing'
-RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url
 `
 
 type RenameExtensionConnectionParams struct {
@@ -725,6 +748,8 @@ func (q *Queries) RenameExtensionConnection(ctx context.Context, arg RenameExten
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }
@@ -751,7 +776,7 @@ SET status = $1, error_code = $2, error_message = $3,
     last_ok_at = CASE WHEN $1::text = 'active' THEN now() ELSE last_ok_at END,
     updated_at = now()
 WHERE id = $4 AND status <> 'removing'
-RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at
+RETURNING id, tenant_id, installation_id, extension_key, name, external_url, method, status, error_code, error_message, consecutive_failures, last_checked_at, last_ok_at, remote, connect_state_hash, connect_expires_at, created_by, created_at, updated_at, workspace_url, return_url
 `
 
 type SetExtensionConnectionStatusParams struct {
@@ -790,6 +815,8 @@ func (q *Queries) SetExtensionConnectionStatus(ctx context.Context, arg SetExten
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkspaceUrl,
+		&i.ReturnUrl,
 	)
 	return i, err
 }

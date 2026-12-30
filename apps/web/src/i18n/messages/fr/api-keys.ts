@@ -125,6 +125,10 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.route':
             'Choisir le service d’une conversation (votre propre système)',
         'commerce.read': 'Voir les boutiques et les commandes des clients',
+        'contact_cards.read':
+            'Voir la fiche du client dans un système connecté (CRM) à côté de la conversation',
+        'contact_cards.write':
+            'Ajouter notes, tâches et rendez-vous à un système connecté (CRM) depuis la conversation',
         'tickets.read': 'Voir les tickets',
         'tickets.manage': 'Créer et modifier des tickets',
         templates: {
