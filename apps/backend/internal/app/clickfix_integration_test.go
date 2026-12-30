@@ -57,9 +57,6 @@ func (e *clickfixEnv) install() {
 		ON CONFLICT (key) DO UPDATE SET rollout = excluded.rollout, workspace_ids = excluded.workspace_ids`, e.tenantID); err != nil {
 		e.t.Fatal(err)
 	}
-	if e.count(`SELECT count(*) FROM extension_installations WHERE extension_key = 'clickfix'`) > 0 {
-		return // by the harness
-	}
 	d := e.do(call{method: "GET", path: clickfixPath, token: e.tok})
 	e.expect(d, 200, "")
 	pv := d.data()["privacy"].(map[string]any)["version"]
@@ -221,7 +218,6 @@ func TestClickfixConnect(t *testing.T) {
 	dev["client_id"], dev["redirect_uri"] = "clickfix-dev", clickfixDevReturn
 	e.expect(e.preview(dev), 422, "CONNECT_CLIENT_NOT_ALLOWED")
 
-	e.expect(e.do(call{method: "DELETE", path: clickfixPath + "/installation", token: e.tok, body: map[string]any{}}), 200, "")
 	// Not installed: the request is kept, and goes on after the
 	// installation by its id.
 	p := e.preview(req)

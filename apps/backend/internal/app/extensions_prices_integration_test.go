@@ -167,7 +167,7 @@ func TestPlatformMatrixEdit(t *testing.T) {
 	if grace := r.data()["grace"].([]any); len(grace) != 0 {
 		t.Errorf("upgrade grace: %v", grace)
 	}
-	r = edit("growth", map[string]any{"webhooks": "hidden"})
+	r = edit("growth", map[string]any{"webhooks": "hidden", "clickfix": "hidden"})
 	h.expect(r, 200, "")
 	if n := h.ownerCount(`SELECT count(*) FROM tenant_extension_rights WHERE tenant_id = $1 AND extension_key = 'webhooks' AND source = 'grace'`,
 		h.tenantID); n != 1 {
