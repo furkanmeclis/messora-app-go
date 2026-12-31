@@ -1226,6 +1226,8 @@ const apiTexts: ApiTexts = {
         'contact.update': 'Contatto modificato',
         'contact.verify_fields': 'Dati del contatto confermati',
         'conversation.ai_mode': 'Modalità IA di una conversazione modificata',
+        'conversation.automatic_replies':
+            'Risposte automatiche di una conversazione sospese o riprese',
         'conversation.assigned': 'Conversazione assegnata',
         'conversation.close': 'Conversazione chiusa',
         'conversation.escalate': 'Conversazione inoltrata a una persona',
