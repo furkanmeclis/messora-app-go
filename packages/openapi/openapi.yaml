@@ -9205,6 +9205,62 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /team-questions/{teamQuestionId}/same:
+    get:
+      operationId: listSameQuestions
+      x-mobile: true
+      tags: [conversations]
+      summary: Other customers who asked the same
+      description: >-
+        For the member who answered the question. Only customers who really asked it (the same line of the knowledge
+        base's list), whose 24 hours are not over and whom no person has answered since, each with their own words.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SameQuestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: answerSameQuestions
+      x-mobile: true
+      tags: [conversations]
+      summary: Send the answer to customers who asked the same
+      description: >-
+        Sends `text` to each chosen customer in a transaction of its own, after every check again. The answer lists
+        who got it and why the others did not: `gone` (answered, closed, 24 hours over or no longer visible),
+        `wrote_again` (after `seen_message_id`), `refused` (consent or the WhatsApp account).
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerSameQuestionsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SameAnswerResultResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/handover:
     post:
       operationId: handOverConversations
@@ -31742,7 +31798,7 @@ components:
     TeamQuestion:
       type: object
       required: [id, conversation_id, status, reason, question, suggestion, suggestion_sources, contact_name, profile_name, messages,
-        last_message_id, claimed_by, claim_until, release_at, extended, answered_by, expires_at, created_at, closed_at, server_time]
+        last_message_id, knowledge_question_id, claimed_by, claim_until, release_at, extended, answered_by, expires_at, created_at, closed_at, server_time]
       properties:
         id: { type: string, format: uuid }
         conversation_id: { type: string, format: uuid }
@@ -31755,6 +31811,7 @@ components:
         profile_name: { type: string }
         messages: { type: array, items: { $ref: "#/components/schemas/TeamQuestionMessage" }, description: "The last messages, oldest first." }
         last_message_id: { type: [string, "null"], format: uuid, description: "The customer's last message, for `seen_message_id`." }
+        knowledge_question_id: { type: [string, "null"], format: uuid, description: "The question on the knowledge base's list, to add the answer there (`/knowledge/questions/{questionId}/answers`); null when it is not there." }
         claimed_by: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }] }
         claim_until: { type: [string, "null"], format: date-time, description: "When Ora asks the claimer whether they still are on it." }
         release_at: { type: [string, "null"], format: date-time, description: "When it is open to everybody again without a word." }
@@ -31786,14 +31843,58 @@ components:
       additionalProperties: false
       properties:
         research: { type: boolean, default: false }
+    SameQuestion:
+      type: object
+      required: [conversation_id, contact_name, words, last_message_id, asked_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        contact_name: { type: string }
+        words: { type: string, description: "What the customer wrote themselves." }
+        last_message_id: { type: string, format: uuid }
+        asked_at: { type: string, format: date-time }
+    SameQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SameQuestion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerSameQuestionsRequest:
+      type: object
+      additionalProperties: false
+      required: [text, conversations]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4096 }
+        conversations:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [conversation_id, seen_message_id]
+            properties: { conversation_id: { type: string, format: uuid }, seen_message_id: { type: string, format: uuid } }
+    SameAnswerResult:
+      type: object
+      required: [conversation_id, sent, reason]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        sent: { type: boolean }
+        reason: { type: string, enum: ["", gone, wrote_again, refused], x-enum-varnames: [SameSent, SameGone, SameWroteAgain, SameRefused] }
+    SameAnswerResultResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SameAnswerResult" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     TeamQuestionTotals:
       type: object
-      required: [asked, answered, expired, taken_over, answer_seconds]
+      required: [asked, answered, expired, taken_over, saved, answer_seconds]
       properties:
         asked: { type: integer, format: int64, description: "Always 0 in `mine`." }
         answered: { type: integer, format: int64 }
         expired: { type: integer, format: int64, description: "Handed over without an answer." }
         taken_over: { type: integer, format: int64 }
+        saved: { type: integer, format: int64, description: "Answers added to the knowledge base, or proposed for it." }
         answer_seconds: { type: number, format: double, description: "The mean time to an answer." }
     TeamQuestionSummary:
       type: object

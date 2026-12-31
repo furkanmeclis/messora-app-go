@@ -24,6 +24,10 @@ CREATE TABLE team_questions (
     -- What the AI would say, only with the documents it rests on.
     suggestion        text NOT NULL DEFAULT '' CHECK (length(suggestion) <= 4096),
     suggestion_sources uuid[] NOT NULL DEFAULT '{}',
+    -- The same question in the knowledge base's list (gone once an answer was
+    -- added), and whether a colleague added or proposed an answer there.
+    knowledge_question_id uuid,
+    answer_saved      boolean NOT NULL DEFAULT false,
     claimed_by        uuid REFERENCES users (id) ON DELETE SET NULL,
     claim_until       timestamptz,
     release_at        timestamptz,

@@ -15,7 +15,7 @@ func (h *Handler) teamQuestionToAPI(v TeamQuestionView) api.TeamQuestion {
 	tq := v.Question
 	out := api.TeamQuestion{Id: tq.ID, ConversationId: tq.ConversationID, Status: api.TeamQuestionStatus(tq.Status), Reason: api.TeamQuestionReason(tq.Reason),
 		Question: tq.Question, Suggestion: tq.Suggestion, SuggestionSources: []api.TeamQuestionSource{}, ContactName: v.ContactLabel, ProfileName: v.ProfileName,
-		Messages: []api.TeamQuestionMessage{}, LastMessageId: v.LastInbound, ClaimedBy: userRef(tq.ClaimedBy, &v.ClaimedByName), ClaimUntil: tq.ClaimUntil,
+		Messages: []api.TeamQuestionMessage{}, LastMessageId: v.LastInbound, KnowledgeQuestionId: tq.KnowledgeQuestionID, ClaimedBy: userRef(tq.ClaimedBy, &v.ClaimedByName), ClaimUntil: tq.ClaimUntil,
 		ReleaseAt: tq.ReleaseAt, Extended: tq.Extended, AnsweredBy: userRef(tq.AnsweredBy, &v.AnsweredByName), ExpiresAt: tq.ExpiresAt,
 		CreatedAt: tq.CreatedAt, ClosedAt: tq.ClosedAt, ServerTime: h.svc.now().UTC()}
 	for _, x := range v.Sources {
@@ -98,7 +98,7 @@ func (h *Handler) TakeOverTeamQuestion(w http.ResponseWriter, r *http.Request, i
 }
 
 func totalsToAPI(t db.TeamQuestionTotalsRow) api.TeamQuestionTotals {
-	return api.TeamQuestionTotals{Asked: t.Asked, Answered: t.Answered, Expired: t.Expired, TakenOver: t.TakenOver, AnswerSeconds: t.AnswerSeconds}
+	return api.TeamQuestionTotals{Asked: t.Asked, Answered: t.Answered, Expired: t.Expired, TakenOver: t.TakenOver, Saved: t.Saved, AnswerSeconds: t.AnswerSeconds}
 }
 
 // GetTeamQuestionSummary implements api.ServerInterface.
@@ -130,6 +130,43 @@ func (h *Handler) GetTeamQuestionSummary(w http.ResponseWriter, r *http.Request,
 	}, len(rep.Hours))
 	for i, x := range rep.Hours {
 		out.Hours[i].Hour, out.Hours[i].Asked = int(x.Hour), x.Asked
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// ListSameQuestions implements api.ServerInterface.
+func (h *Handler) ListSameQuestions(w http.ResponseWriter, r *http.Request, id api.TeamQuestionId) {
+	rows, err := h.svc.SameQuestions(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.SameQuestion, len(rows))
+	for i, x := range rows {
+		out[i] = api.SameQuestion{ConversationId: x.Conversation.ID, ContactName: x.ContactLabel, Words: x.Words, LastMessageId: x.LastInbound, AskedAt: x.AskedAt}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// AnswerSameQuestions implements api.ServerInterface.
+func (h *Handler) AnswerSameQuestions(w http.ResponseWriter, r *http.Request, id api.TeamQuestionId) {
+	var req api.AnswerSameQuestionsRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	to := make([]SameTarget, len(req.Conversations))
+	for i, x := range req.Conversations {
+		to[i] = SameTarget{Conversation: x.ConversationId, Seen: x.SeenMessageId}
+	}
+	rows, err := h.svc.AnswerSame(r.Context(), principal.From(r.Context()), id, req.Text, to)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.SameAnswerResult, len(rows))
+	for i, x := range rows {
+		out[i] = api.SameAnswerResult{ConversationId: x.Conversation, Sent: x.Sent, Reason: api.SameAnswerResultReason(x.Reason)}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

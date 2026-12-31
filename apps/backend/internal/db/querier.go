@@ -79,7 +79,7 @@ type Querier interface {
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
 	// The line it belongs to is found by the table's trigger.
-	AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error
+	AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) (uuid.UUID, error)
 	// ── Usage ───────────────────────────────────────────────────────────────────
 	// @counts is {"module": openings}.
 	AddModuleUsage(ctx context.Context, arg AddModuleUsageParams) error
@@ -1911,6 +1911,7 @@ type Querier interface {
 	// Texts whose passages were built by an older version, or never.
 	KnowledgeDocumentsWithoutWords(ctx context.Context, arg KnowledgeDocumentsWithoutWordsParams) ([]KnowledgeDocument, error)
 	KnowledgePagesOfOthers(ctx context.Context, sourceID uuid.UUID) (int64, error)
+	KnowledgeQuestionExists(ctx context.Context, id uuid.UUID) (bool, error)
 	// What counts toward the plan: sources, website pages and bytes of text.
 	KnowledgeUsage(ctx context.Context) (KnowledgeUsageRow, error)
 	// Which of phones count in the period already (existing, or created
@@ -2456,6 +2457,10 @@ type Querier interface {
 	// 00186).
 	ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error)
 	ListSLAPolicies(ctx context.Context, departmentID uuid.UUID) ([]SlaPolicy, error)
+	// Other customers who asked the same (one line of the knowledge base's list),
+	// who may be written to now and whom no person answered since. words is what
+	// they wrote themselves then. The caller checks who may see each.
+	ListSameQuestions(ctx context.Context, arg ListSameQuestionsParams) ([]ListSameQuestionsRow, error)
 	// ── Stored cards ────────────────────────────────────────────────────────────
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)
 	// ── Segments ────────────────────────────────────────────────────────────────
@@ -2767,6 +2772,9 @@ type Querier interface {
 	MarkSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error
+	// An answer to a line of the knowledge base's list was written: the questions
+	// to the team about it count as added.
+	MarkTeamAnswersSaved(ctx context.Context, topicID uuid.UUID) error
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
 	MarkWebhookAttempt(ctx context.Context, arg MarkWebhookAttemptParams) error
 	MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error

@@ -518,3 +518,71 @@ func TestTeamQuestionGoesWithTheCustomer(t *testing.T) {
 		t.Fatalf("%d questions are left", n)
 	}
 }
+
+// The same question of other customers: their own words, one message each,
+// every check again, and then the answer for the knowledge base.
+func TestTeamQuestionSameAnswer(t *testing.T) {
+	h := newHarness(t)
+	a := asked{harness: h, env: h.setupAI(askTeamOn(""))}
+	a.ali, a.aliID = h.invite(a.env.owner, "ali@example.com", "agent")
+	ask := aiReply("", 0.2, "delivery", map[string]any{"escalate": true, "escalate_reason": "x", "unanswered": "Teslim süresi nedir?"})
+	others := []string{"905550000011", "905550000012", "905550000013", "905550000014"}
+	for i, from := range others {
+		a.env.script.answer(ask)
+		h.inbound(from, fmt.Sprintf("wamid.same%d", i), fmt.Sprintf("Ne zaman gelir %d", i), time.Now())
+		h.drain()
+	}
+	a.env.script.answer(ask)
+	h.say("wamid.same9", "Teslim süresi ne kadar?")
+	a.conv = h.conversationOf(testCustomer)
+	for _, q := range h.questions(a.ali) {
+		if q["conversation_id"] == a.conv {
+			a.id = q["id"].(string)
+		}
+	}
+	path := "/api/v1/team-questions/" + a.id + "/same"
+	a.expect(a.do(call{method: "GET", path: path, token: a.ali}), 404, "")
+	a.expect(a.act(a.ali, "answer", map[string]any{"text": "Üç gün", "seen_message_id": a.get(a.ali)["last_message_id"]}), 200, "")
+	r := a.do(call{method: "GET", path: path, token: a.ali})
+	a.expect(r, 200, "")
+	if len(r.list()) != 4 {
+		t.Fatalf("same: %v", r.list())
+	}
+	a.expect(a.do(call{method: "GET", path: path, token: a.env.owner}), 404, "")
+	var to []map[string]any
+	for _, x := range r.list() {
+		m := x.(map[string]any)
+		if !strings.HasPrefix(m["words"].(string), "Ne zaman gelir") {
+			t.Fatalf("not the customer's words: %v", m)
+		}
+		to = append(to, map[string]any{"conversation_id": m["conversation_id"], "seen_message_id": m["last_message_id"]})
+	}
+	// Meanwhile one writes again and one's 24 hours end.
+	a.env.script.answer(ask)
+	h.inbound(others[0], "wamid.same10", "Alo?", time.Now())
+	h.drain()
+	h.ownerExec("UPDATE conversations SET last_inbound_at = now() - interval '25 hours' WHERE id = '" + h.conversationOf(others[1]) + "'")
+	send := call{method: "POST", path: path, token: a.ali, body: map[string]any{"text": "Üç gün", "conversations": to}}
+	r = a.do(send)
+	a.expect(r, 200, "")
+	got := map[string]string{}
+	for _, x := range r.list() {
+		m := x.(map[string]any)
+		got[m["conversation_id"].(string)] = fmt.Sprint(m["sent"], m["reason"])
+	}
+	for i, want := range []string{"falsewrote_again", "falsegone", "true", "true"} {
+		if g := got[h.conversationOf(others[i])]; g != want {
+			t.Errorf("customer %d: %s, want %s", i, g, want)
+		}
+	}
+	// Again: nobody gets it twice.
+	r = a.do(send)
+	a.expect(r, 200, "")
+	h.drain()
+	if n := h.count("SELECT count(*) FROM messages WHERE direction = 'outbound'"); n != 3 {
+		t.Fatalf("%d messages", n)
+	}
+	if n := h.count("SELECT count(*) FROM team_questions WHERE status = 'answered'"); n != 3 {
+		t.Fatalf("%d questions answered", n)
+	}
+}

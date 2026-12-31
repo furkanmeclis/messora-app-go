@@ -664,7 +664,7 @@ operation to the API means adding its row**, under its tag.
 | `listConversationAutomationRuns` | has a tool | `list_conversation_automation_runs` |
 | `deleteQuickReply` | outside | deleting stays with a person in the panel |
 | `markConversationsNoReplyNeeded`, `undoConversationsNoReplyNeeded` | outside | takes many customers off the waiting list at once: a person sees the number and decides; `set_no_reply_needed` does it for one conversation |
-| `listTeamQuestions`, `getTeamQuestion`, `claimTeamQuestion`, `extendTeamQuestion`, `releaseTeamQuestion`, `answerTeamQuestion`, `takeOverTeamQuestion`, `getTeamQuestionSummary` | outside | the AI's questions to the team have their own card with its own times: a person answers there, word for word |
+| `listTeamQuestions`, `getTeamQuestion`, `claimTeamQuestion`, `extendTeamQuestion`, `releaseTeamQuestion`, `answerTeamQuestion`, `takeOverTeamQuestion`, `listSameQuestions`, `answerSameQuestions`, `getTeamQuestionSummary` | outside | the AI's questions to the team have their own card with its own times: a person answers there, word for word |
 | `markConversationsRead`, `markConversationRead`, `typeInConversation` | outside | what the person has read and is typing on their own screen |
 | `listConversationEvents` | outside | a part of `list_conversation_activity` |
 | `downloadConversationMedia` | outside | works on a file: a person uploads or downloads it in the panel |

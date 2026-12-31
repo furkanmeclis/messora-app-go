@@ -3845,27 +3845,29 @@ type TaxRate struct {
 }
 
 type TeamQuestion struct {
-	ID                uuid.UUID
-	TenantID          uuid.UUID
-	ConversationID    uuid.UUID
-	MessageID         uuid.UUID
-	PhoneNumberID     uuid.UUID
-	ProfileID         *uuid.UUID
-	Status            string
-	Reason            string
-	Question          string
-	Intent            string
-	Suggestion        string
-	SuggestionSources []uuid.UUID
-	ClaimedBy         *uuid.UUID
-	ClaimUntil        *time.Time
-	ReleaseAt         *time.Time
-	Extended          bool
-	ExpiresAt         time.Time
-	AnsweredBy        *uuid.UUID
-	AnswerMessageID   *uuid.UUID
-	ClosedAt          *time.Time
-	CreatedAt         time.Time
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	ConversationID      uuid.UUID
+	MessageID           uuid.UUID
+	PhoneNumberID       uuid.UUID
+	ProfileID           *uuid.UUID
+	Status              string
+	Reason              string
+	Question            string
+	Intent              string
+	Suggestion          string
+	SuggestionSources   []uuid.UUID
+	KnowledgeQuestionID *uuid.UUID
+	AnswerSaved         bool
+	ClaimedBy           *uuid.UUID
+	ClaimUntil          *time.Time
+	ReleaseAt           *time.Time
+	Extended            bool
+	ExpiresAt           time.Time
+	AnsweredBy          *uuid.UUID
+	AnswerMessageID     *uuid.UUID
+	ClosedAt            *time.Time
+	CreatedAt           time.Time
 }
 
 type TemplateButtonAutomation struct {

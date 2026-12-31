@@ -27,9 +27,10 @@ func (q *Queries) AbandonKnowledgePages(ctx context.Context, sourceID uuid.UUID)
 	return result.RowsAffected(), nil
 }
 
-const addKnowledgeQuestion = `-- name: AddKnowledgeQuestion :exec
+const addKnowledgeQuestion = `-- name: AddKnowledgeQuestion :one
 INSERT INTO knowledge_questions (conversation_id, question, norm, profile_id) VALUES ($1, $2, $3, $4)
 ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, profile_id = excluded.profile_id, asked_at = now()
+RETURNING id
 `
 
 type AddKnowledgeQuestionParams struct {
@@ -40,14 +41,16 @@ type AddKnowledgeQuestionParams struct {
 }
 
 // The line it belongs to is found by the table's trigger.
-func (q *Queries) AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error {
-	_, err := q.db.Exec(ctx, addKnowledgeQuestion,
+func (q *Queries) AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addKnowledgeQuestion,
 		arg.ConversationID,
 		arg.Question,
 		arg.Norm,
 		arg.ProfileID,
 	)
-	return err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const clearKnowledgeProfileSources = `-- name: ClearKnowledgeProfileSources :exec

@@ -3,9 +3,9 @@
 
 -- name: InsertTeamQuestion :one
 INSERT INTO team_questions (conversation_id, message_id, phone_number_id, profile_id, reason, question, intent, suggestion,
-    suggestion_sources, expires_at, created_at)
+    suggestion_sources, knowledge_question_id, expires_at, created_at)
 VALUES (@conversation_id, @message_id, @phone_number_id, sqlc.narg(profile_id), @reason, @question, @intent, @suggestion,
-    @suggestion_sources, @expires_at, @created_at)
+    @suggestion_sources, sqlc.narg(knowledge_question_id), @expires_at, @created_at)
 RETURNING *;
 
 -- name: GetTeamQuestion :one
@@ -21,6 +21,7 @@ SELECT * FROM team_questions WHERE conversation_id = @conversation_id AND status
 -- there is a new one.
 UPDATE team_questions SET message_id = @message_id,
     question = CASE WHEN @question::text <> '' THEN @question::text ELSE question END,
+    knowledge_question_id = coalesce(sqlc.narg(knowledge_question_id)::uuid, knowledge_question_id),
     suggestion = CASE WHEN @suggestion::text <> '' THEN @suggestion::text ELSE suggestion END,
     suggestion_sources = CASE WHEN @suggestion::text <> '' THEN @suggestion_sources::uuid[] ELSE suggestion_sources END
 WHERE id = @id
@@ -86,6 +87,7 @@ SELECT count(*) FILTER (WHERE sqlc.narg(member)::uuid IS NULL)::bigint AS asked,
     count(*) FILTER (WHERE status = 'answered')::bigint AS answered,
     count(*) FILTER (WHERE status = 'handed_over')::bigint AS expired,
     count(*) FILTER (WHERE status = 'taken_over')::bigint AS taken_over,
+    count(*) FILTER (WHERE answer_saved)::bigint AS saved,
     coalesce(avg(extract(epoch FROM closed_at - created_at)) FILTER (WHERE status = 'answered'), 0)::float8 AS answer_seconds
 FROM team_questions
 WHERE created_at >= @since::timestamptz AND (sqlc.narg(member)::uuid IS NULL OR answered_by = sqlc.narg(member)::uuid);
@@ -111,3 +113,32 @@ WHERE t.conversation_id = @conversation_id AND t.status IN ('open', 'claimed');
 UPDATE team_questions t SET status = 'cancelled', closed_at = now()
 WHERE t.conversation_id = @dropped AND t.status IN ('open', 'claimed')
   AND EXISTS (SELECT 1 FROM team_questions k WHERE k.conversation_id = @kept AND k.status IN ('open', 'claimed'));
+
+-- name: KnowledgeQuestionExists :one
+SELECT EXISTS (SELECT 1 FROM knowledge_questions WHERE id = @id);
+
+-- name: MarkTeamAnswersSaved :exec
+-- An answer to a line of the knowledge base's list was written: the questions
+-- to the team about it count as added.
+UPDATE team_questions SET answer_saved = true
+WHERE NOT answer_saved AND knowledge_question_id IN (SELECT q.id FROM knowledge_questions q WHERE q.topic_id = @topic_id);
+
+-- name: ListSameQuestions :many
+-- Other customers who asked the same (one line of the knowledge base's list),
+-- who may be written to now and whom no person answered since. words is what
+-- they wrote themselves then. The caller checks who may see each.
+SELECT sqlc.embed(c), w.body::text AS words, l.id::uuid AS last_message_id, q.asked_at
+FROM knowledge_questions me
+JOIN knowledge_questions q ON q.topic_id = me.topic_id AND q.conversation_id <> me.conversation_id
+JOIN conversations c ON c.id = q.conversation_id
+JOIN phone_numbers pn ON pn.id = c.phone_number_id AND NOT pn.notification_only
+JOIN LATERAL (SELECT m.body FROM messages m WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
+    AND m.type NOT IN ('reaction', 'unsupported', 'system') AND m.created_at <= q.asked_at ORDER BY m.id DESC LIMIT 1) w ON true
+JOIN LATERAL (SELECT m.id FROM messages m WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
+    AND m.type NOT IN ('reaction', 'unsupported', 'system') ORDER BY m.id DESC LIMIT 1) l ON true
+WHERE me.id = @knowledge_question_id AND c.status = 'open' AND c.last_inbound_at > @window_floor::timestamptz
+  AND (sqlc.narg(conversation_id)::uuid IS NULL OR c.id = sqlc.narg(conversation_id)::uuid)
+  AND NOT EXISTS (SELECT 1 FROM messages a WHERE a.contact_id = c.contact_id AND a.phone_number_id = c.phone_number_id AND a.direction = 'outbound'
+      AND a.source IN ('panel', 'phone', 'api') AND a.created_at > q.asked_at)
+ORDER BY q.asked_at DESC, c.id
+LIMIT 200;

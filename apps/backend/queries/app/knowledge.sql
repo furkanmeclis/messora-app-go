@@ -224,10 +224,11 @@ SELECT c.ai_usage_id, d.id AS document_id, d.title, d.url, s.id AS source_id, s.
 FROM knowledge_citations c JOIN knowledge_documents d ON d.id = c.document_id JOIN knowledge_sources s ON s.id = d.source_id
 WHERE c.conversation_id = @conversation_id ORDER BY c.created_at DESC, d.position, d.id LIMIT 500;
 
--- name: AddKnowledgeQuestion :exec
+-- name: AddKnowledgeQuestion :one
 -- The line it belongs to is found by the table's trigger.
 INSERT INTO knowledge_questions (conversation_id, question, norm, profile_id) VALUES (@conversation_id, @question, @norm, sqlc.narg(profile_id))
-ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, profile_id = excluded.profile_id, asked_at = now();
+ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, profile_id = excluded.profile_id, asked_at = now()
+RETURNING id;
 
 -- name: ListUnansweredQuestions :many
 -- The lines of the list, most asked first. A line is shown with its latest

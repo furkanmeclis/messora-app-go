@@ -298,6 +298,7 @@ type turn struct {
 	intent  string
 	usageID *uuid.UUID // the AI request of the reply
 	lookups []ai.LookupUse
+	listed  *uuid.UUID                  // the question on the knowledge base's list
 	files   map[uuid.UUID]*customerFile // of the customer, read for this turn
 	held    bool                        // the reply waited for its time (heldreply.go)
 	cited   []uuid.UUID                 // of a held reply
@@ -466,7 +467,7 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	t.usageID = usageID
 	if s.citer != nil && strings.TrimSpace(reply.Unanswered) != "" {
-		if err := s.citer.Unanswered(ctx, c.ID, prof.ID, reply.Unanswered); err != nil {
+		if t.listed, err = s.citer.Unanswered(ctx, c.ID, prof.ID, reply.Unanswered); err != nil {
 			s.log.WarnContext(ctx, "unanswered question not kept", "conversation_id", c.ID, "err", err)
 		}
 	}
@@ -598,7 +599,7 @@ func (s *Service) summarize(ctx context.Context, t *turn, reason Reason) Summary
 type Citer interface {
 	Cite(ctx context.Context, q *db.Queries, conversation, usage uuid.UUID, records []uuid.UUID) error
 	// Unanswered keeps a question the AI, with this profile, could not answer.
-	Unanswered(ctx context.Context, conversation, profile uuid.UUID, question string) error
+	Unanswered(ctx context.Context, conversation, profile uuid.UUID, question string) (*uuid.UUID, error)
 }
 
 // SetCiter connects the knowledge base.

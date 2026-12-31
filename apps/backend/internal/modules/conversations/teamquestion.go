@@ -187,7 +187,7 @@ func (s *Service) askTeam(ctx context.Context, t *turn, reply ai.Reply, d Decisi
 		switch {
 		case err == nil:
 			// The customer wrote on: the same question, with the time it has.
-			if tq, err = q.FollowUpTeamQuestion(ctx, db.FollowUpTeamQuestionParams{ID: tq.ID, MessageID: t.msgID, Question: question,
+			if tq, err = q.FollowUpTeamQuestion(ctx, db.FollowUpTeamQuestionParams{ID: tq.ID, MessageID: t.msgID, Question: question, KnowledgeQuestionID: t.listed,
 				Suggestion: suggestion, SuggestionSources: sources}); err != nil {
 				return err
 			}
@@ -195,7 +195,7 @@ func (s *Service) askTeam(ctx context.Context, t *turn, reply ai.Reply, d Decisi
 			now := s.now()
 			if tq, err = q.InsertTeamQuestion(ctx, db.InsertTeamQuestionParams{ConversationID: c.ID, MessageID: t.msgID, PhoneNumberID: c.PhoneNumberID,
 				ProfileID: &t.profile.ID, Reason: string(d.Reason), Question: question, Intent: truncateRunes(strings.TrimSpace(reply.Intent), 100),
-				Suggestion: suggestion, SuggestionSources: sources, ExpiresAt: now.Add(teamQuestionTime), CreatedAt: now}); err != nil {
+				Suggestion: suggestion, SuggestionSources: sources, KnowledgeQuestionID: t.listed, ExpiresAt: now.Add(teamQuestionTime), CreatedAt: now}); err != nil {
 				return err
 			}
 			if err := s.announceTeamQuestion(ctx, tx, q, c, tq, t, answerersOf(members, c, mode)); err != nil {
@@ -654,6 +654,15 @@ func (s *Service) viewTeamQuestion(ctx context.Context, tq db.TeamQuestion, c db
 		v.LastInbound = &last.ID
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return v, err
+	}
+	if id := tq.KnowledgeQuestionID; id != nil {
+		there, err := s.q.KnowledgeQuestionExists(ctx, *id)
+		if err != nil {
+			return v, err
+		}
+		if !there {
+			v.Question.KnowledgeQuestionID = nil // answered there, or forgotten
+		}
 	}
 	if tq.Suggestion != "" {
 		if v.Sources, err = s.q.ListTeamQuestionSources(ctx, tq.SuggestionSources); err != nil {

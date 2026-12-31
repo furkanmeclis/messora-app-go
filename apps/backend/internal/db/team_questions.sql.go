@@ -32,7 +32,7 @@ func (q *Queries) CancelFoldedTeamQuestion(ctx context.Context, arg CancelFolded
 const claimTeamQuestion = `-- name: ClaimTeamQuestion :one
 UPDATE team_questions SET status = 'claimed', claimed_by = $1, claim_until = $2, release_at = $3, extended = $4
 WHERE id = $5
-RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
+RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
 `
 
 type ClaimTeamQuestionParams struct {
@@ -65,6 +65,8 @@ func (q *Queries) ClaimTeamQuestion(ctx context.Context, arg ClaimTeamQuestionPa
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -82,7 +84,7 @@ const closeTeamQuestion = `-- name: CloseTeamQuestion :one
 UPDATE team_questions SET status = $1, closed_at = $2, answered_by = $3,
     answer_message_id = $4
 WHERE id = $5
-RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
+RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
 `
 
 type CloseTeamQuestionParams struct {
@@ -115,6 +117,8 @@ func (q *Queries) CloseTeamQuestion(ctx context.Context, arg CloseTeamQuestionPa
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -140,18 +144,20 @@ func (q *Queries) DeleteOldTeamQuestions(ctx context.Context) error {
 const followUpTeamQuestion = `-- name: FollowUpTeamQuestion :one
 UPDATE team_questions SET message_id = $1,
     question = CASE WHEN $2::text <> '' THEN $2::text ELSE question END,
-    suggestion = CASE WHEN $3::text <> '' THEN $3::text ELSE suggestion END,
-    suggestion_sources = CASE WHEN $3::text <> '' THEN $4::uuid[] ELSE suggestion_sources END
-WHERE id = $5
-RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
+    knowledge_question_id = coalesce($3::uuid, knowledge_question_id),
+    suggestion = CASE WHEN $4::text <> '' THEN $4::text ELSE suggestion END,
+    suggestion_sources = CASE WHEN $4::text <> '' THEN $5::uuid[] ELSE suggestion_sources END
+WHERE id = $6
+RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
 `
 
 type FollowUpTeamQuestionParams struct {
-	MessageID         uuid.UUID
-	Question          string
-	Suggestion        string
-	SuggestionSources []uuid.UUID
-	ID                uuid.UUID
+	MessageID           uuid.UUID
+	Question            string
+	KnowledgeQuestionID *uuid.UUID
+	Suggestion          string
+	SuggestionSources   []uuid.UUID
+	ID                  uuid.UUID
 }
 
 // The customer wrote on and the AI still does not know: the same question
@@ -161,6 +167,7 @@ func (q *Queries) FollowUpTeamQuestion(ctx context.Context, arg FollowUpTeamQues
 	row := q.db.QueryRow(ctx, followUpTeamQuestion,
 		arg.MessageID,
 		arg.Question,
+		arg.KnowledgeQuestionID,
 		arg.Suggestion,
 		arg.SuggestionSources,
 		arg.ID,
@@ -179,6 +186,8 @@ func (q *Queries) FollowUpTeamQuestion(ctx context.Context, arg FollowUpTeamQues
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -193,7 +202,7 @@ func (q *Queries) FollowUpTeamQuestion(ctx context.Context, arg FollowUpTeamQues
 }
 
 const getTeamQuestion = `-- name: GetTeamQuestion :one
-SELECT id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at FROM team_questions WHERE id = $1
+SELECT id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at FROM team_questions WHERE id = $1
 `
 
 func (q *Queries) GetTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuestion, error) {
@@ -212,6 +221,8 @@ func (q *Queries) GetTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuesti
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -226,7 +237,7 @@ func (q *Queries) GetTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuesti
 }
 
 const getTeamQuestionRow = `-- name: GetTeamQuestionRow :one
-SELECT t.id, t.tenant_id, t.conversation_id, t.message_id, t.phone_number_id, t.profile_id, t.status, t.reason, t.question, t.intent, t.suggestion, t.suggestion_sources, t.claimed_by, t.claim_until, t.release_at, t.extended, t.expires_at, t.answered_by, t.answer_message_id, t.closed_at, t.created_at, c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at, coalesce(u.name, '')::text AS claimed_by_name, coalesce(p.name, '')::text AS profile_name,
+SELECT t.id, t.tenant_id, t.conversation_id, t.message_id, t.phone_number_id, t.profile_id, t.status, t.reason, t.question, t.intent, t.suggestion, t.suggestion_sources, t.knowledge_question_id, t.answer_saved, t.claimed_by, t.claim_until, t.release_at, t.extended, t.expires_at, t.answered_by, t.answer_message_id, t.closed_at, t.created_at, c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at, coalesce(u.name, '')::text AS claimed_by_name, coalesce(p.name, '')::text AS profile_name,
     coalesce(a.name, '')::text AS answered_by_name
 FROM team_questions t
 JOIN conversations c ON c.id = t.conversation_id
@@ -260,6 +271,8 @@ func (q *Queries) GetTeamQuestionRow(ctx context.Context, id uuid.UUID) (GetTeam
 		&i.TeamQuestion.Intent,
 		&i.TeamQuestion.Suggestion,
 		&i.TeamQuestion.SuggestionSources,
+		&i.TeamQuestion.KnowledgeQuestionID,
+		&i.TeamQuestion.AnswerSaved,
 		&i.TeamQuestion.ClaimedBy,
 		&i.TeamQuestion.ClaimUntil,
 		&i.TeamQuestion.ReleaseAt,
@@ -317,24 +330,25 @@ func (q *Queries) GetTeamQuestionRow(ctx context.Context, id uuid.UUID) (GetTeam
 const insertTeamQuestion = `-- name: InsertTeamQuestion :one
 
 INSERT INTO team_questions (conversation_id, message_id, phone_number_id, profile_id, reason, question, intent, suggestion,
-    suggestion_sources, expires_at, created_at)
+    suggestion_sources, knowledge_question_id, expires_at, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-    $9, $10, $11)
-RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
+    $9, $10, $11, $12)
+RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
 `
 
 type InsertTeamQuestionParams struct {
-	ConversationID    uuid.UUID
-	MessageID         uuid.UUID
-	PhoneNumberID     uuid.UUID
-	ProfileID         *uuid.UUID
-	Reason            string
-	Question          string
-	Intent            string
-	Suggestion        string
-	SuggestionSources []uuid.UUID
-	ExpiresAt         time.Time
-	CreatedAt         time.Time
+	ConversationID      uuid.UUID
+	MessageID           uuid.UUID
+	PhoneNumberID       uuid.UUID
+	ProfileID           *uuid.UUID
+	Reason              string
+	Question            string
+	Intent              string
+	Suggestion          string
+	SuggestionSources   []uuid.UUID
+	KnowledgeQuestionID *uuid.UUID
+	ExpiresAt           time.Time
+	CreatedAt           time.Time
 }
 
 // ── Questions the AI asks the team (docs/AI.md "Ask the team") ─────────────
@@ -350,6 +364,7 @@ func (q *Queries) InsertTeamQuestion(ctx context.Context, arg InsertTeamQuestion
 		arg.Intent,
 		arg.Suggestion,
 		arg.SuggestionSources,
+		arg.KnowledgeQuestionID,
 		arg.ExpiresAt,
 		arg.CreatedAt,
 	)
@@ -367,6 +382,8 @@ func (q *Queries) InsertTeamQuestion(ctx context.Context, arg InsertTeamQuestion
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -378,6 +395,17 @@ func (q *Queries) InsertTeamQuestion(ctx context.Context, arg InsertTeamQuestion
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const knowledgeQuestionExists = `-- name: KnowledgeQuestionExists :one
+SELECT EXISTS (SELECT 1 FROM knowledge_questions WHERE id = $1)
+`
+
+func (q *Queries) KnowledgeQuestionExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, knowledgeQuestionExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const lastMessageIfTeamAsked = `-- name: LastMessageIfTeamAsked :one
@@ -414,6 +442,102 @@ func (q *Queries) ListDueTeamQuestions(ctx context.Context, now time.Time) ([]uu
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSameQuestions = `-- name: ListSameQuestions :many
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at, w.body::text AS words, l.id::uuid AS last_message_id, q.asked_at
+FROM knowledge_questions me
+JOIN knowledge_questions q ON q.topic_id = me.topic_id AND q.conversation_id <> me.conversation_id
+JOIN conversations c ON c.id = q.conversation_id
+JOIN phone_numbers pn ON pn.id = c.phone_number_id AND NOT pn.notification_only
+JOIN LATERAL (SELECT m.body FROM messages m WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
+    AND m.type NOT IN ('reaction', 'unsupported', 'system') AND m.created_at <= q.asked_at ORDER BY m.id DESC LIMIT 1) w ON true
+JOIN LATERAL (SELECT m.id FROM messages m WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
+    AND m.type NOT IN ('reaction', 'unsupported', 'system') ORDER BY m.id DESC LIMIT 1) l ON true
+WHERE me.id = $1 AND c.status = 'open' AND c.last_inbound_at > $2::timestamptz
+  AND ($3::uuid IS NULL OR c.id = $3::uuid)
+  AND NOT EXISTS (SELECT 1 FROM messages a WHERE a.contact_id = c.contact_id AND a.phone_number_id = c.phone_number_id AND a.direction = 'outbound'
+      AND a.source IN ('panel', 'phone', 'api') AND a.created_at > q.asked_at)
+ORDER BY q.asked_at DESC, c.id
+LIMIT 200
+`
+
+type ListSameQuestionsParams struct {
+	KnowledgeQuestionID uuid.UUID
+	WindowFloor         time.Time
+	ConversationID      *uuid.UUID
+}
+
+type ListSameQuestionsRow struct {
+	Conversation  Conversation
+	Words         string
+	LastMessageID uuid.UUID
+	AskedAt       time.Time
+}
+
+// Other customers who asked the same (one line of the knowledge base's list),
+// who may be written to now and whom no person answered since. words is what
+// they wrote themselves then. The caller checks who may see each.
+func (q *Queries) ListSameQuestions(ctx context.Context, arg ListSameQuestionsParams) ([]ListSameQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listSameQuestions, arg.KnowledgeQuestionID, arg.WindowFloor, arg.ConversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSameQuestionsRow{}
+	for rows.Next() {
+		var i ListSameQuestionsRow
+		if err := rows.Scan(
+			&i.Conversation.ID,
+			&i.Conversation.ContactID,
+			&i.Conversation.PhoneNumberID,
+			&i.Conversation.Status,
+			&i.Conversation.AssigneeID,
+			&i.Conversation.LastMessageID,
+			&i.Conversation.LastMessageAt,
+			&i.Conversation.LastInboundAt,
+			&i.Conversation.UnreadCount,
+			&i.Conversation.ClosedAt,
+			&i.Conversation.CreatedAt,
+			&i.Conversation.UpdatedAt,
+			&i.Conversation.OwnerType,
+			&i.Conversation.AiMode,
+			&i.Conversation.AiProfileID,
+			&i.Conversation.AiPausedReason,
+			&i.Conversation.AiStatus,
+			&i.Conversation.AiStatusDetail,
+			&i.Conversation.AiModeSetAt,
+			&i.Conversation.AiHandledMessageID,
+			&i.Conversation.AiDisclosedAt,
+			&i.Conversation.PendingHandoffID,
+			&i.Conversation.TenantID,
+			&i.Conversation.DepartmentID,
+			&i.Conversation.RoutingState,
+			&i.Conversation.RoutingReason,
+			&i.Conversation.RoutingStartedAt,
+			&i.Conversation.RoutedAt,
+			&i.Conversation.RoutingResumedAt,
+			&i.Conversation.WindowWarnedAt,
+			&i.Conversation.WaitingSince,
+			&i.Conversation.TrashedAt,
+			&i.Conversation.NoReplyAt,
+			&i.Conversation.NoReplyFrom,
+			&i.Conversation.WaitAlertedFor,
+			&i.Conversation.PoolAlertedFor,
+			&i.Conversation.AiAskedBack,
+			&i.Conversation.AutomaticRepliesPausedAt,
+			&i.Words,
+			&i.LastMessageID,
+			&i.AskedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -462,7 +586,7 @@ func (q *Queries) ListTeamQuestionSources(ctx context.Context, ids []uuid.UUID) 
 }
 
 const listWaitingTeamQuestions = `-- name: ListWaitingTeamQuestions :many
-SELECT t.id, t.tenant_id, t.conversation_id, t.message_id, t.phone_number_id, t.profile_id, t.status, t.reason, t.question, t.intent, t.suggestion, t.suggestion_sources, t.claimed_by, t.claim_until, t.release_at, t.extended, t.expires_at, t.answered_by, t.answer_message_id, t.closed_at, t.created_at, c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at, coalesce(u.name, '')::text AS claimed_by_name, coalesce(p.name, '')::text AS profile_name
+SELECT t.id, t.tenant_id, t.conversation_id, t.message_id, t.phone_number_id, t.profile_id, t.status, t.reason, t.question, t.intent, t.suggestion, t.suggestion_sources, t.knowledge_question_id, t.answer_saved, t.claimed_by, t.claim_until, t.release_at, t.extended, t.expires_at, t.answered_by, t.answer_message_id, t.closed_at, t.created_at, c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at, coalesce(u.name, '')::text AS claimed_by_name, coalesce(p.name, '')::text AS profile_name
 FROM team_questions t
 JOIN conversations c ON c.id = t.conversation_id
 LEFT JOIN users u ON u.id = t.claimed_by
@@ -503,6 +627,8 @@ func (q *Queries) ListWaitingTeamQuestions(ctx context.Context, now time.Time) (
 			&i.TeamQuestion.Intent,
 			&i.TeamQuestion.Suggestion,
 			&i.TeamQuestion.SuggestionSources,
+			&i.TeamQuestion.KnowledgeQuestionID,
+			&i.TeamQuestion.AnswerSaved,
 			&i.TeamQuestion.ClaimedBy,
 			&i.TeamQuestion.ClaimUntil,
 			&i.TeamQuestion.ReleaseAt,
@@ -564,7 +690,7 @@ func (q *Queries) ListWaitingTeamQuestions(ctx context.Context, now time.Time) (
 }
 
 const lockWaitingTeamQuestion = `-- name: LockWaitingTeamQuestion :one
-SELECT id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at FROM team_questions WHERE conversation_id = $1 AND status IN ('open', 'claimed') FOR UPDATE
+SELECT id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at FROM team_questions WHERE conversation_id = $1 AND status IN ('open', 'claimed') FOR UPDATE
 `
 
 // The question that waits in a conversation, if any.
@@ -584,6 +710,8 @@ func (q *Queries) LockWaitingTeamQuestion(ctx context.Context, conversationID uu
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -597,10 +725,22 @@ func (q *Queries) LockWaitingTeamQuestion(ctx context.Context, conversationID uu
 	return i, err
 }
 
+const markTeamAnswersSaved = `-- name: MarkTeamAnswersSaved :exec
+UPDATE team_questions SET answer_saved = true
+WHERE NOT answer_saved AND knowledge_question_id IN (SELECT q.id FROM knowledge_questions q WHERE q.topic_id = $1)
+`
+
+// An answer to a line of the knowledge base's list was written: the questions
+// to the team about it count as added.
+func (q *Queries) MarkTeamAnswersSaved(ctx context.Context, topicID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markTeamAnswersSaved, topicID)
+	return err
+}
+
 const releaseTeamQuestion = `-- name: ReleaseTeamQuestion :one
 UPDATE team_questions SET status = 'open', claimed_by = NULL, claim_until = NULL, release_at = NULL, extended = false
 WHERE id = $1
-RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
+RETURNING id, tenant_id, conversation_id, message_id, phone_number_id, profile_id, status, reason, question, intent, suggestion, suggestion_sources, knowledge_question_id, answer_saved, claimed_by, claim_until, release_at, extended, expires_at, answered_by, answer_message_id, closed_at, created_at
 `
 
 func (q *Queries) ReleaseTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuestion, error) {
@@ -619,6 +759,8 @@ func (q *Queries) ReleaseTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQu
 		&i.Intent,
 		&i.Suggestion,
 		&i.SuggestionSources,
+		&i.KnowledgeQuestionID,
+		&i.AnswerSaved,
 		&i.ClaimedBy,
 		&i.ClaimUntil,
 		&i.ReleaseAt,
@@ -704,6 +846,7 @@ SELECT count(*) FILTER (WHERE $1::uuid IS NULL)::bigint AS asked,
     count(*) FILTER (WHERE status = 'answered')::bigint AS answered,
     count(*) FILTER (WHERE status = 'handed_over')::bigint AS expired,
     count(*) FILTER (WHERE status = 'taken_over')::bigint AS taken_over,
+    count(*) FILTER (WHERE answer_saved)::bigint AS saved,
     coalesce(avg(extract(epoch FROM closed_at - created_at)) FILTER (WHERE status = 'answered'), 0)::float8 AS answer_seconds
 FROM team_questions
 WHERE created_at >= $2::timestamptz AND ($1::uuid IS NULL OR answered_by = $1::uuid)
@@ -719,6 +862,7 @@ type TeamQuestionTotalsRow struct {
 	Answered      int64
 	Expired       int64
 	TakenOver     int64
+	Saved         int64
 	AnswerSeconds float64
 }
 
@@ -731,6 +875,7 @@ func (q *Queries) TeamQuestionTotals(ctx context.Context, arg TeamQuestionTotals
 		&i.Answered,
 		&i.Expired,
 		&i.TakenOver,
+		&i.Saved,
 		&i.AnswerSeconds,
 	)
 	return i, err

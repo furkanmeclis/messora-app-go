@@ -1614,6 +1614,34 @@ components:
         invoiced in TL) or the field's name ends in `_try`.
       pattern: ^-?[0-9]{1,13}\.[0-9]{2}$
       type: string
+    AnswerSameQuestionsRequest:
+      additionalProperties: false
+      properties:
+        conversations:
+          items:
+            additionalProperties: false
+            properties:
+              conversation_id:
+                format: uuid
+                type: string
+              seen_message_id:
+                format: uuid
+                type: string
+            required:
+              - conversation_id
+              - seen_message_id
+            type: object
+          maxItems: 50
+          minItems: 1
+          type: array
+        text:
+          maxLength: 4096
+          minLength: 1
+          type: string
+      required:
+        - text
+        - conversations
+      type: object
     AnswerTeamQuestionRequest:
       additionalProperties: false
       properties:
@@ -23071,6 +23099,77 @@ components:
       required:
         - data
       type: object
+    SameAnswerResult:
+      properties:
+        conversation_id:
+          format: uuid
+          type: string
+        reason:
+          enum:
+            - ""
+            - gone
+            - wrote_again
+            - refused
+          type: string
+          x-enum-varnames:
+            - SameSent
+            - SameGone
+            - SameWroteAgain
+            - SameRefused
+        sent:
+          type: boolean
+      required:
+        - conversation_id
+        - sent
+        - reason
+      type: object
+    SameAnswerResultResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/SameAnswerResult'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    SameQuestion:
+      properties:
+        asked_at:
+          format: date-time
+          type: string
+        contact_name:
+          type: string
+        conversation_id:
+          format: uuid
+          type: string
+        last_message_id:
+          format: uuid
+          type: string
+        words:
+          description: What the customer wrote themselves.
+          type: string
+      required:
+        - conversation_id
+        - contact_name
+        - words
+        - last_message_id
+        - asked_at
+      type: object
+    SameQuestionListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/SameQuestion'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     SearchGroup:
       properties:
         hits:
@@ -25188,6 +25287,14 @@ components:
         id:
           format: uuid
           type: string
+        knowledge_question_id:
+          description: The question on the knowledge base's list, to add the answer
+            there (`/knowledge/questions/{questionId}/answers`); null when it is not
+            there.
+          format: uuid
+          type:
+            - string
+            - "null"
         last_message_id:
           description: The customer's last message, for `seen_message_id`.
           format: uuid
@@ -25242,6 +25349,7 @@ components:
         - profile_name
         - messages
         - last_message_id
+        - knowledge_question_id
         - claimed_by
         - claim_until
         - release_at
@@ -25397,6 +25505,10 @@ components:
           description: Handed over without an answer.
           format: int64
           type: integer
+        saved:
+          description: Answers added to the knowledge base, or proposed for it.
+          format: int64
+          type: integer
         taken_over:
           format: int64
           type: integer
@@ -25405,6 +25517,7 @@ components:
         - answered
         - expired
         - taken_over
+        - saved
         - answer_seconds
       type: object
     TechProvider:
@@ -42913,6 +43026,84 @@ paths:
       tags:
         - conversations
       x-messora-read-only: allow
+      x-mobile: true
+  /team-questions/{teamQuestionId}/same:
+    get:
+      description: For the member who answered the question. Only customers who really
+        asked it (the same line of the knowledge base's list), whose 24 hours are
+        not over and whom no person has answered since, each with their own words.
+      operationId: listSameQuestions
+      parameters:
+        - $ref: '#/components/parameters/TeamQuestionId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SameQuestionListResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Other customers who asked the same
+      tags:
+        - conversations
+      x-mobile: true
+    post:
+      description: 'Sends `text` to each chosen customer in a transaction of its own,
+        after every check again. The answer lists who got it and why the others did
+        not: `gone` (answered, closed, 24 hours over or no longer visible), `wrote_again`
+        (after `seen_message_id`), `refused` (consent or the WhatsApp account).'
+      operationId: answerSameQuestions
+      parameters:
+        - $ref: '#/components/parameters/TeamQuestionId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerSameQuestionsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SameAnswerResultResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Send the answer to customers who asked the same
+      tags:
+        - conversations
       x-mobile: true
   /team-questions/{teamQuestionId}/takeover:
     post:
