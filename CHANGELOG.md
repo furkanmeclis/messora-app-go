@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 - **Asking to stop in one's own words** (docs/CONSENT.md): "don't write to me any
   more" and its usual forms are recognised in six languages without adding them,
   and pause marketing until a person confirms.
+  Requests written before are recorded once, quietly: marketing closes on the
+  contact, service templates still go.
 - **EasyTrade CRM** (docs/EASYTRADE-CRM.md): an extension for the workspaces the
   platform admin names; nobody else sees it, in the Market or on the website.
   The CRM's customers, appointments, quotations and sales start automations,
@@ -431,6 +433,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Long requests to stop:** a message of more than 200 bytes could be cut inside
+  a letter such as "ş" when its reason was stored; the message was then refused
+  and never reached the inbox.
 - **Campaigns send faster** (docs/PERFORMANCE.md): the task that queues a
   campaign's next messages no longer waits behind the ones it queued, and
   messages over the workspace's share of a worker return as its slots get free

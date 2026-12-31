@@ -298,7 +298,7 @@ worker webhook:process (idempotent):
 | `campaigns` | 3 | `campaign:materialize`, `campaign:dispatch`, `whatsapp:send` (kampanya mesajı), `whatsapp:webhook` (yalnız durum bildirimi), `automation:evaluate` (kampanya mesajının durumu) |
 | `default` | 3 | `automation:run` (gerisi), `automation:resume`, `webhook:fanout`, `webhook:deliver`, `whatsapp:media_download`, zamanlanmış işler (§11) |
 | `ai` | 2 | Henüz task yok; Phase 16C'deki AI işleri için ayrıldı |
-| `bulk` | 1 | `contacts:import`, `campaign:export`, `whatsapp:history_import`, `whatsapp:history_media`, `whatsapp:webhook_cleanup` |
+| `bulk` | 1 | `contacts:import`, `campaign:export`, `whatsapp:history_import`, `whatsapp:history_media`, `whatsapp:webhook_cleanup`, `whatsapp:past_opt_out_requests` |
 | `extensions` | — | `extensions:*`; yalnızca `messora-extensions` tüketir (ana worker dinlemez), docs/EXTENSIONS.md §13 |
 
 - **Yönlendirme** `apps/backend/internal/platform/queue` içindeki tablodadır (`PolicyFor`). `whatsapp:send` payload'ı `campaign_id` taşıyorsa (`messaging.SendPayload`) `campaigns` kuyruğuna, taşımıyorsa `critical`'a gider (`RouteTask`). Böylece inbox yanıtları kampanya yükünün arkasında beklemez. İki kuyruk da aynı numara başı hız sınırlayıcısını paylaşır.
@@ -318,6 +318,7 @@ worker webhook:process (idempotent):
 | `whatsapp:media_delete` (telefonda silinen mesajın dosyası) | `default` | 8 | Dosya, silme işlemi kaydedildikten sonra silinir. |
 | `whatsapp:webhook_cleanup` (ham webhook'ların saklama süresi, silinen kişilerin ham webhook'lardan çıkarılması; docs/DATABASE_DESIGN.md §9) | `bulk` | 2 | Bir sonraki çalışmada kalanlara devam eder. |
 | `whatsapp:history_import` (telefonda kalan numaranın rehberi ve geçmişi, docs/WHATSAPP.md "Phone app data") | `bulk` | 3 | Numara başına tek çalışma (`coexistence_imports` satırı kilitlenir); küçük parçalarla ilerler, 20 saniyede bir sıraya yeniden girer; kaybolanı `whatsapp:coexistence_sweep` başlatır. |
+| `whatsapp:past_opt_out_requests` (eskiden yazılmış "bana yazmayın" istekleri, docs/CONSENT.md) | `bulk` | 3 | Çalışma alanı başına bir kez, migration 00406 kuyruğa koyar; kişiler 500'lük sayfalarla okunur, kişi satırı kilitlenip yeniden bakılır, ikinci çalışma bir şey değiştirmez |
 | `whatsapp:coexistence_sweep` (kaybolan ya da yeniden denenecek aktarımlar, 30 günü geçen ham veriler) | `default` | 2 | Her dakika çalışır. |
 | `whatsapp:link_preview` (mesajdaki bağlantının önizlemesi, docs/WHATSAPP.md "Link previews") | `default` | 2 | Sayfa bir kez okunur, sonucu saklanır; okunamayan sayfa hata sayılmaz. |
 | `whatsapp:mark_read` (okundu bilgisi, docs/WHATSAPP.md "Read receipts") | `default` | 2 | Müşterinin son mesajı işaretlenir; Meta hatası günlüğe yazılır, tekrar denenmez. |
