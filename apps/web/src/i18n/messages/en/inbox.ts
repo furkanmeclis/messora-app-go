@@ -6,6 +6,25 @@ const inbox = {
         undo: 'Reply needed after all',
         done: 'The conversation has left the waiting list.',
         undone: 'The conversation waits for a reply again.',
+        bulk: {
+            all: 'All waiting: no reply needed',
+            filtered: 'All matching waiting: no reply needed',
+            title: 'Mark as “No reply needed”?',
+            question:
+                '{count} conversation leaves the waiting list until the customer writes again. Nothing is sent to the customer.|{count} conversations leave the waiting list until the customer writes again. Nothing is sent to customers.',
+            handedOver:
+                '{count} more waits for an answer from the team and stays in the list.|{count} more wait for an answer from the team and stay in the list.',
+            include: 'Mark these as well',
+            none: 'None of these conversations waits for a reply.',
+            done: '{count} conversation has left the waiting list.|{count} conversations have left the waiting list.',
+            skipped:
+                '{count} was left as it is.|{count} were left as they are.',
+            undo: 'Undo',
+            undone: '{count} conversation waits for a reply again.|{count} conversations wait for a reply again.',
+            changed:
+                '{count} has changed meanwhile and stays as it is.|{count} have changed meanwhile and stay as they are.',
+            failed: 'That did not work. Please try again.',
+        },
     },
     team: {
         button: 'Team workload',
@@ -79,6 +98,9 @@ const inbox = {
         waiting: 'Waiting for a reply',
         waitingHint:
             'Open conversations where the customer wrote last, longest wait first',
+        autoReplies: 'Automatic replies only',
+        autoRepliesHint:
+            'Only customers whose messages since they wait are all automatic greetings or away messages',
         person: 'Assigned to',
         window: 'Service window',
         windowOpen: 'Window open',

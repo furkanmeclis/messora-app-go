@@ -8432,6 +8432,12 @@ paths:
             target where one applies, otherwise longer than the company's waiting time
             (`GET /settings/waiting-alerts`).
           schema: { type: boolean }
+        - name: auto_replies
+          in: query
+          description: >-
+            Only conversations waiting for an answer whose customer wrote nothing but automatic replies
+            (greeting or away messages) since they wait; like `waiting`, the longest wait first.
+          schema: { type: boolean }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
         - { name: contact_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations with this contact. }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
@@ -8593,6 +8599,69 @@ paths:
               schema: { $ref: "#/components/schemas/MarkConversationsReadResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/no-reply-needed:
+    post:
+      operationId: markConversationsNoReplyNeeded
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Mark that the customers of many conversations need no answer
+      description: >-
+        `PUT /conversations/{conversationId}/no-reply-needed` for the chosen conversations
+        (`conversation_ids`) or for every waiting one that matches a filter (`filter`, the same as
+        `GET /conversations`): exactly one of them. Nothing is sent to the customers. Conversations the
+        caller may not act on, those that do not wait and those whose customer wrote after `as_of` are
+        left alone without an error. One that was handed over to the team and that nobody has taken is
+        left out unless `include_handed_over` is true; `handed_over` says how many there are. With
+        `dry_run` nothing changes: show the numbers first, then send `as_of` back. `batch_id` takes the
+        action back (`POST /conversations/no-reply-needed/{batchId}/undo`).
+      security:
+        - { session: [conversations.reply] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarkNoReplyNeededRequest" }
+      responses:
+        "200":
+          description: Done, or with `dry_run` what would be done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkNoReplyNeededResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/no-reply-needed/{batchId}/undo:
+    post:
+      operationId: undoConversationsNoReplyNeeded
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Take back "no reply needed" for many conversations
+      description: >-
+        The conversations this action of the caller marked wait again, since when they did. Those that
+        changed since (the customer wrote, somebody answered, closed them or took the mark back) stay as
+        they are. Doing it twice is fine. 404 when the action is not the caller's.
+      security:
+        - { session: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/NoReplyBatchId" }
+      responses:
+        "200":
+          description: Taken back
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UndoNoReplyNeededResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -20601,6 +20670,12 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    NoReplyBatchId:
+      name: batchId
+      in: path
+      required: true
+      description: The `batch_id` of `POST /conversations/no-reply-needed`.
+      schema: { type: string, format: uuid }
     ConversationId:
       name: conversationId
       in: path
@@ -30336,6 +30411,48 @@ components:
                 {{first_name}} are filled from the conversation's contact.
                 Checked against the template before sending.
         media: { $ref: "#/components/schemas/MediaRef" }
+    MarkNoReplyNeededRequest:
+      example:
+        filter: { auto_replies: true }
+        as_of: "2026-12-01T09:30:00Z"
+      type: object
+      additionalProperties: false
+      properties:
+        conversation_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: string, format: uuid }
+          description: These conversations. Not together with `filter`.
+        filter: { $ref: "#/components/schemas/ConversationFilter" }
+        include_handed_over: { type: boolean, description: "Also those handed over to the team that nobody has taken. Default: false." }
+        dry_run: { type: boolean, description: Only count; nothing changes. }
+        as_of: { type: string, format: date-time, description: "Conversations whose customer wrote after this stay. Default: now." }
+    MarkNoReplyNeededResult:
+      example: { marked: 42, skipped: 3, handed_over: 3, as_of: "2026-12-01T09:30:00Z", batch_id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000011 }
+      type: object
+      required: [marked, skipped, handed_over, as_of, batch_id]
+      properties:
+        marked: { type: integer, format: int64, description: Conversations marked (with `dry_run` the ones that would be). }
+        skipped: { type: integer, format: int64, description: "The other chosen ones, whatever the reason; `handed_over` is part of it unless `include_handed_over` is true." }
+        handed_over: { type: integer, format: int64, description: Of the chosen waiting ones those that were handed over to the team and that nobody has taken. }
+        as_of: { type: string, format: date-time }
+        batch_id: { type: [string, "null"], format: uuid, description: Takes the action back; null when nothing was marked. }
+    MarkNoReplyNeededResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MarkNoReplyNeededResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UndoNoReplyNeededResult:
+      example: { restored: 41, skipped: 1 }
+      type: object
+      required: [restored, skipped]
+      properties:
+        restored: { type: integer, format: int64, description: Conversations that wait again. }
+        skipped: { type: integer, format: int64, description: Those that changed since and stay as they are. }
+    UndoNoReplyNeededResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/UndoNoReplyNeededResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     NoReplyNeededRequest:
       example: { no_reply_needed: true }
       type: object
@@ -30390,8 +30507,10 @@ components:
       properties:
         status: { type: string, enum: [open, closed] }
         assignee: { type: string, maxLength: 36, description: "`me`, `unassigned` or a user ID." }
+        unread: { type: boolean }
         waiting: { type: boolean }
         overdue: { type: boolean }
+        auto_replies: { type: boolean }
         phone_number_id: { type: string, format: uuid }
         contact_id: { type: string, format: uuid }
         q: { type: string, maxLength: 100 }

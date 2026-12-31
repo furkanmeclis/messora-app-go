@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -485,7 +486,10 @@ func TestFeedbackPublishing(t *testing.T) {
 	// The account goes, its published text has to come off the website: the
 	// platform keeps just that.
 	h.expect(h.fb(agent, "POST", "/usage", map[string]any{"modules": map[string]any{"inbox": 1}}), 204, "")
-	h.ownerExec(`DELETE FROM users WHERE id = $1`, agentID)
+	// Deleted as the platform does it, with the system role's own rights.
+	if _, err := h.svc.privacy.Purge(context.Background(), privacy.PurgeRequest{Kind: privacy.PurgeAccount, Target: uuid.MustParse(agentID), Execute: true}); err != nil {
+		t.Fatalf("the account's deletion: %v", err)
+	}
 	if n := h.countRows(`SELECT (SELECT count(*) FROM feedback_responses WHERE created_by = $1) + (SELECT count(*) FROM feedback_publications WHERE user_id = $1)
 		+ (SELECT count(*) FROM member_module_usage WHERE user_id = $1) + (SELECT count(*) FROM feedback_preferences WHERE user_id = $1)`, agentID); n != 0 {
 		t.Fatalf("%d rows of the deleted account", n)

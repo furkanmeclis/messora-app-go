@@ -1238,6 +1238,12 @@ const apiTexts: ApiTexts = {
         'contact.trash_purge': 'Contacts supprimés expirés effacés',
         'conversation.bulk_handover': 'Conversations transférées en lot',
         'conversation.bulk_read': 'Conversations marquées comme lues en lot',
+        'conversation.bulk_no_reply':
+            'Conversations marquées en lot « Pas de réponse nécessaire »',
+        'conversation.bulk_no_reply_undo':
+            '« Pas de réponse nécessaire » annulé en lot',
+        'conversation.no_reply_cleanup':
+            'Anciennes réponses automatiques retirées de la liste d’attente',
         'contact.export': 'Contacts exportés',
         'contact.import_upload': 'Fichier de contacts importé',
         'contact.opt_in': 'Consentement d’un contact enregistré',

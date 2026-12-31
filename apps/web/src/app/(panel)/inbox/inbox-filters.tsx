@@ -215,6 +215,16 @@ export function InboxFilters({
                 >
                     {t('inbox.filters.unread')}
                 </QuickFilter>
+                {filters.waiting && (
+                    <QuickFilter
+                        on={filters.auto}
+                        onClick={() => go({ auto: !filters.auto })}
+                        title={t('inbox.filters.autoRepliesHint')}
+                        testId="filter-auto-replies"
+                    >
+                        {t('inbox.filters.autoReplies')}
+                    </QuickFilter>
+                )}
             </div>
             {on.length > 0 && (
                 <div

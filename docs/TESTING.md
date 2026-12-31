@@ -181,7 +181,7 @@ area claims and one of 3,000 files or more run everything.
 | website | `apps/website/**` | website |
 | extensions | `extensions/**` | Go tests + coverage, Go static, images + stack + browser |
 | deploy | `deployments/**`, `docker-compose*.yml`, `.env.example`, `.trivyignore.yaml` | images + stack + browser |
-| repo docs | `docs/**` | website (the link check reads `docs/`); `docs/API.md` also Go |
+| repo docs | `docs/**` | website (the link check reads `docs/`); `docs/API.md` and `docs/ASSISTANT.md` also Go |
 | mobile | `apps/mobile/**` | mobile (`mobile-check.yml`, also run by `mobile.yml` before a release); `apps/mobile/openapi.yaml` also Go, `apps/mobile/src/i18n/**` also web |
 | meta | root `*.md`, `LICENSE`, `NOTICE`, `.gitignore`, `.gitleaks.toml`, `loadtest/**`, `apps/promo-video/**` | none beyond the repository job |
 | ci | `.github/**`, `Makefile`, `scripts/**` | everything |
