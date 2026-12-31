@@ -4,7 +4,7 @@ seoTitle: "How to use the in-panel AI assistant | Messora"
 description: "Open the Messora AI assistant from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
 category: "ai"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-31
 howto:
   name: "How to use the Messora AI assistant"
   steps:
@@ -58,6 +58,9 @@ The assistant uses the **same tools** as the MCP server that outside AI apps con
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
 | Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests and, for providers, your customers' usage |
+| Knowledge base and İYS | Your AI's sources and answers; opt-outs to report to İYS and what templates lack |
+| Stores | Connected stores, the orders of a conversation's customer |
+| Workspace and team | Reading settings, members and roles, AI usage and credits, who changed what, failed background jobs |
 
 The tools you get are limited by two things:
 

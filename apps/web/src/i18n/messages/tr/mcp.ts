@@ -58,6 +58,22 @@ const mcp: Messages['mcp'] = {
             name: 'Talepler',
             desc: 'Talepleri okuma, açma ve değiştirme; kişisine yazma ve not ekleme.',
         },
+        knowledge: {
+            name: 'Bilgi bankası',
+            desc: 'Yapay zekânızın cevap verirken kullandığı kaynaklar, sayfalar ve cevaplar.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'İYS’nin sizin için geçerli olup olmadığı, bildirilecek retler ve şablonlardaki eksikler; kimlik bilgileri hiç gösterilmez.',
+        },
+        stores: {
+            name: 'Mağazalar',
+            desc: 'Bağlı online mağazalarınız ve konuşmadaki müşterinin siparişleri.',
+        },
+        workspace: {
+            name: 'Çalışma alanı ve ekip',
+            desc: 'Çalışma alanı ayarları, üyeler ve roller, yapay zekâ kullanımı, denetim kaydı ve başarısız işler. Yalnızca okunur, e-posta adresleri gösterilmez.',
+        },
     },
     consent: {
         metaTitle: 'Uygulama bağla',

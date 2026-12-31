@@ -159,6 +159,9 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 	if p := principal.From(ctx); t.Category == "market" && p != nil && p.Assistant != nil {
 		env.Data = withoutIcons(env.Data)
 	}
+	if len(t.Hide) > 0 {
+		env.Data = without(env.Data, t.Hide)
+	}
 	out := map[string]any{"data": env.Data}
 	if c, ok := env.Meta["next_cursor"].(string); ok && c != "" {
 		out["next_cursor"] = c
@@ -174,4 +177,37 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 		return Outcome{Status: rec.status, Text: string(text)}
 	}
 	return Outcome{Status: rec.status, Text: string(text), Structured: out}
+}
+
+// without is data with the fields named hide left out, at any depth. An
+// answer that cannot be read is left out whole.
+func without(data json.RawMessage, hide []string) json.RawMessage {
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	var v any
+	if d.Decode(&v) != nil {
+		return json.RawMessage("null")
+	}
+	var walk func(any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			for _, k := range hide {
+				delete(x, k)
+			}
+			for _, e := range x {
+				walk(e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(e)
+			}
+		}
+	}
+	walk(v)
+	b, err := json.Marshal(v)
+	if err != nil {
+		return json.RawMessage("null")
+	}
+	return b
 }

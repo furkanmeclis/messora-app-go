@@ -9,8 +9,8 @@ type Category struct {
 	Key     string
 	Feature entitlements.Feature
 	// Extension is the pack's own extension when it has no plan feature
-	// (mcp-departments, mcp-tickets): the pack is in the plan while it is
-	// active.
+	// (mcp-departments, mcp-tickets), or the module's: the pack is in the
+	// plan while it is active, and a Feature it names is too.
 	Extension string
 }
 
@@ -33,7 +33,7 @@ func (c Category) InPlan(plan *entitlements.Plan) bool {
 	}
 	if c.Extension != "" {
 		st := plan.Extension(c.Extension)
-		return st == "" || st == entitlements.ExtActive
+		return (st == "" || st == entitlements.ExtActive) && (c.Feature == "" || plan.Has(c.Feature))
 	}
 	return plan.Has(c.Feature)
 }
@@ -56,6 +56,11 @@ var Categories = []Category{
 	// Departments mode's packs come with their own extensions.
 	{Key: "departments", Extension: "mcp-departments"},
 	{Key: "tickets", Extension: "mcp-tickets"},
+	// These come with their module's extension, or with MCP itself.
+	{Key: "knowledge", Feature: entitlements.MCPMarket, Extension: "ai-knowledge"},
+	{Key: "iys", Feature: entitlements.MCPMarket, Extension: "iys"},
+	{Key: "stores", Feature: entitlements.MCPMarket},
+	{Key: "workspace", Feature: entitlements.MCPMarket},
 }
 
 // CategoryKeys are the categories' keys (the OAuth scopes).
@@ -120,6 +125,9 @@ type toolDef struct {
 	// Level is the ToolsLevel that brought the tool (0: 1, the first). A
 	// connection approved at a lower level does not get it.
 	Level int64
+	// Hide are the fields of the answer, at any depth, that an AI client
+	// never gets: people's addresses, credentials and their hints.
+	Hide []string
 	// NotForAssistant keeps the tool from the in-panel assistant: only
 	// connected apps get it (none today: the ready-made automations it
 	// kept from the assistant are Market content packs now, Task 3.4).
@@ -131,7 +139,7 @@ type toolDef struct {
 // tools, and they are the app's only after the member approves it again. A
 // release that adds tools raises it by one and gives them that Level
 // (TestNewToolsNeedANewApproval).
-const ToolsLevel int64 = 1
+const ToolsLevel int64 = 2
 
 // audiencePacks are the packs of an audience's insights besides its own:
 // the answer names the most active contacts, with phone numbers, and the
@@ -381,4 +389,123 @@ var toolDefs = []toolDef{
 		Description: "Opens a ticket with Messora's support team as the member. category: a key from get_support_options. The team answers by e-mail and in the panel."},
 	{Name: "reply_to_support_ticket", Category: "support", Op: "replySupportTicket", Title: "Reply to a support ticket", Body: []string{"body"},
 		Description: "Adds the member's reply to a ticket (its creator, or a member with support.manage). A reply reopens a resolved or closed ticket."},
+
+	// Level 2: reading what the panel shows, in every module (docs/ASSISTANT.md
+	// "Every panel operation").
+
+	// Contacts
+	{Name: "list_contact_attribute_keys", Category: "contacts", Op: "listContactAttributeKeys", Title: "List the custom fields of contacts", Level: 2},
+	{Name: "list_deleted_contacts", Category: "contacts", Op: "listTrashedContacts", Title: "List deleted contacts that can be restored", Level: 2},
+	{Name: "list_contact_consent_history", Category: "contacts", Op: "listConsentEvents", Title: "List a contact's consent history", Level: 2},
+	{Name: "list_contact_imports", Category: "contacts", Op: "listContactImports", Title: "List recent contact imports", Level: 2},
+	{Name: "get_contact_import", Category: "contacts", Op: "getContactImport", Title: "Get a contact import's progress", Level: 2},
+
+	// Inbox
+	{Name: "get_quick_reply", Category: "inbox", Op: "getQuickReply", Title: "Get a quick reply", Level: 2},
+	{Name: "count_unread_conversations", Category: "inbox", Op: "countUnreadConversations", Title: "Count unread conversations", Level: 2},
+	{Name: "list_conversation_assignees", Category: "inbox", Op: "listConversationAssignees", Title: "List who a conversation can be given to", Level: 2},
+	{Name: "list_conversation_activity", Category: "inbox", Op: "listConversationActivity", Title: "List what happened in a conversation", Level: 2},
+	{Name: "list_conversation_handoffs", Category: "inbox", Op: "listConversationHandoffs", Title: "List a conversation's handoffs between the AI and people", Level: 2},
+	{Name: "list_conversation_ai_sources", Category: "inbox", Op: "listConversationAISources", Title: "List what the AI's answers in a conversation are based on", Level: 2},
+	{Name: "list_conversation_ai_drafts", Category: "inbox", Op: "listConversationAIDrafts", Title: "List the AI's reply drafts in a conversation", Level: 2},
+	{Name: "list_contact_cards", Category: "inbox", Op: "listContactCards", Title: "List the customer's records in connected systems", Level: 2, AlsoNeeds: []string{"contacts"}},
+
+	// Messaging
+	{Name: "list_whatsapp_accounts", Category: "messaging", Op: "listWhatsAppAccounts", Title: "List WhatsApp accounts with their health", Level: 2},
+
+	// Templates
+	{Name: "get_template", Category: "templates", Op: "getTemplate", Title: "Get a template with its whole text", Level: 2,
+		Description: "One message template with its whole text, buttons, variables, status and category. Use it when a list shows a template only in part."},
+	{Name: "get_template_timeline", Category: "templates", Op: "getTemplateTimeline", Title: "Get a template's history", Level: 2},
+	{Name: "get_template_usage", Category: "templates", Op: "getTemplateUsage", Title: "Get what uses a template", Level: 2},
+	{Name: "get_template_stats", Category: "templates", Op: "getTemplateStats", Title: "Get a template's figures", Level: 2},
+	{Name: "list_template_tags", Category: "templates", Op: "listTemplateTags", Title: "List template tags", Level: 2},
+	{Name: "get_template_defaults", Category: "templates", Op: "getTemplateDefaults", Title: "Get the defaults of new templates", Level: 2},
+	{Name: "estimate_template_fee", Category: "templates", Op: "estimateTemplateFee", Title: "Estimate what Meta charges for a template message", Level: 2},
+	{Name: "list_approval_policies", Category: "templates", Op: "listApprovalPolicies", Title: "List who needs no approval", Level: 2},
+
+	// Campaigns
+	{Name: "list_campaign_recipients", Category: "campaigns", Op: "listCampaignRecipients", Title: "List a campaign's recipients", Level: 2},
+	{Name: "get_campaign_queue", Category: "campaigns", Op: "getCampaignQueue", Title: "Get the send queue per number", Level: 2},
+	{Name: "compare_campaign_signals", Category: "campaigns", Op: "listCampaignSignalTotals", Title: "Compare the protection signals of campaigns", Level: 2},
+	{Name: "list_campaign_tests", Category: "campaigns", Op: "listCampaignTests", Title: "List a campaign's test messages", Level: 2},
+	{Name: "list_campaign_failures", Category: "campaigns", Op: "listCampaignFailures", Title: "List why a campaign's messages failed", Level: 2},
+	{Name: "list_campaign_pauses", Category: "campaigns", Op: "listCampaignPauses", Title: "List a campaign's pauses", Level: 2},
+	{Name: "list_campaign_events", Category: "campaigns", Op: "listCampaignEvents", Title: "List what happened to a campaign", Level: 2},
+	{Name: "get_campaign_health", Category: "campaigns", Op: "getCampaignHealth", Title: "Get a campaign's sending health", Level: 2},
+	{Name: "get_campaign_breakdown", Category: "campaigns", Op: "getCampaignBreakdown", Title: "Get a campaign's results per group, tag or field", Level: 2},
+	{Name: "get_campaign_forecast", Category: "campaigns", Op: "getCampaignForecast", Title: "Compare a campaign's forecast with its results", Level: 2},
+	{Name: "get_campaign_protection", Category: "campaigns", Op: "getCampaignProtectionSettings", Title: "Get the campaign protection settings", Level: 2},
+
+	// Automations
+	{Name: "get_automation_run", Category: "automations", Op: "getAutomationRun", Title: "Get an automation run step by step", Level: 2},
+	{Name: "list_conversation_automation_runs", Category: "automations", Op: "listConversationAutomationRuns", Title: "List the automation runs of a conversation", Level: 2, AlsoNeeds: []string{"inbox"}},
+	{Name: "get_template_button_automations", Category: "automations", Op: "getTemplateButtonAutomations", Title: "Get a template's button automations", Level: 2, AlsoNeeds: []string{"templates"}},
+	{Name: "list_extension_automation_points", Category: "automations", Op: "listExtensionAutomationPoints", Title: "List the triggers and actions extensions add to automations", Level: 2},
+
+	// Library
+	{Name: "get_media_library", Category: "library", Op: "getMediaLibrary", Title: "Get the library's usage, folders and settings", Level: 2},
+	{Name: "list_media_folders", Category: "library", Op: "listMediaFolders", Title: "List the library's folders", Level: 2},
+
+	// Search and analytics
+	{Name: "get_dashboard", Category: "insights", Op: "getOpsDashboard", Title: "Get the workspace's figures for a range of days", Level: 2},
+
+	// Market
+	{Name: "list_extension_people", Category: "market", Op: "listExtensionPeople", Title: "List which member is who in a connected system", Level: 2, Hide: []string{"email"}},
+	{Name: "list_extension_log", Category: "market", Op: "listExtensionLog", Title: "List what an extension received and did", Level: 2},
+
+	// Departments
+	{Name: "get_department_settings", Category: "departments", Op: "getDepartmentSettings", Title: "Get the departments' settings", Level: 2},
+	{Name: "list_department_member_candidates", Category: "departments", Op: "listDepartmentMemberCandidates", Title: "List who can join a department", Level: 2},
+	{Name: "list_sla_policies", Category: "departments", Op: "listSLAPolicies", Title: "List a department's response targets", Level: 2},
+	{Name: "get_conversation_sla", Category: "departments", Op: "getConversationSLA", Title: "Get a conversation's response targets", Level: 2, AlsoNeeds: []string{"inbox"}},
+	{Name: "get_sla_report", Category: "departments", Op: "getSLAReport", Title: "Get the report of missed targets", Level: 2},
+	{Name: "get_presence_report", Category: "departments", Op: "getPresenceReport", Title: "Get the time members were available", Level: 2},
+
+	// Tickets
+	{Name: "list_ticket_notes", Category: "tickets", Op: "listTicketNotes", Title: "List a ticket's internal notes", Level: 2},
+	{Name: "list_ticket_events", Category: "tickets", Op: "listTicketEvents", Title: "List a ticket's history", Level: 2},
+	{Name: "get_ticket_sla", Category: "tickets", Op: "getTicketSLA", Title: "Get a ticket's response targets", Level: 2},
+	{Name: "list_conversation_tickets", Category: "tickets", Op: "listConversationTickets", Title: "List a conversation's tickets", Level: 2, AlsoNeeds: []string{"inbox"}},
+
+	// Knowledge base (docs/KNOWLEDGE.md): what the company's AI answers from.
+	{Name: "get_knowledge_usage", Category: "knowledge", Op: "getKnowledgeUsage", Title: "Get the knowledge base's size and limits", Level: 2},
+	{Name: "list_knowledge_profiles", Category: "knowledge", Op: "listKnowledgeProfiles", Title: "List what each AI profile uses of the knowledge base", Level: 2},
+	{Name: "list_knowledge_sources", Category: "knowledge", Op: "listKnowledgeSources", Title: "List the knowledge base's sources", Level: 2},
+	{Name: "get_knowledge_source", Category: "knowledge", Op: "getKnowledgeSource", Title: "Get a knowledge source", Level: 2},
+	{Name: "list_knowledge_documents", Category: "knowledge", Op: "listKnowledgeDocuments", Title: "List a source's pages or questions", Level: 2},
+	{Name: "get_knowledge_document", Category: "knowledge", Op: "getKnowledgeDocument", Title: "Read a page or an answer of the knowledge base", Level: 2},
+
+	// Stores
+	{Name: "list_stores", Category: "stores", Op: "listStores", Title: "List the connected stores", Level: 2},
+	{Name: "get_store", Category: "stores", Op: "getStore", Title: "Get a connected store", Level: 2},
+	{Name: "list_conversation_orders", Category: "stores", Op: "listConversationOrders", Title: "List the orders of a conversation's customer", Level: 2, AlsoNeeds: []string{"inbox"}},
+
+	// IYS
+	{Name: "get_iys_status", Category: "iys", Op: "getIysStatus", Title: "Get whether İYS applies and is set up", Level: 2},
+	{Name: "list_iys_template_checks", Category: "iys", Op: "listIysTemplateChecks", Title: "List what templates lack for İYS", Level: 2},
+	{Name: "list_iys_reports", Category: "iys", Op: "listIysReports", Title: "List the opt-outs to report to İYS", Level: 2},
+	{Name: "get_iys_settings", Category: "iys", Op: "getIysSettings", Title: "Get the İYS settings", Level: 2, Hide: []string{"credentials", "webhook_url"},
+		Description: "The company's İYS settings: provider, brand code, what is reported and when. Credentials are never shown; a member changes the settings in the panel."},
+
+	// Workspace: settings, team, AI usage and the audit log
+	{Name: "get_workspace_settings", Category: "workspace", Op: "getSettings", Title: "Get the workspace's settings", Level: 2},
+	{Name: "get_workspace_region", Category: "workspace", Op: "getWorkspaceRegion", Title: "Get the company's region", Level: 2},
+	{Name: "get_consent_settings", Category: "workspace", Op: "getConsentSettings", Title: "Get the consent settings", Level: 2},
+	{Name: "get_waiting_alerts", Category: "workspace", Op: "getWaitingAlerts", Title: "Get the alerts about waiting customers", Level: 2},
+	{Name: "get_email_settings", Category: "workspace", Op: "getEmailSettings", Title: "Get the workspace's e-mail settings", Level: 2},
+	{Name: "get_notification_defaults", Category: "workspace", Op: "getNotificationDefaults", Title: "Get the team's notification defaults", Level: 2},
+	{Name: "get_notification_preferences", Category: "workspace", Op: "getNotificationPreferences", Title: "Get my notification preferences", Level: 2},
+	{Name: "get_ai_settings", Category: "workspace", Op: "getAISettings", Title: "Get the company's AI settings", Level: 2},
+	{Name: "list_ai_settings_editors", Category: "workspace", Op: "listAISettingsEditors", Title: "List who may change the AI settings", Level: 2, Hide: []string{"email"}},
+	{Name: "get_ai_usage", Category: "workspace", Op: "getAIUsageSummary", Title: "Get the AI usage and credits spent", Level: 2},
+	{Name: "list_members", Category: "workspace", Op: "listUsers", Title: "List the team's members with their roles", Level: 2, Hide: []string{"email"},
+		Description: "The workspace's members with their roles and status, without e-mail addresses. Read only: roles and access are changed by a person in the panel."},
+	{Name: "list_invitations", Category: "workspace", Op: "listInvitations", Title: "List pending invitations", Level: 2, Hide: []string{"email"},
+		Description: "Pending invitations with their role and end, without e-mail addresses. Read only: a person invites in the panel."},
+	{Name: "list_roles", Category: "workspace", Op: "listRoles", Title: "List the roles and what they may do", Level: 2},
+	{Name: "list_audit_log", Category: "workspace", Op: "listAuditLogs", Title: "List who changed what", Level: 2, Hide: []string{"ip", "email"},
+		Description: "The audit log, newest first: who changed what and when, also through the assistant or a connected app. Filter by action, member (actor_id) or record."},
+	{Name: "list_support_access", Category: "workspace", Op: "listSupportAccess", Title: "List when Messora support opened the workspace", Level: 2, Hide: []string{"email"}},
+	{Name: "list_failed_jobs", Category: "workspace", Op: "listFailedJobs", Title: "List background jobs that failed", Level: 2},
 }

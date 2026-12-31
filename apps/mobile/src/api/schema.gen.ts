@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/settings/editors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may change the AI settings
+         * @description The members who can open the AI settings (permission ai.read), and which of them may change them. The owner always may.
+         */
+        get: operations["listAISettingsEditors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/usage/summary": {
         parameters: {
             query?: never;
@@ -144,6 +164,26 @@ export interface paths {
         };
         /** The organisation logo */
         get: operations["getLogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approval-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Always-allow rules
+         * @description Members or roles that take an action without approval.
+         */
+        get: operations["listApprovalPolicies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -760,6 +800,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaignId}/failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why recipients did not get the message, by reason
+         * @description The recipients whose message failed (the a_failed counter), counted by Meta's error code, most frequent first; at most 20 reasons.
+         */
+        get: operations["listCampaignFailures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/{campaignId}/forecast": {
         parameters: {
             query?: never;
@@ -1214,6 +1274,26 @@ export interface paths {
          * @description For each campaign in `ids` (at most 20, in the order given): how many people were attempted and how many of them Meta put off (131049), had turned marketing off before (131050), hit the number's spam limit (131048) or opted out after the campaign, each with its share in percent (null when nothing was sent). To combine campaigns add the counts; do not average the shares.
          */
         get: operations["listCampaignSignalTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/test-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Test messages of a campaign, and the number tests went to last
+         * @description The test messages sent for a stored campaign, newest first (at most 20), with how each stands now. `last_to` is the number the caller sent their own last test to, in any campaign, so it can be offered again; null without one. Without `campaign_id` the list holds the caller's own tests.
+         */
+        get: operations["listCampaignTests"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1854,6 +1934,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacts/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deleted contacts that can be restored
+         * @description The contacts in the trash, last deleted first, with when each is deleted for good (30 days after it was deleted). Paged with `page`; `meta.total` is set.
+         */
+        get: operations["listTrashedContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations": {
         parameters: {
             query?: never;
@@ -1994,6 +2094,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{conversationId}/ai-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the AI's answers in a conversation are based on
+         * @description The knowledge base documents the AI named as the basis of its answers and drafts. `ai_usage_id` is the one of the message or draft. For the team only; customers never see sources.
+         */
+        get: operations["listConversationAISources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{conversationId}/assignment": {
         parameters: {
             query?: never;
@@ -2048,6 +2168,31 @@ export interface paths {
          * @description Marks the conversation closed. The next message from the customer reopens it automatically.
          */
         post: operations["closeConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/contact-cards": {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The customer's records in connected systems
+         * @description One card per connected extension that has one (a CRM), as last read (`synced_at`; absent when it was never read), with the actions a member can run. 404 when the caller may not read the conversation.
+         */
+        get: operations["listContactCards"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2216,6 +2361,26 @@ export interface paths {
          * @description Never sent to the customer. With `for_ai`, the note is given to the AI as an instruction from the team in its next turns (never as customer content, and the AI is told never to quote it).
          */
         post: operations["createConversationNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The orders of the conversation's customer
+         * @description The customer's latest 20 orders in the connected stores, newest first, with products and shipments: the orders placed with the contact's phone number and those of a store customer with that number. They are what Messora last read from the store (`synced_at`). 404 when the caller may not read the conversation. Amounts are exact decimals as text, empty when the store did not tell them.
+         */
+        get: operations["listConversationOrders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2402,6 +2567,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who a conversation can be given to
+         * @description The active members who can read conversations, by name, with their status and how many open conversations and tickets they have (and how many of those wait for an answer or are overdue): who to hand a conversation to, and who already has too much. With `include_inactive` also former and suspended members who still have open conversations (`active` is false), whose conversations `POST /conversations/handover` can move.
+         */
+        get: operations["listConversationAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many conversations have unread messages
+         * @description Open conversations with unread customer messages the caller may see, by the same rules as `GET /conversations?status=open&unread=true`. Counting stops at 100: read 100 as "100 or more".
+         */
+        get: operations["countUnreadConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/departments": {
         parameters: {
             query?: never;
@@ -2464,6 +2669,26 @@ export interface paths {
          * @description Owners and admins archive a department. With `target_department_id` (another, active department) its open conversations and the tickets that are not closed move there (logged as transfers of kind `archive` and ticket events `archive_moved`), its number and tag routing rules name the target, and a default department hands the default to the target. Without a target only a department that is not the default and has no open conversation is archived (409 DEPARTMENT_IS_DEFAULT, DEPARTMENT_HAS_OPEN_CONVERSATIONS). Memberships, closed conversations and reports keep the archived department. Sends `department.archived`.
          */
         post: operations["archiveDepartment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments/{departmentId}/member-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who can join a department
+         * @description The active members of the workspace that are not in the department yet, by name: what setDepartmentMembers accepts besides the current members. Owners and admins may read it, and a lead for their own department (a lead need not manage the workspace's members).
+         */
+        get: operations["listDepartmentMemberCandidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2547,6 +2772,26 @@ export interface paths {
          * @description Owners and admins replace the department's targets: at most one row per ticket priority and one without (the conversation targets). Targets count in the department's business hours (around the clock without them) in the workspace time zone. Clocks already running keep their target; new clocks use the new one. An empty list removes every target.
          */
         put: operations["setSLAPolicies"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments/reports/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Time per member and status
+         * @description Seconds each member spent available, busy, on a break and offline in the range (at most 93 days). Managers see everyone; department leads see the members of the departments they lead.
+         */
+        get: operations["getPresenceReport"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2812,6 +3057,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/extensions/{extensionKey}/log": {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What an extension's connections received and did
+         * @description The third party's events (`in`) and what Messora wrote to it (`out`) of the last 30 days, newest first: ids, types, statuses and times, never contents.
+         */
+        get: operations["listExtensionLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/people": {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The third party's people and the members they are
+         * @description The people of the extension's connections (sales representatives), matched to members by e-mail address until a member chooses. Empty when the extension has none.
+         */
+        get: operations["listExtensionPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extensions/{extensionKey}/settings": {
         parameters: {
             query?: never;
@@ -3000,6 +3295,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/iys/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opt-outs to report to İYS (newest first)
+         * @description Every WhatsApp opt-out of a Turkish (+90) number while the İYS extension is set up; each must reach İYS within three business days (due_at). Needs the İYS extension.
+         */
+        get: operations["listIysReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/iys/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's İYS settings (never a secret)
+         * @description Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
+         */
+        get: operations["getIysSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/iys/status": {
         parameters: {
             query?: never;
@@ -3012,6 +3347,146 @@ export interface paths {
          * @description Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not installed. Answers whatever the extension's state.
          */
         get: operations["getIysStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/iys/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What İYS-related items the marketing templates seem to lack
+         * @description Hints only, never a block: whether each marketing template names the sender (trade name), the MERSİS number (companies), a way to opt out and a way to reach the sender. Needs the İYS extension.
+         */
+        get: operations["listIysTemplateChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which AI profiles answer from the knowledge base
+         * @description Every AI profile, whether it searches the knowledge base, and the sources it uses (`all_sources`, or `source_ids`).
+         */
+        get: operations["listKnowledgeProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sources of the AI knowledge base, newest first
+         * @description Every source with its state, when it was last read and how many of its pages could not be read. Answers 403 EXTENSION_NOT_ACTIVE (`extension: ai-knowledge`) while the extension is not active, as every operation here.
+         */
+        get: operations["listKnowledgeSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One source
+         * @description The source with its state and counts.
+         */
+        get: operations["getKnowledgeSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/{sourceId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was read from a source
+         * @description The pages of a website, the text of a file or the questions of a list, with the start of each text. `problems` keeps those that could not be read. Paged with `cursor`.
+         */
+        get: operations["listKnowledgeDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/{sourceId}/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The whole text of one page, file or answer
+         * @description The text as the AI gets it.
+         */
+        get: operations["getKnowledgeDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the knowledge base uses of the plan
+         * @description Sources, website pages and bytes of text, each with the plan's limit (0 = no limit).
+         */
+        get: operations["getKnowledgeUsage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3120,6 +3595,26 @@ export interface paths {
          * @description A short-lived link (1 hour by default, at most 7 days) that opens the file without signing in, only at this workspace's address.
          */
         post: operations["createMediaAssetLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folders of the library
+         * @description Every folder, empty ones included, ordered by path ("/" separates a folder from its subfolders), with how many files the viewer sees directly in it.
+         */
+        get: operations["listMediaFolders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4116,6 +4611,26 @@ export interface paths {
         patch: operations["updateOffer"];
         trace?: never;
     };
+    "/ops/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The home dashboard's figures for a range of days
+         * @description The workspace's figures from `from` to `to` (both included, in `tz`) against the same number of days just before. A period that ends today is counted up to now, and the period before up to the same time of its last day, so both are equally long. `cards` names the parts to read, so that each card of the page can load by itself; a part is left out when the caller may not read it. `figures`, `days`, `numbers` and `people` count every conversation and need conversations.read_all; `campaigns` and the campaign figures need campaigns.read. Imported history, reactions and system notices are never counted, and outbound messages that failed are not counted as sent.
+         */
+        get: operations["getOpsDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ops/overview": {
         parameters: {
             query?: never;
@@ -4717,6 +5232,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/waiting-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When the team hears that a customer waits
+         * @description How long a customer may wait for an answer before the person responsible is notified, and how long a conversation may lie without anybody responsible before the team is. The first time also decides which conversations count as overdue, even while its notification is off. A department's response target (departments-sla) goes before it.
+         */
+        get: operations["getWaitingAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sla/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Missed targets per day, department and member
+         * @description How many response and resolution targets were missed in the range (at most 93 days), per day in the workspace time zone, department and the conversation's or ticket's current assignee.
+         */
+        get: operations["getSLAReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/status": {
         parameters: {
             query?: never;
@@ -4751,6 +5306,46 @@ export interface paths {
          * @description For each component, the share of the last 90 days it was available and the worst state of each day (UTC), and the published incidents and maintenance windows of those days, newest first. Public like `GET /status`; cached for 60 seconds.
          */
         get: operations["getPublicStatusHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The connected online stores
+         * @description Every store connected through an extension, with the state of its import and how much is stored. A removed connection takes its store with it.
+         */
+        get: operations["listStores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stores/{storeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A connected online store
+         * @description One connected store with the state of its import and how much is stored.
+         */
+        get: operations["getStore"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5395,6 +5990,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/templates/fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Meta would charge for one template message
+         * @description The estimated Meta fee of one template message now, by the same rules and rate card as a campaign's forecast: the recipient's country, the template's category and, for utility templates, whether the customer service window is open. Name the recipient with `contact_id` or `to` (exactly one). `status` is `unknown`, with the reason, when the rate card has no price; nothing is guessed. Meta bills the company directly, not through Messora.
+         */
+        get: operations["estimateTemplateFee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/templates/samples": {
         parameters: {
             query?: never;
@@ -5625,6 +6240,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AIAnswerSource: {
+            /** Format: uuid */
+            ai_usage_id: string;
+            /** Format: uuid */
+            document_id: string;
+            /** Format: uuid */
+            source_id: string;
+            source_kind: string;
+            source_name: string;
+            title: string;
+            url: string | null;
+        };
+        AIAnswerSourceListResponse: {
+            data: components["schemas"]["AIAnswerSource"][];
+            meta: components["schemas"]["Meta"];
+        };
         /**
          * @deprecated
          * @description A monthly budget in USD for own AI keys, which workspaces no longer have; never sent.
@@ -5855,6 +6486,21 @@ export interface components {
             /** @description Whether Messora AI (paid with AI credits) can be used now. */
             system_ai_available: boolean;
         };
+        AISettingsEditor: {
+            /** @description May change the AI settings. */
+            editor: boolean;
+            email: string;
+            name: string;
+            /** @description The owner may always change the settings. */
+            owner: boolean;
+            role_key: string;
+            /** Format: uuid */
+            user_id: string;
+        };
+        AISettingsEditorListResponse: {
+            data: components["schemas"]["AISettingsEditor"][];
+            meta: components["schemas"]["Meta"];
+        };
         AISettingsResponse: {
             data: components["schemas"]["AISettings"];
             meta: components["schemas"]["Meta"];
@@ -6067,6 +6713,21 @@ export interface components {
          * @enum {string}
          */
         ApprovalActionType: "template.create" | "template.update";
+        ApprovalPolicy: {
+            action_type: components["schemas"]["ApprovalActionType"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            role_key?: string;
+            /** @enum {string} */
+            subject_type: "user" | "role";
+            user?: components["schemas"]["UserRef"];
+        };
+        ApprovalPolicyListResponse: {
+            data: components["schemas"]["ApprovalPolicy"][];
+            meta: components["schemas"]["Meta"];
+        };
         ApprovalRequest: {
             action_type: components["schemas"]["ApprovalActionType"];
             /** Format: date-time */
@@ -7828,6 +8489,31 @@ export interface components {
         };
         CampaignExportResponse: {
             data: components["schemas"]["CampaignExport"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "class": "ecosystem_limit",
+         *       "code": "131049",
+         *       "count": 17,
+         *       "title": "Message not delivered to maintain healthy ecosystem engagement"
+         *     }
+         */
+        CampaignFailure: {
+            /** @description Failure class (see Message.failure_class); empty when unknown. */
+            class: string;
+            /** @description Meta's error code, or Messora's own; empty when none was given. */
+            code: string;
+            /**
+             * Format: int64
+             * @description Recipients.
+             */
+            count: number;
+            /** @description The error's title as reported. */
+            title: string;
+        };
+        CampaignFailureListResponse: {
+            data: components["schemas"]["CampaignFailure"][];
             meta: components["schemas"]["Meta"];
         };
         /** @description Results within the compared time. audience, blocked, cancelled, pending, retrying and unknown are as of now. */
@@ -9663,6 +10349,60 @@ export interface components {
          * @enum {string}
          */
         CampaignStatus: "draft" | "scheduled" | "preparing" | "running" | "paused" | "paused_limit" | "completed" | "cancelled" | "failed";
+        /**
+         * @description A test message of a campaign; never one of its recipients.
+         * @example {
+         *       "campaign_id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
+         *       "created_at": "2026-11-25T09:30:00Z",
+         *       "error_code": null,
+         *       "error_title": null,
+         *       "message_id": "019a8c2e-4f1b-7a12-9c3d-5e7a10000012",
+         *       "sample_name": "Ayşe Yılmaz",
+         *       "status": "pending",
+         *       "to": "+905551112233"
+         *     }
+         */
+        CampaignTest: {
+            /** Format: uuid */
+            campaign_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            error_code: string | null;
+            error_title: string | null;
+            /** Format: uuid */
+            message_id: string;
+            /** @description Whose values filled the variables; null when none were needed or the contact is gone. */
+            sample_name: string | null;
+            /** @description As Message.status. */
+            status: string;
+            to: string;
+        };
+        /**
+         * @example {
+         *       "last_to": "+905551112233",
+         *       "tests": [
+         *         {
+         *           "campaign_id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
+         *           "created_at": "2026-11-25T09:30:00Z",
+         *           "error_code": null,
+         *           "error_title": null,
+         *           "message_id": "019a8c2e-4f1b-7a12-9c3d-5e7a10000012",
+         *           "sample_name": "Ayşe Yılmaz",
+         *           "status": "read",
+         *           "to": "+905551112233"
+         *         }
+         *       ]
+         *     }
+         */
+        CampaignTestList: {
+            /** @description The number of the caller's own last test. */
+            last_to: string | null;
+            tests: components["schemas"]["CampaignTest"][];
+        };
+        CampaignTestListResponse: {
+            data: components["schemas"]["CampaignTestList"];
+            meta: components["schemas"]["Meta"];
+        };
         ChangePasswordRequest: {
             current_password: string;
             new_password: components["schemas"]["Password"];
@@ -10066,6 +10806,72 @@ export interface components {
              */
             skipped_opted_out?: number;
         };
+        ContactCard: {
+            /** @description Empty without contact_cards.write. */
+            actions: components["schemas"]["ContactCardAction"][];
+            /** @description Several customers there have the contact's phone number. */
+            ambiguous: boolean;
+            /** @description Why the connection does not work, as its error_code ("" while it does). */
+            connection_error: string;
+            /** Format: uuid */
+            connection_id: string;
+            connection_status: components["schemas"]["ExtensionConnectionStatus"];
+            create?: components["schemas"]["ContactCardAction"];
+            extension: string;
+            fields: components["schemas"]["ContactCardField"][];
+            /** @description The system has the customer (false too while the card was never read). */
+            found: boolean;
+            icon_svg?: string;
+            label: string;
+            /** @description The connection's name. */
+            name: string;
+            /** @description Why the last refresh failed: unreachable, auth, revoked, rate_limited, remote_error, forbidden, invalid or timeout. */
+            refresh_error?: string;
+            /** Format: date-time */
+            synced_at?: string;
+            /** @description The customer's page there ("" without one). */
+            url: string;
+        };
+        ContactCardAction: {
+            id: string;
+            label: string;
+            params: components["schemas"]["ContactCardParam"][];
+        };
+        ContactCardField: {
+            /**
+             * Format: date-time
+             * @description datetime: the value; note and money: when it was.
+             */
+            at?: string;
+            currency?: string;
+            /** @description money: the document's number. */
+            detail?: string;
+            key: string;
+            label: string;
+            type: components["schemas"]["ContactCardFieldType"];
+            /** @description The text to show; money: the amount as an exact decimal. */
+            value: string;
+        };
+        /** @enum {string} */
+        ContactCardFieldType: "text" | "badge" | "datetime" | "money" | "note" | "number";
+        ContactCardListResponse: {
+            data: components["schemas"]["ContactCard"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ContactCardParam: {
+            default?: string;
+            help?: string;
+            key: string;
+            label: string;
+            max_length: number;
+            options: components["schemas"]["ExtensionPointOption"][];
+            required: boolean;
+            /**
+             * @description datetime: an RFC 3339 time, or typed (31.12.2026 14:30, in the workspace's time zone).
+             * @enum {string}
+             */
+            type: "text" | "textarea" | "select" | "number" | "toggle" | "datetime";
+        };
         ContactConsent: {
             marketing: components["schemas"]["ConsentCategoryState"];
             /**
@@ -10418,6 +11224,56 @@ export interface components {
             message_id: string;
             /** Format: date-time */
             occurred_at: string;
+        };
+        /**
+         * @example {
+         *       "active": true,
+         *       "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya",
+         *       "open": 12,
+         *       "overdue": 1,
+         *       "overdue_tickets": 0,
+         *       "status": "available",
+         *       "tickets": 2,
+         *       "waiting": 3
+         *     }
+         */
+        ConversationAssignee: {
+            /** @description They can be given conversations; false only with `include_inactive`. */
+            active: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Open conversations assigned to them.
+             */
+            open: number;
+            /**
+             * Format: int64
+             * @description Those of them whose customer has waited too long.
+             */
+            overdue: number;
+            /**
+             * Format: int64
+             * @description Those of them past their resolution target.
+             */
+            overdue_tickets: number;
+            status: components["schemas"]["MemberStatusValue"];
+            /**
+             * Format: int64
+             * @description Tickets assigned to them that are not resolved or closed.
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description Those of them waiting for an answer.
+             */
+            waiting: number;
+        };
+        ConversationAssigneeListResponse: {
+            data: components["schemas"]["ConversationAssignee"][];
+            meta: components["schemas"]["Meta"];
         };
         /** @description Who answers automatically on a number that is open to a ClickFix connection, and whether the conversation's automatic replies are paused for both sides. */
         ConversationAutomaticReplies: {
@@ -10964,6 +11820,60 @@ export interface components {
             priority?: components["schemas"]["TicketPriority"];
             subject: string;
         };
+        /**
+         * @example {
+         *       "connected": true,
+         *       "orders": [
+         *         {
+         *           "currency": "TRY",
+         *           "discount_total": "0",
+         *           "id": "019b2c3d-0000-7000-8000-000000000701",
+         *           "lines": [
+         *             {
+         *               "name": "Cotton T-shirt",
+         *               "options": "Black / L",
+         *               "quantity": "2",
+         *               "sku": "TS-BLK-L",
+         *               "total": "500",
+         *               "unit_price": "250"
+         *             }
+         *           ],
+         *           "number": "1042",
+         *           "original_status": "shipped",
+         *           "payment_label": "Credit card",
+         *           "payment_method": "card",
+         *           "payment_status": "paid",
+         *           "placed_at": "2026-12-20T10:15:00Z",
+         *           "shipments": [
+         *             {
+         *               "carrier": "Example Cargo",
+         *               "delivered_at": null,
+         *               "original_status": "",
+         *               "shipped_at": "2026-12-21T14:00:00Z",
+         *               "status": "shipped",
+         *               "tracking_number": "EX123456",
+         *               "tracking_url": "https://tracking.example.com/EX123456"
+         *             }
+         *           ],
+         *           "shipping_total": "49.9",
+         *           "status": "shipped",
+         *           "store_id": "019b2c3d-0000-7000-8000-000000000601",
+         *           "store_name": "Example Shop",
+         *           "synced_at": "2026-12-22T09:30:00Z",
+         *           "total": "549.9"
+         *         }
+         *       ]
+         *     }
+         */
+        CustomerOrders: {
+            /** @description Whether a store is connected at all. */
+            connected: boolean;
+            orders: components["schemas"]["StoreOrder"][];
+        };
+        CustomerOrdersResponse: {
+            data: components["schemas"]["CustomerOrders"];
+            meta: components["schemas"]["Meta"];
+        };
         DataRequest: {
             auto_approved: boolean;
             can_cancel: boolean;
@@ -11151,6 +12061,21 @@ export interface components {
                 id: string;
                 name: string;
             };
+        };
+        /**
+         * @example {
+         *       "name": "Mehmet Kaya",
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007"
+         *     }
+         */
+        DepartmentMemberCandidate: {
+            name: string;
+            /** Format: uuid */
+            user_id: string;
+        };
+        DepartmentMemberCandidateList: {
+            data: components["schemas"]["DepartmentMemberCandidate"][];
+            meta: components["schemas"]["Meta"];
         };
         /**
          * @example {
@@ -11618,6 +12543,47 @@ export interface components {
             data: components["schemas"]["Extension"][];
             meta: components["schemas"]["Meta"];
         };
+        ExtensionLog: {
+            entries: components["schemas"]["ExtensionLogEntry"][];
+            /** Format: uuid */
+            next_before?: string;
+        };
+        /** @enum {string} */
+        ExtensionLogDirection: "in" | "out";
+        ExtensionLogEntry: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: uuid */
+            connection_id: string;
+            /** Format: uuid */
+            contact_id?: string;
+            contact_name?: string;
+            /** Format: date-time */
+            created_at: string;
+            direction: components["schemas"]["ExtensionLogDirection"];
+            error?: string;
+            error_code?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "event" | "action" | "refresh";
+            label: string;
+            /** @description The event's or action's id. */
+            name: string;
+            retryable: boolean;
+            /** @enum {string} */
+            source: "automation" | "member" | "system";
+            status: components["schemas"]["ExtensionLogStatus"];
+            user_name?: string;
+        };
+        ExtensionLogResponse: {
+            data: components["schemas"]["ExtensionLog"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        ExtensionLogStatus: "pending" | "done" | "failed";
         /** @description A Meta template with the name of an installed template draft (it was submitted). */
         ExtensionMetaTemplate: {
             /** Format: uuid */
@@ -11646,6 +12612,27 @@ export interface components {
             trial_available?: boolean;
             /** @description The platform admin's trial length in days, once per company and extension. Absent without a trial, and when `price` is. */
             trial_days?: number;
+        };
+        ExtensionPeople: {
+            help: string;
+            label: string;
+            people: components["schemas"]["ExtensionPerson"][];
+        };
+        ExtensionPeopleResponse: {
+            data: components["schemas"]["ExtensionPeople"];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionPerson: {
+            /** Format: uuid */
+            connection_id: string;
+            email: string;
+            external_id: string;
+            /** @description A member chose it; otherwise the e-mail address did. */
+            manual: boolean;
+            name: string;
+            /** Format: uuid */
+            user_id?: string;
+            user_name?: string;
         };
         ExtensionPointOption: {
             label: string;
@@ -12207,6 +13194,94 @@ export interface components {
              */
             unconsented?: number;
         };
+        IysProvider: {
+            fields: components["schemas"]["IysProviderField"][];
+            /** @enum {string} */
+            key: "iletimerkezi" | "netgsm" | "direct";
+            name: string;
+        };
+        IysProviderField: {
+            key: string;
+            /** @description The panel's text key (iys.field.<key>). */
+            label: string;
+            optional?: boolean;
+            /** @description Write-only. */
+            secret: boolean;
+        };
+        IysReport: {
+            /** Format: int64 */
+            attempts: number;
+            cancel_reason?: string | null;
+            /**
+             * Format: date-time
+             * @description When the customer opted out.
+             */
+            consent_at: string;
+            /** Format: uuid */
+            contact_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: uuid */
+            decided_by?: string | null;
+            /**
+             * Format: date-time
+             * @description The legal deadline: three business days after consent_at.
+             */
+            due_at: string;
+            /** Format: uuid */
+            id: string;
+            last_error?: string | null;
+            phone: string;
+            provider_ref?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** @enum {string} */
+            source: "keyword" | "manual" | "import" | "api" | "automation" | "meta_user_preferences";
+            /** @enum {string} */
+            state: "awaiting_approval" | "queued" | "sent" | "failed" | "cancelled";
+            /** @enum {string} */
+            status: "RET" | "ONAY";
+        };
+        IysReportListResponse: {
+            data: components["schemas"]["IysReport"][];
+            meta: components["schemas"]["Meta"];
+        };
+        IysSettings: {
+            brand_code?: string;
+            /** @description Settings saved, credentials set and the connection test passed. */
+            configured: boolean;
+            credentials: {
+                /** @description The last four characters of a recognisable field. */
+                hint?: string;
+                set: boolean;
+            };
+            iys_code?: string;
+            mersis?: string;
+            notify_user_ids: string[];
+            /** @enum {string} */
+            provider?: "iletimerkezi" | "netgsm" | "direct";
+            providers: components["schemas"]["IysProvider"][];
+            /** @enum {string} */
+            recipient_type: "BIREYSEL" | "TACIR";
+            /** @enum {string} */
+            report_mode: "off" | "automatic" | "approval";
+            /** @enum {string} */
+            sender_kind: "company" | "sole_trader";
+            /** @description The sole trader's ID number is stored (it is never returned). */
+            sole_trader_id_set?: boolean;
+            sole_trader_name?: string;
+            trade_name?: string;
+            /** Format: date-time */
+            verified_at?: string;
+            /** @description NetGSM only: the address to give NetGSM for İYS changes (keep it private). */
+            webhook_url?: string;
+        };
+        IysSettingsResponse: {
+            data: components["schemas"]["IysSettings"];
+            meta: components["schemas"]["Meta"];
+        };
         IysStatus: {
             /** @description The platform admin exempted the workspace. */
             exempt: boolean;
@@ -12225,8 +13300,162 @@ export interface components {
             data: components["schemas"]["IysStatus"];
             meta: components["schemas"]["Meta"];
         };
+        IysTemplateCheck: {
+            findings: components["schemas"]["IysTemplateFinding"][];
+            template: {
+                /** Format: uuid */
+                id: string;
+                language: string;
+                name: string;
+                status: string;
+            };
+        };
+        IysTemplateCheckListResponse: {
+            data: components["schemas"]["IysTemplateCheck"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** @enum {string} */
         IysTemplateFinding: "missing_trade_name" | "missing_mersis" | "missing_opt_out" | "missing_contact";
+        KnowledgeDocument: {
+            /** @description Whether `text` is only the start. */
+            excerpt_only: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description Whether the read going on still has to fetch it. */
+            pending: boolean;
+            problem?: components["schemas"]["KnowledgeProblem"];
+            /** Format: date-time */
+            read_at?: string;
+            /** Format: uuid */
+            source_id: string;
+            /** @enum {string} */
+            status: "waiting" | "ready" | "failed";
+            /** @description The text that was read, or the answer; in lists only its first 300 characters. */
+            text: string;
+            /** Format: int64 */
+            text_bytes: number;
+            /** @description The page's title, the file's title or the question. */
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+            url?: string;
+        };
+        KnowledgeDocumentListResponse: {
+            data: components["schemas"]["KnowledgeDocument"][];
+            meta: components["schemas"]["Meta"];
+        };
+        KnowledgeDocumentResponse: {
+            data: components["schemas"]["KnowledgeDocument"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        KnowledgeKind: "website" | "file" | "faq";
+        /** @description Why something could not be read. Pages and sites: unreachable, timeout, blocked_address (not a public https address), robots (the site's robots.txt forbids it), not_found, forbidden, server_error, http_error, not_html, too_large, empty (no readable text), other_site, not_tried (the site stopped answering before). sitemap (a list of the site's pages did not answer: some may be missing). Files: type, broken, password, empty, too_big. Limits: plan_pages, plan_text, truncated (only the start was kept). More codes may be added. */
+        KnowledgeProblem: string;
+        KnowledgeProfile: {
+            /** @description Whether the AI profile is switched on. */
+            active: boolean;
+            all_sources: boolean;
+            /** @description Whether it searches the knowledge base. */
+            enabled: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The chosen sources (empty with all_sources). */
+            source_ids: string[];
+        };
+        KnowledgeProfileListResponse: {
+            data: components["schemas"]["KnowledgeProfile"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description How often a website is read again by itself.
+         * @enum {string}
+         */
+        KnowledgeRefresh: "never" | "daily" | "weekly" | "monthly";
+        /** @enum {string} */
+        KnowledgeScope: "page" | "site";
+        KnowledgeSource: {
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: int64
+             * @description Pages, or questions with answers (a file has one).
+             */
+            documents: number;
+            /**
+             * Format: int64
+             * @description Those the read going on has not reached yet.
+             */
+            documents_pending: number;
+            /**
+             * Format: int64
+             * @description Those with text the AI can use.
+             */
+            documents_ready: number;
+            /**
+             * Format: int64
+             * @description Those whose last read failed.
+             */
+            documents_with_problems: number;
+            file_name?: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["KnowledgeKind"];
+            /** Format: date-time */
+            last_read_at?: string;
+            mime_type?: string;
+            name: string;
+            /** Format: date-time */
+            next_read_at?: string;
+            page_limit?: number;
+            problem?: components["schemas"]["KnowledgeProblem"];
+            refresh_every: components["schemas"]["KnowledgeRefresh"];
+            scope?: components["schemas"]["KnowledgeScope"];
+            /**
+             * Format: int64
+             * @description Size of the stored file.
+             */
+            size_bytes: number;
+            status: components["schemas"]["KnowledgeStatus"];
+            /**
+             * Format: int64
+             * @description Size of the text that was read.
+             */
+            text_bytes: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description The website's address. */
+            url?: string;
+        };
+        KnowledgeSourceListResponse: {
+            data: components["schemas"]["KnowledgeSource"][];
+            meta: components["schemas"]["Meta"];
+        };
+        KnowledgeSourceResponse: {
+            data: components["schemas"]["KnowledgeSource"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        KnowledgeStatus: "waiting" | "reading" | "ready" | "failed";
+        KnowledgeUsage: {
+            pages: components["schemas"]["KnowledgeUsageItem"];
+            sources: components["schemas"]["KnowledgeUsageItem"];
+            text_bytes: components["schemas"]["KnowledgeUsageItem"];
+        };
+        KnowledgeUsageItem: {
+            /**
+             * Format: int64
+             * @description 0 = no limit.
+             */
+            limit: number;
+            /** Format: int64 */
+            used: number;
+        };
+        KnowledgeUsageResponse: {
+            data: components["schemas"]["KnowledgeUsage"];
+            meta: components["schemas"]["Meta"];
+        };
         LibrarySettings: {
             /** @description New uploads are shared with the team unless the uploader says otherwise. */
             share_by_default: boolean;
@@ -12320,7 +13549,7 @@ export interface components {
          * @description A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
          * @enum {string}
          */
-        MCPCategory: "contacts" | "inbox" | "messaging" | "templates" | "campaigns" | "automations" | "webhooks" | "library" | "insights" | "market" | "ai_profiles" | "support" | "departments" | "tickets";
+        MCPCategory: "contacts" | "inbox" | "messaging" | "templates" | "campaigns" | "automations" | "webhooks" | "library" | "insights" | "market" | "ai_profiles" | "support" | "departments" | "tickets" | "knowledge" | "iys" | "stores" | "workspace";
         MCPCategoryInfo: {
             /** @description The Market extension of the pack. Missing for packs that come with MCP itself. */
             extension?: string;
@@ -12571,6 +13800,21 @@ export interface components {
          * @enum {string}
          */
         MediaAssetVisibility: "private" | "team";
+        MediaFolder: {
+            /** @description The viewer may rename or remove it (refused while it holds others' files, without library.manage). */
+            can_edit: boolean;
+            /**
+             * Format: int64
+             * @description Files the viewer sees directly in it.
+             */
+            files: number;
+            /** @description The folder with its parents: "Kampanyalar/Yaz". */
+            path: string;
+        };
+        MediaFolderListResponse: {
+            data: components["schemas"]["MediaFolder"][];
+            meta: components["schemas"]["Meta"];
+        };
         MediaLibrarySummary: {
             /** Format: int64 */
             assets: number;
@@ -13867,6 +15111,117 @@ export interface components {
             /** Format: int64 */
             waiting_reply_total: number;
         };
+        OpsDashboard: {
+            /** @description Campaigns that sent in the range, the largest first (at most 5). */
+            campaigns?: components["schemas"]["OpsDashboardCampaign"][];
+            /** @description Every day of the range, in order, with the day at the same place of the period before. */
+            days?: components["schemas"]["OpsDashboardDay"][];
+            figures?: components["schemas"]["OpsDashboardFigures"];
+            /** Format: date */
+            from: string;
+            /** @description Messages per number of the workspace, the busiest first; numbers without a message are left out (at most 20). */
+            numbers?: components["schemas"]["OpsDashboardNumber"][];
+            /** @description Members who answered from the panel in the range, the most messages first (at most 5). */
+            people?: components["schemas"]["OpsDashboardPerson"][];
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            /** Format: date */
+            to: string;
+        };
+        OpsDashboardCampaign: {
+            /**
+             * Format: int64
+             * @description Those of them that arrived (the base of the read rate).
+             */
+            delivered: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Those of them that were read.
+             */
+            read: number;
+            /**
+             * Format: int64
+             * @description Messages sent in the range.
+             */
+            sent: number;
+        };
+        OpsDashboardDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /** Format: date */
+            previous_date: string;
+            /** Format: int64 */
+            previous_inbound: number;
+            /** Format: int64 */
+            previous_outbound: number;
+        };
+        /** @description A figure is left out when the caller may not read it or neither period has anything to measure. */
+        OpsDashboardFigures: {
+            /** @description Conversations only the AI answered. Left out while AI is switched off. */
+            ai_only?: components["schemas"]["OpsDashboardMetric"];
+            /** @description Share of the delivered campaign messages that were read, in basis points (0–10000). */
+            campaign_read_rate?: components["schemas"]["OpsDashboardMetric"];
+            /** @description Campaign messages sent. */
+            campaign_sent?: components["schemas"]["OpsDashboardMetric"];
+            /** @description Conversations closed. */
+            closed?: components["schemas"]["OpsDashboardMetric"];
+            /** @description Median seconds from a customer's message that opens a wait to the next reply, both in the period. 0 for a period without an answered wait. */
+            first_response_seconds?: components["schemas"]["OpsDashboardMetric"];
+            /** @description Messages received from customers. */
+            inbound?: components["schemas"]["OpsDashboardMetric"];
+            /** @description Messages sent, campaigns included. */
+            outbound?: components["schemas"]["OpsDashboardMetric"];
+        };
+        OpsDashboardMetric: {
+            /**
+             * Format: int64
+             * @description The period before.
+             */
+            previous: number;
+            /**
+             * Format: int64
+             * @description The chosen range.
+             */
+            value: number;
+        };
+        OpsDashboardNumber: {
+            display_phone_number: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /** Format: uuid */
+            phone_number_id: string;
+            verified_name: string;
+        };
+        OpsDashboardPerson: {
+            /**
+             * Format: int64
+             * @description Different conversations answered.
+             */
+            conversations: number;
+            /**
+             * Format: int64
+             * @description Messages written in the panel.
+             */
+            messages: number;
+            name: string;
+            /** Format: uuid */
+            user_id: string;
+        };
+        OpsDashboardResponse: {
+            data: components["schemas"]["OpsDashboard"];
+            meta: components["schemas"]["Meta"];
+        };
         OpsEscalation: {
             /** Format: uuid */
             assignee_id: string | null;
@@ -14444,6 +15799,26 @@ export interface components {
              * @enum {string}
              */
             reason: "opted_out" | "meta_marketing_stopped" | "undeliverable" | "opt_out_requested" | "consent_unknown" | "replied_after_opt_out" | "authentication_needs_phone" | "no_whatsapp_id" | "iys_required" | "iys_ret" | "iys_unknown" | "iys_unavailable" | "iys_no_consent";
+        };
+        PresenceReportList: {
+            data: components["schemas"]["PresenceReportRow"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "name": "Mehmet Kaya",
+         *       "seconds": 25200,
+         *       "status": "available",
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007"
+         *     }
+         */
+        PresenceReportRow: {
+            name: string;
+            /** Format: int64 */
+            seconds: number;
+            status: components["schemas"]["MemberStatusValue"];
+            /** Format: uuid */
+            user_id: string;
         };
         /**
          * @description How many billing periods a discount applies to (repeating = duration_periods).
@@ -15108,6 +16483,39 @@ export interface components {
         SLAPolicyList: {
             data: components["schemas"]["SLAPolicy"][];
         };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "assignee_id": null,
+         *           "breaches": 3,
+         *           "day": "2026-12-21",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *         }
+         *       ]
+         *     }
+         */
+        SLAReportList: {
+            data: components["schemas"]["SLAReportRow"][];
+        };
+        /**
+         * @example {
+         *       "assignee_id": null,
+         *       "breaches": 3,
+         *       "day": "2026-12-21",
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *     }
+         */
+        SLAReportRow: {
+            /** Format: uuid */
+            assignee_id: string | null;
+            /** Format: int64 */
+            breaches: number;
+            /** Format: date */
+            day: string;
+            /** Format: uuid */
+            department_id: string;
+        };
         SLAStatus: {
             clocks: components["schemas"]["SLAClock"][];
             window: components["schemas"]["ServiceWindow"] | null;
@@ -15636,6 +17044,211 @@ export interface components {
         StatusTitle: {
             en: string;
             tr: string;
+        };
+        /**
+         * @example {
+         *       "ai_lookups": true,
+         *       "connection_error": "",
+         *       "connection_id": "019b2c3d-0000-7000-8000-000000000602",
+         *       "created_at": "2026-12-20T07:58:00Z",
+         *       "currency": "TRY",
+         *       "extension_key": "woocommerce",
+         *       "id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "name": "Example Shop",
+         *       "order_count": 1830,
+         *       "product_count": 412,
+         *       "state": "ok",
+         *       "syncs": [
+         *         {
+         *           "error_code": "",
+         *           "error_message": "",
+         *           "items": 3,
+         *           "last_full_at": "2026-12-20T08:00:00Z",
+         *           "last_success_at": "2026-12-22T09:30:00Z",
+         *           "mode": "changes",
+         *           "next_run_at": "2026-12-22T09:45:00Z",
+         *           "resource": "orders",
+         *           "run_started_at": null,
+         *           "skipped": 0,
+         *           "state": "ok"
+         *         }
+         *       ],
+         *       "url": "https://shop.example.com"
+         *     }
+         */
+        Store: {
+            /** @description Whether the extension lets the AI look things up in this store. */
+            ai_lookups: boolean;
+            /** @description The connection's error code while it is failing, else empty. */
+            connection_error: string;
+            /** Format: uuid */
+            connection_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description ISO 4217; empty until the store told it. */
+            currency: string;
+            extension_key: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            order_count: number;
+            /**
+             * Format: int64
+             * @description Products shown in the store.
+             */
+            product_count: number;
+            /**
+             * @description `importing`: the first import is not finished. `syncing`: a later run is under way. `failing`: the connection or a run has a problem. `paused`: the extension or the connection is not active.
+             * @enum {string}
+             */
+            state: "importing" | "syncing" | "ok" | "failing" | "paused";
+            syncs: components["schemas"]["StoreSync"][];
+            url: string;
+        };
+        StoreListResponse: {
+            data: components["schemas"]["Store"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "currency": "TRY",
+         *       "discount_total": "0",
+         *       "id": "019b2c3d-0000-7000-8000-000000000701",
+         *       "lines": [
+         *         {
+         *           "name": "Cotton T-shirt",
+         *           "options": "Black / L",
+         *           "quantity": "2",
+         *           "sku": "TS-BLK-L",
+         *           "total": "500",
+         *           "unit_price": "250"
+         *         }
+         *       ],
+         *       "number": "1042",
+         *       "original_status": "shipped",
+         *       "payment_label": "Credit card",
+         *       "payment_method": "card",
+         *       "payment_status": "paid",
+         *       "placed_at": "2026-12-20T10:15:00Z",
+         *       "shipments": [
+         *         {
+         *           "carrier": "Example Cargo",
+         *           "delivered_at": null,
+         *           "original_status": "",
+         *           "shipped_at": "2026-12-21T14:00:00Z",
+         *           "status": "shipped",
+         *           "tracking_number": "EX123456",
+         *           "tracking_url": "https://tracking.example.com/EX123456"
+         *         }
+         *       ],
+         *       "shipping_total": "49.9",
+         *       "status": "shipped",
+         *       "store_id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "store_name": "Example Shop",
+         *       "synced_at": "2026-12-22T09:30:00Z",
+         *       "total": "549.9"
+         *     }
+         */
+        StoreOrder: {
+            currency: string;
+            discount_total: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["StoreOrderLine"][];
+            /** @description What the customer knows the order by. */
+            number: string;
+            /** @description The store's own word. */
+            original_status: string;
+            /** @description The store's name of the payment method. */
+            payment_label: string;
+            /** @enum {string} */
+            payment_method: "card" | "bank_transfer" | "cash_on_delivery" | "wallet" | "other" | "unknown";
+            /** @enum {string} */
+            payment_status: "paid" | "unpaid" | "refunded" | "partly_refunded" | "unknown";
+            /** Format: date-time */
+            placed_at: string;
+            shipments: components["schemas"]["StoreShipment"][];
+            shipping_total: string;
+            /** @enum {string} */
+            status: "awaiting_payment" | "on_hold" | "processing" | "shipped" | "delivered" | "completed" | "cancelled" | "refunded" | "failed" | "other";
+            /** Format: uuid */
+            store_id: string;
+            store_name: string;
+            /**
+             * Format: date-time
+             * @description When Messora last read the order.
+             */
+            synced_at: string;
+            total: string;
+        };
+        StoreOrderLine: {
+            name: string;
+            /** @description What makes the variant, e.g. `Red / L`. */
+            options: string;
+            quantity: string;
+            sku: string;
+            total: string;
+            unit_price: string;
+        };
+        StoreResponse: {
+            data: components["schemas"]["Store"];
+            meta: components["schemas"]["Meta"];
+        };
+        StoreShipment: {
+            carrier: string;
+            /** Format: date-time */
+            delivered_at: string | null;
+            /** @description The store's own word. */
+            original_status: string;
+            /** Format: date-time */
+            shipped_at: string | null;
+            /** @enum {string} */
+            status: "preparing" | "shipped" | "out_for_delivery" | "delivered" | "returned" | "failed" | "unknown";
+            tracking_number: string;
+            tracking_url: string;
+        };
+        /** @description How reading one kind of data of a store goes. */
+        StoreSync: {
+            /** @description Empty, or `auth`, `forbidden`, `unreachable`, `remote_error`, `invalid`, `rate_limited`. */
+            error_code: string;
+            error_message: string;
+            /**
+             * Format: int64
+             * @description Items read in the current or last run.
+             */
+            items: number;
+            /**
+             * Format: date-time
+             * @description When everything was last read.
+             */
+            last_full_at: string | null;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /**
+             * @description Whether the current or last run reads everything or only what changed.
+             * @enum {string}
+             */
+            mode: "full" | "changes";
+            /** Format: date-time */
+            next_run_at: string;
+            /** @enum {string} */
+            resource: "products" | "orders";
+            /**
+             * Format: date-time
+             * @description Set while a run is under way.
+             */
+            run_started_at: string | null;
+            /**
+             * Format: int64
+             * @description Items of the current or last run that could not be used (no name, a price that is no number).
+             */
+            skipped: number;
+            /**
+             * @description `waiting`: not read yet. `running`: a run is under way. `ok`: read; the next run is at `next_run_at`. `failing`: the last page could not be read; it is tried again at `next_run_at`.
+             * @enum {string}
+             */
+            state: "waiting" | "running" | "ok" | "failing";
         };
         /**
          * @description trial (14 days), active (a paid period, or none before billing), past_due (the renewal is unpaid: 7 days of grace), read_only (the trial or the grace ended: reading and exports only), canceled (no renewal; read-only once the period ends).
@@ -16217,6 +17830,43 @@ export interface components {
         };
         /**
          * @example {
+         *       "amount": "0.45",
+         *       "category": "marketing",
+         *       "country": "TR",
+         *       "currency": "TRY",
+         *       "status": "charged",
+         *       "unknown_reason": null,
+         *       "window_open": false
+         *     }
+         */
+        TemplateFee: {
+            /** @description Decimal string; "0" when free, null when unknown. */
+            amount: string | null;
+            /** @enum {string} */
+            category: "marketing" | "utility" | "authentication";
+            /** @description The recipient's country (ISO 3166-1 alpha-2); null when it cannot be told. */
+            country: string | null;
+            /** @description The WhatsApp account's billing currency. */
+            currency: string | null;
+            /**
+             * @description charged: Meta charges amount; free: Meta charges nothing for it now; unknown: there is no price for it.
+             * @enum {string}
+             */
+            status: "charged" | "free" | "unknown";
+            /**
+             * @description no_country: the contact has no phone number; no_currency: Meta has not told the account's currency; no_rate: the rate card has no price for the country and category.
+             * @enum {string|null}
+             */
+            unknown_reason: "no_country" | "no_currency" | "no_rate" | null;
+            /** @description Whether the recipient wrote to the sending number in the last 24 hours. */
+            window_open: boolean;
+        };
+        TemplateFeeResponse: {
+            data: components["schemas"]["TemplateFee"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
          *       "asset_id": "019a8c2e-4f1b-7a16-9c3d-5e7a10000016",
          *       "kind": "image",
          *       "name": "winter.jpg"
@@ -16793,6 +18443,41 @@ export interface components {
             };
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @example {
+         *       "deleted_at": "2026-12-20T09:00:00Z",
+         *       "deleted_by": {
+         *         "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *         "name": "Mehmet Kaya"
+         *       },
+         *       "erased_at": "2027-01-19T09:00:00Z",
+         *       "id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+         *       "name": "Ayşe Yılmaz",
+         *       "phone": "+905321234567",
+         *       "profile_name": "Ayşe"
+         *     }
+         */
+        TrashedContact: {
+            /** Format: date-time */
+            deleted_at: string;
+            /** @description Who deleted it; null when it was no member (an API key) or they are gone. */
+            deleted_by: components["schemas"]["UserRef"] | null;
+            /**
+             * Format: date-time
+             * @description When it is deleted for good.
+             */
+            erased_at: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description E.164 number; null for a contact known only by a WhatsApp username. */
+            phone: string | null;
+            profile_name: string;
+        };
+        TrashedContactListResponse: {
+            data: components["schemas"]["TrashedContact"][];
+            meta: components["schemas"]["Meta"];
+        };
         UninstallExtensionResponse: {
             data: components["schemas"]["UninstallExtensionResult"];
             meta: components["schemas"]["Meta"];
@@ -16823,6 +18508,16 @@ export interface components {
          * @enum {string}
          */
         UnreachedClass: "temporary" | "rejected_by_meta" | "ecosystem_limit" | "undeliverable" | "permanent" | "never_sent" | "user_stopped_marketing" | "blocked_by_consent";
+        UnreadConversations: {
+            /** @description In Departments mode the caller's departments: their realtime channels (`inbox:department:<id>`) announce what changes the number. Empty for a caller who sees every conversation, and outside the mode. */
+            department_ids: string[];
+            /** @description Open conversations with unread messages; 100 means 100 or more. */
+            unread: number;
+        };
+        UnreadConversationsResponse: {
+            data: components["schemas"]["UnreadConversations"];
+            meta: components["schemas"]["Meta"];
+        };
         UpdateAISettingsRequest: {
             /** @description Default false. Left out: unchanged. */
             classify_campaign_replies?: boolean;
@@ -17111,6 +18806,27 @@ export interface components {
         VerifyContactFieldsRequest: {
             fields: string[];
         };
+        /**
+         * @example {
+         *       "unassigned_enabled": true,
+         *       "unassigned_minutes": 10,
+         *       "waiting_enabled": true,
+         *       "waiting_minutes": 30
+         *     }
+         */
+        WaitingAlerts: {
+            /** @description Notify the team when nobody has taken a conversation. */
+            unassigned_enabled: boolean;
+            unassigned_minutes: number;
+            /** @description Notify the person responsible when a customer has waited too long. */
+            waiting_enabled: boolean;
+            /** @description How long is too long; also what counts as overdue. */
+            waiting_minutes: number;
+        };
+        WaitingAlertsResponse: {
+            data: components["schemas"]["WaitingAlerts"];
+            meta: components["schemas"]["Meta"];
+        };
         WhatsAppAccount: {
             app_id?: string | null;
             app_secret_configured: boolean;
@@ -17393,6 +19109,8 @@ export interface components {
         ImportId: string;
         InvitationId: string;
         JobId: string;
+        KnowledgeDocumentId: string;
+        KnowledgeSourceId: string;
         Limit: number;
         MediaId: string;
         MessageId: string;
@@ -17409,6 +19127,7 @@ export interface components {
         RunId: string;
         SegmentId: string;
         SessionId: string;
+        StoreId: string;
         TagId: string;
         TemplateDraftId: string;
         TemplateId: string;
@@ -17625,6 +19344,27 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listAISettingsEditors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsEditorListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAIUsageSummary: {
         parameters: {
             query: {
@@ -17693,6 +19433,29 @@ export interface operations {
                     "image/*": string;
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    listApprovalPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalPolicyListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
@@ -18854,6 +20617,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listCampaignFailures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Failure reasons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignFailureListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     getCampaignForecast: {
         parameters: {
             query?: never;
@@ -19818,6 +21609,33 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["CampaignSignalTotalsListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listCampaignTests: {
+        parameters: {
+            query?: {
+                campaign_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTestListResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -20883,6 +22701,37 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listTrashedContacts: {
+        parameters: {
+            query?: {
+                /** @description Name or phone number contains. */
+                q?: string;
+                /** @description 1-based page number. */
+                page?: number;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts in the trash */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashedContactListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listConversations: {
         parameters: {
             query?: {
@@ -21162,6 +23011,52 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listConversationAISources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "ai_usage_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
+                     *           "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003",
+                     *           "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002",
+                     *           "source_kind": "faq",
+                     *           "source_name": "Kargo bilgileri",
+                     *           "title": "Kargo ücreti ne kadar?",
+                     *           "url": null
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AIAnswerSourceListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     assignConversation: {
         parameters: {
             query?: never;
@@ -21246,6 +23141,37 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listContactCards: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactCardListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
@@ -21573,6 +23499,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listConversationOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrdersResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     markConversationRead: {
         parameters: {
             query?: never;
@@ -21828,6 +23782,68 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listConversationAssignees: {
+        parameters: {
+            query?: {
+                /** @description Also members who no longer work here but still have open conversations. */
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationAssigneeListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    countUnreadConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number of conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "department_ids": [],
+                     *         "unread": 4
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["UnreadConversationsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listDepartments: {
         parameters: {
             query?: {
@@ -21979,6 +23995,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listDepartmentMemberCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components["parameters"]["DepartmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members who can join */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentMemberCandidateList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     setDepartmentMembers: {
         parameters: {
             query?: never;
@@ -22123,6 +24167,34 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getPresenceReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresenceReportList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
@@ -22537,6 +24609,73 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listExtensionLog: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+                status?: components["schemas"]["ExtensionLogStatus"];
+                direction?: components["schemas"]["ExtensionLogDirection"];
+                /** @description Entries older than this one (`next_before` of the previous page). */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionLogResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listExtensionPeople: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description People */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionPeopleResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     getExtensionSettings: {
         parameters: {
             query?: {
@@ -22879,6 +25018,57 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listIysReports: {
+        parameters: {
+            query?: {
+                state?: "awaiting_approval" | "queued" | "sent" | "failed" | "cancelled";
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IysReportListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IysSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
     getIysStatus: {
         parameters: {
             query?: never;
@@ -22898,6 +25088,328 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listIysTemplateChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates with their findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IysTemplateCheckListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listKnowledgeProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profiles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "active": true,
+                     *           "all_sources": true,
+                     *           "enabled": true,
+                     *           "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000004",
+                     *           "name": "Destek",
+                     *           "source_ids": []
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeProfileListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listKnowledgeSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "created_at": "2026-12-01T09:30:00Z",
+                     *           "documents": 24,
+                     *           "documents_pending": 0,
+                     *           "documents_ready": 23,
+                     *           "documents_with_problems": 1,
+                     *           "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *           "kind": "website",
+                     *           "last_read_at": "2026-12-01T09:32:00Z",
+                     *           "name": "example.com",
+                     *           "next_read_at": "2026-12-08T09:32:00Z",
+                     *           "page_limit": 50,
+                     *           "refresh_every": "weekly",
+                     *           "scope": "site",
+                     *           "size_bytes": 0,
+                     *           "status": "ready",
+                     *           "text_bytes": 48210,
+                     *           "updated_at": "2026-12-01T09:30:00Z",
+                     *           "url": "https://example.com/"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeSourceListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "documents": 24,
+                     *         "documents_pending": 0,
+                     *         "documents_ready": 23,
+                     *         "documents_with_problems": 1,
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "last_read_at": "2026-12-01T09:32:00Z",
+                     *         "name": "example.com",
+                     *         "next_read_at": "2026-12-08T09:32:00Z",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "scope": "site",
+                     *         "size_bytes": 0,
+                     *         "status": "ready",
+                     *         "text_bytes": 48210,
+                     *         "updated_at": "2026-12-01T09:30:00Z",
+                     *         "url": "https://example.com/"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeSourceResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listKnowledgeDocuments: {
+        parameters: {
+            query?: {
+                q?: string;
+                problems?: boolean;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Documents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "excerpt_only": false,
+                     *           "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *           "pending": false,
+                     *           "read_at": "2026-12-01T09:30:00Z",
+                     *           "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *           "status": "ready",
+                     *           "text": "Orders over 500 TL ship free of charge.",
+                     *           "text_bytes": 47,
+                     *           "title": "Shipping",
+                     *           "updated_at": "2026-12-01T09:30:00Z",
+                     *           "url": "https://example.com/shipping"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeDocumentListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getKnowledgeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+                documentId: components["parameters"]["KnowledgeDocumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "excerpt_only": false,
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "status": "ready",
+                     *         "text": "Orders over 500 TL ship free of charge.",
+                     *         "text_bytes": 47,
+                     *         "title": "Shipping",
+                     *         "updated_at": "2026-12-01T09:30:00Z",
+                     *         "url": "https://example.com/shipping"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeDocumentResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getKnowledgeUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "pages": {
+                     *           "limit": 300,
+                     *           "used": 24
+                     *         },
+                     *         "sources": {
+                     *           "limit": 20,
+                     *           "used": 3
+                     *         },
+                     *         "text_bytes": {
+                     *           "limit": 5242880,
+                     *           "used": 48210
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeUsageResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };
@@ -23118,6 +25630,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaAssetLinkResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listMediaFolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The folders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaFolderListResponse"];
                 };
             };
             default: components["responses"]["Error"];
@@ -24643,6 +27176,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOpsDashboard: {
+        parameters: {
+            query: {
+                /** @description First day. */
+                from: string;
+                /** @description Last day, included; at most 366 days after `from`. A later day than today reads as today. */
+                to: string;
+                /** @description IANA time zone of the days (default UTC). */
+                tz?: string;
+                /** @description Comma-separated parts to return (default all the caller may read). */
+                cards?: ("figures" | "days" | "numbers" | "campaigns" | "people")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsDashboardResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     getOpsOverview: {
         parameters: {
             query?: {
@@ -25808,6 +28374,55 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getWaitingAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Waiting alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingAlertsResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSLAReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SLAReportList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     getPublicStatus: {
         parameters: {
             query?: never;
@@ -25893,6 +28508,58 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    listStores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stores */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };
@@ -27185,6 +29852,41 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    estimateTemplateFee: {
+        parameters: {
+            query: {
+                template_name: string;
+                template_language: string;
+                /** @description The sending number; the default one when omitted. */
+                phone_number_id?: string;
+                contact_id?: string;
+                /** @description A phone number, as dialled in the workspace's country or in international format. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estimated fee */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateFeeResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];

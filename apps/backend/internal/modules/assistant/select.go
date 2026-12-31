@@ -202,6 +202,36 @@ var packTopics = map[string]packTopic{
 		pages: []string{"/tickets"},
 		with:  []string{"search_contacts", "get_contact", "list_departments"},
 	},
+	"knowledge": {
+		about: "the knowledge base the company's AI answers from: sources, pages, questions with answers",
+		words: []string{"bilgi banka", "bilgi taban", "kaynak", "sss", "sikca sorulan",
+			"knowledge", "faq", "source", "wissen", "quelle", "base de connaissance", "connaissances", "source", "base de conocimiento", "conocimiento", "fuente",
+			"base di conoscenza", "conoscenz", "fonte", "fonti"},
+		pages: []string{"/ai-knowledge"},
+		with:  []string{"list_ai_profiles"},
+	},
+	"iys": {
+		about: "İYS (the Turkish consent register): whether it applies, opt-outs to report, what templates lack, its settings",
+		words: []string{"iys", "ileti yonetim", "mersis", "ticari ileti"},
+		pages: []string{"/iys", "/settings/iys"},
+	},
+	"stores": {
+		about: "connected online stores and the orders of a conversation's customer",
+		words: []string{"magaza", "siparis", "urun", "kargo", "store", "shop", "order", "shipment", "product",
+			"geschaft", "laden", "bestell", "versand", "boutique", "commande", "livraison", "tienda", "pedido", "negozio", "ordin", "spedizion"},
+		pages: []string{"/stores"},
+		with:  []string{"list_conversations", "search_contacts"},
+	},
+	"workspace": {
+		about: "the workspace's settings, team members and roles, AI usage and credits, the audit log, failed background jobs, support's access",
+		words: []string{"ayar", "uye", "ekip", "ekib", "calisan", "rol", "yetki", "denetim", "kim degistir", "kim sil", "kredi", "ai kullanim", "yapay zeka kullanim", "bolge", "basarisiz is",
+			"setting", "member", "team", "staff", "role", "permission", "audit", "who changed", "who deleted", "credit", "ai usage", "region", "failed job",
+			"einstellung", "mitglied", "rolle", "berechtigung", "protokoll", "wer hat", "guthaben",
+			"parametre", "reglage", "membre", "equipe", "autorisation", "journal", "qui a",
+			"ajuste", "configuracion", "miembro", "equipo", "permiso", "auditoria", "registro", "quien ha",
+			"impostazion", "membri", "membro", "ruol", "permess", "registro", "chi ha", "crediti"},
+		pages: []string{"/settings"},
+	},
 }
 
 // foldLetters are the letters decomposition does not take apart.

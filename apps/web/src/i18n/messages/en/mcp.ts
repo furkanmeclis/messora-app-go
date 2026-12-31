@@ -57,6 +57,22 @@ const mcp = {
             name: 'Tickets',
             desc: 'Read, open and change tickets, write to their contact and add notes.',
         },
+        knowledge: {
+            name: 'Knowledge base',
+            desc: 'The sources, pages and answers your AI replies from.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Whether İYS applies, the opt-outs to report and what templates lack; credentials are never shown.',
+        },
+        stores: {
+            name: 'Stores',
+            desc: 'Your connected online stores and the orders of a conversation’s customer.',
+        },
+        workspace: {
+            name: 'Workspace and team',
+            desc: 'Workspace settings, members and roles, AI usage, the audit log and failed jobs. Read only, without e-mail addresses.',
+        },
     },
     consent: {
         metaTitle: 'Connect an app',

@@ -4,7 +4,7 @@ seoTitle: "Panel içi AI asistanı nasıl kullanılır | Messora"
 description: "Messora AI asistanını üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
 category: "ai"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-31
 howto:
   name: "Messora AI asistanı nasıl kullanılır"
   steps:
@@ -58,6 +58,9 @@ Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **ay
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |
 | İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu ve sağlayıcılar için müşterilerinizin kullanımı |
+| Bilgi bankası ve İYS | Yapay zekânızın kaynakları ve cevapları; İYS'ye bildirilecek retler ve şablonlardaki eksikler |
+| Mağazalar | Bağlı mağazalar, konuşmadaki müşterinin siparişleri |
+| Çalışma alanı ve ekip | Ayarları, üyeleri ve rolleri, yapay zekâ kullanımını ve kredisini, kimin neyi değiştirdiğini, başarısız arka plan işlerini görme |
 
 Size sunulan araçlar iki şeyle sınırlıdır:
 

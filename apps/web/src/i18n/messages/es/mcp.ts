@@ -59,6 +59,22 @@ const mcp: Messages['mcp'] = {
             name: 'Tickets',
             desc: 'Leer, abrir y cambiar tickets, escribir a su contacto y añadir notas.',
         },
+        knowledge: {
+            name: 'Base de conocimiento',
+            desc: 'Las fuentes, páginas y respuestas en las que se basa tu IA.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Si el İYS te afecta, las bajas por comunicar y lo que falta en las plantillas; las credenciales nunca se muestran.',
+        },
+        stores: {
+            name: 'Tiendas',
+            desc: 'Tus tiendas en línea conectadas y los pedidos del cliente de una conversación.',
+        },
+        workspace: {
+            name: 'Espacio de trabajo y equipo',
+            desc: 'Ajustes, miembros y roles, uso de la IA, registro de auditoría y tareas fallidas. Solo lectura, sin direcciones de correo.',
+        },
     },
     consent: {
         metaTitle: 'Conectar una aplicación',

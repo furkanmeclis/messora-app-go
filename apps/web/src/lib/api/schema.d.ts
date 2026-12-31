@@ -17211,7 +17211,11 @@ export interface components {
             | 'ai_profiles'
             | 'support'
             | 'departments'
-            | 'tickets';
+            | 'tickets'
+            | 'knowledge'
+            | 'iys'
+            | 'stores'
+            | 'workspace';
         /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
         OAuthAuthorizationRequest: {
             response_type?: string;

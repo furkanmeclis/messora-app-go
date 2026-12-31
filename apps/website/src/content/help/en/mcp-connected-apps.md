@@ -100,6 +100,10 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask the AI assistant in the panel. |
 | **AI profiles** | Read and change AI profiles (with AI agents in your plan); hand a conversation to the AI or take it back, which needs the Inbox pack as well. |
 | **Support** | Your workspace's support tickets with Messora: read, open and reply. |
+| **Knowledge base** | Read the sources, pages and answers your AI replies from (with the Knowledge base extension). |
+| **İYS** | Read whether İYS applies to you, the opt-outs to report and what your templates lack (with the İYS extension). Credentials are never shown. |
+| **Stores** | Read your connected stores; the orders of a conversation's customer need the Inbox pack as well. |
+| **Workspace and team** | Read the workspace's settings, members and roles, AI usage, the audit log and failed background jobs, as far as your role may. E-mail addresses are left out, and nothing here can be changed. |
 
 Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes the AI assistant, AI profiles with every plan that includes AI agents.
 

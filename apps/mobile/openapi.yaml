@@ -194,6 +194,20 @@ components:
         maxLength: 200
         minLength: 1
         type: string
+    KnowledgeDocumentId:
+      in: path
+      name: documentId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    KnowledgeSourceId:
+      in: path
+      name: sourceId
+      required: true
+      schema:
+        format: uuid
+        type: string
     Limit:
       in: query
       name: limit
@@ -301,6 +315,13 @@ components:
     SessionId:
       in: path
       name: sessionId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    StoreId:
+      in: path
+      name: storeId
       required: true
       schema:
         format: uuid
@@ -484,6 +505,48 @@ components:
       description: The request does not match the schema or a business rule; `details`
         names the fields.
   schemas:
+    AIAnswerSource:
+      properties:
+        ai_usage_id:
+          format: uuid
+          type: string
+        document_id:
+          format: uuid
+          type: string
+        source_id:
+          format: uuid
+          type: string
+        source_kind:
+          type: string
+        source_name:
+          type: string
+        title:
+          type: string
+        url:
+          type:
+            - string
+            - "null"
+      required:
+        - ai_usage_id
+        - source_id
+        - source_name
+        - source_kind
+        - document_id
+        - title
+        - url
+      type: object
+    AIAnswerSourceListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AIAnswerSource'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AIBudget:
       deprecated: true
       description: A monthly budget in USD for own AI keys, which workspaces no longer
@@ -1001,6 +1064,43 @@ components:
         - can_edit
         - lookup_groups
       type: object
+    AISettingsEditor:
+      properties:
+        editor:
+          description: May change the AI settings.
+          type: boolean
+        email:
+          type: string
+        name:
+          type: string
+        owner:
+          description: The owner may always change the settings.
+          type: boolean
+        role_key:
+          type: string
+        user_id:
+          format: uuid
+          type: string
+      required:
+        - user_id
+        - name
+        - email
+        - role_key
+        - owner
+        - editor
+      type: object
+    AISettingsEditorListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AISettingsEditor'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AISettingsResponse:
       properties:
         data:
@@ -1477,6 +1577,43 @@ components:
         - template.create
         - template.update
       type: string
+    ApprovalPolicy:
+      properties:
+        action_type:
+          $ref: '#/components/schemas/ApprovalActionType'
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        role_key:
+          type: string
+        subject_type:
+          enum:
+            - user
+            - role
+          type: string
+        user:
+          $ref: '#/components/schemas/UserRef'
+      required:
+        - id
+        - action_type
+        - subject_type
+        - created_at
+      type: object
+    ApprovalPolicyListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ApprovalPolicy'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     ApprovalRequest:
       properties:
         action_type:
@@ -4598,6 +4735,44 @@ components:
         - data
         - meta
       type: object
+    CampaignFailure:
+      example:
+        class: ecosystem_limit
+        code: "131049"
+        count: 17
+        title: Message not delivered to maintain healthy ecosystem engagement
+      properties:
+        class:
+          description: Failure class (see Message.failure_class); empty when unknown.
+          type: string
+        code:
+          description: Meta's error code, or Messora's own; empty when none was given.
+          type: string
+        count:
+          description: Recipients.
+          format: int64
+          type: integer
+        title:
+          description: The error's title as reported.
+          type: string
+      required:
+        - code
+        - class
+        - title
+        - count
+      type: object
+    CampaignFailureListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/CampaignFailure'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     CampaignFigures:
       description: Results within the compared time. audience, blocked, cancelled,
         pending, retrying and unknown are as of now.
@@ -7624,6 +7799,94 @@ components:
         - cancelled
         - failed
       type: string
+    CampaignTest:
+      description: A test message of a campaign; never one of its recipients.
+      example:
+        campaign_id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+        created_at: "2026-11-25T09:30:00Z"
+        error_code: null
+        error_title: null
+        message_id: 019a8c2e-4f1b-7a12-9c3d-5e7a10000012
+        sample_name: Ayşe Yılmaz
+        status: pending
+        to: "+905551112233"
+      properties:
+        campaign_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        created_at:
+          format: date-time
+          type: string
+        error_code:
+          type:
+            - string
+            - "null"
+        error_title:
+          type:
+            - string
+            - "null"
+        message_id:
+          format: uuid
+          type: string
+        sample_name:
+          description: Whose values filled the variables; null when none were needed
+            or the contact is gone.
+          type:
+            - string
+            - "null"
+        status:
+          description: As Message.status.
+          type: string
+        to:
+          type: string
+      required:
+        - message_id
+        - campaign_id
+        - to
+        - sample_name
+        - status
+        - error_code
+        - error_title
+        - created_at
+      type: object
+    CampaignTestList:
+      example:
+        last_to: "+905551112233"
+        tests:
+          - campaign_id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+            created_at: "2026-11-25T09:30:00Z"
+            error_code: null
+            error_title: null
+            message_id: 019a8c2e-4f1b-7a12-9c3d-5e7a10000012
+            sample_name: Ayşe Yılmaz
+            status: read
+            to: "+905551112233"
+      properties:
+        last_to:
+          description: The number of the caller's own last test.
+          type:
+            - string
+            - "null"
+        tests:
+          items:
+            $ref: '#/components/schemas/CampaignTest'
+          type: array
+      required:
+        - last_to
+        - tests
+      type: object
+    CampaignTestListResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignTestList'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     ChangePasswordRequest:
       additionalProperties: false
       properties:
@@ -8464,6 +8727,166 @@ components:
         - matched
         - affected
       type: object
+    ContactCard:
+      properties:
+        actions:
+          description: Empty without contact_cards.write.
+          items:
+            $ref: '#/components/schemas/ContactCardAction'
+          type: array
+        ambiguous:
+          description: Several customers there have the contact's phone number.
+          type: boolean
+        connection_error:
+          description: Why the connection does not work, as its error_code ("" while
+            it does).
+          type: string
+        connection_id:
+          format: uuid
+          type: string
+        connection_status:
+          $ref: '#/components/schemas/ExtensionConnectionStatus'
+        create:
+          $ref: '#/components/schemas/ContactCardAction'
+        extension:
+          type: string
+        fields:
+          items:
+            $ref: '#/components/schemas/ContactCardField'
+          type: array
+        found:
+          description: The system has the customer (false too while the card was never
+            read).
+          type: boolean
+        icon_svg:
+          type: string
+        label:
+          type: string
+        name:
+          description: The connection's name.
+          type: string
+        refresh_error:
+          description: 'Why the last refresh failed: unreachable, auth, revoked, rate_limited,
+            remote_error, forbidden, invalid or timeout.'
+          type: string
+        synced_at:
+          format: date-time
+          type: string
+        url:
+          description: The customer's page there ("" without one).
+          type: string
+      required:
+        - connection_id
+        - extension
+        - name
+        - label
+        - connection_status
+        - connection_error
+        - found
+        - ambiguous
+        - url
+        - fields
+        - actions
+      type: object
+    ContactCardAction:
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        params:
+          items:
+            $ref: '#/components/schemas/ContactCardParam'
+          type: array
+      required:
+        - id
+        - label
+        - params
+      type: object
+    ContactCardField:
+      properties:
+        at:
+          description: 'datetime: the value; note and money: when it was.'
+          format: date-time
+          type: string
+        currency:
+          type: string
+        detail:
+          description: 'money: the document''s number.'
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        type:
+          $ref: '#/components/schemas/ContactCardFieldType'
+        value:
+          description: 'The text to show; money: the amount as an exact decimal.'
+          type: string
+      required:
+        - key
+        - type
+        - label
+        - value
+      type: object
+    ContactCardFieldType:
+      enum:
+        - text
+        - badge
+        - datetime
+        - money
+        - note
+        - number
+      type: string
+    ContactCardListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ContactCard'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ContactCardParam:
+      properties:
+        default:
+          type: string
+        help:
+          type: string
+        key:
+          type: string
+        label:
+          type: string
+        max_length:
+          type: integer
+        options:
+          items:
+            $ref: '#/components/schemas/ExtensionPointOption'
+          type: array
+        required:
+          type: boolean
+        type:
+          description: 'datetime: an RFC 3339 time, or typed (31.12.2026 14:30, in
+            the workspace''s time zone).'
+          enum:
+            - text
+            - textarea
+            - select
+            - number
+            - toggle
+            - datetime
+          type: string
+      required:
+        - key
+        - type
+        - label
+        - required
+        - max_length
+        - options
+      type: object
     ContactConsent:
       properties:
         marketing:
@@ -9227,6 +9650,71 @@ components:
         - message_id
         - author
         - occurred_at
+      type: object
+    ConversationAssignee:
+      example:
+        active: true
+        id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        name: Mehmet Kaya
+        open: 12
+        overdue: 1
+        overdue_tickets: 0
+        status: available
+        tickets: 2
+        waiting: 3
+      properties:
+        active:
+          description: They can be given conversations; false only with `include_inactive`.
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        open:
+          description: Open conversations assigned to them.
+          format: int64
+          type: integer
+        overdue:
+          description: Those of them whose customer has waited too long.
+          format: int64
+          type: integer
+        overdue_tickets:
+          description: Those of them past their resolution target.
+          format: int64
+          type: integer
+        status:
+          $ref: '#/components/schemas/MemberStatusValue'
+        tickets:
+          description: Tickets assigned to them that are not resolved or closed.
+          format: int64
+          type: integer
+        waiting:
+          description: Those of them waiting for an answer.
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - status
+        - open
+        - waiting
+        - overdue
+        - tickets
+        - overdue_tickets
+        - active
+      type: object
+    ConversationAssigneeListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ConversationAssignee'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
       type: object
     ConversationAutomaticReplies:
       description: Who answers automatically on a number that is open to a ClickFix
@@ -10275,6 +10763,62 @@ components:
         - subject
         - contact_id
       type: object
+    CustomerOrders:
+      example:
+        connected: true
+        orders:
+          - currency: TRY
+            discount_total: "0"
+            id: 019b2c3d-0000-7000-8000-000000000701
+            lines:
+              - name: Cotton T-shirt
+                options: Black / L
+                quantity: "2"
+                sku: TS-BLK-L
+                total: "500"
+                unit_price: "250"
+            number: "1042"
+            original_status: shipped
+            payment_label: Credit card
+            payment_method: card
+            payment_status: paid
+            placed_at: "2026-12-20T10:15:00Z"
+            shipments:
+              - carrier: Example Cargo
+                delivered_at: null
+                original_status: ""
+                shipped_at: "2026-12-21T14:00:00Z"
+                status: shipped
+                tracking_number: EX123456
+                tracking_url: https://tracking.example.com/EX123456
+            shipping_total: "49.9"
+            status: shipped
+            store_id: 019b2c3d-0000-7000-8000-000000000601
+            store_name: Example Shop
+            synced_at: "2026-12-22T09:30:00Z"
+            total: "549.9"
+      properties:
+        connected:
+          description: Whether a store is connected at all.
+          type: boolean
+        orders:
+          items:
+            $ref: '#/components/schemas/StoreOrder'
+          type: array
+      required:
+        - connected
+        - orders
+      type: object
+    CustomerOrdersResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CustomerOrders'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     DataRequest:
       properties:
         auto_approved:
@@ -10683,6 +11227,32 @@ components:
       required:
         - user
         - role
+      type: object
+    DepartmentMemberCandidate:
+      example:
+        name: Mehmet Kaya
+        user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+      properties:
+        name:
+          type: string
+        user_id:
+          format: uuid
+          type: string
+      required:
+        - user_id
+        - name
+      type: object
+    DepartmentMemberCandidateList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/DepartmentMemberCandidate'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
       type: object
     DepartmentMembersInput:
       example:
@@ -11663,6 +12233,103 @@ components:
         - data
         - meta
       type: object
+    ExtensionLog:
+      properties:
+        entries:
+          items:
+            $ref: '#/components/schemas/ExtensionLogEntry'
+          type: array
+        next_before:
+          format: uuid
+          type: string
+      required:
+        - entries
+      type: object
+    ExtensionLogDirection:
+      enum:
+        - in
+        - out
+      type: string
+    ExtensionLogEntry:
+      properties:
+        attempts:
+          format: int32
+          type: integer
+        connection_id:
+          format: uuid
+          type: string
+        contact_id:
+          format: uuid
+          type: string
+        contact_name:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        direction:
+          $ref: '#/components/schemas/ExtensionLogDirection'
+        error:
+          type: string
+        error_code:
+          type: string
+        finished_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - event
+            - action
+            - refresh
+          type: string
+        label:
+          type: string
+        name:
+          description: The event's or action's id.
+          type: string
+        retryable:
+          type: boolean
+        source:
+          enum:
+            - automation
+            - member
+            - system
+          type: string
+        status:
+          $ref: '#/components/schemas/ExtensionLogStatus'
+        user_name:
+          type: string
+      required:
+        - id
+        - direction
+        - connection_id
+        - kind
+        - name
+        - label
+        - source
+        - status
+        - attempts
+        - retryable
+        - created_at
+      type: object
+    ExtensionLogResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/ExtensionLog'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ExtensionLogStatus:
+      enum:
+        - pending
+        - done
+        - failed
+      type: string
     ExtensionMetaTemplate:
       description: A Meta template with the name of an installed template draft (it
         was submitted).
@@ -11734,6 +12401,57 @@ components:
         - included_in
         - requires
         - package
+      type: object
+    ExtensionPeople:
+      properties:
+        help:
+          type: string
+        label:
+          type: string
+        people:
+          items:
+            $ref: '#/components/schemas/ExtensionPerson'
+          type: array
+      required:
+        - label
+        - help
+        - people
+      type: object
+    ExtensionPeopleResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/ExtensionPeople'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ExtensionPerson:
+      properties:
+        connection_id:
+          format: uuid
+          type: string
+        email:
+          type: string
+        external_id:
+          type: string
+        manual:
+          description: A member chose it; otherwise the e-mail address did.
+          type: boolean
+        name:
+          type: string
+        user_id:
+          format: uuid
+          type: string
+        user_name:
+          type: string
+      required:
+        - connection_id
+        - external_id
+        - name
+        - email
+        - manual
       type: object
     ExtensionPointOption:
       properties:
@@ -13030,6 +13748,225 @@ components:
         - choice
         - text_version
       type: object
+    IysProvider:
+      properties:
+        fields:
+          items:
+            $ref: '#/components/schemas/IysProviderField'
+          type: array
+        key:
+          enum:
+            - iletimerkezi
+            - netgsm
+            - direct
+          type: string
+        name:
+          type: string
+      required:
+        - key
+        - name
+        - fields
+      type: object
+    IysProviderField:
+      properties:
+        key:
+          type: string
+        label:
+          description: The panel's text key (iys.field.<key>).
+          type: string
+        optional:
+          type: boolean
+        secret:
+          description: Write-only.
+          type: boolean
+      required:
+        - key
+        - label
+        - secret
+      type: object
+    IysReport:
+      properties:
+        attempts:
+          format: int64
+          type: integer
+        cancel_reason:
+          type:
+            - string
+            - "null"
+        consent_at:
+          description: When the customer opted out.
+          format: date-time
+          type: string
+        contact_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        created_at:
+          format: date-time
+          type: string
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decided_by:
+          format: uuid
+          type:
+            - string
+            - "null"
+        due_at:
+          description: 'The legal deadline: three business days after consent_at.'
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        last_error:
+          type:
+            - string
+            - "null"
+        phone:
+          type: string
+        provider_ref:
+          type:
+            - string
+            - "null"
+        sent_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        source:
+          enum:
+            - keyword
+            - manual
+            - import
+            - api
+            - automation
+            - meta_user_preferences
+          type: string
+        state:
+          enum:
+            - awaiting_approval
+            - queued
+            - sent
+            - failed
+            - cancelled
+          type: string
+        status:
+          enum:
+            - RET
+            - ONAY
+          type: string
+      required:
+        - id
+        - phone
+        - status
+        - consent_at
+        - source
+        - due_at
+        - state
+        - attempts
+        - created_at
+      type: object
+    IysReportListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/IysReport'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    IysSettings:
+      properties:
+        brand_code:
+          type: string
+        configured:
+          description: Settings saved, credentials set and the connection test passed.
+          type: boolean
+        credentials:
+          properties:
+            hint:
+              description: The last four characters of a recognisable field.
+              type: string
+            set:
+              type: boolean
+          required:
+            - set
+          type: object
+        iys_code:
+          type: string
+        mersis:
+          type: string
+        notify_user_ids:
+          items:
+            format: uuid
+            type: string
+          type: array
+        provider:
+          enum:
+            - iletimerkezi
+            - netgsm
+            - direct
+          type: string
+        providers:
+          items:
+            $ref: '#/components/schemas/IysProvider'
+          type: array
+        recipient_type:
+          enum:
+            - BIREYSEL
+            - TACIR
+          type: string
+        report_mode:
+          enum:
+            - "off"
+            - automatic
+            - approval
+          type: string
+        sender_kind:
+          enum:
+            - company
+            - sole_trader
+          type: string
+        sole_trader_id_set:
+          description: The sole trader's ID number is stored (it is never returned).
+          type: boolean
+        sole_trader_name:
+          type: string
+        trade_name:
+          type: string
+        verified_at:
+          format: date-time
+          type: string
+        webhook_url:
+          description: 'NetGSM only: the address to give NetGSM for İYS changes (keep
+            it private).'
+          type: string
+      required:
+        - configured
+        - credentials
+        - sender_kind
+        - recipient_type
+        - report_mode
+        - notify_user_ids
+        - providers
+      type: object
+    IysSettingsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/IysSettings'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     IysStatus:
       properties:
         exempt:
@@ -13072,6 +14009,45 @@ components:
         - data
         - meta
       type: object
+    IysTemplateCheck:
+      properties:
+        findings:
+          items:
+            $ref: '#/components/schemas/IysTemplateFinding'
+          type: array
+        template:
+          properties:
+            id:
+              format: uuid
+              type: string
+            language:
+              type: string
+            name:
+              type: string
+            status:
+              type: string
+          required:
+            - id
+            - name
+            - language
+            - status
+          type: object
+      required:
+        - template
+        - findings
+      type: object
+    IysTemplateCheckListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/IysTemplateCheck'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     IysTemplateFinding:
       enum:
         - missing_trade_name
@@ -13079,6 +14055,311 @@ components:
         - missing_opt_out
         - missing_contact
       type: string
+    KnowledgeDocument:
+      properties:
+        excerpt_only:
+          description: Whether `text` is only the start.
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        pending:
+          description: Whether the read going on still has to fetch it.
+          type: boolean
+        problem:
+          $ref: '#/components/schemas/KnowledgeProblem'
+        read_at:
+          format: date-time
+          type: string
+        source_id:
+          format: uuid
+          type: string
+        status:
+          enum:
+            - waiting
+            - ready
+            - failed
+          type: string
+          x-enum-varnames:
+            - KnowledgeDocumentWaiting
+            - KnowledgeDocumentReady
+            - KnowledgeDocumentFailed
+        text:
+          description: The text that was read, or the answer; in lists only its first
+            300 characters.
+          type: string
+        text_bytes:
+          format: int64
+          type: integer
+        title:
+          description: The page's title, the file's title or the question.
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        url:
+          type: string
+      required:
+        - id
+        - source_id
+        - title
+        - text
+        - excerpt_only
+        - text_bytes
+        - status
+        - pending
+        - updated_at
+      type: object
+    KnowledgeDocumentListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/KnowledgeDocument'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    KnowledgeDocumentResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/KnowledgeDocument'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    KnowledgeKind:
+      enum:
+        - website
+        - file
+        - faq
+      type: string
+      x-enum-varnames:
+        - KnowledgeKindWebsite
+        - KnowledgeKindFile
+        - KnowledgeKindFaq
+    KnowledgeProblem:
+      description: 'Why something could not be read. Pages and sites: unreachable,
+        timeout, blocked_address (not a public https address), robots (the site''s
+        robots.txt forbids it), not_found, forbidden, server_error, http_error, not_html,
+        too_large, empty (no readable text), other_site, not_tried (the site stopped
+        answering before). sitemap (a list of the site''s pages did not answer: some
+        may be missing). Files: type, broken, password, empty, too_big. Limits: plan_pages,
+        plan_text, truncated (only the start was kept). More codes may be added.'
+      type: string
+    KnowledgeProfile:
+      properties:
+        active:
+          description: Whether the AI profile is switched on.
+          type: boolean
+        all_sources:
+          type: boolean
+        enabled:
+          description: Whether it searches the knowledge base.
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        source_ids:
+          description: The chosen sources (empty with all_sources).
+          items:
+            format: uuid
+            type: string
+          type: array
+      required:
+        - id
+        - name
+        - active
+        - enabled
+        - all_sources
+        - source_ids
+      type: object
+    KnowledgeProfileListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/KnowledgeProfile'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    KnowledgeRefresh:
+      description: How often a website is read again by itself.
+      enum:
+        - never
+        - daily
+        - weekly
+        - monthly
+      type: string
+      x-enum-varnames:
+        - KnowledgeRefreshNever
+        - KnowledgeRefreshDaily
+        - KnowledgeRefreshWeekly
+        - KnowledgeRefreshMonthly
+    KnowledgeScope:
+      enum:
+        - page
+        - site
+      type: string
+      x-enum-varnames:
+        - KnowledgeScopePage
+        - KnowledgeScopeSite
+    KnowledgeSource:
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        documents:
+          description: Pages, or questions with answers (a file has one).
+          format: int64
+          type: integer
+        documents_pending:
+          description: Those the read going on has not reached yet.
+          format: int64
+          type: integer
+        documents_ready:
+          description: Those with text the AI can use.
+          format: int64
+          type: integer
+        documents_with_problems:
+          description: Those whose last read failed.
+          format: int64
+          type: integer
+        file_name:
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          $ref: '#/components/schemas/KnowledgeKind'
+        last_read_at:
+          format: date-time
+          type: string
+        mime_type:
+          type: string
+        name:
+          type: string
+        next_read_at:
+          format: date-time
+          type: string
+        page_limit:
+          type: integer
+        problem:
+          $ref: '#/components/schemas/KnowledgeProblem'
+        refresh_every:
+          $ref: '#/components/schemas/KnowledgeRefresh'
+        scope:
+          $ref: '#/components/schemas/KnowledgeScope'
+        size_bytes:
+          description: Size of the stored file.
+          format: int64
+          type: integer
+        status:
+          $ref: '#/components/schemas/KnowledgeStatus'
+        text_bytes:
+          description: Size of the text that was read.
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        url:
+          description: The website's address.
+          type: string
+      required:
+        - id
+        - kind
+        - name
+        - status
+        - refresh_every
+        - size_bytes
+        - text_bytes
+        - documents
+        - documents_ready
+        - documents_with_problems
+        - documents_pending
+        - created_at
+        - updated_at
+      type: object
+    KnowledgeSourceListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/KnowledgeSource'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    KnowledgeSourceResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/KnowledgeSource'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    KnowledgeStatus:
+      enum:
+        - waiting
+        - reading
+        - ready
+        - failed
+      type: string
+      x-enum-varnames:
+        - KnowledgeStatusWaiting
+        - KnowledgeStatusReading
+        - KnowledgeStatusReady
+        - KnowledgeStatusFailed
+    KnowledgeUsage:
+      properties:
+        pages:
+          $ref: '#/components/schemas/KnowledgeUsageItem'
+        sources:
+          $ref: '#/components/schemas/KnowledgeUsageItem'
+        text_bytes:
+          $ref: '#/components/schemas/KnowledgeUsageItem'
+      required:
+        - sources
+        - pages
+        - text_bytes
+      type: object
+    KnowledgeUsageItem:
+      properties:
+        limit:
+          description: 0 = no limit.
+          format: int64
+          type: integer
+        used:
+          format: int64
+          type: integer
+      required:
+        - used
+        - limit
+      type: object
+    KnowledgeUsageResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/KnowledgeUsage'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     LibrarySettings:
       additionalProperties: false
       properties:
@@ -13263,6 +14544,10 @@ components:
         - support
         - departments
         - tickets
+        - knowledge
+        - iys
+        - stores
+        - workspace
       type: string
     MCPCategoryInfo:
       properties:
@@ -13859,6 +15144,36 @@ components:
         - private
         - team
       type: string
+    MediaFolder:
+      properties:
+        can_edit:
+          description: The viewer may rename or remove it (refused while it holds
+            others' files, without library.manage).
+          type: boolean
+        files:
+          description: Files the viewer sees directly in it.
+          format: int64
+          type: integer
+        path:
+          description: 'The folder with its parents: "Kampanyalar/Yaz".'
+          type: string
+      required:
+        - path
+        - files
+        - can_edit
+      type: object
+    MediaFolderListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/MediaFolder'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     MediaLibrarySummary:
       properties:
         assets:
@@ -16650,6 +17965,203 @@ components:
         - recent_inbound
         - recent_outbound
       type: object
+    OpsDashboard:
+      properties:
+        campaigns:
+          description: Campaigns that sent in the range, the largest first (at most
+            5).
+          items:
+            $ref: '#/components/schemas/OpsDashboardCampaign'
+          type: array
+        days:
+          description: Every day of the range, in order, with the day at the same
+            place of the period before.
+          items:
+            $ref: '#/components/schemas/OpsDashboardDay'
+          type: array
+        figures:
+          $ref: '#/components/schemas/OpsDashboardFigures'
+        from:
+          format: date
+          type: string
+        numbers:
+          description: Messages per number of the workspace, the busiest first; numbers
+            without a message are left out (at most 20).
+          items:
+            $ref: '#/components/schemas/OpsDashboardNumber'
+          type: array
+        people:
+          description: Members who answered from the panel in the range, the most
+            messages first (at most 5).
+          items:
+            $ref: '#/components/schemas/OpsDashboardPerson'
+          type: array
+        previous_from:
+          format: date
+          type: string
+        previous_to:
+          format: date
+          type: string
+        to:
+          format: date
+          type: string
+      required:
+        - from
+        - to
+        - previous_from
+        - previous_to
+      type: object
+    OpsDashboardCampaign:
+      properties:
+        delivered:
+          description: Those of them that arrived (the base of the read rate).
+          format: int64
+          type: integer
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        read:
+          description: Those of them that were read.
+          format: int64
+          type: integer
+        sent:
+          description: Messages sent in the range.
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - sent
+        - delivered
+        - read
+      type: object
+    OpsDashboardDay:
+      properties:
+        date:
+          format: date
+          type: string
+        inbound:
+          format: int64
+          type: integer
+        outbound:
+          format: int64
+          type: integer
+        previous_date:
+          format: date
+          type: string
+        previous_inbound:
+          format: int64
+          type: integer
+        previous_outbound:
+          format: int64
+          type: integer
+      required:
+        - date
+        - inbound
+        - outbound
+        - previous_date
+        - previous_inbound
+        - previous_outbound
+      type: object
+    OpsDashboardFigures:
+      description: A figure is left out when the caller may not read it or neither
+        period has anything to measure.
+      properties:
+        ai_only:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Conversations only the AI answered. Left out while AI is switched
+            off.
+        campaign_read_rate:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Share of the delivered campaign messages that were read, in
+            basis points (0–10000).
+        campaign_sent:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Campaign messages sent.
+        closed:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Conversations closed.
+        first_response_seconds:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Median seconds from a customer's message that opens a wait
+            to the next reply, both in the period. 0 for a period without an answered
+            wait.
+        inbound:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Messages received from customers.
+        outbound:
+          $ref: '#/components/schemas/OpsDashboardMetric'
+          description: Messages sent, campaigns included.
+      type: object
+    OpsDashboardMetric:
+      properties:
+        previous:
+          description: The period before.
+          format: int64
+          type: integer
+        value:
+          description: The chosen range.
+          format: int64
+          type: integer
+      required:
+        - value
+        - previous
+      type: object
+    OpsDashboardNumber:
+      properties:
+        display_phone_number:
+          type: string
+        inbound:
+          format: int64
+          type: integer
+        outbound:
+          format: int64
+          type: integer
+        phone_number_id:
+          format: uuid
+          type: string
+        verified_name:
+          type: string
+      required:
+        - phone_number_id
+        - display_phone_number
+        - verified_name
+        - inbound
+        - outbound
+      type: object
+    OpsDashboardPerson:
+      properties:
+        conversations:
+          description: Different conversations answered.
+          format: int64
+          type: integer
+        messages:
+          description: Messages written in the panel.
+          format: int64
+          type: integer
+        name:
+          type: string
+        user_id:
+          format: uuid
+          type: string
+      required:
+        - user_id
+        - name
+        - messages
+        - conversations
+      type: object
+    OpsDashboardResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/OpsDashboard'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     OpsEscalation:
       properties:
         assignee_id:
@@ -17652,6 +19164,41 @@ components:
         - reason
         - count
         - hard
+      type: object
+    PresenceReportList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/PresenceReportRow'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    PresenceReportRow:
+      example:
+        name: Mehmet Kaya
+        seconds: 25200
+        status: available
+        user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+      properties:
+        name:
+          type: string
+        seconds:
+          format: int64
+          type: integer
+        status:
+          $ref: '#/components/schemas/MemberStatusValue'
+        user_id:
+          format: uuid
+          type: string
+      required:
+        - user_id
+        - name
+        - status
+        - seconds
       type: object
     PromoDuration:
       description: How many billing periods a discount applies to (repeating = duration_periods).
@@ -19018,6 +20565,48 @@ components:
       required:
         - data
       type: object
+    SLAReportList:
+      example:
+        data:
+          - assignee_id: null
+            breaches: 3
+            day: "2026-12-21"
+            department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/SLAReportRow'
+          type: array
+      required:
+        - data
+      type: object
+    SLAReportRow:
+      example:
+        assignee_id: null
+        breaches: 3
+        day: "2026-12-21"
+        department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+      properties:
+        assignee_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        breaches:
+          format: int64
+          type: integer
+        day:
+          format: date
+          type: string
+        department_id:
+          format: uuid
+          type: string
+      required:
+        - day
+        - department_id
+        - assignee_id
+        - breaches
+      type: object
     SLAStatus:
       properties:
         clocks:
@@ -20077,6 +21666,374 @@ components:
       required:
         - tr
         - en
+      type: object
+    Store:
+      example:
+        ai_lookups: true
+        connection_error: ""
+        connection_id: 019b2c3d-0000-7000-8000-000000000602
+        created_at: "2026-12-20T07:58:00Z"
+        currency: TRY
+        extension_key: woocommerce
+        id: 019b2c3d-0000-7000-8000-000000000601
+        name: Example Shop
+        order_count: 1830
+        product_count: 412
+        state: ok
+        syncs:
+          - error_code: ""
+            error_message: ""
+            items: 3
+            last_full_at: "2026-12-20T08:00:00Z"
+            last_success_at: "2026-12-22T09:30:00Z"
+            mode: changes
+            next_run_at: "2026-12-22T09:45:00Z"
+            resource: orders
+            run_started_at: null
+            skipped: 0
+            state: ok
+        url: https://shop.example.com
+      properties:
+        ai_lookups:
+          description: Whether the extension lets the AI look things up in this store.
+          type: boolean
+        connection_error:
+          description: The connection's error code while it is failing, else empty.
+          type: string
+        connection_id:
+          format: uuid
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        currency:
+          description: ISO 4217; empty until the store told it.
+          type: string
+        extension_key:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        order_count:
+          format: int64
+          type: integer
+        product_count:
+          description: Products shown in the store.
+          format: int64
+          type: integer
+        state:
+          description: '`importing`: the first import is not finished. `syncing`:
+            a later run is under way. `failing`: the connection or a run has a problem.
+            `paused`: the extension or the connection is not active.'
+          enum:
+            - importing
+            - syncing
+            - ok
+            - failing
+            - paused
+          type: string
+        syncs:
+          items:
+            $ref: '#/components/schemas/StoreSync'
+          type: array
+        url:
+          type: string
+      required:
+        - id
+        - extension_key
+        - connection_id
+        - name
+        - url
+        - currency
+        - ai_lookups
+        - state
+        - connection_error
+        - product_count
+        - order_count
+        - syncs
+        - created_at
+      type: object
+    StoreListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Store'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    StoreOrder:
+      example:
+        currency: TRY
+        discount_total: "0"
+        id: 019b2c3d-0000-7000-8000-000000000701
+        lines:
+          - name: Cotton T-shirt
+            options: Black / L
+            quantity: "2"
+            sku: TS-BLK-L
+            total: "500"
+            unit_price: "250"
+        number: "1042"
+        original_status: shipped
+        payment_label: Credit card
+        payment_method: card
+        payment_status: paid
+        placed_at: "2026-12-20T10:15:00Z"
+        shipments:
+          - carrier: Example Cargo
+            delivered_at: null
+            original_status: ""
+            shipped_at: "2026-12-21T14:00:00Z"
+            status: shipped
+            tracking_number: EX123456
+            tracking_url: https://tracking.example.com/EX123456
+        shipping_total: "49.9"
+        status: shipped
+        store_id: 019b2c3d-0000-7000-8000-000000000601
+        store_name: Example Shop
+        synced_at: "2026-12-22T09:30:00Z"
+        total: "549.9"
+      properties:
+        currency:
+          type: string
+        discount_total:
+          type: string
+        id:
+          format: uuid
+          type: string
+        lines:
+          items:
+            $ref: '#/components/schemas/StoreOrderLine'
+          type: array
+        number:
+          description: What the customer knows the order by.
+          type: string
+        original_status:
+          description: The store's own word.
+          type: string
+        payment_label:
+          description: The store's name of the payment method.
+          type: string
+        payment_method:
+          enum:
+            - card
+            - bank_transfer
+            - cash_on_delivery
+            - wallet
+            - other
+            - unknown
+          type: string
+        payment_status:
+          enum:
+            - paid
+            - unpaid
+            - refunded
+            - partly_refunded
+            - unknown
+          type: string
+        placed_at:
+          format: date-time
+          type: string
+        shipments:
+          items:
+            $ref: '#/components/schemas/StoreShipment'
+          type: array
+        shipping_total:
+          type: string
+        status:
+          enum:
+            - awaiting_payment
+            - on_hold
+            - processing
+            - shipped
+            - delivered
+            - completed
+            - cancelled
+            - refunded
+            - failed
+            - other
+          type: string
+        store_id:
+          format: uuid
+          type: string
+        store_name:
+          type: string
+        synced_at:
+          description: When Messora last read the order.
+          format: date-time
+          type: string
+        total:
+          type: string
+      required:
+        - id
+        - store_id
+        - store_name
+        - number
+        - status
+        - original_status
+        - payment_status
+        - payment_method
+        - payment_label
+        - currency
+        - total
+        - shipping_total
+        - discount_total
+        - placed_at
+        - synced_at
+        - lines
+        - shipments
+      type: object
+    StoreOrderLine:
+      properties:
+        name:
+          type: string
+        options:
+          description: What makes the variant, e.g. `Red / L`.
+          type: string
+        quantity:
+          type: string
+        sku:
+          type: string
+        total:
+          type: string
+        unit_price:
+          type: string
+      required:
+        - name
+        - options
+        - sku
+        - quantity
+        - unit_price
+        - total
+      type: object
+    StoreResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/Store'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    StoreShipment:
+      properties:
+        carrier:
+          type: string
+        delivered_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        original_status:
+          description: The store's own word.
+          type: string
+        shipped_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          enum:
+            - preparing
+            - shipped
+            - out_for_delivery
+            - delivered
+            - returned
+            - failed
+            - unknown
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+      required:
+        - carrier
+        - tracking_number
+        - tracking_url
+        - status
+        - original_status
+        - shipped_at
+        - delivered_at
+      type: object
+    StoreSync:
+      description: How reading one kind of data of a store goes.
+      properties:
+        error_code:
+          description: Empty, or `auth`, `forbidden`, `unreachable`, `remote_error`,
+            `invalid`, `rate_limited`.
+          type: string
+        error_message:
+          type: string
+        items:
+          description: Items read in the current or last run.
+          format: int64
+          type: integer
+        last_full_at:
+          description: When everything was last read.
+          format: date-time
+          type:
+            - string
+            - "null"
+        last_success_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        mode:
+          description: Whether the current or last run reads everything or only what
+            changed.
+          enum:
+            - full
+            - changes
+          type: string
+        next_run_at:
+          format: date-time
+          type: string
+        resource:
+          enum:
+            - products
+            - orders
+          type: string
+        run_started_at:
+          description: Set while a run is under way.
+          format: date-time
+          type:
+            - string
+            - "null"
+        skipped:
+          description: Items of the current or last run that could not be used (no
+            name, a price that is no number).
+          format: int64
+          type: integer
+        state:
+          description: '`waiting`: not read yet. `running`: a run is under way. `ok`:
+            read; the next run is at `next_run_at`. `failing`: the last page could
+            not be read; it is tried again at `next_run_at`.'
+          enum:
+            - waiting
+            - running
+            - ok
+            - failing
+          type: string
+      required:
+        - resource
+        - state
+        - mode
+        - items
+        - skipped
+        - run_started_at
+        - last_success_at
+        - last_full_at
+        - next_run_at
+        - error_code
+        - error_message
       type: object
     SubscriptionStatus:
       description: 'trial (14 days), active (a paid period, or none before billing),
@@ -21349,6 +23306,81 @@ components:
         - category_locked
         - limited
       type: object
+    TemplateFee:
+      example:
+        amount: "0.45"
+        category: marketing
+        country: TR
+        currency: TRY
+        status: charged
+        unknown_reason: null
+        window_open: false
+      properties:
+        amount:
+          description: Decimal string; "0" when free, null when unknown.
+          type:
+            - string
+            - "null"
+        category:
+          enum:
+            - marketing
+            - utility
+            - authentication
+          type: string
+        country:
+          description: The recipient's country (ISO 3166-1 alpha-2); null when it
+            cannot be told.
+          type:
+            - string
+            - "null"
+        currency:
+          description: The WhatsApp account's billing currency.
+          type:
+            - string
+            - "null"
+        status:
+          description: 'charged: Meta charges amount; free: Meta charges nothing for
+            it now; unknown: there is no price for it.'
+          enum:
+            - charged
+            - free
+            - unknown
+          type: string
+        unknown_reason:
+          description: 'no_country: the contact has no phone number; no_currency:
+            Meta has not told the account''s currency; no_rate: the rate card has
+            no price for the country and category.'
+          enum:
+            - no_country
+            - no_currency
+            - no_rate
+            - null
+          type:
+            - string
+            - "null"
+        window_open:
+          description: Whether the recipient wrote to the sending number in the last
+            24 hours.
+          type: boolean
+      required:
+        - status
+        - category
+        - currency
+        - amount
+        - country
+        - window_open
+        - unknown_reason
+      type: object
+    TemplateFeeResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/TemplateFee'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     TemplateFile:
       example:
         asset_id: 019a8c2e-4f1b-7a16-9c3d-5e7a10000016
@@ -22370,6 +24402,64 @@ components:
         - data
         - meta
       type: object
+    TrashedContact:
+      example:
+        deleted_at: "2026-12-20T09:00:00Z"
+        deleted_by:
+          id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+          name: Mehmet Kaya
+        erased_at: "2027-01-19T09:00:00Z"
+        id: 019a8c2e-4f1b-7a09-9c3d-5e7a10000009
+        name: Ayşe Yılmaz
+        phone: "+905321234567"
+        profile_name: Ayşe
+      properties:
+        deleted_at:
+          format: date-time
+          type: string
+        deleted_by:
+          description: Who deleted it; null when it was no member (an API key) or
+            they are gone.
+          oneOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: "null"
+        erased_at:
+          description: When it is deleted for good.
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        phone:
+          description: E.164 number; null for a contact known only by a WhatsApp username.
+          type:
+            - string
+            - "null"
+        profile_name:
+          type: string
+      required:
+        - id
+        - name
+        - profile_name
+        - phone
+        - deleted_at
+        - deleted_by
+        - erased_at
+      type: object
+    TrashedContactListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/TrashedContact'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     UninstallExtensionResponse:
       properties:
         data:
@@ -22455,6 +24545,35 @@ components:
         - user_stopped_marketing
         - blocked_by_consent
       type: string
+    UnreadConversations:
+      properties:
+        department_ids:
+          description: 'In Departments mode the caller''s departments: their realtime
+            channels (`inbox:department:<id>`) announce what changes the number. Empty
+            for a caller who sees every conversation, and outside the mode.'
+          items:
+            format: uuid
+            type: string
+          type: array
+        unread:
+          description: Open conversations with unread messages; 100 means 100 or more.
+          maximum: 100
+          minimum: 0
+          type: integer
+      required:
+        - unread
+        - department_ids
+      type: object
+    UnreadConversationsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/UnreadConversations'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     UpdateAISettingsRequest:
       additionalProperties: false
       properties:
@@ -23026,6 +25145,46 @@ components:
       required:
         - fields
       type: object
+    WaitingAlerts:
+      additionalProperties: false
+      example:
+        unassigned_enabled: true
+        unassigned_minutes: 10
+        waiting_enabled: true
+        waiting_minutes: 30
+      properties:
+        unassigned_enabled:
+          description: Notify the team when nobody has taken a conversation.
+          type: boolean
+        unassigned_minutes:
+          maximum: 1440
+          minimum: 5
+          type: integer
+        waiting_enabled:
+          description: Notify the person responsible when a customer has waited too
+            long.
+          type: boolean
+        waiting_minutes:
+          description: How long is too long; also what counts as overdue.
+          maximum: 1440
+          minimum: 5
+          type: integer
+      required:
+        - waiting_enabled
+        - waiting_minutes
+        - unassigned_enabled
+        - unassigned_minutes
+      type: object
+    WaitingAlertsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/WaitingAlerts'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     WhatsAppAccount:
       properties:
         app_id:
@@ -23435,6 +25594,27 @@ paths:
       tags:
         - ai
       x-mobile: true
+  /ai/settings/editors:
+    get:
+      description: The members who can open the AI settings (permission ai.read),
+        and which of them may change them. The owner always may.
+      operationId: listAISettingsEditors
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AISettingsEditorListResponse'
+          description: Members
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - ai.read
+      summary: Who may change the AI settings
+      tags:
+        - ai
+      x-mobile: true
   /ai/usage/summary:
     get:
       description: 'Requests, generated replies, AI credits, failed requests, average
@@ -23551,6 +25731,30 @@ paths:
       tags:
         - settings
       x-messora-host: any
+      x-mobile: true
+  /approval-policies:
+    get:
+      description: Members or roles that take an action without approval.
+      operationId: listApprovalPolicies
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalPolicyListResponse'
+          description: Rules
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - approvals.manage
+      summary: Always-allow rules
+      tags:
+        - approvals
       x-mobile: true
   /approvals:
     get:
@@ -24988,6 +27192,41 @@ paths:
       tags:
         - campaigns
       x-mobile: true
+  /campaigns/{campaignId}/failures:
+    get:
+      description: The recipients whose message failed (the a_failed counter), counted
+        by Meta's error code, most frequent first; at most 20 reasons.
+      operationId: listCampaignFailures
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignFailureListResponse'
+          description: Failure reasons
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: Why recipients did not get the message, by reason
+      tags:
+        - campaigns
+      x-mobile: true
   /campaigns/{campaignId}/forecast:
     get:
       description: The forecast stored when the campaign started next to the actual
@@ -26285,6 +28524,45 @@ paths:
         - apiKey:
             - campaigns.read
       summary: Protection signals of several campaigns, for comparisons
+      tags:
+        - campaigns
+      x-mobile: true
+  /campaigns/test-messages:
+    get:
+      description: The test messages sent for a stored campaign, newest first (at
+        most 20), with how each stands now. `last_to` is the number the caller sent
+        their own last test to, in any campaign, so it can be offered again; null
+        without one. Without `campaign_id` the list holds the caller's own tests.
+      operationId: listCampaignTests
+      parameters:
+        - in: query
+          name: campaign_id
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignTestListResponse'
+          description: Tests
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: Test messages of a campaign, and the number tests went to last
       tags:
         - campaigns
       x-mobile: true
@@ -27592,6 +29870,53 @@ paths:
       tags:
         - contacts
       x-mobile: true
+  /contacts/trash:
+    get:
+      description: The contacts in the trash, last deleted first, with when each is
+        deleted for good (30 days after it was deleted). Paged with `page`; `meta.total`
+        is set.
+      operationId: listTrashedContacts
+      parameters:
+        - description: Name or phone number contains.
+          in: query
+          name: q
+          schema:
+            maxLength: 100
+            type: string
+        - description: 1-based page number.
+          in: query
+          name: page
+          schema:
+            maximum: 100000
+            minimum: 1
+            type: integer
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrashedContactListResponse'
+          description: Contacts in the trash
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - contacts.delete
+        - apiKey:
+            - contacts.delete
+      summary: Deleted contacts that can be restored
+      tags:
+        - contacts
+      x-mobile: true
   /conversations:
     get:
       description: 'Conversations the caller may see, most recent activity first.
@@ -28013,6 +30338,57 @@ paths:
         - conversations
       x-messora-read-only: allow
       x-mobile: true
+  /conversations/{conversationId}/ai-sources:
+    get:
+      description: The knowledge base documents the AI named as the basis of its answers
+        and drafts. `ai_usage_id` is the one of the message or draft. For the team
+        only; customers never see sources.
+      operationId: listConversationAISources
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - ai_usage_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000001
+                    document_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000003
+                    source_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000002
+                    source_kind: faq
+                    source_name: Kargo bilgileri
+                    title: Kargo ücreti ne kadar?
+                    url: null
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/AIAnswerSourceListResponse'
+          description: Sources
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.read
+        - session:
+            - conversations.read_all
+        - apiKey:
+            - conversations.read
+        - apiKey:
+            - conversations.read_all
+      summary: What the AI's answers in a conversation are based on
+      tags:
+        - conversations
+      x-mobile: true
   /conversations/{conversationId}/assignment:
     put:
       description: 'Assigns the conversation to a user, or unassigns it with `"assignee_id":
@@ -28134,6 +30510,41 @@ paths:
       x-messora-connection: allow
       x-messora-read-only: allow
       x-mobile: true
+  /conversations/{conversationId}/contact-cards:
+    get:
+      description: One card per connected extension that has one (a CRM), as last
+        read (`synced_at`; absent when it was never read), with the actions a member
+        can run. 404 when the caller may not read the conversation.
+      operationId: listContactCards
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactCardListResponse'
+          description: Cards
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - contact_cards.read
+      summary: The customer's records in connected systems
+      tags:
+        - extensions
+      x-mobile: true
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/ExtensionLang'
   /conversations/{conversationId}/events:
     get:
       description: Assignment and status changes of the conversation (assigned, closed,
@@ -28602,6 +31013,45 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /conversations/{conversationId}/orders:
+    get:
+      description: 'The customer''s latest 20 orders in the connected stores, newest
+        first, with products and shipments: the orders placed with the contact''s
+        phone number and those of a store customer with that number. They are what
+        Messora last read from the store (`synced_at`). 404 when the caller may not
+        read the conversation. Amounts are exact decimals as text, empty when the
+        store did not tell them.'
+      operationId: listConversationOrders
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrdersResponse'
+          description: Orders
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - commerce.read
+        - apiKey:
+            - commerce.read
+      summary: The orders of the conversation's customer
+      tags:
+        - stores
+      x-mobile: true
   /conversations/{conversationId}/read:
     post:
       description: Resets the conversation's unread counter for the team. For the
@@ -28938,6 +31388,85 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /conversations/assignees:
+    get:
+      description: 'The active members who can read conversations, by name, with their
+        status and how many open conversations and tickets they have (and how many
+        of those wait for an answer or are overdue): who to hand a conversation to,
+        and who already has too much. With `include_inactive` also former and suspended
+        members who still have open conversations (`active` is false), whose conversations
+        `POST /conversations/handover` can move.'
+      operationId: listConversationAssignees
+      parameters:
+        - description: Also members who no longer work here but still have open conversations.
+          in: query
+          name: include_inactive
+          schema:
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationAssigneeListResponse'
+          description: Members
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+        - session:
+            - conversations.assign
+      summary: Who a conversation can be given to
+      tags:
+        - conversations
+      x-mobile: true
+  /conversations/unread-count:
+    get:
+      description: 'Open conversations with unread customer messages the caller may
+        see, by the same rules as `GET /conversations?status=open&unread=true`. Counting
+        stops at 100: read 100 as "100 or more".'
+      operationId: countUnreadConversations
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  department_ids: []
+                  unread: 4
+                meta:
+                  request_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+              schema:
+                $ref: '#/components/schemas/UnreadConversationsResponse'
+          description: The number of conversations
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.read
+        - session:
+            - conversations.read_all
+        - apiKey:
+            - conversations.read
+        - apiKey:
+            - conversations.read_all
+      summary: How many conversations have unread messages
+      tags:
+        - conversations
+      x-mobile: true
   /departments:
     get:
       description: 'The departments of the Departmanlar extension, the default first,
@@ -29150,6 +31679,43 @@ paths:
       tags:
         - departments
       x-mobile: true
+  /departments/{departmentId}/member-candidates:
+    get:
+      description: 'The active members of the workspace that are not in the department
+        yet, by name: what setDepartmentMembers accepts besides the current members.
+        Owners and admins may read it, and a lead for their own department (a lead
+        need not manage the workspace''s members).'
+      operationId: listDepartmentMemberCandidates
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentMemberCandidateList'
+          description: The members who can join
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - session:
+            - departments.read
+      summary: Who can join a department
+      tags:
+        - departments
+      x-mobile: true
   /departments/{departmentId}/members:
     put:
       description: 'The department''s members become exactly the list: members not
@@ -29350,6 +31916,53 @@ paths:
         - apiKey:
             - departments.manage
       summary: Replace the department's SLA targets
+      tags:
+        - departments
+      x-mobile: true
+  /departments/reports/presence:
+    get:
+      description: Seconds each member spent available, busy, on a break and offline
+        in the range (at most 93 days). Managers see everyone; department leads see
+        the members of the departments they lead.
+      operationId: getPresenceReport
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - in: query
+          name: to
+          required: true
+          schema:
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresenceReportList'
+          description: The report
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - session:
+            - conversations.read
+        - apiKey:
+            - departments.manage
+      summary: Time per member and status
       tags:
         - departments
       x-mobile: true
@@ -29811,6 +32424,100 @@ paths:
       tags:
         - extensions
       x-mobile: true
+  /extensions/{extensionKey}/log:
+    get:
+      description: 'The third party''s events (`in`) and what Messora wrote to it
+        (`out`) of the last 30 days, newest first: ids, types, statuses and times,
+        never contents.'
+      operationId: listExtensionLog
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/ExtensionLogStatus'
+        - in: query
+          name: direction
+          schema:
+            $ref: '#/components/schemas/ExtensionLogDirection'
+        - description: Entries older than this one (`next_before` of the previous
+            page).
+          in: query
+          name: before
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 25
+            format: int32
+            maximum: 100
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtensionLogResponse'
+          description: Entries
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - extensions.manage
+      summary: What an extension's connections received and did
+      tags:
+        - extensions
+      x-mobile: true
+    parameters:
+      - $ref: '#/components/parameters/ExtensionKey'
+      - $ref: '#/components/parameters/ExtensionLang'
+  /extensions/{extensionKey}/people:
+    get:
+      description: The people of the extension's connections (sales representatives),
+        matched to members by e-mail address until a member chooses. Empty when the
+        extension has none.
+      operationId: listExtensionPeople
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtensionPeopleResponse'
+          description: People
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - extensions.manage
+      summary: The third party's people and the members they are
+      tags:
+        - extensions
+      x-mobile: true
+    parameters:
+      - $ref: '#/components/parameters/ExtensionKey'
+      - $ref: '#/components/parameters/ExtensionLang'
   /extensions/{extensionKey}/settings:
     get:
       description: The installed extension's settings (extension.yaml `settings`)
@@ -30180,6 +32887,69 @@ paths:
       tags:
         - iys
       x-mobile: true
+  /iys/reports:
+    get:
+      description: Every WhatsApp opt-out of a Turkish (+90) number while the İYS
+        extension is set up; each must reach İYS within three business days (due_at).
+        Needs the İYS extension.
+      operationId: listIysReports
+      parameters:
+        - in: query
+          name: state
+          schema:
+            enum:
+              - awaiting_approval
+              - queued
+              - sent
+              - failed
+              - cancelled
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IysReportListResponse'
+          description: Reports
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - iys.read
+      summary: Opt-outs to report to İYS (newest first)
+      tags:
+        - iys
+      x-mobile: true
+  /iys/settings:
+    get:
+      description: Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
+      operationId: getIysSettings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IysSettingsResponse'
+          description: Settings
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - iys.read
+      summary: The workspace's İYS settings (never a secret)
+      tags:
+        - iys
+      x-mobile: true
   /iys/status:
     get:
       description: 'Any member. `required`: the platform requires the İYS extension
@@ -30203,6 +32973,333 @@ paths:
       summary: Whether İYS applies to the workspace and the extension is set up
       tags:
         - iys
+      x-mobile: true
+  /iys/templates:
+    get:
+      description: 'Hints only, never a block: whether each marketing template names
+        the sender (trade name), the MERSİS number (companies), a way to opt out and
+        a way to reach the sender. Needs the İYS extension.'
+      operationId: listIysTemplateChecks
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IysTemplateCheckListResponse'
+          description: Templates with their findings
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - iys.read
+      summary: What İYS-related items the marketing templates seem to lack
+      tags:
+        - iys
+      x-mobile: true
+  /knowledge/profiles:
+    get:
+      description: Every AI profile, whether it searches the knowledge base, and the
+        sources it uses (`all_sources`, or `source_ids`).
+      operationId: listKnowledgeProfiles
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - active: true
+                    all_sources: true
+                    enabled: true
+                    id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000004
+                    name: Destek
+                    source_ids: []
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeProfileListResponse'
+          description: Profiles
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - apiKey:
+            - knowledge.read
+      summary: Which AI profiles answer from the knowledge base
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources:
+    get:
+      description: 'Every source with its state, when it was last read and how many
+        of its pages could not be read. Answers 403 EXTENSION_NOT_ACTIVE (`extension:
+        ai-knowledge`) while the extension is not active, as every operation here.'
+      operationId: listKnowledgeSources
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - created_at: "2026-12-01T09:30:00Z"
+                    documents: 24
+                    documents_pending: 0
+                    documents_ready: 23
+                    documents_with_problems: 1
+                    id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                    kind: website
+                    last_read_at: "2026-12-01T09:32:00Z"
+                    name: example.com
+                    next_read_at: "2026-12-08T09:32:00Z"
+                    page_limit: 50
+                    refresh_every: weekly
+                    scope: site
+                    size_bytes: 0
+                    status: ready
+                    text_bytes: 48210
+                    updated_at: "2026-12-01T09:30:00Z"
+                    url: https://example.com/
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeSourceListResponse'
+          description: Sources
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - apiKey:
+            - knowledge.read
+      summary: Sources of the AI knowledge base, newest first
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/{sourceId}:
+    get:
+      description: The source with its state and counts.
+      operationId: getKnowledgeSource
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  created_at: "2026-12-01T09:30:00Z"
+                  documents: 24
+                  documents_pending: 0
+                  documents_ready: 23
+                  documents_with_problems: 1
+                  id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  kind: website
+                  last_read_at: "2026-12-01T09:32:00Z"
+                  name: example.com
+                  next_read_at: "2026-12-08T09:32:00Z"
+                  page_limit: 50
+                  refresh_every: weekly
+                  scope: site
+                  size_bytes: 0
+                  status: ready
+                  text_bytes: 48210
+                  updated_at: "2026-12-01T09:30:00Z"
+                  url: https://example.com/
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeSourceResponse'
+          description: The source
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - apiKey:
+            - knowledge.read
+      summary: One source
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/{sourceId}/documents:
+    get:
+      description: The pages of a website, the text of a file or the questions of
+        a list, with the start of each text. `problems` keeps those that could not
+        be read. Paged with `cursor`.
+      operationId: listKnowledgeDocuments
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+        - in: query
+          name: q
+          schema:
+            maxLength: 100
+            type: string
+        - in: query
+          name: problems
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - excerpt_only: false
+                    id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000a02
+                    pending: false
+                    read_at: "2026-12-01T09:30:00Z"
+                    source_id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                    status: ready
+                    text: Orders over 500 TL ship free of charge.
+                    text_bytes: 47
+                    title: Shipping
+                    updated_at: "2026-12-01T09:30:00Z"
+                    url: https://example.com/shipping
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeDocumentListResponse'
+          description: Documents
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - apiKey:
+            - knowledge.read
+      summary: What was read from a source
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/{sourceId}/documents/{documentId}:
+    get:
+      description: The text as the AI gets it.
+      operationId: getKnowledgeDocument
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+        - $ref: '#/components/parameters/KnowledgeDocumentId'
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  excerpt_only: false
+                  id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000a02
+                  pending: false
+                  read_at: "2026-12-01T09:30:00Z"
+                  source_id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  status: ready
+                  text: Orders over 500 TL ship free of charge.
+                  text_bytes: 47
+                  title: Shipping
+                  updated_at: "2026-12-01T09:30:00Z"
+                  url: https://example.com/shipping
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeDocumentResponse'
+          description: The document
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - apiKey:
+            - knowledge.read
+      summary: The whole text of one page, file or answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/usage:
+    get:
+      description: Sources, website pages and bytes of text, each with the plan's
+        limit (0 = no limit).
+      operationId: getKnowledgeUsage
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  pages:
+                    limit: 300
+                    used: 24
+                  sources:
+                    limit: 20
+                    used: 3
+                  text_bytes:
+                    limit: 5242880
+                    used: 48210
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeUsageResponse'
+          description: Usage
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - apiKey:
+            - knowledge.read
+      summary: What the knowledge base uses of the plan
+      tags:
+        - knowledge
       x-mobile: true
   /library:
     get:
@@ -30508,6 +33605,28 @@ paths:
       tags:
         - library
       x-messora-read-only: allow
+      x-mobile: true
+  /library/folders:
+    get:
+      description: Every folder, empty ones included, ordered by path ("/" separates
+        a folder from its subfolders), with how many files the viewer sees directly
+        in it.
+      operationId: listMediaFolders
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaFolderListResponse'
+          description: The folders
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - library.read
+      summary: Folders of the library
+      tags:
+        - library
       x-mobile: true
   /library/settings:
     put:
@@ -32183,6 +35302,78 @@ paths:
       tags:
         - templates
       x-mobile: true
+  /ops/dashboard:
+    get:
+      description: The workspace's figures from `from` to `to` (both included, in
+        `tz`) against the same number of days just before. A period that ends today
+        is counted up to now, and the period before up to the same time of its last
+        day, so both are equally long. `cards` names the parts to read, so that each
+        card of the page can load by itself; a part is left out when the caller may
+        not read it. `figures`, `days`, `numbers` and `people` count every conversation
+        and need conversations.read_all; `campaigns` and the campaign figures need
+        campaigns.read. Imported history, reactions and system notices are never counted,
+        and outbound messages that failed are not counted as sent.
+      operationId: getOpsDashboard
+      parameters:
+        - description: First day.
+          in: query
+          name: from
+          required: true
+          schema:
+            format: date
+            type: string
+        - description: Last day, included; at most 366 days after `from`. A later
+            day than today reads as today.
+          in: query
+          name: to
+          required: true
+          schema:
+            format: date
+            type: string
+        - description: IANA time zone of the days (default UTC).
+          in: query
+          name: tz
+          schema:
+            maxLength: 64
+            type: string
+        - description: Comma-separated parts to return (default all the caller may
+            read).
+          explode: false
+          in: query
+          name: cards
+          schema:
+            items:
+              enum:
+                - figures
+                - days
+                - numbers
+                - campaigns
+                - people
+              type: string
+            maxItems: 5
+            type: array
+          style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsDashboardResponse'
+          description: Dashboard
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: The home dashboard's figures for a range of days
+      tags:
+        - system
+      x-mobile: true
   /ops/overview:
     get:
       description: 'What needs attention now, in one call. Each section is present
@@ -33617,6 +36808,75 @@ paths:
       tags:
         - settings
       x-mobile: true
+  /settings/waiting-alerts:
+    get:
+      description: How long a customer may wait for an answer before the person responsible
+        is notified, and how long a conversation may lie without anybody responsible
+        before the team is. The first time also decides which conversations count
+        as overdue, even while its notification is off. A department's response target
+        (departments-sla) goes before it.
+      operationId: getWaitingAlerts
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingAlertsResponse'
+          description: Waiting alerts
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+      summary: When the team hears that a customer waits
+      tags:
+        - settings
+      x-mobile: true
+  /sla/report:
+    get:
+      description: How many response and resolution targets were missed in the range
+        (at most 93 days), per day in the workspace time zone, department and the
+        conversation's or ticket's current assignee.
+      operationId: getSLAReport
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - in: query
+          name: to
+          required: true
+          schema:
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLAReportList'
+          description: The report
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - apiKey:
+            - departments.manage
+      summary: Missed targets per day, department and member
+      tags:
+        - departments
+      x-mobile: true
   /status:
     get:
       description: |-
@@ -33722,6 +36982,70 @@ paths:
         limit: 60
         per: client address
         window: 1m
+  /stores:
+    get:
+      description: Every store connected through an extension, with the state of its
+        import and how much is stored. A removed connection takes its store with it.
+      operationId: listStores
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreListResponse'
+          description: Stores
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - commerce.read
+        - apiKey:
+            - commerce.read
+      summary: The connected online stores
+      tags:
+        - stores
+      x-mobile: true
+  /stores/{storeId}:
+    get:
+      description: One connected store with the state of its import and how much is
+        stored.
+      operationId: getStore
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreResponse'
+          description: Store
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - commerce.read
+        - apiKey:
+            - commerce.read
+      summary: A connected online store
+      tags:
+        - stores
+      x-mobile: true
   /support-access:
     get:
       operationId: listSupportAccess
@@ -35141,6 +38465,80 @@ paths:
       tags:
         - templates
       x-mobile: true
+  /templates/fee:
+    get:
+      description: 'The estimated Meta fee of one template message now, by the same
+        rules and rate card as a campaign''s forecast: the recipient''s country, the
+        template''s category and, for utility templates, whether the customer service
+        window is open. Name the recipient with `contact_id` or `to` (exactly one).
+        `status` is `unknown`, with the reason, when the rate card has no price; nothing
+        is guessed. Meta bills the company directly, not through Messora.'
+      operationId: estimateTemplateFee
+      parameters:
+        - in: query
+          name: template_name
+          required: true
+          schema:
+            maxLength: 512
+            minLength: 1
+            type: string
+        - in: query
+          name: template_language
+          required: true
+          schema:
+            maxLength: 15
+            minLength: 1
+            type: string
+        - description: The sending number; the default one when omitted.
+          in: query
+          name: phone_number_id
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: contact_id
+          schema:
+            format: uuid
+            type: string
+        - description: A phone number, as dialled in the workspace's country or in
+            international format.
+          in: query
+          name: to
+          schema:
+            maxLength: 24
+            minLength: 7
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateFeeResponse'
+          description: Estimated fee
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.read
+        - apiKey:
+            - templates.read
+      summary: What Meta would charge for one template message
+      tags:
+        - templates
+      x-messora-read-only: allow
+      x-mobile: true
   /templates/samples:
     post:
       description: 'Meta reviews media-header templates with an example file. Send
@@ -35751,6 +39149,10 @@ tags:
       with notes, linked messages and history.'
     name: tickets
     x-displayName: Tickets
+  - description: 'Online stores connected through an extension (WooCommerce): how
+      their import goes, and customers'' orders.'
+    name: stores
+    x-displayName: Stores
   - description: Send WhatsApp messages and media, and follow their delivery.
     name: messages
     x-displayName: Messages
@@ -35776,6 +39178,10 @@ tags:
       templates, the inbox and automations.'
     name: library
     x-displayName: Media library
+  - description: 'The ai-knowledge extension: websites, files and questions with answers
+      the company''s AI answers from.'
+    name: knowledge
+    x-displayName: AI knowledge base
   - name: ai
   - description: 'One search box over the workspace: contacts, conversations, messages,
       campaigns, templates and more.'

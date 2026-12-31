@@ -69,11 +69,14 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 	forbidden := []string{"/api-keys", "/users", "/invitations", "/roles", "/billing", "/plan", "/settings", "/me", "/account",
 		"/auth", "/setup", "/support-access", "/system", "/channels/meta-connection", "/channels/tech-provider",
 		"/ai/settings", "/library/settings", "/audit-logs", "/platform", "/contact-exports", "/contact-imports", "/realtime"}
-	// Two pages below /settings answer questions about sending and cost
-	// ("why does the campaign wait?", "what does a message cost?") and hold
-	// nothing private. They may be read, by their exact path; changing them
-	// stays in the panel, and any other settings path stays forbidden.
-	readable := []string{"/settings/quiet-hours", "/settings/auto-replies", "/settings/meta-rates"}
+	// What may be read there, by the exact path: settings that hold no
+	// secret, the team, who changed what. Credentials and addresses in their
+	// answers are hidden (TestAnswersHoldNoSecrets). Any other path stays
+	// forbidden, and changing one of these is not a tool's to do.
+	readable := []string{"/settings/quiet-hours", "/settings/auto-replies", "/settings/meta-rates", "/settings", "/settings/region",
+		"/settings/consent", "/settings/waiting-alerts", "/settings/email", "/settings/notifications", "/settings/template-defaults",
+		"/settings/campaign-protection", "/me/notification-preferences", "/ai/settings", "/ai/settings/editors", "/users", "/invitations",
+		"/roles", "/audit-logs", "/support-access", "/system/failed-jobs", "/contact-imports", "/contact-imports/{importId}"}
 	// A member's own presence in Departments mode (available, on a break)
 	// is theirs to read and set, like in the panel's header.
 	own := "/me/status"
@@ -90,6 +93,9 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 			}
 		}
 		op := strings.ToLower(tool.Op)
+		if tool.Op == "listRoles" || tool.Op == "listInvitations" {
+			op = "" // read only, by their exact path above
+		}
 		for _, w := range []string{"export", "download", "delete", "rotate", "apikey", "role", "invitation", "billing", "plan", "checkout", "purchase"} {
 			if strings.Contains(op, w) {
 				t.Errorf("%s calls %s", tool.Name, tool.Op)

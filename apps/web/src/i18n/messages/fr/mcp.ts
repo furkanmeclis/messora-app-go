@@ -59,6 +59,22 @@ const mcp: Messages['mcp'] = {
             name: 'Tickets',
             desc: 'Lire, ouvrir et modifier des tickets, écrire à leur contact et ajouter des notes.',
         },
+        knowledge: {
+            name: 'Base de connaissances',
+            desc: 'Les sources, pages et réponses sur lesquelles votre IA s’appuie.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Si l’İYS vous concerne, les désinscriptions à déclarer et ce qui manque aux modèles ; les identifiants ne sont jamais affichés.',
+        },
+        stores: {
+            name: 'Boutiques',
+            desc: 'Vos boutiques en ligne connectées et les commandes du client d’une conversation.',
+        },
+        workspace: {
+            name: 'Espace de travail et équipe',
+            desc: 'Paramètres, membres et rôles, utilisation de l’IA, journal d’audit et tâches en échec. Lecture seule, sans adresses e-mail.',
+        },
     },
     consent: {
         metaTitle: 'Connecter une application',

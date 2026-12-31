@@ -100,6 +100,10 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | **Market** | Market'teki eklentileri, kurulu eklentileri ve bağlantılarını görme. Uygulama size gizlilik beyanını gösteremediği için hiçbir zaman eklenti kurmaz: eklentiyi Market'ten ya da paneldeki AI asistanından kurun. |
 | **AI profilleri** | AI profillerini görme ve değiştirme (planınızda AI ajanları varsa); bir konuşmayı yapay zekâya devretme veya geri alma, bunun için Gelen kutusu paketi de gerekir. |
 | **Destek** | Çalışma alanınızın Messora'ya açtığı destek talepleri: okuma, açma ve yanıtlama. |
+| **Bilgi bankası** | Yapay zekânızın cevap verirken kullandığı kaynakları, sayfaları ve cevapları görme (Bilgi bankası eklentisiyle). |
+| **İYS** | İYS'nin sizin için geçerli olup olmadığını, bildirilecek retleri ve şablonlarınızdaki eksikleri görme (İYS eklentisiyle). Kimlik bilgileri hiç gösterilmez. |
+| **Mağazalar** | Bağlı mağazalarınızı görme; bir konuşmadaki müşterinin siparişleri için Gelen kutusu paketi de gerekir. |
+| **Çalışma alanı ve ekip** | Rolünüzün izin verdiği kadarıyla çalışma alanı ayarlarını, üyeleri ve rolleri, yapay zekâ kullanımını, denetim kaydını ve başarısız arka plan işlerini görme. E-posta adresleri gösterilmez, buradan hiçbir şey değiştirilemez. |
 
 Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri AI asistanını içeren her planda, AI profilleri paketi AI ajanlarını içeren her planda vardır.
 

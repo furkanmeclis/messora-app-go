@@ -58,6 +58,22 @@ const aiApps: Messages['aiApps'] = {
             name: 'Tickets',
             desc: 'Tickets lesen, eröffnen und ändern, ihrem Kontakt schreiben und Notizen hinzufügen.',
         },
+        knowledge: {
+            name: 'Wissensdatenbank',
+            desc: 'Die Quellen, Seiten und Antworten, aus denen Ihre KI antwortet.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Ob İYS für Sie gilt, zu meldende Abmeldungen und was Vorlagen fehlt; Zugangsdaten werden nie angezeigt.',
+        },
+        stores: {
+            name: 'Shops',
+            desc: 'Ihre verbundenen Onlineshops und die Bestellungen des Kunden einer Unterhaltung.',
+        },
+        workspace: {
+            name: 'Arbeitsbereich und Team',
+            desc: 'Einstellungen, Mitglieder und Rollen, KI-Nutzung, Protokoll und fehlgeschlagene Aufgaben. Nur lesen, ohne E-Mail-Adressen.',
+        },
     },
     title: 'KI-Apps',
     heroTitle: 'Mit Messora aus Ihrer KI-App arbeiten',

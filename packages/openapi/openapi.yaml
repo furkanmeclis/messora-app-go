@@ -1305,6 +1305,7 @@ paths:
   /ai/settings/editors:
     get:
       operationId: listAISettingsEditors
+      x-mobile: true
       tags: [ai]
       summary: Who may change the AI settings
       description: >-
@@ -1616,6 +1617,7 @@ paths:
   /iys/templates:
     get:
       operationId: listIysTemplateChecks
+      x-mobile: true
       tags: [iys]
       summary: What İYS-related items the marketing templates seem to lack
       description: >-
@@ -1682,6 +1684,7 @@ paths:
   /iys/reports:
     get:
       operationId: listIysReports
+      x-mobile: true
       tags: [iys]
       summary: Opt-outs to report to İYS (newest first)
       description: >-
@@ -1756,6 +1759,7 @@ paths:
   /iys/settings:
     get:
       operationId: getIysSettings
+      x-mobile: true
       tags: [iys]
       summary: The workspace's İYS settings (never a secret)
       description: Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
@@ -2090,6 +2094,7 @@ paths:
   /settings/waiting-alerts:
     get:
       operationId: getWaitingAlerts
+      x-mobile: true
       tags: [settings]
       summary: When the team hears that a customer waits
       description: >-
@@ -2355,6 +2360,7 @@ paths:
   /ops/dashboard:
     get:
       operationId: getOpsDashboard
+      x-mobile: true
       tags: [system]
       summary: The home dashboard's figures for a range of days
       description: >-
@@ -3047,6 +3053,7 @@ paths:
   /approval-policies:
     get:
       operationId: listApprovalPolicies
+      x-mobile: true
       tags: [approvals]
       summary: Always-allow rules
       description: Members or roles that take an action without approval.
@@ -3512,6 +3519,7 @@ paths:
   /sla/report:
     get:
       operationId: getSLAReport
+      x-mobile: true
       tags: [departments]
       summary: Missed targets per day, department and member
       description: >-
@@ -3536,6 +3544,7 @@ paths:
   /departments/reports/presence:
     get:
       operationId: getPresenceReport
+      x-mobile: true
       tags: [departments]
       summary: Time per member and status
       description: >-
@@ -3783,6 +3792,7 @@ paths:
   /departments/{departmentId}/member-candidates:
     get:
       operationId: listDepartmentMemberCandidates
+      x-mobile: true
       tags: [departments]
       summary: Who can join a department
       description: >-
@@ -4500,6 +4510,7 @@ paths:
   /templates/fee:
     get:
       operationId: estimateTemplateFee
+      x-mobile: true
       x-messora-read-only: allow
       tags: [templates]
       summary: What Meta would charge for one template message
@@ -4576,6 +4587,7 @@ paths:
   /knowledge/usage:
     get:
       operationId: getKnowledgeUsage
+      x-mobile: true
       tags: [knowledge]
       summary: What the knowledge base uses of the plan
       description: >-
@@ -4596,6 +4608,7 @@ paths:
   /knowledge/profiles:
     get:
       operationId: listKnowledgeProfiles
+      x-mobile: true
       tags: [knowledge]
       summary: Which AI profiles answer from the knowledge base
       description: >-
@@ -4739,6 +4752,7 @@ paths:
   /knowledge/sources:
     get:
       operationId: listKnowledgeSources
+      x-mobile: true
       tags: [knowledge]
       summary: Sources of the AI knowledge base, newest first
       description: >-
@@ -4843,6 +4857,7 @@ paths:
   /knowledge/sources/{sourceId}:
     get:
       operationId: getKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: One source
       description: >-
@@ -4937,6 +4952,7 @@ paths:
   /knowledge/sources/{sourceId}/documents:
     get:
       operationId: listKnowledgeDocuments
+      x-mobile: true
       tags: [knowledge]
       summary: What was read from a source
       description: >-
@@ -4965,6 +4981,7 @@ paths:
   /knowledge/sources/{sourceId}/documents/{documentId}:
     get:
       operationId: getKnowledgeDocument
+      x-mobile: true
       tags: [knowledge]
       summary: The whole text of one page, file or answer
       description: >-
@@ -5142,6 +5159,7 @@ paths:
   /library/folders:
     get:
       operationId: listMediaFolders
+      x-mobile: true
       tags: [library]
       summary: Folders of the library
       description: >-
@@ -5727,6 +5745,7 @@ paths:
   /contacts/trash:
     get:
       operationId: listTrashedContacts
+      x-mobile: true
       tags: [contacts]
       summary: Deleted contacts that can be restored
       description: >-
@@ -7376,6 +7395,7 @@ paths:
   /campaigns/test-messages:
     get:
       operationId: listCampaignTests
+      x-mobile: true
       tags: [campaigns]
       summary: Test messages of a campaign, and the number tests went to last
       description: >-
@@ -7742,6 +7762,7 @@ paths:
   /campaigns/{campaignId}/failures:
     get:
       operationId: listCampaignFailures
+      x-mobile: true
       tags: [campaigns]
       summary: Why recipients did not get the message, by reason
       description: >-
@@ -8482,6 +8503,7 @@ paths:
   /conversations/unread-count:
     get:
       operationId: countUnreadConversations
+      x-mobile: true
       tags: [conversations]
       summary: How many conversations have unread messages
       description: >-
@@ -8508,6 +8530,7 @@ paths:
   /conversations/assignees:
     get:
       operationId: listConversationAssignees
+      x-mobile: true
       tags: [conversations]
       summary: Who a conversation can be given to
       description: >-
@@ -9226,6 +9249,7 @@ paths:
   /conversations/{conversationId}/orders:
     get:
       operationId: listConversationOrders
+      x-mobile: true
       tags: [stores]
       summary: The orders of the conversation's customer
       description: >-
@@ -9255,6 +9279,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listContactCards
+      x-mobile: true
       tags: [extensions]
       summary: The customer's records in connected systems
       description: >-
@@ -9339,6 +9364,7 @@ paths:
   /stores:
     get:
       operationId: listStores
+      x-mobile: true
       tags: [stores]
       summary: The connected online stores
       description: >-
@@ -9359,6 +9385,7 @@ paths:
   /stores/{storeId}:
     get:
       operationId: getStore
+      x-mobile: true
       tags: [stores]
       summary: A connected online store
       description: One connected store with the state of its import and how much is stored.
@@ -9924,6 +9951,7 @@ paths:
   /conversations/{conversationId}/ai-sources:
     get:
       operationId: listConversationAISources
+      x-mobile: true
       tags: [conversations]
       summary: What the AI's answers in a conversation are based on
       description: >-
@@ -19001,6 +19029,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listExtensionPeople
+      x-mobile: true
       tags: [extensions]
       summary: The third party's people and the members they are
       description: >-
@@ -19051,6 +19080,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listExtensionLog
+      x-mobile: true
       tags: [extensions]
       summary: What an extension's connections received and did
       description: >-
@@ -23656,7 +23686,7 @@ components:
     MCPCategory:
       type: string
       enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support,
-             departments, tickets]
+             departments, tickets, knowledge, iys, stores, workspace]
       description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object

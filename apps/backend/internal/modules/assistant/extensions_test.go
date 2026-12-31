@@ -26,7 +26,7 @@ func activePlan(keys ...string) *entitlements.Plan {
 }
 
 // The assistant's tools are the packs that come with mcp (insights,
-// market, support) and the packs whose extensions are active, nothing
+// market, support, stores, workspace) and the packs whose extensions are active, nothing
 // else.
 func TestAssistantUsesOnlyActivePacks(t *testing.T) {
 	h, sess := newHarness(t)
@@ -34,13 +34,14 @@ func TestAssistantUsesOnlyActivePacks(t *testing.T) {
 	for _, tool := range h.svc.ToolSet(sess.p, activePlan("mcp", "ai-assistant", "mcp-contacts")) {
 		got[tool.Category] = true
 	}
-	for _, c := range []string{"insights", "contacts", "market", "support"} {
+	with := []string{"insights", "contacts", "market", "support", "stores", "workspace"}
+	for _, c := range with {
 		if !got[c] {
 			t.Errorf("no %s tools: %v", c, got)
 		}
 	}
 	for c := range got {
-		if !slices.Contains([]string{"insights", "contacts", "market", "support"}, c) {
+		if !slices.Contains(with, c) {
 			t.Errorf("%s tools without the pack's extension", c)
 		}
 	}

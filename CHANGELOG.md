@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The assistant reads every module** (docs/ASSISTANT.md "Every panel
+  operation"): 81 new reading tools. New areas: the knowledge base, stores and
+  orders, İYS, and the workspace (settings, members and roles, AI usage, the
+  audit log, failed jobs); more in contacts, inbox, templates, campaigns,
+  automations, the library, the Market, departments and tickets. Members' e-mail
+  addresses and credentials are never in an answer. Connected apps get the new
+  tools only when a member approves the app again.
 - **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
   results"): a template or a list that was cut says so, and the assistant reads
   on instead of answering from the first part.
