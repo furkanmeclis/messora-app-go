@@ -68,12 +68,15 @@ const (
 	// no other event shows (OpsChannel). Database triggers (migration
 	// 00022) write most of them.
 	TypeOpsUpdated = "ops.updated"
-	// TypePresenceUpdated: a department member's status changed
-	// (DepartmentChannel).
+	// TypePresenceUpdated: a member's status changed (their UserChannel, and
+	// the DepartmentChannels in Departments mode).
 	TypePresenceUpdated = "presence.updated"
 	// TypeTeamQuestion: a question the AI asked the team was asked, claimed
 	// or closed (the channels of its conversation).
 	TypeTeamQuestion = "team_question.updated"
+	// TypeColleagueQuestion: a member's question to a colleague was asked or
+	// ended (the UserChannel of both).
+	TypeColleagueQuestion = "colleague_question.updated"
 )
 
 // TeamQuestionEvent names a question of the AI and its state, never its

@@ -494,6 +494,14 @@ operation to the API means adding its row**, under its tag.
 | Operation | State | Tool, or why not |
 |---|---|---|
 | `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `uploadAssistantFile`, `getAssistantFile`, `deleteAssistantFile`, `downloadAssistantFile`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
+| `listColleagues` | has a tool | `find_colleagues` |
+| `askColleague` | has a tool | `ask_colleague` |
+| `listColleagueQuestions` | has a tool | `list_colleague_questions` |
+| `withdrawColleagueQuestion` | has a tool | `withdraw_colleague_question` |
+| `answerColleagueQuestion`, `declineColleagueQuestion` | outside | the colleague answers on the card themselves, in their own words |
+| `forwardColleagueQuestion` | outside | the button of the answer's card; `ask_colleague` does the same |
+| `getColleagueQuestion`, `seeColleagueQuestions` | outside | the cards' own; `list_colleague_questions` reads the same |
+| `getColleagueQuestionSettings`, `setColleagueQuestionSettings` | outside | the member's own switch, beside the cards |
 
 #### audit
 

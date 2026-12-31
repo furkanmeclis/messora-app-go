@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/colleagues"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
@@ -73,6 +74,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_trash_purge", Every: 6 * time.Hour, TaskType: contacts.TypeTrashPurge},
 		// Customers who wait too long, conversations nobody has taken.
 		// Settled questions of the AI to the team are kept for 180 days.
+		// Questions between members that are due (a lost task), and old ones.
+		{Name: "colleague_questions", Every: time.Hour, TaskType: colleagues.TypeSweep},
 		{Name: "team_question_retention", Every: 24 * time.Hour, TaskType: conversations.TypeTeamQuestionRetention},
 		{Name: "conversations_waiting", Every: time.Minute, TaskType: conversations.TypeWaitingTick},
 		// Customer messages whose decision (automatic or real) got lost.

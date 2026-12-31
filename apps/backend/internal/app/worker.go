@@ -25,6 +25,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/colleagues"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
@@ -232,6 +233,14 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleTeamQuestion(ctx, p.QuestionID)
 	})
+	mux.HandleFunc(colleagues.TypeLook, func(ctx context.Context, t *asynq.Task) error {
+		var p colleagues.LookPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.colleagues.Look(ctx, p.QuestionID)
+	})
+	mux.HandleFunc(colleagues.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.colleagues.Sweep(ctx) })
 	mux.HandleFunc(conversations.TypeTellTeam, func(ctx context.Context, t *asynq.Task) error {
 		var n conversations.TeamNotice
 		if err := json.Unmarshal(t.Payload(), &n); err != nil {

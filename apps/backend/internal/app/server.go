@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/colleagues"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -55,6 +56,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/partners"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/presence"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/pricewatch"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quickreplies"
@@ -131,6 +133,8 @@ type (
 	mobileHandler       = mobileapp.Handler
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
+	presenceHandler     = presence.Handler
+	colleaguesHandler   = colleagues.Handler
 	ticketsHandler      = tickets.Handler
 	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
@@ -183,6 +187,8 @@ type apiServer struct {
 	*mobileHandler
 	*approvalsHandler
 	*departmentsHandler
+	*presenceHandler
+	*colleaguesHandler
 	*ticketsHandler
 	*commerceHandler
 	*slaHandler
@@ -291,9 +297,13 @@ type services struct {
 	// departments is the Departmanlar extension package (departments,
 	// members and leads, the package's settings).
 	departments *departments.Service
-	tickets     *tickets.Service
-	commerce    *commerce.Service
-	sla         *sla.Service
+	// presence are the members' statuses; colleagues the questions they have
+	// Ora ask each other.
+	presence   *presence.Service
+	colleagues *colleagues.Service
+	tickets    *tickets.Service
+	commerce   *commerce.Service
+	sla        *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
 	router     *departments.Router
@@ -580,6 +590,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals = approvals.New(pool, log)
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
+	out.presence = presence.New(pool, log)
+	out.departments.UsePresence(out.presence)
+	idsvc.SetSeen(out.presence.Seen)
+	out.colleagues = colleagues.New(colleagues.Options{Pool: pool, Member: idsvc.MemberPrincipal, Logger: log,
+		Sees: func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (bool, error) {
+			a, err := inbox.AccessOf(ctx, q, p, c)
+			return a != conversations.AccessNone, err
+		}})
 	offs.SetTemplates(offerTemplates{ch: ch, lib: lib, depts: out.departments})
 	out.tickets = tickets.New(pool, log)
 	out.commerce = storeModel
@@ -1006,6 +1024,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		mobileHandler:      mobileapp.NewHandler(svc.mobile, log),
 		approvalsHandler:   approvals.NewHandler(svc.approvals, log),
 		departmentsHandler: departments.NewHandler(svc.departments, log),
+		presenceHandler:    presence.NewHandler(svc.presence, log),
+		colleaguesHandler:  colleagues.NewHandler(svc.colleagues, log),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, log),
@@ -1053,7 +1073,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// The in-panel AI assistant (docs/ASSISTANT.md): the MCP
 	// catalogue's tools, run in-process as the member; Messora's AI keys.
 	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Files: svc.assistantFiles, Plans: svc.planOf(),
-		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Colleagues: svc.colleagues, Logger: log})
 	srv.assistantHandler = assistant.NewHandler(svc.assistant, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.

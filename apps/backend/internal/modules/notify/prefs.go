@@ -1,9 +1,14 @@
 package notify
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 )
 
 // Digest is how a person's notification e-mails are sent.
@@ -99,6 +104,33 @@ func (q QuietHours) Ends(t time.Time, loc *time.Location) time.Time {
 		end = end.AddDate(0, 0, 1)
 	}
 	return end
+}
+
+// Quiet is a person's quiet hours in their time zone.
+type Quiet struct {
+	QuietHours
+	Location *time.Location
+}
+
+// After is the moment d after t, not counting quiet hours: a time limit that
+// rests while the person does.
+func (q Quiet) After(t time.Time, d time.Duration) time.Time {
+	const step = time.Minute
+	t = q.Ends(t, q.Location)
+	for ; d > 0; d -= step {
+		t = q.Ends(t.Add(min(d, step)), q.Location)
+	}
+	return t
+}
+
+// QuietOf reads a member's quiet hours (off for somebody without any).
+func QuietOf(ctx context.Context, q *db.Queries, user uuid.UUID) (Quiet, error) {
+	rs, err := q.ListNotifyRecipients(ctx, db.ListNotifyRecipientsParams{Ids: []uuid.UUID{user}})
+	if err != nil || len(rs) == 0 {
+		return Quiet{}, err
+	}
+	p, _, err := prefsOf(ctx, q, user, rs[0].Timezone, Overrides{}, string(Immediate))
+	return Quiet{p.Quiet, p.Location}, err
 }
 
 // Prefs are one person's effective preferences.

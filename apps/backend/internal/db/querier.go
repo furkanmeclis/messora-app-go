@@ -29,6 +29,7 @@ type Querier interface {
 	APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error)
 	// The site stopped answering: what was not fetched yet is not tried.
 	AbandonKnowledgePages(ctx context.Context, sourceID uuid.UUID) (int64, error)
+	AcceptColleagueQuestions(ctx context.Context, member uuid.UUID) error
 	AcceptConversationHandoff(ctx context.Context, arg AcceptConversationHandoffParams) (ConversationHandoff, error)
 	AcceptInvitation(ctx context.Context, id uuid.UUID) (int64, error)
 	// Who can take over a workspace: its other active members.
@@ -424,6 +425,7 @@ type Querier interface {
 	ClocksOf(ctx context.Context, arg ClocksOfParams) ([]SlaClock, error)
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
+	CloseColleagueQuestion(ctx context.Context, arg CloseColleagueQuestionParams) (ColleagueQuestion, error)
 	CloseKnowledgeTopic(ctx context.Context, arg CloseKnowledgeTopicParams) error
 	CloseMemberStatusHistory(ctx context.Context, userID uuid.UUID) error
 	// A rate is valid until the next effective date of the same currency,
@@ -676,6 +678,7 @@ type Querier interface {
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountUsageDays(ctx context.Context, arg CountUsageDaysParams) (int64, error)
+	CountWaitingColleagueQuestions(ctx context.Context, askerID uuid.UUID) (int64, error)
 	// Who waits now, counted by who may answer (assignee, else department) and
 	// by what the team was told about them: handed_over (waits for somebody to
 	// take it over), untaken (nobody has taken it, longer than pool_before),
@@ -745,6 +748,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Millicredits charged to AI calls with the platform's keys since @since.
 	CreditsUsedSince(ctx context.Context, since time.Time) (int64, error)
+	CurrentMemberStatus(ctx context.Context, userID uuid.UUID) (string, error)
 	CurrentTenantIs(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// The buttons and list options customers tapped, by their text.
 	CustomerChoices(ctx context.Context, arg CustomerChoicesParams) ([]CustomerChoicesRow, error)
@@ -833,6 +837,7 @@ type Querier interface {
 	// A used code is kept a day, so that its second use still ends the
 	// connection it gave.
 	DeleteOldClickfixRequests(ctx context.Context) (int64, error)
+	DeleteOldColleagueQuestions(ctx context.Context) error
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
 	DeleteOldExtensionOperations(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
@@ -1227,6 +1232,7 @@ type Querier interface {
 	GetClassifier(ctx context.Context) (DepartmentClassifier, error)
 	GetClickfixConnection(ctx context.Context, connectionID uuid.UUID) (ClickfixConnection, error)
 	GetCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (bool, error)
+	GetColleagueQuestion(ctx context.Context, arg GetColleagueQuestionParams) (GetColleagueQuestionRow, error)
 	GetComparisonExport(ctx context.Context, id uuid.UUID) (CampaignComparisonExport, error)
 	GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	GetContactByPhone(ctx context.Context, phoneE164 string) (Contact, error)
@@ -1619,6 +1625,7 @@ type Querier interface {
 	// The same value delivered again is one row. last_error and retry_at are
 	// set for one that was tried already.
 	InsertCoexistenceEvent(ctx context.Context, arg InsertCoexistenceEventParams) error
+	InsertColleagueQuestion(ctx context.Context, arg InsertColleagueQuestionParams) (ColleagueQuestion, error)
 	InsertComparisonExport(ctx context.Context, arg InsertComparisonExportParams) (CampaignComparisonExport, error)
 	// A key made for a connection (never with campaigns.start, also a CHECK).
 	InsertConnectionApiKey(ctx context.Context, arg InsertConnectionApiKeyParams) (ApiKey, error)
@@ -1931,6 +1938,8 @@ type Querier interface {
 	LastCampaignParams(ctx context.Context, arg LastCampaignParamsParams) ([]byte, error)
 	// The number a sender's last test went to.
 	LastCampaignTestNumber(ctx context.Context, sentBy uuid.UUID) (string, error)
+	// When the member was last seen in the panel or the app ('epoch': never).
+	LastMemberActivity(ctx context.Context, userID uuid.UUID) (time.Time, error)
 	// The last message of a conversation in which the AI's question waits.
 	LastMessageIfTeamAsked(ctx context.Context, conversationID uuid.UUID) (uuid.UUID, error)
 	// The last finished onboarding of a number: its PIN is the number's
@@ -2094,6 +2103,14 @@ type Querier interface {
 	// The workspace's numbers with the active connection each is open to.
 	ListClickfixPhoneNumbers(ctx context.Context) ([]ListClickfixPhoneNumbersRow, error)
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
+	// Without a thread: what waits for the member, and their own that wait or
+	// whose end they have not seen. With one: all of their own in that chat.
+	ListColleagueQuestions(ctx context.Context, arg ListColleagueQuestionsParams) ([]ListColleagueQuestionsRow, error)
+	// ── Questions to a colleague (docs/ASSISTANT.md "Asking a colleague") ──────
+	// Every query names the member: nobody but the two of them reads one.
+	// The workspace's other active members, with what tells two of the same name
+	// apart.
+	ListColleagues(ctx context.Context, arg ListColleaguesParams) ([]ListColleaguesRow, error)
 	ListComparisonExports(ctx context.Context, requestedBy *uuid.UUID) ([]CampaignComparisonExport, error)
 	ListConnectionApiKeys(ctx context.Context, connectionID uuid.UUID) ([]ApiKey, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
@@ -2153,6 +2170,7 @@ type Querier interface {
 	// TXT record is in place, without the admin pressing "Verify". So does one
 	// that lost its verification lately.
 	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
+	ListDueColleagueQuestions(ctx context.Context, now time.Time) ([]uuid.UUID, error)
 	// Queued reports whose next try is due.
 	ListDueIysReports(ctx context.Context, arg ListDueIysReportsParams) ([]IysReport, error)
 	ListDuePartnerCustomers(ctx context.Context, arg ListDuePartnerCustomersParams) ([]uuid.UUID, error)
@@ -2625,6 +2643,7 @@ type Querier interface {
 	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	// No row: somebody else is importing this number now.
 	LockCoexistenceImport(ctx context.Context, phoneNumberID string) (CoexistenceImport, error)
+	LockColleagueQuestion(ctx context.Context, id uuid.UUID) (ColleagueQuestion, error)
 	// NO KEY: whoever writes a row that refers to the contact (the dispatcher a
 	// campaign's message) does not wait for it.
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
@@ -3238,6 +3257,8 @@ type Querier interface {
 	RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Card refunds made in the period (from @since) and in the one before it.
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
+	RefuseColleagueQuestions(ctx context.Context, member uuid.UUID) error
+	RefusesColleagueQuestions(ctx context.Context, member uuid.UUID) (bool, error)
 	// The same password with newer hash parameters.
 	RehashPassword(ctx context.Context, arg RehashPasswordParams) error
 	RejectKnowledgeAnswer(ctx context.Context, arg RejectKnowledgeAnswerParams) (KnowledgeAnswer, error)
@@ -3273,6 +3294,7 @@ type Querier interface {
 	// After the mapping changed: recipients who tapped a quick reply take its
 	// label (none when unmapped); AI labels give way, manual ones stay.
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
+	RemindColleagueQuestion(ctx context.Context, arg RemindColleagueQuestionParams) error
 	// Takes back a tag only automatic replies gave, when no other automatic
 	// reply of the contact stands for it.
 	RemoveAutoReplyTag(ctx context.Context, arg RemoveAutoReplyTagParams) (int64, error)
@@ -3404,6 +3426,8 @@ type Querier interface {
 	// the answer may have been lost; a history that was declined since is none
 	// (CopySMBSyncs). Asked before the next attempt is stored.
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
+	// The same question that still waits (a repeated call).
+	SameColleagueQuestion(ctx context.Context, arg SameColleagueQuestionParams) (ColleagueQuestion, error)
 	SaveAutoReplyCheck(ctx context.Context, arg SaveAutoReplyCheckParams) (AutoReplyCheck, error)
 	// The caller holds the row's lock.
 	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
@@ -3430,6 +3454,8 @@ type Querier interface {
 	SearchStoreProducts(ctx context.Context, arg SearchStoreProductsParams) ([]SearchStoreProductsRow, error)
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
+	// The asker read how the questions of a chat ended.
+	SeeColleagueQuestions(ctx context.Context, arg SeeColleagueQuestionsParams) (int64, error)
 	// A new period starts with the contacts that exist now (one without a
 	// phone by its id, as contact_quota_track counts it), but not with those
 	// only imported from a phone.
@@ -4093,6 +4119,7 @@ type Querier interface {
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
 	// The member stops waiting in the chat: they are told when it is ready.
 	WaitForAssistantFile(ctx context.Context, id uuid.UUID) (int64, error)
+	WaitingColleagueQuestionsOfThread(ctx context.Context, threadID uuid.UUID) ([]ColleagueQuestion, error)
 	// Whether the account's platform admin role was removed at or after @since.
 	WasPlatformAdminSince(ctx context.Context, arg WasPlatformAdminSinceParams) (bool, error)
 	// Asked again right before sending: the number may have been closed to the

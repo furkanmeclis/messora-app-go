@@ -625,6 +625,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 	}
 	system := systemPrompt(promptContext{Workspace: s.workspaceName(ctx), Member: sess.p.Name, Role: roleName(sess.p),
 		Locale: sess.locale, Page: sess.page, Now: s.o.Now(), Tools: len(sess.tools)})
+	note := s.colleagueNote(ctx, sess)
 	// An answer cut at the output limit that the next call goes on with, and
 	// how often that happened in this run.
 	var cont *unfinished
@@ -646,7 +647,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.noteLocale(), "tokens"), emit)
 		}
 		step := lastStep(m.Parts) + 1
-		msgs := append(slices.Clone(hist), turnMessages("assistant", m.Parts, maxResultChars)...)
+		msgs := append(withNote(slices.Clone(hist), note), turnMessages("assistant", m.Parts, maxResultChars)...)
 		textIdx, before := -1, ""
 		if cont != nil {
 			msgs = append(msgs, ai.Message{Role: ai.RoleUser, Text: cont.note()})
@@ -768,7 +769,14 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 				part.State = StateRunning
 				if !tool.ReadOnly() {
 					part.State = StatePending
-					prep := s.prepareCall(ctx, sess, tool, &part)
+					var prep mcp.Preparation
+					if tool.Name == toolAskColleague && s.hooks.ask != nil {
+						if refused := s.hooks.ask(ctx, sess, part.Args); refused != "" {
+							prep.Refusal = &mcp.Outcome{Text: refused, IsError: true}
+						}
+					} else {
+						prep = s.prepareCall(ctx, sess, tool, &part)
+					}
 					if prep.Refusal != nil {
 						part.State, part.Result = StateError, cut(prep.Refusal.Text, maxResultChars)
 					}

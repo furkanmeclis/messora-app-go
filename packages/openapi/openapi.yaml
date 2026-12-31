@@ -3390,11 +3390,12 @@ paths:
       operationId: getMyStatus
       x-mobile: true
       tags: [departments]
-      summary: My status in Departments mode
+      summary: My status
       description: >-
-        Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic
-        assignment gives conversations only to available members. Ten minutes without activity in the panel or
-        the app sets offline (`auto: true`).
+        Available, busy, on a break (with an optional return time) or offline, with or without the Departmanlar
+        extension. A member who uses the panel or the app and chose nothing is available (`auto: true`); ten minutes
+        without activity is offline for the others, and coming back restores what the member chose. In Departments
+        mode automatic assignment gives conversations only to available members.
       security: [{ session: [] }]
       responses:
         "200":
@@ -19645,6 +19646,297 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
         default: { $ref: "#/components/responses/Error" }
 
+  /colleagues:
+    get:
+      operationId: listColleagues
+      x-mobile: true
+      tags: [assistant]
+      summary: My colleagues and their status
+      description: >-
+        The other active members, by name, with their role, departments and status now. `q` keeps those whose name has every
+        word. With `conversation_id` each says whether they may see that customer (`sees_customer`).
+      security: [{ session: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: conversation_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions:
+    get:
+      operationId: listColleagueQuestions
+      x-mobile: true
+      tags: [assistant]
+      summary: Questions between me and my colleagues
+      description: >-
+        What waits for the caller's answer and what they asked: still waiting, or ended and not read yet. With `thread_id`
+        everything they asked in that chat with Ora. Nobody but the two members reads a question.
+      security: [{ session: [] }]
+      parameters:
+        - { name: thread_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: askColleague
+      x-mobile: true
+      tags: [assistant]
+      summary: Ask a colleague
+      description: >-
+        Sends the member's own words to one colleague; the answer comes back to the chat (`thread_id`). A conversation is
+        named only when the colleague may see its customer (409 `COLLEAGUE_CANNOT_SEE_CUSTOMER`); the card shows it
+        again only as long as they may. 409 `COLLEAGUE_TAKES_NO_QUESTIONS`: they switched these questions off. The
+        colleague is reminded once; without an answer the question ends (`expired`).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AskColleagueRequest" }
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/settings:
+    get:
+      operationId: getColleagueQuestionSettings
+      x-mobile: true
+      tags: [assistant]
+      summary: Whether I take questions through Ora
+      description: >-
+        On until the member switches it off.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setColleagueQuestionSettings
+      x-mobile: true
+      tags: [assistant]
+      summary: Take questions through Ora or not
+      description: >-
+        Off refuses new questions; those that wait stay.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ColleagueQuestionSettings" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/seen:
+    post:
+      operationId: seeColleagueQuestions
+      x-mobile: true
+      tags: [assistant]
+      summary: Mark how my questions ended as read
+      description: >-
+        For the ended questions of one chat of the caller.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeeColleagueQuestionsRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}:
+    get:
+      operationId: getColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: One question between me and a colleague
+      description: >-
+        404 for everybody else.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/answer:
+    post:
+      operationId: answerColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Answer a colleague
+      description: >-
+        The colleague's own words go to the member who asked.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerColleagueQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/unknown:
+    post:
+      operationId: declineColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Say that I do not know
+      description: >-
+        Optionally names somebody else to ask; nothing goes to them by itself.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeclineColleagueQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/withdraw:
+    post:
+      operationId: withdrawColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Take my question back
+      description: >-
+        Only while it waits.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/forward:
+    post:
+      operationId: forwardColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Ask the colleague who was named instead
+      description: >-
+        Sends the same question to the one the colleague named, as a new question. The customer goes along only when they
+        may see them.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /assistant/threads/{threadId}:
     get:
       operationId: getAssistantThread
@@ -21502,6 +21794,7 @@ components:
       required: true
       description: The `batch_id` of `POST /conversations/no-reply-needed`.
       schema: { type: string, format: uuid }
+    ColleagueQuestionId: { name: colleagueQuestionId, in: path, required: true, schema: { type: string, format: uuid } }
     TeamQuestionId:
       name: teamQuestionId
       in: path
@@ -25561,6 +25854,101 @@ components:
             credits: { type: number, format: double, description: AI credits charged. }
             steps: { type: integer }
             tool_calls: { type: integer }
+    Colleague:
+      type: object
+      required: [id, name, role, role_name, departments, status, back_at, takes_questions]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+        role_name: { type: string }
+        departments: { type: array, items: { type: string } }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: [string, "null"], format: date-time, description: When a break or busy ends }
+        takes_questions: { type: boolean, description: False when they switched questions through Ora off }
+        sees_customer: { type: boolean, description: "Whether they may see the customer of `conversation_id`" }
+    ColleagueListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/Colleague" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    ColleagueQuestion:
+      type: object
+      required: [id, mine, asker, colleague, thread_id, question, status, answer, suggested, customer, customer_hidden, reminded, expires_at,
+        created_at, closed_at, seen]
+      properties:
+        id: { type: string, format: uuid }
+        mine: { type: boolean, description: The caller asked it }
+        asker: { $ref: "#/components/schemas/ColleagueRef" }
+        colleague: { $ref: "#/components/schemas/ColleagueRef" }
+        thread_id: { type: [string, "null"], format: uuid, description: The asker's chat; null for the colleague }
+        question: { type: string }
+        status: { type: string, enum: [waiting, answered, unknown, withdrawn, expired] }
+        answer: { type: string }
+        suggested:
+          description: Whom the colleague named instead
+          anyOf: [{ $ref: "#/components/schemas/ColleagueRef" }, { type: "null" }]
+        customer:
+          description: The customer it is about, while the caller may see them
+          anyOf: [{ $ref: "#/components/schemas/ColleagueQuestionCustomer" }, { type: "null" }]
+        customer_hidden: { type: boolean, description: There is a customer the caller may not see }
+        reminded: { type: boolean }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+        seen: { type: boolean, description: The asker read how it ended }
+    ColleagueRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        sees_customer: { type: boolean, description: "For the asker: whether this colleague may see the customer" }
+    ColleagueQuestionCustomer:
+      type: object
+      required: [conversation_id, name]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        name: { type: string }
+    ColleagueQuestionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ColleagueQuestion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ColleagueQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/ColleagueQuestion" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    AskColleagueRequest:
+      type: object
+      additionalProperties: false
+      required: [colleague_id, question]
+      properties:
+        colleague_id: { type: string, format: uuid }
+        question: { type: string, minLength: 1, maxLength: 1000, description: "The member's own words, unchanged" }
+        conversation_id: { type: string, format: uuid, description: The conversation of the customer it is about }
+        thread_id: { type: string, format: uuid, description: "The caller's chat with Ora the answer comes to; Ora sends its own" }
+    AnswerColleagueQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties: { text: { type: string, minLength: 1, maxLength: 4000 } }
+    DeclineColleagueQuestionRequest:
+      type: object
+      additionalProperties: false
+      properties: { suggested_id: { type: string, format: uuid } }
+    SeeColleagueQuestionsRequest:
+      type: object
+      additionalProperties: false
+      required: [thread_id]
+      properties: { thread_id: { type: string, format: uuid } }
+    ColleagueQuestionSettings:
+      type: object
+      additionalProperties: false
+      required: [takes_questions]
+      properties: { takes_questions: { type: boolean } }
+    ColleagueQuestionSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ColleagueQuestionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
     AssistantThreadDetail:
       type: object
       required: [thread, messages]

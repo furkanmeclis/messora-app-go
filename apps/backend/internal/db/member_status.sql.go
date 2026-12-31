@@ -21,6 +21,17 @@ func (q *Queries) CloseMemberStatusHistory(ctx context.Context, userID uuid.UUID
 	return err
 }
 
+const currentMemberStatus = `-- name: CurrentMemberStatus :one
+SELECT current_member_status($1::uuid)::text
+`
+
+func (q *Queries) CurrentMemberStatus(ctx context.Context, userID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, currentMemberStatus, userID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const departmentPresence = `-- name: DepartmentPresence :many
 SELECT m.user_id, u.name, m.role, coalesce(ms.status, 'offline')::text AS status, ms.back_at,
     (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id AND c.status = 'open')::int AS open_count
@@ -69,7 +80,7 @@ func (q *Queries) DepartmentPresence(ctx context.Context, departmentID uuid.UUID
 }
 
 const getMemberStatus = `-- name: GetMemberStatus :one
-SELECT tenant_id, user_id, status, back_at, auto, updated_at FROM member_status WHERE user_id = $1
+SELECT tenant_id, user_id, status, back_at, auto, updated_at, chosen, chosen_back_at FROM member_status WHERE user_id = $1
 `
 
 func (q *Queries) GetMemberStatus(ctx context.Context, userID uuid.UUID) (MemberStatus, error) {
@@ -82,8 +93,24 @@ func (q *Queries) GetMemberStatus(ctx context.Context, userID uuid.UUID) (Member
 		&i.BackAt,
 		&i.Auto,
 		&i.UpdatedAt,
+		&i.Chosen,
+		&i.ChosenBackAt,
 	)
 	return i, err
+}
+
+const lastMemberActivity = `-- name: LastMemberActivity :one
+SELECT greatest(
+    coalesce((SELECT max(s.last_seen_at) FROM user_sessions s WHERE s.user_id = $1 AND s.support_grant_id IS NULL), 'epoch'),
+    coalesce((SELECT max(d.last_seen_at) FROM mobile_devices d WHERE d.user_id = $1), 'epoch'))::timestamptz
+`
+
+// When the member was last seen in the panel or the app ('epoch': never).
+func (q *Queries) LastMemberActivity(ctx context.Context, userID uuid.UUID) (time.Time, error) {
+	row := q.db.QueryRow(ctx, lastMemberActivity, userID)
+	var column_1 time.Time
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const ledDepartmentMemberIDs = `-- name: LedDepartmentMemberIDs :one
@@ -194,17 +221,20 @@ func (q *Queries) StaleMemberStatuses(ctx context.Context, before time.Time) ([]
 }
 
 const upsertMemberStatus = `-- name: UpsertMemberStatus :one
-INSERT INTO member_status (user_id, status, back_at, auto)
-VALUES ($1, $2, $3, $4)
-ON CONFLICT (tenant_id, user_id) DO UPDATE SET status = excluded.status, back_at = excluded.back_at, auto = excluded.auto, updated_at = now()
-RETURNING tenant_id, user_id, status, back_at, auto, updated_at
+INSERT INTO member_status (user_id, status, back_at, auto, chosen, chosen_back_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (tenant_id, user_id) DO UPDATE SET status = excluded.status, back_at = excluded.back_at, auto = excluded.auto,
+    chosen = excluded.chosen, chosen_back_at = excluded.chosen_back_at, updated_at = now()
+RETURNING tenant_id, user_id, status, back_at, auto, updated_at, chosen, chosen_back_at
 `
 
 type UpsertMemberStatusParams struct {
-	UserID uuid.UUID
-	Status string
-	BackAt *time.Time
-	Auto   bool
+	UserID       uuid.UUID
+	Status       string
+	BackAt       *time.Time
+	Auto         bool
+	Chosen       *string
+	ChosenBackAt *time.Time
 }
 
 func (q *Queries) UpsertMemberStatus(ctx context.Context, arg UpsertMemberStatusParams) (MemberStatus, error) {
@@ -213,6 +243,8 @@ func (q *Queries) UpsertMemberStatus(ctx context.Context, arg UpsertMemberStatus
 		arg.Status,
 		arg.BackAt,
 		arg.Auto,
+		arg.Chosen,
+		arg.ChosenBackAt,
 	)
 	var i MemberStatus
 	err := row.Scan(
@@ -222,6 +254,8 @@ func (q *Queries) UpsertMemberStatus(ctx context.Context, arg UpsertMemberStatus
 		&i.BackAt,
 		&i.Auto,
 		&i.UpdatedAt,
+		&i.Chosen,
+		&i.ChosenBackAt,
 	)
 	return i, err
 }

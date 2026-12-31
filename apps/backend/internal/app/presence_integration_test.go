@@ -25,7 +25,8 @@ func TestSetStatusWritesHistory(t *testing.T) {
 	h, owner, support, aTok, aID, _, _ := presenceSetup(t)
 	r := h.do(call{method: "GET", path: "/api/v1/me/status", token: aTok})
 	h.expect(r, 200, "")
-	if r.data()["status"] != "offline" {
+	// They use the panel, so they are not offline, and nothing was chosen.
+	if r.data()["status"] != "available" || r.data()["auto"] != true {
 		t.Fatalf("initial: %s", r.raw)
 	}
 	back := time.Now().Add(30 * time.Minute).UTC().Format(time.RFC3339)
@@ -123,5 +124,140 @@ func TestDepartmentMemberCandidates(t *testing.T) {
 	h.ownerExec(`UPDATE tenant_memberships SET status = 'disabled' WHERE user_id = $1`, cID)
 	if got := ids(owner); slices.Contains(got, cID) {
 		t.Fatalf("a disabled member is offered: %v", got)
+	}
+}
+
+// used makes the member's session as if last used so long ago; the next
+// request is a use of the panel.
+func (h *harness) used(userID string, ago time.Duration) {
+	h.t.Helper()
+	h.ownerExec(`UPDATE user_sessions SET last_seen_at = now() - make_interval(secs => $2) WHERE user_id = $1`, userID, ago.Seconds())
+}
+
+func (h *harness) myStatus(token string) (status string, auto bool) {
+	h.t.Helper()
+	r := h.do(call{method: "GET", path: "/api/v1/me/status", token: token})
+	h.expect(r, 200, "")
+	return r.data()["status"].(string), r.data()["auto"].(bool)
+}
+
+// statusOf is how a colleague sees a member.
+func (h *harness) statusOf(token, userID string) string {
+	h.t.Helper()
+	r := h.do(call{method: "GET", path: "/api/v1/colleagues", token: token})
+	h.expect(r, 200, "")
+	for _, x := range r.list() {
+		if m := x.(map[string]any); m["id"] == userID {
+			return m["status"].(string)
+		}
+	}
+	h.t.Fatalf("no colleague %s: %s", userID, r.raw)
+	return ""
+}
+
+func (h *harness) setStatus(token string, body map[string]any) {
+	h.t.Helper()
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/me/status", token: token, body: body}), 200, "")
+}
+
+// The status is the core's: without Departments it works, follows real use
+// and keeps no history.
+func TestStatusWithoutDepartments(t *testing.T) {
+	h := newHarness(t)
+	owner := h.ownerSession("owner@example.com", "Ayşe Owner")
+	h.uninstall("departments")
+	h.expect(h.do(call{method: "GET", path: "/api/v1/departments", token: owner}), 403, "EXTENSION_NOT_ACTIVE")
+	tok, id := h.invite(owner, "mehmet@example.com", "agent")
+	if st, auto := h.myStatus(tok); st != "available" || !auto {
+		t.Fatalf("nothing chosen: %s %v", st, auto)
+	}
+	if st := h.statusOf(owner, id); st != "available" {
+		t.Fatalf("who uses the app is not offline: %s", st)
+	}
+	h.used(id, 11*time.Minute)
+	if st := h.statusOf(owner, id); st != "offline" {
+		t.Fatalf("away: %s", st)
+	}
+	if st, _ := h.myStatus(tok); st != "available" {
+		t.Fatalf("back: %s", st)
+	}
+	if st := h.statusOf(owner, id); st != "available" {
+		t.Fatalf("back, for the others: %s", st)
+	}
+	// What they chose stays, during the absence and after it.
+	h.setStatus(tok, map[string]any{"status": "busy"})
+	h.used(id, 2*time.Hour)
+	if st := h.statusOf(owner, id); st != "offline" {
+		t.Fatalf("busy and away: %s", st)
+	}
+	if st, auto := h.myStatus(tok); st != "busy" || auto || h.statusOf(owner, id) != "busy" {
+		t.Fatalf("busy and back: %s", st)
+	}
+	// Offline is chosen for now, not for the next visit.
+	h.setStatus(tok, map[string]any{"status": "offline"})
+	h.used(id, 2*time.Minute)
+	if st, _ := h.myStatus(tok); st != "offline" {
+		t.Fatalf("they chose offline: %s", st)
+	}
+	h.used(id, 11*time.Minute)
+	if st, _ := h.myStatus(tok); st != "available" {
+		t.Fatalf("back after offline: %s", st)
+	}
+	if n := h.count(`SELECT count(*) FROM member_status_history`); n != 0 {
+		t.Fatalf("%d lines of history without Departments", n)
+	}
+	if n := h.countRows(`SELECT count(*) FROM outbox_events WHERE topic LIKE 'rt:%inbox:department:%' AND payload->>'type' = 'presence.updated'`); n != 0 {
+		t.Fatalf("%d department events", n)
+	}
+	// Another workspace sees nobody of this one.
+	other := h.tenant("statusother")
+	stranger := other.ownerSession("owner@statusother.test", "Other")
+	if r := other.do(call{method: "GET", path: "/api/v1/colleagues", token: stranger}); len(r.list()) != 0 {
+		t.Fatalf("colleagues across workspaces: %s", r.raw)
+	}
+}
+
+// In Departments mode the sweep stores offline; the return restores what the
+// member chose, and automatic assignment goes on reading the stored status.
+func TestStatusReturnsInDepartments(t *testing.T) {
+	h, _, _, aTok, aID, bTok, bID := presenceSetup(t)
+	stored := func(id string) string {
+		var st string
+		if err := h.pool.QueryRow(h.ctx(), `SELECT coalesce((SELECT status FROM member_status WHERE user_id = $1), 'none')`, id).Scan(&st); err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+	sweep := func() {
+		t.Helper()
+		if _, err := h.svc.departments.PresenceSweep(h.ctx()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	back := time.Now().Add(30 * time.Minute).UTC().Format(time.RFC3339)
+	h.setStatus(aTok, map[string]any{"status": "break", "back_at": back})
+	h.used(aID, 11*time.Minute)
+	sweep()
+	if st := stored(aID); st != "offline" {
+		t.Fatalf("swept: %s", st)
+	}
+	if st, auto := h.myStatus(aTok); st != "break" || auto || stored(aID) != "break" {
+		t.Fatalf("the break is theirs again: %s, stored %s", st, stored(aID))
+	}
+	// A break whose end has passed is over when they come back.
+	h.used(aID, 11*time.Minute)
+	sweep()
+	h.ownerExec(`UPDATE member_status SET chosen_back_at = now() - interval '1 minute' WHERE user_id = $1`, aID)
+	if st, _ := h.myStatus(aTok); st != "available" || stored(aID) != "available" {
+		t.Fatalf("after the break: %s, stored %s", st, stored(aID))
+	}
+	// Who never chose has a status to be assigned by once they are here.
+	if st := stored(bID); st != "none" {
+		t.Fatalf("b: %s", st)
+	}
+	h.used(bID, 2*time.Minute)
+	h.myStatus(bTok)
+	if st := stored(bID); st != "available" {
+		t.Fatalf("b is here: %s", st)
 	}
 }

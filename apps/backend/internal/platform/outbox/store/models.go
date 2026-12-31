@@ -972,6 +972,31 @@ type CoexistenceImport struct {
 	UpdatedAt     pgtype.Timestamptz
 }
 
+type ColleagueQuestion struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	AskerID        pgtype.UUID
+	ColleagueID    pgtype.UUID
+	ThreadID       pgtype.UUID
+	ConversationID pgtype.UUID
+	Question       string
+	Status         string
+	Answer         string
+	SuggestedID    pgtype.UUID
+	RemindAt       pgtype.Timestamptz
+	RemindedAt     pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+	ClosedAt       pgtype.Timestamptz
+	SeenAt         pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+}
+
+type ColleagueQuestionRefusal struct {
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
 type ConsentEvent struct {
 	ID        pgtype.UUID
 	ContactID pgtype.UUID
@@ -2237,12 +2262,14 @@ type MemberModuleUsage struct {
 }
 
 type MemberStatus struct {
-	TenantID  pgtype.UUID
-	UserID    pgtype.UUID
-	Status    string
-	BackAt    pgtype.Timestamptz
-	Auto      bool
-	UpdatedAt pgtype.Timestamptz
+	TenantID     pgtype.UUID
+	UserID       pgtype.UUID
+	Status       string
+	BackAt       pgtype.Timestamptz
+	Auto         bool
+	UpdatedAt    pgtype.Timestamptz
+	Chosen       *string
+	ChosenBackAt pgtype.Timestamptz
 }
 
 type MemberStatusHistory struct {

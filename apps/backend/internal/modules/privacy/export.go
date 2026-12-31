@@ -128,6 +128,11 @@ var entities = []entity{
 	childEntity("conversation_events", "conversation_id", "conversations"),
 	childEntity("conversation_handoffs", "conversation_id", "conversations"),
 	childEntity("team_questions", "conversation_id", "conversations"),
+	// What two members asked each other through Ora stays between the two:
+	// the archive goes to the company's admins, so it lists that a question
+	// was asked, never by whom, about whom or what it said.
+	{name: "colleague_questions", query: `SELECT jsonb_build_object('id', t.id, 'status', t.status, 'created_at', t.created_at, 'closed_at', t.closed_at)
+		FROM colleague_questions t ORDER BY t.id`},
 	contactEntity("messages", "messages"),
 	contactEntity("auto_reply_checks", "auto_reply_checks"),
 	contactEntity("auto_reply_corrections", "auto_reply_corrections"),

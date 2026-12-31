@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/presence"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -69,6 +70,8 @@ type Service struct {
 	transferHooks []TransferHook
 	log           *slog.Logger
 	now           func() time.Time
+	// presence keeps the members' statuses (UsePresence).
+	presence *presence.Service
 	// router places conversations (set by NewRouter).
 	router *Router
 	// aiAccess reports the company's AI access (ai.Service.Access; nil:

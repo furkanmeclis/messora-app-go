@@ -473,35 +473,6 @@ func (h *Handler) ListConversationTransfers(w http.ResponseWriter, r *http.Reque
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
-func memberStatusToAPI(m db.MemberStatus) api.MemberStatus {
-	return api.MemberStatus{UserId: m.UserID, Status: api.MemberStatusValue(m.Status), BackAt: m.BackAt, Auto: m.Auto, UpdatedAt: m.UpdatedAt}
-}
-
-// GetMyStatus implements api.ServerInterface.
-func (h *Handler) GetMyStatus(w http.ResponseWriter, r *http.Request) {
-	st, err := h.svc.MyStatus(r.Context(), principal.From(r.Context()))
-	if err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
-	httpx.JSON(w, r, http.StatusOK, memberStatusToAPI(st))
-}
-
-// SetMyStatus implements api.ServerInterface.
-func (h *Handler) SetMyStatus(w http.ResponseWriter, r *http.Request) {
-	var req api.MemberStatusInput
-	if err := httpx.Decode(r, &req); err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
-	st, err := h.svc.SetMyStatus(r.Context(), principal.From(r.Context()), string(req.Status), req.BackAt)
-	if err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
-	httpx.JSON(w, r, http.StatusOK, memberStatusToAPI(st))
-}
-
 // ListDepartmentPresence implements api.ServerInterface.
 func (h *Handler) ListDepartmentPresence(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
 	rows, err := h.svc.DepartmentPresence(r.Context(), principal.From(r.Context()), id)

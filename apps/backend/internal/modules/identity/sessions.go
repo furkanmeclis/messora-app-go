@@ -207,6 +207,12 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*princ
 		return nil, errInvalidSession
 	}
 	if now.Sub(row.LastSeenAt) > sessionTouchPeriod {
+		if s.seen != nil && !support {
+			if err := s.seen(ctx, row.UserID, row.CreatedAt); err != nil {
+				// The status follows with the next one; the request goes on.
+				s.o.Logger.WarnContext(ctx, "member status", "err", err)
+			}
+		}
 		if err := s.q.TouchSession(ctx, row.ID); err != nil {
 			return nil, err
 		}

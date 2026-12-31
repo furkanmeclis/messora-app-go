@@ -30,3 +30,8 @@ func Text(s string) string {
 
 // Equal reports whether a and b are the same text for a person.
 func Equal(a, b string) bool { return Text(a) == Text(b) }
+
+// Words is the folded text's words, letters and digits only.
+func Words(s string) []string {
+	return strings.FieldsFunc(Text(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+}

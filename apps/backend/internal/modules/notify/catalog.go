@@ -29,11 +29,15 @@ const (
 	// AssistantTeamQuestion: the AI asks the team what it does not know (to
 	// those who can answer the customer). It ends with the question.
 	AssistantTeamQuestion Kind = "assistant.team_question"
-	HandoffToMe           Kind = "conversation.handoff"
-	CampaignFinished      Kind = "campaign.finished"
-	CampaignFailed        Kind = "campaign.failed"
-	CampaignResumed       Kind = "campaign.resumed"
-	CampaignNotResumed    Kind = "campaign.not_resumed"
+	// AssistantColleagueQuestion: a colleague asks the person something
+	// through Ora; AssistantColleagueAnswer: how their own question ended.
+	AssistantColleagueQuestion Kind = "assistant.colleague_question"
+	AssistantColleagueAnswer   Kind = "assistant.colleague_answer"
+	HandoffToMe                Kind = "conversation.handoff"
+	CampaignFinished           Kind = "campaign.finished"
+	CampaignFailed             Kind = "campaign.failed"
+	CampaignResumed            Kind = "campaign.resumed"
+	CampaignNotResumed         Kind = "campaign.not_resumed"
 	// CampaignCategory: a campaign stopped because Meta moved its template
 	// to another category (or could not be asked for it); somebody decides.
 	CampaignCategory Kind = "campaign.category_changed"
@@ -499,6 +503,22 @@ var defs = []Def{
 		ES: Words{Title: "La IA pregunta al equipo", Body: "{contact} espera una respuesta. Responda en 10 minutos."},
 		FR: Words{Title: "L’IA demande à l’équipe", Body: "{contact} attend une réponse. Répondez dans les 10 minutes."},
 		IT: Words{Title: "L’IA chiede al team", Body: "{contact} attende una risposta. Rispondete entro 10 minuti."}},
+	// A question from one member to another through Ora (docs/ASSISTANT.md
+	// "Asking a colleague"): never what it says.
+	{Kind: AssistantColleagueQuestion, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "high",
+		TR: Words{Title: "{name} size bir şey soruyor", Body: "Soruyu Ora’da okuyup yanıtlayabilirsiniz."},
+		EN: Words{Title: "{name} has a question for you", Body: "Read and answer it in Ora."},
+		DE: Words{Title: "{name} hat eine Frage an Sie", Body: "Lesen und beantworten Sie sie in Ora."},
+		ES: Words{Title: "{name} tiene una pregunta para usted", Body: "Léala y respóndala en Ora."},
+		FR: Words{Title: "{name} a une question pour vous", Body: "Lisez-la et répondez-y dans Ora."},
+		IT: Words{Title: "{name} ha una domanda per lei", Body: "La legga e risponda in Ora."}},
+	{Kind: AssistantColleagueAnswer, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "{name} kişisine sorunuz", Body: "{headline}. Ayrıntı Ora sohbetinizde."},
+		EN: Words{Title: "Your question to {name}", Body: "{headline}. The details are in your chat with Ora."},
+		DE: Words{Title: "Ihre Frage an {name}", Body: "{headline}. Die Einzelheiten stehen in Ihrem Chat mit Ora."},
+		ES: Words{Title: "Su pregunta a {name}", Body: "{headline}. Los detalles están en su chat con Ora."},
+		FR: Words{Title: "Votre question à {name}", Body: "{headline}. Les détails sont dans votre conversation avec Ora."},
+		IT: Words{Title: "La sua domanda a {name}", Body: "{headline}. I dettagli sono nella sua chat con Ora."}},
 	// AI routing and department AI profiles stop until AI works again.
 	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},
