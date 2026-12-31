@@ -13,6 +13,7 @@ import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { AssistantScreen } from '@/features/assistant/assistant-screen';
 import { AssistantChat } from '@/features/assistant/chat';
+import { onAssistantWork } from '@/features/feedback/in-chat';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
@@ -276,6 +277,8 @@ test('asks a question, streams the answer and approves a write tool', async () =
                 ['done', { message: final }],
             ]);
         });
+    const worked = jest.fn();
+    const off = onAssistantWork(worked);
     await render(wrap(<AssistantScreen />));
     expect(await screen.findByText('No chats yet.')).toBeTruthy();
     expect(await screen.findByText('Hello Ayşe, how can I help?')).toBeTruthy();
@@ -302,8 +305,12 @@ test('asks a question, streams the answer and approves a write tool', async () =
         locale: 'en',
     });
 
+    // Feedback is not thought of while a call waits, only once it is done.
+    expect(worked).not.toHaveBeenCalled();
     await fireEvent.press(await screen.findByTestId('assistant-approve'));
     expect(await screen.findByText('Done.')).toBeTruthy();
+    await waitFor(() => expect(worked).toHaveBeenCalledTimes(1));
+    off();
     const [url2, init2] = mockStream.mock.calls[1]!;
     expect(url2).toBe(
         'https://app.messora.tech/api/v1/assistant/threads/t1/tool-calls/call1',

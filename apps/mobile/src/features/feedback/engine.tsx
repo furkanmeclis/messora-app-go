@@ -1,20 +1,17 @@
 import { usePathname } from 'expo-router';
-import { MessageSquareHeart } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Keyboard, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
-    MAX_FONT_SCALE,
     NativeSheet,
     SheetButton,
     SheetRow,
     SheetSection,
     SheetText,
-    systemType,
     useToast,
 } from '@/ui/kit';
 import { anySheetOpen } from '@/ui/kit/open-sheets';
@@ -28,6 +25,8 @@ import {
     useSubmitAnswers,
 } from './api';
 import { FrequencyField } from './frequency';
+import { offerInChat, onAssistantWork } from './in-chat';
+import { Invitation } from './invitation';
 import {
     calm,
     knownModule,
@@ -59,6 +58,8 @@ export const openFeedbackForms = () => openers.forEach((o) => o());
 export function FeedbackEngine() {
     const t = useT();
     const toast = useToast();
+    const { spacing } = useTheme();
+    const insets = useSafeAreaInsets();
     const path = usePathname();
     const state = useFeedbackState().data;
     const on = Boolean(state?.enabled);
@@ -70,6 +71,7 @@ export function FeedbackEngine() {
     const [view, setView] = useState<'closed' | 'card' | 'sheet'>('closed');
     const [form, setForm] = useState<Form | null>(null);
     const [invited, setInvited] = useState(false);
+    const [inChat, setInChat] = useState(false);
     const [draft, setDraft] = useState<Draft>(emptyDraft);
     const [missing, setMissing] = useState<number[]>([]);
 
@@ -86,6 +88,33 @@ export function FeedbackEngine() {
         where.current = path;
     }, [path]);
     const due = Boolean(on && state?.invitation_due && view === 'closed');
+    const take = useCallback(
+        (chat: boolean) =>
+            claim()
+                .then((f) => {
+                    if (!f) return;
+                    setForm(f);
+                    setInvited(true);
+                    setInChat(chat);
+                    setDraft(emptyDraft());
+                    setMissing([]);
+                    setView('card');
+                })
+                .catch(() => undefined),
+        [claim],
+    );
+    // In the assistant's chat it may come right after a finished piece of
+    // work; the chat itself sees to it that nothing is being written.
+    useEffect(() => {
+        if (!due) return;
+        let asking = false;
+        return onAssistantWork(() => {
+            if (asking || AppState.currentState !== 'active' || anySheetOpen())
+                return;
+            asking = true;
+            void take(true);
+        });
+    }, [due, take]);
     useEffect(() => {
         if (!due) return;
         let typed = 0;
@@ -108,22 +137,30 @@ export function FeedbackEngine() {
             )
                 return;
             asking = true;
-            claim()
-                .then((f) => {
-                    if (!f) return;
-                    setForm(f);
-                    setInvited(true);
-                    setDraft(emptyDraft());
-                    setMissing([]);
-                    setView('card');
-                })
-                .catch(() => undefined);
+            void take(false);
         }, LOOK_MS);
         return () => {
             clearInterval(timer);
             sub.remove();
         };
-    }, [due, claim]);
+    }, [due, take]);
+
+    const { mutate: putOff } = later;
+    const postpone = useCallback(() => {
+        setForm(null);
+        setInvited(false);
+        setView('closed');
+        putOff();
+    }, [putOff]);
+    const answer = useCallback(() => setView('sheet'), []);
+    useEffect(() => {
+        offerInChat(
+            on && inChat && view === 'card' && form
+                ? { form, onAnswer: answer, onLater: postpone }
+                : null,
+        );
+    }, [on, inChat, view, form, answer, postpone]);
+    useEffect(() => () => offerInChat(null), []);
 
     if (!state || !on) return null;
     const start = (f: Form | null) => {
@@ -168,15 +205,22 @@ export function FeedbackEngine() {
     return (
         <>
             {view === 'card' && form && calm(path) ? (
-                <Invitation
-                    form={form}
-                    onAnswer={() => setView('sheet')}
-                    onLater={() => {
-                        start(null);
-                        setView('closed');
-                        later.mutate();
+                <View
+                    pointerEvents="box-none"
+                    style={{
+                        position: 'absolute',
+                        left: spacing.lg,
+                        right: spacing.lg,
+                        bottom: insets.bottom + TAB_BAR,
+                        alignItems: 'center',
                     }}
-                />
+                >
+                    <Invitation
+                        form={form}
+                        onAnswer={answer}
+                        onLater={postpone}
+                    />
+                </View>
             ) : null}
             <NativeSheet
                 testID="feedback-forms"
@@ -222,97 +266,6 @@ export function FeedbackEngine() {
                 <FrequencyField value={state.frequency} />
             </NativeSheet>
         </>
-    );
-}
-
-/** The small card that asks first; the form never opens by itself. */
-function Invitation({
-    form,
-    onAnswer,
-    onLater,
-}: {
-    form: Form;
-    onAnswer: () => void;
-    onLater: () => void;
-}) {
-    const t = useT();
-    const { colors, spacing } = useTheme();
-    const insets = useSafeAreaInsets();
-    const module = form.parts[0]?.module;
-    return (
-        <View
-            pointerEvents="box-none"
-            style={{
-                position: 'absolute',
-                left: spacing.lg,
-                right: spacing.lg,
-                bottom: insets.bottom + TAB_BAR,
-                alignItems: 'center',
-            }}
-        >
-            <View
-                testID="feedback-invite"
-                accessibilityLiveRegion="polite"
-                style={{
-                    width: '100%',
-                    maxWidth: 420,
-                    padding: spacing.lg,
-                    gap: spacing.md,
-                    borderRadius: 20,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    backgroundColor: colors.surface,
-                    boxShadow: '0 6px 20px rgba(0,0,0,0.18)',
-                }}
-            >
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        gap: spacing.md,
-                        alignItems: 'center',
-                    }}
-                >
-                    <MessageSquareHeart color={colors.primary} size={26} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.headline,
-                                { color: colors.text },
-                            ]}
-                        >
-                            {t('feedback.invite.title')}
-                        </Text>
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.subhead,
-                                { color: colors.textMuted },
-                            ]}
-                        >
-                            {t(`feedback.invite.${form.kind}`, {
-                                module: module ? moduleName(t, module) : '',
-                            })}
-                        </Text>
-                    </View>
-                </View>
-                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                    <SheetButton
-                        plain
-                        testID="feedback-later"
-                        label={t('feedback.invite.later')}
-                        onPress={onLater}
-                        style={{ flex: 1 }}
-                    />
-                    <SheetButton
-                        testID="feedback-answer"
-                        label={t('feedback.invite.answer')}
-                        onPress={onAnswer}
-                        style={{ flex: 1 }}
-                    />
-                </View>
-            </View>
-        </View>
     );
 }
 

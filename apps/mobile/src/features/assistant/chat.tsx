@@ -66,6 +66,7 @@ import {
 } from '@/ui/kit';
 import { MarkdownView } from '@/ui/markdown';
 
+import { assistantWorked, FeedbackInChat } from '@/features/feedback/in-chat';
 import { useAssistantInfo } from './api';
 import {
     KNOWN_ERRORS,
@@ -605,8 +606,12 @@ export function AssistantChat({
     const me = useMe();
     const { colors, spacing } = useTheme();
     const info = useAssistantInfo();
-    const chat = useAssistantChat(threadId, onThreadCreated);
     const [text, setText] = useState('');
+    // Feedback may be asked for once the assistant finished something, never
+    // over a message that is being written.
+    const chat = useAssistantChat(threadId, onThreadCreated, () => {
+        if (!text.trim()) assistantWorked();
+    });
     // The tab bar's (and home indicator's) inset under the composer,
     // measured from the native safe area, so the keyboard can cover it.
     const [outer, setOuter] = useState(0);
@@ -689,7 +694,13 @@ export function AssistantChat({
             }}
             ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
             ListEmptyComponent={welcome}
-            ListFooterComponent={<View style={{ height: spacing.md }} />}
+            ListFooterComponent={
+                <View style={{ paddingBottom: spacing.md }}>
+                    {messages.length && !chat.running ? (
+                        <FeedbackInChat />
+                    ) : null}
+                </View>
+            }
             renderItem={({ item }) => (
                 <MessageView
                     message={item}

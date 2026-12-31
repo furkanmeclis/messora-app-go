@@ -92,6 +92,15 @@ opens the forms.
 one choice every drawer shares: unpinned it floats over the page and a click
 outside closes it. What was written stays.
 
+**In the assistant's chat.** When the assistant finished a piece of work (a
+complete answer for which a tool ran, nothing left to approve or answer), the
+same invitation may come as a small card under that answer, by the same rules
+and out of the same question sets: one a day, "Later", the chosen frequency.
+Not over a message that is being written. The chat only reports the finished
+work and keeps the place (`in-chat.tsx`, in the panel and the app); no model is
+asked, no AI credit is spent and nothing is stored in the chat. In the panel the
+card moves to the page's corner when the chat closes.
+
 **Usage.** `member_module_usage` has one number per member, module and day.
 The clients count openings and send them every five minutes and when the page
 is left (`POST /feedback/usage`): no content, address, search or customer.

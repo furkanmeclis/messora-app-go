@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Feedback in the assistant's chat** (docs/SUPPORT.md): once the assistant
+  finished something, the feedback invitation may come as a small card under the
+  answer, in the panel and the app, by the same rules and without AI credits.
 - **Feedback engine** (docs/SUPPORT.md "Feedback engine"), off until the platform
   admin turns it on: short forms about a feature, about what a member used and did
   not use lately, and about Messora as a whole, in six languages. A small

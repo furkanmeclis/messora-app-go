@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     asked,
     busyPath,
+    finishedWork,
     missingScores,
     moduleOfPath,
     quiet,
@@ -32,6 +33,28 @@ test('no invitation while preparing a campaign or paying', () => {
         assert.ok(busyPath(p), p);
     for (const p of ['/', '/campaigns', '/campaigns/1', '/automations'])
         assert.ok(!busyPath(p), p);
+});
+
+test('the assistant finished something only when nothing is left to decide', () => {
+    type M = Parameters<typeof finishedWork>[0];
+    const step = { type: 'tool', state: 'done' };
+    const m = (parts: object[], over: object = {}) =>
+        finishedWork({
+            status: 'complete',
+            error_code: null,
+            parts,
+            ...over,
+        } as unknown as M);
+    assert.ok(m([step, { type: 'text', text: 'Done.' }]));
+    // Only talk, a failed step, a stopped or failed run.
+    assert.ok(!m([{ type: 'text', text: 'Hello' }]));
+    assert.ok(!m([{ type: 'tool', state: 'error' }]));
+    assert.ok(!m([step], { status: 'cancelled' }));
+    assert.ok(!m([step], { error_code: 'MAX_STEPS' }));
+    // Something waits for the person.
+    assert.ok(!m([step, { type: 'tool', state: 'pending' }]));
+    assert.ok(!m([step, { type: 'question', question: { state: 'open' } }]));
+    assert.ok(m([step, { type: 'question', question: { state: 'answered' } }]));
 });
 
 test('an invitation waits for a quiet moment', () => {
