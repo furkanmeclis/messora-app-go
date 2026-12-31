@@ -58,9 +58,15 @@ const (
 	PaymentFailed        Kind = "billing.payment_failed"
 	ExtensionPause       Kind = "billing.extension_pause"
 	SupportReply         Kind = "support.reply"
-	SecurityNewLogin     Kind = "security.new_login"
-	ApprovalRequested    Kind = "approval.requested"
-	ApprovalDecided      Kind = "approval.decided"
+	// AnswerReviewsOn: the team's answers are reviewed from now on (to
+	// everybody, docs/ANSWER_REVIEWS.md); AnswerReviewObjection: a member
+	// disagrees with a review; AnswerReviewDecided: what became of it.
+	AnswerReviewsOn       Kind = "answer_review.on"
+	AnswerReviewObjection Kind = "answer_review.objection"
+	AnswerReviewDecided   Kind = "answer_review.decided"
+	SecurityNewLogin      Kind = "security.new_login"
+	ApprovalRequested     Kind = "approval.requested"
+	ApprovalDecided       Kind = "approval.decided"
 	// AIAccessLost: the company lost AI access (departments spec D24).
 	AIAccessLost Kind = "ai.access_lost"
 	// ClassifierUnavailable: the external classifier failed five times in
@@ -519,6 +525,28 @@ var defs = []Def{
 		ES: Words{Title: "Su pregunta a {name}", Body: "{headline}. Los detalles están en su chat con Ora."},
 		FR: Words{Title: "Votre question à {name}", Body: "{headline}. Les détails sont dans votre conversation avec Ora."},
 		IT: Words{Title: "La sua domanda a {name}", Body: "{headline}. I dettagli sono nella sua chat con Ora."}},
+	// The reviews of the team's answers: never whose review or what it says.
+	{Kind: AnswerReviewsOn, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Yanıtlar artık değerlendiriliyor", Body: "{who}. Amacı, kapsamı ve saklama süresini okuyun."},
+		EN: Words{Title: "Answers are now reviewed", Body: "{who}. Read the purpose, the scope and how long reviews are kept."},
+		DE: Words{Title: "Antworten werden ab jetzt bewertet", Body: "{who}. Lesen Sie Zweck, Umfang und Speicherdauer."},
+		ES: Words{Title: "Las respuestas se evalúan a partir de ahora", Body: "{who}. Lea la finalidad, el alcance y el plazo de conservación."},
+		FR: Words{Title: "Les réponses sont désormais évaluées", Body: "{who}. Lisez la finalité, la portée et la durée de conservation."},
+		IT: Words{Title: "Da ora le risposte vengono valutate", Body: "{who}. Legga lo scopo, l’ambito e la durata di conservazione."}},
+	{Kind: AnswerReviewObjection, Category: "assistant", Defaults: Channels{true, true, true, false}, Coalesce: time.Hour, Urgency: "normal",
+		TR: Words{Title: "Bir değerlendirmeye itiraz var", TitleMany: "{count} değerlendirmeye itiraz var", Body: "Kararı bir kişi verir. İtirazı okuyun."},
+		EN: Words{Title: "Somebody disagrees with a review", TitleMany: "{count} reviews have an objection", Body: "A person decides. Read the objection."},
+		DE: Words{Title: "Einwand gegen eine Bewertung", TitleMany: "Einwände gegen {count} Bewertungen", Body: "Ein Mensch entscheidet. Lesen Sie den Einwand."},
+		ES: Words{Title: "Hay una objeción a una evaluación", TitleMany: "Hay objeciones a {count} evaluaciones", Body: "Decide una persona. Lea la objeción."},
+		FR: Words{Title: "Une évaluation est contestée", TitleMany: "{count} évaluations sont contestées", Body: "Une personne décide. Lisez l’objection."},
+		IT: Words{Title: "Obiezione a una valutazione", TitleMany: "Obiezioni a {count} valutazioni", Body: "Decide una persona. Legga l’obiezione."}},
+	{Kind: AnswerReviewDecided, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "İtirazınız sonuçlandı", Body: "{result}."},
+		EN: Words{Title: "Your objection was decided", Body: "{result}."},
+		DE: Words{Title: "Über Ihren Einwand wurde entschieden", Body: "{result}."},
+		ES: Words{Title: "Se ha decidido sobre su objeción", Body: "{result}."},
+		FR: Words{Title: "Votre objection a été tranchée", Body: "{result}."},
+		IT: Words{Title: "La sua obiezione è stata decisa", Body: "{result}."}},
 	// AI routing and department AI profiles stop until AI works again.
 	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},

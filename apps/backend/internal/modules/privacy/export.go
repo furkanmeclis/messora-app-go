@@ -133,6 +133,11 @@ var entities = []entity{
 	// was asked, never by whom, about whom or what it said.
 	{name: "colleague_questions", query: `SELECT jsonb_build_object('id', t.id, 'status', t.status, 'created_at', t.created_at, 'closed_at', t.closed_at)
 		FROM colleague_questions t ORDER BY t.id`},
+	// A review of an answer belongs to the member who wrote the answer, who
+	// has a copy of their own (docs/ANSWER_REVIEWS.md): the archive lists
+	// that there is one, never whose or what it says.
+	{name: "answer_reviews", query: `SELECT jsonb_build_object('id', t.id, 'created_at', t.created_at)
+		FROM answer_reviews t WHERE t.status IN ('open', 'objected', 'kept') ORDER BY t.id`},
 	contactEntity("messages", "messages"),
 	contactEntity("auto_reply_checks", "auto_reply_checks"),
 	contactEntity("auto_reply_corrections", "auto_reply_corrections"),

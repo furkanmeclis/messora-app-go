@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/answerreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
@@ -240,6 +241,7 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.colleagues.Look(ctx, p.QuestionID)
 	})
+	mux.HandleFunc(answerreview.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.reviews.Sweep(ctx) })
 	mux.HandleFunc(colleagues.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.colleagues.Sweep(ctx) })
 	mux.HandleFunc(conversations.TypeTellTeam, func(ctx context.Context, t *asynq.Task) error {
 		var n conversations.TeamNotice

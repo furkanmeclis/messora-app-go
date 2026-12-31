@@ -23,6 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/answerreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/approvals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
@@ -135,6 +136,7 @@ type (
 	departmentsHandler  = departments.Handler
 	presenceHandler     = presence.Handler
 	colleaguesHandler   = colleagues.Handler
+	reviewHandler       = answerreview.Handler
 	ticketsHandler      = tickets.Handler
 	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
@@ -189,6 +191,7 @@ type apiServer struct {
 	*departmentsHandler
 	*presenceHandler
 	*colleaguesHandler
+	*reviewHandler
 	*ticketsHandler
 	*commerceHandler
 	*slaHandler
@@ -301,9 +304,11 @@ type services struct {
 	// Ora ask each other.
 	presence   *presence.Service
 	colleagues *colleagues.Service
-	tickets    *tickets.Service
-	commerce   *commerce.Service
-	sla        *sla.Service
+	// reviews of the team's answers (docs/ANSWER_REVIEWS.md).
+	reviews  *answerreview.Service
+	tickets  *tickets.Service
+	commerce *commerce.Service
+	sla      *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
 	router     *departments.Router
@@ -915,6 +920,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		OwnerChanged: inbox.OwnerChanged, Logger: log})
 	out.clickfix.RegisterExtension(out.market)
 	inbox.SetCiter(out.knowledge)
+	out.reviews = answerreview.New(answerreview.Options{Pool: pool, AI: aiSvc, PlatformTx: idsvc.PlatformTx, Logger: log,
+		Sources: reviewSources(out.knowledge), Sees: func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (bool, error) {
+			a, err := inbox.AccessOf(ctx, q, p, c)
+			return a != conversations.AccessNone, err
+		}})
 	// What the AI may look up while it answers (docs/AI.md "Lookups").
 	if err := registerLookups(aiSvc, storeModel, out.knowledge, out.market); err != nil {
 		return nil, err
@@ -1026,6 +1036,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		departmentsHandler: departments.NewHandler(svc.departments, log),
 		presenceHandler:    presence.NewHandler(svc.presence, log),
 		colleaguesHandler:  colleagues.NewHandler(svc.colleagues, log),
+		reviewHandler:      answerreview.NewHandler(svc.reviews, log),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, log),

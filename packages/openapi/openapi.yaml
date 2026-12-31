@@ -114,6 +114,9 @@ tags:
   - name: assistant
     x-displayName: AI assistant
     description: "The in-panel AI assistant: threads, messages and approvals of write tools (the panel)."
+  - name: answer-reviews
+    x-displayName: Answer reviews
+    description: "Reviews of the team's answers to customers, off by default (the panel and the app)."
   - name: mcp
     x-displayName: MCP server
     description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
@@ -1446,7 +1449,7 @@ paths:
         - name: purpose
           in: query
           description: Only the requests of this purpose.
-          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route, auto_reply] }
+          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route, auto_reply, answer_review] }
         - name: tz
           in: query
           description: IANA time zone of the day groups (default UTC).
@@ -12993,6 +12996,75 @@ paths:
               schema: { $ref: "#/components/schemas/TechProviderOnboardingResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/answer-reviews:
+    get:
+      operationId: getPlatformAnswerReviews
+      tags: [platform]
+      summary: The switch of the answer reviews and the companies with a permit
+      description: >-
+        Off by default (docs/ANSWER_REVIEWS.md). A company in Europe needs a permit besides.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformAnswerReviews
+      tags: [platform]
+      summary: Switch the answer reviews on or off for every company (with a reason; audited)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformAnswerReviewsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/answer-reviews:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    get:
+      operationId: getPlatformTenantAnswerReviews
+      tags: [platform]
+      summary: A company's switches of the answer reviews and its permit
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: permitPlatformTenantAnswerReviews
+      tags: [platform]
+      summary: Give or end the permit a company in Europe needs (with a reason; audited in both logs)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PermitAnswerReviewsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/iys:
     get:
       operationId: getPlatformIysSettings
@@ -19777,6 +19849,218 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /answer-reviews/state:
+    get:
+      operationId: getAnswerReviewState
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Whether the team's answers are reviewed
+      description: >-
+        The switches, what the caller may do, for how long reviews are kept and how much waits. `available` is false until
+        the platform switched the reviews on, and in Europe also without its permit (`needs_permit`).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewStateResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/settings:
+    put:
+      operationId: setAnswerReviewSettings
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Switch the answer reviews on or off
+      description: >-
+        Needs `settings.update`. Off by default. Switching on tells the whole team; answers written before that are never
+        reviewed. `managers` is the second switch: managers then see topics made of the reviews their members have read, of
+        answers written after it. 409 `ANSWER_REVIEWS_UNAVAILABLE`: the platform has them off; 409
+        `ANSWER_REVIEWS_REGION`: the company's region needs a permit of the platform.
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerReviewSettings" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewStateResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews:
+    get:
+      operationId: listMyAnswerReviews
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: My answer reviews
+      description: >-
+        Only the caller's own, newest first. What it says is about the text of one answer, each word with its reason;
+        `facts` is `unknown` without a source.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/export:
+    get:
+      operationId: exportMyAnswerReviews
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Everything kept in my answer reviews
+      description: >-
+        The caller's copy of their own data.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/seen:
+    post:
+      operationId: seeAnswerReviews
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: I read these answer reviews
+      description: >-
+        Managers see nothing of a review before its member has read it.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeeAnswerReviewsRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/topics:
+    get:
+      operationId: listAnswerReviewTopics
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: What answers have in common, by topic
+      description: >-
+        Needs `answer_reviews.decide`. The last 30 days, in conversations the caller may read; a topic needs three of them.
+        It never says whose answers they are. Empty while `managers` is off.
+      security: [{ session: [answer_reviews.decide] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewTopicListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/objections:
+    get:
+      operationId: listAnswerReviewObjections
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Objections that wait for a person
+      description: >-
+        Needs `answer_reviews.decide`. Oldest first, without the caller's own.
+      security: [{ session: [answer_reviews.decide] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/{answerReviewId}/objection:
+    post:
+      operationId: objectToAnswerReview
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: I disagree with this review
+      description: >-
+        Opens this one review to those who decide. 409 `ANSWER_REVIEW_OBJECTED`: it was objected to already.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/AnswerReviewId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ObjectToAnswerReviewRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/{answerReviewId}/decision:
+    post:
+      operationId: decideAnswerReview
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Decide an objection
+      description: >-
+        Needs `answer_reviews.decide`. `accept: true` removes the review with everything it said; a refusal needs a `note`.
+        409 `ANSWER_REVIEW_OWN`: nobody decides about their own; 409 `ANSWER_REVIEW_DECIDED`: somebody was faster.
+      security: [{ session: [answer_reviews.decide] }]
+      parameters: [{ $ref: "#/components/parameters/AnswerReviewId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecideAnswerReviewRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /colleague-questions/seen:
     post:
       operationId: seeColleagueQuestions
@@ -21794,6 +22078,7 @@ components:
       required: true
       description: The `batch_id` of `POST /conversations/no-reply-needed`.
       schema: { type: string, format: uuid }
+    AnswerReviewId: { name: answerReviewId, in: path, required: true, schema: { type: string, format: uuid } }
     ColleagueQuestionId: { name: colleagueQuestionId, in: path, required: true, schema: { type: string, format: uuid } }
     TeamQuestionId:
       name: teamQuestionId
@@ -25949,6 +26234,160 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ColleagueQuestionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AnswerReviewState:
+      type: object
+      required: [available, needs_permit, enabled, managers, can_change, can_decide, retention_days, unseen, objections]
+      properties:
+        available: { type: boolean, description: The company may switch the reviews on }
+        needs_permit: { type: boolean, description: "The company's region needs a permit of the platform it does not have" }
+        enabled: { type: boolean, description: Answers are reviewed now }
+        enabled_at: { type: string, format: date-time, description: Answers from before are never reviewed }
+        managers: { type: boolean, description: Managers see topics }
+        managers_at: { type: string, format: date-time, description: Managers see nothing of answers from before }
+        can_change: { type: boolean }
+        can_decide: { type: boolean }
+        retention_days: { type: integer }
+        unseen: { type: integer, description: "The caller's own reviews they have not read" }
+        objections: { type: integer, description: Objections the caller can decide }
+    AnswerReviewStateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AnswerReviewState" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AnswerReviewSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, managers]
+      properties:
+        enabled: { type: boolean }
+        managers: { type: boolean, description: "Managers see topics; needs `enabled`" }
+    AnswerReviewTopicName:
+      type: string
+      enum: [price, product, stock, delivery, order, return, payment, appointment, hours, support, other]
+    AnswerReview:
+      type: object
+      required: [id, status, answer, answered_at, topic, helped, helped_reason, tone, tone_reason, facts, facts_reason, facts_sources, suggestion,
+                 customer_hidden, objection, decision_note, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, objected, kept], x-enum-varnames: [AnswerReviewOpen, AnswerReviewObjected, AnswerReviewKept], description: "`objected` waits for a person; `kept`: the objection was refused. An accepted one removes the review." }
+        answer: { type: string, description: The answer (its last message) }
+        answered_at: { type: string, format: date-time }
+        conversation: { $ref: "#/components/schemas/AnswerReviewConversation" }
+        customer_hidden: { type: boolean, description: The caller may not read the conversation }
+        topic: { $ref: "#/components/schemas/AnswerReviewTopicName" }
+        helped: { type: string, enum: ["yes", partly, "no", unknown], x-enum-varnames: [AnswerHelpedYes, AnswerHelpedPartly, AnswerHelpedNo, AnswerHelpedUnknown], description: Did it cover what the customer asked }
+        helped_reason: { type: string }
+        tone: { type: string, enum: [fits, adjust, unknown], x-enum-varnames: [AnswerToneFits, AnswerToneAdjust, AnswerToneUnknown] }
+        tone_reason: { type: string }
+        facts: { type: string, enum: [agrees, contradicts, unknown], x-enum-varnames: [AnswerFactsAgree, AnswerFactsContradict, AnswerFactsUnknown], description: "Against the approved knowledge base; `unknown` without a source" }
+        facts_reason: { type: string }
+        facts_sources: { type: array, items: { type: string }, description: Titles of the contents it was compared with }
+        suggestion: { type: string }
+        seen_at: { type: string, format: date-time }
+        objection: { type: string, description: "The member's reason to disagree" }
+        objected_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time }
+        decision_note: { type: string }
+        created_at: { type: string, format: date-time }
+    AnswerReviewConversation:
+      type: object
+      required: [id, customer]
+      properties: { id: { type: string, format: uuid }, customer: { type: string } }
+    AnswerReviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AnswerReview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AnswerReviewListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AnswerReview" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerReviewTopic:
+      type: object
+      required: [topic, issue, conversations, examples]
+      properties:
+        topic: { $ref: "#/components/schemas/AnswerReviewTopicName" }
+        issue: { type: string, enum: [incomplete, contradicts, wording], x-enum-varnames: [AnswerIssueIncomplete, AnswerIssueContradicts, AnswerIssueWording] }
+        conversations: { type: integer, description: How many conversations it was found in }
+        examples: { type: array, items: { $ref: "#/components/schemas/AnswerReviewExample" }, description: Up to three conversations to look at }
+    AnswerReviewExample:
+      type: object
+      required: [conversation, reason, answered_at]
+      properties:
+        conversation: { $ref: "#/components/schemas/AnswerReviewConversation" }
+        reason: { type: string }
+        answered_at: { type: string, format: date-time }
+    AnswerReviewTopicListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/AnswerReviewTopic" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    SeeAnswerReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties: { ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } } }
+    ObjectToAnswerReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties: { reason: { type: string, minLength: 1, maxLength: 1000 } }
+    DecideAnswerReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [accept]
+      properties:
+        accept: { type: boolean }
+        note: { type: string, maxLength: 1000, description: Why; needed to refuse }
+    PlatformAnswerReviews:
+      type: object
+      required: [enabled, permits]
+      properties:
+        enabled: { type: boolean }
+        enabled_at: { type: string, format: date-time }
+        permits: { type: array, items: { $ref: "#/components/schemas/PlatformAnswerReviewPermit" } }
+    PlatformAnswerReviewPermit:
+      type: object
+      required: [tenant_id, tenant_name, tenant_slug, country, reason, created_at]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        tenant_slug: { type: string }
+        country: { type: string }
+        reason: { type: string }
+        created_at: { type: string, format: date-time }
+    PlatformAnswerReviewsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformAnswerReviews" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdatePlatformAnswerReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled, reason]
+      properties:
+        enabled: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    PlatformTenantAnswerReviews:
+      type: object
+      required: [country, permit_needed, permitted, enabled, managers]
+      properties:
+        country: { type: string }
+        permit_needed: { type: boolean, description: "The company's region is in Europe" }
+        permitted: { type: boolean }
+        permitted_at: { type: string, format: date-time }
+        enabled: { type: boolean, description: "The company's own switch" }
+        managers: { type: boolean, description: "The company's second switch" }
+    PlatformTenantAnswerReviewsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformTenantAnswerReviews" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PermitAnswerReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [permitted, reason]
+      properties:
+        permitted: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 500 }
     AssistantThreadDetail:
       type: object
       required: [thread, messages]
