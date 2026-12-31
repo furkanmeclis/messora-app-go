@@ -1232,6 +1232,12 @@ const apiTexts: ApiTexts = {
         'conversation.bulk_handover': 'Conversaciones traspasadas en bloque',
         'conversation.bulk_read':
             'Conversaciones marcadas como leídas en bloque',
+        'conversation.bulk_no_reply':
+            'Conversaciones marcadas en bloque como que no requieren respuesta',
+        'conversation.bulk_no_reply_undo':
+            '«No requiere respuesta» deshecho en bloque',
+        'conversation.no_reply_cleanup':
+            'Respuestas automáticas antiguas retiradas de la lista de espera',
         'contact.export': 'Contactos exportados',
         'contact.import_upload': 'Archivo de contactos subido',
         'contact.opt_in': 'Consentimiento del contacto registrado',

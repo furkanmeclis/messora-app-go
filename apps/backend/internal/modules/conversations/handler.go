@@ -256,6 +256,7 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	f.DepartmentID = p.DepartmentId
 	f.Waiting = p.Waiting != nil && *p.Waiting
 	f.Overdue = p.Overdue != nil && *p.Overdue
+	f.AutoReplies = isTrue(p.AutoReplies)
 	f.Routing = p.Routing != nil && *p.Routing
 	if p.Ids != nil {
 		if len(*p.Ids) > maxListIDs {
@@ -538,9 +539,7 @@ func (h *Handler) MarkConversationsRead(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if f := req.Filter; f != nil {
-		in.Filter = &Filter{Status: (*string)(f.Status), Assignee: deref(f.Assignee), Waiting: isTrue(f.Waiting), Overdue: isTrue(f.Overdue),
-			PhoneNumberID: f.PhoneNumberId, ContactID: f.ContactId, Query: deref(f.Q), AI: deref((*string)(f.Ai)), Window: deref((*string)(f.Window)),
-			Now: h.now(), DepartmentID: f.DepartmentId, Routing: isTrue(f.Routing)}
+		in.Filter = h.filterOf(f)
 	}
 	n, asOf, err := h.svc.MarkManyRead(r.Context(), principal.From(r.Context()), in)
 	if err != nil {
@@ -550,7 +549,51 @@ func (h *Handler) MarkConversationsRead(w http.ResponseWriter, r *http.Request) 
 	httpx.JSON(w, r, http.StatusOK, api.MarkConversationsReadResult{Count: n, AsOf: asOf})
 }
 
+// filterOf is the filter of a bulk action's body.
+func (h *Handler) filterOf(f *api.ConversationFilter) *Filter {
+	return &Filter{Status: (*string)(f.Status), Assignee: deref(f.Assignee), UnreadOnly: isTrue(f.Unread), Waiting: isTrue(f.Waiting), Overdue: isTrue(f.Overdue),
+		PhoneNumberID: f.PhoneNumberId, ContactID: f.ContactId, Query: deref(f.Q), AI: deref((*string)(f.Ai)), Window: deref((*string)(f.Window)),
+		Now: h.now(), DepartmentID: f.DepartmentId, Routing: isTrue(f.Routing), AutoReplies: isTrue(f.AutoReplies)}
+}
+
 func isTrue(b *bool) bool { return b != nil && *b }
+
+// MarkConversationsNoReplyNeeded implements api.ServerInterface.
+func (h *Handler) MarkConversationsNoReplyNeeded(w http.ResponseWriter, r *http.Request) {
+	var req api.MarkNoReplyNeededRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	in := BulkNoReplyInput{DryRun: isTrue(req.DryRun), AsOf: req.AsOf, HandedOver: isTrue(req.IncludeHandedOver)}
+	if req.ConversationIds != nil {
+		in.IDs = *req.ConversationIds
+	}
+	if len(in.IDs) > maxBulkIDs {
+		h.fail(w, r, apperr.Validation("conversation_ids", "Choose at most 500 conversations at once."))
+		return
+	}
+	if req.Filter != nil {
+		in.Filter = h.filterOf(req.Filter)
+	}
+	res, err := h.svc.MarkManyNoReply(r.Context(), principal.From(r.Context()), in)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.MarkNoReplyNeededResult{Marked: res.Marked, Skipped: res.Skipped, HandedOver: res.HandedOver,
+		AsOf: res.AsOf, BatchId: res.Batch})
+}
+
+// UndoConversationsNoReplyNeeded implements api.ServerInterface.
+func (h *Handler) UndoConversationsNoReplyNeeded(w http.ResponseWriter, r *http.Request, id api.NoReplyBatchId) {
+	restored, skipped, err := h.svc.UndoManyNoReply(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.UndoNoReplyNeededResult{Restored: restored, Skipped: skipped})
+}
 
 // SetNoReplyNeeded implements api.ServerInterface.
 func (h *Handler) SetNoReplyNeeded(w http.ResponseWriter, r *http.Request, id api.ConversationId) {

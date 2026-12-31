@@ -110,21 +110,28 @@ UPDATE conversations SET unread_count = unread_count + 1, updated_at = now() WHE
 -- name: RefreshWaiting :one
 -- Since when the customer waits, after a message began or stopped to count:
 -- since their first counted message after our last one and after a member
--- said that no answer is needed.
+-- said that no answer is needed. One that was handed over and that nobody has
+-- taken goes on waiting: a person was asked for.
 WITH first AS (
     SELECT min(m.occurred_at) AS at
     FROM conversations c
     JOIN messages m ON m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
     LEFT JOIN auto_reply_checks k ON k.message_id = m.id
-    WHERE c.id = @id AND m.type NOT IN ('reaction', 'unsupported', 'system') AND m.source <> 'history'
-      AND m.created_at > coalesce(c.no_reply_at, '-infinity')
+    WHERE c.id = @id AND m.type NOT IN ('reaction', 'system') AND m.source <> 'history'
+      -- A poll or a GIF waits, an event or what is in the phone only does
+      -- not (awaitsReply in messaging/conversation.go).
+      AND NOT message_is_notice(m.type, m.payload)
+      AND NOT (m.type = 'unsupported' AND m.payload @> '{"errors": [{"code": 131060}]}')
+      -- What a member said, not the operator's tidying up: that went by the label.
+      AND m.created_at > coalesce(CASE WHEN NOT EXISTS (SELECT 1 FROM no_reply_items i JOIN no_reply_batches b ON b.id = i.batch_id
+          WHERE i.conversation_id = c.id AND i.no_reply_at = c.no_reply_at AND b.kind = 'cleanup') THEN c.no_reply_at END, '-infinity')
       AND NOT (coalesce(k.skipped, '{}') && ARRAY['unread', 'notifications']) AND coalesce(k.verdict, '') <> 'automatic'
       AND m.id > coalesce((SELECT o.id FROM messages o
           WHERE o.contact_id = c.contact_id AND o.phone_number_id = c.phone_number_id AND o.direction = 'outbound'
             AND o.type <> 'reaction' AND o.campaign_id IS NULL AND o.status NOT IN ('failed', 'cancelled')
           ORDER BY o.id DESC LIMIT 1), '00000000-0000-0000-0000-000000000000'::uuid)
 )
-UPDATE conversations c SET waiting_since = first.at,
+UPDATE conversations c SET waiting_since = coalesce(first.at, CASE WHEN c.pending_handoff_id IS NOT NULL THEN c.waiting_since END),
     no_reply_at = CASE WHEN first.at IS NULL THEN c.no_reply_at END,
     no_reply_from = CASE WHEN first.at IS NULL THEN c.no_reply_from END, updated_at = now()
 FROM first WHERE c.id = @id

@@ -119,6 +119,47 @@ and no automation starts afterwards. A tag the automatic reply gave goes when
 no other automatic reply gives a reason for it and nobody set it themselves.
 Audited as `message.auto_reply_correct`.
 
+## Labelled afterwards
+
+A message that is taken as automatic later, by a member, by a delivery report,
+by the AI or by the recount, ends the wait by one rule: when nothing else the
+customer wrote since our last answer waits. A real message, one that has no
+decision, and a poll or GIF go on waiting, since they were written. A
+conversation that was handed over to the team and that nobody has taken stays in
+the waiting list in any case.
+
+## Older automatic replies
+
+Messages that were labelled before labelled ones stopped to make anybody wait
+may still hold their conversation in the waiting list. The operator takes these
+off once, with a command. Installing a release does not do it by itself.
+
+```bash
+docker compose exec messora-worker messora waiting-cleanup             # counts, changes nothing
+docker compose exec messora-worker messora waiting-cleanup --execute
+docker compose exec messora-worker messora waiting-cleanup --undo            # counts
+docker compose exec messora-worker messora waiting-cleanup --undo --execute
+```
+
+`--tenant <id or slug>` limits it to one workspace. The count has a line per
+workspace: how many leave the list and why the others stay. One leaves only when
+**all** the customer wrote since they wait is labelled automatic. It stays when
+
+- one message is real, undecided or was never looked at (also a picture, a poll
+  or a reaction), or an answer of ours failed;
+- somebody is responsible for it, or it was handed over or transferred to the
+  team, or its department is still being decided;
+- a member said that it does need an answer.
+
+Each one is marked **No reply needed** with an entry in its timeline by the
+system: the customer's next message brings it back, and so does **Real message**
+on the label. No message is deleted, no conversation is closed, nothing is sent.
+It works in batches of 200 and skips conversations in use until the end; an
+interrupted run can be started again, and a second run changes nothing. The
+result is in `no_reply_batches` (`kind = 'cleanup'`: `marked`, `restored`) and
+in the workspace's audit log (`conversation.no_reply_cleanup`). `--undo` lets
+those wait again, since when they had, that nothing changed since.
+
 ## Preview and past campaigns
 
 `POST /settings/auto-replies/preview` says which messages of the last 7 days
