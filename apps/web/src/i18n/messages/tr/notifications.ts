@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Daha önce',
     },
     categories: {
+        assistant: 'Ora',
         compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
         campaigns: 'Kampanyalar',

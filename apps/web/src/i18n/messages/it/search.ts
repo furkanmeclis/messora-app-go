@@ -30,10 +30,10 @@ const search: Messages['search'] = {
         actions: 'Azioni rapide',
         pages: 'Pagine',
         settings: 'Impostazioni',
-        assistant: 'Assistente IA',
+        assistant: 'Ora',
     },
     quick: {
-        askAssistant: 'Chiedi all’assistente: “{q}”',
+        askAssistant: 'Chiedi a Ora: “{q}”',
         campaign_create: 'Nuova campagna',
         contact_create: 'Aggiungi un contatto',
         contact_import: 'Importa contatti',
@@ -56,6 +56,7 @@ const search: Messages['search'] = {
         logout: 'Esci',
     },
     keywords: {
+        assistant: 'assistente ia chat ai assistant',
         theme: 'tema scuro chiaro modalità theme dark light mode',
         language: 'lingua locale language',
         logout: 'esci disconnetti logout sign out exit',

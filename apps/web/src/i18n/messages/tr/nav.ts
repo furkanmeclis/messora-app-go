@@ -26,7 +26,7 @@ const nav: Messages['nav'] = {
     settings: 'Ayarlar',
     aiProfiles: 'AI profilleri',
     knowledge: 'Bilgi bankası',
-    assistant: 'AI asistanı',
+    assistant: 'Ora',
     webhooks: "Webhook'lar",
     profile: 'Profil',
     security: 'Güvenlik',

@@ -2,7 +2,7 @@
 
 ## Ne yapar
 
-Yapay zekâ uygulamaları departmanlarınızı ve üyelerini okur, bir konuşmanın nerede olduğunu görür ve onu başka bir departmana aktarır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar gerekir.
+Yapay zekâ uygulamaları departmanlarınızı ve üyelerini okur, bir konuşmanın nerede olduğunu görür ve onu başka bir departmana aktarır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar gerekir.
 
 ## Kurulum
 

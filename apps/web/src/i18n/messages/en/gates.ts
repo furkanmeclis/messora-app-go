@@ -65,7 +65,7 @@ const gates = {
         b3: 'Automations, templates and messages from your AI tool',
     },
     ai_assistant: {
-        title: 'AI assistant',
+        title: 'Ora',
         body: 'An assistant inside the panel that prepares campaigns, automations and reports with you.',
         b1: 'Ask in plain language, get it done',
         b2: 'Works with your data and your role’s rights',

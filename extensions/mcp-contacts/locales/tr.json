@@ -1,7 +1,7 @@
 {
   "name": "MCP: kişiler",
   "summary": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler.",
-  "description": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun.",
+  "description": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun.",
   "privacy.purpose.to_app": "Bir üyenin bağladığı yapay zekâ uygulaması bu paketin araçlarını çağırdığında kişiler, etiketleri, grupları ve notlarıyla birlikte uygulamaya gider; yaptığı değişiklikleri o üye olarak yapar.",
   "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
   "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",

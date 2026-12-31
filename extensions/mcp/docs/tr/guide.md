@@ -2,7 +2,7 @@
 
 ## Ne yapar
 
-Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur.
+Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve Ora yanına tek tek kurulur.
 
 ## Kurulum
 
@@ -14,7 +14,7 @@ Bağlı yapay zekâ uygulamaları reddedilir; bağlantıları saklanır ve MCP y
 
 ## Kaldırma
 
-Kaldırmak hiçbir veriyi silmez: uygulama bağlantıları kalır. Yeniden kurduğunuzda her şey geri gelir. MCP paketinden bir araç paketi veya AI asistanı kurulu olduğu sürece MCP kaldırılamaz: önce onları kaldırın.
+Kaldırmak hiçbir veriyi silmez: uygulama bağlantıları kalır. Yeniden kurduğunuzda her şey geri gelir. MCP paketinden bir araç paketi veya Ora kurulu olduğu sürece MCP kaldırılamaz: önce onları kaldırın.
 
 ## Verileriniz
 

@@ -1,7 +1,7 @@
 {
   "name": "Server MCP",
   "summary": "Claude, ChatGPT, Cursor e altre app IA lavorano nello spazio di lavoro tramite MCP.",
-  "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno.",
+  "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e Ora si installano accanto, uno per uno.",
   "privacy.purpose.results_to_app": "L’app IA che un membro collega riceve i risultati degli strumenti propri di MCP: risultati di ricerca, report, il catalogo del Market e i Suoi ticket di supporto.",
   "privacy.purpose.connections": "Le app collegate e i loro accessi, con i token conservati solo come hash; mantenuti finché un membro o un amministratore non scollega l’app.",
   "privacy.not.install": "Un’app collegata non può installare estensioni né accettare una dichiarazione sulla privacy per Suo conto.",

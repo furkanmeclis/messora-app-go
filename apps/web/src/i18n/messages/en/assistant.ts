@@ -1,10 +1,23 @@
 /** The in-panel AI assistant. */
 const assistant = {
-    title: 'AI assistant',
+    title: 'Ora',
+    titleExperimental: 'Ora · Experimental',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Ready',
+        working: 'Working',
+        question:
+            'A question waits for your answer|{count} questions wait for your answer',
+        approval: 'Waiting for your approval',
+        news: 'Has news for you',
+        done: 'Done',
+        problem: 'Something went wrong',
+        off: 'Off right now',
+    },
     subtitle:
         'Ask about your workspace. It works with your role’s permissions; changes run only after you approve them.',
-    open: 'Ask the assistant',
-    openShort: 'Assistant',
+    open: 'Ask Ora',
+    openShort: 'Ora',
     fullPage: 'Open as a page',
     close: 'Close',
     newChat: 'New chat',
@@ -23,7 +36,7 @@ const assistant = {
     send: 'Send',
     stop: 'Stop',
     disclaimer:
-        'The assistant can make mistakes; check important answers. Every change waits for your approval.',
+        'Ora can make mistakes; check important answers. Every change waits for your approval.',
     thinking: 'Thinking…',
     welcome: {
         title: 'Hello {name}, how can I help?',
@@ -88,7 +101,7 @@ const assistant = {
     },
     approval: {
         title: 'Approve this action?',
-        body: 'The assistant wants to run “{tool}” as you. It is recorded in the audit log.',
+        body: 'Ora wants to run “{tool}” as you. It is recorded in the audit log.',
         approve: 'Approve and run',
         deny: 'Decline',
         privacy: 'Privacy declaration of “{name}” (version {version})',
@@ -369,7 +382,7 @@ const assistant = {
         VALIDATION_ERROR: 'Some details were missing or wrong.',
         NOT_FOUND: 'It was not found.',
         FORBIDDEN: 'Your role does not allow this.',
-        UNKNOWN_TOOL: 'The assistant cannot do this.',
+        UNKNOWN_TOOL: 'Ora cannot do this.',
         RESULT_TOO_LARGE: 'There were too many records at once.',
         RATE_LIMITED: 'Too many requests; try again in a moment.',
         PAID_EXTENSION:
@@ -413,19 +426,19 @@ const assistant = {
         AI_BUSY: 'The AI provider is busy. Try again in a moment.',
         AI_REFUSED: 'The model declined to answer.',
         AI_DISABLED: 'AI is turned off for the workspace.',
-        ASSISTANT_BUSY: 'The assistant is still answering in this chat.',
+        ASSISTANT_BUSY: 'Ora is still answering in this chat.',
         ASSISTANT_RATE_LIMITED:
             'Too many questions in a minute. Wait a moment.',
-        ASSISTANT_NOT_CONFIGURED: 'The assistant has no AI model yet.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora has no AI model yet.',
         network: 'The connection was lost. Try again.',
         gone: 'This chat no longer exists.',
-        generic: 'The assistant could not answer. Try again.',
+        generic: 'Ora could not answer. Try again.',
         ASSISTANT_QUESTION_CLOSED: 'This question no longer takes an answer.',
     },
     unavailable: {
         ai_disabled: {
             title: 'AI is turned off',
-            body: 'Turn on AI in the workspace’s AI settings to use the assistant.',
+            body: 'Turn on AI in the workspace’s AI settings to use Ora.',
             action: 'AI settings',
         },
         budget_exceeded: {
@@ -435,36 +448,36 @@ const assistant = {
         },
         credits_exhausted: {
             title: 'The AI credits are used up',
-            body: 'The assistant pauses until the credits renew or more are added.',
+            body: 'Ora pauses until the credits renew or more are added.',
             action: 'Plan and credits',
         },
         not_configured: {
-            title: 'The assistant is not set up yet',
-            body: 'Messora has not chosen the assistant’s AI model yet. Try again later.',
+            title: 'Ora is not set up yet',
+            body: 'Messora has not chosen Ora’s AI model yet. Try again later.',
             action: '',
         },
         support_session: {
             title: 'Not in support sessions',
-            body: 'The assistant works only in the members’ own sessions.',
+            body: 'Ora works only in the members’ own sessions.',
             action: '',
         },
         not_in_plan: {
             title: 'Not in your plan',
-            body: 'The AI assistant comes with the Growth, Pro and Enterprise plans.',
+            body: 'Ora comes with the Growth, Pro and Enterprise plans.',
             action: 'See plans',
         },
     },
     usage: '{credits} credits',
-    via: 'via the AI assistant',
+    via: 'via Ora',
     copy: 'Copy',
     copied: 'Copied.',
     admin: {
-        title: 'Assistant usage',
+        title: 'Ora usage',
         description:
-            'How much each workspace uses the in-panel AI assistant: answers, tool calls, tokens and the AI credits they cost (no message text).',
+            'How much each workspace uses Ora: answers, tool calls, tokens and the AI credits they cost (no message text).',
         days: 'Last {count} days',
         search: 'Search workspaces',
-        empty: 'No workspace used the assistant in this period.',
+        empty: 'No workspace used Ora in this period.',
         cols: {
             tenant: 'Workspace',
             tenants: 'Workspaces',
@@ -477,13 +490,13 @@ const assistant = {
             errors: 'Errors',
             lastUsed: 'Last used',
         },
-        modelTitle: 'AI assistant model',
+        modelTitle: 'Ora’s model',
         modelHint:
-            'The key and model the in-panel assistant answers with. Without a choice it uses the default model above. Calls are paid with the workspace’s AI credits.',
+            'The key and model Ora answers with. Without a choice it uses the default model above. Calls are paid with the workspace’s AI credits.',
         model: 'Model',
         useDefault: 'Default model',
         toolsHint:
-            'Choose a model that calls tools well (e.g. Claude Sonnet, GPT-5): the assistant works through the MCP tools.',
+            'Choose a model that calls tools well (e.g. Claude Sonnet, GPT-5): Ora works through the MCP tools.',
     },
 };
 

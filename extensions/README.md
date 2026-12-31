@@ -66,5 +66,5 @@ image build validates the registry it copies.
 | [woocommerce](woocommerce/) | integration (e-commerce) with its own automation pack | 1.0.0, free (not published yet) |
 | [twenty](twenty/) | integration (CRM) | design (not published: no runtime yet) |
 | [public-api](public-api/), [webhooks](webhooks/), [ai-agents](ai-agents/) | built-in add-ons | 1.0.0 |
-| [mcp](mcp/) and its packs (`mcp-*`), [ai-assistant](ai-assistant/) | built-in add-ons, the MCP package | 1.0.0 |
+| [mcp](mcp/) and its packs (`mcp-*`), [Ora, the assistant](ai-assistant/) | built-in add-ons, the MCP package | 1.0.1, 1.1.0 |
 | [departments](departments/) with [departments-tickets](departments-tickets/), [departments-notes](departments-notes/), [departments-sla](departments-sla/) (and the MCP packs [mcp-departments](mcp-departments/), [mcp-tickets](mcp-tickets/)) | built-in add-ons, the Departmanlar package | 1.0.0, free |

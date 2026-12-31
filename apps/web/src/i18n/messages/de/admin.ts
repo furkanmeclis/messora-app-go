@@ -235,13 +235,13 @@ const admin: Messages['admin'] = {
         marketExtension: 'Market-Erweiterung: {key}',
         featureNames: {
             mcp_server: 'MCP-Server',
-            ai_assistant: 'KI-Assistent',
+            ai_assistant: 'Ora',
         },
         featureHints: {
             mcp_server:
                 'Claude, ChatGPT, Cursor und andere KI-Clients arbeiten über MCP mit dem Workspace (Tool-Pakete je nach Tarif).',
             ai_assistant:
-                'Der Assistent im Panel, der dieselben Tools mit den KI-Schlüsseln und KI-Credits von Messora ausführt.',
+                'Ora im Panel: dieselben Tools mit den KI-Schlüsseln und KI-Credits von Messora.',
         },
         units: {
             count: 'Stück',

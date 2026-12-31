@@ -114,7 +114,7 @@ const plans: Messages['plans'] = {
             hint: 'Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.',
         },
         ai_assistant: {
-            name: 'KI-Assistent',
+            name: 'Ora',
             hint: 'Ein Assistent im Panel, der mit Ihren Daten arbeitet; Änderungen erfordern Ihre Genehmigung.',
         },
         mcp_contacts: {
@@ -155,7 +155,7 @@ const plans: Messages['plans'] = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'KI-Apps lesen den Market; installiert wird im Market und im Assistenten.',
+            hint: 'KI-Apps lesen den Market; installiert wird im Market und in Ora.',
         },
         mcp_ai_profiles: {
             name: 'MCP: KI-Profile',

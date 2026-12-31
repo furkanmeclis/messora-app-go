@@ -28,10 +28,10 @@ const search = {
         actions: 'Quick actions',
         pages: 'Pages',
         settings: 'Settings',
-        assistant: 'AI assistant',
+        assistant: 'Ora',
     },
     quick: {
-        askAssistant: 'Ask the assistant: “{q}”',
+        askAssistant: 'Ask Ora: “{q}”',
         campaign_create: 'New campaign',
         contact_create: 'Add a contact',
         contact_import: 'Import contacts',
@@ -54,6 +54,7 @@ const search = {
         logout: 'Sign out',
     },
     keywords: {
+        assistant: 'ai assistant chat bot help',
         theme: 'theme dark light mode',
         language: 'language locale',
         logout: 'logout sign out exit',

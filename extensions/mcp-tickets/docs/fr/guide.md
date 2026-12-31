@@ -2,7 +2,7 @@
 
 ## Ce que fait l’extension
 
-Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets.
+Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets.
 
 ## Installation
 

@@ -722,6 +722,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The assistant is called Ora** (docs/ASSISTANT.md), in the panel, the Market
+  ("Ora – Messora's AI assistant"), the plans, the audit log, the search and the help
+  articles, in six languages. It has its own icon; the one in the top bar shows what
+  Ora is doing: ready, working, waiting for your approval, done, a problem, off.
+  Nothing has to be installed again: the extension `ai-assistant` (1.1.0), the feature
+  `ai_assistant`, the API and `/assistant` stay as they were, and so does the privacy
+  declaration. The MCP packs' texts name Ora too (1.0.1). The AI profiles that answer
+  customers keep their names.
 - **The browser tab icon of the panel is always Messora's**, also when the
   company uploaded a logo; the logo stays in the sidebar and on the sign-in
   page.

@@ -104,7 +104,7 @@ const ai: Messages['ai'] = {
             summarize: 'Zusammenfassung',
             automation: 'Automatisierung',
             test: 'Test',
-            assistant: 'KI-Assistent',
+            assistant: 'Ora',
             route: 'Weiterleitung',
             auto_reply: 'Prüfung automatischer Antworten',
         },

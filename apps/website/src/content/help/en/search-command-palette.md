@@ -84,7 +84,7 @@ Type the name of an action to start it directly:
 - **Add a webhook**, **Invite a teammate**, **Go to settings**
 - **Switch light / dark theme**, **Change language**, **Sign out**
 
-Actions are filtered by your permissions too. An action your plan does not include is shown as **Not in your plan**. Type any text and choose the **Ask the assistant** row to send it straight to the [AI assistant](/en/help/ai-assistant).
+Actions are filtered by your permissions too. An action your plan does not include is shown as **Not in your plan**. Type any text and choose the **Ask Ora** row to send it straight to [Ora](/en/help/ai-assistant).
 
 ## Keyboard inside the palette
 
@@ -111,7 +111,7 @@ Some shortcuts work everywhere in the panel. Press **?** while you are not in a 
 | Shortcut | What it does |
 |---|---|
 | ⌘K / Ctrl+K | Opens the command palette |
-| ⌘J / Ctrl+J | Opens or closes the AI assistant |
+| ⌘J / Ctrl+J | Opens or closes Ora |
 | ? | Shows the shortcut list |
 | / | Focuses the page's search field |
 | N | Starts "new" on list pages |
@@ -130,7 +130,7 @@ The letters after **G**:
 | E | Market | D | Support |
 | O | Notifications | | |
 | A | Automations | S | Settings |
-| J | AI assistant | M | Profile |
+| J | Ora | M | Profile |
 | G | Security | | |
 
 Only the shortcuts of sections you may see work. Shortcuts are off while you type in a text field.

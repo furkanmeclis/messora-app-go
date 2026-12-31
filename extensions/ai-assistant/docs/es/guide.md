@@ -1,8 +1,8 @@
-# Asistente de IA
+# Ora – el asistente de IA de Messora
 
 ## Qué hace
 
-Pregunte en el panel o en la aplicación móvil: el asistente busca, resume y prepara trabajo con las herramientas de MCP y de los paquetes instalados en su espacio de trabajo, dentro de su rol. Cada cambio que propone espera su aprobación. Forma parte del paquete MCP: instale primero MCP. El uso se paga con créditos de IA o con su propia clave de IA.
+Pregunte en el panel o en la aplicación móvil: Ora busca, resume y prepara trabajo con las herramientas de MCP y de los paquetes instalados en su espacio de trabajo, dentro de su rol. Cada cambio que propone espera su aprobación. Forma parte del paquete MCP: instale primero MCP. El uso se paga con créditos de IA o con su propia clave de IA.
 
 ## Instalación
 
@@ -10,11 +10,11 @@ Instálela desde el Market. Su plan decide si está incluida o disponible para c
 
 ## Cuando está en pausa
 
-Los chats del asistente siguen legibles, pero no responde a mensajes nuevos.
+Los chats de Ora siguen legibles, pero no responde a mensajes nuevos.
 
 ## Quitarla
 
-Quitarla nunca borra datos: los chats del asistente se conservan. Al instalarla de nuevo, todo vuelve.
+Quitarla nunca borra datos: los chats de Ora se conservan. Al instalarla de nuevo, todo vuelve.
 
 ## Sus datos
 

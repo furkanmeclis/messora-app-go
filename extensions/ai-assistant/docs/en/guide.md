@@ -1,8 +1,8 @@
-# AI assistant
+# Ora – Messora’s AI assistant
 
 ## What it does
 
-Ask in the panel or the mobile app: the assistant searches, summarises and prepares work with the tools of MCP and of the packs your workspace installed, within your role. Every change it proposes waits for your approval. Part of the MCP package: install MCP first. Usage is paid with AI credits or your own AI key.
+Ask in the panel or the mobile app: Ora searches, summarises and prepares work with the tools of MCP and of the packs your workspace installed, within your role. Every change it proposes waits for your approval. Part of the MCP package: install MCP first. Usage is paid with AI credits or your own AI key.
 
 ## Installing
 
@@ -10,11 +10,11 @@ Install it from the Market. Your plan decides whether it is included or availabl
 
 ## When it is paused
 
-The assistant’s chats stay readable, but it answers no new messages.
+Ora’s chats stay readable, but it answers no new messages.
 
 ## Removing it
 
-Removing it never deletes data: the assistant’s chats stay. Installing it again brings everything back.
+Removing it never deletes data: Ora’s chats stay. Installing it again brings everything back.
 
 ## Your data
 

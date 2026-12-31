@@ -45,6 +45,7 @@ const notifications = {
         earlier: 'Earlier',
     },
     categories: {
+        assistant: 'Ora',
         compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
         campaigns: 'Campaigns',

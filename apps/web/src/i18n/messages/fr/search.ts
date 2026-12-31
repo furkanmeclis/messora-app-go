@@ -31,10 +31,10 @@ const search: Messages['search'] = {
         actions: 'Actions rapides',
         pages: 'Pages',
         settings: 'Paramètres',
-        assistant: 'Assistant IA',
+        assistant: 'Ora',
     },
     quick: {
-        askAssistant: 'Demander à l’assistant : « {q} »',
+        askAssistant: 'Demander à Ora : « {q} »',
         campaign_create: 'Nouvelle campagne',
         contact_create: 'Ajouter un contact',
         contact_import: 'Importer des contacts',
@@ -57,6 +57,7 @@ const search: Messages['search'] = {
         logout: 'Se déconnecter',
     },
     keywords: {
+        assistant: 'assistant ia discussion chat ai',
         theme: 'thème sombre clair mode theme dark light',
         language: 'langue langage language locale',
         logout: 'déconnexion se déconnecter quitter logout sign out exit',

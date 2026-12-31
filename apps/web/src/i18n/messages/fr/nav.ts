@@ -27,7 +27,7 @@ const nav: Messages['nav'] = {
     webhooks: 'Webhooks',
     aiProfiles: 'Profils IA',
     knowledge: 'Base de connaissances',
-    assistant: 'Assistant IA',
+    assistant: 'Ora',
     profile: 'Profil',
     security: 'Sécurité',
     notifications: 'Notifications',

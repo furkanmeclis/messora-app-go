@@ -2,11 +2,24 @@ import type { Messages } from '../en';
 
 /** Panel içi yapay zekâ asistanı. */
 const assistant: Messages['assistant'] = {
-    title: 'AI asistanı',
+    title: 'Ora',
+    titleExperimental: 'Ora · Deneysel',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Hazır',
+        working: 'Çalışıyor',
+        question:
+            'Bir sorusu yanıtınızı bekliyor|{count} sorusu yanıtınızı bekliyor',
+        approval: 'Onayınızı bekliyor',
+        news: 'Size bir haberi var',
+        done: 'Halledildi',
+        problem: 'Bir sorun var',
+        off: 'Şu anda kapalı',
+    },
     subtitle:
         'Çalışma alanınız hakkında sorun. Rolünüzün yetkileriyle çalışır; değişiklikler yalnızca onayınızdan sonra yapılır.',
-    open: 'Asistana sor',
-    openShort: 'Asistan',
+    open: 'Ora ile sor',
+    openShort: 'Ora',
     fullPage: 'Sayfada aç',
     close: 'Kapat',
     newChat: 'Yeni sohbet',
@@ -25,7 +38,7 @@ const assistant: Messages['assistant'] = {
     send: 'Gönder',
     stop: 'Durdur',
     disclaimer:
-        'Asistan hata yapabilir; önemli yanıtları kontrol edin. Her değişiklik onayınızı bekler.',
+        'Ora hata yapabilir; önemli yanıtları kontrol edin. Her değişiklik onayınızı bekler.',
     thinking: 'Düşünüyor…',
     welcome: {
         title: 'Merhaba {name}, nasıl yardımcı olabilirim?',
@@ -90,7 +103,7 @@ const assistant: Messages['assistant'] = {
     },
     approval: {
         title: 'Bu işlem onaylansın mı?',
-        body: 'Asistan “{tool}” işlemini sizin adınıza çalıştırmak istiyor. İşlem denetim kaydına yazılır.',
+        body: 'Ora “{tool}” işlemini sizin adınıza çalıştırmak istiyor. İşlem denetim kaydına yazılır.',
         approve: 'Onayla ve çalıştır',
         deny: 'Reddet',
         privacy: '“{name}” gizlilik beyanı (sürüm {version})',
@@ -370,7 +383,7 @@ const assistant: Messages['assistant'] = {
         VALIDATION_ERROR: 'Bazı bilgiler eksik ya da hatalıydı.',
         NOT_FOUND: 'Kayıt bulunamadı.',
         FORBIDDEN: 'Rolünüz buna izin vermiyor.',
-        UNKNOWN_TOOL: 'Asistan bunu yapamaz.',
+        UNKNOWN_TOOL: 'Ora bunu yapamaz.',
         RESULT_TOO_LARGE: 'Tek seferde çok fazla kayıt vardı.',
         RATE_LIMITED: 'Çok fazla istek yapıldı, biraz sonra yeniden deneyin.',
         PAID_EXTENSION: 'Bu eklenti ücretli, Market’ten bir üye satın alır.',
@@ -413,18 +426,18 @@ const assistant: Messages['assistant'] = {
         AI_BUSY: 'Yapay zekâ sağlayıcısı yoğun. Biraz sonra yeniden deneyin.',
         AI_REFUSED: 'Model yanıt vermeyi reddetti.',
         AI_DISABLED: 'Çalışma alanında yapay zekâ kapalı.',
-        ASSISTANT_BUSY: 'Asistan bu sohbette hâlâ yanıt veriyor.',
+        ASSISTANT_BUSY: 'Ora bu sohbette hâlâ yanıt veriyor.',
         ASSISTANT_RATE_LIMITED: 'Bir dakikada çok fazla soru. Biraz bekleyin.',
-        ASSISTANT_NOT_CONFIGURED: 'Asistanın henüz bir AI modeli yok.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora’nın henüz bir AI modeli yok.',
         network: 'Bağlantı koptu. Yeniden deneyin.',
         gone: 'Bu sohbet artık yok.',
-        generic: 'Asistan yanıt veremedi. Yeniden deneyin.',
+        generic: 'Ora yanıt veremedi. Yeniden deneyin.',
         ASSISTANT_QUESTION_CLOSED: 'Bu soru artık yanıtlanamıyor.',
     },
     unavailable: {
         ai_disabled: {
             title: 'Yapay zekâ kapalı',
-            body: 'Asistanı kullanmak için çalışma alanının AI ayarlarından yapay zekâyı açın.',
+            body: 'Ora’yı kullanmak için çalışma alanının AI ayarlarından yapay zekâyı açın.',
             action: 'AI ayarları',
         },
         budget_exceeded: {
@@ -434,36 +447,36 @@ const assistant: Messages['assistant'] = {
         },
         credits_exhausted: {
             title: 'AI kredisi bitti',
-            body: 'Asistan, kredi yenilenene ya da eklenene kadar duraklar.',
+            body: 'Ora, kredi yenilenene ya da eklenene kadar duraklar.',
             action: 'Plan ve kredi',
         },
         not_configured: {
-            title: 'Asistan henüz hazır değil',
-            body: 'Messora asistanın AI modelini henüz seçmedi. Daha sonra yeniden deneyin.',
+            title: 'Ora henüz hazır değil',
+            body: 'Messora, Ora’nın AI modelini henüz seçmedi. Daha sonra yeniden deneyin.',
             action: '',
         },
         support_session: {
             title: 'Destek oturumunda kullanılamaz',
-            body: 'Asistan yalnızca üyelerin kendi oturumlarında çalışır.',
+            body: 'Ora yalnızca üyelerin kendi oturumlarında çalışır.',
             action: '',
         },
         not_in_plan: {
             title: 'Planınızda yok',
-            body: 'AI asistanı Büyüme, Pro ve Kurumsal planlarla gelir.',
+            body: 'Ora Büyüme, Pro ve Kurumsal planlarla gelir.',
             action: 'Planları gör',
         },
     },
     usage: '{credits} kredi',
-    via: 'AI asistanı üzerinden',
+    via: 'Ora üzerinden',
     copy: 'Kopyala',
     copied: 'Kopyalandı.',
     admin: {
-        title: 'Asistan kullanımı',
+        title: 'Ora kullanımı',
         description:
-            'Her çalışma alanının panel içi AI asistanını ne kadar kullandığı: yanıtlar, araç çağrıları, token ve harcanan AI kredisi (mesaj metni yok).',
+            'Her çalışma alanının Ora’yı ne kadar kullandığı: yanıtlar, araç çağrıları, token ve harcanan AI kredisi (mesaj metni yok).',
         days: 'Son {count} gün',
         search: 'Çalışma alanı ara',
-        empty: 'Bu dönemde asistanı kullanan çalışma alanı yok.',
+        empty: 'Bu dönemde Ora’yı kullanan çalışma alanı yok.',
         cols: {
             tenant: 'Çalışma alanı',
             tenants: 'Çalışma alanı',
@@ -476,13 +489,13 @@ const assistant: Messages['assistant'] = {
             errors: 'Hata',
             lastUsed: 'Son kullanım',
         },
-        modelTitle: 'AI asistanı modeli',
+        modelTitle: 'Ora modeli',
         modelHint:
-            'Panel içi asistanın yanıt verdiği anahtar ve model. Seçilmezse yukarıdaki varsayılan model kullanılır. Çağrılar çalışma alanının AI kredisinden düşer.',
+            'Ora’nın yanıt verirken kullandığı anahtar ve model. Seçilmezse yukarıdaki varsayılan model kullanılır. Çağrılar çalışma alanının AI kredisinden düşer.',
         model: 'Model',
         useDefault: 'Varsayılan model',
         toolsHint:
-            'Araç çağırmada iyi bir model seçin (ör. Claude Sonnet, GPT-5): asistan MCP araçlarıyla çalışır.',
+            'Araç çağırmada iyi bir model seçin (ör. Claude Sonnet, GPT-5): Ora MCP araçlarıyla çalışır.',
     },
 };
 

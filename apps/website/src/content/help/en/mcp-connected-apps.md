@@ -97,11 +97,11 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Webhooks** | Configure and test webhook endpoints. |
 | **Media library** | List the workspace's files. |
 | **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests (Data and privacy; requesting, cancelling and downloading stay with you in the panel) and, for providers, the usage report of your customers. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
-| **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask the AI assistant in the panel. |
+| **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask Ora in the panel. |
 | **AI profiles** | Read and change AI profiles (with AI agents in your plan); hand a conversation to the AI or take it back, which needs the Inbox pack as well. |
 | **Support** | Your workspace's support tickets with Messora: read, open and reply. |
 
-Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes the AI assistant, AI profiles with every plan that includes AI agents.
+Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes Ora, AI profiles with every plan that includes AI agents.
 
 ### What search finds
 
@@ -127,4 +127,4 @@ To remove an app's access, choose **Disconnect** on its row and confirm. The app
 
 - [API keys and webhooks](/en/help/api-keys-and-webhooks)
 - [Roles and permissions](/en/help/roles-and-permissions)
-- [AI assistant](/en/help/ai-assistant): the assistant inside the panel that works with the same tools.
+- [Ora](/en/help/ai-assistant): the assistant inside the panel that works with the same tools.

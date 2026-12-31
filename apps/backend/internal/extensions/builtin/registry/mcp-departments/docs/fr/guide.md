@@ -2,7 +2,7 @@
 
 ## Ce que fait l’extension
 
-Les applications IA lisent vos départements et leurs membres, voient où se trouve une conversation et la transfèrent vers un autre département. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements.
+Les applications IA lisent vos départements et leurs membres, voient où se trouve une conversation et la transfèrent vers un autre département. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Nécessite MCP et Départements.
 
 ## Installation
 

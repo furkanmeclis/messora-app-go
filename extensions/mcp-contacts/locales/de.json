@@ -1,7 +1,7 @@
 {
   "name": "MCP: Kontakte",
   "summary": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen.",
-  "description": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP.",
+  "description": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP.",
   "privacy.purpose.to_app": "Die KI-App, die ein Mitglied verbindet, erhält Kontakte mit ihren Tags, Gruppen und Notizen, wenn sie die Werkzeuge dieses Pakets aufruft; Änderungen nimmt sie als dieses Mitglied vor.",
   "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
   "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",

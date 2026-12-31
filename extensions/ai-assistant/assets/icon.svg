@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AI assistant">
-  <rect width="64" height="64" rx="14" fill="#DB2777"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M14 18h36a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H30l-10 8v-8h-6a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z"/><path d="M32 24l2.5 6.5L41 33l-6.5 2.5L32 42l-2.5-6.5L23 33l6.5-2.5z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ora">
+  <rect width="64" height="64" rx="14" fill="#3B4CCA"/>
+  <g transform="translate(11 11) scale(1.75)" fill="none" stroke-width="3.2" stroke-linecap="round">
+    <path d="M19.518 9.264A8 8 0 0 1 8.849 19.353" stroke="#FFFFFF"/>
+    <path d="M4.482 14.736A8 8 0 0 1 15.151 4.647" stroke="#B4BDF7"/>
+    <circle cx="12" cy="12" r="2.5" fill="#2DD4A7"/>
   </g>
 </svg>

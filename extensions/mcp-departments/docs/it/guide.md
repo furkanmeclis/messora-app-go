@@ -2,7 +2,7 @@
 
 ## Che cosa fa
 
-Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti.
+Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Richiede MCP e Reparti.
 
 ## Installazione
 

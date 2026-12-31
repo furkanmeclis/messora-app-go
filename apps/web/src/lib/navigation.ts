@@ -21,7 +21,6 @@ import {
     ServerCrash,
     Settings,
     ShieldCheck,
-    Sparkles,
     Store,
     UserRound,
     Users,
@@ -32,6 +31,7 @@ import {
 } from 'lucide-react';
 import type { MessageKey } from '@/i18n/translate';
 import { extensionShown } from './feature-gates.ts';
+import { OraMono } from './ora-mono.ts';
 
 export type NavItem = {
     id: string;
@@ -164,13 +164,13 @@ export const NAV: NavItem[] = [
         goKey: 'e',
     },
     {
-        // The in-panel AI assistant; locked without
+        // Ora, the in-panel AI assistant; locked without
         // ai_assistant (lib/feature-gates.ts).
         id: 'ai-assistant',
         goKey: 'j',
         href: '/assistant',
         label: 'nav.assistant',
-        icon: Sparkles,
+        icon: OraMono,
         group: 'ai',
         extension: 'ai-assistant',
     },

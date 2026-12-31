@@ -20,7 +20,7 @@ export const helpCategories: HelpCategory[] = [
   { key: 'messaging', icon: 'megaphone', name: { tr: 'Şablonlar, kampanyalar ve otomasyonlar', en: 'Templates, campaigns and automations' },
     blurb: { tr: 'Şablon oluşturma ve onayı, kampanyalar, akışlar, teklifler ve medya.', en: 'Building and approving templates, campaigns, flows, offers and media.' } },
   { key: 'ai', icon: 'sparkle', name: { tr: 'Yapay zekâ', en: 'AI' },
-    blurb: { tr: 'Gelen kutusunda AI ajanları ve panel içi AI asistanı.', en: 'AI agents in the inbox and the in-panel AI assistant.' } },
+    blurb: { tr: 'Gelen kutusunda AI ajanları ve paneldeki asistan Ora.', en: 'AI agents in the inbox and Ora, the assistant in the panel.' } },
   { key: 'workspace', icon: 'users', name: { tr: 'Çalışma alanı ve ekip', en: 'Workspace and team' },
     blurb: { tr: 'Ayarlar, roller, bildirimler, arama ve destek.', en: 'Settings, roles, notifications, search and support.' } },
   { key: 'developers', icon: 'code', name: { tr: 'Geliştiriciler ve entegrasyonlar', en: 'Developers and integrations' },

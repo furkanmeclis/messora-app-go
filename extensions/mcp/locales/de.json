@@ -1,7 +1,7 @@
 {
   "name": "MCP-Server",
   "summary": "Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.",
-  "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert.",
+  "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert.",
   "privacy.purpose.results_to_app": "Die KI-App, die ein Mitglied verbindet, erhält die Ergebnisse der eigenen MCP-Werkzeuge: Suchergebnisse, Berichte, den Katalog des Market und Ihre Support-Tickets.",
   "privacy.purpose.connections": "Die verbundenen Apps und ihre Zugriffe, ihre Tokens nur als Hash gespeichert; aufbewahrt, bis ein Mitglied oder ein Admin die App trennt.",
   "privacy.not.install": "Eine verbundene App kann keine Erweiterungen installieren und keine Datenschutzerklärung für Sie akzeptieren.",
