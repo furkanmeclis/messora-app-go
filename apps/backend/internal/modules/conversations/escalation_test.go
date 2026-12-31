@@ -78,7 +78,7 @@ func TestEscalationDecisionTable(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d := Decide(c.reply, c.profile, c.customer)
+			d := Decide(c.reply, c.profile, c.customer, false)
 			if d.Escalate != (c.reason != "") || d.Reason != c.reason {
 				t.Fatalf("decision %+v, want reason %q", d, c.reason)
 			}
@@ -88,7 +88,7 @@ func TestEscalationDecisionTable(t *testing.T) {
 		})
 	}
 
-	d := Decide(with(func(r *ai.Reply) { r.Actions = []string{allowed, "create_contact", allowed, " "} }), ai.Profile{AllowedActions: prof.AllowedActions}, "ok")
+	d := Decide(with(func(r *ai.Reply) { r.Actions = []string{allowed, "create_contact", allowed, " "} }), ai.Profile{AllowedActions: prof.AllowedActions}, "ok", false)
 	if d.Escalate || !slices.Equal(d.Actions, []string{allowed}) || !slices.Equal(d.Refused, []string{"create_contact"}) {
 		t.Fatalf("actions split: %+v", d)
 	}
@@ -158,5 +158,34 @@ func TestFallbackSummary(t *testing.T) {
 	}
 	if e := FallbackSummary(nil, ReasonAIError, "", ai.LangEN); e.Text != "No customer message." || e.NextAction == "" {
 		t.Fatalf("empty summary %+v", e)
+	}
+}
+
+func TestAskingBackInsteadOfAHandoff(t *testing.T) {
+	prof := ai.Profile{HandoffOptions: &ai.HandoffOptions{AskFirst: true},
+		Handoff: ai.Handoff{OnRequest: true, OnLowConfidence: f64(0.6), OnCriticalIntents: []string{"complaint"}, OnUnauthorizedAction: true}}
+	ask := ai.Reply{Reply: "Hangi ürün için soruyorsunuz?", Confidence: 0.2, Intent: "price", AskingBack: true}
+	with := func(f func(*ai.Reply)) ai.Reply { r := ask; f(&r); return r }
+	for _, c := range []struct {
+		name     string
+		reply    ai.Reply
+		customer string
+		asked    bool
+		reason   Reason // "" = the question goes out
+	}{
+		{"asks once", ask, "ne kadar?", false, ""},
+		{"not twice in a row", ask, "ne kadar?", true, ReasonNoAnswer},
+		{"never when a person is wanted", ask, "temsilci istiyorum", false, ReasonCustomerRequest},
+		{"never for a critical matter", with(func(r *ai.Reply) { r.Intent = "complaint" }), "berbat", false, ReasonCriticalIntent},
+		{"never for a refused action", with(func(r *ai.Reply) { r.Actions = []string{"add_tag"} }), "etiketle", false, ReasonUnauthorizedAction},
+		{"the model hands over all the same", with(func(r *ai.Reply) { r.Escalate = true }), "?", false, ReasonNoAnswer},
+		{"unsure without a question", with(func(r *ai.Reply) { r.AskingBack = false }), "?", false, ReasonLowConfidence},
+	} {
+		if d := Decide(c.reply, prof, c.customer, c.asked); d.Reason != c.reason || d.Escalate != (c.reason != "") || d.AskBack != (c.reason == "") {
+			t.Errorf("%s: %+v", c.name, d)
+		}
+	}
+	if d := Decide(ask, ai.Profile{Handoff: prof.Handoff}, "ne kadar?", false); d.Reason != ReasonLowConfidence {
+		t.Errorf("off by default: %+v", d)
 	}
 }

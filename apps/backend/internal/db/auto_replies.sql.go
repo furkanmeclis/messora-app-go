@@ -786,7 +786,7 @@ WITH first AS (
     LEFT JOIN auto_reply_checks k ON k.message_id = m.id
     WHERE c.id = $1 AND m.type NOT IN ('reaction', 'unsupported', 'system') AND m.source <> 'history'
       AND m.created_at > coalesce(c.no_reply_at, '-infinity')
-      AND NOT (coalesce(k.skipped, '{}') && ARRAY['unread', 'notifications'])
+      AND NOT (coalesce(k.skipped, '{}') && ARRAY['unread', 'notifications']) AND coalesce(k.verdict, '') <> 'automatic'
       AND m.id > coalesce((SELECT o.id FROM messages o
           WHERE o.contact_id = c.contact_id AND o.phone_number_id = c.phone_number_id AND o.direction = 'outbound'
             AND o.type <> 'reaction' AND o.campaign_id IS NULL AND o.status NOT IN ('failed', 'cancelled')
@@ -796,7 +796,7 @@ UPDATE conversations c SET waiting_since = first.at,
     no_reply_at = CASE WHEN first.at IS NULL THEN c.no_reply_at END,
     no_reply_from = CASE WHEN first.at IS NULL THEN c.no_reply_from END, updated_at = now()
 FROM first WHERE c.id = $1
-RETURNING c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.automatic_replies_paused_at
+RETURNING c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at
 `
 
 // Since when the customer waits, after a message began or stopped to count:
@@ -842,6 +842,7 @@ func (q *Queries) RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversatio
 		&i.NoReplyFrom,
 		&i.WaitAlertedFor,
 		&i.PoolAlertedFor,
+		&i.AiAskedBack,
 		&i.AutomaticRepliesPausedAt,
 	)
 	return i, err

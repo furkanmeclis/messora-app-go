@@ -199,7 +199,7 @@ func (s *Service) HandleHeldReply(ctx context.Context, msgID uuid.UUID) error {
 	}
 	t.intent = reply.Intent
 	// The profile may have changed meanwhile.
-	d := Decide(reply, *prof, customerBurst(t.msgs))
+	d := Decide(reply, *prof, customerBurst(t.msgs), c.AiAskedBack)
 	if d.Escalate {
 		return s.escalate(ctx, t, d.Reason, d.Detail, FallbackSummary(t.msgs, d.Reason, t.intent, t.lang), reply.ExtractedFields)
 	}

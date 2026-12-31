@@ -14,6 +14,7 @@ const (
 
 // Keywords are the company's lists. Stop and resume words match the whole
 // message; request phrases match anywhere in it (on word boundaries).
+// The usual ways of asking to stop count besides them (requests.go).
 type Keywords struct {
 	Stop    []string `json:"stop"`
 	Request []string `json:"request"`
@@ -138,6 +139,9 @@ func (k Keywords) Match(text string) string {
 		if p = Normalize(p); p != "" && strings.Contains(padded, " "+p+" ") {
 			return KindRequest
 		}
+	}
+	if asksToStop(n) {
+		return KindRequest
 	}
 	return ""
 }

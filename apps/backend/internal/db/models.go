@@ -117,6 +117,7 @@ type AiProfile struct {
 	PlatformProviderID *uuid.UUID
 	Lookups            []byte
 	ReplyPace          []byte
+	HandoffOptions     []byte
 }
 
 type AiProvider struct {
@@ -1239,6 +1240,7 @@ type Conversation struct {
 	NoReplyFrom              *time.Time
 	WaitAlertedFor           *time.Time
 	PoolAlertedFor           *time.Time
+	AiAskedBack              bool
 	AutomaticRepliesPausedAt *time.Time
 }
 

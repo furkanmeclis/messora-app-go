@@ -27692,6 +27692,16 @@ components:
       type: string
       enum: [always_first_message, on_question, off]
 
+    AIHandoffOptions:
+      type: object
+      additionalProperties: false
+      description: What the AI adds to its handoffs. Left out of an update, the stored options stay.
+      required: [message, assign_to, ask_first]
+      properties:
+        message: { type: string, maxLength: 500, description: "Sent to the customer once when the AI hands the conversation over, inside the 24-hour window (empty = nothing). Do not promise anything in it." }
+        assign_to: { type: [string, "null"], format: uuid, description: "Who becomes responsible for a conversation nobody is responsible for; null = the team's pool. A department assigns its own conversations." }
+        ask_first: { type: boolean, description: "The AI may ask one question back before it hands over because it does not know. A request for a person, critical intents and actions it may not take are always handed over at once." }
+
     AIReplyPace:
       type: object
       additionalProperties: false
@@ -27731,6 +27741,7 @@ components:
           items: { type: string }
           description: "What the AI may look up while it answers: store (orders and products of the connected stores)."
         reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
+        handoff_options: { $ref: "#/components/schemas/AIHandoffOptions", x-mobile: false }
         warnings:
           type: array
           items: { type: string, enum: [disclosure_off, no_number] }
@@ -27759,6 +27770,7 @@ components:
           items: { type: string, maxLength: 40 }
           description: "What the AI may look up while it answers, e.g. store. An update without it keeps the stored value."
         reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
+        handoff_options: { $ref: "#/components/schemas/AIHandoffOptions", x-mobile: false }
 
     AIProfileResponse:
       type: object
@@ -28180,6 +28192,13 @@ components:
             key: { type: string, description: "The purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD)." }
             label: { type: string }
 
+    AIEscalationReason:
+      type: object
+      required: [reason, count]
+      properties:
+        reason: { type: string, description: "customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, ai_credits, profile_complete or extension_inactive." }
+        count: { type: integer, format: int64 }
+
     AIUsageSummary:
       type: object
       required: [from, to, group_by, totals, ai_conversations, escalations, handoff_rate, groups]
@@ -28190,6 +28209,11 @@ components:
         totals: { $ref: "#/components/schemas/AIUsageTotals" }
         ai_conversations: { type: integer, format: int64, description: Conversations with an AI reply request. }
         escalations: { type: integer, format: int64, description: Handoffs from the AI to people. }
+        escalation_reasons:
+          type: array
+          x-mobile: false
+          description: Why the AI handed over, most frequent first.
+          items: { $ref: "#/components/schemas/AIEscalationReason" }
         handoff_rate: { type: [number, "null"], description: "escalations / ai_conversations (null without AI conversations)." }
         groups: { type: array, items: { $ref: "#/components/schemas/AIUsageGroup" } }
 

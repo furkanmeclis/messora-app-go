@@ -244,7 +244,7 @@ func (s *Service) ComposeAIReply(ctx context.Context, id, runID uuid.UUID) (auto
 		out.UsageID = &res.UsageID
 	}
 	t.intent = reply.Intent
-	if d := Decide(reply, *t.profile, customerBurst(t.msgs)); d.Escalate {
+	if d := Decide(reply, *t.profile, customerBurst(t.msgs), true); d.Escalate {
 		sum := s.summarize(ctx, t, d.Reason)
 		out.Escalate, out.Reason = true, string(d.Reason)
 		out.Summary = &automation.Summary{Text: sum.Text, Need: sum.Need, NextAction: sum.NextAction, Source: sum.Source}

@@ -41,6 +41,9 @@ func profileFromRow(r db.AiProfile, phone string) Profile {
 	pace := DefaultReplyPace()
 	_ = json.Unmarshal(r.ReplyPace, &pace)
 	p.ReplyPace = &pace
+	var opts HandoffOptions
+	_ = json.Unmarshal(r.HandoffOptions, &opts)
+	p.HandoffOptions = &opts
 	return p
 }
 
@@ -54,7 +57,7 @@ func (s *Service) ListProfiles(ctx context.Context) ([]Profile, error) {
 	for i, r := range rows {
 		row := db.AiProfile{ID: r.ID, Name: r.Name, PhoneNumberID: r.PhoneNumberID, SystemPrompt: r.SystemPrompt,
 			AutoReply: r.AutoReply, Handoff: r.Handoff, DataCollection: r.DataCollection,
-			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, ReplyPace: r.ReplyPace, CreatedBy: r.CreatedBy,
+			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, ReplyPace: r.ReplyPace, HandoffOptions: r.HandoffOptions, CreatedBy: r.CreatedBy,
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		out[i] = profileFromRow(row, deref(r.PhoneDisplay))
 	}
@@ -110,6 +113,15 @@ func (s *Service) checkRefs(ctx context.Context, q *db.Queries, p Profile) error
 			return &FieldError{"phone_number_id", "Unknown phone number."}
 		}
 	}
+	if o := p.HandoffOptions; o != nil && o.AssignTo != nil {
+		_, err := q.GetAssignableUser(ctx, *o.AssignTo)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &FieldError{"handoff_options.assign_to", "Choose an active user who can read conversations."}
+		}
+		if err != nil {
+			return err
+		}
+	}
 	for _, a := range p.AllowedActions {
 		if id, ok := strings.CutPrefix(a, "automation:"); ok {
 			exists, err := q.AutomationExists(ctx, uuid.MustParse(id))
@@ -158,6 +170,9 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 		pace := DefaultReplyPace()
 		p.ReplyPace = &pace
 	}
+	if p.HandoffOptions == nil {
+		p.HandoffOptions = &HandoffOptions{}
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
@@ -166,6 +181,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 	}
 	lookups, _ := json.Marshal(p.Lookups)
 	pace, _ := json.Marshal(p.ReplyPace)
+	opts, _ := json.Marshal(p.HandoffOptions)
 	var out Profile
 	err := s.tx(ctx, func(q *db.Queries) error {
 		// AI agents are a plan feature with a count.
@@ -185,7 +201,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 		h, d, a := profileJSON(p)
 		r, err := q.InsertAIProfile(ctx, db.InsertAIProfileParams{Name: p.Name, PhoneNumberID: p.PhoneNumberID, SystemPrompt: p.SystemPrompt,
 			AutoReply: p.AutoReply, Handoff: h, DataCollection: d, AllowedActions: a,
-			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, CreatedBy: actor})
+			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, HandoffOptions: opts, CreatedBy: actor})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -214,6 +230,9 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 	if p.ReplyPace == nil {
 		p.ReplyPace = cur.ReplyPace
 	}
+	if p.HandoffOptions == nil {
+		p.HandoffOptions = cur.HandoffOptions
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
@@ -222,6 +241,7 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 	}
 	lookups, _ := json.Marshal(p.Lookups)
 	pace, _ := json.Marshal(p.ReplyPace)
+	opts, _ := json.Marshal(p.HandoffOptions)
 	var out Profile
 	err = s.tx(ctx, func(q *db.Queries) error {
 		if err := s.checkRefs(ctx, q, p); err != nil {
@@ -230,7 +250,7 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 		h, d, a := profileJSON(p)
 		r, err := q.UpdateAIProfile(ctx, db.UpdateAIProfileParams{ID: id, Name: p.Name, PhoneNumberID: p.PhoneNumberID,
 			SystemPrompt: p.SystemPrompt, AutoReply: p.AutoReply, Handoff: h,
-			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace})
+			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, HandoffOptions: opts})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -282,6 +302,7 @@ func profileAudit(a, b Profile) map[string]any {
 	set("status", a.Status, b.Status)
 	set("lookups", a.Lookups, b.Lookups)
 	set("reply_pace", a.ReplyPace, b.ReplyPace)
+	set("handoff_options", a.HandoffOptions, b.HandoffOptions)
 	if a.SystemPrompt != b.SystemPrompt {
 		ch["system_prompt_chars"] = []any{len([]rune(a.SystemPrompt)), len([]rune(b.SystemPrompt))}
 	}
@@ -318,13 +339,9 @@ func (s *Service) TestProfileWith(ctx context.Context, id uuid.UUID, msgs []Mess
 	if err != nil {
 		return TestResult{}, err
 	}
-	var fields []DataField
-	if p.DataCollection.Enabled {
-		fields = p.DataCollection.Fields
-	}
 	instr := Instructions(p, st, lang)
 	res, uses, err := s.GenerateWithLookups(ctx, Call{Purpose: PurposeTest, ProfileID: &p.ID, Request: Request{System: instr, Messages: msgs,
-		Output: &OutputSchema{Name: ReplySchemaName, Schema: ReplySchema(fields)}, MaxTokens: 2048}},
+		Output: &OutputSchema{Name: ReplySchemaName, Schema: SchemaFor(p)}, MaxTokens: 2048}},
 		Lookups{Groups: p.Lookups, Sample: true, Scope: LookupScope{ProfileID: p.ID, Language: lang}})
 	out := TestResult{Result: res, Instructions: instr, Lookups: uses}
 	if err != nil {

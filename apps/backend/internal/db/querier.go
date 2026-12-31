@@ -13,6 +13,8 @@ import (
 )
 
 type Querier interface {
+	// Why the AI handed over between @from_at and @to_at, most frequent first.
+	AIEscalationReasons(ctx context.Context, arg AIEscalationReasonsParams) ([]AIEscalationReasonsRow, error)
 	AIUsageDepartmentNames(ctx context.Context, ids []uuid.UUID) ([]AIUsageDepartmentNamesRow, error)
 	// ── Usage metrics ───────────────────────────────────────────────────────────
 	// Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
@@ -1014,7 +1016,7 @@ type Querier interface {
 	FailStaleComparisonExports(ctx context.Context, error *string) error
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing. A ClickFix connection's endpoint gets only
-	// what is about its open numbers (webhook_event_reaches, migration 00404).
+	// what is about its open numbers (webhook_event_reaches, migration 00405).
 	FanOutWebhookEvent(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
 	// The media webhook of an imported message: what its placeholder stood for.
 	FillHistoryMedia(ctx context.Context, arg FillHistoryMediaParams) (Message, error)
@@ -1501,7 +1503,7 @@ type Querier interface {
 	InsertClassifierCall(ctx context.Context, arg InsertClassifierCallParams) error
 	InsertClickfixCode(ctx context.Context, arg InsertClickfixCodeParams) error
 	InsertClickfixConnection(ctx context.Context, arg InsertClickfixConnectionParams) (ClickfixConnection, error)
-	// The ClickFix connection (migration 00404, docs/CLICKFIX.md).
+	// The ClickFix connection (migration 00405, docs/CLICKFIX.md).
 	// The extension_connections row of a new connection. It names no
 	// installation: the clickfix module ends it itself, in the transaction that
 	// removes the extension, so that ClickFix still hears about it.
@@ -1770,6 +1772,9 @@ type Querier interface {
 	KeepCampaignSeenCategory(ctx context.Context, arg KeepCampaignSeenCategoryParams) error
 	// Takes away every tag but these.
 	KeepContactTags(ctx context.Context, arg KeepContactTagsParams) error
+	// A message of ours that is no answer (a handoff message) leaves the
+	// customer waiting since then.
+	KeepConversationWaiting(ctx context.Context, arg KeepConversationWaitingParams) (Conversation, error)
 	// Before contacts are erased, and their decisions with them: the campaigns'
 	// number of automatic replies stays.
 	KeepErasedAutoReplies(ctx context.Context, ids []uuid.UUID) error
@@ -3268,6 +3273,7 @@ type Querier interface {
 	SetContactProfile(ctx context.Context, arg SetContactProfileParams) error
 	SetContactType(ctx context.Context, arg SetContactTypeParams) error
 	SetContactUndeliverable(ctx context.Context, arg SetContactUndeliverableParams) (int64, error)
+	SetConversationAIAskedBack(ctx context.Context, arg SetConversationAIAskedBackParams) error
 	SetConversationAIHandled(ctx context.Context, arg SetConversationAIHandledParams) error
 	SetConversationAIProfile(ctx context.Context, arg SetConversationAIProfileParams) (Conversation, error)
 	SetConversationAIStatus(ctx context.Context, arg SetConversationAIStatusParams) (Conversation, error)

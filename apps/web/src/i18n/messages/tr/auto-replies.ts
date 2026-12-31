@@ -29,7 +29,7 @@ const autoReplies: Messages['autoReplies'] = {
         },
         onlyLabel: {
             title: 'Yalnız işaretle',
-            hint: 'Sohbette “Otomatik yanıt” etiketi görünür; başka hiçbir şey değişmez.',
+            hint: 'Sohbette “Otomatik yanıt” etiketi görünür ve müşteri yanıt bekliyor sayılmaz; başka hiçbir şey değişmez.',
         },
         apply: {
             title: 'İşaretle ve etkileri uygula',

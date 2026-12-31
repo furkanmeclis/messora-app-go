@@ -103,8 +103,10 @@ type Profile struct {
 	Lookups []string
 	// ReplyPace is how fast it answers; nil in an update keeps the stored one.
 	ReplyPace *ReplyPace
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	// HandoffOptions: nil in an update keeps the stored ones.
+	HandoffOptions *HandoffOptions
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 // Warnings lists configuration the panel should point out.
@@ -141,6 +143,9 @@ func (p *Profile) normalize() error {
 		return &FieldError{"status", "Status must be active or paused."}
 	}
 	if err := p.ReplyPace.validate(); err != nil {
+		return err
+	}
+	if err := p.HandoffOptions.normalize(); err != nil {
 		return err
 	}
 	p.Handoff.OnRequest = true
@@ -280,11 +285,13 @@ func ReplySchema(fields []DataField) map[string]any {
 
 // Reply is a decoded structured reply.
 type Reply struct {
-	Reply           string             `json:"reply"`
-	Confidence      float64            `json:"confidence"`
-	Intent          string             `json:"intent"`
-	Escalate        bool               `json:"escalate"`
-	EscalateReason  string             `json:"escalate_reason"`
+	Reply          string  `json:"reply"`
+	Confidence     float64 `json:"confidence"`
+	Intent         string  `json:"intent"`
+	Escalate       bool    `json:"escalate"`
+	EscalateReason string  `json:"escalate_reason"`
+	// AskingBack: Reply is a question back (HandoffOptions.AskFirst).
+	AskingBack      bool               `json:"asking_back"`
 	ExtractedFields map[string]*string `json:"extracted_fields"`
 	Actions         []string           `json:"actions"`
 	// Sources are the refs of the passages it is based on (Cited).
@@ -332,6 +339,9 @@ func Instructions(p Profile, s Settings, lang Language) string {
 	b.WriteString("- If the customer asks for a person, set escalate to true and intent to human_request. Never refuse or delay this.\n")
 	if p.Handoff.OnNoAnswer {
 		b.WriteString("- If you cannot answer from the information you have, set escalate to true instead of guessing.\n")
+	}
+	if p.AsksFirst() {
+		b.WriteString(askFirstRule)
 	}
 	if len(p.Handoff.OnCriticalIntents) > 0 {
 		fmt.Fprintf(&b, "- These intents always need a person (set escalate to true): %s.\n", strings.Join(p.Handoff.OnCriticalIntents, ", "))

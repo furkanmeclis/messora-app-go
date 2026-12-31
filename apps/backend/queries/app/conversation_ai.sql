@@ -8,8 +8,18 @@ SELECT * FROM conversations WHERE id = @id FOR UPDATE;
 -- (internal/modules/conversations/ownership.go).
 UPDATE conversations SET owner_type = @owner_type, ai_mode = @ai_mode,
     ai_profile_id = sqlc.narg(ai_profile_id), ai_paused_reason = sqlc.narg(ai_paused_reason),
-    pending_handoff_id = sqlc.narg(pending_handoff_id), ai_mode_set_at = now(), updated_at = now()
+    pending_handoff_id = sqlc.narg(pending_handoff_id), ai_mode_set_at = now(),
+    ai_asked_back = ai_asked_back AND @owner_type::text = 'ai', updated_at = now()
 WHERE id = @id
+RETURNING *;
+
+-- name: SetConversationAIAskedBack :exec
+UPDATE conversations SET ai_asked_back = @asked WHERE id = @id AND ai_asked_back <> @asked;
+
+-- name: KeepConversationWaiting :one
+-- A message of ours that is no answer (a handoff message) leaves the
+-- customer waiting since then.
+UPDATE conversations SET waiting_since = @since::timestamptz, updated_at = now() WHERE id = @id
 RETURNING *;
 
 -- name: LockConversationsOfContact :many

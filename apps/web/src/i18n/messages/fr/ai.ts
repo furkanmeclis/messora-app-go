@@ -73,6 +73,8 @@ const ai: Messages['ai'] = {
         creditsHint: 'Utilisés sur cette période',
         failed: 'Requêtes en échec',
         latency: 'Latence moyenne',
+        handoffReasons: 'Pourquoi l’IA a transféré',
+        handoffReasonsEmpty: 'Aucun transfert sur cette période.',
         handoffRate: 'Taux de transfert',
         handoffHint:
             '{escalations} transferts sur {conversations} conversations IA',
@@ -297,6 +299,21 @@ const ai: Messages['ai'] = {
         paceTyping: 'Afficher « écrit… » pendant l’attente',
         paceTypingHint:
             'L’indicateur marque le message du client comme lu. Il n’apparaît pas si les accusés de lecture sont désactivés dans les paramètres généraux.',
+        handoffOptions: {
+            title: 'Lors du transfert',
+            message: 'Message de transfert',
+            messageHint:
+                'Envoyé une fois au client quand l’IA transfère la conversation (tant que la fenêtre de 24 heures est ouverte). Laissez vide pour ne rien envoyer. Ne promettez rien que vous ne puissiez tenir.',
+            messagePlaceholder: 'J’ai transmis votre message à notre équipe.',
+            assignTo: 'Responsable des conversations transférées',
+            assignToHint:
+                'Une conversation sans responsable est attribuée à cette personne, qui est avertie. Un service répartit lui-même ses conversations.',
+            assignNobody: 'Personne (file de l’équipe)',
+            assignGone: 'Personne qui ne peut plus être désignée',
+            askFirst: 'Poser d’abord une question quand elle ne sait pas',
+            askFirstHint:
+                'Si elle ne connaît pas la réponse ou n’est pas sûre, elle pose une question de clarification avant de transférer ; si cela ne suffit pas, elle transfère. Les demandes d’un humain, les sujets critiques et les actions non autorisées sont toujours transférés aussitôt.',
+        },
         lookupsNoStore:
             'Aucune boutique n’est encore connectée ; l’IA l’utilisera dès que vous en connecterez une.',
         actions: 'Actions autorisées',
